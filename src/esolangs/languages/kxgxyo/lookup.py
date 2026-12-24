@@ -34,9 +34,11 @@ from itertools import groupby
 
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_tables,
 )
 
 #: Entries of 2^4 rows would need a 65,551-rung countdown.
@@ -148,10 +150,58 @@ def _program(
     return " ".join([*out, answer])
 
 
-def lookup_kxgxyo(truth_table: str) -> str | None:
-    """Return the shortest lookup over entry widths, None on a constant table."""
-    n = len(truth_table).bit_length() - 1
-    weights, table = input_weights(truth_table, n)
+def _added(string: str) -> str:
+    """Add ``string[s]``, for the position ``s`` on top, to the value below it.
+
+    :func:`_countdown`'s rungs, but leaving on a zero top every answer at or
+    before ``s`` is met: each pops the top, adds its run's change from the
+    last one and pushes the zero back, so the changes sum to ``string[s]``.
+    """
+    top = len(string) - 1
+    while top and string[top - 1] == string[top]:
+        top -= 1
+
+    def change(j: int) -> list[str]:
+        by = int(string[j]) - (int(string[j - 1]) if j else 0)
+        return [f"o k {by} x k 0"] if by else []
+
+    out = ["z k -1 x"] * top + change(top)
+    for j in range(top - 1, -1, -1):
+        out.append("r")
+        if j == 0 or string[j] != string[j - 1]:
+            out += change(j)
+    return " ".join([*out, "o"])
+
+
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the lookups of two halves in turn.
+
+    The second table's entries are pushed first; the countdown of the first
+    leaves its bit above them and nothing else, and ``k 48 x`` makes of it
+    the character the second lookup's first read would have pushed.
+    """
+    programs = []
+    for m, bits, joined in split_tables(truth_table, n):
+        weights, table = input_weights(bits, m)
+        finds = [
+            f"k 0 {_weighted_sum(found.weights, -found.low)} {_added(found.outputs)}"
+            for found in (
+                SignedSum(weights, 0, table),
+                *signed_sums(WeightedLookup(weights, table)),
+            )
+        ]
+        find = min(finds, key=len)
+        later = [
+            program.split(" a ", 1)
+            for program in _dug(input_weights(joined, n - m + 1))
+        ]
+        programs += [f"{pushes} {find} k 48 x {rest}" for pushes, rest in later]
+    return programs
+
+
+def _dug(lookup: WeightedLookup) -> list[str]:
+    """Return the stored lookups of a table of two or more read inputs."""
+    weights, table = lookup
     u = sum(map(bool, weights))
     programs = []
     for m in range(min(_WIDEST, u - 1) + 1) if u else ():
@@ -162,6 +212,14 @@ def lookup_kxgxyo(truth_table: str) -> str | None:
             _program(entries, answer, tuple(weights), q, m)
             for q in range(max(0, middle - 1), min(u - m, middle + 1) + 1)
         ]
+    return programs
+
+
+def lookup_kxgxyo(truth_table: str) -> str | None:
+    """Return the shortest lookup over entry widths, None on a constant table."""
+    n = len(truth_table).bit_length() - 1
+    weights, table = input_weights(truth_table, n)
+    programs = _dug(WeightedLookup(weights, table)) + _split(truth_table, n)
     # Interchangeable inputs add up, and the countdown reads the answers by
     # sum: at n=12 majority 1,779 -> 157 chars, two classes of six 2,475 -> 819.
     programs += [

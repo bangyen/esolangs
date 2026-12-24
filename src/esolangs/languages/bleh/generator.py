@@ -14,6 +14,11 @@ From four inputs literals of four answers a byte, nested in the same
 selectors, race the diagram (:func:`packed`).  Where two inputs
 interchange, one literal of answers by class count races both
 (:func:`_counted`): majority at n=12 605 -> 121 chars.
+Where the leading inputs leave only two tables, one diagram's bit stands for
+the first read of another (:func:`_split`).  A table that few states
+answer (:mod:`esolangs.generation.machine`) passes a state through one
+transition an input (:func:`_walk`; n=12 two adjacent ones: 144 chars against
+356).
 
 Size:
     O(T) text: the packed lookup caps the diagram;
@@ -21,21 +26,25 @@ Size:
 """
 
 from collections import Counter
+from itertools import count
 from string import ascii_letters
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
     essential_inputs,
     input_weights,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.reflow import balance_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.bleh.packed import (
+    GIVEN,
     HEADER,
     IGNORE,
     QUAD,
@@ -53,6 +62,41 @@ def _constant(n: int, bit: str) -> str:
     return f'{header}main:={{{"2();" * n}a::print"{bit}"}};'
 
 
+def _walk(found: Machine, n: int) -> str:
+    """Return the program passing a state through one transition an input.
+
+    A state is a short bitstring ending in its answer.  Matching the state
+    forces the reads before it, and matching the bit, ``[..]`` where both go
+    one way, forces its own.
+    """
+    prefixes = (f"{k:b}"[1:] for k in count(1))
+    seen = [next(prefixes), next(prefixes), next(prefixes)]
+    held = [0, 0]
+    codes = []
+    for answer in map(bool, found.answers):
+        while held[answer] >= len(seen):
+            seen.append(next(prefixes))
+        codes.append(seen[held[answer]] + "01"[answer])
+        held[answer] += 1
+    branches = []
+    for state, (zero, one) in enumerate(zip(*found.moves, strict=True)):
+        if zero == one or None in (zero, one):
+            to = zero if one is None else one
+            if to is not None:
+                branches.append(f":{codes[state]},[..]={codes[to]}")
+        else:
+            assert zero is not None
+            assert one is not None
+            branches.append(f':{codes[state]},"0"={codes[zero]}')
+            branches.append(f':{codes[state]},"1"={codes[one]}')
+    call = codes[found.start]
+    call = "r(" * n + call + ")" * n
+    return (
+        f"^:std::io=z;t{''.join(branches)};r:s=t(s,z::next());"
+        f"w:[..,a]=a;main:=z::debug w({call});"
+    )
+
+
 def bleh(truth_table: str) -> str:
     """Build a Bleh program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -68,7 +112,44 @@ def bleh(truth_table: str) -> str:
         if len(lookup) < diagram.size:
             best = lookup
     counted = _counted(truth_table, n)
-    return counted if counted is not None and len(counted) < len(best) else best
+    if counted is not None and len(counted) < len(best):
+        best = counted
+    split = [
+        _split(bit, rest, n - m + 1) for m, bit, rest in split_tables(truth_table, n)
+    ]
+    if (found := machine(truth_table)) is not None:
+        split.append(_walk(found, n))
+    return min([best, *split], key=len)
+
+
+#: Where one diagram's names start when another program holds the short ones.
+_APART = 26
+
+
+def _split(bit: str, rest: str, k: int) -> str:
+    """Return the program dispatching on ``bit``'s answer and then ``rest``.
+
+    ``bit``'s diagram is forced before either of ``rest``'s halves, so the
+    inputs are still read in order.
+    """
+    first = min(
+        (_Diagram(bit, quads, 0, start=_APART) for quads in (0, 1)),
+        key=lambda plan: plan.size,
+    )
+    given = first.reference()
+    shared = first.rules()
+    programs = []
+    for quads, skips in ((0, 0), (0, 1), (1, 0), (1, 1)):
+        second = _Diagram(rest, quads, skips)
+        rules = second.rules()
+        main = f"main:=z::debug {second.dispatch(given)};"
+        programs.append(assemble(GIVEN + main + shared + rules))
+    if k >= 4 and block_bits(len(essential_inputs(rest, k))) < len(
+        essential_inputs(rest, k)
+    ):
+        lookup = packed(rest, k, given=given)
+        programs.append(lookup.replace("main:=", GIVEN + shared + "main:=", 1))
+    return min(programs, key=len)
 
 
 def _counted(truth_table: str, n: int) -> str | None:
@@ -132,7 +213,7 @@ class _Diagram:
     ``o``; each is worth its definition only on some tables.
     """
 
-    def __init__(self, table: str, quads: int, skips: int) -> None:
+    def __init__(self, table: str, quads: int, skips: int, *, start: int = 0) -> None:
         layers = decision_layers(table)
         self.kids, self.root = layers.children, (0, layers.root)
         self.quads, self.skips = quads, skips
@@ -166,7 +247,7 @@ class _Diagram:
                             self.fused.add(key)
                             size = fused
                 refs[key] = size
-                count, name = uses[key], _name(len(self.names))
+                count, name = uses[key], _name(start + len(self.names))
                 named = count * (len(name) + 2) + len(name) + 3 + size
                 if named < count * size:
                     self.names[key] = name
@@ -201,11 +282,23 @@ class _Diagram:
         name = self.names.get((level, node))
         return f"{name}()" if name else self._text(level, node)
 
+    def reference(self) -> str:
+        """Return the expression for the whole diagram."""
+        return self._ref(*self.root)
+
+    def rules(self) -> str:
+        """Return the named nodes' definitions."""
+        named = self.names.items()
+        return "".join(f"{name}:={self._text(*key)};" for key, name in named)
+
+    def dispatch(self, given: str) -> str:
+        """Return the root with ``given`` in place of the first input's read."""
+        lo, hi = self.kids[0][self.root[1]]
+        return f"v({given},{self._ref(1, lo)},{self._ref(1, hi)})"
+
     def emit(self) -> str:
         """Return the program; one unused selector definition may drop out."""
-        rules = [f"main:=z::debug {self._ref(*self.root)};"]
-        rules += [f"{name}:={self._text(*key)};" for key, name in self.names.items()]
-        return assemble("".join(rules))
+        return assemble(f"main:=z::debug {self.reference()};{self.rules()}")
 
 
 def bleh_request(request: GenerationRequest) -> Program:

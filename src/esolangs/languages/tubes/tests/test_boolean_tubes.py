@@ -9,7 +9,9 @@ from esolangs.generation.projection import input_weights
 from esolangs.languages.tubes import generator
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import evaluate_generated
+from tests.support.generator_support import (
+    evaluate_generated,
+)
 
 
 def _narrow(n: int) -> str:

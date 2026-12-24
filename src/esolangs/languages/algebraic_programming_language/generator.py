@@ -12,6 +12,11 @@ so the child is written once.  The complement's diagram under ``1-(...)``
 races the table's: NAND 49 to 30 characters at n=8.
 A table symmetric in its essential inputs races one mask of its answers by
 count, bit ``a+b+..`` read by the lookup's extractor or inline.
+Where the leading inputs leave only two tables, one diagram finds which and
+takes a second diagram's first name (:func:`_split`).
+A table that few states answer (:mod:`esolangs.generation.machine`) calls
+one transition a name (:func:`_walk`; n=12 two adjacent ones: 130 chars
+against 227).
 With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
@@ -29,6 +34,7 @@ Decisions:
 """
 
 from functools import cached_property
+from math import lcm
 from string import ascii_uppercase
 
 from esolangs.generation import decision
@@ -38,6 +44,7 @@ from esolangs.generation.helpers import (
     constant_span_test,
     short_name,
 )
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -45,6 +52,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -104,6 +112,10 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     used = essential_inputs(truth_table, n)
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
     diagram = min([diagram, *map(_counted, summed)], key=len)
+    split = [_split(bit, m, rest, n) for m, bit, rest in split_tables(truth_table, n)]
+    diagram = min([diagram, *split], key=len)
+    if (found := machine(truth_table)) is not None:
+        diagram = min(diagram, _walk(found, n), key=len)
     if n < 5:
         return diagram
     if 5 <= len(used) < n:
@@ -165,6 +177,71 @@ def _counted(counted: SignedSum) -> str:
     called = f"{_EXTRACT}{prefix}F({mask},2**({total}))"
     inline = f"{prefix}({mask}%2**({total}+1)-{mask}%2**({total}))&1"
     return min(called, inline, key=len)
+
+
+def _walk(found: Machine, n: int) -> str:
+    """Return the program walking a state machine, a call an input.
+
+    With ``L = lcm(1..2 states - 1)`` the moduli ``L (i + 1) + 1`` are
+    pairwise coprime and above every state, so one integer holds the move of
+    state ``s`` on bit ``x`` as its residue ``i = 2 s + x``, and another the
+    answers.
+    """
+    states = len(found.answers)
+    step = lcm(*range(1, 2 * states))
+
+    def packed(residues: list[int], stride: int) -> str:
+        value, product = 0, 1
+        for at, residue in enumerate(residues):
+            modulus = step * (stride * at + 1) + 1
+            value += product * ((residue - value) * pow(product, -1, modulus) % modulus)
+            product *= modulus
+        return format_integer(value)
+
+    moves = [to or 0 for row in zip(*found.moves, strict=True) for to in row]
+    call = str(found.start)
+    for name in _NAMES[:n]:
+        call = f"T({name},{call})"
+    return (
+        f"T(x,s)={packed(moves, 1)}%({2 * step}*s+{step}*x+{step + 1})\n"
+        f"{_reads(n, '&')}|{packed([int(bool(a)) for a in found.answers], 2)}"
+        f"%({2 * step}*{call}+{step + 1})"
+    )
+
+
+def _split(bit: str, m: int, rest: str, n: int) -> str:
+    """Write ``bit``'s diagram wherever ``rest``'s tests its first input.
+
+    The line first names all ``n`` inputs, so they bind in order whichever
+    arm runs.  Either diagram may be its complement's under ``1-``.
+    """
+    body = min(_spellings(rest, [_BIT, *_NAMES[m:n]]), key=len)
+    first = min(_spellings(bit, list(_NAMES[:m])), key=len)
+    source = f"{_reads(n, '&')}|{body.replace(_BIT, f'({first})')}"
+    plain = f"{_NOT_TIGHT}\n{source}"
+    program = min(plain, _apl_repeated_expressions(plain), key=len)
+    return (
+        program
+        if "!" in program.removeprefix(_NOT_TIGHT)
+        else (program.removeprefix(_NOT_TIGHT + "\n"))
+    )
+
+
+#: Stands for the first diagram while the second is spelled.
+_BIT = "§"
+
+
+def _spellings(table: str, names: list[str]) -> list[str]:
+    """Return the expression testing ``names``, and its complement's under ``1-``."""
+    found = []
+    for flip in (False, True):
+        bits = table.translate(str.maketrans("01", "10")) if flip else table
+        program = _apl_reduced_ordered(
+            bits, tuple(range(len(names))), lean=True, names=names
+        )
+        expression = _split_reads(program)[1]
+        found.append(f"1-({expression})" if flip else expression)
+    return found
 
 
 def _complemented(table: str, perm: tuple[int, ...]) -> str:
@@ -321,7 +398,11 @@ def _apl_tree_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
 
 
 def _apl_reduced_ordered(
-    truth_table: str, perm: tuple[int, ...], *, lean: bool = False
+    truth_table: str,
+    perm: tuple[int, ...],
+    *,
+    lean: bool = False,
+    names: list[str] | None = None,
 ) -> str:
     """Emit one input order as a reduced diagram.
 
@@ -335,9 +416,9 @@ def _apl_reduced_ordered(
     n = _validate_truth_table(truth_table)
     graph, root_ref = decision.complemented_diagram(truth_table)
     reads = _reads(n, " & ")
+    tested = names or [_NAMES[i] for i in perm]
     split = {
-        key: (_NAMES[perm[level]], zero, one)
-        for key, (level, zero, one) in graph.items()
+        key: (tested[level], zero, one) for key, (level, zero, one) in graph.items()
     }
 
     def emit(

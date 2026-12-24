@@ -22,7 +22,9 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.proofs._locality import worst_commands
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import assert_saved_rows
+from tests.support.generator_support import (
+    assert_saved_rows,
+)
 from tests.support.witness_tables import parity as _parity
 
 

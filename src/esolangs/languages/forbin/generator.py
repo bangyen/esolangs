@@ -9,7 +9,11 @@ From six inputs the last bits can first compute each distinct suffix mask
 once, so one argument supplies several rows.  A table symmetric in its
 essential inputs passes its answers by count to a register that slides
 one place per set input (:func:`_counted`); inputs that interchange only
-within classes slide by a shared weight.
+within classes slide by a shared weight.  Where the leading inputs leave only
+two tables, a function returns which and a second tree reads that bit first
+(:func:`_split`).  A table that few states answer (:mod:`esolangs.generation.machine`)
+calls one transition function an input (:func:`_walk`; n=12 two adjacent ones:
+423 chars against 950).
 
 Size:
     O(T) characters;
@@ -33,8 +37,9 @@ Decisions:
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
-from itertools import count, islice
+from itertools import count, islice, tee
 from string import ascii_letters
+from typing import NamedTuple
 
 from esolangs.generation.decision import folding_orders
 from esolangs.generation.grid import grid_width
@@ -46,11 +51,13 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -82,16 +89,23 @@ def _forbin_names() -> Iterator[str]:
 class _Names:
     """The identifiers one program uses, shortest first in order of use."""
 
-    def __init__(self, n: int, block: int) -> None:
-        self._names = _forbin_names()
+    def __init__(
+        self,
+        n: int,
+        block: int,
+        names: Iterator[str] | None = None,
+        bits: Sequence[str] | None = None,
+    ) -> None:
+        """Take from ``names``; ``bits`` already named need no scratch name."""
+        self._names = _forbin_names() if names is None else names
 
         def take(size: int) -> list[str]:
             return list(islice(self._names, size))
 
         # Names go out in the order the program first uses them
         # ([ablations.name_ordering]).
-        (self.junk,) = take(1)
-        self.bits = take(n)
+        self.junk = next(self._names) if bits is None else ""
+        self.bits = take(n) if bits is None else list(bits)
         (self.table,) = take(1)
         self.cells = take(block)
         self.zero, self.one = take(2)
@@ -151,6 +165,14 @@ def forbin(truth_table: str, width: int | None = None) -> str:
         for summed in signed_sums(WeightedLookup(tuple(weights), table)):
             counted = _counted(summed.weights, summed.outputs, width)
             literal = min(literal, counted, key=len)
+    for m, bit, rest in split_tables(truth_table, n):
+        split = _split(bit, m, rest, n)
+        if len(split) < len(literal) and (width is None or grid_width(split) <= width):
+            literal = split
+    if (found := machine(truth_table)) is not None:
+        walk = _walk(found, n)
+        if len(walk) < len(literal) and (width is None or grid_width(walk) <= width):
+            literal = walk
     suffix = mask_inputs(n)
     # Each mask argument needs a token and a delimiter even when every name fits
     # in one letter. Sparse, shared trees can already beat that minimum.
@@ -175,6 +197,135 @@ def _ranked(weights: Sequence[int], junk: str, bits: Sequence[str]) -> list[str]
     heaviest = sorted(filter(None, weights), reverse=True)
     register = dict(zip(heaviest, bits, strict=True))
     return [register.get(weight, junk) for weight in weights]
+
+
+def _walk(found: Machine, n: int) -> str:
+    """Return the program calling one transition function an input.
+
+    A state is held in binary, its first bit the answer.  The function
+    branches on the bit read and on the state and returns at each leaf.
+    """
+    ranked: Counter[bool] = Counter()
+    ranks = []
+    for answer in map(bool, found.answers):
+        ranks.append((answer, ranked[answer]))
+        ranked[answer] += 1
+    size = max(ranked.values())
+    names = _forbin_names()
+    junk = next(names)
+    bits = list(islice(names, n))
+    cells = list(islice(names, 1 + (size - 1).bit_length()))
+    function, x = next(names), next(names)
+    code = [
+        (str(int(answer)), *format(rank, f"0{len(cells)}b")[1:])
+        for answer, rank in ranks
+    ]
+    tested = [x, *cells]
+    rows: dict[tuple[str, ...], tuple[str, ...]] = {
+        (str(bit), *code[state]): code[to]
+        for bit, row in enumerate(found.moves)
+        for state, to in enumerate(row)
+        if to is not None
+    }
+
+    def branch(prefix: tuple[str, ...]) -> list[str]:
+        under = {k: v for k, v in rows.items() if k[: len(prefix)] == prefix}
+        if all(v == k[1:] for k, v in under.items()):
+            return ["return 0;"]
+        if len(targets := set(under.values())) == 1:
+            values = ",".join(targets.pop())
+            return [f"{','.join(cells)}={values};return 0;"]
+        one, zero = (
+            branch((*prefix, bit))
+            if any(k[: len(prefix) + 1] == (*prefix, bit) for k in under)
+            else None
+            for bit in "10"
+        )
+        if one is None or zero is None or one == zero:
+            return one or zero or []
+        return [f"for _:1..{tested[len(prefix)]}{{", *one, "}", *zero]
+
+    return "\n".join(
+        [
+            "main{",
+            _reads(bits, junk),
+            f"{','.join(cells)}={','.join(code[found.start])};",
+            f"{function} {x}{{",
+            *branch(()),
+            "}",
+            "".join(f"{function} {name};" for name in bits),
+            f"out 0,0,1,1,0,0,0,{cells[0]};",
+            "}",
+        ]
+    )
+
+
+def _split(bit: str, m: int, rest: str, n: int) -> str:
+    """Return the program whose second tree takes the first's answer.
+
+    The first is a function, so its early returns leave only it.  The second
+    table reads the bit, then the inputs after ``m``.
+    """
+    outer, inner = input_weights(bit, m), input_weights(rest, n - m + 1)
+    weights = [*outer.weights, *inner.weights[1:]]
+    names = _forbin_names()
+    junk = next(names)
+    inputs = [next(names) if weight else junk for weight in weights]
+    reads = _reads(inputs, junk)
+    function, answer = next(names), next(names)
+    first = [
+        name for name, weight in zip(inputs, outer.weights, strict=False) if weight
+    ]
+    later = [
+        name for name, weight in zip(inputs[m:], weights[m:], strict=True) if weight
+    ]
+    lead = _stage(outer.table, first, names, returns=True)
+    last = _stage(inner.table, [answer, *later], names, returns=False)
+    lines = ["main{", reads, f"{function}{{", *lead.body, "}"]
+    lines += [f"{answer}=({function} 0);", *last.body, "}", *last.printers]
+    return "\n".join(lines)
+
+
+class _Stage(NamedTuple):
+    """One tree's lines in ``main`` and the printers it calls outside it."""
+
+    body: list[str]
+    printers: list[str]
+
+
+def _stage(
+    table: str, bits: Sequence[str], names: Iterator[str], *, returns: bool
+) -> _Stage:
+    """Return the shortest tree over ``bits``, returning its bit or printing it.
+
+    Block widths race on copies of the name stream; the winner's names are
+    then taken from ``names``.
+    """
+    n = len(bits)
+
+    def build(width: int, source: Iterator[str]) -> _Stage:
+        low = min(n, width)
+        taken = _Names(n, 1 << low, source, bits)
+        used: set[str] = set()
+        defs, tree = _tree(table, n, n - low, taken, used, returns=returns)
+        register = _register(
+            taken.table, taken.cells, taken.bits[n - low :], returns=returns
+        )
+        printers = [
+            f"{name}{{out {_byte(digit)};}}"
+            for digit, name in ((0, taken.zero), (1, taken.one))
+            if name in used
+        ]
+        return _Stage([register, *defs, *tree], printers)
+
+    def size(width: int) -> int:
+        nonlocal names
+        names, trial = tee(names)
+        found = build(width, trial)
+        return len("".join([*found.body, *found.printers]))
+
+    widths = dict.fromkeys(min(n, width) for width in _BLOCK_WIDTHS)
+    return build(min(widths, key=size), names)
 
 
 def _build_projected(
@@ -279,6 +430,7 @@ def _tree(
     used: set[str],
     *,
     narrow: bool = False,
+    returns: bool = False,
 ) -> tuple[list[str], list[str]]:
     """Return the shared functions and the block-selecting branch tree.
 
@@ -288,7 +440,9 @@ def _tree(
     once when ``b`` is 1, not at all when 0; every leaf returns), and a
     constant span collapses to a call to one of the two printers.
     """
-    return _TreeBuilder(truth_table, n, high, names, used, narrow=narrow).build()
+    builder = _TreeBuilder(truth_table, n, high, names, used, narrow=narrow)
+    builder.returns = returns
+    return builder.build()
 
 
 class _TreeBuilder:
@@ -316,6 +470,8 @@ class _TreeBuilder:
         self.names = names
         self.used = used
         self.narrow = narrow
+        #: A constant leaf returns its bit rather than calling a printer.
+        self.returns = False
         self.constant: Callable[[int, int], bool] = constant_span_test(truth_table)
         # A constant table is one entry, which has no levels to name.
         self.ids = subtree_ids(truth_table) if n else []
@@ -341,6 +497,8 @@ class _TreeBuilder:
     def _emit(self, level: int, row: int) -> list[str]:
         span = 2 ** (self.n - level)
         if self.constant(row, row + span):
+            if self.returns:
+                return [f"return {self.truth_table[row]};"]
             name = self.names.one if self.truth_table[row] == "1" else self.names.zero
             self.used.add(name)
             return [self._call(name)]
@@ -382,7 +540,9 @@ class _TreeBuilder:
         return self.defs, self._emit(0, 0)
 
 
-def _register(table: str, cells: Sequence[str], bits: Sequence[str]) -> str:
+def _register(
+    table: str, cells: Sequence[str], bits: Sequence[str], *, returns: bool = False
+) -> str:
     """Return the ``table`` function: a shift register over one block.
 
     For each low input in turn, one multi-assignment slides the upper half
@@ -396,7 +556,8 @@ def _register(table: str, cells: Sequence[str], bits: Sequence[str]) -> str:
         slide = f"{','.join(cells[:half])}={','.join(cells[half:live])}"
         body.append(f"for _:1..{bit}{{{slide}}}")
         live = half
-    body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
+    done = f"return {cells[0]};" if returns else f"out 0,0,1,1,0,0,0,{cells[0]};"
+    body.append(done)
     return f"{table} {','.join(cells)}{{{''.join(body)}}}"
 
 

@@ -7,25 +7,36 @@ from and ``jump if 1`` where it moves up one instead.  The commands write
 ``print t[v[49]][input]...`` reads the rest: a cell names the subfunction of
 the last n - k inputs, an array of the two arrays under it at 48 and 49.
 Equal subfunctions share an array.  ``v[input] += w`` adds a weight to
-``v[49]`` where the input is 1.
+``v[49]`` where the input is 1.  Where the leading inputs leave only two
+tables, ``v[49]`` takes the first lookup's answer and the second sum runs on
+from it (:func:`_split`).  A table that at most 127 states answer races one
+array a state, naming the next (:func:`_walked`; two adjacent ones at n=12:
+1,841 -> 289 chars).
 
 The weights are the row number's, or the signed ones whose sum decides the
 table (:func:`signed_sum`), as in a comparison or a count.  The page leaves a
 new array's cells unstated, so every cell read is written first.
 
 Size:
-    O(T): T / log T cells of O(log T) characters. n=4 parity: 219 chars,
+    O(T): T / log T cells of O(log T) characters. n=4 parity: 155 chars,
     n=12 random 1847: 23,752 chars, n=16 random 1847: 221,500 chars (3.4 an
     entry).
 """
 
 from collections.abc import Iterator
-from itertools import count, product
+from itertools import count, groupby, islice, product
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs, read_at, signed_sum
+from esolangs.generation.machine import Machine
+from esolangs.generation.projection import (
+    essential_inputs,
+    read_at,
+    signed_sum,
+    split_tables,
+)
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import walks
 from esolangs.languages.ztoalc_l.walk import shortest_walk
 from esolangs.runtime._program import Program
 
@@ -54,14 +65,19 @@ def _constant(n: int, bit: str) -> str:
     return "\n".join([str(top)] + [lines.get(u, "") for u in range(2, top + 1)]) + "\n"
 
 
-def _subfunctions(truth_table: str, n: int) -> Iterator[tuple[list[str], list[str]]]:
+def _subfunctions(
+    truth_table: str,
+    n: int,
+    names: Iterator[str] | None = None,
+    leaves: tuple[str, str] = ("48", "49"),
+) -> Iterator[tuple[list[str], list[str]]]:
     """Yield, for k from n down, each k-input prefix's value and their arrays.
 
     A value is a character code or the name of an array, and the arrays are
     the commands that build every one the values lead to.
     """
-    names, arrays = _names(), list[str]()
-    values = [str(48 + int(bit)) for bit in truth_table]
+    names, arrays = names or _names(), list[str]()
+    values = [leaves[int(bit)] for bit in truth_table]
     yield values, arrays
     for _ in range(n):
         named: dict[tuple[str, str], str] = {}
@@ -84,9 +100,16 @@ def _commands(
     values: list[str], arrays: list[str], weights: list[int], n: int
 ) -> list[str]:
     """Return the program's commands, the inputs in ``weights`` read by a sum."""
-    rest = "[input]" * (n - len(weights))
     if not weights:
-        return [*arrays, f"print {values[0]}{rest}"]
+        return [*arrays, f"print {values[0]}{'[input]' * n}"]
+    stored, found = _indexed(values, arrays, weights, n)
+    return [*stored, f"print {found}"]
+
+
+def _indexed(
+    values: list[str], arrays: list[str], weights: list[int], n: int
+) -> tuple[list[str], str]:
+    """Return the commands storing ``t`` and summing, and the answer's word."""
     low = -sum(weight for weight in weights if weight < 0)
     sums = [low]
     for weight in weights:
@@ -100,8 +123,7 @@ def _commands(
         "v[48] = 0",
         f"v[49] = {low}",
         *(f"v[input] {'-' if w < 0 else '+'}= {abs(w)}" for w in weights),
-        f"print t[v[49]]{rest}",
-    ]
+    ], f"t[v[49]]{'[input]' * (n - len(weights))}"
 
 
 def _weightings(truth_table: str, n: int) -> Iterator[list[int]]:
@@ -119,6 +141,97 @@ def _weightings(truth_table: str, n: int) -> Iterator[list[int]]:
         yield weights
 
 
+def _cost(commands: list[str]) -> int:
+    """Price commands before any walk is drawn."""
+    return sum(map(len, commands)) + _PER_COMMAND * len(commands)
+
+
+def _split(truth_table: str, n: int) -> Iterator[list[str]]:
+    """Yield the commands looking up a bit, then starting a second sum at it.
+
+    The first table's answers are the bit's place value in the second index,
+    so ``v[49]`` takes one and the inputs after ``m`` add to it.
+    """
+    for m, bits, rest in split_tables(truth_table, n):
+        names = _names()
+        later = n - m + 1
+        seconds = [
+            (values, arrays, later - depth)
+            for depth, (values, arrays) in enumerate(_subfunctions(rest, later, names))
+            if depth < later
+        ]
+        found = []
+        for values, arrays, summed in seconds:
+            place = 1 << (summed - 1)
+            stored = [
+                *arrays,
+                f"t = [{2 * place}]",
+                *(f"t[{at}] = {value}" for at, value in enumerate(values)),
+            ]
+            adds = [f"v[input] += {place >> i}" for i in range(1, summed)]
+            read = "[input]" * (later - summed)
+            # The first stage, then the second's sum from the bit.
+            first = min(
+                (
+                    _indexed(cells, built, weights[: m - depth], m)
+                    for depth, (cells, built) in enumerate(
+                        _subfunctions(bits, m, names, ("0", str(place)))
+                    )
+                    if depth < m
+                    for weights in _weightings(bits, m)
+                ),
+                key=lambda pair: _cost([*pair[0], pair[1]]),
+            )
+            found.append(
+                [
+                    *first[0],
+                    f"v[49] = {first[1]}",
+                    *stored,
+                    *adds,
+                    f"print t[v[49]]{read}",
+                ]
+            )
+        yield min(found, key=_cost)
+
+
+def _walked(found: Machine, used: set[int], n: int) -> list[str]:
+    """Return the commands running a state machine as arrays that name arrays.
+
+    A state's cells 48 and 49 hold the arrays of its two moves, by reference,
+    so ``[input]`` steps it; cell 0 holds its answer.  A run of ignored
+    inputs is read into ``x`` between two chains, the state held in ``s``.
+    """
+    names = list(islice(_names(), len(found.answers)))
+    commands = [f"{name} = [50]" for name in names]
+    for name, zero, one, answer in zip(names, *found.moves, found.answers, strict=True):
+        commands.append(f"{name}[0] = {48 + int(bool(answer))}")
+        commands += [
+            f"{name}[{cell}] = {names[to]}"
+            for cell, to in ((48, zero), (49, one))
+            if to is not None
+        ]
+    held = names[found.start]
+    for moved, run in groupby(range(n), used.__contains__):
+        length = len(list(run))
+        if moved:
+            held += "[input]" * length
+            continue
+        if "[" in held:
+            commands.append(f"s = {held}")
+            held = "s"
+        commands += ["x = input"] * length
+    return [*commands, f"print {held}[0]"]
+
+
+def _program(commands: list[str]) -> str:
+    """Lay ``commands`` out on their walk."""
+    walk = shortest_walk(len(commands))
+    held = iter(commands)
+    lines = {line: next(held) if steps else "jump if 1" for line, steps in walk}
+    body = (lines.get(line, "") for line in range(2, max(lines) + 1))
+    return "\n".join([str(walk[0][0]), *body]) + "\n"
+
+
 def ztoalc_l(truth_table: str) -> str:
     """Build a ZTOALC L program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -131,13 +244,13 @@ def ztoalc_l(truth_table: str) -> str:
             for depth, (values, arrays) in enumerate(_subfunctions(truth_table, n))
             for weights in weightings
         ),
-        key=lambda found: sum(map(len, found)) + _PER_COMMAND * len(found),
+        key=_cost,
     )
-    walk = shortest_walk(len(commands))
-    held = iter(commands)
-    lines = {line: next(held) if steps else "jump if 1" for line, steps in walk}
-    body = (lines.get(line, "") for line in range(2, max(lines) + 1))
-    return "\n".join([str(walk[0][0]), *body]) + "\n"
+    split = min(_split(truth_table, n), key=_cost, default=None)
+    programs = [_program(commands)]
+    programs += [] if split is None else [_program(split)]
+    programs += [_program(_walked(*walk, n)) for walk in walks(truth_table, n)]
+    return min(programs, key=len)
 
 
 def ztoalc_l_request(request: GenerationRequest) -> Program:

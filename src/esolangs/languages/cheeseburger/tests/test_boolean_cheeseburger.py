@@ -6,7 +6,9 @@ import pytest
 
 import esolangs
 from esolangs.languages.cheeseburger.generator import _lookup, cheeseburger
-from tests.support.generator_support import assert_every_row
+from tests.support.generator_support import (
+    assert_every_row,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 from tests.support.witness_tables import row_bits
 

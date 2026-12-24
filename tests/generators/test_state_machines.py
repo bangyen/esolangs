@@ -54,9 +54,10 @@ def test_a_machine_answers_its_table_with_few_states() -> None:
 
 
 def test_a_table_past_the_states_has_no_machine() -> None:
-    """Four inputs choose one of sixteen futures, one more than a digit leaves."""
+    """Four inputs choose one of sixteen futures."""
     distinct = "".join(f"{value:04b}" for value in range(16))
-    assert machine(distinct) is None
+    assert machine(distinct, 15) is None
+    assert machine(distinct) is not None
 
 
 def test_a_sum_carries_one_bit_from_the_last_input() -> None:
@@ -64,7 +65,7 @@ def test_a_sum_carries_one_bit_from_the_last_input() -> None:
     for half in (4, 5):
         size = 1 << half
         table = _table(lambda row, s=size: row // s + row % s >= s, 2 * half)
-        walks = list(machines(table, 2 * half))
+        walks = list(machines(table, 2 * half, 15))
         assert [len(walk.answers) for _, walk in walks] == [5, 4]
         order, walk = walks[1]
         assert order[:2] == [2 * half - 1, half - 1]

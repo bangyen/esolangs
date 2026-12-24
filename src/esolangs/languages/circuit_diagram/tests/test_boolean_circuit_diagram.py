@@ -16,7 +16,10 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_saved_rows, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_saved_rows,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import row_bits, witnesses
 
 

@@ -28,6 +28,10 @@ _STEP = ">{,++{>{<}$%<("
 _WEST = 8
 
 
+#: The most states tried: finding 95 codes takes 11 s, and their number loses.
+_STATES = 63
+
+
 def _separable(_rejecting: int, accepting: int, last: int) -> bool:
     """Say whether some divisor takes the accepting codes to 1, the others to 0."""
     return last < 2 * accepting
@@ -40,7 +44,7 @@ def walked(table: str, essential: Sequence[int], arity: int) -> str | None:
     ahead of the answer.
     """
     first, last = essential[0], essential[-1] + 1
-    found = machine(read_at(table, [*range(first, last)], arity))
+    found = machine(read_at(table, [*range(first, last)], arity), _STATES)
     if found is None:
         return None
     answers = [bool(answer) for answer in found.answers]

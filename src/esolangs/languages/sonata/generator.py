@@ -19,7 +19,13 @@ bits' index finds it, its rule ``c_I->_I@#rows`` writes those rows out, and the 
 kept behind ``!`` index them in turn, one rule a distinct block
 ([ablations.block_table]).  A table with a constant subtree splits under prefixes of
 the leading inputs, when that is shorter; a constant subtree is one ``prefix->=b``
-rule, every other its own setup rule and table.
+rule, every other its own setup rule and table.  Where the leading inputs
+leave only two tables, one index strips a table of which, and its entry
+becomes the first bit of another (:func:`_split`).
+
+A table that few states answer (:mod:`esolangs.generation.machine`) is rules
+that eat one bit each, a marker naming the state (:func:`_walk`; n=12 two
+adjacent ones: 130 chars against 711).
 
 Size:
     At most (n + 5)T/2 + 2n + 5 chars from n = 3 through 4, (n + 5)k + 2n + 5
@@ -27,7 +33,7 @@ Size:
     4n + 80 chars (m <= 6); from m = 7 half the table plus 4n + 80 chars
     and at most 35 of final rules; a quarter plus 4n + 321 from n = 10 and an
     eighth plus 4n + 4,705 from n = 16. n=4 parity:
-    85 chars, n=10 random 1847: 617 chars; n=16 zero half: 8,610 chars
+    72 chars, n=10 random 1847: 617 chars; n=16 zero half: 8,610 chars
     against 12,961 random. Constants: 2n+5 chars (16 at n=2),
     two commands and 8max(n,2)+2 written bits below the name limit.
     At 55,041 inputs the setup uses a mask with a fixed set of variable names.
@@ -43,12 +49,14 @@ from string import ascii_letters, digits
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -94,8 +102,42 @@ def _name(k: int) -> str:
     return _NAMES[k] if k < len(_NAMES) else chr(0x100 + k)
 
 
+def _walk(found: Machine, n: int) -> str:
+    """Return the rules of a state machine that eats one bit a rewrite.
+
+    The state is a marker ahead of the bits left; behind the last bit the
+    marker alone is the answer.  The last rule marks an input of exactly n
+    characters with the start, so another length stays unanswered.
+    """
+    moves = [
+        f"{_name(state)}{bit}_T->{_name(to)}_T\n"
+        for state in range(len(found.answers))
+        for bit, row in enumerate(found.moves)
+        if (to := row[state]) is not None
+    ]
+    answers = [
+        f"{_name(state)}->={int(answer)}\n"
+        for state, answer in enumerate(found.answers)
+        if answer is not None
+    ]
+    start = _name(found.start)
+    bits = "".join("^" + _name(k) for k in range(n))
+    # Two s-vars would match the two-character answer again.
+    guards = [f"0{bits[2:]}", f"1{bits[2:]}"] if n == 2 else [bits]
+    read = "".join(f"{guard}->{start}{guard}\n" for guard in guards)
+    return "".join(answers + moves) + read
+
+
 def sonata(truth_table: str) -> str:
     """Build a Sonata program whose final string ends in ``truth_table[row]``."""
+    program = _indexed(truth_table)
+    if constant_output(truth_table) is None and (found := machine(truth_table)):
+        program = min(program, _walk(found, len(truth_table).bit_length() - 1), key=len)
+    return program
+
+
+def _indexed(truth_table: str) -> str:
+    """Return the shortest program that does not walk a state machine."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         if n >= _MASK_FROM:
@@ -129,6 +171,8 @@ def sonata(truth_table: str) -> str:
     if len(table) >= _BLOCK_FROM:
         leaf = ("", list(range(n)), essential, table)
         shipped = min(shipped, *_blocked([leaf], []), key=len)
+    for m, leading, rest in split_tables(truth_table, n):
+        shipped = min(shipped, _split(leading, m, rest, n), key=len)
     folded = _folded(truth_table, n)
     return folded if folded is not None and len(folded) < len(shipped) else shipped
 
@@ -323,6 +367,23 @@ def _signed_program(n: int, weights: Sequence[int], outputs: str) -> str:
     )
     index = _COUNT + (_COUNT_CLEAR if min(weights) < 0 else "")
     return _RULES.format(index=index, setup=f"{bits}->{kept}@#{outputs}")
+
+
+def _split(bit: str, m: int, rest: str, n: int) -> str:
+    """Return the rules indexing ``bit``, then ``rest`` with that entry first.
+
+    The later inputs wait behind ``!`` after the first table; once its index
+    is spent, the head entry moves before them and the second table follows.
+    """
+    first = essential_inputs(bit, m)
+    second = essential_inputs(rest, n - m + 1)
+    bits = "".join("^" + _name(k) for k in range(n))
+    held = "".join("^" + _name(k) for k in first)
+    later = "".join("^" + _name(m - 1 + i) for i in second[1:])
+    setup = f"{bits}->{held}@#{read_at(bit, first, m)}!{later}"
+    onward = f"@#^x_T!_Y->^x_Y@#{read_at(rest, second, n - m + 1)}\n"
+    final = "@#^x_T->=^x\n"
+    return _RULES.format(index=_DOUBLE, setup=setup).replace(final, onward + final)
 
 
 def _program(n: int, essential: list[int], table: str, index: str) -> str:

@@ -29,6 +29,11 @@ its bit.  Inputs are read from the largest weight down, multiplying the sum so
 far or a group's own (:func:`_reads`).  The base is also pushed as a product,
 by a factor near what the multipliers leave of its square root
 ([ablations.class_counts], [ablations.signed_weights]).
+Where the leading inputs leave only two tables, the program looks up which
+and indexes a second table with that bit first (:func:`_split`).
+A table that at most 127 states answer races one loop moving the state
+through a table it jumps over (:func:`_walked`; two adjacent ones at n=12:
+12,932 -> 2,809 chars).
 
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per
@@ -49,12 +54,14 @@ from functools import cache
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookups,
     essential_inputs,
     read_at,
     signed_sum,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -346,6 +353,120 @@ def _loop(start: int, stop: int, *, double: bool = True) -> tuple[list[str], lis
     return body, [_push(start), _push(2), _line(7)]
 
 
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look up a bit, then read it as an input.
+
+    The bit is left on the stack, so a pushed table address added to it is
+    where the second read's Horner starts.  Its rows follow the bit's.
+    """
+    programs = []
+    for m, bits, rest in split_tables(truth_table, n):
+        # A complemented bit indexes the other half of the second table.
+        flipped = bits.translate(str.maketrans("01", "10"))
+        swapped = rest[len(rest) // 2 :] + rest[: len(rest) // 2]
+        programs.append(_chained(n, m, bits, rest))
+        programs.append(_chained(n, m, flipped, swapped))
+    return programs
+
+
+def _chained(n: int, m: int, bits: str, rest: str) -> str:
+    """Return the program looking up ``bits`` over ``m`` inputs, then ``rest``."""
+    first = essential_inputs(bits, m)
+    second = essential_inputs(rest, n - m + 1)
+    assert second[0] == 0
+    found = read_at(bits, first, m)
+    rows = read_at(rest, second, n - m + 1)
+    half = len(rows) // 2
+    high, _ = _reads(
+        first, [1 << k for k in reversed(range(len(first)))], set(), len(found) // 2
+    )
+    low, _ = _reads(
+        [m + e - 1 for e in second[1:]],
+        [1 << k for k in reversed(range(len(second) - 1))],
+        set(),
+        half,
+    )
+    invert = 2 * rows.count("1") - len(rows) > _INVERT_MARGIN
+    cells = [_push(1)] if invert else []
+    tail = [_line(_LOAD), "\n"] + ([_line(_SUB)] if invert else []) + ["\n"]
+    load = [_line(_LOAD), "\n"]
+    # Cells before the first rows: two registers and every line, the pushed
+    # base and address among them.
+    used = 2 + len(cells) + 1 + len(high) + len(load) + 2 + len(low) + len(tail)
+    base = -(-used // (len(found) // 2))
+    start = base * (len(found) // 2)
+    address = -(-(start + len(found)) // half)
+    program = [*cells, _push(base), *high, *load, _push(address), _line(_ADD)]
+    program += [*low, *tail, "\n" * (start - used)]
+    program += [_line(1) if row == "1" else "\n" for row in found]
+    program.append("\n" * (address * half - start - len(found)))
+    stored = "0" if invert else "1"
+    program += [_line(1) if row == stored else "\n" for row in rows]
+    return "".join(program)
+
+
+#: The first line after the jump over a state machine's table.
+_TABLE = 5
+
+
+def _walked(found: Machine, n: int) -> str:
+    """Return one loop moving a state machine whose table is lines it jumps over.
+
+    A state is the address of its two lines, each holding its move's address;
+    its answer is the line two rows a state further on.  The stack holds the
+    address, and cell 2 the inputs read, as in :func:`_loop`.
+    """
+    states = len(found.answers)
+    table = [0] * (4 * states - 1)
+    for state, (zero, one, answer) in enumerate(
+        zip(*found.moves, found.answers, strict=True)
+    ):
+        for bit, to in enumerate((zero, one)):
+            table[2 * state + bit] = 0 if to is None else _TABLE + 2 * to
+        table[2 * (states + state)] = int(bool(answer))
+    counter = [_push(2), _line(_LOAD), "\n"]
+    body = [
+        *counter,
+        _line(_LOAD),
+        _line(1),
+        _line(_CHICKEN),
+        _line(_CHICKEN),
+        _line(_CMP),
+        _line(_CMP),
+        _line(_ADD),
+        _line(_LOAD),
+        "\n",
+        *counter,
+        _push(1),
+        _line(_ADD),
+        _push(2),
+        _line(7),
+        *counter,
+        _push(n),
+        _line(_SUB),
+    ]
+    back = len(body) + 4
+    body += [_push(0), _push(back), _line(_SUB), _line(_JUMP)]
+    program = [
+        _push(1),
+        _push(len(table)),
+        _line(_JUMP),
+        *(_line(value) if value else "\n" for value in table),
+        _push(0),
+        _push(2),
+        _line(7),
+        _push(_TABLE + 2 * found.start),
+        *body,
+        _push(2 * states),
+        _line(_ADD),
+        _line(_LOAD),
+        "\n",
+        # The exit a last empty line stands for: the load's operand stays.
+        "\n",
+    ]
+    return "".join(program)
+
+
 def chicken(truth_table: str) -> str:
     """Build a Chicken program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -357,6 +478,9 @@ def chicken(truth_table: str) -> str:
     shipped = _program(rows, essential)
     folds = [_folded(truth_table, n, quarter=q) for q in (False, True)]
     folds += _summed(rows, essential)
+    folds += _split(truth_table, n)
+    if (found := machine(truth_table)) is not None:
+        folds.append(_walked(found, n))
     best = min([shipped, *(f for f in folds if f is not None)], key=len)
     # The loader pads the code with one EXIT, so a closing empty line (an
     # explicit EXIT) is the same cell: drop it.

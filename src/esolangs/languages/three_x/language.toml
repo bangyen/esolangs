@@ -62,7 +62,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 127
+size = 113
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -70,7 +70,7 @@ construction = "esolangs.languages.three_x.generator:three_x_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 123
+size = 104
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"

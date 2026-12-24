@@ -12,7 +12,10 @@ From ten inputs a chunk route races them: a top tree writes each leaf's
 last ``m`` inputs reads one back into cell ``n``.  A table symmetric in the
 inputs it reads counts its zeros in two rows (``_counted``): majority at
 n=12 is 100 cells against the comb's 2,009.  Classes of interchangeable
-inputs count by weight in four rows (``_weighed``).
+inputs count by weight in four rows (``_weighed``).  Where the leading inputs
+leave only two tables, one comb finds which and a second tests that bit first
+(``_split``).  A table that at most 127 states answer races one lane a
+state (``_walked``; two adjacent ones at n=12: 5,847 -> 1,406 chars).
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
@@ -52,13 +55,16 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import walks
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -571,6 +577,119 @@ def _summed(table: str, weights: Sequence[int]) -> list[TemplateLayout]:
     return [_weighed(s) for s in signed_sums(WeightedLookup(tuple(weights), table))]
 
 
+def _split(table: str, n: int) -> list[TemplateLayout]:
+    """Return the drawings that look two halves up in turn.
+
+    Two combs, one under the other
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    return [_split_combs(bit, rest, m, n) for m, bit, rest in split_tables(table, n)]
+
+
+def _split_combs(bit: str, rest: str, m: int, n: int) -> TemplateLayout:
+    r"""Send one comb's leaves down a bus to a second comb's root.
+
+    The first leaves its answer in cell ``m``, its last input's, which the
+    second tests first; later inputs load a cell on, so cells ``m - 1`` and
+    ``n`` stay 0.  A first leaf steps back to ``m - 1`` and turns down one of
+    two columns, each mirror under a ``+`` that the zero skips, and the return
+    row steps out to ``m`` again.  The last input's cell ``n + 1`` is printed
+    last.
+    """
+    cells = [i if i < m - 1 else i + 1 for i in range(n - 1)] + [n + 1]
+    units = _back_load(list(range(n - 1, -1, -1)), cells, [1] * n, n, n + 1)
+
+    def comb(stage: str) -> _Grid:
+        inputs = len(stage).bit_length() - 1
+        context = _BackContext(stage, inputs - 1, inputs, ids=subtree_ids(stage))
+        context.plan()
+        return context.draw()[0]
+
+    first = comb(bit)
+    rows, width = _extent(first)
+    grid = dict(first)
+    for (row, column), token in first.items():
+        if token != "*":
+            continue
+        grid[row, column] = "<"
+        lane = width + 2 * (row & 1)
+        grid[row, lane] = "\\"
+        # The top row has no beam from above to skip.
+        if row:
+            grid[row - 1, lane] = "+"
+    # The outer lane's ``+`` skips the inner's mirror.
+    grid[rows, width] = grid[rows, width + 2] = "/"
+    grid[rows, width + 1] = "+"
+    grid[rows, 2] = ">"
+    grid[rows, 1] = "/"
+    grid[rows + 1, 1] = "\\"
+    for (row, column), token in comb(rest).items():
+        grid[rows + 1 + row, column + 1] = token
+    height, width = _extent(grid)
+    height = max(height, 1 + len(units))
+    _place_load(grid, units, height)
+    return _reflect_back(grid, height, width)
+
+
+def _walked(found: Machine, used: set[int], n: int) -> TemplateLayout:
+    r"""Return a lane a state, the beam's lane being the state it is in.
+
+    Row 0 loads input ``i`` into cell ``i`` and walks back.  Lanes above and
+    below a shim row take turns: a block sends each lane's one down (or up)
+    its own column by ``+\`` and its zero by a bare mirror, the shim's ``-``
+    clears the one, so both arrive on a zero and a beam already in the lane
+    skips the newcomer's mirror by ``+``.  After the last block the pointer
+    is on cell ``n``, so an answering lane flips it.  An ignored input is one
+    ``>`` on every lane.
+    """
+    count = len(found.answers)
+    order = sorted(range(count), key=lambda state: state != found.start)
+    lane = {state: at for at, state in enumerate(order)}
+    sides = (range(count), range(count + 1, 2 * count + 1))
+    rows: list[dict[int, TemplateToken]] = [{} for _ in range(2 * count + 1)]
+    load: list[TemplateToken] = []
+    for i in range(n):
+        load += [*">" * bool(i), "-", _BACK_INPUT]
+    load += "<" * (n - 1)
+    rows[0].update(enumerate(load))
+    column, side = len(load), 0
+    for i in range(n):
+        source, target = sides[side], sides[1 - side]
+        if i not in used:
+            for state in range(count):
+                rows[source[lane[state]]][column] = ">"
+            column += 1
+            continue
+        turn = "/" if side else "\\"
+        reached: set[int] = set()
+        for state in order:
+            zero, one = found.moves[0][state], found.moves[1][state]
+            here = rows[source[lane[state]]]
+            departures = []
+            if one is not None:
+                if zero is not None:
+                    here[column] = "+"
+                departures.append((column + 1, one))
+                rows[count][column + 1] = "-"
+            if zero is not None:
+                departures.append((column + 3, zero))
+            for at, to in departures:
+                there = rows[target[lane[to]]]
+                if to in reached:
+                    there[at - 1] = "+"
+                reached.add(to)
+                here[at] = there[at] = turn
+            column += 4
+        for at in target:
+            rows[at][column] = ">"
+        column += 1
+        side = 1 - side
+    for state, answer in enumerate(found.answers):
+        end = ["-", "*"] if answer else ["*"]
+        rows[sides[side][lane[state]]].update(enumerate(end, column))
+    return _render(rows)
+
+
 def back(truth_table: str, width: int | None = None) -> str:
     """Build a Back template; ``truth_table`` has length ``2**n``, MSB first."""
     return _layout(truth_table, width).source
@@ -643,8 +762,15 @@ def _layout(
         if shared is not None:
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
         if width is None:
+            walked = [_walked(*walk, n) for walk in walks(truth_table, n)]
             default = min(
-                [default, *packed, *_summed(table, weights)],
+                [
+                    default,
+                    *packed,
+                    *walked,
+                    *_summed(table, weights),
+                    *_split(truth_table, n),
+                ],
                 key=lambda layout: grid_rank(layout.source),
             )
         return default
@@ -662,6 +788,7 @@ def _layout(
     if shared is not None:
         candidates.append(shared)
     candidates += _summed(table, weights)
+    candidates += [_walked(*walk, n) for walk in walks(truth_table, n)]
     return min(candidates, key=lambda layout: balance_score(layout.source))
 
 

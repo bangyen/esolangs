@@ -19,7 +19,9 @@ from tests.proofs._witness_builders import _sbleq_worst
 from tests.proofs.measurement import tables as _tables
 from tests.support import event_io
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import assert_parity_at_most_doubles
+from tests.support.generator_support import (
+    assert_parity_at_most_doubles,
+)
 from tests.support.packed_decoder import packed_decoder
 
 run_sbleq = _runner("s_bleq")
@@ -28,7 +30,10 @@ run_sbleq = _runner("s_bleq")
 @pytest.fixture
 def tree_only():
     """Parity ships the summed read; these tests pin the tree beneath it."""
-    with patch.object(boolean, "sbleq_summed", return_value=None):
+    with (
+        patch.object(boolean, "sbleq_summed", return_value=None),
+        patch.object(boolean, "_walks", return_value=[]),
+    ):
         yield
 
 
@@ -137,9 +142,12 @@ def test_packed_race_cutoff_and_parity_tree() -> None:
     table = named_table(11, "parity")
     original = boolean.s_bleq(table)
     lookup = packed_module._packed_nonconstant(table, 11, direct=False, race_bits=True)
-    with patch.object(
-        boolean, "_tree_min_chars", return_value=len(lookup) + 1
-    ) as false_floor:
+    with (
+        patch.object(
+            boolean, "_tree_min_chars", return_value=len(lookup) + 1
+        ) as false_floor,
+        patch.object(boolean, "_chained", return_value=()),
+    ):
         assert boolean.s_bleq(table) == lookup
         assert false_floor.called
     assert len(original) < len(lookup) < len(packed_decoder(table))

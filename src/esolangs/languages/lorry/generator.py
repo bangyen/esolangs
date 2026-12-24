@@ -13,7 +13,9 @@ the withdrawn units.  Each change adjusts the answer in depot 2 by
 (unless the chain reached the last index) and the answer moved there.
 Inputs the table cannot tell apart share a weight: a group of g is one
 digit of g + 1 values, so a symmetric table's index is its count of ones
-(n=8 parity 2,770 to 320 chars).
+(n=8 parity 2,770 to 320 chars).  Where the leading inputs leave only two
+tables, one lookup finds which and a second reads that bit first
+(:func:`_split`).
 
 Size:
     O(n^2) prefix plus at most 12 chars per row below e = 11, or chunks
@@ -38,6 +40,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     essential_inputs,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -224,7 +227,55 @@ def lorry(truth_table: str) -> str:
     if 0 < len(essential) < 11:
         candidates.append(_body(truth_table, n, essential, reverse=True))
     candidates += _counted(_project(truth_table, n, essential), n, essential)
+    candidates += _split(truth_table, n)
     return min(map(_last_move, candidates), key=len)
+
+
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look two halves up in turn.
+
+    A lookup ends with its answer in depot 1, the index's own depot, so the
+    second is an ordinary one whose first input is depot 1.  The first half's
+    inputs are spent by then
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    programs = []
+    for m, bit, rest in split_tables(truth_table, n):
+        first = [k + 1 for k in essential_inputs(bit, m)]
+        # ``rest``'s input 0 is the bit, its input j is depot ``m + j``.
+        later = essential_inputs(rest, n - m + 1)
+        second = [m + j if j else 1 for j in later]
+        programs.append(
+            _stage(_project(bit, m, first), n, first)
+            + _stage(_project(rest, n - m + 1, [j + 1 for j in later]), n, second)
+        )
+    return programs
+
+
+def _stage(t: list[int], n: int, essential: list[int]) -> str:
+    """Return the shortest lookup that leaves later inputs' depots alone.
+
+    The chunked body keeps digits in them, so it is not raced.
+    """
+    e = len(essential)
+    programs = []
+    for mask in range(1 << min(2, e)):
+        flips = [i for i in range(2) if mask >> i & 1]
+        flipped = sum(1 << (e - 1 - i) for i in flips)
+        table = [t[index ^ flipped] for index in range(len(t))]
+        head = "".join(_flip(essential[i], n + 1) for i in flips)
+        programs.append(head + _chain(table, n, _prefix(n, essential)))
+    programs.append(_chain(t[::-1], n, _shortest_reversed(n, essential)))
+    programs += _counted(t, n, essential)
+    return min(programs, key=len)
+
+
+def _shortest_reversed(n: int, essential: list[int]) -> str:
+    """Return the shortest of the inverted index's prefixes."""
+    return min(
+        (_reversed_prefix(n, essential, m) for m in (0, *range(2, len(essential)))),
+        key=len,
+    )
 
 
 #: A final one-unit move to depot 1 need not come home: nothing runs after
@@ -473,11 +524,7 @@ def _body(
     t = _project(truth_table, n, essential)
     if reverse:
         t.reverse()
-        prefix = min(
-            (_reversed_prefix(n, essential, m) for m in (0, *range(2, len(essential)))),
-            key=len,
-        )
-        return _chain(t, n, prefix)
+        return _chain(t, n, _shortest_reversed(n, essential))
     if len(essential) >= 11:
         return _body_chunked(t, n, essential)
     # Below e = 9 the chunks never won ([ablations.chunks_from_nine_20261217]).

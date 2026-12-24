@@ -34,6 +34,10 @@ Shared subtables (:func:`_shared`): each subtable of the quasi-reduced
 diagram keeps one router pair in its depth's block, and the router running
 fetches its child's pair behind the next input.
 
+Two halves (:func:`_split`): where the leading inputs leave only two tables,
+halving's entries for the first are input 0's and 1's permutations, and the
+survivor stands where the second's first input would.
+
 An input the table ignores is followed by two nops, so it reads nothing,
 and the table is projected onto the inputs it reads; a constant table is
 one entry.
@@ -59,6 +63,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -127,12 +132,43 @@ def _units(truth_table: str) -> list[_Unit]:
         routes.append(_routed(truth_table, n, counted))
     routes += [_routed(truth_table, n, signed) for signed in signed_lookups(projected)]
     routes += _blocks(truth_table, n)
+    for m, bit, rest in split_tables(truth_table, n):
+        routes.append(_halves(bit, m, rest, n - m + 1))
     return min(routes, key=_text_length)
 
 
 def _text_length(units: list[_Unit]) -> int:
     """Characters of the one-line layout: the units and a space between each two."""
     return sum(sum(map(len, unit)) for unit in units) + len(units) - 1
+
+
+def _halves(bit: str, m: int, rest: str, k: int) -> list[_Unit]:
+    """Halve ``bit``'s entries, then run ``rest`` on the one left.
+
+    The entries are the two permutations an input can be, so the survivor
+    feeds ``rest``'s first router pair and ``rest`` takes no first slot.
+    Either arm of a router buries a half: an entry left after the survivor
+    would run too.
+    """
+    later = [_routed(rest, k, None), _shared(rest, k)]
+    counted = counted_lookup(input_weights(rest, k))
+    later += [_routed(rest, k, counted)] if counted is not None else []
+    return [*_buried(bit, m), *min(later, key=_text_length)[1:]]
+
+
+def _buried(table: str, n: int) -> list[_Unit]:
+    """Halve ``table``'s permutation entries until one is left."""
+    used = essential_inputs(table, n)
+    units: list[_Unit] = []
+    left = len(used)
+    for i in range(n):
+        if i not in used:
+            units += _ignored()
+            continue
+        left -= 1
+        units += [_SLOT, *_halving(3 * (n - 1 - i), 1 << left)]
+    reduced = read_at(table, used, n)
+    return [*units, *((f"[(0) {PAIR[int(entry)]}]",) for entry in reduced)]
 
 
 def _ignored() -> list[_Unit]:

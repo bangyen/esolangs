@@ -1,6 +1,7 @@
 """The toggle table's slots and the tail that prints their parity."""
 
 from collections.abc import Sequence
+from typing import Protocol
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.languages.slow_acv_mammalian._banking import _PRINT, _exact_append, _route
@@ -9,6 +10,15 @@ from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
 
 #: Tail tokens reserved after the last slot; SPRINT pads the unused front.
 _TOGGLE_ROOM = 48
+
+
+class _Run(Protocol):
+    """What :func:`_toggled` writes after the landing: ``room`` tokens."""
+
+    room: int
+
+    def tokens(self) -> list[str]:
+        """Return them."""
 
 
 class _ToggleTail:
@@ -89,7 +99,7 @@ def _toggled(
     slots: dict[int, str],
     base: int,
     end: int,
-    toggle: _ToggleTail,
+    toggle: _Run,
     resume: str,
 ) -> str:
     """Fill the landing from ``base`` to ``end`` by the rows' ``slots``."""

@@ -2,12 +2,14 @@
 
 from collections import Counter
 from collections.abc import Callable
-from itertools import pairwise
+from itertools import pairwise, product
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
+    essential_inputs,
     input_weights,
+    read_at,
     signed_sums,
 )
 from esolangs.generation.raw_index import PRINT, add, raw_bias, read, sum_inputs
@@ -110,6 +112,24 @@ def gapped_lookup(
     another, the next halve its pairs, and the last picks a row of the one
     left.  ``flip`` lays the groups out in reverse.
     """
+    return _gapped(table, places, n, group, flip=flip, wrap=wrap)[1]
+
+
+def _gapped(
+    table: str,
+    places: list[int],
+    n: int,
+    group: int,
+    *,
+    flip: bool,
+    wrap: bool,
+    carried: bool = False,
+) -> tuple[int, str]:
+    """Return how far right the cells reach and :func:`gapped_lookup`'s text.
+
+    ``carried`` finds input 0's byte already in the index, negated for
+    ``flip``, and does not read it.
+    """
     halvings = group.bit_length() - 1
     moves = max(0, len(places) - 1 - halvings - SUMMED)
     stride = group + 1
@@ -121,9 +141,12 @@ def gapped_lookup(
         blocks = [groups[at : at + block] for at in range(0, len(groups), block)]
         groups = [each for block_ in reversed(blocks) for each in block_]
     cells, skip, decoder = layout(groups, wrap=wrap)
-    before, after = raw_bias(len(lead), skip, flip=flip)
+    bias = _carried_bias if carried else raw_bias
+    before, after = bias(len(lead), skip, flip=flip)
     code = cells + before
-    code += sum_inputs(lead, double=True, flip=flip) + after
+    reads = [place - carried for place in lead[carried:]]
+    code += sum_inputs(reads, double=True, flip=flip) if reads else ""
+    code += after
     code += _walk(stride << moves)
     steps = [
         f"{read(stride)}[-{'<' * (stride << rank)}]" for rank in reversed(range(moves))
@@ -135,7 +158,68 @@ def gapped_lookup(
         code += "," * (place - at - 1) + step
         at = place
     code += ("," * (n - 1 - at) + "[-]") * (at < n - 1)
-    return f"{code}<{decoder}>{add(_ASCII_ZERO, stride)}."
+    return cells.count(">"), f"{code}<{decoder}>{add(_ASCII_ZERO, stride)}."
+
+
+def split_lookup(bit: str, rest_table: str, m: int) -> str:
+    """Look up a bit from the first ``m`` inputs, then ``rest_table`` by it.
+
+    The second lookup is laid out left of all the first wrote, and the first's
+    answer, left as its digit, is moved to where the second would sum its
+    first input (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    # Cells past a reach: the temporaries of the constant and the print.
+    firsts = _split_stage(bit, m, carried=False)
+    reach, _, _, first = min(firsts, key=lambda s: 3 * s[0] + len(s[3]))
+    seconds = _split_stage(rest_table, len(rest_table).bit_length() - 1, carried=True)
+    other, stride, flip, second = min(
+        seconds, key=lambda s: s[0] + 6 * s[1] + len(s[3])
+    )
+    away = reach + other + 2 * stride + 4
+    carry = away - other
+    move = "<" * carry + "+-"[flip] + ">" * carry
+    return f"{first[:-1]}[-{move}]{'<' * away}{second}"
+
+
+def _split_stage(
+    table: str, n: int, *, carried: bool
+) -> list[tuple[int, int, bool, str]]:
+    """Return each lookup's reach, stride, flip and text."""
+    kept = essential_inputs(table, n)
+    places = kept if len(kept) > 1 else list(range(n))
+    values = read_at(table, places, n)
+    found = []
+    for halvings in range(min(WIDEST.bit_length(), len(places) - 1)):
+        for flip, wrap in product((False, True), repeat=2):
+            if wrap and len(places) - 1 - halvings > SUMMED:
+                continue
+            reach, code = _gapped(
+                values,
+                places,
+                n,
+                1 << halvings,
+                flip=flip,
+                wrap=wrap,
+                carried=carried,
+            )
+            found.append((reach, (1 << halvings) + 1, flip, code))
+    return found
+
+
+def _carried_bias(width: int, skip: int, *, flip: bool) -> tuple[str, str]:
+    """Return :func:`~.raw_index.raw_bias` with the first digit already in.
+
+    What goes before it is then doubled once fewer.
+    """
+    total = (_ASCII_ZERO + 1 if flip else -_ASCII_ZERO) * ((1 << width) - 1) - skip
+    step = 1 << (width - 1)
+    return min(
+        (
+            (add(before), add(total - before * step))
+            for before in range(-(128 // step) - 1, 128 // step + 2)
+        ),
+        key=lambda parts: len(parts[0] + parts[1]),
+    )
 
 
 def lookups(table: str, places: list[int], n: int) -> list[str]:

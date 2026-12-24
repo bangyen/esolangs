@@ -15,6 +15,7 @@ def hoisted_tree(
     *,
     direct: bool = False,
     flip: bool = False,
+    rest: str | None = None,
 ) -> str:
     """Emit one input order's hoisted program; with shared residuals.
 
@@ -27,11 +28,20 @@ def hoisted_tree(
     is a jump target, not a relay jump.  Indirect, the test ``-48 - (-x)``
     runs on a per-input copy of the constant, spent with the path; direct,
     it is ``x - 48`` on the byte as read (:func:`_direct_flip_tree`).
+
+    With ``rest``, ``truth_table`` is a bit of the first inputs, a tree over
+    them leaves it in a cell after the value cells, and a second tree reads
+    the inputs after them and tests that cell last: its table is ``rest``,
+    whose input 0 is the bit.  A leaf of the first tree subtracts a constant
+    from the cell, which leaves it not positive and so jumps, or jumps alone.
     """
-    n = _validate_truth_table(truth_table)
+    first = _validate_truth_table(truth_table)
+    n = first if rest is None else first + _validate_truth_table(rest) - 1
+    extra = 0 if rest is None else 1
     neg49 = 0
     vbase = 4
-    nxtbase = vbase + n
+    bit = vbase + n
+    nxtbase = vbase + n + extra
     cbase = nxtbase + n
 
     # (a operand, b operand, kind, kind's argument); ``a``/``b`` are data
@@ -40,49 +50,81 @@ def hoisted_tree(
     instructions: list[tuple[int, int, str, int]] = [
         (vbase + i, -2, "nxt", i) for i in range(n)
     ]
-    ids = subtree_ids(truth_table)
-    # First instruction of each emitted subtree, by :func:`subtree_slot` name.
-    placed: dict[tuple[int, int], int] = {}
 
-    def resolve(level: int, block: int) -> tuple[int, int, tuple[int, int]]:
-        return subtree_slot(ids, level, block, skip=True)
+    def tree(truth_table: str, perm: tuple[int, ...], *, last: bool) -> None:
+        """Lay one tree out; ``last`` prints its leaves, else they pass on."""
+        ids = subtree_ids(truth_table)
+        # First instruction of each emitted subtree, by :func:`subtree_slot` name.
+        placed: dict[tuple[int, int], int] = {}
 
-    def emit(level: int, block: int) -> None:
-        """Lay the subtree out where control falls in, or jump to its copy.
+        def resolve(level: int, block: int) -> tuple[int, int, tuple[int, int]]:
+            return subtree_slot(ids, level, block, skip=True)
 
-        The jump ``0 0 c`` empties the always-zero cell 0, so it is taken.
-        """
-        level, block, slot = resolve(level, block)
-        if slot in placed:
-            instructions.append((0, 0, "jump", placed[slot]))
-            return
-        placed[slot] = len(instructions)
-        if slot[0] < 0:
-            instructions.append((-3, 1 + slot[1], "out", 0))
-            instructions.append((0, 0, "halt", 0))
-            return
-        at = len(instructions)
-        instructions.append((0, 0, "", 0))  # the branch, once its target is known
-        emit(level + 1, 2 * block + flip)
-        # The other subtree is branched to, so an earlier copy costs nothing.
-        one = placed.get(resolve(level + 1, 2 * block + 1 - flip)[2])
-        if one is None:
-            one = len(instructions)
-            emit(level + 1, 2 * block + 1 - flip)
-        if flip:
-            instructions[at] = (cbase + perm[level], vbase + perm[level], "one", one)
-        else:
-            instructions[at] = (vbase + perm[level], neg49, "one", one)
+        def emit(level: int, block: int) -> None:
+            """Lay the subtree out where control falls in, or jump to its copy.
 
-    emit(0, 0)
+            The jump ``0 0 c`` empties the always-zero cell 0, so it is taken.
+            """
+            level, block, slot = resolve(level, block)
+            if slot in placed:
+                instructions.append((0, 0, "jump", placed[slot]))
+                return
+            placed[slot] = len(instructions)
+            if slot[0] < 0:
+                if last:
+                    instructions.append((-3, 1 + slot[1], "out", 0))
+                    instructions.append((0, 0, "halt", 0))
+                elif slot[1]:
+                    instructions.append((bit, 1, "set", -1))
+                else:
+                    instructions.append((0, 0, "jump", -1))
+                return
+            at = len(instructions)
+            instructions.append((0, 0, "", 0))  # the branch, once its target is known
+            emit(level + 1, 2 * block + flip)
+            # The other subtree is branched to, so an earlier copy costs nothing.
+            one = placed.get(resolve(level + 1, 2 * block + 1 - flip)[2])
+            if one is None:
+                one = len(instructions)
+                emit(level + 1, 2 * block + 1 - flip)
+            if flip:
+                instructions[at] = (
+                    cbase + perm[level],
+                    vbase + perm[level],
+                    "one",
+                    one,
+                )
+            else:
+                instructions[at] = (vbase + perm[level], neg49, "one", one)
+
+        emit(0, 0)
+
+    if rest is None:
+        tree(truth_table, perm, last=True)
+    else:
+        tree(truth_table, perm, last=False)
+        root = len(instructions)
+        instructions[:] = [
+            (a, b, kind, root if arg == -1 else arg) for a, b, kind, arg in instructions
+        ]
+        # The direct 0-branching tree's cell starts set, so it holds the
+        # complement.
+        half = len(rest) // 2
+        ordered = "".join(
+            rest[(b ^ (direct and flip)) * half + row]
+            for row in range(half)
+            for b in (0, 1)
+        )
+        tree(ordered, (*range(first, n), n), last=True)
 
     if direct:
-        return (_direct_flip_tree if flip else _direct_tree)(instructions, n)
+        render = _direct_flip_tree if flip else _direct_tree
+        return render(instructions, n, extra)
 
-    onebase = cbase + n * flip
+    onebase = cbase + (n + extra) * flip
     # One target cell per distinct target: two branches to one copy share it.
     targets = dict.fromkeys(
-        arg for _a, _b, kind, arg in instructions if kind in {"one", "jump"}
+        arg for _a, _b, kind, arg in instructions if kind in {"one", "jump", "set"}
     )
     slot_of = {arg: i for i, arg in enumerate(targets)}
     data_base = 9
@@ -104,8 +146,9 @@ def hoisted_tree(
     data = (
         [-_ASCII_ONE, _ASCII_ZERO, _ASCII_ONE, -1]
         + [0] * n
+        + [-_ASCII_ZERO] * extra
         + [code_base + 3 * (i + 1) for i in range(n)]
-        + [-_ASCII_ZERO] * (n * flip)
+        + [-_ASCII_ZERO] * ((n + extra) * flip)
         + [code_base + 3 * arg for arg in targets]
     )
     # Instruction 0 jumps over inert low-address data to the code.  Keeping
@@ -116,17 +159,20 @@ def hoisted_tree(
     return " ".join(map(str, cells))
 
 
-def _direct_tree(instructions: list[tuple[int, int, str, int]], n: int) -> str:
+def _direct_tree(
+    instructions: list[tuple[int, int, str, int]], n: int, extra: int
+) -> str:
     """Render hoisted reads and a shared tree with direct byte I/O."""
     # D residual tests need at most D zero-edge jumps and four leaf commands.
     # Three commands per read give <=3n+2D+4 instructions, plus 7+n prefix cells.
     data_base = 3
-    code_base = 7 + n
+    code_base = 7 + n + extra
 
     def address(index: int) -> int:
         return code_base + 3 * (index + 2 * min(index, n))
 
     cells = [0, 0, code_base, -_ASCII_ONE, _ASCII_ZERO, _ASCII_ONE, 0] + [0] * n
+    cells += [-_ASCII_ZERO] * extra
     for index, (a, b, kind, arg) in enumerate(instructions):
         if kind == "nxt":
             # Byte I/O ignores its third cell; zero is the minimal spelling.
@@ -145,7 +191,9 @@ def _direct_tree(instructions: list[tuple[int, int, str, int]], n: int) -> str:
     return " ".join(map(str, cells))
 
 
-def _direct_flip_tree(instructions: list[tuple[int, int, str, int]], n: int) -> str:
+def _direct_flip_tree(
+    instructions: list[tuple[int, int, str, int]], n: int, extra: int
+) -> str:
     """Render the 0-branching tree: one instruction a read, no negation.
 
     The reader takes +byte and ``48 x target`` leaves 0 on a ``0``, so the
@@ -154,8 +202,9 @@ def _direct_flip_tree(instructions: list[tuple[int, int, str, int]], n: int) -> 
     """
     zero = 3  # cells 3, 4: the bytes 48 and 49, the test's and the prints'
     value = 5 - 4  # a value offset (vbase 4) to its cell
-    code_base = 5 + n
+    code_base = 5 + n + extra
     cells = [0, 0, code_base, _ASCII_ZERO, _ASCII_ONE] + [0] * n
+    cells += [_ASCII_ONE] * extra
     for a, b, kind, arg in instructions:
         if kind == "nxt":
             cells += [-1, value + a, 0]
@@ -165,6 +214,8 @@ def _direct_flip_tree(instructions: list[tuple[int, int, str, int]], n: int) -> 
             cells += [0, 0, -1]
         elif kind == "jump":
             cells += [0, 0, code_base + 3 * arg]
+        elif kind == "set":
+            cells += [zero + 1, value + a, code_base + 3 * arg]
         else:
             cells += [zero, value + b, code_base + 3 * arg]
     return " ".join(map(str, cells))

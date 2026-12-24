@@ -7,7 +7,10 @@ from esolangs import run
 from esolangs.exceptions import HaltError
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_every_row, measure_run
+from tests.support.generator_support import (
+    assert_every_row,
+    measure_run,
+)
 
 #: Nonconstant one- and two-input tables; a diagram's folding bugs show here first.
 TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(1, 2**2**n - 1)]
@@ -49,7 +52,7 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("Bleh", format(v, "08b")).source) for v in range(256))
-        == 27226
+        == 27178
     )
 
     from esolangs.languages.bleh.tests.oracle_checks import check_accounting_bleh

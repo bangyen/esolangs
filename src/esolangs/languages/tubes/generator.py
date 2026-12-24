@@ -15,6 +15,9 @@ the table cannot tell apart otherwise share a weight, the table by a count a
 class: the even inputs' count above the odd ones' at n=10 is 210 chars
 against 1,805 ([ablations.class_weights]).
 
+Halves: where the leading inputs leave only two tables, one lookup finds
+which and a second steps on that bit (:func:`_split`).
+
 Plane: from 64 entries the table can instead fill a block of memory R
 rows by C columns, written by a snake of R code rows; high inputs move the
 pointer down a row per C of weight and low inputs right, so the unary
@@ -49,24 +52,31 @@ from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import (
     SignedSum,
+    SplitLookup,
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_lookups,
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
 
-def _draw(lookup: SignedSum) -> str:
-    """Draw ``lookup``; rows 1 and 2 are listed right to left.
+def _writes(table: str) -> str:
+    """Write ``table`` right to left, ending on entry 0."""
+    return "═".join("◉" * (bit == "1") for bit in reversed(table))
 
-    A 0 moves its input's weight; one ``◉`` more after a read, and a 1 does,
-    as a negative weight wants.
+
+def _walk(weights: tuple[int, ...]) -> tuple[str, str]:
+    """Return the two rows that index by ``weights`` and lift, entry last.
+
+    The beam enters at the right end heading left.  A 0 moves its input's
+    weight; one ``◉`` more after a read, and a 1 does, as a negative weight
+    wants.
     """
-    top = "▶" + "═".join("◉" * (bit == "1") for bit in reversed(lookup.outputs)) + "╖"
     mid, low = ["┘"], [" "]
-    for weight in lookup.weights:
+    for weight in weights:
         if weight:
             if weight < 0:
                 mid.append("◇")
@@ -81,6 +91,13 @@ def _draw(lookup: SignedSum) -> str:
     mid.append("┌┐◆▷")
     low.append("┘╚")
     right, left = "".join(mid)[::-1], "".join(low)[::-1]
+    return right, left.rjust(len(right))
+
+
+def _draw(lookup: SignedSum) -> str:
+    """Draw ``lookup``; rows 1 and 2 are listed right to left."""
+    top = "▶" + _writes(lookup.outputs) + "╖"
+    right, left = _walk(lookup.weights)
     # Row 1 ends under the ``╖``; pad whichever side starts left of the other.
     shift = len(top) - len(right)
     pad = " " * max(0, shift)
@@ -88,9 +105,61 @@ def _draw(lookup: SignedSum) -> str:
         (
             " " * max(0, -shift) + top,
             pad + right,
-            (pad + left.rjust(len(right))).rstrip(),
+            (pad + left).rstrip(),
         )
     )
+
+
+def _split(split: SplitLookup) -> str:
+    """Index a bit, then step on it into a second table written below it.
+
+    The first lookup lifts onto its entry and stops.  The second table is
+    written two memory rows down from there and the pointer goes back, so
+    both arms of the bit's ``┬`` move from a known column: a fresh row,
+    ``state`` apart (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    cut = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+    top = "▶" + _writes(split.first.table) + "╖"
+    mid, low = _walk(split.first.weights[:cut])
+    # Drop the print: the lift turns left, then down column ``down``.
+    mid = "┌─" + mid[2:]
+    # ``down`` leaves two columns for the way back up.
+    down = max(2, len(top) - len(mid))
+    canvas: _Canvas = {}
+    _put(canvas, down + len(mid) - len(top), 0, top)
+    _put(canvas, down, 1, mid)
+    _put(canvas, down, 2, low.rstrip())
+    canvas[(down, 2)] = "│"
+    for y in (3, 4):
+        canvas[(down, y)] = "║"
+    size = len(split.second.table)
+    written = "└" + _writes(split.second.table) + "┐"
+    _put(canvas, down, 5, written)
+    turn = down + len(written) - 1
+    # Back to entry 0's column, then two memory rows up onto the bit.
+    back = "╙" + "─" * (turn - down + 1 - size) + "═" * (size - 1) + "┘"
+    _put(canvas, down - 1, 6, back)
+    canvas[(down - 1, 5)] = "║"
+    _put(canvas, down - 2, 4, "┌┐")
+    for y in (5, 6):
+        canvas[(down - 2, y)] = "│"
+    _put(canvas, down - 2, 7, "└─┬")
+    # Each arm steps to its own column, three memory rows down: a fresh 0,
+    # whose ``┤`` takes both down.
+    zero = size - 1 - max(-split.state, 0)
+    one = size - 1 - max(split.state, 0)
+    merge = down + 1 + max(zero, one)
+    _put(canvas, down + 1, 7, ("═" * zero).ljust(merge - down - 1, "─") + "┐")
+    _put(canvas, down, 12, "└" + ("═" * one).ljust(merge - down - 1, "─") + "┤")
+    for y in (8, 9, 10):
+        canvas[(down, y)] = canvas[(merge, y)] = "║"
+    for x in (down, merge):
+        canvas[(x, 11)] = "│"
+    mid, low = _walk(split.second.weights[cut:])
+    _put(canvas, merge + 1 - len(mid), 13, mid)
+    _put(canvas, merge + 1 - len(low), 14, low.rstrip())
+    left = min(x for x, _ in canvas)
+    return _render({(x - left, y): ch for (x, y), ch in canvas.items() if ch != " "})
 
 
 type _Canvas = dict[tuple[int, int], str]
@@ -448,7 +517,8 @@ def tubes(truth_table: str) -> str:
         for paired in (False, True)
         for k in range(1, len(projected.table).bit_length())
     )
-    for other in (*(p for p in planes if p is not None), diagram):
+    halves = map(_split, split_lookups(projected, lambda stage: len(stage.table)))
+    for other in (*(p for p in planes if p is not None), diagram, *halves):
         if other is not None and grid_rank(other) < grid_rank(lookup):
             lookup = other
     return lookup

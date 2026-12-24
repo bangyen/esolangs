@@ -7,6 +7,8 @@ From eight essential inputs the packed exponents are several words a fraction
 inputs puts them all on the prime 3, whose exponent is then their count, and
 spends a fraction a run of equal answers.  Any other table is counted by the
 signed sum of its inputs where few sums decide it, as in a comparison.
+Where the leading inputs leave only two tables, one program finds which and a
+second reads that bit first (:func:`_split`).
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 98 chars,
@@ -17,8 +19,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
-from itertools import islice
+from functools import lru_cache
+from itertools import islice, product, starmap
+from math import prod
 
+from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.factor_primes import prime_segments
 from esolangs.generation.decision import folding_orders, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
@@ -32,6 +37,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sum,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import TemplateLayout
@@ -165,6 +171,105 @@ def _diagram(
     return fraction_template(factors, fractions, root=str(states[-1]))
 
 
+def _factors(base: int) -> list[int]:
+    """Return ``base``'s primes with multiplicity."""
+    found: list[int] = []
+    divisor = 2
+    while divisor * divisor <= base:
+        while not base % divisor:
+            found.append(divisor)
+            base //= divisor
+        divisor += 1
+    return [*found, base] if base > 1 else found
+
+
+def _terms(layout: TemplateLayout) -> tuple[list[str], list[int], list[str]]:
+    """Return the start's constant factors, its inputs' bases and the fractions."""
+    start, *fractions = layout.source.split()
+    factors = start.split("*")
+    slot = TEMPLATE_CHAR
+    root = [factor for factor in factors if slot not in factor]
+    bases = [int(factor.split("^")[0]) for factor in factors if slot in factor]
+    return root, bases, fractions
+
+
+def _split(first: TemplateLayout, second: TemplateLayout) -> TemplateLayout:
+    """Run ``first``, then ``second`` on its answer and its own inputs.
+
+    ``second``'s fractions follow, so none fires until ``first`` has halted.
+    ``first`` moves to primes ``second`` leaves unused.  Its answer and a flag
+    become ``second``'s first input; the flag keeps ``second``'s 2 out of that
+    fraction.
+    """
+    root, bases, fractions = _terms(first)
+    later_root, later_bases, later = _terms(second)
+
+    def named(tokens: list[str]) -> set[int]:
+        return {
+            prime
+            for token in tokens
+            for factor in token.replace("/", "*").split("*")
+            for prime in _factors(int(factor.split("^")[0]))
+        }
+
+    mine = named([*root, *map(str, bases), *fractions])
+    theirs = named([*later_root, *map(str, later_bases), *later])
+    spare = [p for p in _primes(len(mine) + len(theirs) + 1) if p not in theirs]
+    renamed = dict(zip(sorted(mine | {2}), spare, strict=False))
+    flag = spare[len(renamed)]
+
+    def move(product: str) -> str:
+        moved = []
+        for factor in product.split("*"):
+            base, caret, exponent = factor.partition("^")
+            value = prod(renamed[p] for p in _factors(int(base)))
+            moved.append(f"{value}{caret}{exponent}")
+        return "*".join(moved)
+
+    return fraction_template(
+        [*(int(move(str(base))) for base in bases), *later_bases[1:]],
+        [
+            *("/".join(map(move, fraction.split("/"))) for fraction in fractions),
+            f"{later_bases[0]}/{renamed[2] * flag}",
+            f"1/{flag}",
+            *later,
+        ],
+        root="*".join([*map(move, root), *later_root, str(flag)]),
+    )
+
+
+def _split_layouts(truth_table: str, n: int) -> Iterator[TemplateLayout]:
+    """Yield a bit looked up first and read by a second lookup, where it serves.
+
+    From four inputs: at three it saves 6 chars over all 256 tables and adds
+    24 steps.
+    """
+    for _, bits, rest in split_tables(truth_table, n) if n > 3 else ():
+        # Raced joined: a piece's shortest layout may name more primes.
+        yield from starmap(_split, product(_pieces(bits), _pieces(rest)))
+
+
+# A piece may split again, so shorter pieces come up many times.
+@lru_cache(maxsize=256)
+def _pieces(truth_table: str) -> tuple[TemplateLayout, ...]:
+    """Return a split table's layouts as :func:`_layout`, by count and by bank."""
+    n = _validate_truth_table(truth_table)
+    found = [_layout(truth_table, None), *_count_layouts(truth_table, n)]
+    if n >= 5:
+        found.append(_bank(truth_table, n))
+    return tuple(found)
+
+
+def _bank(truth_table: str, n: int) -> TemplateLayout:
+    """Return the table packed into exponents, by banks from eight inputs."""
+    essential = len(essential_inputs(truth_table, n))
+    if essential >= 8:
+        return chunked(
+            truth_table, n, _primes(bank_count(essential) + essential + 4)[3:]
+        )
+    return packed(truth_table, n, _primes(n + 2)[3:])
+
+
 def _widest(program: str) -> int:
     """Return the longest token's length."""
     return max(map(len, program.split()))
@@ -190,18 +295,13 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         if _widest(narrow.source) < floor:
             layout = narrow
     if n >= 5:
-        essential = len(essential_inputs(truth_table, n))
-        if essential >= 8:
-            primes = _primes(bank_count(essential) + essential + 4)[3:]
-            lookup = chunked(truth_table, n, primes)
-        else:
-            lookup = packed(truth_table, n, _primes(n + 2)[3:])
+        lookup = _bank(truth_table, n)
         if len(lookup.source) < len(layout.source) and (
             width is None
             or _widest(lookup.source) <= max(width, _widest(layout.source))
         ):
             layout = lookup
-    for counted in _count_layouts(truth_table, n):
+    for counted in (*_count_layouts(truth_table, n), *_split_layouts(truth_table, n)):
         if len(counted.source) < len(layout.source) and (
             width is None
             or _widest(counted.source) <= max(width, _widest(layout.source))

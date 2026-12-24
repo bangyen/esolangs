@@ -44,8 +44,10 @@ class TestInject:
     def test_constant_subtrees_are_folded(self) -> None:
         """A table ignoring its later inputs costs one test, not ``n``."""
         # Seven inputs, all-but-the-first ignored: the tree ships (172 < 220).
-        # A count of its one read input is shorter still.
-        with patch.object(boolean, "signed_sums", return_value=[]):
+        # A count of its one read input and a state walk are shorter still.
+        with patch.multiple(
+            boolean, signed_sums=lambda *_: [], walks=lambda *_: iter(())
+        ):
             assert_analysis_complement("Inject", "subtree_ids", "0" * 64 + "1" * 64)
         one_dependency = len(boolean._inject_ordered("00001111", 3))
         parity = len(boolean._inject_ordered("01101001", 3))
@@ -113,7 +115,9 @@ class TestInject:
         )
         for table in tables:
             n = len(table).bit_length() - 1
-            with patch.object(boolean, "signed_sums", return_value=[]):
+            with patch.multiple(
+                boolean, signed_sums=lambda *_: [], walks=lambda *_: iter(())
+            ):
                 artifact = language.generate(table)
             assert artifact.source == boolean._inject_ordered(table, n)
             assert_saved_rows(language, artifact, table, range(len(table)))

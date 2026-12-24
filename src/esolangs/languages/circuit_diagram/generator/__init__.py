@@ -5,6 +5,8 @@ wire carries the table and each input halves it. A structured table's fold,
 below, replaces it where its rectangle is smaller. A table of few weighted
 sums of its inputs adds them up instead (:mod:`.summed`), and one that cannot
 tell some essential inputs apart counts each such class (:mod:`.counted`).
+Where the leading inputs leave only two tables, two lookups may be joined by
+one gate (:mod:`.split`).
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -90,6 +92,10 @@ from esolangs.languages.circuit_diagram.generator.layout import (
     _Layout,
     _layout_area,
     _resolve_order,
+)
+from esolangs.languages.circuit_diagram.generator.split import (
+    SplitTable,
+    split_circuits,
 )
 from esolangs.languages.circuit_diagram.generator.summed import SummedTable
 from esolangs.languages.circuit_diagram.generator.tracks import (
@@ -779,8 +785,9 @@ def _smallest_circuit(
     """Return the least-area drawing: a fold, balanced AND/OR or a lookup."""
     project = _essential_table if analysis is None else analysis.essential
     used, projected = project(truth_table, inputs)
-    lookups: list[FoldedTable | CountedTable | SummedTable] = [
-        *folded_tables(projected, used, inputs)
+    lookups: list[FoldedTable | CountedTable | SummedTable | SplitTable] = [
+        *folded_tables(projected, used, inputs),
+        *split_circuits(projected, used, inputs),
     ]
     counted = counted_lookup(
         InputProjection(len(used), tuple(range(len(used))), projected).weighted()
@@ -808,7 +815,9 @@ def _smallest_circuit(
     # ceil(log2 n) levels (n=8 AND 345 -> 165 cells, n=7 260 -> 143).
     if (tree := balanced_and_or(projected, inputs, used)) is not None:
         models.append(tree)
-    candidates: list[_Layout | FoldedTable | CountedTable | SummedTable] = [
+    candidates: list[
+        _Layout | FoldedTable | CountedTable | SummedTable | SplitTable
+    ] = [
         *models,
         *lookups,
     ]

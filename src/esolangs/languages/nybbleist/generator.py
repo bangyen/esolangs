@@ -17,7 +17,7 @@ taken mod 16.  Where the leading inputs leave only two tables, a bracketed
 lookup finds which, for a second to read first.
 A rest that splits again takes another.
 
-State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers races a block a state, a token an input in the deque
 ([ablations.state_machine]).
 

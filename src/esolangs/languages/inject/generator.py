@@ -15,7 +15,11 @@ the shared tree races a loop that halves the table string by each input
 level, which projects ignored inputs; all build in O(T).  A table symmetric
 in all its inputs races that loop without the halving, a one dropping the
 first of its answers by count (:func:`_inject_counted`), or its class's
-weight in them (:func:`_inject_classes`).
+weight in them (:func:`_inject_classes`).  Where the leading inputs leave
+only two tables, the loop finds which and takes that answer for the second's
+first input (:func:`_inject_split`).  A table that at most 127 states answer
+races a loop that moves a state letter (:func:`_inject_walk`; two adjacent
+ones at n=12: 830 -> 141 chars).
 
 Size:
     At most T + 92 characters from n=2 (the loop), and from n=8 several rows
@@ -41,13 +45,16 @@ import string
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import walks
 from esolangs.generation.wrap import balance_score
 from esolangs.runtime._program import Program
 
@@ -210,6 +217,24 @@ def inject(truth_table: str, width: int | None = None) -> str:
 def _program(
     truth_table: str, width: int | None = None, *, balance: bool = False
 ) -> str:
+    """Race the walk of a state machine, if one answers, against the rest."""
+    program = _routed(truth_table, width, balance=balance)
+    if truth_table.count(truth_table[0]) == len(truth_table):
+        return program
+    n = len(truth_table).bit_length() - 1
+    for found, used in walks(truth_table, n):
+        # The loop runs to the end of input, so only leading reads can be dropped.
+        if used != set(range(n - len(used), n)):
+            continue
+        walk = _inject_walk(found, n - len(used))
+        if balance:
+            program = min(program, walk, key=balance_score)
+        elif width is None or grid_width(walk) <= width:
+            program = min(program, walk, key=len)
+    return program
+
+
+def _routed(truth_table: str, width: int | None, *, balance: bool) -> str:
     n = _validate_truth_table(truth_table)
     constant = truth_table.count(truth_table[0]) == len(truth_table)
     lookup = None
@@ -238,6 +263,10 @@ def _program(
             program = min(program, counted, key=len)
         summed = map(_inject_classes, signed_sums(lookup))
         program = min([program, *summed], key=len)
+        for split in _inject_split(truth_table, n):
+            fits = width is None or grid_width(split) <= width
+            if fits and len(split) < len(program):
+                program = split
         if balance:
             # The loop is already square: n=5 table 10011111...0101 ships
             # side 32 by default and 130 through the halving.
@@ -381,11 +410,7 @@ def _inject_loop(truth_table: str) -> str:
     command with it, and ``skipif c`` falls out of the loop to ``send t``.
     Symbols of several rows each are expanded first ([ablations.packed_rows]).
     """
-    n = len(truth_table).bit_length() - 1
-    table = "".join(
-        truth_table[int(format(p, f"0{n}b")[::-1], 2)] for p in range(1 << n)
-    )
-    lines, text = _packed(table)
+    lines, text = _packed(_bit_reversed(truth_table))
     return "\n".join(
         [
             *lines,
@@ -403,6 +428,50 @@ def _inject_loop(truth_table: str) -> str:
             "t;",
         ]
     )
+
+
+def _bit_reversed(table: str) -> str:
+    """Return ``table`` with each row at its index's bit reversal."""
+    n = len(table).bit_length() - 1
+    return "".join(table[int(format(p, f"0{n}b")[::-1], 2)] for p in range(1 << n))
+
+
+def _inject_split(truth_table: str, n: int) -> list[str]:
+    r"""Return the loops that look two halves up in turn.
+
+    ``t`` holds the second table, a comma and the first
+    (:func:`~esolangs.generation.projection.split_tables`), and the loop of
+    :func:`_inject_loop` halves what follows the comma, or all of ``t``
+    once it is gone.  When one character follows it, that answer halves the
+    second table as an input would, and leaves with the comma.
+    """
+    programs = []
+    for _m, bit, rest in split_tables(truth_table, n):
+        first = _bit_reversed(bit)
+        lines, text = _packed(_bit_reversed(rest) + first)
+        programs.append(
+            "\n".join(
+                [
+                    *lines,
+                    f"inject t=(?=.{{{len(first)}}}$)/,",
+                    "L;",
+                    "readto c",
+                    r"inject c=(.+)/inject t=(?<![^,]).{\1}(?!.*,)/",
+                    "c;",
+                    "c;",
+                    r"inject t=(\d)\d(?!\d*,)/\1",
+                    "inject t=^.(?=.*,1$)/",
+                    r"inject t=(\d)\d(?=\d*,\d$)|,\d$/\1",
+                    "skipif c",
+                    "L;",
+                    "send t",
+                    "t;",
+                    text,
+                    "t;",
+                ]
+            )
+        )
+    return programs
 
 
 def _inject_classes(counted: SignedSum) -> str:
@@ -470,6 +539,47 @@ def _inject_counted(truth_table: str, n: int) -> str | None:
             "send t",
             "t;",
             counts,
+            "t;",
+        ]
+    )
+
+
+def _inject_walk(found: Machine, dropped: int = 0) -> str:
+    r"""One loop reads every input and moves a state, the first letter of ``t``.
+
+    Behind it, ``0sx`` and ``1sy`` are state ``s``'s moves and ``=sa`` its
+    answer; a state that stays put needs no entry, as no match leaves ``t``.
+    """
+    # Past the letters, any character but a digit, ``=`` or a line break.
+    names = [
+        _ALPHABET[at] if at < len(_ALPHABET) else chr(0x100 + at)
+        for at in range(len(found.answers))
+    ]
+    entries = [
+        f"{bit}{name}{names[to]}"
+        for bit, moves in enumerate(found.moves)
+        for name, to in zip(names, moves, strict=True)
+        if to is not None and names[to] != name
+    ]
+    entries += [
+        f"={name}{int(answer)}"
+        for name, answer in zip(names, found.answers, strict=True)
+        if answer is not None
+    ]
+    return "\n".join(
+        [
+            *["readto c"] * dropped,
+            "L;",
+            "readto c",
+            r"inject c=(.+)/inject t=^(.)(?=.*?\1\\1(.))/\\2",
+            "c;",
+            "c;",
+            "skipif c",
+            "L;",
+            r"inject t=^(.)(?=.*?=\1(.)).*/\2",
+            "send t",
+            "t;",
+            names[found.start] + "".join(entries),
             "t;",
         ]
     )

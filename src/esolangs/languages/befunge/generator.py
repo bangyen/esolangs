@@ -13,6 +13,8 @@ are one row, read at the weighted sum itself (two classes of six: 79 chars).
 A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
 66 cells against 800).
+Where the leading inputs leave only two tables, one row finds which and the
+later inputs index it (:func:`_split`).
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 11
@@ -46,6 +48,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_lookups,
     weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -117,7 +120,32 @@ def befunge(truth_table: str, width: int | None = None) -> str:
     folds = [_steered(*fold, n) for fold in _constant_halves(truth_table, n)]
     folds += [_quartered(*fold, n) for fold in _constant_quarters(truth_table, n)]
     counted = _symmetric(truth_table, n)
-    return min([lookup, *folds, *counted, *_walked(truth_table, n)], key=_area)
+    grids = [lookup, *folds, *counted, *_walked(truth_table, n)]
+    return min([*grids, *_split(truth_table, n)], key=_area)
+
+
+def _split(truth_table: str, n: int) -> list[str]:
+    """The grids that look two halves up in turn.
+
+    The first table's ``2`` or ``3``, modulo 6, is the row the later inputs
+    index (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    grids = []
+    for split in split_lookups(
+        input_weights(truth_table, n), lambda lookup: len(lookup.table)
+    ):
+        first, blocks = split.first, split.blocks()
+        if max(map(len, (first.table, *blocks))) > 80:
+            continue
+        lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+        code = _summed_reads(first.weights[:lead]) + "1g6%"
+        # The sum leaves what it reads before its first input on the stack.
+        start = next(i for i, weight in enumerate(split.second.weights) if weight)
+        code += "&$" * (start - lead)
+        code += _summed_reads(split.second.weights[start:]) + "\\g" + _END_CELL
+        rows = (first.table.translate(str.maketrans("01", "23")), *blocks)
+        grids.append("\n".join([code, *rows]))
+    return grids
 
 
 def _symmetric(truth_table: str, n: int) -> list[str]:
@@ -183,7 +211,14 @@ def _walked(truth_table: str, n: int) -> list[str]:
 
 def _weighed(lookup: SignedSum) -> list[str]:
     """The grids reading ``lookup``'s answer at the inputs' weighted sum."""
-    weights, low, table = lookup
+    reads = _summed_reads(lookup.weights)
+    table = lookup.outputs
+    return _summed_rows(reads, table) or [_lookup_grid(table, reads)]
+
+
+def _summed_reads(weights: Sequence[int]) -> str:
+    """Leave the inputs' weighted sum over the least one."""
+    low = sum(min(weight, 0) for weight in weights)
     # ``N`` negates; before an addition it makes that a subtraction.
     reads = weighted_sum(
         weights,
@@ -197,7 +232,7 @@ def _weighed(lookup: SignedSum) -> list[str]:
     reads = reads.replace("N+", "-").replace("N", "0\\-")
     if low:
         reads += _short(-low) + "+"
-    return _summed_rows(reads, table) or [_lookup_grid(table, reads)]
+    return reads
 
 
 def _summed_rows(reads: str, table: str) -> list[str]:

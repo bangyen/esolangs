@@ -252,7 +252,7 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 16665, 7284),
+            (three, 16665, 7080),
             (five_input_sample(), 44999, 11819),
         ):
             inline = [

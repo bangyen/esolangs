@@ -22,6 +22,8 @@ with neither half constant, a constant quarter of the first two inputs is too.
 A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
 92 cells against 654).
+Where the leading inputs leave only two tables, one row finds which and the
+later inputs index it (:func:`_split`).
 
 Size:
     O(T) generic default: about T/6 cells while packed coordinates are exact,
@@ -45,11 +47,12 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, packed_cells
-from esolangs.generation.machine import STATES, machine, state_cells
+from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_lookups,
     symmetric_lookup,
     weighted_sum,
 )
@@ -80,11 +83,38 @@ def fish(truth_table: str, width: int | None = None) -> str:
         )
         folds = [_folded_half(*fold) for fold in _constant_halves(table, n)]
         folds += [_folded_quarter(*fold, n) for fold in _constant_quarters(table, n)]
-        return min([default, *filter(None, folds)], key=grid_rank)
+        return min([default, *filter(None, folds), *_split(projected)], key=grid_rank)
     if max(len(header), len(truth_table)) <= width:
         return header + "\n" + truth_table
     columns = 1 << (min(max(1, width - 2), len(truth_table)).bit_length() - 1)
     return _folded(reads, truth_table, columns)
+
+
+def _split(projected: WeightedLookup) -> list[str]:
+    """The grids that look two halves up in turn.
+
+    The first table's ``2`` or ``3``, modulo 6, is the row the later inputs
+    index (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    grids = []
+    for split in split_lookups(projected, lambda lookup: len(lookup.table)):
+        first, blocks = split.first, split.blocks()
+        lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+        code = _shifted(first.weights[:lead]) + "1g6%"
+        # The sum leaves what it reads before its first input on the stack.
+        start = next(i for i, weight in enumerate(split.second.weights) if weight)
+        code += "i~" * (start - lead)
+        code += _shifted(split.second.weights[start:]) + "$go;"
+        rows = (first.table.translate(str.maketrans("01", "23")), *blocks)
+        grids.append("\n".join([code, *rows]))
+    return grids
+
+
+def _shifted(weights: tuple[int, ...]) -> str:
+    """Leave the raw bytes' weighted sum over the least row's."""
+    offset = sum(48 * weight + min(weight, 0) for weight in weights)
+    sign = "-" if offset >= 0 else "+"
+    return _weighed(weights) + f"{_literal(abs(offset))}{sign}"
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
@@ -179,7 +209,7 @@ def _walked(weights: tuple[int, ...], table: str) -> list[str]:
     tail = "'2'+0go;"
     first = max(48 + 35, len(reads) + len(tail) + 3)
     while chr(first - 48) == "'" or not all(
-        chr(first - 48 + 3 * state).isprintable() for state in range(STATES)
+        chr(first - 48 + 3 * state).isprintable() for state in range(len(found.answers))
     ):
         first += 1
     code = f"'{chr(first - 48)}'{reads}{tail}"
@@ -192,6 +222,21 @@ def _summed(weights: tuple[int, ...], table: str, low: int = 0) -> str:
     Every byte is 48 over its bit, so one subtraction of 48 times the weights'
     sum, less the table's column, replaces a ``68*-`` a read.
     """
+    reads = _weighed(weights)
+    offset = 48 * sum(weights) + low
+    column = len(reads) + len("-0go;")
+    while True:
+        shift = offset - column
+        # A lone input behind many ignored ones has its column past its 48.
+        sign = "-" if shift >= 0 else "+"
+        code = f"{reads}{_literal(abs(shift))}{sign}0go;"
+        if len(code) <= column:
+            return code.ljust(column) + table
+        column += 1
+
+
+def _weighed(weights: tuple[int, ...]) -> str:
+    """Leave the raw bytes' weighted sum."""
     # Bytes ignored before the first one kept stay under the sum.
     # ``N`` negates; before an addition it makes that a subtraction.
     reads = weighted_sum(
@@ -204,17 +249,7 @@ def _summed(weights: tuple[int, ...], table: str, low: int = 0) -> str:
         skip="i~",
         lead="i",
     )
-    reads = reads.replace("N+", "-").replace("N", "0$-")
-    offset = 48 * sum(weights) + low
-    column = len(reads) + len("-0go;")
-    while True:
-        shift = offset - column
-        # A lone input behind many ignored ones has its column past its 48.
-        sign = "-" if shift >= 0 else "+"
-        code = f"{reads}{_literal(abs(shift))}{sign}0go;"
-        if len(code) <= column:
-            return code.ljust(column) + table
-        column += 1
+    return reads.replace("N+", "-").replace("N", "0$-")
 
 
 def _literal(value: int) -> str:

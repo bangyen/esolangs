@@ -21,6 +21,9 @@ machine's moves are written to cells of their own; one vine carries the state,
 a hex digit, and at each input reads its next state from the cell that the two
 address, seven rows of three characters an input.
 
+Where the table is two halves xored, one plane holds a small table for each
+and two reads run in turn, the first one's vine the second's first input.
+
 Size:
     lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
     per row of columns, plus O(n^2) for the digits; n=4 parity: 201 chars.
@@ -33,8 +36,12 @@ import itertools
 from collections.abc import Iterator
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import STATES, Machine, machines
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import Machine, machines
+from esolangs.generation.projection import (
+    essential_inputs,
+    read_at,
+    split_tables,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.vines.descriptor import PAIR
@@ -140,43 +147,71 @@ def _weights(k: int) -> list[list[int]]:
     ]
 
 
-def _inputs(
-    grid: _Grid, n: int, essential: list[int], reader: int
+def _sow(
+    grid: _Grid,
+    seeds: list[tuple[str, tuple[int, int] | None]],
+    k: int,
+    reader: int,
+    base: int = 1,
 ) -> tuple[list[int], list[list[int]]]:
-    """Sow the inputs in order; return their columns and the bit vines by digit.
+    """Sow ``seeds`` right of ``reader``; return their columns and bit vines.
 
+    Each is its seed and its digit and bit in it, None for an ignored one;
+    an empty seed is a vine arriving on row ``base``, where the leaves start.
     An ignored input's seed, under a leaf or nothing, stops at once.
     """
-    k = len(essential)
-    weights = [(d, w % 4) for d, ws in enumerate(_weights(k)) for w in ws]
-    place = dict(zip(essential, weights, strict=True))
     inputs: list[int] = []
     columns: list[list[int]] = []
     # The next column free of seeds, and the next clear of the last bit's leaves.
     free, x = reader + 1, reader + 2
-    for i in range(n):
-        if i not in place:
+    for seed, place in seeds:
+        if place is None:
             inputs.append(free)
-            _put(grid, 0, free, "0")
+            _put(grid, 0, free, seed)
             free += 1
             continue
-        digit, position = place[i]
+        digit, position = place
         if digit == len(columns):
             x += digit > 0
             columns.append([])
         x = max(x, free)
         inputs.append(x)
         columns[-1].append(x)
-        _put(grid, 0, x, "0")
+        if seed:
+            _put(grid, 0, x, seed)
+            for row in range(1, base):
+                _put(grid, row, x, "|")
         side, leaf = (1, ">") if position < 2 else (-1, "<")
-        for row in range(1, _shifted(k) + 1):
-            _put(grid, row, x, "|")
-            if row <= 3:
-                _put(grid, row, x + side, leaf)
+        for row in range(_shifted(k)):
+            _put(grid, base + row, x, "|")
+            if row < 3:
+                _put(grid, base + row, x + side, leaf)
         if position in (1, 2):
-            _put(grid, 4, x - side, "<" if position == 1 else ">")
+            _put(grid, base + 3, x - side, "<" if position == 1 else ">")
         free, x = x + 1, x + 2
     return inputs, columns
+
+
+def _places(k: int) -> list[tuple[int, int]]:
+    """Return each column's digit and bit in it, in :func:`_weights` order."""
+    return [(d, w % 4) for d, ws in enumerate(_weights(k)) for w in ws]
+
+
+def _read(grid: _Grid, digits: list[tuple[int, int]], reader: int, top: int = 1) -> int:
+    """Run the digit vines into the reader column; return the row above."""
+    rise = max((row for _, row in digits), default=top)
+    # Parallel diagonals to the reader, each arriving a row after the last.
+    for start, low in digits:
+        for row in range(low, rise):
+            _put(grid, row, start, "|")
+        arrival = rise + start - reader - 1
+        for j in range(start - reader - 1):
+            _put(grid, rise + j, start - 1 - j, "\\")
+        for row in range(top, arrival):
+            _put(grid, row, reader, "|")
+        _put(grid, arrival, reader, "^")
+        top = arrival + 1
+    return top
 
 
 def _shifted(k: int) -> int:
@@ -249,24 +284,121 @@ def _grid(truth_table: str, *, invert: bool = False) -> tuple[_Grid, list[int]]:
         col += 2
     reader = col - 1
     _put(grid, 0, reader, "0")
-    inputs, columns = _inputs(grid, n, essential, reader)
+    place = dict(zip(essential, _places(k), strict=True))
+    seeds = [("0", place.get(i)) for i in range(n)]
+    inputs, columns = _sow(grid, seeds, k, reader)
     digits = [_fold(grid, xs, _shifted(k) + 1) for xs in columns]
-    rise = max((row for _, row in digits), default=1)
-    # Parallel diagonals to the reader, each arriving a row after the last.
-    top = 1
-    for start, low in digits:
-        for row in range(low, rise):
-            _put(grid, row, start, "|")
-        arrival = rise + start - reader - 1
-        for j in range(start - reader - 1):
-            _put(grid, rise + j, start - 1 - j, "\\")
-        for row in range(top, arrival):
-            _put(grid, row, reader, "|")
-        _put(grid, arrival, reader, "^")
-        top = arrival + 1
+    top = _read(grid, digits, reader)
     for row, ch in enumerate("*oqd@" if invert else "*qd@", top):
         _put(grid, row, reader, ch)
     return grid, inputs
+
+
+def _chained_grid(
+    first: str,
+    m: int,
+    second: str,
+    k2: int,
+    *,
+    invert: bool,
+    last: bool,
+) -> tuple[_Grid, list[int]] | None:
+    """Return one plane holding both tables, read by two vines in turn.
+
+    The second sits at address 0 and the first above it, its high address bits
+    seeds sown as ``F``: all of them where ``last`` puts it at the plane's end,
+    else the top one.  The first read's vine branches into the second reader
+    and the second's first input.
+    """
+    ess1, ess2 = essential_inputs(first, m), essential_inputs(second, k2)
+    if not ess1 or ess2[0] != 0:
+        return None
+    a, b = len(ess1), len(ess2)
+    k = max(a, b) + 1
+    ones = set(range(a, k)) if last else {k - 1}
+
+    def block(table: str, n: int, essential: list[int], weights: list[int]) -> str:
+        ranked = sorted(zip(weights, essential, strict=True), reverse=True)
+        out = read_at(table, [i for _, i in ranked], n)
+        return out.translate(str.maketrans("01", "10")) if invert else out
+
+    weights1 = [w for digit in _weights(k) for w in digit]
+    weights2 = [w for digit in _weights(b) for w in digit]
+    free = [w for w in weights1 if w < a]
+    low = block(second, k2, ess2, weights2)
+    high = block(first, m, ess1, free)
+    start = sum(1 << w for w in ones)
+    table = low.ljust(start, "0") + high
+    table = table.ljust(1 << k, "0")
+
+    grid: _Grid = {}
+    col = _writers(grid, table, k) + 1
+    for digit in format(len(table) // 2 + 1, "X"):
+        _put(grid, 0, col, digit)
+        _put(grid, 1, col - 1, "\\")
+        col += 2
+    reader = col - 1
+    _put(grid, 0, reader, "0")
+    at = dict(zip(free, ess1, strict=True))
+    place = _places(k)
+    seeds: list[tuple[str, tuple[int, int] | None]] = []
+    owners: list[int | None] = []
+    held = 0
+    for w, spot in zip(weights1, place, strict=True):
+        if w not in at:
+            seeds.append(("F" if w in ones else "0", spot))
+            owners.append(None)
+            continue
+        # Ignored inputs keep their place in the ground line's order.
+        for i in range(held, at[w]):
+            seeds.append(("0", None))
+            owners.append(i)
+        seeds.append(("0", spot))
+        owners.append(at[w])
+        held = at[w] + 1
+    for i in range(held, m):
+        seeds.append(("0", None))
+        owners.append(i)
+    columns_x, columns = _sow(grid, seeds, k, reader)
+    inputs = [x for x, i in zip(columns_x, owners, strict=True) if i is not None]
+    digits = [_fold(grid, xs, _shifted(k) + 1) for xs in columns]
+    row = _read(grid, digits, reader)
+    for ch in "*o" if invert else "*":
+        _put(grid, row, reader, ch)
+        row += 1
+    # The branch point, two clear of the first lookup's columns.
+    fork = max(*columns_x, reader) + 3
+    for j in range(fork - reader):
+        _put(grid, row + j, reader + j, "/")
+    row += fork - reader
+    _put(grid, row, fork, "|")
+    _put(grid, row + 1, fork - 1, "\\")
+    _put(grid, row + 1, fork, "/")
+    base = row + 2
+    reader = fork - 1
+    spots = dict(zip(ess2, _places(b), strict=True))
+    seeds = [("" if i == 0 else "0", spots.get(i)) for i in range(k2)]
+    # The arriving vine stands where ``_sow`` puts its first column.
+    columns_y, columns = _sow(grid, seeds, b, reader, base)
+    assert columns_y[0] == fork + 1
+    inputs += columns_y[1:]
+    digits = [_fold(grid, xs, base + _shifted(b)) for xs in columns]
+    _put(grid, base, reader, "|")
+    _put(grid, base + 1, reader, "q")
+    top = _read(grid, digits, reader, base + 2)
+    for row, ch in enumerate("*oqd@" if invert else "*qd@", top):
+        _put(grid, row, reader, ch)
+    return grid, inputs
+
+
+def _chained_layouts(truth_table: str) -> Iterator[TemplateLayout]:
+    """Yield the layouts of each split of the inputs into two lookups."""
+    n = _validate_truth_table(truth_table)
+    for m, first, second in split_tables(truth_table, n):
+        for invert, last in itertools.product((False, True), repeat=2):
+            drawn = _chained_grid(first, m, second, n - m + 1, invert=invert, last=last)
+            if drawn is not None:
+                yield _drawn(*drawn)
 
 
 def _stamp(grid: _Grid, row: int, col: int, *lines: str) -> None:
@@ -344,15 +476,19 @@ def _store(
     return col + 2
 
 
+#: A state is a hex digit, and one digit is no state.
+_STATES = 15
+
+
 def _machine_layouts(truth_table: str, least: int) -> Iterator[TemplateLayout]:
     """Yield the state machines' layouts, unless none can be under ``least``."""
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
     k = len(essential)
     # Three characters and a newline a row, less the slants' trailing blanks.
-    if not 0 < k < 13 * STATES or 27 * k >= least:
+    if not 0 < k < 13 * _STATES or 27 * k >= least:
         return
-    for order, found in machines(read_at(truth_table, essential, n), k):
+    for order, found in machines(read_at(truth_table, essential, n), k, _STATES):
         walk = [essential[i] for i in order]
         invert = 2 * found.answers.count(True) > len(found.answers)
         yield _drawn(*_machine_grid(n, walk, coded(found), invert=invert))
@@ -367,6 +503,7 @@ def _layout(truth_table: str) -> TemplateLayout:
     layouts = [_drawn(*_grid(truth_table, invert=invert)) for invert in (False, True)]
     least = min(len(layout.source) for layout in layouts)
     layouts += _machine_layouts(truth_table, least)
+    layouts += _chained_layouts(truth_table)
     return min(layouts, key=lambda layout: len(layout.source))
 
 

@@ -19,7 +19,7 @@ is shifted by the sum less its least value (:func:`_signed`): a < b at n=12,
 923 -> 82 chars.  Where the leading inputs leave two tables, their own
 expression, bracketed, is the first input of the rest's (:func:`_split`).
 
-State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers races one step's line, queued once an input in ``;``
 ([ablations.state_machine]).
 

@@ -63,7 +63,7 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
                 assert written.bits == workspace
                 assert io.getvalue() == bit
                 assert io.input_char() == ord("Q")
-    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 33445
+    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 33420
     if bit == "0":
         _check_split_inputs()
 

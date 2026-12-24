@@ -37,11 +37,11 @@ def test_five_input_source_maximum() -> None:
                 )
         states = following
     # 427 bounds the packed and threshold prices.  One word sequence reaches
-    # it on both, and the tree ships it at 277, so 426 is the maximum.
+    # it on both, and it ships as a state walk at 237, so 426 is the maximum.
     assert max(min(price, v) for (_, price), v in states.items()) == 427
     reaching = _priced_at_least(427, fixed + 1, base)
     assert reaching == ["11100100111001001110010011100100"]
-    assert len(container(reaching[0])) == 277
+    assert len(container(reaching[0])) == 237
     # Positive control: 4,589 sequences reach 426.
     assert len(_priced_at_least(426, fixed + 1, base)) == 4589
     # An ignored input leaves four essential ones: the packed route's eight

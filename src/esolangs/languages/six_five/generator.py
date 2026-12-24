@@ -10,6 +10,8 @@ plain walk (:func:`_six_five_walk`) takes over, and past 35 one with
 conditional strides (:func:`_six_five_guarded`), so it is total.
 Every route ends at an explicit halt.  A table symmetric in its essential
 inputs races a pointer that counts their ones (:func:`_six_five_counted`).
+Where the leading inputs leave only two tables, a walk finds which and a
+second takes that bit for its first input (:func:`_six_five_split`).
 
 Size:
     O(T) worst case, small for structured tables; n=10 parity: 113 chars,
@@ -43,6 +45,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -114,7 +117,68 @@ def _six_five(truth_table: str) -> str:
     plain = _six_five_plain(truth_table)
     n = _validate_truth_table(truth_table)
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
-    return min([plain, *map(_six_five_counted, summed)], key=len)
+    counted = map(_six_five_counted, summed)
+    return min([plain, *counted, *_six_five_split(truth_table, n)], key=len)
+
+
+def _six_five_split(truth_table: str, n: int) -> list[str]:
+    """Return the walks that look two halves up in turn.
+
+    The first :func:`_six_five_walk` ends on its answer.  Each value of it
+    walks home to the 5 and steps to the second walk's start, one the bit's
+    weight further on (:func:`~esolangs.generation.projection.split_lookups`).
+    Both tables stand right of both walks' starts, the first nearer home.
+    Positions count two-cell strides; both walks start past the 5.
+    """
+    programs = []
+    # Strides only go right: a negative weight is priced past every index.
+    for split in split_lookups(
+        input_weights(truth_table, n),
+        lambda lookup: 1 << n if min(lookup.weights) < 0 else len(lookup.table),
+    ):
+        first, state = split.first, split.state
+        m = max(i for i, weight in enumerate(first.weights) if weight) + 1
+        weights = (first.weights[:m], split.second.weights[m:])
+        labels = 5 + sum(bool(weight) for half in weights for weight in half)
+        if labels > _SIX_FIVE_MAX_LABEL:
+            continue
+        base = max(1 + m + len(first.table), 1 + n - m)
+        out = "5" + "1" * (1 + m) + "1".join(_six_five_marks(first.table))
+        out += "1" * (base - m - len(first.table))
+        out += "1".join(_six_five_marks(split.second.table))
+        out += _SIX_FIVE_RETURN + "1"
+        steps, label = _six_five_steps(weights[0], 1)
+        # A one runs on, and a zero jumps to the second way home.
+        zero = label + 2
+        out += steps + "718" + _six_five_label(zero)
+        start = "1" * (base - (n - m))
+        out += "43758" + _six_five_label(label + 1) + start + "1" * state
+        out += "8" + _six_five_label(label + 4)
+        out += "4" + "43758" + _six_five_label(label + 3) + start + "4"
+        steps, _ = _six_five_steps(weights[1], label + 4)
+        programs.append(out + steps + _six_five_const(48) + "A0")
+    return programs
+
+
+def _six_five_marks(table: str) -> list[str]:
+    """Return each row's write into a blank cell."""
+    return ["62" if bit == "1" else "" for bit in table]
+
+
+def _six_five_steps(weights: Sequence[int], label: int) -> tuple[str, int]:
+    """Return reads striding the inputs' weights and one more a read.
+
+    The labels used so far go in, and those used after come out.
+    """
+    out = ""
+    for weight in weights:
+        if not weight:
+            out += "B1"
+            continue
+        label += 1
+        out += "B" + _SIX_FIVE_NORMALIZE + "79" + "8" + _six_five_label(label)
+        out += "1" * weight + "4" + "1"
+    return out, label
 
 
 def _six_five_counted(counted: SignedSum) -> str:
@@ -257,14 +321,8 @@ def _six_five_walk(truth_table: str) -> str:
         # A sentinel at cell 0 and a leftward loop replace the 3s home.
         out = "5" + out.removesuffix("3" * back) + _SIX_FIVE_RETURN
         label = 1
-    for weight in weights:
-        if not weight:
-            out += "B1"
-            continue
-        label += 1
-        out += "B" + _SIX_FIVE_NORMALIZE + "79" + "8" + _six_five_label(label)
-        out += "1" * weight + "4" + "1"
-    return out + _six_five_const(48) + "A0"
+    steps, _ = _six_five_steps(weights, label)
+    return out + steps + _six_five_const(48) + "A0"
 
 
 #: The packed walk's four stored values, most frequent pair first, and

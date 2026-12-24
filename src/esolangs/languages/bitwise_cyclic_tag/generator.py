@@ -15,6 +15,9 @@ Symmetric tables, also on their essential inputs alone, walk to their count
 of set bits; inputs the table cannot tell apart otherwise share a weight, and
 the walk arrives at a count a class: the even inputs' count above the odd
 ones' at n=10 is 487 chars against 2,682, a table no named witness reaches.
+Where the leading inputs leave only two tables, cyclic tag's two walks run
+in turn, compiled alike (:func:`_halves`): n=12 random xor halves 4,800
+chars against 9,598.
 Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
 Emission is ``program,data``.
 
@@ -23,8 +26,8 @@ Size:
     blocks of B rows ([ablations.compiled_blocks]), independent of the
     table's values; n=10 random 1847: 2,682 chars, n=12 random 1847:
     9,598 chars.
-    Symmetric tables count set bits from three inputs: n=8 parity: 132 chars,
-    n=8 and: 132 chars.
+    Symmetric tables count set bits from three inputs, or walk two halves
+    where shorter: n=8 parity: 70 chars, n=8 and: 76 chars.
     The compiled diagram is twice the tag productions plus P, under
     the blocks on narrow tables from n=14; every tag step runs its
     production's commands, so it takes up to ceil(S/P) passes over the program.
@@ -38,10 +41,13 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
     SignedSum,
+    WeightedLookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
@@ -114,6 +120,9 @@ def _layout(truth_table: str) -> TemplateLayout:
     if len(used) < 2:
         return best
     projected = read_at(truth_table, used, n)
+    for m, bits, joined in split_tables(projected, len(used)):
+        halves = _halves(n, used[:m], used[m:], bits, joined)
+        best = min(best, halves, key=lambda layout: len(layout.source))
     blocks = _compiled(*tag_blocks(n, used, projected, _INPUT))
     best = min(best, blocks, key=lambda layout: len(layout.source))
     plan = TagDiagram(n, used, projected, _INPUT)
@@ -122,6 +131,44 @@ def _layout(truth_table: str) -> TemplateLayout:
     if size < len(best.source):
         return _compiled(plan.productions(), plan.queue())
     return best
+
+
+def _positive(table: str) -> list[WeightedLookup]:
+    """Return ``table``'s row index and its counted ones, no weight negative."""
+    plain = input_weights(table, len(table).bit_length() - 1)
+    return [plain, *counted_lookups(plain)]
+
+
+def _halves(
+    n: int, early: list[int], late: list[int], bits: str, joined: str
+) -> TemplateLayout:
+    """Walk to the first table's bit, then walk on from it to the second's.
+
+    The queue is x, the marker, y.  The marker's copy meets the production of
+    x's index X among R, which appends R - 1 - X + b zeros, b the first
+    table's bit, and the marker again; that one so lands W + b past the rows
+    whatever X was, W the zeros y appended, and meets the second table's
+    production.  The second table takes the bit as its lowest input.
+    """
+    lead = early[-1] + 1
+    half = len(joined) // 2
+    second = "".join(a + b for a, b in zip(joined[:half], joined[half:], strict=True))
+    found = []
+    for first in _positive(bits):
+        weight = dict(zip(early, first.weights, strict=True))
+        top = len(first.table) - 1
+        for rest in _positive(second):
+            later = dict(zip(late, rest.weights[:-1], strict=True))
+            rules = ["0" * weight.get(i, 0) for i in range(lead)] + ["1"]
+            rules += ["0" * later.get(i, 0) for i in range(lead, n)]
+            rules += [
+                "0" * (top - at + rest.weights[-1] * (bit == "1")) + "1"
+                for at, bit in enumerate(first.table)
+            ]
+            rules += ["" if answer == "1" else "0" for answer in rest.table]
+            queue: list[str | InputSlot] = [_INPUT] * lead + ["1"]
+            found.append(_compiled(rules, queue + [_INPUT] * (n - lead)))
+    return min(found, key=lambda layout: len(layout.source))
 
 
 def _compiled(

@@ -262,7 +262,9 @@ def _check_precision_guards(monkeypatch) -> None:
         assert machine.stack == [row % columns]
 
 
-def test_quarter_folds_steer_every_constant_quarter() -> None:
+def test_quarter_folds_steer_every_constant_quarter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for n in (3, 4, 5):
         quarter = 1 << (n - 2)
         # Parity keeps every other quarter, and so both halves, live.
@@ -276,6 +278,7 @@ def test_quarter_folds_steer_every_constant_quarter() -> None:
     # The race picks it at n=10: 255 cells against a 267-cell default.  No two
     # inputs of this table interchange, so it is not counted by class.
     live = "".join(str((i * 5 // 3).bit_count() & 1) for i in range(768))
+    monkeypatch.setattr("esolangs.languages.fish.generator.machine", lambda *_: None)
     assert fish("1" * 256 + live).startswith("i68*-2*i")
 
 

@@ -22,6 +22,8 @@ Size:
 
     A table symmetric in its essential inputs walks to one of its outputs
     by one-count (:func:`counted_layout`): n=12 majority 200 chars.
+    Where the leading inputs leave only two tables, a route for which one
+    runs into a route that reads that bit first (:func:`_split`).
     Inputs it cannot tell apart otherwise share a weight, a count a class
     ([ablations.class_weights]).
 
@@ -30,6 +32,8 @@ Decisions:
     idiom ``*{ }*`` computes the XNOR of its controls, not their AND, so a
     binary counter's carries need the branch idiom, a tree per counter bit.
 """
+
+from collections.abc import Iterator
 
 from esolangs.generation.helpers import (
     subtree_ids,
@@ -41,6 +45,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -299,6 +304,40 @@ def retrograde_request(request: GenerationRequest) -> TemplateLayout:
     )
 
 
+def _split(table: str) -> Iterator[TemplateLayout]:
+    """Find a bit, then run a second route that finds it in its first cell.
+
+    A tree with the answer right of its inputs, and a shared program, end on
+    that answer with every cell past it zero; a route that opens with a slot
+    runs from there without it
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    n = len(table).bit_length() - 1
+    for _, bit, rest in split_tables(table, n):
+        leading = [
+            route(polarity)
+            for route in (lambda t: _tree(t, left=False), shared_retrograde)
+            for polarity in (bit, bit.translate(str.maketrans("01", "10")))
+        ]
+        # The last two came from the complement, so a toggle puts them right.
+        first = min(
+            (
+                (*layout.fragments(), *["/"] * (at % 2))
+                for at, layout in enumerate(leading)
+                if layout is not None
+            ),
+            key=lambda parts: len(layout_fragments(parts).source),
+        )
+        later = [_tree(rest, left=False), lookup_layout(rest), shared_retrograde(rest)]
+        opened = (tuple(layout.fragments()) for layout in later if layout is not None)
+        # Nothing before the first slot: the bit's cell is where it would write.
+        second = min(
+            (parts[2:] for parts in opened if not parts[0]),
+            key=lambda parts: len(layout_fragments(parts).source),
+        )
+        yield layout_fragments((*first, *second))
+
+
 def _routes(table: str) -> TemplateLayout:
     """Return the shortest of the tree, the shared, counted and lookup routes."""
     candidates = [_layout(table)]
@@ -309,4 +348,5 @@ def _routes(table: str) -> TemplateLayout:
         candidates.append(lookup_layout(table))
     if (counted := counted_layout(table)) is not None:
         candidates.append(counted)
+    candidates += _split(table)
     return min(candidates, key=lambda layout: len(layout.source))

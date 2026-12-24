@@ -166,7 +166,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 1764
+size = 1250
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"

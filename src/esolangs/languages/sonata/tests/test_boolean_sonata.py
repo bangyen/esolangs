@@ -1,6 +1,7 @@
 """Tests for the Sonata Boolean generator."""
 
 import random
+from unittest.mock import patch
 
 import pytest
 
@@ -79,8 +80,10 @@ def _check_constants() -> None:
     # Row rules take n <= 4, so the analyses are witnessed at n = 5.
     parity = "0110100110010110"
     flipped = parity.translate(str.maketrans("01", "10"))
-    assert_analysis_complement("Sonata", "symmetric_outputs", parity + flipped)
-    assert_analysis_complement("Sonata", "read_at", "0010001000100010" * 2)
+    # The state walk rests on neither analysis, and is shorter than both routes.
+    with patch("esolangs.languages.sonata.generator.machine", return_value=None):
+        assert_analysis_complement("Sonata", "symmetric_outputs", parity + flipped)
+        assert_analysis_complement("Sonata", "read_at", "0010001000100010" * 2)
     from esolangs.languages.sonata.interpreter import _Machine
 
     language = esolangs.Language("Sonata")
@@ -165,6 +168,8 @@ def test_public_generator_switches_to_masks_for_nonconstant(
     from esolangs.languages.sonata import generator
 
     monkeypatch.setattr(generator, "_MASK_FROM", 3)
+    # The state walk is shorter than either mask program.
+    monkeypatch.setattr(generator, "machine", lambda _: None)
     language = Language("Sonata")
     # Past the row-rule band (n <= 4), so this reaches the second
     # `n >= _MASK_FROM` arm that the n=3 tables above never take.

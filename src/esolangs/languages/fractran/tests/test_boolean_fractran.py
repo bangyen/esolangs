@@ -223,6 +223,7 @@ def test_balanced_width_bounds_stop_below_the_widest_token(
 ) -> None:
     """The balance regimes cap at the widest token minus one, not above it."""
     monkeypatch.setattr(boolean, "_count_layouts", lambda *_: iter(()))
+    monkeypatch.setattr(boolean, "_split_layouts", lambda *_: iter(()))
     # In step this table is a shorter diagram, which would ship instead.
     monkeypatch.setattr(boolean, "folding_orders", lambda _: [list(range(6))])
     table = "0100110000110100000110010110110100111010011101100010000011011111"
@@ -280,6 +281,7 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
     from scripts.docs.evidence import TableWitness
 
     monkeypatch.setattr(boolean, "_count_layouts", lambda *_: iter(()))
+    monkeypatch.setattr(boolean, "_split_layouts", lambda *_: iter(()))
     # In step this table is a shorter diagram, which would ship instead.
     monkeypatch.setattr(boolean, "folding_orders", lambda _: [list(range(9))])
     seed = TableWitness(6, "random", 1847).table()

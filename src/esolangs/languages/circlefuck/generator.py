@@ -14,6 +14,11 @@ and a match with it skips the looked-up bit ([ablations.packed_entries]).  A
 symmetric table counts its set bits over m + 1 entries for m essential inputs;
 inputs that interchange only within classes count by a weight a class
 (:func:`_classed`; two classes of six: 113 chars against 842).
+Where the leading inputs leave only two tables, one lookup finds which and a
+second takes that bit for its first input (:func:`_split`).
+A table that at most 127 states answer also races a walk: one loop reads every
+input and looks the next state up (:func:`_walk`; two adjacent ones at n=12:
+771 -> 106 chars).
 
 Size:
     T/6 chars plus a few per digit: n=10 random 1847: 315 chars, n=10 parity:
@@ -30,14 +35,23 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import (
+    cancelled,
+    walk_answer,
+    walk_loop,
+    walk_passes,
+    walks,
+)
 from esolangs.runtime._program import Program
 
 #: From a counter: bank the parity of one byte left of it.  Each pass drops two
@@ -102,7 +116,40 @@ def circlefuck(truth_table: str) -> str:
             if best is None or length < size:
                 best, size = choice, length
     assert best is not None
-    return _packed(best) if isinstance(best, _Plan) else best
+    program = _packed(best) if isinstance(best, _Plan) else best
+    programs = [program, *_split(truth_table, n)]
+    programs += [_walk(found, used, n) for found, used in walks(truth_table, n)]
+    return min(programs, key=len)
+
+
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look two halves up in turn.
+
+    One entry a character, the second table left of a zero and the first
+    (:func:`~esolangs.generation.projection.split_tables`).  The first answer's
+    cell stays, the rest of its table is deleted back to and including the
+    zero, and the answer is the second digit before any read.  A digit is a
+    cell, so neither index may pass 256.
+    """
+    programs = []
+    for m, bit, rest in split_tables(truth_table, n):
+        later = n - m
+        if max(m, later + 1) > 8:
+            continue
+        code = f"<{_HORNER}<[-<}}]<<[}}<]}}{_LESS_ZERO}>{'+' * later}"
+        # Three digits: a bare \\0 would take a following entry as its own.
+        tail = f"{rest[::-1]}\\000{bit[::-1]}\\0{_byte(m)}"
+        programs.append(f"{code}{_HORNER}<[-<}}]<.@{tail}")
+    return programs
+
+
+def _walk(found: Machine, used: set[int], n: int) -> str:
+    """Run :func:`~esolangs.generation.tape_walk.walk_loop`; "0" and n are literal."""
+    # Loops between ignored inputs set their counts in code; one loop's is data.
+    whole = len(used) == n
+    passes = walk_loop(found) if whole else walk_passes(found, used, n)
+    code = cancelled(f"<{passes}{walk_answer(found)}.@")
+    return f"{code}0\\0\\0\\0{_byte(n * whole)}"
 
 
 def _kept(essential: list[int]) -> Iterator[list[int]]:

@@ -22,6 +22,12 @@ Four things shorten that.
   (``signed_sum``).  S starts at the least sum, where every negative weight's
   input is 1, so the offset costs nothing.
 
+Where the leading inputs leave only two tables, two tables are stored and the
+first's answer is copied into X where the second reads its first input
+(:func:`_split`).  A table that few states answer
+(:mod:`esolangs.generation.machine`) is walked by their moves, five lines an
+input (:func:`_walk_states`; n=12 two adjacent ones: 911 chars against 3,020).
+
 Size:
     O(T): 8 chars a row, or 9 a cell of 4 rows, and O(sqrt(T)) around them;
     n=4 parity: 343 chars, n=12 a < b: 1,853, n=12 random 1847: 10,464 chars.
@@ -31,12 +37,14 @@ from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     read_at,
     signed_sum,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -72,7 +80,107 @@ def cheeseburger(truth_table: str) -> str:
     signed = signed_sum(entries, k)
     if signed is not None:
         programs.append(_lookup(signed.outputs, n, kept, signed.weights, 0, 0))
+    for m, bit, rest in split_tables(truth_table, n):
+        programs += [_split(bit, m, rest, n - m + 1, b) for b in range(3)]
+    if (found := machine(truth_table)) is not None:
+        programs.append(_walk_states(found, n))
     return min(programs, key=len)
+
+
+def _walk_states(found: Machine, n: int) -> str:
+    """Store a state machine's moves and walk them: five lines an input.
+
+    A state is the address of three cells, its moves on 0 and on 1 and its
+    answer's character.  S names them, so copying through it fills cells 48
+    and 49, and the character read copies one back.
+    """
+    states = len(found.answers)
+    # The blocks stay clear of cells 48 and 49.
+    base = _WINDOWS if _WINDOWS + 3 * states <= 48 else _TABLE
+    lines, _ = _prelude(0)
+    at = 0
+    for state, answer in enumerate(found.answers):
+        for bit, row in enumerate(found.moves):
+            if (to := row[state]) is not None:
+                lines += [f"+{base + 3 * state + bit}"] * (base + 3 * to)
+        if answer is not None:
+            cell = base + 3 * state + 2
+            lines += [f"+{_D}"] * (cell - at)
+            lines.append(f"~{_TO_ONE if answer else _ZERO} {_D}")
+            at = cell
+    lines += [f"+{_S}"] * base
+    step = [f"~-1 {_TO_X}", f"~{_S} 0", f"+{_S}", f"~{_S} 1", f"~{_X} {_TO_S}"]
+    lines += step * n
+    return "\n".join([*lines, f"+{_S}", f"+{_S}", f"~{_S} -1", "~-1 -1"])
+
+
+def _split(bit: str, m: int, rest: str, k: int, b: int) -> str:
+    """Look ``bit`` up, then ``rest`` with that character as its first input.
+
+    ``bit``'s table starts at cell 50 and ``rest``'s follows it, each cell a
+    window of ``2^b`` answers, or one answer where a table has no more than
+    ``b`` essential inputs.
+    """
+    width = 1 << b
+    lines, source = _prelude(b)
+    lines += [f"~{_TO_ONE} {_TO_D}", f"+{_D}"]
+    sides = []
+    for table, size in ((bit, m), (rest, k)):
+        kept = essential_inputs(table, size)
+        if len(kept) <= b:
+            return _split(bit, m, rest, k, b - 1)
+        entries = read_at(table, kept, size)
+        for at in range(0, len(entries), width):
+            lines += [f"~{source[entries[at : at + width]]} {_D}", f"+{_D}"]
+        sides.append((size, kept, len(entries) // width))
+    (first, held, cells), (second, later, _) = sides
+    lines += [f"~{_TO_ONE} {_TO_S}", f"+{_S}"]
+    lines += _walk(first, held, b, read=0)
+    # The answer is the character a second input would have been.
+    lines += [f"~{_S} {_TO_X}", f"~{_TO_ONE} {_TO_S}", *[f"+{_S}"] * (cells + 1)]
+    lines += _walk(second, later, b, read=1)
+    return "\n".join([*lines, f"~{_S} -1", "~-1 -1"])
+
+
+def _walk(n: int, kept: list[int], b: int, *, read: int) -> list[str]:
+    """Move S to the answer, reading inputs ``read`` on; X holds any before."""
+    lines: list[str] = []
+    window = len(kept) - b
+    for i in range(n):
+        if i >= read:
+            lines.append(f"~-1 {_TO_X}")
+        if i not in kept:
+            continue
+        at = kept.index(i)
+        if at == window and b:
+            lines += _window(b)
+        end = window if at < window else len(kept)
+        lines += _index(1 << (end - 1 - at))
+    return lines
+
+
+def _window(b: int) -> list[str]:
+    """Follow S to its window k's address k; the string is 2^width past it."""
+    return [f"~{_S} {_TO_S}", *[f"+{_S}"] * (1 << (1 << b))]
+
+
+def _prelude(b: int) -> tuple[list[str], dict[str, int]]:
+    """Set the fixed cells and windows; return the cell each block copies."""
+    lines = ["+0"] * 48 + [f"+{_TO_ONE}", f"~{_ZERO} {_TO_ONE}", "+1"]
+    for cell, value in ((_TO_S, _S), (_TO_X, _X), (_TO_D, _D)):
+        lines += [f"+{cell}"] * value
+    # ``~source D`` writes the cell for a block of 2^b answers.
+    source = {"0": _ZERO, "1": _TO_ONE}
+    if not b:
+        return lines, source
+    width = 1 << b
+    string = de_bruijn(width)
+    lines += [f"+{_D}"] * _WINDOWS
+    lines += [f"~{_TO_D} {_D}", f"+{_D}"] * (1 << width)
+    for bit in string:
+        lines += [f"~{source[bit]} {_D}", f"+{_D}"]
+    lines.pop()  # nothing follows the last cell
+    return lines, {string[m : m + width]: _WINDOWS + m for m in range(1 << width)}
 
 
 def _lookup(
@@ -84,20 +192,8 @@ def _lookup(
     array of chunks and no windows.  Without either, ``weights`` index
     ``entries`` from the sum of the negative ones.
     """
-    lines = ["+0"] * 48 + [f"+{_TO_ONE}", f"~{_ZERO} {_TO_ONE}", "+1"]
-    for cell, value in ((_TO_S, _S), (_TO_X, _X), (_TO_D, _D)):
-        lines += [f"+{cell}"] * value
-    # ``~source D`` writes the cell for a block of 2^b answers.
-    source = {"0": _ZERO, "1": _TO_ONE}
+    lines, source = _prelude(b)
     width = 1 << b
-    if b:
-        string = de_bruijn(width)
-        lines += [f"+{_D}"] * _WINDOWS
-        lines += [f"~{_TO_D} {_D}", f"+{_D}"] * (1 << width)
-        for bit in string:
-            lines += [f"~{source[bit]} {_D}", f"+{_D}"]
-        lines.pop()  # nothing follows the last cell
-        source = {string[m : m + width]: _WINDOWS + m for m in range(1 << width)}
     lines += [f"~{_TO_ONE} {_TO_D}", f"+{_D}"]
     size = len(entries) >> high
     chunks = [entries[at : at + size] for at in range(0, len(entries), size)]
@@ -132,8 +228,7 @@ def _lookup(
         if at == high and high:
             lines.append(follow)
         if at == window and b:
-            # S becomes window k's address k; the string is 2^width past it.
-            lines += [follow, *[f"+{_S}"] * (1 << width)]
+            lines += _window(b)
         end = high if at < high else window if at < window else len(kept)
         lines += _index(weights[at] if not b + high else 1 << (end - 1 - at))
     return "\n".join([*lines, f"~{_S} -1", "~-1 -1"])

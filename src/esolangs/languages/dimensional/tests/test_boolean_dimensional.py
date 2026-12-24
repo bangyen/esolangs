@@ -137,6 +137,7 @@ def _check_coordinate_route() -> None:
 _NO_COUNTS = {
     **dict.fromkeys(("symmetric_lookup", "counted_lookup"), lambda _: None),
     "signed_sums": lambda _: [],
+    "machine": lambda _: None,
 }
 
 
@@ -275,7 +276,9 @@ def test_a_chain_of_bytes_answers_from_fourteen_inputs(kind: str) -> None:
         table = f"{rng.getrandbits(size):0{size}b}"
     if kind == "ignored":
         table = "".join(table[row & ~4] for row in range(size))
-    program = dimensional(table)
+    # The small bytes' halves also split in two, which is shorter.
+    with patch.object(boolean, "split_tables", return_value=[]):
+        program = dimensional(table)
     assert "!!1" in program
     for row in (0, 5, size // 2 - 1, size // 2, size - 1, *rng.sample(range(size), 8)):
         io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)

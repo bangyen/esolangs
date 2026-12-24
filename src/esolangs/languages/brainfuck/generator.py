@@ -7,7 +7,11 @@ tables walk over counts of ones instead, the complement's counts under a
 flipped print racing them (NAND 110 to 95 at n=8), a lone input is printed as read,
 and affine ones test whether the inputs' sum is odd (:mod:`.lookup`).  Inputs
 the table cannot tell apart otherwise share a weight, and the walk is over a
-count a class ([ablations.class_weights]).  From
+count a class ([ablations.class_weights]).  Where the
+leading inputs leave only two tables, one lookup finds which and a second,
+left of it, reads that bit first.  A table that
+at most 127 states answer races a loop over the inputs (:func:`_walked`; two
+adjacent ones at n=12: 570 -> 129 chars).  From
 eight inputs one chunk of cells rewritten between two counters also races,
 for tables whose chunks resemble their neighbours
 (:mod:`esolangs.generation.two_counters`).
@@ -31,10 +35,12 @@ from esolangs.generation.helpers import (
     in_input_order,
 )
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import Machine
+from esolangs.generation.projection import essential_inputs, read_at, split_tables
 from esolangs.generation.raw_index import PRINT, add, filled_gaps
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_flag import flag_tree_body, shared_flag_tree
+from esolangs.generation.tape_walk import walk_answer, walk_passes, walks
 from esolangs.generation.two_counters import two_counter_lookup
 from esolangs.languages.brainfuck.lookup import (
     classed_lookup,
@@ -43,6 +49,7 @@ from esolangs.languages.brainfuck.lookup import (
     counted_lookup,
     lookups,
     parity_lookup,
+    split_lookup,
 )
 from esolangs.runtime._program import Program
 
@@ -74,7 +81,22 @@ def brainfuck(truth_table: str) -> str:
         programs += lookups(read_at(truth_table, places, n), places, n)
     if len(kept) >= 8:
         programs.append(two_counter_lookup(truth_table, n))
+    programs += [
+        split_lookup(bit, rest_table, m)
+        for m, bit, rest_table in split_tables(truth_table, n)
+    ]
+    programs += [_walked(found, used, n) for found, used in walks(truth_table, n)]
     return min(map(joined, programs), key=len)
+
+
+def _walked(found: Machine, used: set[int], n: int) -> str:
+    """Run a state machine, one loop pass an input.
+
+    The cells are :func:`~esolangs.generation.tape_walk.walk_loop`'s; ``"0"``
+    is built from the byte's cell and the counts are written out.
+    """
+    zero = "++++++[<++++++++>-]>>>"
+    return zero + walk_passes(found, used, n) + walk_answer(found) + "."
 
 
 def joined(code: str) -> str:

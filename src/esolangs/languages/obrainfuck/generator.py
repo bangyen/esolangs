@@ -7,7 +7,11 @@ print (NAND 119 to 104 at n=8), and affine ones test whether the
 inputs' sum is odd.  Inputs the table cannot tell apart otherwise share a
 weight, and the walk is over a count a class ([ablations.class_weights]).  From
 eight inputs one chunk of cells rewritten between two counters also races
-(:mod:`esolangs.generation.two_counters`), and wins most from ten.
+(:mod:`esolangs.generation.two_counters`), and wins most from ten.  Where
+the leading inputs leave only two tables, one lookup finds which and a
+second, left of it, reads that bit first.  A table that at most 127 states
+answer also races a block an input moving a state (:func:`_walked_machine`;
+two adjacent ones at n=12: 3,476 -> 840 chars).
 
 The k-th ``[`` pairs with the k-th ``]``, so in ``[A[B]C]`` a nonzero cell
 runs ``A`` and ``B`` in turn, a zero after ``B`` runs ``C``, and a nonzero
@@ -23,9 +27,11 @@ Size:
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import Machine
+from esolangs.generation.projection import essential_inputs, read_at, split_tables
 from esolangs.generation.raw_index import PRINT, add, chain_inputs, filled_gaps, read
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import walk_answer, walk_loop, walks
 from esolangs.generation.two_counters import two_counter_lookup
 from esolangs.languages.brainfuck.generator import joined
 from esolangs.languages.brainfuck.lookup import (
@@ -67,8 +73,31 @@ def obrainfuck(truth_table: str) -> str:
             programs += [walk_lookup(table, places, n, wrap=w) for w in (False, True)]
     if len(kept) >= 8:
         programs.append(two_counter_lookup(truth_table, n))
+    programs += [
+        split_lookup(bit, rest_table, m)
+        for m, bit, rest_table in split_tables(truth_table, n)
+    ]
+    programs += [
+        _walked_machine(found, used, n) for found, used in walks(truth_table, n)
+    ]
     # An opening move only relabels cells on a uniform two-way tape.
     return min(map(joined, programs), key=len).lstrip("<>")
+
+
+def _walked_machine(found: Machine, used: set[int], n: int) -> str:
+    """Run a state machine, its block written once an input.
+
+    A loop over the inputs would nest, which ordinal pairing breaks; the
+    block of :func:`~esolangs.generation.tape_walk.walk_loop` alone
+    nests only adjacent closers that all see zero, so k pairs with k as well
+    as with its partner by depth.
+    """
+    block = walk_loop(found, flat=True)[1:-2]
+    # From the byte's cell, so no opening move is stripped: "0", then the count's.
+    zero = "++++++[<++++++++>-]>>>"
+    # An ignored input is read into the byte's cell, three left of the count.
+    blocks = (block if at in used else "<<<,>>>" for at in range(n))
+    return zero + "".join(blocks) + walk_answer(found, flat=True) + "."
 
 
 def _walk(stride: int) -> str:
@@ -82,6 +111,16 @@ def walk_lookup(table: str, places: list[int], n: int, *, wrap: bool) -> str:
     The first inputs walk to a gap, each of the next moves to another, and the
     last picks a row of the cell left of it.
     """
+    return _walked(table, places, n, wrap=wrap)[3]
+
+
+def _walked(
+    table: str, places: list[int], n: int, *, wrap: bool, carried: bool = False
+) -> tuple[int, int, int, str]:
+    """Return where the index starts, the last cell, the stride and the text.
+
+    ``carried`` finds input 0's byte already in the index and does not read it.
+    """
     moves = max(0, len(places) - 1 - SUMMED)
     lead = len(places) - 1 - moves
     stride = 2 << moves
@@ -91,13 +130,50 @@ def walk_lookup(table: str, places: list[int], n: int, *, wrap: bool) -> str:
     strides = max(1, -(-(lead - 1) // stride))
     gaps = [b - a - 1 for a, b in zip([-1, *places], places, strict=False)]
     code = cells + ">" * (strides * stride - lead + 1)
-    code += chain_inputs(gaps[:lead], strides - 1 - skip) + _walk(stride)
+    start = cells.count(">") + strides * stride - lead + 1
+    reach = cells.count(">") + strides * stride
+    # The chain opens with input 0's read, the only comma before its constant.
+    chain = chain_inputs(gaps[:lead], strides - 1 - skip)
+    code += chain[carried:] + _walk(stride)
     for rank, gap in zip(reversed(range(moves)), gaps[lead:], strict=False):
         code += "," * gap + read(2) + f"[-{'<' * (2 << rank)}]"
     code += "," * gaps[-1] + read(2) + "[-<->]"
     trailing = n - 1 - places[-1]
     code += ("," * trailing + "[-]") * (trailing > 0)
-    return f"{code}<{decoder}>{add(48, 2)}."
+    return start, reach, stride, f"{code}<{decoder}>{add(48, 2)}."
+
+
+def split_lookup(bit: str, rest_table: str, m: int) -> str:
+    """Look up a bit from the first ``m`` inputs, then ``rest_table`` by it.
+
+    The second lookup is laid out left of all the first wrote, and the first's
+    answer, left as its digit, is moved to where the second would read its
+    first input (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    # A reach and a stride: all a lookup writes, temporaries in the margin.
+    _, reach, _, first = min(
+        _split_stage(bit, m, carried=False), key=lambda s: 3 * s[1] + len(s[3])
+    )
+    start, other, stride, second = min(
+        _split_stage(rest_table, len(rest_table).bit_length() - 1, carried=True),
+        key=lambda s: s[1] - s[0] + s[1] + len(s[3]),
+    )
+    away = reach + other + 2 * stride + 4
+    carry = away - start
+    move = "<" * carry + "+" + ">" * carry
+    return f"{first[:-1]}[-{move}]{'<' * away}{second}"
+
+
+def _split_stage(
+    table: str, n: int, *, carried: bool
+) -> list[tuple[int, int, int, str]]:
+    """Return :func:`_walked` with and without wrapping."""
+    kept = essential_inputs(table, n)
+    places = kept if len(kept) > 1 else list(range(n))
+    values = read_at(table, places, n)
+    return [
+        _walked(values, places, n, wrap=wrap, carried=carried) for wrap in (False, True)
+    ]
 
 
 def _sum(places: list[int], matches: list[bool]) -> str:

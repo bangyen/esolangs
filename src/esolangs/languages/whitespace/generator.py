@@ -10,6 +10,8 @@ that interchange only within classes count by a weight a class
 few states answer (:mod:`esolangs.generation.machine`) keeps their moves in the
 heap, one subroutine call an input (:func:`_walked`; n=12 two adjacent ones:
 171 chars against 2,608).
+Where the leading inputs leave only two tables, one
+lookup finds which and a second reads that bit first (:func:`_split`).
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
@@ -32,6 +34,8 @@ Decisions:
 
 from __future__ import annotations
 
+from itertools import product
+
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.machine import STATES, Machine, machine
@@ -41,6 +45,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -158,6 +163,8 @@ def whitespace(truth_table: str) -> str:
             best = min(best, _classed(summed.weights, summed.outputs), key=len)
     if (found := machine(projected)) is not None:
         best = min(best, _walked(found, n, essential), key=len)
+    for m, bit, rest in split_tables(truth_table, n):
+        best = min(best, _split(_stages(bit, m), _stages(rest, n - m + 1)), key=len)
     if n >= 7 and outputs is None:
         for mask, _ in background_prefixes(indexed):
             shifted = "".join(indexed[row ^ mask] for row in range(len(indexed)))
@@ -165,6 +172,61 @@ def whitespace(truth_table: str) -> str:
                 best, _lookup(shifted, n, essential, mask, counted=False), key=len
             )
     return best
+
+
+type _Stage = tuple[str, list[str]]
+
+
+def _stages(table: str, n: int) -> list[_Stage]:
+    """Return a table integer and what each read multiplies the power by."""
+    lookup = input_weights(table, n)
+    indexes = [(summed.weights, summed.outputs) for summed in signed_sums(lookup)]
+    stages = []
+    for weights, answers in [((), lookup.table), *indexes]:
+        literal = _push(int(answers[::-1], 2))
+        folded = _folded_push(answers)
+        if folded is not None and len(folded) < len(literal):
+            literal = folded
+        square = "" if weights else _DUP + _MUL
+        steps = [
+            square + _DUP + _READ_NUM + _scaled(weight if weights else 1)
+            if weight
+            else _push(0) + _READ_NUM
+            for weight in weights or lookup.weights
+        ]
+        stages.append((literal, steps))
+    return stages
+
+
+def _split(first: list[_Stage], second: list[_Stage]) -> str:
+    """Store one table's bit where another reads its first input, at heap 1.
+
+    A step two reads share is a subroutine
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    programs = []
+    for (bit, leading), (rest, (opening, *later)) in product(first, second):
+        steps = leading + later
+        shared = [
+            step
+            for step in dict.fromkeys(steps)
+            if step.startswith(_DUP) and steps.count(step) >= 2
+        ]
+        calls = {step: _SPACE * rank + _LINE for rank, step in enumerate(shared)}
+        spelt = [
+            _LINE + _SPACE + _TAB + calls[step] if step in calls else step
+            for step in steps
+        ]
+        cut = len(leading)
+        answer = _DIV + _push(2) + _MOD
+        parts = [_push(1), bit, _push(1), *spelt[:cut], answer, _STORE]
+        # The power is 1: the opening read's square and address go.
+        parts += [rest, _push(1), opening.split(_READ_NUM, 1)[1], *spelt[cut:]]
+        parts += [answer, _OUT_NUM, _END]
+        for step, label in calls.items():
+            parts += [_LINE + _SPACE + _SPACE + label, step, _RETURN]
+        programs.append("".join(parts))
+    return min(programs, key=len)
 
 
 def _lookup(
@@ -248,13 +310,10 @@ def _classed(weights: tuple[int, ...], answers: str) -> str:
     literal = _push(int(answers[::-1], 2))
     if (folded := _folded_push(answers)) is not None and len(folded) < len(literal):
         literal = folded
-    read = _DUP + _READ_NUM + _DUP + _RETRIEVE
-    steps = {}
-    for weight in sorted(set(weights) - {0}):
-        power = 1 << abs(weight)
-        scale = _push(power - 1) + _MUL if power > 2 else ""
-        add = _push(1) + _ADD if weight > 0 else _push(power) + _SWAP + _SUB
-        steps[weight] = read + scale + add + _MUL
+    steps = {
+        weight: _DUP + _READ_NUM + _scaled(weight)
+        for weight in sorted(set(weights) - {0})
+    }
     shared = [weight for weight in steps if weights.count(weight) >= 2]
     labels = {weight: _SPACE * rank for rank, weight in enumerate(shared)}
     parts = [literal, _push(1)]
@@ -267,6 +326,14 @@ def _classed(weights: tuple[int, ...], answers: str) -> str:
     for weight, label in labels.items():
         parts += [_mark(label), steps[weight], _RETURN]
     return "".join(parts)
+
+
+def _scaled(weight: int) -> str:
+    """Multiply the power by the one the input stored at it stands for."""
+    power = 1 << abs(weight)
+    scale = _push(power - 1) + _MUL if power > 2 else ""
+    add = _push(1) + _ADD if weight > 0 else _push(power) + _SWAP + _SUB
+    return _DUP + _RETRIEVE + scale + add + _MUL
 
 
 def whitespace_request(request: GenerationRequest) -> Program:

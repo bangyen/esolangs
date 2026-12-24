@@ -10,7 +10,11 @@ lookup selects a 32-bit chunk, sixteen of them side by side under one
 A table symmetric in its essential inputs stores nothing: it folds the raw
 bytes on the stack (:func:`_symmetric`).  Inputs that interchange only
 within classes share a weight and pick among one answer a tuple of class
-counts.
+counts.  Where the leading inputs leave only two tables, one formula finds which
+and a second stores that bit for its first read (:func:`_split`).  A table that
+few states answer (:mod:`esolangs.generation.machine`) leaves their moves on
+the stack and picks one an input (:func:`_walk`; n=12 two adjacent ones: 83
+chars against 280).
 
 Formulas hold their inputs in variables, so they split in the best of up to
 four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
@@ -38,12 +42,14 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -98,6 +104,14 @@ def false(truth_table: str, width: int | None = None) -> str:
         literal = _lookup(projected, n, ess)
         if len(literal) < len(program):
             program = literal
+    for m, bit, rest in split_tables(truth_table, n):
+        staged = _split(bit, m, rest, n - m + 1)
+        if staged is not None and len(staged) < len(program):
+            program = staged
+    if (found := machine(truth_table)) is not None:
+        walk = _walk(found, n)
+        if len(walk) < len(program):
+            program = walk
     folded = _symmetric(truth_table, n, ess) if ess else None
     if folded is None or len(folded) >= len(program):
         return program if width is None else wrap_program(program, "false", width)
@@ -108,6 +122,47 @@ def false(truth_table: str, width: int | None = None) -> str:
     if max(map(len, wrapped.splitlines())) <= width:
         return wrapped
     return wrap_program(program, "false", width)
+
+
+def _walk(found: Machine, n: int) -> str:
+    """Walk a state machine's table left on the stack, five characters an input.
+
+    A state is the depth of its three entries, its moves on 0 and on 1 and its
+    answer, so adding the bit read picks the move.
+    """
+    entries = [
+        entry
+        for zero, one, answer in zip(*found.moves, found.answers, strict=True)
+        for entry in (3 * (zero or 0), 3 * (one or 0), int(bool(answer)))
+    ]
+    table = " ".join(map(str, reversed(entries)))
+    return f"{table} {3 * found.start}" + "^1&+O" * n + "2+O."
+
+
+def _split(bit: str, m: int, rest: str, k: int) -> str | None:
+    """Leave ``bit``'s answer on the stack, where ``rest`` reads first.
+
+    Only a build that stores every input before its formula can take the bit,
+    so ``rest`` has no diagram or fold, and neither half passes the alphabet.
+    """
+    first, ess = _stored(bit, m)
+    if folded := _symmetric(bit, m, ess):
+        first.append(folded)
+    second, _ = _stored(rest, k)
+    if not first or not second:
+        return None
+    # ``rest`` always reads the bit: ``^1&a:`` leaves ``a:``.
+    return min(first, key=len).removesuffix(".") + min(second, key=len)[3:]
+
+
+def _stored(table: str, n: int) -> tuple[list[str], list[int]]:
+    """Return the formula and lookup builds, and the essential inputs."""
+    ess = essential_inputs(table, n)
+    if not ess or ess[-1] >= len(ascii_lowercase):
+        return [], ess
+    projected = read_at(table, ess, n)
+    built = [_expression(projected, n, ess, flip_out=flip) for flip in (False, True)]
+    return [*built, _lookup(projected, n, ess)], ess
 
 
 def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:

@@ -21,17 +21,33 @@ squarer: the detours are straight runs of up to T/2 cells.
 Interchangeable inputs share a weight, so a symmetric table writes its
 answers by count.
 
+Where the trailing inputs leave only two tables, one lookup finds which;
+the detour test then reads that cell and writes one of two second tables
+below it (:func:`_split`).
+
+A table few states answer also races a walk from the last input: the state is
+one-hot cells, a detour a state writes where each input's bit leads from it,
+and the input's detour picks the entry (:func:`_walk`): n=12 two adjacent
+ones 2,512 chars against 16,590.
+
 Size:
-    O(T) characters: 4*2^k+12k+4n+14 for k >= 1 inputs of nonzero weight,
-    2 less for each ignored input after the last read one (2n+18 for
-    none); at most 4T+16n+14.  n=4 parity: 106 chars.
+    O(T) characters: as one lookup 4*2^k+12k+4n+14 for k >= 1 inputs of
+    nonzero weight, 2 less for each ignored input after the last read one
+    (2n+18 for none); at most 4T+16n+14.  n=4 parity: 106 chars.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
+    SplitLookup,
     input_weights,
+    read_at,
+    reflected_table,
     signed_sums,
+    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -53,38 +69,149 @@ def _layout(truth_table: str) -> TemplateLayout:
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 16,590 -> 282 chars.
     plain = SignedSum(lookup.weights, 0, lookup.table)
-    return min(
-        map(_drawn, [plain, *signed_sums(lookup)]),
-        key=lambda layout: len(layout.source),
+    drawn = [_drawn(found) for found in (plain, *signed_sums(lookup))]
+    # Execution takes the last input first, so the split is of the table
+    # with its inputs reversed.
+    drawn += [
+        _split(split)
+        for split in split_lookups(
+            input_weights(reflected_table(truth_table, n), n),
+            lambda found: len(found.table) + sum(map(abs, found.weights)),
+        )
+    ]
+    # Execution takes the last input first, and so does the machine.
+    if found := machine(read_at(truth_table, list(range(n - 1, -1, -1)), n)):
+        drawn.append(_walk(found, n))
+    return min(drawn, key=lambda layout: len(layout.source))
+
+
+#: Top-row code and, under it, its row-0 columns.
+type _Part = tuple[list[TemplateToken], list[str]]
+
+
+def _detour(test: TemplateToken, body: str) -> _Part:
+    """Test ``test``'s cell and, on a 1, run ``body`` in the other row.
+
+    ``body`` is any code of odd length, free of turns, that ends ``0``,
+    ``>1``: the return path steps back onto the 0 and passes the test.
+    """
+    pad = "><" * ((len(body) - 1) // 2)
+    return [test, ">0?<" + pad + "?"], ["   ?" + body[::-1] + "?"]
+
+
+def _reads(weights: Sequence[int]) -> _Part:
+    """Read the inputs, the last first: rotated, the slots read left to right."""
+    top: list[TemplateToken] = []
+    bottom = []
+    for weight in reversed(weights):
+        if not weight:
+            # An ignored input's write is overwritten; the 0 keeps slots apart.
+            top += [_INPUT, "0"]
+            bottom.append("  ")
+            continue
+        # Down ``weight``, clear the landing cell, and set the one above for
+        # the two turns back.  An odd body gets a ``?`` that reads the cleared
+        # cell.  A negative weight goes up on a 1, then down either way.
+        span = abs(weight)
+        body = "<>"[weight < 0] * span + "0" + "?" * (span % 2) + ">1"
+        over, under = _detour(_INPUT, body)
+        top += over
+        bottom += under
+        if weight < 0:
+            top.append("<" * span)
+            bottom.append(" " * span)
+    return top, bottom
+
+
+def _writes(table: str) -> str:
+    """Write ``table``'s complement: entry i ends i + 1 cells below the pointer."""
+    return ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
+
+
+def _split(split: SplitLookup) -> TemplateLayout:
+    """Find the bit, then write the second table it picks and read that."""
+    first, second = split.first.weights, split.second.weights
+    lead = max(i for i, weight in enumerate(first) if weight) + 1
+    # Each row is written downward from the bit's cell, and the pointer
+    # returns there; the bit's cell holds its complement, so a 1 runs the
+    # detour and overwrites the bit-1 row with the bit-0 row.
+    clear, held = (
+        "".join("<" + bit for bit in row.translate(_COMPLEMENT)) + ">" * len(row)
+        for row in split.blocks()
     )
+    body = clear + "0" + "?" * (len(clear) % 2) + ">1"
+    top, bottom = _reads(first[:lead][::-1])
+    top.append("<" + held)
+    bottom.append(" " * (len(held) + 1))
+    for over, under in (_detour(" ", body), _reads(second[lead:][::-1])):
+        top += over
+        bottom += under
+    return _closed(split.first.table, top, bottom)
+
+
+def _walk(found: Machine, n: int) -> TemplateLayout:
+    """Walk ``found``, the state one-hot in the cells from the pointer down.
+
+    With the pointer at ``p`` and ``S`` states, the next entries are written
+    from ``p - 2S``, the bit-0 one first; state 0's outright, and each other
+    state's by a detour its cell drives.  That leaves the pointer at ``p - S``,
+    and the input's detour, started one up, moves it an entry down on a 1; the
+    pointer then goes to the entry, the next state's cells.  The last entries
+    are one cell, the answer's complement, read where the pointer ends.
+    """
+    states = len(found.moves[0])
+    top: list[TemplateToken] = []
+    bottom: list[str] = []
+
+    def run(code: str) -> None:
+        top.append(code)
+        bottom.append(" " * len(code))
+
+    for stage in range(n):
+        last = stage == n - 1
+        width = 1 if last else states
+        entries = []
+        for state in range(states):
+            cells = ""
+            for bit in (0, 1):
+                to = found.moves[bit][state]
+                if last:
+                    one = to is not None and found.answers[to]
+                    cells += "0" if one else "1"
+                else:
+                    cells += "".join("1" if to == t else "0" for t in range(states))
+            entries.append("<".join(cells))
+        back = len(entries[0]) // 2
+        if stage == 0:
+            down = 2 * states
+            run("<" * down + entries[found.start] + ">" * (down + back) + "<" * states)
+        else:
+            down = 2 * states
+            run("<" * down + entries[0] + ">" * (down + back) + "<")
+            for state in range(1, states):
+                down = 2 * states - state
+                code = "<" * down + entries[state] + ">" * (down + back)
+                over, under = _detour(" ", code + "0" + "?" * (len(code) % 2) + ">1")
+                top.extend(over)
+                bottom.extend(under)
+                run("<")
+        run(">")
+        over, under = _reads([width])
+        top.extend(over)
+        bottom.extend(under)
+        run("<" * (states if last else states + 1))
+    return _closed("0", top, bottom)
 
 
 def _drawn(lookup: SignedSum) -> TemplateLayout:
     """Draw the table's writes and a detour an input."""
-    weights, _, table = lookup
-    # Index i's complement sits i + 1 cells below where the inputs start.
-    writes = ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
-    top: list[TemplateToken] = []
-    bottom = []
-    # The last input's detour first: rotated, the slots read left to right.
-    for weight in reversed(weights):
-        top.append(_INPUT)
-        if not weight:
-            # An ignored input's write is overwritten; the 0 keeps slots apart.
-            top.append("0")
-            bottom.append("  ")
-            continue
-        # Row 1 runs leftward: down ``weight``, clear the landing cell, and set
-        # the one above for the two turns back.  An odd row gets a ``?`` that
-        # reads the cleared cell; row 0 matches its length with ``><``.
-        # A negative weight goes up on a 1, then down either way: a 0 descends.
-        span = abs(weight)
-        down = "<>"[weight < 0] * span + "0" + "?" * (span % 2) + ">1"
-        top.append(">0?<" + "><" * ((len(down) - 1) // 2) + "?")
-        bottom.append("   ?" + down[::-1] + "?")
-        if weight < 0:
-            top.append("<" * span)
-            bottom.append(" " * span)
+    top, bottom = _reads(lookup.weights)
+    return _closed(lookup.outputs, top, bottom)
+
+
+def _closed(table: str, top: list[TemplateToken], bottom: list[str]) -> TemplateLayout:
+    """Write ``table`` ahead of the parts, and read the cell they reach."""
+    writes = _writes(table)
     top.append("<??1?" + writes[0])
     bottom.append(" 0?1?")
     width = sum(map(len, top))

@@ -11,6 +11,9 @@ Interchangeable inputs with at most 16 sums are one leaf, doubled a set
 input's weight in times (:func:`_counted`): majority at n=12 919 -> 85 chars.
 Two classes side by side count one down over leaves of the other
 (:func:`_crossed`).
+Where the leading inputs leave only two tables, a pass over them finds the
+bit a second pass halves by first, its seed carried through the first
+(:func:`_split`): n=12 random xor halves 651 chars against 904.
 
 Size:
     T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
@@ -33,6 +36,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -212,6 +216,18 @@ def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
     half of a 16-bit cell: shifted left, its top bit is the answer.  A
     printable one is four, shifted right, and a loop keeps the low bit.
     """
+    seed, commands = _passes(used, table, n, wide=wide, held="")
+    return seed + "\n" + commands + ("eedai" if wide else "eeedeegyjjegzfai")
+
+
+def _passes(
+    used: list[int], table: str, n: int, *, wide: bool, held: str
+) -> tuple[str, str]:
+    """Return :func:`_halving`'s seed, and its commands short of the finish.
+
+    ``held`` is a second program's seed, carried among the constants and
+    passed over by every trip.
+    """
     within = min(3 if wide else 2, len(used))
     levels = len(used) - within
     rows = 1 << within
@@ -246,6 +262,13 @@ def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
     data = "".join(map(spell, stored))
     constants = "".join(spell(value) for kind, value in cells if kind not in "xj")
     tail = "".join(kind for kind, _ in cells)
+    if held:
+        # Between the two constants: the leaf still meets its factors, and
+        # ``0`` still follows the leaf's bit.
+        skip = "e" * len(held)
+        constants = constants[0] + held + constants[1:]
+        tail = tail[0] + "." * len(held) + tail[1:]
+        reads = "e" + skip + reads[1:]
     if levels:
         # Level k takes a zero, and looks two past the leaves' own.
         seed = "0" * levels + data + "\0" * (levels + 2) + constants
@@ -264,11 +287,35 @@ def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
         seed = constants + data
         parts = [reads + "e"]
         tail += "v"
-    done, finish = ("kkv", "eedai") if wide else ("fokv", "eeedeegyjjegzfai")
+    done = "k" + "." * len(held) + "kv" if wide else "fokv"
     while tail != done:
         commands, tail = _trip(tail)
         parts.append(commands)
-    return seed + "\n" + "".join(parts) + finish
+    return seed, "".join(parts)
+
+
+def _split(truth_table: str, n: int) -> str | None:
+    """Halve a leading table, then another with its bit as the top input.
+
+    The first pass carries the second's seed behind its constants, so it
+    ends on the bit as a character ahead of that seed: where the second's
+    read of its top input would have left it.  None unless each pass reads
+    all its inputs and halves at least once.
+    """
+    programs = []
+    for m, bits, joined in split_tables(truth_table, n):
+        k = n - m + 1
+        halves = ((bits, m), (joined, k))
+        if any(x < 4 or len(essential_inputs(t, x)) < x for t, x in halves):
+            continue
+        second, later = _passes(list(range(k)), joined, k, wide=True, held="")
+        first, early = _passes(list(range(m)), bits, m, wide=True, held=second)
+        skip = "e" * len(second)
+        # The queue is ``k`` seed ``0`` leaf: divide the leaf by ``k``, add
+        # ``0``, and turn until the character follows all but the seed's first.
+        handed = "e" + skip + "ed" + skip + "a" + skip + "ee"
+        programs.append(first + "\n" + early + handed + later[2:] + "eedai")
+    return min(programs, key=len, default=None)
 
 
 def _counted(counted: SignedSum, n: int) -> str:
@@ -313,8 +360,8 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     if wide:
         summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
         routes = [_counted(s, n) for s in summed if len(s.outputs) <= 16]
-        if (crossed := _crossed(truth_table, n)) is not None:
-            routes.append(crossed)
+        rest = (_crossed(truth_table, n), _split(truth_table, n))
+        routes += [route for route in rest if route is not None]
         halving = min([halving, *routes], key=len)
     shared = shared_taglate(truth_table, len(halving))
     return shared if shared is not None and len(shared) < len(halving) else halving

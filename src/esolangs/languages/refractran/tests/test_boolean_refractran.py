@@ -15,7 +15,10 @@ from esolangs.languages.refractran import generator
 from esolangs.languages.refractran.bank import bank
 from esolangs.languages.refractran.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import evaluate_generated, measure_run
+from tests.support.generator_support import (
+    evaluate_generated,
+    measure_run,
+)
 
 
 def _rational_run(value: int, program: list[str]) -> int:

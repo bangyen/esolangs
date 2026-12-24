@@ -5,7 +5,10 @@ digit per row pair; larger tables use packed chunks. Either lookup races the
 shared tree, a sum of the inputs at weights of either sign
 (:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 2,665 -> 303 chars)
 and a count a class of interchangeable inputs, tested class by class.  A
-constant consumes all inputs before printing.
+constant consumes all inputs before printing.  Where the table is two halves
+xored, one tree leaves a bit in a cell and a second tests it last.  A table
+that at most 127 states answer also races one loop over the inputs
+(:func:`_walked`; two adjacent ones at n=12: 559 -> 214 chars).
 
 Size:
     n=10 random 1847: 1,369 chars, n=10 parity: 174 chars,
@@ -14,6 +17,7 @@ Size:
     n+1 commands and bl(3n+3)+bl(n) written bits.
 """
 
+from collections.abc import Iterator
 from functools import partial
 
 from esolangs.generation.branch_decoder import hoisted_tree as _sbleq_hoisted
@@ -22,12 +26,15 @@ from esolangs.generation.helpers import (
     in_input_order,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import Machine
 from esolangs.generation.packed_decoder import (
     _packed_nonconstant,
     _sbleq_constant,
 )
+from esolangs.generation.projection import split_tables
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.summed_reads import sbleq_classed, sbleq_summed
+from esolangs.generation.tape_walk import walks
 from esolangs.runtime._program import Program
 
 
@@ -43,10 +50,80 @@ def s_bleq(truth_table: str) -> str:
     lookup = _packed_nonconstant(truth_table, n, direct=False, race_bits=True)
     summed = sbleq_summed(truth_table, n, len(lookup))
     counts = filter(None, (summed, sbleq_classed(truth_table, n)))
-    lookup = min([lookup, *counts], key=len)
+    chained = _chained(truth_table, n)
+    lookup = min([lookup, *counts, *chained, *_walks(truth_table, n)], key=len)
     if _tree_min_chars(truth_table, n) > len(lookup):
         return lookup
     return min(lookup, _tree(truth_table), key=len)
+
+
+def _walked(found: Machine, used: set[int], n: int) -> str:
+    """Return one loop moving a state machine through a table of addresses.
+
+    A state is three cells: its two moves, each 48 less the next state's
+    address, and its answer.  The state is held less 48, so adding the byte
+    read gives the move's address, written into the load's own operand.  A
+    jump target is a cell, so each is the address of the following
+    instruction, or unused where the result is positive.
+    """
+    lead, tail = min(used), n - 1 - max(used)
+    # Eleven instructions of loop, two an ignored input, five to answer.
+    size = 3 * (11 + 2 * (lead + tail) + 5)
+    one, count, state, spare, byte, zero, top, leave, halt = range(size, size + 9)
+    code: list[int] = []
+    targets: list[int] = []
+
+    def put(a: int, b: int, c: int | None = None) -> None:
+        """Add an instruction; ``c`` None falls through or jumps on."""
+        if c is None:
+            c = size + 9 + len(targets)
+            targets.append(len(code) + 3)
+        code.extend((a, b, c))
+
+    def drop(times: int) -> None:
+        for _ in range(times):
+            put(byte, byte)
+            put(byte, -2)
+
+    drop(lead)
+    start = len(code)
+    load = start + 8 * 3 + 1
+    put(byte, byte)
+    put(byte, -2)
+    put(state, byte, 0)
+    put(load, load)
+    put(spare, spare)
+    put(spare, state)
+    put(load, spare, 0)
+    put(state, state)
+    put(state, 0, 0)
+    put(count, one, leave)
+    put(zero, zero, top)
+    after = len(code)
+    drop(tail)
+    printed = len(code) + 3 * 3 + 1
+    put(spare, spare)
+    put(spare, state)
+    put(printed, spare, 0)
+    put(-3, 50, 0)
+    put(zero, zero, halt)
+    # The table starts past 48, so a held state stays positive.
+    base = max(49, size + 9 + len(targets))
+    held = [1, len(used), base + 3 * found.start - 48, 0, 0, 0]
+    data = [*held, start, after, -1, *targets]
+    data += [0] * (base - size - len(data))
+    for *moves, answer in zip(*found.moves, found.answers, strict=True):
+        data += [0 if to is None else 48 - base - 3 * to for to in moves]
+        data.append(48 + bool(answer))
+    assert len(code) == size
+    return " ".join(map(str, code + data))
+
+
+def _walks(table: str, n: int) -> Iterator[str]:
+    """Yield :func:`_walked` where the ignored inputs are all outside it."""
+    for found, used in walks(table, n):
+        if len(used) == max(used) - min(used) + 1:
+            yield _walked(found, used, n)
 
 
 def _tree(truth_table: str) -> str:
@@ -65,6 +142,14 @@ def _tree(truth_table: str) -> str:
         ),
         key=len,
     )
+
+
+def _chained(table: str, n: int) -> Iterator[str]:
+    """Yield two trees run in turn, the first one's answer in a cell."""
+    for m, first, rest in split_tables(table, n):
+        for flip in (False, True):
+            tree = _sbleq_hoisted(first, tuple(range(m)), flip=flip, rest=rest)
+            yield _compact_tree(tree, n)
 
 
 def _compact_tree(program: str, n: int) -> str:

@@ -29,10 +29,16 @@ From six it also races the folded scan (folded.py), which spreads the index
 over rows and columns and spends a letter only on one answer's rows.  That
 ships balanced tables from seven, and no corridor over about 6 sqrt T cells
 beats it.  Interchangeable inputs share a weight in a second set of
-corridors, so a symmetric table walks its answers by count.
+corridors, so a symmetric table walks its answers by count.  Where the leading
+inputs leave only two tables, one corridor finds which and a second takes that
+bit for its first input (:func:`_split`).  A table a small state machine
+answers is walked with the state as the ant's row
+(:func:`~esolangs.languages.a_painter_ant.lanes.lanes`).
 
 Size:
-    O(T) characters. n=10 parity: 98 chars. n=10 and: 58 chars.
+    O(T) characters. n=10 parity: 98 chars. n=10 and: 58 chars.  The lane
+    walk is O(n S^2) for S states: two adjacent ones at n=12, 2,895 chars
+    against 5,707.
 
 Decisions:
     Interior runs stay: the ant counts through every row, so no subtree
@@ -44,10 +50,12 @@ from itertools import chain
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, near_unanimity
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -58,6 +66,7 @@ from esolangs.generation.template import (
 )
 from esolangs.languages.a_painter_ant.descriptor import PAIR
 from esolangs.languages.a_painter_ant.folded import folded
+from esolangs.languages.a_painter_ant.lanes import lanes
 
 __all__ = ["a_painter_ant"]
 
@@ -67,6 +76,10 @@ _INPUT = InputSlot(1, PAIR)
 def a_painter_ant(truth_table: str) -> str:
     """Build an A Painter Ant template: one run per input, weight in the ``E`` walk."""
     return _program(truth_table).source
+
+
+#: The most states walked: drawing is quadratic in them, and no more has won.
+_STATES = 15
 
 
 def _program(truth_table: str) -> TemplateLayout:
@@ -100,8 +113,71 @@ def _program(truth_table: str) -> TemplateLayout:
         if not low:
             candidates = chain(candidates, _corridors(answers, shared, westward=False))
         candidates = chain(candidates, (_coordinate(answers, shared),))
+    candidates = chain(candidates, _split(truth_table, n))
+    if (found := machine(truth_table, _STATES)) is not None:
+        candidates = chain(candidates, (lanes(found, n, _INPUT),))
     parts = min(candidates, key=_size)
     return layout_fragments(parts)
+
+
+def _split(truth_table: str, n: int) -> Iterator[list[TemplateToken]]:
+    """Yield the programs that look two halves up in turn.
+
+    Two corridors, rows 0 and 6, lanes a row north and answers a row south
+    (:func:`~esolangs.generation.projection.split_tables`).  The first ends on
+    row 0 for a one and row 1 for a zero; ``SN`` turns that into row 0 or the
+    white rail on row 2, and walking west along either stops at column 0 or at
+    ``far``, the bit's weight.  Both go down to the second corridor.  Columns
+    0 and ``far`` are white to row 4, column 0 on to row 6, the way home.
+
+    A pass opens with capitals alone, which on the first pass's black grid
+    move nothing; later they walk from the answer to (0,0).  Painting is by
+    paired moves, so every pass paints the same cells.
+    """
+    for m, bit, rest in split_tables(truth_table, n):
+        first, second = input_weights(bit, m), input_weights(rest, n - m + 1)
+        state, *later = second.weights
+        far = len(second.table) // 2
+        # The shift right at row 4 must clear the rail's column.
+        if state and far >= 4:
+            yield _split_corridors(first, later, second.table, far)
+
+
+def _split_corridors(
+    first: WeightedLookup, later: Sequence[int], table: str, far: int
+) -> list[TemplateToken]:
+    """Return one split's program; ``table`` is indexed by the bit, then ``later``.
+
+    A pair ``eE`` steps once unless the next cell is black and the one past it
+    white, ``Ee`` unless it is the other way round; each walk picks by that.
+    """
+    size = len(first.table)
+    end = far + size - 1
+    # A one stops at column 0, so the bit's one half comes first.
+    answers = table[far:] + table[:far]
+    last = 2 + len(answers) - 1
+    home = "N" + "W" * max(last, end) + "N" * 6
+    # Column 0 down, row 6 east, its answers on the way back, and up.
+    build = "P" + "sSP" * 6 + "eEP" * last
+    build += "wW".join("sSPnN" if one == "1" else "" for one in reversed(answers)) + (
+        "wWwW" + "nN" * 6
+    )
+    # Row 0 east, its answers on the way back, column 0 down to row 2.
+    build += "eEP" * end
+    build += "wW".join("sSPnN" if one == "1" else "" for one in reversed(first.table))
+    build += "wW" * far + "sSsS"
+    # The rail east, column ``far`` to row 4 from its first cell, and home.
+    build += "Ee" * far + "P" + "sSP" * 2 + "nN" * 2
+    build += "EeP" * (size - 2) + "eEP"
+    build += "wW" * (size - 1) + "Ww" * (far - 1) + "wW" + "nN" * 2
+    out: list[TemplateToken] = [home + build + "eE" * far]
+    for weight in first.weights:
+        out += [_INPUT, "E" * weight + "SN"]
+    out.append("sSN" + "W" * end + "SSSSeEeEsS")
+    for weight in later:
+        out += [_INPUT, "E" * weight + "SN"]
+    out.append("s")
+    return out
 
 
 def _size(parts: list[TemplateToken]) -> int:

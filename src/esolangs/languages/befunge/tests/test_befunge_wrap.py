@@ -354,7 +354,12 @@ def _check_one_row_nibbles() -> None:
         table = f"{value:08b}"
         program = befunge(table)
         # The ablation replays the lookup, without the sums and walks that beat it.
-        with patch.multiple(boolean, _symmetric=lambda *_: [], _walked=lambda *_: []):
+        with patch.multiple(
+            boolean,
+            _symmetric=lambda *_: [],
+            _walked=lambda *_: [],
+            _split=lambda *_: [],
+        ):
             assert ablate(table, "default") == befunge(table)
         baseline = ablate(table, "one_row_nibbles")
         totals[0] += len(baseline.splitlines()) * max(map(len, baseline.splitlines()))
@@ -377,7 +382,9 @@ def _check_one_row_nibbles() -> None:
             totals[2] += steps
     assert totals == [19482, 5208, 30880]
     # A reversed selector exponent fails this asymmetric two-input function.
-    with patch.multiple(boolean, _symmetric=lambda *_: [], _walked=lambda *_: []):
+    with patch.multiple(
+        boolean, _symmetric=lambda *_: [], _walked=lambda *_: [], _split=lambda *_: []
+    ):
         program = befunge("0010")
     header, _data = program.split("\n")
     io = ScriptedIO("1 0")

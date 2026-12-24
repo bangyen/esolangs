@@ -13,6 +13,13 @@ tables count the row in zeros.  The queue is the inputs, then a marker:
 ``0110`` on row 2 is ``00;0;1;0;;;0,101``.  A constant table is one empty
 production: the inputs are deleted unread, then the literal answer.
 
+Where the leading inputs leave only two tables, two walks run in turn
+(:func:`_halves`): the queue is x, the marker, y.  The marker's copy meets
+the production of x's index X among R, which appends R - 1 - X + b zeros, b
+the first table's bit, and the marker again; that one so lands W + b past
+the rows whatever X was, W the zeros y appended, and meets the second
+table's production: n=12 random xor halves 2,505 chars against 5,077.
+
 From five essential inputs the shorter of that and :func:`tag_blocks` ships:
 the a = floor((m + 2)/3) high inputs pad to one of D = 2^a blocks, and the
 low ones delay its read so one of its B payload bits meets the only
@@ -38,10 +45,13 @@ Size:
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
@@ -85,6 +95,9 @@ def _layout(truth_table: str) -> TemplateLayout:
             ]
         direct = min(direct, *built, key=_source_length)
     projected = read_at(truth_table, used, n)
+    for m, bits, joined in split_tables(projected, len(used)):
+        halves = _halves(n, used[:m], used[m:], bits, joined)
+        direct = min(direct, halves, key=_source_length)
     rules, queue = tag_blocks(n, used, projected, _INPUT)
     blocks = layout_fragments([";".join(rules) + ",", *queue])
     best = min(direct, blocks, key=_source_length)
@@ -104,6 +117,43 @@ def _direct(truth_table: str, n: int) -> TemplateLayout:
     # An ignored input's rule is empty: its symbol is deleted unread.
     weights, table = input_weights(truth_table, n)
     return _padded(weights, table, n)
+
+
+def _positive(table: str) -> list[WeightedLookup]:
+    """Return ``table``'s row index and its counted ones, no weight negative."""
+    plain = input_weights(table, len(table).bit_length() - 1)
+    return [plain, *counted_lookups(plain)]
+
+
+def _halves(
+    n: int, early: list[int], late: list[int], bits: str, joined: str
+) -> TemplateLayout:
+    """Walk to the first table's bit, then walk on from it to the second's.
+
+    The second table takes the bit as its lowest input, so that a row's
+    production appends only one zero more for it.
+    """
+    lead = early[-1] + 1
+    half = len(joined) // 2
+    second = "".join(a + b for a, b in zip(joined[:half], joined[half:], strict=True))
+    found = []
+    for first in _positive(bits):
+        weight = dict(zip(early, first.weights, strict=True))
+        top = len(first.table) - 1
+        for rest in _positive(second):
+            later = dict(zip(late, rest.weights[:-1], strict=True))
+            rules = ["0" * weight.get(i, 0) for i in range(lead)] + ["1"]
+            rules += ["0" * later.get(i, 0) for i in range(lead, n)]
+            rules += [
+                "0" * (top - at + rest.weights[-1] * (bit == "1")) + "1"
+                for at, bit in enumerate(first.table)
+            ]
+            rules += ["" if answer == "1" else "0" for answer in rest.table]
+            queue: list[str | InputSlot] = (
+                [_INPUT] * lead + ["1"] + [_INPUT] * (n - lead)
+            )
+            found.append(layout_fragments((";".join(rules) + ",", *queue)))
+    return min(found, key=_source_length)
 
 
 def _wrapped(

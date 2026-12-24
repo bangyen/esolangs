@@ -21,6 +21,9 @@ from math import gcd
 from esolangs.generation.machine import machine
 from esolangs.generation.remainder import codes, residues
 
+#: The most states tried: codes for 95 take 106 s to find.
+_STATES = 40
+
 
 def _split(rejecting: int, accepting: int, last: int) -> int:
     """Return the power of two that divides rejecting codes to 0, others to 1."""
@@ -36,7 +39,7 @@ def walked(
     ``bases`` build a number, its bits given lowest first, into ``b`` from 0;
     each leaves a = 1, c = 2 and d and e the powers of two that name it.
     """
-    if (found := machine(table)) is None:
+    if (found := machine(table, _STATES)) is None:
         return None
     answers = [bool(answer) for answer in found.answers]
     # The start's code sets the first modulus: the least of its kind.

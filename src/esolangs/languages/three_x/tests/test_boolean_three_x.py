@@ -20,7 +20,10 @@ from esolangs.languages.three_x.generator import (
 from esolangs.runtime.io import ScriptedIO
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_constant_output, evaluate_generated
+from tests.support.generator_support import (
+    assert_constant_output,
+    evaluate_generated,
+)
 from tests.support.witness_tables import dense
 
 
@@ -85,8 +88,13 @@ class TestThreeX:
         """AND's tree beats both binary lookups, and its answers by count beat it."""
         table = "0" * 1023 + "1"
         assert len(_tree(table)) == 472
-        assert len(boolean.three_x(table)) == 123
-        with patch.object(boolean, "signed_sums", return_value=[]):
+        assert len(boolean.three_x(table)) == 104
+        with patch.multiple(
+            boolean,
+            signed_sums=lambda *_: [],
+            split_tables=lambda *_: [],
+            machine=lambda *_: None,
+        ):
             assert boolean.three_x(table) == _tree(table)
 
     def test_every_input_order_computes_the_table(self) -> None:

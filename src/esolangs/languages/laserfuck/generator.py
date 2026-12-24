@@ -11,7 +11,11 @@ chunk of cells a grid row (:mod:`._chunks`); it is built only when its rows
 times 2n + 1 undercut the lookup, which keeps generation O(T) and never skips
 a winner.  Inputs the table cannot tell apart share one lookup weight
 (:func:`~esolangs.generation.projection.counted_lookups`), so a symmetric
-table presets n + 1 cells: n=10 majority 2,641 -> 1,096 chars.  Constants
+table presets n + 1 cells: n=10 majority 2,641 -> 1,096 chars.  Where the
+leading inputs leave only two tables, one lookup finds which and a second
+starts on that bit (:func:`_laserfuck_split`).  A table that at most 127
+states answer races a loop over the inputs (:func:`_laserfuck_walk`; two
+adjacent ones at n=12: 5,681 -> 1,562 chars).  Constants
 without a width read into one cell, zero it with a ring, then add their
 answer bit.
 
@@ -21,7 +25,7 @@ Size:
     n=4 random 1847: 440 chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
     n=10 random 1847: 2,749 chars. The
     counted lookup takes symmetric tables: n=8 and: 888 chars,
-    n=16 and: 1,764 chars.
+    n=16 and: 1,250 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
     Balanced: the snaked lookup, sized for a square (side 67 at n=7, 79 at
@@ -49,13 +53,17 @@ from math import isqrt
 from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
+    SplitLookup,
     WeightedLookup,
     essential_inputs,
     input_weights,
     signed_sums,
+    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import cancelled, walk_answer, walk_passes, walks
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.languages.laserfuck._chunks import chunk_splits, laserfuck_chunks
 from esolangs.languages.laserfuck._layout import (
@@ -95,31 +103,142 @@ def _laserfuck_weighted(lookup: str | WeightedLookup) -> str:
     if isinstance(lookup, str):
         lookup = input_weights(lookup, _validate_truth_table(lookup))
     weights, truth_table = lookup
-    top = list(" }}}")
-    middle = list("|o^ ")
-    bottom = list(" _  ")
+    line = _Line()
+    line.presets(truth_table)
+    line.reads(weights)
+    line.straight(">++x")
+    return line.render()
 
-    def straight(text: str) -> None:
-        top.extend(text)
-        middle.extend(" " * len(text))
-        bottom.extend(" " * len(text))
 
-    straight("".join(("-" if bit == "1" else "--") + "<" for bit in truth_table))
-    for arm in weights:
-        straight("," + "-" * (_LASER_BIAS + (arm >= 0)))
-        if not arm:
-            straight("-")
+class _Line:
+    """The unsnaked lookup: a read line, its arms a row below."""
+
+    def __init__(self) -> None:
+        """Start with the funnel, which lands the beam heading right."""
+        self.rows = [list(" }}}"), list("|o^ "), list(" _  "), list("    ")]
+
+    def straight(self, text: str, row: int = 0) -> None:
+        """Extend one row, which defaults to the top."""
+        self.rows[row].extend(text)
+
+    def align(self) -> int:
+        """Pad every row to the widest; return that column."""
+        width = max(map(len, self.rows))
+        for row in self.rows:
+            row.extend(" " * (width - len(row)))
+        return width
+
+    def presets(self, truth_table: str) -> None:
+        """Write the table leftward, -1 for a one and -2 for a zero."""
+        self.straight(
+            "".join(("-" if bit == "1" else "--") + "<" for bit in truth_table)
+        )
+
+    def reads(self, weights: tuple[int, ...]) -> None:
+        """Read each input and walk its weight where it says."""
+        for arm in weights:
+            self.straight("," + "-" * (_LASER_BIAS + (arm >= 0)))
+            if not arm:
+                self.straight("-")
+                continue
+            # The straight path needs a decrement slot even at weight one.
+            run = _arm(arm)
+            gap = max(1, len(run) - 1)
+            at = self.align()
+            self.straight("#v)-" + " " * (gap - 1) + "}")
+            self.straight(" }" + run + " " * (gap - len(run) + 1) + "^", 1)
+            assert len(self.rows[0]) == len(self.rows[1]) == at + gap + 4
+
+    def fork(self, state: int) -> None:
+        """Test the answer under the pointer; move ``state`` on for a one.
+
+        The two paths each run right to the first unused cell, the only zero
+        past the answer, so the pointer is the same whichever cell it left.
+        A negative ``state`` moves on for a zero's sake instead.
+        """
+        self.straight(">+")
+        at = self.align()
+        # ``#v)`` sends the zero's cell, still nonzero, down two rows.
+        self.straight("#v)-}>#/)")
+        self.straight(" " * 4 + "^  {", 1)
+        self.straight("}-}>#/)", 2)
+        self.rows[2][at:at] = " "
+        self.straight(" " * 3 + "^  {", 3)
+        self.straight(">" * max(-state, 0))
+        self.straight(">" * max(state, 0), 2)
+        self.align()
+        self.straight("}")
+        self.straight("^", 2)
+
+    def render(self) -> str:
+        """Join the rows, dropping the unused ones."""
+        text = ["".join(row).rstrip() for row in self.rows]
+        return "\n".join(text).rstrip("\n")
+
+
+def _laserfuck_split(split: SplitLookup) -> str:
+    """Index a bit, then walk the second table on it without a read.
+
+    The second table is preset first, a cell right of the first's: that
+    unused cell is where both walks of the bit end, and the second's reads
+    start (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    cut = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+    line = _Line()
+    line.presets(split.second.table)
+    line.straight("<")
+    line.presets(split.first.table)
+    line.reads(split.first.weights[:cut])
+    line.fork(split.state)
+    line.reads(split.second.weights[cut:])
+    line.straight(">++x")
+    return line.render()
+
+
+type _Box = tuple[int, int, dict[tuple[int, int], str]]
+
+
+def _boxed(code: str, at: int = 0) -> tuple[_Box, int]:
+    """Lay brainfuck out from ``code[at]`` to its ``]``; return the end too.
+
+    A box is entered and left heading right on its top row.  A loop's is
+    ``}#v)``: a nonzero cell turns back into the ``v``, runs the body a row
+    down, and returns underneath to the ``}``; a zero goes on past it.
+    """
+    width, height, cells = 0, 1, dict[tuple[int, int], str]()
+    while at < len(code) and code[at] != "]":
+        if code[at] != "[":
+            cells[0, width] = code[at]
+            width, at = width + 1, at + 1
             continue
-        # The straight path needs a decrement slot even at weight one.
-        run = _arm(arm)
-        gap = max(1, len(run) - 1)
-        upper = "#v)-" + " " * (gap - 1) + "}"
-        lower = " }" + run + " " * (gap - len(run) + 1) + "^"
-        top.extend(upper)
-        middle.extend(lower)
-        bottom.extend(" " * len(upper))
-    straight(">++x")
-    return "\n".join("".join(row).rstrip() for row in (top, middle, bottom))
+        (inner, rows, body), at = _boxed(code, at + 1)
+        end = width + 3 + inner
+        for column, char in enumerate("}#v)"):
+            cells[0, width + column] = char
+        cells[1, width + 2] = "}"
+        for (row, column), char in body.items():
+            cells[row + 1, width + 3 + column] = char
+        cells[1, end] = "v"
+        cells[rows + 1, end], cells[rows + 1, width] = "{", "^"
+        width, height, at = end + 1, max(height, rows + 2), at + 1
+    return (width, height, cells), at
+
+
+def _laserfuck_walk(found: Machine, used: set[int], n: int) -> str:
+    """Run a state machine (:func:`~esolangs.generation.tape_walk.walk_passes`).
+
+    Every cell left nonnegative is printed, so all but the answer's end at -1;
+    ``+-`` makes a zero answer count as written.
+    """
+    # A dropped byte is drained: nonnegative, it would be printed.
+    passes = walk_passes(found, used, n, drop="[-]")
+    code = ">>>>" + passes + walk_answer(found) + "+-" + ">-" * 4
+    (_, _, body), _ = _boxed(cancelled(code) + "x")
+    cells = {(row, column + 4): char for (row, column), char in body.items()}
+    funnel = (" }}}", "|o^", " _")
+    for row, line in enumerate(funnel):
+        cells.update({(row, at): char for at, char in enumerate(line) if char != " "})
+    return _render_cells(cells)
 
 
 #: A preset's depth for its answer, or for the answers to a last read of 0 and
@@ -614,6 +733,9 @@ def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
         lookups.append(_laserfuck_snaked(projected, paired=False))
     if essential > 1:
         lookups.append(_laserfuck_snaked(projected))
+    lookups += map(
+        _laserfuck_split, split_lookups(projected, lambda lookup: len(lookup.table))
+    )
     for shared, low, answers in signed_sums(projected):
         counted = WeightedLookup(shared, answers)
         # Interchangeable inputs share a weight ([ablations.counted_weights]):
@@ -628,6 +750,9 @@ def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
         odd = [i for i, weight in enumerate(counted.weights) if weight % 2]
         if not low and odd == [last]:
             lookups.append(_laserfuck_snaked(counted))
+    lookups += [
+        _laserfuck_walk(found, used, n) for found, used in walks(truth_table, n)
+    ]
     if essential >= _CHUNKED_FROM:
         lookups += [
             laserfuck_chunks(truth_table, n, split) for split in chunk_splits(essential)

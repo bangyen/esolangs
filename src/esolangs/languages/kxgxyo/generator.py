@@ -13,9 +13,11 @@ it ignores (output follows the last read) and is then a leaf; a node whose
 halves agree reads its input untested.
 
 The stored lookup (lookup.py) pushes the table first and lets the inputs dig
-into it; it ships random tables from n=5.  The shared route (shared.py) keeps
-the subtable id as a value: about 34 chars a merge, and ``2m - m'`` merges a
-level of ``m`` subtables with ``m'`` children, so poly n on narrow tables.
+into it; it ships random tables from n=5, and runs twice where the leading
+inputs leave only two tables: n=12 random xor halves 1,714 chars against
+2,559.  The shared route (shared.py) keeps the subtable id as a value: about
+34 chars a merge, and ``2m - m'`` merges a level of ``m`` subtables with
+``m'`` children, so poly n on narrow tables.
 
 Size:
     At most 3T/4 + O(sqrt T log T) chars, the lookup's; through n=4 the worst

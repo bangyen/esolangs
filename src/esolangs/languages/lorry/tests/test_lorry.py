@@ -148,7 +148,9 @@ def test_chunks_answer_with_ignored_inputs(live: int) -> None:
             assert _run(source, " ".join(bits)).split()[0] == str(answer), row
 
 
-def test_swinging_levels_ship_their_sizes() -> None:
+def test_swinging_levels_ship_their_sizes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The witness splits into halves; this pins the chunked route.
+    monkeypatch.setattr("esolangs.languages.lorry.generator._split", lambda *_: [])
     for n, shipped in ((10, 3189), (12, 4447)):
         source = str(esolangs.generate("lorry", swinging_levels(n)).source)
         assert len(source) == shipped

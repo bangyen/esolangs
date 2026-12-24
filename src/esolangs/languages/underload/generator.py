@@ -33,7 +33,7 @@ List tree ([ablations.list_tree]).  A decision tree on the same pair: a node
 ``(B)~(!A)~()~^!^`` runs ``A`` or ``B`` by the selector on top; a leaf pushes
 its bit and ends the run, so the drop before a leaf child goes.
 
-State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers, reading the inputs from the last, races one step's string repeated an
 input ([ablations.state_machine]).
 

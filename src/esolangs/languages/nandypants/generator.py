@@ -19,6 +19,13 @@ its read as a = NOT x, read the rest and print x (raced; n=8 x1 162 -> 87).
 From five inputs the chains race a banked layout. Input bits stay on tape B;
 a one-hot selector on tape A dispatches to a shared suffix word by even label.
 
+Where the leading inputs leave two complementary tables, one chain layout
+stores which and another ends by xoring it into its answer (:func:`_split`).
+
+A table that few states answer (:mod:`esolangs.generation.machine`) loops a
+block a state under a counter of the inputs (:func:`_walk`; n=12 two adjacent
+ones: 127 chars against 425).
+
 Interchangeable inputs instead step tape a along a row of answers
 (:func:`_counted`): majority at n=12 688 -> 220 chars.
 
@@ -31,10 +38,12 @@ Decisions:
     A space separates adjacent labels, since any digit run is one number.
 """
 
+from collections.abc import Callable, Iterator
 from heapq import heapify, heappop, heappush
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -42,6 +51,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.nandypants._banks import bank_lookup, bank_shape
@@ -113,6 +123,44 @@ def _chain_order(
     return chain + [key for key in order if kids[key] is None]
 
 
+def _walk(found: Machine, n: int) -> str:
+    """Return the program looping a state machine's blocks, one a state.
+
+    Tape a holds n ones, a counter; b holds the bit read in cell 0, 1 in cell 1
+    and the seven junk bits in cell 2.  A block steps the counter, prints its
+    answer where it is out (odd label, taken on a = 0), else reads a byte and
+    jumps: an odd label goes forward when b = 0, an even one back when b = 1,
+    and ``v`` flips b.  A label pair ``2s+1``, ``2s+2`` heads state ``s``.
+    """
+    states = len(found.answers)
+    done = [2 * states + 1, 2 * states + 3]
+    end = 2 * states + 5
+    text = ">v<" + "}^" * n + "}"
+    for state, moves in enumerate(zip(*found.moves, strict=True)):
+        heads = f"{2 * state + 1} {2 * state + 2}"
+        text += f"{heads}{{>{done[bool(found.answers[state])]}</>>///////<<"
+        jumps = []
+        for first in (0, 1):
+            flipped = False
+            code = ""
+            for case in (first, 1 - first):
+                to = moves[case]
+                if to is None or (case != first and to == state + 1):
+                    continue  # no row takes it, or it falls through
+                label = 2 * to + (1 if to > state else 2)
+                if flipped != (case ^ (to <= state)):
+                    code += "v"
+                    flipped = not flipped
+                code += f"{label} "
+            jumps.append(code)
+        text += min(jumps, key=len)
+    # Every block ends in a jump or falls into the next, the last one too.
+    # The counter leaves a = 0 and b on the 1; each printer's last byte too.
+    text += f"{done[1]} " + r"^\^\\\^\\^\\" + f"{end} "
+    text += f"{done[0]} " + r"\\\\^\\^\\" + f"{end}"
+    return text
+
+
 def nandypants(truth_table: str) -> str:
     """Build a Nandypants program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -126,6 +174,12 @@ def nandypants(truth_table: str) -> str:
     counted = _counted(truth_table, n)
     if counted is not None and len(counted) < len(chain):
         chain = counted
+    for m, bit, rest in split_tables(truth_table, n):
+        half = len(rest) // 2
+        if rest[half:] == rest[:half].translate(str.maketrans("01", "10")):
+            chain = min(chain, _split(bit, m, rest[:half], n - m), key=len)
+    if (found := machine(truth_table)) is not None:
+        chain = min(chain, _walk(found, n), key=len)
     if n < 5:
         return chain
     best = chain
@@ -180,7 +234,57 @@ def _summed(counted: SignedSum, n: int) -> str:
 
 
 def _chains(truth_table: str, n: int, *, keep: bool = False) -> str:
-    """Lay out the diagram as label chains.
+    """Lay out the diagram as label chains."""
+    return _joined(_chain_tokens(truth_table, n, keep=keep))
+
+
+def _split(bit: str, m: int, half: str, k: int) -> str:
+    """Return the program answering ``bit`` over ``m`` inputs xor ``half``.
+
+    Tape b's cell 2 holds the answer so far and cell 3 stays 0, so a label
+    there jumps.  Each ladder of either layout flips cell 2 where its answer
+    is 1 and meets at one label; the second layout then prints cell 2.
+    """
+    labels = iter(_odd_labels(2 * len(bit) + 2 * len(half) + 3))
+
+    def meet() -> Callable[[str], list[str]]:
+        label = next(labels)
+        ends.append(label)
+        return lambda answer: [">>v>" if answer == "1" else ">>>", label]
+
+    ends: list[str] = []
+    first = _chain_tokens(bit, m, labels=labels, ending=meet())
+    second = _chain_tokens(half, k, labels=labels, ending=meet())
+    clear = next(labels)
+    # Cell 1 holds 1, so ``<`` from cell 2 stands where a printer moves to.
+    printed = ["<", clear, "<", _PRINT["1"][1:], _END]
+    printed += [clear, "<", _PRINT["0"][1:], _END]
+    # The second layout starts past the prefix that sets the tapes.
+    return _joined([*first, "<<<", *second[1:], *printed])
+
+
+def _joined(tokens: list[str]) -> str:
+    """Concatenate, spacing adjacent labels."""
+    out: list[str] = []
+    for token in tokens:
+        if out and out[-1][-1].isdigit() and token[0].isdigit():
+            out.append(" ")
+        out.append(token)
+    return "".join(out)
+
+
+def _chain_tokens(
+    truth_table: str,
+    n: int,
+    *,
+    keep: bool = False,
+    labels: Iterator[str] | None = None,
+    ending: Callable[[str], list[str]] | None = None,
+) -> list[str]:
+    """Lay out the diagram as label chains, after the prefix that sets the tapes.
+
+    ``ending`` replaces each answer's printer, and ``labels`` supplies jump
+    labels other layouts in the program have not taken.
 
     With ``keep``, a node whose 0-child is constant 0 and 1-child constant 1
     keeps its read in a and prints it after its own reads, instead of
@@ -243,7 +347,8 @@ def _chains(truth_table: str, n: int, *, keep: bool = False) -> str:
     # Jump targets take labels in layout order ([ablations.label_rank]).
     targets = {target for tests in plan.values() for _, target in tests}
     jumped = [key for key in order if key in targets]
-    label = dict(zip(jumped, _odd_labels(len(jumped)), strict=True))
+    pool = iter(_odd_labels(len(jumped))) if labels is None else labels
+    label = {key: next(pool) for key in jumped}
 
     tokens = ["v^>v<"]
     for index, key in enumerate(order):
@@ -260,8 +365,11 @@ def _chains(truth_table: str, n: int, *, keep: bool = False) -> str:
             after = order[index + 1] if index + 1 < len(order) else key
             if after[1] == key[1] and after[0] > key[0]:
                 tokens.append("/" * (8 * (after[0] - key[0])))
-            else:
+            elif ending is None:
                 tokens += ["/" * reads, _PRINT[str(key[1])], _END]
+            else:
+                tokens.append("/" * reads)
+                tokens += ending(str(key[1]))
             continue
         tokens.append("/" * ((7 if key[0] else 0) + 1))
         for move, target in plan[key]:
@@ -270,12 +378,7 @@ def _chains(truth_table: str, n: int, *, keep: bool = False) -> str:
         # ``^`` sets a = 0 NAND b = 1 whatever b holds, and the read then
         # overwrites b: the leading ``v`` stores nothing anyone reads.
         tokens[0] = "^>v<"
-    out: list[str] = []
-    for token in tokens:
-        if out and out[-1][-1].isdigit() and token[0].isdigit():
-            out.append(" ")
-        out.append(token)
-    return "".join(out)
+    return [token for token in tokens if token]
 
 
 def nandypants_request(request: GenerationRequest) -> Program:

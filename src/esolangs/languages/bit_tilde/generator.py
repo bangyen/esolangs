@@ -12,7 +12,11 @@ when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
 into one window instead ([ablations.xor_window]).  Inputs the table
 cannot tell apart share a weight in a counted walk (:func:`_counted`): the
 tested bit of one read window moves 3 cells a unit of a 1's weight, so the
-position is a count a class ([ablations.class_weights]).
+position is a count a class ([ablations.class_weights]).  Where the leading
+inputs leave only two tables, one walk counts to which and a second steps on
+that bit (:func:`_split`).  A table that at most 127 states answer races one
+loop that moves a one-hot state (:func:`_walked`; two adjacent ones at n=12:
+6,297 -> 309 chars).
 Constants drain the affine window
 and print from the untouched next one. A constant half of the first input
 guards the other half's program behind flags left of the origin; with
@@ -20,14 +24,15 @@ neither half constant, a constant quarter branches to each half's program.
 
 Size:
     O(T) cells, three per entry pair; n=10 random 1847: 2,583 chars, n=10 and:
-    304 chars. A counted walk over m interchangeable essential inputs is
+    233 chars. A counted walk over m interchangeable essential inputs is
     24m+63 characters and 1 a one output; an ignored input is 3, or 16 and
     1 each after the last essential one. Constants: n+17+9b characters and commands,
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
 """
 
 from functools import partial
-from itertools import pairwise
+from itertools import groupby, pairwise
+from typing import cast
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
@@ -36,14 +41,18 @@ from esolangs.generation.helpers import (
     move_text,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
+    SplitLookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import walks
 from esolangs.runtime._program import Program
 
 __all__ = ["bit_tilde"]
@@ -85,7 +94,10 @@ def bit_tilde(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
-    return min([best, *map(_counted, signed_sums(projected))], key=len)
+    halves = map(_split, split_lookups(projected, lambda stage: len(stage.table)))
+    programs = [best, *map(_counted, signed_sums(projected)), *halves]
+    programs += [_walked(*walk, n) for walk in walks(truth_table, n)]
+    return min(programs, key=len)
 
 
 #: From the output at the count: a 1 runs the lane of ones and sets its
@@ -106,17 +118,42 @@ def _counted(lookup: SignedSum) -> str:
     entry and two more ones beyond, and the table at ``8 + 3c``.
     """
     weights, _, outputs = lookup
+    planting, at = _planted(_counted_cells(outputs))
+    reads, at = _steps(weights, at)
+    return planting + reads + _move(at, 0) + _COUNTED_FINISH
+
+
+def _counted_cells(outputs: str) -> set[int]:
+    """Return the cells :func:`_counted` plants for ``outputs``."""
     m = len(outputs) - 1
     end = 3 * m + 12
+    return {
+        *_block_cells(outputs),
+        *(end + at for at in (3, 6, 10, 11, 19, 20, 24)),
+    }
+
+
+def _block_cells(outputs: str) -> set[int]:
+    """Return the table and the lane."""
     cells = {8 + 3 * c for c, bit in enumerate(outputs) if bit == "1"}
-    cells |= {9 + 3 * i for i in range(m + 1)}
-    cells |= {end + 3, end + 6, end + 10, end + 11, end + 19, end + 20, end + 24}
-    parts, at = [], end + 24
+    return cells | {9 + 3 * i for i in range(len(outputs))}
+
+
+def _planted(cells: set[int]) -> tuple[str, int]:
+    """Plant right to left; return where that leaves the pointer.
+
+    The position is from the low bit of the window at count 0.
+    """
+    parts, at = [], max(cells)
     for cell in sorted(cells, reverse=True):
         parts.append("<" * (at - cell) + "~")
         at = cell
-    # The pointer rests on the low bit, cell 0 of this relabelling.
-    at -= 7
+    return "".join(parts), at - 7
+
+
+def _steps(weights: tuple[int, ...], at: int) -> tuple[str, int]:
+    """Read each input and step its weight; return where the pointer is."""
+    parts = []
     for weight in weights:
         offset = -7 if weight else -8
         parts.append(_move(at, offset) + ")")
@@ -126,7 +163,132 @@ def _counted(lookup: SignedSum) -> str:
             flip = "~" * (weight < 0)
             parts.append(_move(at, 0) + flip + "{" + ">>>" * abs(weight) + "}")
             at = 0
-    return "".join(parts) + _move(at, 0) + _COUNTED_FINISH
+    return "".join(parts), at
+
+
+#: From the first table's bit: a 1 sets the lane's terminator, which holds it.
+#: Both then stop three or no cells past it, meet at nine past, clear the one
+#: that met them and return to it.
+_HELD = ">{>{>>>}~<}>{>>>}>>>>>>{>>>}<<<~<<<<<<"
+
+
+def _split(split: SplitLookup) -> str:
+    """Count to a bit, then step on it into the second table.
+
+    The bit is left on the first lane's terminator, which is the second
+    walk's low bit at count 0: no read, one step of ``far``
+    (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    weights = split.first.weights
+    cut = max(i for i, weight in enumerate(weights) if weight) + 1
+    low, high = split.blocks()
+    far = max(len(low), 3)
+    outputs = low.ljust(far, "0") + high
+    end = 3 * len(split.first.table) + 9
+    second = {end - 7 + cell for cell in _counted_cells(outputs)}
+    planting, at = _planted(_block_cells(split.first.table) | {end + 6} | second)
+    reads, at = _steps(weights[:cut], at)
+    later, last = _steps(split.second.weights[cut:], 0)
+    step = "{" + ">>>" * far + "}"
+    # The meeting cell is below every cell of the second table.
+    return (
+        "".join([planting, reads, _move(at, 0), _HELD, step, later, _move(last, 0)])
+        + _COUNTED_FINISH
+    )
+
+
+def _walked(found: Machine, used: set[int], n: int) -> str:
+    """Run a state machine, one loop pass an input it moves on, a frame a pass.
+
+    A frame is a flag (1 while a pass is left), a cell a state, the live one
+    set, and the read window; a pass clears its state and sets the next
+    frame's, so the pointer's drift is the input count.  Ignored inputs are
+    read into the window just left of the frame, which is spent.  Between two
+    loops the frame's flag is planted 0 and set after those reads.
+    """
+    states = len(found.answers)
+    window = states + 1
+    frame = window + 8
+    runs = [
+        (kept, len(list(run))) for kept, run in groupby(range(n), used.__contains__)
+    ]
+    bounds, passes = set[int](), 0
+    for at, (kept, length) in enumerate(runs):
+        if kept:
+            passes += length
+            if at + 2 < len(runs):
+                bounds.add(passes)
+    # The last flag first, so planting ends on the first frame.
+    flags = [i for i in reversed(range(passes)) if i not in bounds]
+    code = ["~", *("<" * (frame * (a - b)) + "~" for a, b in pairwise(flags))]
+    code += [_move(0, 1 + found.start), "~", _move(1 + found.start, 0)]
+    loop = "{" + _pass(found) + "}"
+    done = 0
+    for kept, length in runs:
+        if kept:
+            code.append("~" * (done in bounds) + loop)
+            done += length
+        else:
+            code.append("<" * 8 + ")" * length + ">" * 8)
+    # Past the flags: "0" is offsets 2 and 3 of a window, "1" also offset 7.
+    at = 0
+
+    def go(cell: int) -> None:
+        nonlocal at
+        code.append(_move(at, cell))
+        at = cell
+
+    go(window + 2)
+    code.append("~>~")
+    at += 1
+    for state, answer in enumerate(found.answers):
+        if answer:
+            go(1 + state)
+            code.append("{~")
+            go(window + 7)
+            code.append("~")
+            go(1 + state)
+            code.append("}")
+    go(window)
+    return "".join(code) + "("
+
+
+def _pass(found: Machine) -> str:
+    """Return one pass of :func:`_walked`, from a frame's flag to the next one's."""
+    states = len(found.answers)
+    window = states + 1
+    bit, frame = window + 7, window + 8
+    code = [_move(0, window), ")"]
+    at = window
+
+    def go(cell: int) -> None:
+        nonlocal at
+        code.append(_move(at, cell))
+        at = cell
+
+    for state, (zero, one) in enumerate(zip(*found.moves, strict=True)):
+        if zero is None and one is None:
+            continue
+        low = frame + 1 + (zero if zero is not None else cast(int, one))
+        high = low if one is None else frame + 1 + one
+        go(1 + state)
+        code.append("{~")
+        go(low)
+        code.append("~")
+        if high != low:
+            # A one moves the mark; spending the bit ends this loop.
+            go(bit)
+            code.append("{~")
+            go(low)
+            code.append("~")
+            go(high)
+            code.append("~")
+            go(bit)
+            code.append("}")
+        go(1 + state)
+        code.append("}")
+    go(frame)
+    return "".join(code)
 
 
 def _move(here: int, there: int) -> str:

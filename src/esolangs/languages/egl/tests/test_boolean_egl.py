@@ -77,8 +77,9 @@ def test_wrapped_programs_still_compute_the_table() -> None:
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """A bare ``x``."""
-    assert_an_ignored_input_costs("EGL", 6, 1)
+    """A bare ``x``, in the lookup: the walk would take the one-hot table."""
+    with patch.object(tools, "walks", return_value=[]):
+        assert_an_ignored_input_costs("EGL", 6, 1)
 
 
 def _check_constants() -> None:

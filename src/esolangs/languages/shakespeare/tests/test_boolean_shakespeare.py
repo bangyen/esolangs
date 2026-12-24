@@ -45,7 +45,7 @@ def test_every_row_prints_its_answer() -> None:
                     len(esolangs.generate("Shakespeare", f"{v:08b}").source)
                     for v in range(256)
                 )
-                == 128858
+                == 128076
             )
 
 

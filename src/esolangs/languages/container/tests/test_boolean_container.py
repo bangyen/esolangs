@@ -212,8 +212,8 @@ class TestContainer:
                     _container_tree(table, prune=False)
                 )
         tables = [format(i, "08b") for i in range(256)]
-        # The threshold sum wins all 254 that vary: 97,624 for the tree alone.
-        assert sum(len(boolean.container(t)) for t in tables) == 59_966
+        # No tree wins one that varies: 97,624 for the tree alone.
+        assert sum(len(boolean.container(t)) for t in tables) == 51_607
         assert sum(len(_container_tree(t, prune=False)) for t in tables) == 144_208
 
     def test_no_line_restores_what_nothing_reads(self) -> None:
@@ -279,8 +279,11 @@ class TestContainerSharing:
 
 
 @pytest.mark.medium
-def test_an_ignored_input_is_read_and_dropped() -> None:
+def test_an_ignored_input_is_read_and_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Its read and the ticks masked while it sits in ``IN``."""
+    monkeypatch.setattr(boolean, "walks", lambda *_: [])
     inner = "".join(str(int(row.bit_count() == 1)) for row in range(1 << 7))
     base = len(boolean.container(inner))
     costs = []
@@ -326,6 +329,8 @@ def test_balance_admits_blocks_from_four_inputs(monkeypatch) -> None:
 def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -> None:
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
     table = "".join(str(row.bit_count() & 1) for row in range(256))
+    # The state walk draws smaller still.
+    monkeypatch.setattr(boolean, "walks", lambda *_: [])
     counted = esolangs.generate("Container", table, balance=True).source
     assert balance_score(counted) == (164, 655, 9)
     assert _evaluate("Container", counted, inputs=8) == table
@@ -467,7 +472,7 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert io.getvalue() == bit
             assert steps == (2 * n if n > 1 else 4)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Container") == 59966
+    assert three_input_corpus_size("Container") == 51607
 
 
 @pytest.mark.parametrize("n", [2, 4, 6])

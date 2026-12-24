@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 from .counted import CountedTable
 from .folded_table import FoldedTable
+from .split import SplitTable
 from .summed import SummedTable
 
 
@@ -247,7 +248,7 @@ class _Layout:
 
 
 def _layout_area(
-    layout: _Layout | FoldedTable | CountedTable | SummedTable,
+    layout: _Layout | FoldedTable | CountedTable | SummedTable | SplitTable,
 ) -> int:
     """Return the bounding-box area, the model-selection metric."""
     height, width = layout.bounds()

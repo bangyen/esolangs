@@ -8,7 +8,10 @@ from esolangs.languages.unsquare import generator as boolean
 from tests.generators.boolean_runners import _runner
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_constant_output, constant_programs
+from tests.support.generator_support import (
+    assert_constant_output,
+    constant_programs,
+)
 from tests.support.witness_tables import witnesses
 
 run_unsquare = _runner("unsquare")

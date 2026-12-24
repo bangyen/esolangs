@@ -54,7 +54,10 @@ def test_public_candidate_computes_every_small_table(n) -> None:
 @pytest.mark.medium
 def test_shared_parity_uses_direct_jumps_at_sixteen_inputs() -> None:
     """Parity ships the summed read; this pins the tree beneath it."""
-    with patch.object(subleq_module, "subleq_summed", return_value=None):
+    with (
+        patch.object(subleq_module, "subleq_summed", return_value=None),
+        patch.object(subleq_module, "_walks", return_value=[]),
+    ):
         _shared_parity_tree()
 
 
@@ -137,9 +140,9 @@ def test_square_popcount_bit_lookup(n: int) -> None:
 
 @pytest.mark.parametrize(
     ("name", "chars"),
-    # Weighed against each other, before two ignored inputs, by residues; the
-    # last is the class tree's.
-    [("less", 180), ("ones", 127), ("trailing", 113), ("fifth", 179), ("classes", 177)],
+    # Weighed against each other, before two ignored inputs, a state walk; the
+    # last is a state walk too.
+    [("less", 180), ("ones", 127), ("trailing", 113), ("fifth", 148), ("classes", 157)],
 )
 def test_inputs_weigh_against_each_other(name: str, chars: int) -> None:
     answer = {

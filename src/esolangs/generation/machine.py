@@ -14,8 +14,8 @@ from typing import NamedTuple
 
 from esolangs.generation.projection import named_orders, read_at
 
-#: The most states tried: a hex digit's values but one.
-STATES = 15
+#: The most states tried: two moves a state still index a byte.
+STATES = 127
 
 
 class Machine(NamedTuple):
@@ -247,14 +247,16 @@ def ranked(
     return moves, [bool(found.answers[state]) for state in old], code[found.start]
 
 
-def machines(table: str, n: int) -> Iterator[tuple[list[int], Machine]]:
+def machines(
+    table: str, n: int, states: int = STATES
+) -> Iterator[tuple[list[int], Machine]]:
     """Yield the walks a machine answers: the inputs as given, their halves in step.
 
     Each is walked from both ends: from the last input a sum carries one bit
     in four states, where from the first it takes five.
     """
     for order in named_orders(range(n)):
-        if found := machine(read_at(table, order, n)):
+        if found := machine(read_at(table, order, n), states):
             yield order, found
 
 

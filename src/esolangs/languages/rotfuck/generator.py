@@ -31,7 +31,10 @@ While a leading input has a constant-zero side, only the rest is stripped:
 that side indexes past the strip's bottom (a side-0 input reads negated)
 onto zero cells the tape grows on the left, when shorter; a constant-zero
 quarter under the next two inputs, each read as matching its side, indexes
-past the other three the same way.
+past the other three the same way.  Where the leading inputs leave only two
+tables, one lookup finds which and a second, left of it, reads that bit first.
+A table that at most 63 states answer races a loop over the inputs
+(:func:`_walked`; two adjacent ones at n=12: 5,744 -> 294 chars).
 
 Size:
     O(T): two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
@@ -48,7 +51,8 @@ Decisions:
 
 from collections import Counter
 from collections.abc import Callable, Sequence
-from itertools import pairwise
+from contextlib import suppress
+from itertools import pairwise, product
 from math import isqrt
 
 from esolangs.generation.helpers import (
@@ -57,13 +61,22 @@ from esolangs.generation.helpers import (
     constant_span_test,
 )
 from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import (
+    cancelled,
+    walk_answer,
+    walk_loop,
+    walk_passes,
+    walks,
+)
 from esolangs.languages.rotfuck.dialect import (
     ROTFUCK_CYCLES,
     validate_rotation,
@@ -88,6 +101,9 @@ _RADIX_BITS = 6
 #: digit.  The raw Horner doubles up to 255 a bit, so below it the proved
 #: execution bound (n = 2..6) would break (n = 3 parity: 4,413 against 896).
 _RAW_FROM = 7
+
+#: The most states tried: padding a walk of 95 takes 6 s, and it loses.
+_STATES = 63
 
 #: A tree of brainfuck: commands, and nested lists for loop bodies.
 type _Tree = list[str | _Tree]
@@ -350,6 +366,7 @@ def _paired(
     *,
     raw: bool,
     negated: frozenset[int] | None = None,
+    carried: bool = False,
 ) -> str:
     """Brainfuck holding two rows a cell, as -1, 0, 1 or 2.
 
@@ -372,7 +389,14 @@ def _paired(
     _, word, cell = min(options, key=lambda option: option[:2])
     *high, last = used
     groups = _groups(len(high), raw=raw)
-    select = _select(last, high, groups, raw=raw, negated=negated or frozenset())
+    select = _select(
+        last,
+        high,
+        groups,
+        raw=raw,
+        negated=negated or frozenset(),
+        carried=carried,
+    )
     # Six trips move the read's ASCII bias from the cell to the answer.
     unbias = ">>++++++[<<++++++++<-------->>>-]<<"
     flips = ("" if a == b else ">+<" if b == "1" else ">-<" for a, b in pairwise(word))
@@ -419,6 +443,7 @@ def _select(
     *,
     raw: bool,
     negated: frozenset[int] = frozenset(),
+    carried: bool = False,
 ) -> str:
     """Brainfuck reading the inputs and walking to the entry they select.
 
@@ -440,7 +465,7 @@ def _select(
                 out.append(">,<")
                 cursor += 1
                 continue
-            read = _read(raw=raw)
+            read = "" if carried and not cursor else _read(raw=raw)
             if cursor in negated:
                 read = _NEGATED_READ
                 biased -= 1 << (width - 1 - taken)
@@ -524,7 +549,77 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
     texts += filter(
         None, (_folded(truth_table, cycle, quarter=q) for q in (False, True))
     )
+    for text in _split(truth_table, n):
+        out = _Builder(cycle)
+        out.emit(_parse(text))
+        texts.append(out.text())
+    for found, moved in walks(truth_table, n, _STATES):
+        for text in _walked(found, moved, n):
+            out = _Builder(cycle)
+            # A walk no padding places is left out of the race.
+            with suppress(_UnplaceableError):
+                out.emit(_parse(text))
+                texts.append(out.text())
     return min(texts, key=len)
+
+
+def _walked(found: Machine, used: set[int], n: int) -> list[str]:
+    """Brainfuck running a state machine, looped over the inputs and unrolled.
+
+    The cells are :func:`~esolangs.generation.tape_walk.walk_loop`'s,
+    ``"0"`` built in the first.  Unrolled, the loop's body is written ``n``
+    times, for a machine whose loop no padding places.
+    """
+    loop = walk_loop(found)
+    zero, count = ">++++++[<++++++++>-]<", ">>>>"
+    answer = walk_answer(found) + "."
+    texts = [zero + count + walk_passes(found, used, n) + answer]
+    # An ignored input is read into the byte's cell, three left of the count.
+    blocks = (loop[1:-1] if at in used else "<<<,>>>" for at in range(n))
+    texts.append(zero + count + "".join(blocks) + answer)
+    return [cancelled(text) for text in texts]
+
+
+def _split(truth_table: str, n: int) -> list[str]:
+    """Brainfuck looking up a bit from the leading inputs, then the rest by it.
+
+    The second lookup is laid out left of all the first wrote, and the first's
+    answer is moved to where the second would read its first input
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    raw = n >= _RAW_FROM
+    programs = []
+    for m, bit, rest in split_tables(truth_table, n):
+        firsts = _stages(bit, m, raw=raw, carried=False)
+        seconds = _stages(rest, n - m + 1, raw=raw, carried=True)
+        for (slots, first), (other, second) in product(firsts, seconds):
+            # Past both strips: the walk's and the print's carriers.
+            away = 2 * (slots + other) + 6
+            carry = away - (2 * other - 1)
+            move = "[-" + "<" * carry + "+" + ">" * carry + "]"
+            programs.append(first + move + "<" * away + second)
+    return programs
+
+
+def _stages(table: str, n: int, *, raw: bool, carried: bool) -> list[tuple[int, str]]:
+    """Return each lookup's strip size and brainfuck.
+
+    A first stage stops with its answer under the pointer, as the next read
+    would leave it: the digit where ``raw``, else the bit.
+    """
+    used = essential_inputs(table, n)
+    values = read_at(table, used, n)
+    select = _select(n, used, _groups(len(used), raw=raw), raw=raw, carried=carried)
+    text = _strip(_units(values)) + select + "<"
+    text += "+" * _ASCII_ZERO + "." if carried else "+" * (_ASCII_ZERO * raw)
+    found = [(len(values), text)]
+    if len(used) >= 2:
+        text = _paired(n, used, values, raw=raw, carried=carried)
+        if not carried:
+            head, _, tail = text.rpartition(".")
+            text = head + tail + "-" * (_ASCII_ZERO * (not raw))
+        found.append((len(values) // 2, text))
+    return found
 
 
 def _folded(truth_table: str, cycle: str, *, quarter: bool = False) -> str | None:

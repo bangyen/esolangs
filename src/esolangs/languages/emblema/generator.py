@@ -31,6 +31,11 @@ T-1-k.  AND, whose one 1 is the last row, needs one test, not 2^m.
 The template races a shared route (shared.py), one line a level holding
 4 times the subtable index, taken where strictly shorter.
 
+Where the leading inputs leave only two tables, the first line counts to
+which and jumps to a line that sets the index as if that bit were the next
+line's first input (:func:`_split`): n=12 random xor halves 538 chars against
+2,533.
+
 A table symmetric in its essential inputs needs no index: the inputs
 themselves leave twice their count in ``a``, and ``b`` climbs by ``++``
 past a test a count (:func:`_counted`).  Inputs that interchange only
@@ -56,6 +61,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sum,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -163,6 +169,59 @@ def _layout(
     for text in map(_spaced, lines):
         parts += ["\n", *text] if parts else text
     return layout_fragments(tuple(parts))
+
+
+def _indexed(
+    units: _Line, table: str, names: dict[str, str], *, reverse: bool
+) -> _Line:
+    """Finish a line that reads ``table``'s index with a test an entry.
+
+    ``units`` leaves ``2^m + 2 row`` in ``a``, ``m`` inputs in ``table``.
+    """
+    order = table[::-1] if reverse else table
+    default = max("01", key=lambda bit: (order.count(bit), bit == order[-1]))
+    target = len(table) // 2 + (len(table) - 1 if reverse else 0)
+    offset = re.findall(r"\{\+\}|\+", _number(target))
+    tests = _count([names[bit] for bit in order], names[default])
+    swap = ["!"] * reverse
+    return [*units, _HALVE, "*", *offset, *swap, *tests, names[default]]
+
+
+def _reading(table: str, inputs: int) -> tuple[_Line, str]:
+    """Return the reads of ``inputs`` inputs, and ``table`` over those it reads."""
+    essential = essential_inputs(table, inputs)
+    units: _Line = []
+    for i in range(inputs):
+        units += [_DOUBLE, _INPUT] if i in essential else ["!", _INPUT, "*!"]
+    return units, read_at(table, essential, inputs)
+
+
+def _split(truth_table: str, n: int) -> list[TemplateLayout]:
+    """Return the two-count programs: a bit's table, then the rest's with it.
+
+    The first line's jumps go to ``bz`` or ``bo``, which zero both registers
+    and leave ``a`` at 2 or 4, the index of a first input of 0 or 1.
+    """
+    layouts = []
+    for m, bits, joined in split_tables(truth_table, n):
+        units, table = _reading(bits, m)
+        first: _Line = ["st", "+", *units]
+        first = _indexed(first, table, {"0": "bz", "1": "bo"}, reverse=False)
+        essential = essential_inputs(joined, n - m + 1)
+        table = read_at(joined, essential, n - m + 1)
+        units = []
+        for i in range(1, n - m + 1):
+            units += [_DOUBLE, _INPUT] if i in essential else ["!", _INPUT, "*!"]
+        for reverse in (False, True):
+            lines: list[_Line] = [first]
+            lines += [["bz", "*!*!", "++", "tt"], ["bo", "*!*!", "++++", "tt"]]
+            lines.append(_indexed(["tt", *units], table, _NAME, reverse=reverse))
+            lines += [[_HALT["1"]], [_HALT["0"]]]
+            parts: _Line = []
+            for text in map(_spaced, lines):
+                parts += ["\n", *text] if parts else text
+            layouts.append(layout_fragments(tuple(parts)))
+    return layouts
 
 
 def _counted(truth_table: str) -> list[TemplateLayout]:
@@ -312,6 +371,7 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
     """
     layouts = _lookups(request.table)
     layouts += _counted(request.table)
+    layouts += _split(request.table, _validate_truth_table(request.table))
     lookup = min(layouts, key=lambda layout: len(layout.source))
     shared = shared_emblema(request.table, len(lookup.source))
     if shared is not None and len(shared.source) < len(lookup.source):

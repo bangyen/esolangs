@@ -27,7 +27,7 @@ def held_registers(n: int) -> range:
     return range(start, start + gap * (n - select - 2), gap)
 
 
-def _scheduled(words: list[int], held: range) -> list[tuple[_Load, int]]:
+def _scheduled(words: list[int], held: Sequence[int]) -> list[tuple[_Load, int]]:
     """Order a bank's loads as ``((register, literal), correction)``.
 
     ``a v c`` loads only when registers ``a`` and ``v`` agree, so a literal must
@@ -55,11 +55,32 @@ def _scheduled(words: list[int], held: range) -> list[tuple[_Load, int]]:
     return loads
 
 
-def register_lookup(table: str, total: int, inputs: Sequence[int] | None = None) -> str:
+def scratch_end(n: int) -> int:
+    """The first register a lookup of ``n`` inputs never touches."""
+    return held_registers(n).stop + 5 + bank_bits(n)
+
+
+def first_read(n: int) -> int:
+    """The register a lookup of ``n`` inputs reads first."""
+    return held_registers(n)[-1]
+
+
+def register_lookup(
+    table: str,
+    total: int,
+    inputs: Sequence[int] | None = None,
+    *,
+    offset: int = 0,
+    dirty: Sequence[int] = (),
+) -> str:
     """Load the row's bank, pick its register, then halve it once per bit.
 
     ``table`` is read at ``inputs``, at least five of the ``total``; an ignored
     input is read into the next one's register.
+
+    ``offset`` is the line it starts on and ``dirty`` the registers an earlier
+    lookup left set, which no load may name; it then left the first input in
+    :func:`first_read`, so that read is not made.
     """
     inputs = range(total) if inputs is None else inputs
     n = len(inputs)
@@ -75,11 +96,14 @@ def register_lookup(table: str, total: int, inputs: Sequence[int] | None = None)
     lines: list[_Line] = [(zero, 48, 0)]
     labels: dict[str, int] = {}
 
+    #: One read is already made, after a lookup.
+    made = iter([1] if dirty else [])
+
     def mark(label: str) -> None:
-        labels[label] = len(lines)
+        labels[label] = offset + len(lines)
 
     def read(register: int) -> None:
-        lines.extend([(register, register, -3)] * next(reads))
+        lines.extend([(register, register, -3)] * (next(reads) - next(made, 0)))
 
     def branch(registers: range | list[int], leaf: str) -> None:
         """Test for '0' at each level; a leaf's own lines follow its path."""
@@ -111,7 +135,7 @@ def register_lookup(table: str, total: int, inputs: Sequence[int] | None = None)
         for start in range(0, len(table), WORD * size)
         for stop in [start + WORD * size]
     ]
-    loads = [_scheduled(bank, held) for bank in banks]
+    loads = [_scheduled(bank, [*held, *dirty]) for bank in banks]
 
     def falls(rank: int) -> int:
         """The bank this one may run on into, whose first load then jumps.
@@ -123,7 +147,7 @@ def register_lookup(table: str, total: int, inputs: Sequence[int] | None = None)
         if after >= len(banks):
             return 0
         (register, literal), _ = loads[after][0]
-        if literal in held:
+        if literal in held or literal in dirty:
             return 0
         values = dict(enumerate(banks[rank], 1))
         return after if values[register] != values.get(literal, 0) else 0

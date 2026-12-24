@@ -12,9 +12,18 @@ Packed lookups select a bank of 512 answers and extract one bit from a
 48-bit numeric word. Beyond the direct jump range, the Gray scan tracks
 exact Boolean match flags and finds the answer in a forward pass.
 
+Where the leading inputs leave only two tables, a diagram over them sets ``Y``
+to which and drops into a diagram over the later inputs that reads ``Y`` last,
+so it holds one table's nodes, not that table's and its negation's
+(:func:`_split`): n=12 random xor halves 1,510 chars against 1,972.
+
 A table symmetric in its essential inputs multiplies ``D`` by ``X+1`` an
 input, so ``D`` is two to the count, and divides the answers by count
 (:func:`_counted`).
+
+A table few states answer also races a walk: one line an input looks the
+next state up in a table of numbers (:func:`_walk`): n=12 two adjacent ones
+428 chars against 754.
 
 Size:
     O(T) characters for the diagram, direct banks (from n=5) or the Gray
@@ -32,12 +41,14 @@ from itertools import islice, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -55,14 +66,35 @@ def _jump(zero: int, one: int) -> str:
 _EXACT_LINES = 1 << 53
 
 
+_READ = "num X = input"
+
+
 def _diagram(truth_table: str, n: int) -> str | None:
     """Emit shared nodes in first-encounter order at each input."""
+    ends = {0: ['output("0")'], 1: ['output("1")']}
+    nodes = _nodes(truth_table, [_READ] * n, ends, after={0: ["stop"]})
+    return None if nodes is None else "\n".join(["start(0)", *nodes])
+
+
+def _nodes(
+    truth_table: str,
+    reads: list[str],
+    ends: dict[int, list[str]],
+    after: dict[int, list[str]],
+) -> list[str] | None:
+    """Lay the diagram out, a node of depth ``d`` reading ``reads[d]``.
+
+    A constant answer is a run of the input reads it skips, then ``ends``,
+    then ``after`` where the other answer's run follows.
+    """
+    n = len(reads)
     ids = subtree_ids(truth_table)
-    # Diagram nodes in layout order: their depth and children; line 0 is start.
+    # Diagram nodes in layout order: their depth and children.
     nodes: list[tuple[int, int, int]] = []
     entry: dict[int, int] = {}
+    left = [reads[depth:].count(_READ) for depth in range(n + 1)]
     # Reads each constant answer's run must still supply, at most.
-    owed = {key: n for key in ids[0] if key < 2}
+    owed = {key: left[0] for key in ids[0] if key < 2}
     for depth in range(n):
         below = ids[depth + 1]
         for block, key in enumerate(ids[depth]):
@@ -72,12 +104,12 @@ def _diagram(truth_table: str, n: int) -> str | None:
                 nodes.append((depth, zero, one))
                 for child in (zero, one):
                     if child < 2:
-                        owed[child] = max(owed.get(child, 0), n - depth - 1)
+                        owed[child] = max(owed.get(child, 0), left[depth + 1])
     run = {}  # constant -> its run's first line
     line = 1 + 2 * len(nodes)
     for key in sorted(owed):
         run[key] = line
-        line += owed[key] + 1 + (key == 0 and 1 in owed)
+        line += owed[key] + len(ends[key]) + len(after.get(key, ())) * (1 - key in owed)
 
     if nodes and line > _EXACT_LINES:
         return None
@@ -85,18 +117,41 @@ def _diagram(truth_table: str, n: int) -> str | None:
     def land(child: int, depth: int) -> int:
         if child >= 2:
             return entry[child]
-        return run[child] + owed[child] - (n - depth - 1)
+        return run[child] + owed[child] - left[depth + 1]
 
-    lines = ["start(0)"]
+    lines = []
     for ind, (depth, zero, one) in enumerate(nodes):
         at = 2 + 2 * ind
         jump = _jump(land(zero, depth) - at, land(one, depth) - at)
-        lines += ["num X = input", jump]
+        lines += [reads[depth], jump]
     for key in sorted(owed):
-        lines += ["num X = input"] * owed[key] + [f'output("{key}")']
-        if key == 0 and 1 in owed:
-            lines.append("stop")
-    return "\n".join(lines)
+        lines += [_READ] * owed[key] + ends[key]
+        if 1 - key in owed:
+            lines += after.get(key, [])
+    return lines
+
+
+def _split(truth_table: str, n: int) -> Iterator[str]:
+    """Yield the programs finding one half's bit, then reading it last."""
+    for m, bits, joined in split_tables(truth_table, n):
+        half = len(joined) // 2
+        # The bit becomes the second table's lowest input.
+        later = "".join(map("".join, zip(joined[:half], joined[half:], strict=True)))
+        found = {0: ["num Y=0"], 1: ["num Y=1"]}
+        # The 0 run jumps the 1 run, ``m`` reads at most and its own line.
+        skip = _nodes(bits, [_READ] * m, found, {})
+        assert skip is not None
+        ones = len(skip) - 1 - skip.index("num Y=0")
+        first = _nodes(bits, [_READ] * m, found, {0: [f"jump {ones + 1}"]})
+        second = _nodes(
+            later,
+            [_READ] * (n - m) + ["num X=Y"],
+            {0: ['output("0")'], 1: ['output("1")']},
+            {0: ["stop"]},
+        )
+        assert first is not None
+        assert second is not None
+        yield "\n".join(["start(0)", *first, *second])
 
 
 # H, J, Y, R, D, P, W and X already have roles in the decoder.
@@ -237,12 +292,33 @@ def _divided(lookup: SignedSum) -> str:
     return "\n".join(lines)
 
 
+def _walk(found: Machine, n: int) -> str:
+    """Keep twice the state in ``S``; ``T(S+X)`` is the next, ``A(S)`` its answer."""
+    lines = ["start(0)"]
+    for bit, moves in enumerate(found.moves):
+        lines += [
+            f"num T({2 * state + bit})={2 * to}"
+            for state, to in enumerate(moves)
+            if to is not None
+        ]
+    lines += [
+        f"num A({2 * state})={int(answer)}"
+        for state, answer in enumerate(found.answers)
+        if answer is not None
+    ]
+    lines.append(f"num S={2 * found.start}")
+    lines += ["num X=input", "num S=T(S+X)"] * n
+    lines.append("output(A(S))")
+    return "\n".join(lines)
+
+
 def flipscript(truth_table: str) -> str:
     """Build a program consuming every input line and printing the selected bit."""
     n = _validate_truth_table(truth_table)
-    stored = _stored(truth_table, n)
-    counted = _counted(truth_table, n)
-    return stored if counted is None else min(stored, counted, key=len)
+    stored = min((_stored(truth_table, n), *_split(truth_table, n)), key=len)
+    found = machine(truth_table)
+    others = (_counted(truth_table, n), None if found is None else _walk(found, n))
+    return min((stored, *filter(None, others)), key=len)
 
 
 def _stored(truth_table: str, n: int) -> str:

@@ -2,6 +2,7 @@
 
 import pytest
 
+import esolangs
 from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import ExecutionCapError
 from esolangs.languages.obrainfuck.interpreter import ordinal_brackets, run
@@ -41,7 +42,6 @@ def test_every_lookup_answers_under_ordinal_pairing() -> None:
 
 
 def _check_lookups(n: int) -> None:
-    import esolangs
     from esolangs.debugger import make_vm
     from esolangs.languages.brainfuck.tests.test_boolean_brainfuck import _tables
     from esolangs.languages.obrainfuck.generator import walk_lookup

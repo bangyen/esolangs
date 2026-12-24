@@ -84,12 +84,15 @@ def test_malformed_programs_raise(subtests: pytest.Subtests) -> None:
             run(code, ScriptedIO())
 
 
-def test_decode_widens_the_live_tape() -> None:
+def test_decode_widens_the_live_tape(monkeypatch: pytest.MonkeyPatch) -> None:
     from random import Random
 
     from esolangs import Language
+    from esolangs.languages.turing_code import generator
     from scripts.benchmark import WrittenState
 
+    # A walk answers this table in fewer characters; the decode is the subject.
+    monkeypatch.setattr(generator, "_walks", lambda *_, **__: iter(()))
     language = Language("Turing Code")
     table = f"{Random(5).getrandbits(128):0128b}"
     template = language.generate(table)

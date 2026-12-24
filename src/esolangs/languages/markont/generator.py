@@ -20,6 +20,9 @@ passes' parity, bit r.  O below 2 crosses two MARKET orders, which halts.
 
 The first active block runs, so blocks stand in reverse order of use.
 
+Where the table is two halves xored, two such runs go in turn on their own
+symbols, the first one's answer picking the second's slot (:func:`_chained`).
+
 A table symmetric in its essential inputs races a counted book
 (:func:`_counted`), as does one with inputs it cannot tell apart, a decimal
 place a class ([ablations.class_weights]): each input is a bid's count, and
@@ -45,6 +48,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -176,7 +180,7 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
         # One with nothing sold is a counted book.
         if min(signed.weights) < 0 and (sides := _sided(signed)) is not None:
             best = min(best, _netted(*sides), key=_length)
-    return best
+    return min([best, *_splits(truth_table, n)], key=_length)
 
 
 def _placed(classed: WeightedLookup) -> tuple[list[tuple[str, int]], list[int]] | None:
@@ -376,49 +380,162 @@ def _bids(chunk: str, slots: int) -> list[tuple[int, int]]:
     return [(slot, count + 1), *rest]
 
 
+def _high(slots: range) -> int:
+    """A price above every slot's, of as many digits as the top one."""
+    return int(10 ** len(str(_level((1 << len(slots)) - 1, len(slots)))) - 1)
+
+
+def _opening(a: str, o: str, high: int) -> str:
+    """Init's fixed orders: ``a`` goes to ``high`` and ``o`` to 2."""
+    return (
+        f"{_order('BUY', a, 1)}{_order('BUY', a, high)}"
+        f"{_order('SELL', a, 0)}{_order('SELL', a, 2)}"
+        f"{_order('BUY', o, 0)}{_order('BUY', o, 1)}"
+        f"{_order('BUY', o, 2, 2)}{_order('SELL', o, 0)}"
+    )
+
+
+def _passes(a: str, c: str, o: str, row: range, high: int) -> str:
+    """The blocks popping ``a``'s bids by the row on ``c`` and ``o``'s by twos."""
+    parts = [f"when({a}<2){{{_order('SELL', o, 0, 2)}}}"]
+    for r in reversed(range(1 << len(row))):
+        above = int(f"1{r - 1:0{len(row)}b}") if r else 0
+        body = _order("SELL", a, 0, 1 << r) + _order("BUY", o, 2)
+        parts.append(f"when({c}>{above}){{{body}}}")
+    parts.append(f"when({a}<{high}){{{_order('SELL', c, 1)}}}")
+    return "".join(parts)
+
+
+def _runs(table: str, slot: range, row: range) -> list[tuple[int, int, str]]:
+    """Each run of equal chunks as its first, its end and its bids' body on A."""
+    chunk = 1 << len(slot) + len(row)
+    chunks = (table[at : at + chunk] for at in range(0, len(table), chunk))
+    out = []
+    start = 0
+    for answers, equal in groupby(chunks):
+        bids = [
+            (_level(i, len(slot)), count) for i, count in _bids(answers, 1 << len(slot))
+        ]
+        end = start + len(list(equal))
+        out.append((start, end, bids))
+        start = end
+    return [
+        (start, end, "".join(_order("BUY", "{a}", at, count) for at, count in bids))
+        for start, end, bids in out
+    ]
+
+
 def _parts(
     truth_table: str, n: int, run: range, slot: range, row: range
 ) -> list[str | InputSlot]:
-    chunk = 1 << len(slot) + len(row)
     table = read_at(truth_table, [*run, *slot, *row], n)
-    slots, rows = 1 << len(slot), 1 << len(row)
-    high = 10 ** len(str(_level(slots - 1, len(slot)))) - 1
+    high = _high(slot)
     parts: list[str | InputSlot] = [
-        f"when(A<1){{{_order('BUY', 'A', 1)}{_order('BUY', 'A', high)}"
-        f"{_order('SELL', 'A', 0)}{_order('SELL', 'A', 2)}"
-        f"{_order('BUY', 'O', 0)}{_order('BUY', 'O', 1)}"
-        f"{_order('BUY', 'O', 2, 2)}{_order('SELL', 'O', 0)}",
+        f"when(A<1){{{_opening('A', 'O', high)}",
         *_unread(range(run.start)),
     ]
     if run:
         parts += ["BUY1B LIMIT", *[_INPUT] * len(run), _order("SELL", "B", 0)]
     parts += _unread(range(run.stop, slot.start))
     if slot:
-        most = (slots - 1) * ((1 << rows) - 1)
+        most = ((1 << len(slot)) - 1) * ((1 << (1 << len(row))) - 1)
         parts += [f"SELL{most}A LIMIT", *[_INPUT] * len(slot), "3"]
     parts += _unread(range(slot.stop, row.start))
     parts += ["BUY1C LIMIT1", *[_INPUT] * len(row)]
     parts += _unread(range(row.stop, n))
-    parts.append(f"}}when(O<2){{{_HALT}}}when(A<2){{{_order('SELL', 'O', 0, 2)}}}")
-    for r in reversed(range(rows)):
-        above = int(f"1{r - 1:0{len(row)}b}") if r else 0
-        body = _order("SELL", "A", 0, 1 << r) + _order("BUY", "O", 2)
-        parts.append(f"when(C>{above}){{{body}}}")
-    parts.append(f"when(A<{high}){{{_order('SELL', 'C', 1)}}}")
-    chunks = (table[at : at + chunk] for at in range(0, len(table), chunk))
+    parts.append(f"}}when(O<2){{{_HALT}}}")
+    parts.append(_passes("A", "C", "O", row, high))
     blocks = []
-    start = 0
-    for answers, equal in groupby(chunks):
-        body = "".join(
-            _order("BUY", "A", _level(i, len(slot)), count)
-            for i, count in _bids(answers, slots)
-        )
-        end = start + len(list(equal))
+    for start, end, body in _runs(table, slot, row):
         # B's price is the run's digits read in base ten.
         test = f"B>{start - 1:b}" if start else f"B<{int(f'{end - 1:b}') + 1}"
-        blocks.append(f"when({test}){{{body}}}")
-        start = end
+        blocks.append(f"when({test}){{{body.format(a='A')}}}")
     return _spell([*parts, *reversed(blocks)])
+
+
+def _chained(
+    first: str, m: int, second: str, k2: int, q1: int, s1: int, q2: int
+) -> list[str | InputSlot] | None:
+    """Return two counted rows run in turn, or None where a span does not fit.
+
+    The first table's run takes ``q1`` row and ``s1`` slot inputs and leaves
+    its answer on P.  The second's input 0, the bit, is its one slot: init
+    rests the other inputs' literals on E and F, unsold, and holds D and O at
+    9, above every block there.  P at 0 or 1 then runs the second's init with
+    the slot's price written for that bit, in place of the halt, and leaves P
+    at 9.
+    """
+    used1, used2 = essential_inputs(first, m), essential_inputs(second, k2)
+    if not used1 or used2[0] != 0 or (spans := _spans(used1, q1, s1)) is None:
+        return None
+    end = used2[-1] + 1
+    if end - q2 < 1:
+        return None
+    run, slot, row = spans
+    bit, rows = range(1), range(end - q2, end)
+    later = range(1, rows.start)
+    high1, high2 = _high(slot), _high(bit)
+    table1 = read_at(first, [*run, *slot, *row], m)
+    table2 = read_at(second, [*later, *bit, *rows], k2)
+
+    parts: list[str | InputSlot] = [
+        f"when(A<1){{{_opening('A', 'P', high1)}",
+        *_unread(range(run.start)),
+    ]
+    if run:
+        parts += ["BUY1B LIMIT", *[_INPUT] * len(run), _order("SELL", "B", 0)]
+    parts += _unread(range(run.stop, slot.start))
+    if slot:
+        most = ((1 << len(slot)) - 1) * ((1 << (1 << len(row))) - 1)
+        parts += [f"SELL{most}A LIMIT", *[_INPUT] * len(slot), "3"]
+    parts += _unread(range(slot.stop, row.start))
+    parts += ["BUY1C LIMIT1", *[_INPUT] * len(row)]
+    parts += _unread(range(row.stop, m))
+    for symbol in "DO":
+        parts.append(_order("BUY", symbol, 9) + _order("SELL", symbol, 0))
+    # A leading 1 puts E's price over 0, which only the join's sale sets.
+    parts += ["BUY1E LIMIT1", *[_INPUT] * len(later)]
+    parts += ["BUY1F LIMIT1", *[_INPUT] * len(rows)]
+    parts += _unread(range(rows.stop - 1, k2 - 1))
+    parts.append("}")
+
+    most = (1 << (1 << len(rows))) - 1
+    for price in (1, 2):
+        join = _opening("D", "O", high2) + _order("SELL", "E", 0)
+        join += _order("SELL", "D", int(f"{price - 1}3"), most)
+        join += _order("BUY", "P", 9) + _order("SELL", "P", 0)
+        parts.append(f"when(P<{price}){{{join}}}")
+
+    def blocks(table: str, a: str, b: str, slot: range, row: range, base: int) -> str:
+        out = []
+        for start, end, body in _runs(table, slot, row):
+            if base:
+                test = f"{b}>{base + int(f'{start - 1:b}') if start else 0}"
+            else:
+                test = (
+                    f"{b}>{start - 1:b}" if start else f"{b}<{int(f'{end - 1:b}') + 1}"
+                )
+            out.append(f"when({test}){{{body.format(a=a)}}}")
+        return "".join(reversed(out))
+
+    parts.append(f"when(O<2){{{_HALT}}}")
+    parts.append(_passes("D", "F", "O", rows, high2))
+    parts.append(blocks(table2, "D", "E", bit, rows, 10 ** len(later)))
+    parts.append(_passes("A", "C", "P", row, high1))
+    parts.append(blocks(table1, "A", "B", slot, row, 0))
+    return _spell(parts)
+
+
+def _splits(truth_table: str, n: int) -> Iterator[list[str | InputSlot]]:
+    """Yield :func:`_chained` over the splits and their spans."""
+    for m, first, second in split_tables(truth_table, n):
+        k2 = n - m + 1
+        for q1 in range(1, _most_rows(m) + 1):
+            for s1 in range(_SLOT_INPUTS + 1):
+                for q2 in range(1, _most_rows(k2) + 1):
+                    parts = _chained(first, m, second, k2, q1, s1, q2)
+                    if parts is not None:
+                        yield parts
 
 
 def markont_request(request: GenerationRequest) -> TemplateLayout:

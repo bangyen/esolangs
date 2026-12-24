@@ -23,6 +23,9 @@ over a count a class, or a signed one that banks on a 0
 leaves: a leaf SPRINTs to a print array and jumps to a shared tail that
 prints its middle cell.
 
+Where the table is two halves xored, two ring lookups run in turn, the first
+one's bit the second's first input (:mod:`._split`).
+
 Three identities carry the control flow, each proved where it is used:
 ``landing = rest - 15`` (:func:`_node`), ``target = nonhead + b``
 (:func:`_trampoline`), ``slot = nonhead of array 16`` (:func:`_weights`).
@@ -95,6 +98,7 @@ from esolangs.languages.slow_acv_mammalian._horner import (
 )
 from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
+from esolangs.languages.slow_acv_mammalian._split import _split
 from esolangs.languages.slow_acv_mammalian._sums import (
     _IO_MODULUS,
     _J2,
@@ -585,7 +589,9 @@ def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
     indexes = (input_weights(truth_table, n), *map(_binary_classes, lookups))
     rings = (_ringed(lookup, io_modulus, resume) for lookup in indexes)
     programs += [ring for ring in rings if ring is not None]
-    return min(programs, key=len)
+    best = min(programs, key=len)
+    split = _split(truth_table, n, io_modulus, resume, len(best))
+    return min([best, *split], key=len)
 
 
 def _lookups(truth_table: str, n: int) -> list[WeightedLookup]:

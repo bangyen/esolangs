@@ -14,6 +14,10 @@ nothing pops below them.
 A table of few rows by weight is its answers as one string: each set input
 drops its weight in characters and ``%%Head`` answers. Inputs the table
 cannot tell apart share a weight, so a symmetric table is n + 1 answers.
+Where the leading inputs leave only two tables, one such string finds which
+and a second is dropped on that bit (:func:`_split`).  A table that at most
+127 states answer also runs them as records (:func:`_walked`; two adjacent
+ones at n=12: 2,005 -> 1,401 chars).
 
 Size:
     O(T) size and construction: base-16 chunks from n=4, each a global
@@ -36,14 +40,18 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.lookup import de_bruijn
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
+    SplitLookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.tape_walk import walks
 from esolangs.generation.token_balance import CELL_ASPECT, balanced_token_width
 from esolangs.generation.wrap import wrap_space_delimited
 from esolangs.runtime._program import Program
@@ -186,6 +194,31 @@ def _record_program(nodes: dict[str, _Node], n: int) -> str:
         _stored("_root", definitions)
         + (" " + _call_words("_step")) * n
         + " %%Printtoconsole"
+    )
+
+
+def _walked(found: Machine, used: set[int], n: int) -> str:
+    """Run a state machine on the record dispatcher, then look up the answer.
+
+    A state is a record of its two moves; its answer is the global named
+    ``[a`` then the state's name, joined under it once the inputs are read.
+    """
+    names = [f"[{short_name(at, _ALPHABET)}]" for at in range(len(found.answers))]
+    definitions = []
+    for name, zero, one, answer in zip(names, *found.moves, found.answers, strict=True):
+        moves = [name if to is None else names[to] for to in (zero, one)]
+        definitions.append((name, "?".join(f"@@{move}" for move in moves)))
+        definitions.append((f"[a{name}", str(int(bool(answer)))))
+    definitions.extend(
+        (("[]", "1"), ("[_root]", f"@@{names[found.start]}"), ("[_step]", _RECORD_STEP))
+    )
+    return (
+        "@@ @@? @@[a "
+        + _stored("_root", definitions)
+        + "".join(
+            " " + (_call_words("_step") if at in used else _DISCARD) for at in range(n)
+        )
+        + " %%Concatenate %%Obtain @@? %%Concatenateall %%Printtoconsole"
     )
 
 
@@ -456,6 +489,81 @@ def _tailed(lookup: SignedSum) -> str:
     )
 
 
+def _dropping(count: int, stored: set[int]) -> str:
+    """Code dropping ``count`` characters, sixteen or more by stored calls."""
+    calls = []
+    while count >= 16:
+        k = count.bit_length() - 1
+        stored.update(range(4, k + 1))
+        calls.append(_call_words(f"_t{k}").replace(" ", "?"))
+        count -= 1 << k
+    return "?".join(calls + ["%%Tail"] * count)
+
+
+def _stage(weights: Sequence[int], answers: str, stored: set[int]) -> tuple[str, str]:
+    """Return what to push for :func:`_tailed`'s steps, and the call of the first.
+
+    ``weights`` run from the first weighed input to the last; an unweighed
+    one between is a step that drops nothing.
+    """
+    names = ["[]" if weight >= 0 else "[0]" for weight in weights]
+    items = [f"@@{_LAST}"]
+    for name, weight in zip(
+        [_LAST, *reversed(names[1:])], reversed(weights), strict=True
+    ):
+        items += [f"@@{name}", f"@@{_dropping(abs(weight), stored)}"]
+    del items[1]
+    return " ".join([*items, f"@@{answers}"]), _call_words(names[0][1:-1])
+
+
+def _split(split: SplitLookup) -> str:
+    """Drop to a bit, then drop on it from a second string of answers.
+
+    Both stages' strings are pushed first, the second's underneath
+    (:func:`~esolangs.generation.projection.split_lookups`).  An ignored
+    input outside a stage is a dead local, leaving the stack as it is.
+    """
+    first = [i for i, weight in enumerate(split.first.weights) if weight]
+    second = [i for i, weight in enumerate(split.second.weights) if weight]
+    stored: set[int] = set()
+    low, call = _stage(
+        split.second.weights[second[0] : second[-1] + 1], split.second.table, stored
+    )
+    high, opening = _stage(
+        split.first.weights[first[0] : first[-1] + 1], split.first.table, stored
+    )
+    bit = "1" if split.state > 0 else "0"
+    # The set of the bit goes above an empty string, the code it runs else.
+    drop = _dropping(abs(split.state), stored)
+    test = (
+        f"%%Head %%Empty %%Makecontain @@ %%Swap @@{drop}"
+        f" @@{bit} %%Empty %%Makecontain %%Ifdisjoint"
+    )
+    codes = [("[]", _step(None)), ("[0]", _step(None, "0"))]
+    for k in sorted(stored):
+        half = _dropping(1 << (k - 1), set())
+        codes.append(
+            (f"[_t{k}]", "?".join(["%%Tail"] * 16) if k == 4 else f"{half}?{half}")
+        )
+    stores = [
+        f"@@{name} @@{body} %%Empty %%Makecontain %%Store" for name, body in codes
+    ]
+    return " ".join(
+        (
+            *[_DISCARD] * first[0],
+            *stores,
+            low,
+            high,
+            opening,
+            *[_DISCARD] * (second[0] - first[-1] - 1),
+            test,
+            call,
+            *[_DISCARD] * (len(split.second.weights) - 1 - second[-1]),
+            "%%Head %%Printtoconsole",
+        )
+    )
+
+
 def quassaunt(truth_table: str) -> str:
     """Build a Quassaunt program printing ``truth_table[row]`` for the inputs."""
     return _keep_leading_reads(_quassaunt(truth_table))
@@ -516,6 +624,8 @@ def _quassaunt(truth_table: str) -> str:
         # A weight is seven characters a unit at least.
         if 7 * sum(map(abs, counted.weights)) < min(map(len, candidates)):
             candidates.append(_tailed(counted))
+    candidates += map(_split, split_lookups(lookup, lambda stage: len(stage.table)))
+    candidates += [_walked(*walk, n) for walk in walks(truth_table, n)]
     return min(candidates, key=len)
 
 

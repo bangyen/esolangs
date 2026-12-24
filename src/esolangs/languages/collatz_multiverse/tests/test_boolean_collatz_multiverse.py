@@ -91,7 +91,7 @@ class TestCollatzMultiverse:
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
-        assert (plain, built) == (360799, 139707)
+        assert (plain, built) == (360799, 138990)
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
@@ -168,7 +168,9 @@ class TestCollatzMultiverse:
             assert orders == ({(0, 1)} if n == 2 else {(0, 1, 2), (2, 0, 1)})
             assert_saved_rows(language, artifact, table, range(len(table)))
 
-        plain = boolean.collatz_multiverse("01101001")
+        # The state walk's short names are already at the floor.
+        with patch.object(boolean, "machine", return_value=None):
+            plain = boolean.collatz_multiverse("01101001")
         narrow = boolean.collatz_multiverse("01101001", 1)
         assert "negativeOne" not in narrow
         assert narrow.splitlines()[0].endswith("=z x+lineNumber,NOT PRINT.")
@@ -411,7 +413,11 @@ def _check_endpoint_chunk_cutoff() -> None:
     witnesses = construction_boundaries(language.name)["endpoint_chunk_width"]
     for witness in witnesses:
         n, table = witness.arity, witness.table()
-        with patch.object(boolean, "_cm_build", wraps=boolean._cm_build) as build:
+        # A split's two tables take their own widths.
+        with (
+            patch.object(boolean, "split_tables", return_value=[]),
+            patch.object(boolean, "_cm_build", wraps=boolean._cm_build) as build,
+        ):
             artifact = language.generate(table)
         wide_endpoint = n == 7 and witness.rule == "and"
         assert {call.kwargs["chunk"] for call in build.call_args_list} == {
@@ -443,7 +449,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Collatz Multiverse") == 140321
+    assert three_input_corpus_size("Collatz Multiverse") == 139604
 
 
 def _check_affine_stream() -> None:
@@ -530,7 +536,8 @@ def _check_shared_route() -> None:
 
     # No two inputs interchange, so the count route does not apply.
     table = narrow_automaton(16, 4, 1)
-    program = collatz_multiverse(table)
+    with patch.object(boolean, "machine", return_value=None):
+        program = collatz_multiverse(table)
     assert program == shared_collatz_multiverse(table)
     assert len(program) == 11507
     for row in range(0, 1 << 16, 4093):

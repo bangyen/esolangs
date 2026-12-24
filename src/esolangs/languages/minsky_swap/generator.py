@@ -16,7 +16,9 @@ of answers to the held inputs' row, and one more cascade reads the sum.
 The quasi-reduced diagram races them all (:func:`_diagram`): the node sits in
 the second register, each input's run adds its bit there, and one cascade
 per input jumps to a ladder setting the child; it ships when shorter
-([ablations.shared_subtables]).
+([ablations.shared_subtables]).  Where the leading inputs leave only two
+tables, one diagram finds which and a second reads that bit first
+(:func:`_split`).
 
 Size:
     O(T): one ``~`` per 2, 4 or 8 rows; n=8 random 1847: 535 chars, n=10
@@ -31,7 +33,7 @@ Decisions:
     A zero leaf may leave scratch at 2; the answer is still the second register.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.grid import grid_width
@@ -42,6 +44,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     signed_lookups,
+    split_tables,
     symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -85,20 +88,7 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         tokens: list[TemplateToken] = ["*+*~" if bit else "~", *(run,) * n]
         resolved = [2 * n + 2 + 3 * bit]
     else:
-        # Symmetric tables count inputs into n+1 rows instead of a binary index.
-        projected = input_weights(truth_table, n)
-        symmetric = symmetric_lookup(projected)
-        if symmetric:
-            routes = [_cascade(*symmetric)]
-        else:
-            routes = [_pair_cascade(*projected)]
-            # Interchangeable inputs share a weight.
-            if (classed := counted_lookup(projected)) is not None:
-                routes.append(_cascade(*classed))
-            routes += [_cascade(*signed) for signed in signed_lookups(projected)]
-        routes.append(_diagram(truth_table))
-        last = essential_inputs(truth_table, n)[-1]
-        routes += [_held_cascade(truth_table, n, k) for k in (2, 3) if k <= last]
+        routes = [*_routes(truth_table, n), *_split(truth_table, n)]
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
     program = _render(tokens, resolved)
     if width is None or grid_width(program.source) <= width:
@@ -106,6 +96,25 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     if n <= 2 and width < 10:
         return _rmsn_small(truth_table, n)
     return _rmsn_expand(tokens, resolved)
+
+
+def _routes(truth_table: str, n: int) -> list[tuple[list[TemplateToken], list[int]]]:
+    """Return every single-lookup route for a nonconstant table."""
+    # Symmetric tables count inputs into n+1 rows instead of a binary index.
+    projected = input_weights(truth_table, n)
+    symmetric = symmetric_lookup(projected)
+    if symmetric:
+        routes = [_cascade(*symmetric)]
+    else:
+        routes = [_pair_cascade(*projected)]
+        # Interchangeable inputs share a weight.
+        if (classed := counted_lookup(projected)) is not None:
+            routes.append(_cascade(*classed))
+        routes += [_cascade(*signed) for signed in signed_lookups(projected)]
+    routes.append(_diagram(truth_table))
+    last = essential_inputs(truth_table, n)[-1]
+    routes += [_held_cascade(truth_table, n, k) for k in (2, 3) if k <= last]
+    return routes
 
 
 def _render(tokens: list[TemplateToken], resolved: list[int]) -> TemplateLayout:
@@ -187,16 +196,70 @@ def _diagram(table: str) -> tuple[list[TemplateToken], list[int]]:
     ladder of ``+`` that leaves the child's value, falling into input d+1.
     A constant child jumps to a shared leaf instead.
     """
-    ids = subtree_ids(table)
-    n = len(ids) - 1
     # Line 1 jumps the leaves: line 2 halts on a zero second register, lines
     # 3-5 (``+ * ~``) set it to 1 and halt.  Then ``*`` keeps the pointer on
     # the second register for good.
     tokens: list[TemplateToken] = ["~", "~", "+", "*", "~", "*"]
-    targets: list[int | None] = [6, None, None]
-    leaf = {0: 2, 1: 3}
+    levels, targets = _levels(table, {0: 2, 1: 3}, 6)
+    tokens += levels
+    end = sum(map(len, tokens)) + 1
+    return tokens, [end if t is None else t for t in [6, None, None, *targets]]
+
+
+def _split(truth_table: str, n: int) -> Iterator[tuple[list[TemplateToken], list[int]]]:
+    """Yield a diagram's answer read by a second route as its first input.
+
+    The diagram stands where the second route's first run would, both
+    registers 0 and the pointer on the first; its leaves enter the two ends
+    of a ``++``.  :func:`_diagram` alone keeps the pointer on the second
+    register from its start.
+    """
+    for m, bits, rest in split_tables(truth_table, n):
+        diagram = _diagram(rest)
+        for tokens, targets in _routes(rest, n - m + 1):
+            yield _spliced(bits, tokens, targets, swapped=(tokens, targets) == diagram)
+
+
+def _spliced(
+    bits: str, tokens: list[TemplateToken], targets: list[int], *, swapped: bool
+) -> tuple[list[TemplateToken], list[int]]:
+    """Put a diagram of ``bits`` where ``tokens``' first run stands."""
+    slot = next(i for i, part in enumerate(tokens) if isinstance(part, InputSlot))
+    run = tokens[slot]
+    assert isinstance(run, InputSlot)
+    before = sum(map(len, tokens[:slot]))
+    # The swaps into the diagram, and its one and zero ends.
+    enter, one, zero = ("", "++", "") if swapped else ("*", "*++*", "*")
+    # Markers no command number meets, for the two ends.
+    body, early = _levels(bits, {0: 0, 1: -1}, before + len(enter))
+    exit_at = before + len(enter) + sum(map(len, body))
+    ends = {-1: exit_at + 1, 0: exit_at + 1 + len(one)}
+    early = [t if t is None else ends.get(t, t) for t in early]
+    middle = [part for part in (enter, *body, one + zero) if part]
+    grown = sum(map(len, middle)) - len(run)
+    later = [t + grown if t > before + len(run) else t for t in targets]
+    # Jump numbers follow the ``~``s in order.
+    at = sum(p.count("~") for p in tokens[:slot] if isinstance(p, str))
+    end = sum(map(len, tokens)) + grown + 1
+    return (
+        [*tokens[:slot], *middle, *tokens[slot + 1 :]],
+        [*later[:at], *(end if t is None else t for t in early), *later[at:]],
+    )
+
+
+def _levels(
+    table: str, leaf: dict[int, int], pos: int, *, made: bool = False
+) -> tuple[list[TemplateToken], list[int | None]]:
+    """Return the diagram's commands and targets from command ``pos + 1`` on.
+
+    A constant child jumps to its ``leaf``.  Where ``made``, the first input
+    is already in the register, so it has no run.
+    """
+    ids = subtree_ids(table)
+    n = len(ids) - 1
+    tokens: list[TemplateToken] = []
+    targets: list[int | None] = []
     run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
-    pos = 6  # commands so far; the next is line pos + 1
     values = {ids[0][0]: 0}
     for d in range(n):
         below = ids[d + 1]
@@ -217,13 +280,14 @@ def _diagram(table: str) -> tuple[list[TemplateToken], list[int]]:
             for bit, child in enumerate(pair):
                 sums[values[node] + 2 * bit] = child
         top = max(sums)
-        tokens.append(run)
+        read = [run] if d or not made else []
+        tokens += read
         order = sorted(new, key=new.__getitem__, reverse=True)
         # The top sum falls through the cascade with the register at 0: into
         # the ladder's head if that is its child, else one more ``~`` jumps.
         jump = sums[top] <= 1 or sums[top] != order[0]
         cascade = top + jump
-        pos += len(run) + cascade
+        pos += sum(map(len, read)) + cascade
         # The ladder: entries in falling value order, the last falling into
         # input d+1's run; a value-0 child enters at that run itself.
         entry = dict(leaf)
@@ -238,8 +302,7 @@ def _diagram(table: str) -> tuple[list[TemplateToken], list[int]]:
         tokens.append(rungs)
         pos += len(rungs)
         values = new
-    end = pos + 1
-    return tokens, [end if t is None else t for t in targets]
+    return tokens, targets
 
 
 def _pair_cascade(

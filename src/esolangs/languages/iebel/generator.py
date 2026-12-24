@@ -16,6 +16,9 @@ A table whose inputs interchange, in classes, instead sums them by weight in
 register 9 and decrements down to the answer (:func:`_counted`): majority at
 n=12 738 -> 340 chars.
 
+Where the leading inputs leave only two tables, a chain finds which and a word
+lookup reads that bit first (:func:`_split`).
+
 Size:
     O(T) characters for shared chains or banks; n=4 parity: 130 chars.
     n=10 random 1847: 1,785 chars.
@@ -44,10 +47,16 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.iebel._banks import bank_layout, bank_lookup, suffix_bits
-from esolangs.languages.iebel._registers import WORD, register_lookup
+from esolangs.languages.iebel._registers import (
+    WORD,
+    first_read,
+    register_lookup,
+    scratch_end,
+)
 from esolangs.runtime._program import Program
 
 #: Register 1 holds '1' (49), register 3 holds '0' (48).
@@ -81,6 +90,7 @@ def iebel(truth_table: str) -> str:
         routes.append(register_lookup(read_at(truth_table, inputs, n), n, inputs))
     if n >= 7 and len(routes[0]) >= 6 * (len(truth_table) >> suffix_bits(n)):
         routes.append(bank_lookup(truth_table, bank_layout(n, suffix_bits(n))))
+    routes += _split(truth_table, n)
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
     routes += [_counted(lookup) for lookup in summed if len(lookup.outputs) <= 246]
     return min(routes, key=len)
@@ -127,7 +137,45 @@ def _counted(lookup: SignedSum) -> str:
     return "\n".join(lines)
 
 
-def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs whose diagram hands its bit to a word lookup.
+
+    The diagram works in registers the lookup never touches, and each leaf
+    stores '0' or '1' where the lookup reads first.
+    """
+    programs = []
+    for m, bits, rest in split_tables(truth_table, n):
+        total = n - m + 1
+        inputs = essential_inputs(rest, total)
+        if len(inputs) < 6:
+            continue
+        free = scratch_end(len(inputs))
+        leaves = {bit: f"{first_read(len(inputs))} {48 + bit} 0" for bit in (0, 1)}
+        diagram = _chains(bits, m, registers=(free, free + 1, free + 2), leaves=leaves)
+        lookup = register_lookup(
+            read_at(rest, inputs, total),
+            total,
+            inputs,
+            offset=diagram.count("\n") + 1,
+            dirty=(free, free + 1, free + 2),
+        )
+        programs.append(f"{diagram}\n{lookup}")
+    return programs
+
+
+def _chains(
+    truth_table: str,
+    n: int,
+    *,
+    drain: bool = False,
+    registers: tuple[int, int, int] = (1, 2, 3),
+    leaves: dict[int, str] | None = None,
+) -> str:
+    """Return the diagram's lines; with ``leaves``, each runs its line and leaves.
+
+    ``registers`` hold '1', the input read and '0'.
+    """
+    one_, read_, zero_ = registers
     by_level, kids = _graph(truth_table, n, drain=drain)
     # Greedy path cover: a block falls into a child no other block falls into.
     fall: dict[_Node, _Node] = {}
@@ -139,7 +187,10 @@ def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
                     claimed.add(child)
                     fall[node] = child
                     break
-    lines: list[str | tuple[str, _Node]] = list(_SETUP)
+    lines: list[str | tuple[str, _Node]] = [f"{one_} 49 0", f"{zero_} 48 0"]
+    goto = f"{one_} {zero_} {{}}"
+    #: Past the diagram, where a leaf that does not print goes.
+    end: _Node = (n + 1, 0)
     at: dict[_Node, int] = {}
     falls_into = set(fall.values())
     for head in [v for level in by_level for v in level if v not in falls_into]:
@@ -147,26 +198,30 @@ def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
         while cur is not None:
             at[cur] = len(lines)
             if cur[0] == n:
+                if leaves:
+                    lines.extend([leaves[cur[1]], (goto, end)])
+                    break
                 leaf = {_DRAIN: "2 4 -2", 1: "1 3 -2", 0: "3 1 -2"}[cur[1]]
                 lines.extend([leaf, "0 0 -1"])
                 break
             nxt = fall.get(cur)
-            lines.append("0 0 -3" if cur[1] == _DRAIN else "2 2 -3")
+            lines.append("0 0 -3" if cur[1] == _DRAIN else f"{read_} {read_} -3")
             if len(kids[cur]) == 2:
                 zero, one = kids[cur]
                 if nxt == one:
-                    lines.append(("2 1 {}", zero))
+                    lines.append((f"{read_} {one_} {{}}", zero))
                 elif nxt == zero:
-                    lines.append(("2 3 {}", one))
+                    lines.append((f"{read_} {zero_} {{}}", one))
                 else:
-                    lines.extend([("2 1 {}", zero), (_GOTO, one)])
+                    lines.extend([(f"{read_} {one_} {{}}", zero), (goto, one)])
             elif nxt is None:
                 # Drains share their chain: a second entry jumps into it.
-                lines.append((_GOTO, kids[cur][0]))
+                lines.append((goto, kids[cur][0]))
             cur = nxt
     # A final leaf can halt by falling off the program; no jump targets its halt.
-    if lines[-1] == "0 0 -1":
+    if lines[-1] in ("0 0 -1", (goto, end)):
         lines.pop()
+    at[end] = len(lines)
     return "\n".join(
         line if isinstance(line, str) else line[0].format(at[line[1]]) for line in lines
     )

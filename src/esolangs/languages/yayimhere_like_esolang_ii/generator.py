@@ -19,7 +19,9 @@ Either races a pair tree, the table as pairs ``r L (r R)`` over leaves
 i and r, which one picker applied Church-n times halves per input
 ([ablations.pair_tree]); a leaf may be a code for 2 or 4 rows, which the last
 one or two inputs decode (:data:`_CODES`); a skip reads each run of ignored inputs where
-that is shorter. The shortest ships.
+that is shorter. The shortest ships.  Where the leading inputs leave only two
+tables, one program finds which and a second reads that bit first
+(:func:`_split`).
 
 Size:
     67 chars per node, 34 per skip, 467 per crossed pair, 331 or 289 per
@@ -47,6 +49,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -486,13 +489,41 @@ def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> st
     return "".join(tokens)
 
 
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look up a bit, then read it as an input.
+
+    The first program's digit is consed onto the whole input, which the
+    second reads again, skipping the inputs the bit stands for.  Nothing
+    can drop a term, so the first output's tail is the second's junk.
+    """
+    programs = []
+    for m, bits, rest in split_tables(truth_table, n):
+        half = len(rest) // 2
+        wide = rest[:half] * (1 << m) + rest[half:] * (1 << m)
+        # Its trailing i is that junk, so it may not share an emitter.
+        second = _program(wide, share_output=False)
+        assert (second[0], second[-1]) == ("^", "i")
+        then = _lambda(
+            _app(second[1:-1], "junk", _app(_PAIR, "bit", "stream")), "bit", "junk"
+        )
+        top = _lambda(_app(_program(bits), "stream", then), "stream")
+        programs.append("".join(_tokens(top)))
+    return programs
+
+
 def yayimhere_like_esolang_ii(truth_table: str) -> str:
     """Return a program that prints the selected Boolean digit."""
+    n = _validate_truth_table(truth_table)
+    return min([_program(truth_table), *_split(truth_table, n)], key=len)
+
+
+def _program(truth_table: str, *, share_output: bool = True) -> str:
+    """Return the shortest single lookup of ``truth_table``."""
     n = _validate_truth_table(truth_table)
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         selector = _profile_list(outputs)
     else:
-        selector = _tree(truth_table, share_output=n >= 3)
+        selector = _tree(truth_table, share_output=share_output and n >= 3)
     classed = counted_lookup(input_weights(truth_table, n))
     if classed is not None and len({*classed.weights}) > 1:
         selector = min(selector, _classed_list(*classed), key=len)

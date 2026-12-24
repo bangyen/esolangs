@@ -97,7 +97,7 @@ construction = "esolangs.languages.subleq.generator:subleq_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 239
+size = 124
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.subleq.generator:subleq_request"

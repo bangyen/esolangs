@@ -2,13 +2,17 @@
 
 from itertools import product
 from random import Random
+from unittest.mock import patch
 
 import esolangs
 from esolangs import run as execute
 from esolangs.languages.retrograde.generator import retrograde
 from esolangs.runtime.io import ScriptedIO
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import constant_artifacts, evaluate_generated
+from tests.support.generator_support import (
+    constant_artifacts,
+    evaluate_generated,
+)
 
 
 def _reference(code: str) -> tuple[int, int, set[int]]:
@@ -57,8 +61,8 @@ def check_boolean_tables() -> None:
             if n == 3:
                 n3_source += len(esolangs.generate("Retrograde", table).source)
     # 12,399 before the stored lookup, 11,943 before the complement route,
-    # 11,599 before the left answer cell.
-    assert n3_source == 11411
+    # 11,599 before the left answer cell, 11,411 before two halves in turn.
+    assert n3_source == 11249
     from esolangs.languages.retrograde.descriptor import PAIR
     from esolangs.languages.retrograde.generator import _layout
 
@@ -112,21 +116,26 @@ def _check_constants() -> None:
 
 def _check_shared_route() -> None:
     """The shared route answers, its bounds are exact, and each leaf counts."""
+    from esolangs.languages.retrograde import generator
     from esolangs.languages.retrograde.shared import shared_bounds, shared_retrograde
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import narrow_automaton
 
     language = esolangs.Language("Retrograde")
-    # Below n=9 the stored lookup is shorter than the shared route; no two
-    # inputs of this automaton interchange (mod3_narrow's fall in two classes).
-    for table in (narrow_automaton(9, 4, 4),):
-        layout = shared_retrograde(table)
-        assert layout is not None
-        assert esolangs.generate("Retrograde", table).source == layout.source
-        assert evaluate_generated("Retrograde", table) == table
-    assert shared_bounds(layout.source) == measure("Retrograde", table, written=True)
-    wide = narrow_automaton(16, 4, 1)
-    assert len(esolangs.generate("Retrograde", wide).source) == 1443
+    # Two halves run one after the other are shorter than the shared route here.
+    with patch.object(generator, "_split", return_value=[]):
+        # Below n=9 the stored lookup is shorter than the shared route; no two
+        # inputs of this automaton interchange (mod3_narrow's fall in two classes).
+        for table in (narrow_automaton(9, 4, 4),):
+            layout = shared_retrograde(table)
+            assert layout is not None
+            assert esolangs.generate("Retrograde", table).source == layout.source
+            assert evaluate_generated("Retrograde", table) == table
+        assert shared_bounds(layout.source) == measure(
+            "Retrograde", table, written=True
+        )
+        wide = narrow_automaton(16, 4, 1)
+        assert len(esolangs.generate("Retrograde", wide).source) == 1443
     # Positive control: the last toggle (the answer's) removed, ones read zero.
     at = layout.source.rindex("*}")
     cut = layout.source[:at] + layout.source[at + 1 :]

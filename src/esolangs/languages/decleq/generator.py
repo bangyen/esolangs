@@ -44,6 +44,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.decleq.lookup import Lookup, word_bits
@@ -95,6 +96,8 @@ def decleq(truth_table: str) -> str:
         tree = min(tree, counted, key=len)
     for signed in signed_lookups(input_weights(truth_table, n)):
         tree = min(tree, _SignedBuilder(reduced, n, essential, signed).build(), key=len)
+    for m, first, rest in split_tables(truth_table, n):
+        tree = min(tree, _ChainedBuilder(n, essential, m, first, rest).build(), key=len)
     # Four-row words race from three essential inputs: their 19-cell cycle,
     # tiled to reach cell 49, costs 90 chars against 530 for eight-row words.
     widths = [4] if len(essential) >= 3 else []
@@ -433,6 +436,76 @@ class _ClassedBuilder(_CodeBuilder):
             for at in uses[span]:
                 self.mem[at] = self.mem[at + 1] = counter
             self.mem.append(weights.count(span) + 1)  # never run
+
+
+#: Stands for the second tree's address until it is known.
+_SECOND = -3
+
+
+class _ChainedBuilder(_CodeBuilder):
+    """A tree leaves the first inputs' bit in a cell; a second tests it last.
+
+    ``rest``'s input 0 is the bit.  The cell starts at 2, a set bit.  A leaf
+    answering 1 jumps to the second tree; one answering 0 decrements cell 0,
+    not positive by then, into the cell, which jumps there too.
+    """
+
+    def __init__(
+        self, n: int, essential: list[int], m: int, first: str, rest: str
+    ) -> None:
+        low = essential_inputs(first, m)
+        kept = essential_inputs(rest, n - m + 1)[1:]
+        half = len(rest) // 2
+        # The bit moves from the rest table's first input to its last.
+        swapped = "".join(
+            rest[bit * half + row] for row in range(half) for bit in (0, 1)
+        )
+        order = [*(i - 1 for i in kept), n - m]
+        self.trees = (
+            (low, read_at(first, low, m)),
+            ([*(m + i - 1 for i in kept), n], read_at(swapped, order, n - m + 1)),
+        )
+        super().__init__(self.trees[0][1], n, essential)
+        self.flag = self.counter + 1
+        self.code = -(-(self.flag + 1) // 3) * 3
+        self.started = False
+        #: The first tree's pass instructions by answer, while it is laid out.
+        self.passes: dict[int, int] | None = None
+
+    def earlier(self, level: int, row: int) -> int | None:
+        """In the first tree a constant's copy is its pass instruction."""
+        ident = self.ids[level][row >> (self.m - level)]
+        if ident < 2 and self.passes is not None:
+            return self.passes.get(ident)
+        return super().earlier(level, row)
+
+    def node(self, level: int, row: int) -> None:
+        """Lay out the first tree, then the second."""
+        if not self.started:
+            self.started = True
+            self.mem[self.flag] = 2
+            self.read_cells.append(self.flag)
+            self.passes = {}
+            self._tree(*self.trees[0])
+            second = self.pc()
+            for at in range(self.code, second, 3):
+                if self.mem[at + 2] == _SECOND:
+                    self.mem[at + 2] = second
+            self.passes = None
+            self._tree(*self.trees[1])
+            return
+        ident = self.ids[level][row >> (self.m - level)]
+        if ident < 2 and self.passes is not None and ident not in self.passes:
+            self.passes[ident] = self.pc()
+            self.emit(0, 0 if ident else self.flag, _SECOND)
+            return
+        super().node(level, row)
+
+    def _tree(self, routes: list[int], table: str) -> None:
+        """Lay out one tree testing the cells of ``routes``."""
+        self.routes, self.m = routes, len(routes)
+        self.ids, self.done = subtree_ids(table), {}
+        self.node(0, 0)
 
 
 def decleq_request(request: GenerationRequest) -> Program:

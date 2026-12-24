@@ -6,6 +6,8 @@ Runs of equal cells use a counted loop when shorter.  The first ``d``
 essential inputs branch instead of popping (``_depth``): each pushes only its
 half, so those reads' ``2**k`` pops leave the program.  Interchangeable
 inputs share a weight, so a symmetric table stores its answers by count.
+Where the leading inputs leave only two tables, one lookup finds which and a
+second reads that bit first (:func:`_split`).
 
 Size:
     About 1.1 bytes per row, O(T), against 32.5 for a decision tree; n=10
@@ -20,7 +22,7 @@ Decisions:
     Branching reads: ``(m - 3) // 2`` levels ([ablations.branch_reads]).
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import groupby
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
@@ -28,6 +30,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.unsquare.shared import shared_unsquare
@@ -55,6 +58,15 @@ def _runs(bits: str) -> str:
     )
 
 
+def _pushes(bits: str) -> str:
+    """Return the pushes that leave the accumulator alone."""
+    return bits.translate(str.maketrans("01", "OI"))
+
+
+#: Print the accumulator's bit.
+_PRINT = "+" * (_ASCII_ZERO // 2) + "Po"
+
+
 def _depth(m: int) -> int:
     """Branch levels for ``m`` essential inputs: ``(m - 3) // 2``, at least 0.
 
@@ -76,6 +88,24 @@ def unsquare(truth_table: str) -> str:
         # 6 doubled three times is ASCII zero; odd 49 keeps the +2 spelling.
         literal = "OA+++xxx" if truth_table[0] == "0" else "IA" + "+" * 24
         return "iA" * n + literal + "Po"
+    split = [_split(bit, rest) for _, bit, rest in split_tables(truth_table, n)]
+    return min([*_indexed(truth_table, _runs), *split], key=len)
+
+
+def _split(bit: str, rest: str) -> str:
+    """Leave ``bit``'s answer in the accumulator, where ``rest`` reads first.
+
+    A branch tests it at once; a table goes on top of it by pushes alone, as
+    a run's loop would lose it.
+    """
+    first = min(_indexed(bit, _runs), key=len).removesuffix(_PRINT)
+    second = _indexed(rest, _pushes)
+    return first + min((program.replace("iA", "", 1) for program in second), key=len)
+
+
+def _indexed(truth_table: str, push: Callable[[str], str]) -> list[str]:
+    """Return the lookups by row and by sum, their first entries by ``push``."""
+    n = len(truth_table).bit_length() - 1
     weights, reduced = input_weights(truth_table, n)
     m = len(reduced).bit_length() - 1
     depth = _depth(m)
@@ -84,7 +114,8 @@ def unsquare(truth_table: str) -> str:
     def node(rows: str, k: int, left: int) -> str:
         """Read inputs from ``k``; branch on the next ``left`` essential ones."""
         if left == 0:
-            return _runs(rows[::-1])
+            # Past a branch the accumulator is free.
+            return (_runs if k else push)(rows[::-1])
         if not weights[k]:
             return "iA" + node(rows, k + 1, left)
         half = len(rows) // 2
@@ -102,10 +133,10 @@ def unsquare(truth_table: str) -> str:
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 2,995 -> 148 chars.
     counted = (
-        _runs(answers[::-1]) + _popped(shared)
+        push(answers[::-1]) + _popped(shared)
         for shared, _, answers in signed_sums(WeightedLookup(weights, reduced))
     )
-    return min([lookup, *counted], key=len)
+    return [lookup, *counted]
 
 
 def _popped(weights: Sequence[int]) -> str:
@@ -118,7 +149,7 @@ def _popped(weights: Sequence[int]) -> str:
         f"iA>-<x{'-' * (weight < 0)}>" + "A" * abs(weight) + "<" if weight else "iA"
         for weight in weights
     )
-    return reads + "A" + "+" * (_ASCII_ZERO // 2) + "Po"
+    return reads + "A" + _PRINT
 
 
 def unsquare_request(request: GenerationRequest) -> Program:

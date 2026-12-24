@@ -24,12 +24,14 @@ Inputs the table cannot tell apart add without doubling
 (:func:`_reads`): each class sums into one cell, which then adds its place
 value's worth into I, so the table is the answers by a count a class,
 ``k + 1`` of them when symmetric ([ablations.class_counts]).
+Where the leading inputs leave only two tables, two cell tables are stored and
+the first's entry stands for the second's first input (:func:`_split`).
 
 From about four inputs the reads are written once and copied on
 (:func:`_copying`, :mod:`.copies`): every input goes through cell 1 into the
 index, so equal inputs have equal lines ([ablations.copied_reads]).
 
-A table that a machine of at most 15 states answers, reading the inputs in
+A table that a machine of at most 127 states answers, reading the inputs in
 order or their halves in step, from either end, also races a walk
 (:mod:`.walk`): the pointer is the state, each input moves it, and ``Copy``
 writes the repeated lines ([ablations.state_machine]).
@@ -54,6 +56,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.jumpless_language.copies import runs
@@ -79,7 +82,51 @@ def jumpless_language(truth_table: str) -> str:
     )
     programs += walks(entries, n, kept)
     summed = signed_sums(input_weights(truth_table, n, essential=kept))
+    programs += (
+        _two_parts(bit, m, rest, n) for m, bit, rest in split_tables(truth_table, n)
+    )
     return min([*programs, *map(_summed, summed)], key=len)
+
+
+def _two_parts(bit: str, m: int, rest: str, n: int) -> str:
+    """Index ``bit``'s cells, then ``rest``'s with that entry as a character.
+
+    Cell n is ``rest``'s first input, so it holds the fold; a cell table holds
+    1 (-1 under a majority of ones) at each minority entry and nothing else.
+    """
+    first = essential_inputs(bit, m)
+    second = essential_inputs(rest, n - m + 1)
+    held = read_at(bit, first, m)
+    last = read_at(rest, second, n - m + 1)
+    # Stage two's later inputs keep their own cells.
+    later = [m - 1 + i for i in second[1:]]
+    spare = _ignored(n, [*first, *later])
+    # Cell n is that fold, n+1 and n+2 build the answer, the tables follow.
+    base, tables, majorities = n + 3, [], []
+    for entries in (held, last):
+        majority = int(entries.count("1") * 2 > len(entries))
+        step = "-1" if majority else "1"
+        tables += [
+            f"Set {base + j} {step}"
+            for j, value in enumerate(entries)
+            if int(value) != majority
+        ]
+        majorities.append((base, majority))
+        base += len(entries)
+    (low, high), (top, other) = majorities
+    lines = []
+    for i in range(m):
+        lines += _fold(i, first) if i in first else [spare]
+    index = first[0]
+    lines.append(f"Set {index} {low - 48 * (len(held) - 1):+d}")
+    # A relative 48 or 49, as a read and toggled input is.
+    lines += [f"Set {n} ||{index}", f"Toggle {n}", f"Set {n} {48 + high}"]
+    for i in range(m, n):
+        lines += _fold(i, [n, *later]) if i in later else [spare]
+    lines.append(f"Set {n} {top - 48 * (len(last) - 1):+d}")
+    lines += [f"Set {n + 1} ||{n}", f"Toggle {n + 1}", f"Set {n + 2} *{48 + other}"]
+    lines += [f"Set {n + 2} |{n + 1}", f"Output {n + 2}", "Halt"]
+    return "\n".join(tables + lines)
 
 
 def _summed(lookup: SignedSum) -> str:

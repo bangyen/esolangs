@@ -19,6 +19,15 @@ popped down to the row by a Horner counter (``stored.py``).  A table
 symmetric in its read inputs pops one answer a set input instead
 (:func:`.stored.summed_table`): majority at n=12 4,129 -> 509 chars.
 
+Where the leading inputs leave only two tables, a diagram over them finds
+which; its leaf pushes that bit on a stack of its own, which a second diagram
+over the later inputs reads last (:func:`_halves`): n=12 random xor halves
+4,565 chars against 5,122.
+
+A table few states answer also races a walk (:func:`_walk`): all inputs on
+one stack, one rule a state on stack 1 and on stack 2, whatever n: n=12 two
+adjacent ones 758 chars against 2,379.
+
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
 column stacks, and a tree over the remaining inputs pops one column.
@@ -34,12 +43,14 @@ Size:
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -150,6 +161,84 @@ def _layout(truth_table: str) -> TemplateLayout:
         parts += ["\n\n", *define(halt, ["h"], ["`h`: halt"])]
     rest = n - (used[-1] + 1 if used else 0)
     tail: list[str | InputSlot] = [INPUT] * rest or ["0"]
+    parts += ["\n\n", *define(out, tail, ["`0`: halt", "`1`: halt"])]
+    return layout_fragments(tuple(parts))
+
+
+def _halves(n: int, used: list[int], bits: str, joined: str, m: int) -> TemplateLayout:
+    """Draw the diagram of ``bits`` over ``used[:m]``, then ``joined``'s.
+
+    ``joined`` takes the bit as its highest input, so its diagram reads it
+    last and its nodes are one table's, not that table's and its negation's.
+    """
+    runs = input_runs(used)
+    stack_of = {i: 3 + k for k, run in enumerate(runs) for i in run}
+    state, halt, out = (3 + len(runs) + k for k in range(3))
+
+    # Node keys carry their diagram's letter; ``a0`` and ``a1`` are the first
+    # one's leaves, which push the bit and pop ``halt``, where the second root
+    # waits over the halt symbol: a rule may name a stack once, so a leaf
+    # cannot push that root on 1 and pop it.
+    order: list[str] = []
+    kids: dict[str, tuple[str, str]] = {}
+    read: dict[str, int] = {}
+    roots = []
+    for tag, table, leaf in (("a", bits, "a"), ("b", joined, "")):
+        inner, below = _diagram(collapse(table))
+        for sub in inner:
+            node = tag + sub
+            lo, hi = below[sub]
+            kids[node] = (
+                (leaf if len(lo) == 1 else tag) + lo,
+                (leaf if len(hi) == 1 else tag) + hi,
+            )
+            order.append(node)
+            k = len(sub).bit_length() - 2
+            if tag == "a":
+                read[node] = stack_of[used[k]]
+            else:
+                read[node] = stack_of[used[m + k - 1]] if k else state
+        roots.append(tag + collapse(table))
+    first, second = roots
+    leaves = ["a0", "a1"]
+    order[order.index(second) : order.index(second)] = leaves
+
+    on: dict[str, set[int]] = {first: {1}, second: set()}
+    for node in order:
+        if node in kids:
+            for stack, child in zip((1, 2), kids[node], strict=True):
+                on.setdefault(child, set()).add(stack)
+    names = _stack_names(first, order, {**kids, "a0": ("", ""), "a1": ("", "")}, on)
+
+    rules: dict[int, list[str]] = {1: ["`h`: halt"], 2: ["`h`: halt"]}
+    for bit in "01":
+        for stack in sorted(on.get(bit, ())):
+            rules[stack].append(f"`{bit}`: push `{bit}` on {out}; pop {halt}")
+    for node in order:
+        if node in kids:
+            zero, one = kids[node]
+            lo = names[1].get(zero, zero)
+            hi = names[2].get(one, one)
+            body = f"push `{lo}` on 1; push `{hi}` on 2; pop {read[node]}"
+        else:
+            body = f"push `{node[1]}` on {state}; pop {halt}"
+        if node == second:
+            root = f"`r`: {body}"
+        for stack in sorted(on[node]):
+            rules[stack].append(f"`{names[stack][node]}`: {body}")
+
+    low = used[0]
+    if low:  # stack 2's ignored inputs need rules, never run
+        defined = {rule[1] for rule in rules[2]}
+        rules[2] += [f"`{bit}`: halt" for bit in "01" if bit not in defined]
+    reads = ["`h`: halt", "`0`: pop 1", "`1`: pop 2"]
+    parts = define(1, ["h", names[1][first]], rules[1])
+    parts += ["\n\n", *define(2, ["h", *[INPUT] * low], rules[2])]
+    for k, run in enumerate(runs):
+        parts += ["\n\n", *define(3 + k, ["h", *[INPUT] * len(run)], reads)]
+    parts += ["\n\n", *define(state, ["h"], reads)]
+    parts += ["\n\n", *define(halt, ["h", "r"], ["`h`: halt", root])]
+    tail: list[str | InputSlot] = [INPUT] * (n - used[-1] - 1) or ["0"]
     parts += ["\n\n", *define(out, tail, ["`0`: halt", "`1`: halt"])]
     return layout_fragments(tuple(parts))
 
@@ -427,6 +516,40 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
     return layout_fragments(tuple(parts))
 
 
+def _walk(found: Machine, n: int) -> TemplateLayout:
+    """Draw ``found``: a state's rule names both moves and pops the next input.
+
+    Stack 3 holds every input, so bit ``b`` pops stack ``1 + b``, where that
+    move waits.  Each rule pushes its state's answer on stack 4, which the
+    halting ``h`` under the inputs pops: the last state's.
+    """
+    moves = found.moves
+    states = dict(zip(range(len(moves[0])), symbols(), strict=False))
+    on = [{found.start, *filter(lambda to: to is not None, moves[0])}]
+    on.append({to for to in moves[1] if to is not None})
+    parts: list[str | InputSlot] = []
+    for stack, held in enumerate(on, 1):
+        rules = ["`h`: halt"]
+        for state in sorted(t for t in held if t is not None):
+            body = "".join(
+                f"push `{states[to]}` on {bit + 1}; "
+                for bit in (0, 1)
+                if (to := moves[bit][state]) is not None
+            )
+            if (answer := found.answers[state]) is not None:
+                body += f"push `{int(answer)}` on 4; "
+            rules.append(f"`{states[state]}`: {body}pop 3")
+        first = ["h", states[found.start]] if stack == 1 else ["h"]
+        parts += [*define(stack, list(first), rules), "\n\n"]
+    reads = ["`h`: push `h` on 3; pop 4", "`0`: pop 1", "`1`: pop 2"]
+    parts += [*define(3, ["h", *[INPUT] * n], reads), "\n\n"]
+    emit = ["`h`: halt", "`0`: push `0` on 5; pop 6", "`1`: push `1` on 5; pop 6"]
+    parts += [*define(4, ["h"], emit), "\n\n"]
+    parts += [*define(5, ["0"], ["`0`: halt", "`1`: halt"]), "\n\n"]
+    parts += define(6, ["h"], ["`h`: halt"])
+    return layout_fragments(tuple(parts))
+
+
 def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
     default = _layout(request.table)
@@ -435,6 +558,13 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     candidates = [default]
     summed = signed_sums(WeightedLookup(*input_weights(request.table, n)))
     candidates += [summed_table(lookup, used) for lookup in summed]
+    candidates += [
+        _halves(n, used, bits, joined, m)
+        for m, bits, joined in split_tables(read_at(request.table, used, n), len(used))
+    ]
+    # Execution takes the last input first, and so does the machine.
+    if found := machine(read_at(request.table, list(range(n - 1, -1, -1)), n)):
+        candidates.append(_walk(found, n))
     if len(used) < 6:
         return min(candidates, key=lambda layout: len(layout.source))
     candidates += (stored_table(request.table, n, used, low) for low in (1, 2, 3))

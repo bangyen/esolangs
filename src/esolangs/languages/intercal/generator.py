@@ -9,7 +9,9 @@ NAND 310 to 233 characters at n=8.
 A table symmetric in its essential inputs, through 15 of them, instead
 packs the set ones with a select and reads its answer off their count
 (:func:`_counted`): majority at n=12 1,287 -> 110 chars.  Two classes of
-interchangeable inputs cross their counts (:func:`_crossed`).
+interchangeable inputs cross their counts (:func:`_crossed`).  Where the
+leading inputs leave only two tables, one program finds which and a second
+reads that bit first (:func:`_split`).
 
 Size:
     O(T) for dense tables;
@@ -40,6 +42,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -145,7 +148,39 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         for counted in (_counted(truth_table, n), _crossed(truth_table, n)):
             if counted is not None and len(counted.source) < len(natural.source):
                 natural = counted
+        split = [
+            _split(_layout(bit, None), _layout(rest, None))
+            for _, bit, rest in split_tables(truth_table, n)
+        ]
+        natural = min([natural, *split], key=lambda form: len(form.source))
     return natural if width is None else _wrap_layout(natural, width)
+
+
+def _split(first: TemplateLayout, second: TemplateLayout) -> TemplateLayout:
+    """Name one table's bit and put it where another reads its first input.
+
+    The statement with that input may reuse the name, as it reads it first
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    *leading, printed, _ = _statements(first)
+    answer = "".join(map(str, printed)).removeprefix("READ OUT ")
+    if not re.fullmatch(r"\.[0-9]+", answer):
+        leading.append((".1 <- ", answer))
+        answer = ".1"
+    (*opening,), *later = _statements(second)
+    slot = next(i for i, part in enumerate(opening) if isinstance(part, InputSlot))
+    opening[slot] = answer
+    return _polite([*leading, tuple(opening), *later])
+
+
+def _statements(program: TemplateLayout) -> list[tuple[TemplateToken, ...]]:
+    """Return each line's tokens without its ``PLEASE`` or ``DO``."""
+    lines = []
+    for line in program.lines():
+        opening, *parts = line.fragments()
+        assert isinstance(opening, str)
+        lines.append((opening.split(" ", 1)[1], *parts))
+    return lines
 
 
 def _mingled(

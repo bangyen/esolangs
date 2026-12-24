@@ -8,7 +8,9 @@ import esolangs
 from esolangs.languages.backstroke import generator
 from esolangs.languages.backstroke.generator import _split
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import evaluate_generated
+from tests.support.generator_support import (
+    evaluate_generated,
+)
 
 
 def _narrow(n: int) -> str:

@@ -11,6 +11,7 @@ clears that one and halves the other, and their sum is ``t // 2``.
 """
 
 from collections import Counter
+from collections.abc import Callable
 
 from esolangs.languages.collatz_multiverse.horner import _PAD, named
 
@@ -145,10 +146,18 @@ class _Speller:
         return [f"{target}=z x+k{number}", *reversed(steps)]
 
 
-def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
+def quotient_cells(
+    table: str,
+    total: int,
+    inputs: list[int],
+    first: Callable[[list[str]], str] | None = None,
+) -> str:
     """Return the program for ``table``, read at ``inputs`` of the ``total``.
 
     It needs three inputs: a cell of four rows can begin with the loop's last index.
+    ``first`` appends straight-line code ahead of the reads and names the
+    register that stands for input 0: the loop's jumps are line numbers, so a
+    second program goes inside this one rather than around it.
     """
     low = cell_bits(len(inputs))
     high = len(inputs) - low
@@ -183,8 +192,12 @@ def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
             lines += ["s=k1 x+k2"] * (at > 0) + [f"A[s]=z x+{names[cell]}"]
 
     rank = {position: at for at, position in enumerate(inputs)}
+    sources = ["input"] * total
+    if first is not None:
+        sources[0] = first(lines)
     lines += [
-        f"w{rank[at]}=z x+input" if at in rank else "p=z x+input" for at in range(total)
+        f"w{rank[at]}=z x+{source}" if at in rank else f"p=z x+{source}"
+        for at, source in enumerate(sources)
     ]
     if high:
         lines.append("s=z x+k1")

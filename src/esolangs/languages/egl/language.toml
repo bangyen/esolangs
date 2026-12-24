@@ -15,7 +15,7 @@ qualification = "a boustrophedon table has three rows per block; binary weights 
 "00110110" = { commands_by_row = { "0" = 263, "1" = 266, "2" = 267, "3" = 270, "4" = 266, "5" = 269, "6" = 270, "7" = 273 }, source_units = 97 }
 "0110" = { commands_by_row = { "0" = 177, "1" = 180, "2" = 180, "3" = 183 }, source_units = 67 }
 "01101001" = { commands_by_row = { "0" = 262, "1" = 265, "2" = 265, "3" = 268, "4" = 265, "5" = 268, "6" = 268, "7" = 271 }, source_units = 95 }
-"0110100110010110" = { commands_by_row = { "0" = 346, "1" = 349, "2" = 349, "3" = 352, "4" = 349, "5" = 352, "6" = 352, "7" = 355, "8" = 349, "9" = 352, "10" = 352, "11" = 355, "12" = 352, "13" = 355, "14" = 355, "15" = 358 }, source_units = 122 }
+"0110100110010110" = { commands_by_row = { "0" = 395, "1" = 427, "2" = 438, "3" = 440, "4" = 449, "5" = 451, "6" = 440, "7" = 472, "8" = 460, "9" = 462, "10" = 451, "11" = 483, "12" = 440, "13" = 472, "14" = 483, "15" = 485 }, source_units = 96 }
 "1101001101101101" = { commands_by_row = { "0" = 355, "1" = 358, "2" = 359, "3" = 362, "4" = 359, "5" = 362, "6" = 363, "7" = 366, "8" = 359, "9" = 362, "10" = 363, "11" = 366, "12" = 363, "13" = 366, "14" = 367, "15" = 370 }, source_units = 134 }
 "11111110" = { commands_by_row = { "0" = 263, "1" = 266, "2" = 266, "3" = 269, "4" = 266, "5" = 269, "6" = 269, "7" = 272 }, source_units = 96 }
 
@@ -83,7 +83,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 288
+size = 102
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"
@@ -91,7 +91,7 @@ construction = "esolangs.languages.egl.generator:egl_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 284
+size = 110
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"

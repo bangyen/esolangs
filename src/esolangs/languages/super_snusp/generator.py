@@ -3,13 +3,14 @@
 Horner's rule folds the inputs into a row in cell 0; cell 1 holds the table
 as one decimal literal (a digit run is ``cell * 10 + digit``), shifts it by
 the row and takes the low bit.  A constant run of 64 or more rows is shifted
-in (``[``) rather than written, when that is shorter.  The random ``=``
+in (``[``) rather than written, when that is shorter.  Where the leading
+inputs leave only two tables, one lookup's bit heads a second row.  The random ``=``
 opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
-State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+State walk (:mod:`.walk`).  A table that a machine of at most 63 states
 answers races one step in a three-row loop, on area
 ([ablations.state_machine]).
 
@@ -45,6 +46,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -232,8 +234,50 @@ def _packed(projected: str, head: str) -> _Lookup:
     )
 
 
+def _split_lookups(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look up a bit and then the rest by it.
+
+    The first lookup stops at ``%``, its bit in the pointed cell: the top
+    digit of the second's Horner row, so the later reads double it in place
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    programs = []
+    for m, bit, rest in split_tables(truth_table, n):
+        leading = _lookup_plan(bit, m)
+        # A complemented literal leaves the complemented bit.
+        half = len(rest) // 2
+        rest = rest[half:] + rest[:half] if leading.flip else rest  # noqa: PLW2901
+        weights, projected = input_weights(rest, n - m + 1)
+        reads = "".join("*>,%{<+$" if weight else ">,<" for weight in weights[1:])
+        later = _packed(projected, reads)
+        # The second's two pushes open the program; both rows share them.
+        opening = len('"48{2{')
+        second = _shifted(later)
+        programs.append(
+            second[:opening]
+            + _shifted(leading)[opening:]
+            + second[opening:]
+            + _printed(later)
+        )
+    return programs
+
+
+def _flat(truth_table: str, n: int) -> str:
+    """Return the shortest single line."""
+    short = _short_program(truth_table, n)
+    if short is not None:
+        return short
+    whole = _emit_lookup(_lookup_plan(truth_table, n))
+    return min([whole, *_split_lookups(truth_table, n)], key=len)
+
+
 def _emit_lookup(lookup: _Lookup, chunk_digits: int = 0) -> str:
     """Shift the table by the input row, optionally storing it in Horner chunks."""
+    return _shifted(lookup, chunk_digits) + _printed(lookup)
+
+
+def _shifted(lookup: _Lookup, chunk_digits: int = 0) -> str:
+    """Leave the row's stored bit in the pointed cell, the 2 still stacked."""
     if chunk_digits and len(lookup.decimal) > chunk_digits:
         # The largest bit count whose chunk, 2**bits - 1, fits the digits.
         bits = (10**chunk_digits).bit_length() - 1
@@ -243,8 +287,12 @@ def _emit_lookup(lookup: _Lookup, chunk_digits: int = 0) -> str:
         folded = _folded(lookup.value, lookup.rows)
         if folded is not None and len(folded) < len(literal):
             literal = folded
-    suffix = "<{>]$%$^." if lookup.flip else "<{>]$%$+."
-    return lookup.prefix + ">>" + literal + suffix
+    return lookup.prefix + ">>" + literal + "<{>]$%"
+
+
+def _printed(lookup: _Lookup) -> str:
+    """Print the digit of the bit left by :func:`_shifted`."""
+    return "$^." if lookup.flip else "$+."
 
 
 def _short_program(truth_table: str, n: int) -> str | None:
@@ -328,7 +376,7 @@ def super_snusp(truth_table: str, width: int | None = None) -> str:
     n = _validate_truth_table(truth_table)
     flat = _short_program(truth_table, n)
     if flat is None:
-        flat = _emit_lookup(_lookup_plan(truth_table, n))
+        flat = _flat(truth_table, n)
         walk = _walk(truth_table)
         if (
             walk is not None
@@ -396,18 +444,13 @@ def _balance(table: str) -> str:
     and 1/8 of the side are tried against the plain layout.
     """
     n = _validate_truth_table(table)
-    lookup = None
-    default = _short_program(table, n)
-    if default is None:
-        lookup = _lookup_plan(table, n)
-        default = _emit_lookup(lookup)
+    default = _flat(table, n)
     plan = _FoldPlan(default)
     balanced = balance_super_snusp(default, plan=plan)
     if plan.floor <= 6:
         return balanced
-    # lookup is set here: it is None only when _short_program supplied the
-    # default, whose longest token is the two-digit "48", so its floor is 4.
-    assert lookup is not None
+    # A short form's longest token is the two-digit "48", so its floor is 4.
+    lookup = _lookup_plan(table, n)
     side = isqrt(CELL_ASPECT * len(default) - 1) + 1
     widths = dict.fromkeys(max(2, side // divisor) for divisor in (2, 4, 8))
     programs = dict.fromkeys(_emit_lookup(lookup, width) for width in widths)
