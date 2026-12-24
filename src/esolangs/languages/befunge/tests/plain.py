@@ -1,23 +1,24 @@
-"""The simplest Befunge generator found: index the table drawn below the code."""
+"""The simplest Befunge generator: print the table's cell at the row number."""
 
 
 def plain(table: str) -> str:
-    """Fold the bits into a row number and print the cell at (row % 64, row / 64).
+    """Draw the table below the code, cut into rows of 80 past the first 80 cells.
 
     The 80x25 torus holds ten inputs this way.
     """
     n = len(table).bit_length() - 1
-    code = "0" + "2*&+" * n + ":88*%\\88*/1+g,@"
-    return "\n".join([code, *(table[i : i + 64] for i in range(0, len(table), 64))])
+    code = "&" + "2*&+" * (n - 1)
+    if len(table) <= 80:
+        return f"{code}1g,@\n{table}"
+    eighty = "891+*0+"
+    code += f":{eighty}%\\{eighty}/1+g,@"
+    return "\n".join([code, *(table[i : i + 80] for i in range(0, len(table), 80))])
 
 
 ROUTES = {
-    "constant half": ("_constant_halves", ()),
-    "constant quarter": ("_constant_quarters", ()),
-    "symmetric and weighted": ("_symmetric", ()),
-    "state walk": ("_walked", ()),
-    "state walk in step": ("_stepped", ()),
-    "split": ("_split", ()),
-    "nibble cells": ("_one_row_nibbles", None),
-    "six-bit cells": ("_packed_befunge", None),
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
+    "weighted sums": ("_summed", None),
+    "state walk": ("_walked", None),
+    "six-bit cells": ("_packed_befunge", ...),
 }

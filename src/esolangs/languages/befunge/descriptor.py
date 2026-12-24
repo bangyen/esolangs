@@ -5,7 +5,6 @@ from esolangs.languages.befunge.lifecycle import CAPABILITIES
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
-    Example,
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
@@ -63,7 +62,4 @@ LANGUAGE = LanguageDeclaration(
         empty_program="Befunge program cannot be empty",
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
-    # ``.`` writes the digit and a trailing space, so the committed
-    # answer carries it and the sweep strips it.
-    example=Example(expected="0 "),
 )

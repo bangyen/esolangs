@@ -46,7 +46,6 @@ artppeice
 at_slash_quote
 b_tapemark
 backstroke
-befunge
 bfstack
 bifunge
 bit_tilde

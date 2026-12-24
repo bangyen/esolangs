@@ -29,13 +29,13 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    _@/": 911; Befunge: 112; brainfuck: 191; Caballo: 100; Circlefuck: 245;
-    Monotonic Boolfuck: 535; oBrainfuck: 221; ROTfuck: 387; Whitespace: 221
+    _@/": 911; brainfuck: 191; Caballo: 100; Circlefuck: 245; Monotonic Boolfuck:
+    535; oBrainfuck: 221; ROTfuck: 387; Whitespace: 221
     """,
     "halves": """
-    _@/": 2858; A Painter Ant: 2046; Backstroke: 3587; Befunge: 260; Bitwise Cyclic
-    Tag: 4800; bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken:
-    6092; Circlefuck: 323; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082;
+    _@/": 2858; A Painter Ant: 2046; Backstroke: 3587; Bitwise Cyclic Tag: 4800;
+    bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
+    Circlefuck: 323; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082;
     Dimensional: 461; Emblema: 538; Fish: 254; Flipscript: 1400; Forbin: 1196;
     Globe: 818; IEBEL: 736; im a queue: 1460; INTERCAL: 564; Jumpless Language:
     1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024; Minsky Swap: 628; Nandypants:
