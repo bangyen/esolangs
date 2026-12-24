@@ -43,12 +43,13 @@ _SIZES = {
     ZTOALC L: 2563
     """,
     "thirds": """
-    3x: 485; Back: 2620; bit~: 1169; brainfuck: 1038; cheeseburger: 1641; Chicken:
-    7730; Circlefuck: 370; Collatz Multiverse: 5028; Dimensional: 602; FALSE: 223;
-    im a queue: 1170; LaserFuck: 4132; oBrainfuck: 1136; OwO: 4534; Q-BAL: 141;
-    Quassaunt: 1780; ROTfuck: 1733; Shakespeare: 3706; Sonata: 344; Super SNUSP:
-    199; Vertical bar: 1074; Vines: 6975; Whitespace: 384; Would you rather read IRC
-    logs while dying in a trench or die in a trench while reading IRC logs?: 827
+    3x: 485; _@/": 3109; Back: 2620; bit~: 1169; brainfuck: 1038; cheeseburger:
+    1641; Chicken: 7730; Circlefuck: 370; Collatz Multiverse: 5028; Dimensional:
+    602; FALSE: 223; im a queue: 1170; LaserFuck: 4132; oBrainfuck: 1136; OwO: 4534;
+    Q-BAL: 141; Quassaunt: 1780; ROTfuck: 1733; Shakespeare: 3706; Sonata: 344;
+    Super SNUSP: 199; Vertical bar: 1074; Vines: 6975; Whitespace: 384; Would you
+    rather read IRC logs while dying in a trench or die in a trench while reading
+    IRC logs?: 827
     """,
     "machine": """
     ///: 106; 3x: 177; 6-5: 85; A Painter Ant: 2971; Algebraic Programming Language:

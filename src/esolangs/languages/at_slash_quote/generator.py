@@ -23,14 +23,15 @@ ignored input is read into a cell the next read overwrites, or after the
 last test.  A constant half of the first essential input is steered to an odd
 column, where no read test fires, so every walk from it ends on one cell.
 Where the leading inputs leave only two tables, one walk finds which and a
-second takes that bit for its first input (:func:`_split`).
+second takes that bit for its first input, and a third the second's
+(:func:`_split`; three random 5-input tables xored: 29,102 -> 3,109 chars).
 
 Size:
     O(T) generic: 4(T+10n-4) cells from n=2, 4(T/2+14n-5) from n=6, or
     4(T/2+10n+5) with a constant half from n=5; O(n) symmetric: 56n-16 cells
     from n=5; n=4 parity: 104 chars, n=10 random 1847: 2,283 chars.  A split is
     four rows about ``4 * (2^m + 2^(n-m+1))`` wide: 2,851 chars against 8,479 for
-    a 6+6 xor.  Its circle is a lap a stride, linear in commands.
+    a 6+6 xor.  Its circles are a lap a stride, linear in commands.
 
 Decisions:
     A table has no subtrees to share.  The walk reads no cell of another tile
@@ -50,7 +51,7 @@ from esolangs.generation.projection import (
     read_at,
     reflected_table,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -215,34 +216,38 @@ def _blocks(table: str, inputs: list[int], n: int) -> str:
 
 
 def _split(truth_table: str, n: int) -> Iterator[str]:
-    r"""Yield the tiles that walk two halves in turn.
+    r"""Yield the tiles that walk two or three tables in turn.
 
     A stage, the pointer heading down at a blank cell of row 2, moves a 0 by
     ``4w`` down-left and a 1 ``4w`` down, then turns either back to down, so
     every test starts on one row of the tile and only the column carries.
-    The first walk's cell
-    (:func:`~esolangs.generation.projection.split_tables`) turns a 0 west and
+    A walk's cell
+    (:func:`~esolangs.generation.projection.split_chains`) turns a 0 west and
     leaves a 1 east; the instruction pointer then laps a small octagon
     (``_CIRCLE``), four cells a lap, until ``\`` runs the backquote that way,
-    one left of the first walk's cells or one right of them.  From there the
-    second walk starts ``4 * (2^m + 2^k)`` columns apart, a half each.
+    one left of the walk's cells or one right of them.  From there the next
+    walk starts, a half of its table each side of all the cells before.
 
-    Row 0 is code, row 1 the two tables and backquotes, row 2 the reads and
-    row 3 the marks.  The turns into and out of the circle stand in columns
-    the data pointer never reaches.
+    Row 0 is code, row 1 the tables and backquotes, row 2 the reads and
+    row 3 the marks.  The turns into and out of the circles stand in columns
+    the data pointer never reaches.  A walk's laps read every fourth column,
+    and miss the backquotes of the walk before but not of the one before that:
+    hence three tables at most.
     """
-    for m, bit, rest in split_tables(truth_table, n):
-        first = essential_inputs(bit, m)
-        second = essential_inputs(rest, n - m + 1)
+    for tables in split_chains(truth_table, n):
+        if len(tables) > 3:
+            return
+        used, stages = 0, []
+        for at, table in enumerate(tables):
+            width = len(table).bit_length() - 1
+            kept = essential_inputs(table, width)
+            own = [i - 1 for i in kept[1:]] if at else kept
+            reads = _reads(own, width - (at > 0))
+            stages.append((read_at(table, kept, width), reads))
+            used += bool(own)
         # The east backquote needs a later input: it is a stride or more off.
-        if len(second) == 1:
-            continue
-        yield _chain(
-            read_at(bit, first, m),
-            read_at(rest, second, n - m + 1),
-            _reads(first, m),
-            _reads([i - 1 for i in second[1:]], n - m),
-        )
+        if used == len(tables):
+            yield _chain(stages)
 
 
 def _reads(kept: list[int], count: int) -> str:
@@ -253,7 +258,7 @@ def _reads(kept: list[int], count: int) -> str:
     )
 
 
-#: The pointer's circle, from the column after the first walk's code.  It runs
+#: The pointer's circle, from the column after a walk's code.  It runs
 #: east along row 0 and west along row 3, each corner a backquote; ``'`` steps
 #: the code over the first.  ``\\`` on row 3 leaves by the inner backquotes and
 #: the one past the east side.
@@ -268,41 +273,61 @@ _CIRCLE = (
 )
 
 
-def _chain(bit: str, rest: str, one: str, two: str) -> str:
-    """Lay out the two walks; ``rest`` is indexed by the bit, then the others."""
-    big, small = len(bit), len(rest) // 2
-    head = f"~~^^{one}~~~~^~~^^||||^"
-    tail = f"^||||~~~~~~^{two}~~~~^~~^^._"
-    arc = 4 * (2 * small + big)  # columns the data spans
-    spare = max(0, len(tail) + 3 - 4 * (small + big))
-    reach = 4 * (small + big) + 8 + spare  # tile width past the first turn
-    turn = len(head) + max(0, arc + 11 + spare - len(head) - reach)
-    width, loop = turn + reach, turn + 1
+#: A walk's end: onto its cell of row 1, then west from a blank or east.
+_TURN = "~~~~^~~^^||||^"
+#: How far west of its test a walk starts whose cells are tested in turn: its
+#: backquotes and the ``0`` then stand clear of them.
+_CLEAR = 5
+
+
+def _chain(stages: list[tuple[str, str]]) -> str:
+    """Lay out the walks; a later table is indexed by the bit, then its inputs."""
+    cells: dict[tuple[int, int], str] = {}
+    # Column 0 is the first walk's start; ``west`` and ``east`` are its ends.
+    (first, code), *later = stages
+    east, west = 0, -4 * (len(first) - 1)
+    starts, halves = [east], [first]
+    texts = [f"~~^^{code}"]
+    for at, (table, reads) in enumerate(later, 1):
+        # The walk before this one, tested in turn.
+        for start, half in zip(starts, halves, strict=True):
+            for index, value in enumerate(reversed(half)):
+                if value == "1":
+                    cells[start - 4 * index + 2, 1] = "0"
+        clear = _CLEAR * (at < len(later))
+        small = len(table) // 2
+        gap = 4 * (at > 1) + 3 * bool(clear)
+        starts = [west - 4 - clear, east + 4 * small + gap]
+        halves = [table[:small], table[small:]]
+        # A 0 ahead keeps the west pointer's heading; the backquotes stop both.
+        cells[starts[0] + clear - 1, 1] = "0"
+        cells[starts[0] + clear + 1, 1] = "`"
+        cells[starts[1] + clear - 1, 1] = "`"
+        for start in starts:
+            cells.update({(start - 4 * index, 3): "0" for index in range(small)})
+        west, east = starts[0] - 4 * (small - 1), starts[1]
+        texts[-1] += _TURN
+        texts.append(f"^||||{'^' * clear}~~~~~~^{reads}")
+    texts[-1] += "~~~~^~~^^._"
+    for start, half in zip(starts, halves, strict=True):
+        for index, value in enumerate(reversed(half)):
+            cells[start - 4 * index + 2, 1] = value
+    cells.update({(-4 * index, 3): "0" for index in range(len(first))})
+
+    head, *middle, tail = texts
+    x = max(len(head), east + 3)
+    code_at = [(0, head)]
+    for text in (*middle, tail):
+        for dx, y, turns in _CIRCLE:
+            cells.update({(x + 1 + dx + i, y): c for i, c in enumerate(turns)})
+        code_at.append((x + 11, text))
+        x += 11 + len(text)
+    width = max(x, x - len(tail) + 1 - west)
+    for start, text in code_at:
+        cells.update({(start + i, 0): c for i, c in enumerate(text)})
     rows = [[" "] * width for _ in range(4)]
-
-    def put(x: int, y: int, text: str) -> None:
-        for offset, char in enumerate(text):
-            rows[y][(x + offset) % width] = char
-
-    # Column 0 is the first walk's start; it ends ``4 * index`` past ``low``.
-    low = -4 * (big - 1)
-    starts = (low - 4, 4 * small)
-    for x in range(starts[0] - 4 * (small - 1), starts[1] + 1, 4):
-        put(x, 3, "0")
-    for index, value in enumerate(bit):
-        put(low + 4 * index + 2, 1, "0" if value == "1" else " ")
-    for side, start in enumerate(starts):
-        for index in range(small):
-            cell = start - 4 * (small - 1) + 4 * index + 2
-            put(cell, 1, rest[side * small + index])
-    # A 0 ahead keeps the west pointer's heading; the backquotes stop both.
-    put(starts[0] - 1, 1, "0")
-    put(starts[0] + 1, 1, "`")
-    put(starts[1] - 1, 1, "`")
-    put(0, 0, head)
-    for x, y, text in _CIRCLE:
-        put(loop + x, y, text)
-    put(loop + 10, 0, tail)
+    for (column, y), char in cells.items():
+        rows[y][column % width] = char
     # Row 0 keeps its blanks: it is the tile's width.
     return "\n".join(["".join(rows[0]), *("".join(row).rstrip() for row in rows[1:])])
 
