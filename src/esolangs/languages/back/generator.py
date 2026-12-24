@@ -553,20 +553,22 @@ def _layout(
         shared = _back_htree(
             table, weights, _SHARED_FOLD_BASE, ids=ids, shared_combs=True
         )
+    packed: list[TemplateLayout] = []
+    if width is None:
+        # The best chunk width sits at (levels-1)//2 +- 1 on random tables
+        # at n=3..17 ([ablations.fresh_chunks]); width 1 wins on tables
+        # whose top subtrees are mostly constant, as and/or
+        # ([ablations.unit_chunks]).
+        mid = (levels - 1) // 2
+        packed = [
+            p
+            for m in dict.fromkeys((1, *range(max(1, mid - 1), mid + 2)))
+            if (p := _packed_back(table, weights, m, ids=ids)) is not None
+        ]
     if not balance:
         if shared is not None:
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
         if width is None:
-            # The best chunk width sits at (levels-1)//2 +- 1 on random tables
-            # at n=3..17 ([ablations.fresh_chunks]); width 1 wins on tables
-            # whose top subtrees are mostly constant, as and/or
-            # ([ablations.unit_chunks]).
-            mid = (levels - 1) // 2
-            packed = [
-                p
-                for m in dict.fromkeys((1, *range(max(1, mid - 1), mid + 2)))
-                if (p := _packed_back(table, weights, m, ids=ids)) is not None
-            ]
             counted = _counted(table, weights)
             default = min(
                 [default, *packed, *([counted] if counted else [])],
@@ -576,7 +578,7 @@ def _layout(
 
     # The base changes the fold aspect ratio by a factor of two per level
     # of parity (n=8: 63 x 80 at base 5, 46 x 102 at base 6).
-    candidates = [default, comb(1)]
+    candidates = [default, comb(1), *packed]
     candidates.extend(
         folded
         if base == _FOLD_BASE and folded is not None

@@ -544,7 +544,12 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
             min(80, max(floor, width)) for width in (side - 1, side, side + 1, side + 2)
         )
     )
-    return min(candidates, key=balance_score)
+    best = min(candidates, key=balance_score)
+    if "\n" in best:
+        # Folded headers fit under the bound's floor (00011011: 12 to 10); one
+        # row stays, though ``&$&$&$&$&$&.@`` has the longer side.
+        best = min(best, lookup.render(8), lookup.render(9), key=balance_score)
+    return best
 
 
 def befunge_request(request: GenerationRequest) -> Program:

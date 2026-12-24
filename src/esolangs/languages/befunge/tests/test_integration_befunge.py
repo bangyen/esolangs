@@ -301,3 +301,16 @@ def test_cli_large_decimal_seed_matches_python(tmp_path: Path) -> None:
                 assert debugger.output == expected
     finally:
         sys.set_int_max_str_digits(previous_limit)
+
+
+def test_balance_is_near_the_best_width() -> None:
+    """Widths under 10 are tried too; without them the side was 12, not 10."""
+    from esolangs.generation.wrap import balance_score
+
+    def side(**options) -> int:
+        source = esolangs.generate("Befunge", "00011011", **options).source
+        assert isinstance(source, str)
+        return balance_score(source)[0]
+
+    best = min([side(), *(side(width=width) for width in range(1, 40))])
+    assert side(balance=True) <= 1.05 * best

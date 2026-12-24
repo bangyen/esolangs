@@ -683,3 +683,16 @@ def test_packed_back_rejects_chunk_wider_than_essential_inputs() -> None:
     from esolangs.languages.back.generator import _packed_back
 
     assert _packed_back("0110", [1, 1], 2) is None
+
+
+def test_balance_is_near_the_best_width() -> None:
+    """The packed layout is raced too; without it the side was 26, not 18."""
+    from esolangs.generation.wrap import balance_score
+
+    def side(**options) -> int:
+        source = esolangs.generate("Back", "0010", **options).source
+        assert isinstance(source, str)
+        return balance_score(source)[0]
+
+    best = min([side(), *(side(width=width) for width in range(1, 40))])
+    assert side(balance=True) <= 1.05 * best
