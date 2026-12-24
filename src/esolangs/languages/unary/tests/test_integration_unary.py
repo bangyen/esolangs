@@ -12,39 +12,31 @@ import esolangs
 from esolangs import run, serialization
 from esolangs.runtime._files import StreamReadTimeoutError, stream_read_deadline
 from esolangs.runtime._source import _native_compressed_source
-from tests.support.cli_support import call_main
 
 
-def test_describe_writes_no_raw_nul(capsys: pytest.CaptureFixture[str]) -> None:
-    """Its zero bit is NUL; ``describe`` wrote it raw into the input line."""
-    out = call_main(["describe", "Unary"], capsys)
-    assert "\x00" not in out
-    assert "\\x00" in out.splitlines()[1]
-
-
-def test_unary_generator_declares_byte_inputs_and_termination_answers() -> None:
+def test_unary_generator_declares_digit_inputs_and_termination_answers() -> None:
     description = esolangs.describe("Unary")
-    assert description.input_encoding == ("\x00", "\xff")
+    assert description.input_encoding == ("0", "1")
     assert description.answer_mode == "termination"
-    assert esolangs.encode_inputs("Unary", (0, 1)) == "\x00\xff"
-    assert len(esolangs.generate("Unary", "01").source) == 887
+    assert esolangs.encode_inputs("Unary", (0, 1)) == "01"
+    assert len(esolangs.generate("Unary", "01").source) == 56_471
 
 
 @pytest.mark.medium
 def test_compressed_and_plain_sources_share_execution(tmp_path, monkeypatch) -> None:
-    program = esolangs.generate("Unary", "0001")
+    program = esolangs.generate("Unary", "0011")
     assert isinstance(program.source, esolangs.CompressedText)
-    assert len(program.source) == 27_452_351
-    assert len(program.source.to_gzip()) == 26_712
-    path = tmp_path / "and.txt.gz"
+    assert len(program.source) == 27_434_135
+    assert len(program.source.to_gzip()) == 26_694
+    path = tmp_path / "first.txt.gz"
     serialization.to_file("Unary", program, path)
     for source in (program, program.source.to_gzip(), path, str(program.source)):
         assert (
             run(
                 "Unary",
                 source,
-                stdin="\x00\xff",
-                limits=esolangs.ExecutionLimits(max_steps=20),
+                stdin="01",
+                limits=esolangs.ExecutionLimits(max_steps=1000),
             )
             .unwrap()
             .output
@@ -58,7 +50,7 @@ def test_compressed_and_plain_sources_share_execution(tmp_path, monkeypatch) -> 
         run(
             "Unary",
             program,
-            stdin="\x00\xff",
+            stdin="01",
             isolated=True,
             limits=esolangs.ExecutionLimits(execution_timeout=5),
         )
@@ -73,7 +65,7 @@ def test_compressed_and_plain_sources_share_execution(tmp_path, monkeypatch) -> 
 def _check_normalized_gzip_storage(path) -> None:
     api = esolangs.Language("Unary")
     code = str(api.generate("01").source)
-    limits = esolangs.ExecutionLimits(max_steps=20)
+    limits = esolangs.ExecutionLimits(max_steps=1000)
     for text, canonical in (
         (code, code),
         (code[:100] + "\r" + code[100:], code[:100] + "\n" + code[100:]),
@@ -110,7 +102,7 @@ def _check_expired_gzip_acquisition(path, monkeypatch) -> None:
     data = gzip.compress(plain, mtime=0)
     path.write_bytes(data)
 
-    stdin = BytesIO(b"\0")
+    stdin = BytesIO(b"0")
     paused, resume = Event(), Event()
     reads = []
     original_read = gzip.GzipFile.read
@@ -145,9 +137,9 @@ def _check_expired_gzip_acquisition(path, monkeypatch) -> None:
     with stream_read_deadline(monotonic() - 1), pytest.raises(StreamReadTimeoutError):
         esolangs.CompressedText(data)
     retry = api.run(
-        path, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=20)
+        path, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=1000)
     ).unwrap()
-    assert (retry.output, retry.steps, stdin.tell()) == ("", 2, 1)
+    assert (retry.output, retry.steps, stdin.tell()) == ("", 314, 1)
 
 
 @pytest.mark.medium
@@ -163,32 +155,32 @@ def test_cli_exports_gzip_by_default_and_plain_on_request(tmp_path) -> None:
     source = esolangs.generate("Unary", "01").source
     assert isinstance(source, esolangs.CompressedText)
     assert packed.stdout == explicit.stdout == source.to_gzip()
-    assert str(esolangs.CompressedText(packed.stdout)) == "0" * 887
-    assert plain.stdout == b"0" * 887
+    assert str(esolangs.CompressedText(packed.stdout)) == "0" * 56_471
+    assert plain.stdout == b"0" * 56_471
     path = tmp_path / "source.txt.gz"
     module = esolangs.registry.INTERPRETERS["Unary"]
     for body in (packed.stdout, plain.stdout):
         path.write_bytes(body)
         native = subprocess.run(
             [sys.executable, "-m", module, str(path)],
-            input=b"\0",
+            input=b"0",
             check=True,
             **options,
         )
         assert native.stdout == b"Input: "
 
     api = esolangs.Language("Unary")
-    wrapped = api.generate("01", width=887)
-    assert str(wrapped.source) == "0" * 887 + "\n"
-    limits = esolangs.ExecutionLimits(max_steps=20)
-    expected = api.run(wrapped, stdin="\0", limits=limits).unwrap()
-    assert (expected.output, expected.steps) == ("", 2)
+    wrapped = api.generate("01", width=56_471)
+    assert str(wrapped.source) == "0" * 56_471 + "\n"
+    limits = esolangs.ExecutionLimits(max_steps=1000)
+    expected = api.run(wrapped, stdin="0", limits=limits).unwrap()
+    assert (expected.output, expected.steps) == ("", 314)
     for flags in ([], ["--plain"]):
         export = subprocess.run(
-            [*command, "--width=887", *flags], check=True, **options
+            [*command, "--width=56471", *flags], check=True, **options
         )
         data = export.stdout
-        assert (data if flags else gzip.decompress(data)) == b"0" * 887 + b"\n\n"
+        assert (data if flags else gzip.decompress(data)) == b"0" * 56_471 + b"\n\n"
         path.write_bytes(data)
         assert str(api.from_file(path, normalize=True).source) == str(wrapped.source)
         result = subprocess.run(
@@ -197,11 +189,11 @@ def test_cli_exports_gzip_by_default_and_plain_on_request(tmp_path) -> None:
                 "-m",
                 "esolangs",
                 "run",
-                "--max-steps=20",
+                "--max-steps=1000",
                 "Unary",
                 str(path),
             ],
-            input=b"\0",
+            input=b"0",
             check=True,
             **options,
         )
@@ -234,7 +226,7 @@ def test_cli_loads_its_large_plain_export(tmp_path) -> None:
     path = tmp_path / "plain.txt"
     with path.open("wb") as destination:
         subprocess.run(
-            [*command, "generate", "--plain", "Unary", "0001"],
+            [*command, "generate", "--plain", "Unary", "0011"],
             stdout=destination,
             check=True,
             timeout=10,
@@ -242,7 +234,7 @@ def test_cli_loads_its_large_plain_export(tmp_path) -> None:
     assert path.stat().st_size > 1024 * 1024
     stdin = esolangs.encode_inputs("Unary", [0, 1]).encode()
     result = subprocess.run(
-        [*command, "run", "--max-steps", "20", "unary", str(path)],
+        [*command, "run", "--max-steps", "1000", "unary", str(path)],
         input=stdin,
         capture_output=True,
         check=True,

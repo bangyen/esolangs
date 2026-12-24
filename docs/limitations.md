@@ -874,9 +874,11 @@ is silent or contradictory.
   2**T truth tables therefore requires L >= 2**T - 1 somewhere; writing
   those zeros has the same generation-time lower bound.
 
-  The generator reads bytes 0/255 in input order. Halt answers zero; a fixed
-  empty loop answers one. Complemented reads feed a folded decision tree;
-  constants, projections and conjunctions use direct guards. Encoding m
+  Halt answers zero; a fixed cycle answers one. Reads less 48 feed a folded
+  decision tree; constants and single inputs use direct loops. No table that
+  depends on two inputs fits the caps: of all two-input programs through
+  twelve commands the shortest are OR's ten, `,>,[[++]<]`, and AND's twelve,
+  `,>,[<[++>]<]`. Encoding m
   commands needs between 8**m and 2*8**m - 1 zeros. Cap raw export at 32 Mi
   characters, expanded generation work at 256 Mi characters, and gzip files
   at 256 KiB. This unrolled construction accepts at most nine inputs; most
@@ -886,42 +888,20 @@ is silent or contradictory.
   inputs using an independent byte counter; all-zero, all-255 and alternating
   streams halt after 1,277 commands and preserve the following byte.
 
-  On admitted tables, the longest command word gives the greatest zero
-  count. Ties compare octal digits in `><+-.,[]` order. The AND guard costs
-  `5n-2` commands, so only its two-input form fits. Every other table
-  with at least two essential inputs uses the decision scaffold. Its read
-  prefix costs `4n-2` commands and even at two inputs the scaffold takes
-  the total past nine. Constants cost n or n+3
-  commands. A last-input projection costs n+2, an earlier one n+4;
-  negation adds one. Of equal-length earlier projections, delaying the
-  move to the penultimate input gives the largest encoding (comma exceeds
-  right). At n=1 and n=6 constant one beats last-input negation (minus
-  exceeds plus). The maxima by input count are:
+  Adding 2 to a digit until it is zero halts on `0`, code 48, and cycles on
+  `1`, code 49. Constants cost n or n+2 commands, the last input n+4, an
+  earlier one n+6; negation adds one. So six of the 16 two-input tables fit,
+  the constants, both inputs and their negations, and a search of every
+  program of nine commands finds no other. Bytes 0/255, read until
+  2026-12-23, fit AND in eight.
 
-  | Inputs | Maximizing table | Expanded characters |
-  | ---: | --- | ---: |
-  | 1 | Constant one | 6,903 |
-  | 2 | AND | 27,452,351 |
-  | 3 | Negated penultimate input | 28,594,871 |
-  | 4 | Negated penultimate input | 229,921,463 |
-  | 5 | Penultimate input | 230,066,807 |
-  | 6 | Constant one | 230,087,415 |
-  | 7 | Last input | 230,087,543 |
-  | 8 | Constant zero | 28,760,941 |
-  | 9 | Constant zero | 230,087,533 |
-
-  The eight-command AND guard `,>,[<[]]` emits 27,452,351 zeros. All four
-  rows execute: three halt, 11 cycles, and each consumes two inputs. The
-  committed AND example stores gzip text; program size counts expanded characters.
-  Compression is streamed in 64 KiB chunks; the interpreter counts decompressed
-  zeros without retaining expanded source. The default unwrapped AND occupies
-  26,712 gzip bytes. `str(program)` exports plain text; `to_gzip()` and `to_file()`
-  export files. The CLI writes gzip by default and `--plain` exports text.
-  Decoded Brainfuck uses wrapping bytes, a tape growing in both directions
-  and zero at EOF.
-
-  Constant true decrements the last 0/255 read, then loops on the nonzero
-  cell: six reads fit the cap at 230,087,415 zeros.
+  The committed example copies the second input and is stored as gzip text;
+  program size counts expanded characters. Compression is streamed in 64 KiB
+  chunks; the interpreter counts decompressed zeros without retaining
+  expanded source. `str(program)` exports plain text; `to_gzip()` and
+  `to_file()` export files. The CLI writes gzip by default and `--plain`
+  exports text. Decoded Brainfuck uses wrapping bytes, a tape growing in both
+  directions and zero at EOF.
 
   Nine-input constant false emits 230,087,533 zeros and 223,664 gzip bytes.
   Generation took 0.658 s; all-zero/all-one rows halted after nine reads in

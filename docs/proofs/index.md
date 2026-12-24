@@ -462,7 +462,7 @@ alone.
 | Trml | tree | the bits follow a prefix tree whose root keeps one child per bit; a repeated subtree is a one-character name expanded at the root, a left fold of one two-bit operation needs only its rows, and through five inputs minority-row rules race both | linear in characters | proved | poly n in steps | linear in bits |
 | Tubes | linear lookup | row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read | linear in cells | proved | linear in commands | T log T in bits |
 | Turing Code | parameterized lookup | every input is a 1 or 2 cell on the tape; R erases the leftmost unread one and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print | linear in characters | proved | linear in steps | linear in bits |
-| Unary | tree, cap | complemented-byte decision tree; constants decrement the final byte before a fixed loop; projections and conjunction guards avoid flags | 2**T in characters | lower bound | poly n in commands | poly n in bits |
+| Unary | tree, cap | decision tree on reads less 48; constants loop on the final digit; a table of one input adds 2 to it until zero, which only an even code reaches | 2**T in characters | lower bound | poly n in commands | poly n in bits |
 | Underload | parameterized tree | equal-width input programs leave one selector apiece; dense tables take a drop list whose selectors double into r drops over the essential inputs, an entry holding one answer or the code of four; a table symmetric in its essential inputs leaves the selectors undoubled and lists its outputs by one-count; in the promise tree each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate | linear in characters | proved | linear in commands | linear in bits |
 | Unlambda | tree | each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate; dense tables ship a flat list of one-character row pairs, indexed by doubling; a table symmetric in its essential inputs ships its outputs by one-count, each one dropping an element | linear in characters | proved | linear in steps | linear in bits |
 | Unsquare | linear lookup | the first (n-3)//2 essential reads branch on a half of the table, each branch pushes one O/I per row, reversed, and the remaining reads pop their bit's weight in cells off the top of it | linear in characters | proved | sqrt T in commands | linear in bits |
@@ -509,7 +509,7 @@ ceiling below.
 
 The remaining `cap` rows do have a uniform lift argument.
 
-- Unary's complemented-byte tree is finite at every arity. Removing the
+- Unary's tree is finite at every arity. Removing the
   raw, work and gzip screens and this construction’s nine-input guard
   permits every encoding.
 

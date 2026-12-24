@@ -132,9 +132,9 @@ def test_termination_proofs_round_trip_every_halt_and_cycle():
         admitted > 0 and admitted + capped == 72
         for admitted, capped in coverage.values()
     )
-    assert len(cases) == 36
-    assert refused == 36
-    assert sum(case[3].decision.halts for case in cases) == 19
+    assert len(cases) == 32
+    assert refused == 40
+    assert sum(case[3].decision.halts for case in cases) == 16
 
     name, source, stdin, result = next(case for case in cases if case[3].decision.cycle)
     cycle = result.decision.cycle

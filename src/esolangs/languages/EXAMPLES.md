@@ -115,7 +115,7 @@ don't edit by hand.
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
 | `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[]' |
-| `unary/unary.txt.gz` | Unary | `0001` | `01` | '\x00ÿ' | not the answer -- see note |
+| `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | not the answer -- see note |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
@@ -172,6 +172,6 @@ don't edit by hand.
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [1] for one, [] for zero
-- **unary** -- Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.
+- **unary** -- Halt means 0, a fixed cycle means 1.
 - **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints, and the answer is the bracketed cell under the pointer
 - **vines** -- Vines reports only through its memory plane, printed at the halt one hex digit a cell; the answer is the last cell

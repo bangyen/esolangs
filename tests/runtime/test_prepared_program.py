@@ -193,7 +193,7 @@ def test_prepared_gzip_keeps_export_limits_without_decoding_again(
 def test_prepared_termination_uses_its_retained_preparation():
     api = esolangs.Language(first(answer_mode="termination", reads_input=True))
     prepared = api.prepare(api.generate("01"))
-    limits = esolangs.ExecutionLimits(max_steps=100, preparation_timeout=0.000001)
+    limits = esolangs.ExecutionLimits(max_steps=1000, preparation_timeout=0.000001)
     for bit in (0, 1):
         result = prepared.evaluate([bit], limits=limits)
         assert result.answer == str(bit)

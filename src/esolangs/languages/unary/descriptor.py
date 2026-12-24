@@ -59,11 +59,11 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        alphabet=("\x00", "\xff"),
         input_shape="char_stream",
         answer_mode="termination",
         answer_values=("halts", "diverges"),
-        note="Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.",
+        note="Halt means 0, a fixed cycle means 1.",
     ),
-    example=Example(expected="", expected_compared=False, slow_build=True),
+    # AND is over the size cap; this copies the second input.
+    example=Example(table="0101", bits=(1, 0), expected="", expected_compared=False),
 )

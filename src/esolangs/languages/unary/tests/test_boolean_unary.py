@@ -34,14 +34,14 @@ def _answer(machine: BFMachine | _Machine) -> tuple[str, int]:
 
 
 @pytest.mark.parametrize(
-    "table", ["00", "01", "10", "11", pytest.param("0001", marks=pytest.mark.medium)]
+    "table", ["00", "01", "10", "11", "0101", "1010", "0000", "1111"]
 )
 def test_generated_sources_execute_every_row(table: str) -> None:
     if table == "01":
         from esolangs.languages.unary import generator
 
         with patch.object(
-            generator, "_emit", side_effect=lambda _t, _n, emit: emit(",+[]")
+            generator, "_emit", side_effect=lambda _t, _n, emit: emit(",+[++]")
         ):
             assert evaluate_generated("Unary", table) == "10"
     source = unary(table)
@@ -51,8 +51,8 @@ def test_generated_sources_execute_every_row(table: str) -> None:
         bits = tuple((row >> shift) & 1 for shift in range(n - 1, -1, -1))
         machine = _Machine(source, ScriptedIO(esolangs.encode_inputs("Unary", bits)))
         assert _answer(machine) == (expected, n)
-    if table == "0001":
-        assert len(source) == 27_452_351
+    if table == "0101":
+        assert len(source) == 449_687
 
 
 @pytest.mark.medium
@@ -62,10 +62,7 @@ def test_decoded_construction_exhaustive_through_three_inputs() -> None:
             table = "".join(entries)
             code = _decoded(table)
             for row, expected in enumerate(table):
-                stdin = "".join(
-                    "\xff" if (row >> shift) & 1 else "\x00"
-                    for shift in range(n - 1, -1, -1)
-                )
+                stdin = f"{row:0{n}b}"
                 assert _answer(BFMachine(code, ScriptedIO(stdin))) == (expected, n)
 
 
@@ -78,23 +75,22 @@ def test_source_cap_refuses_before_materialization(table: str) -> None:
         admitted = refused = 0
         for entries in itertools.product("01", repeat=4):
             candidate = "".join(entries)
-            # Constants, a single input (possibly negated), or the AND chain
-            # fit nine commands; a general two-input tree exceeds that budget.
-            fits = (
-                candidate[:2] == candidate[2:]
-                or (candidate[0] == candidate[1] and candidate[2] == candidate[3])
-                or candidate == "0001"
+            # Constants and a single input (possibly negated) fit nine commands.
+            # No two-input table does, whatever the construction: the shortest
+            # program for one, OR's, has ten (docs/limitations.md#unary).
+            fits = candidate[:2] == candidate[2:] or (
+                candidate[0] == candidate[1] and candidate[2] == candidate[3]
             )
             if fits:
                 assert unary(candidate)
                 admitted += 1
             else:
                 with pytest.raises(
-                    esolangs.GeneratorCapError, match=r"work cap.*7 of the 16 two-input"
+                    esolangs.GeneratorCapError, match=r"work cap.*6 of the 16 two-input"
                 ):
                     unary(candidate)
                 refused += 1
-        assert (admitted, refused) == (7, 9)
+        assert (admitted, refused) == (6, 10)
 
 
 @pytest.mark.medium
@@ -106,7 +102,7 @@ def test_compressed_budget_admits_nine_reads_but_blocks_raw_export() -> None:
     assert len(source) == 230_087_533
     assert len(source.to_gzip()) == 223_664
     assert decode(source) == "," * 9
-    for bit in ("\x00", "\xff"):
+    for bit in "01":
         assert _answer(_Machine(source, ScriptedIO(bit * 9))) == ("0", 9)
     with pytest.raises(esolangs.GeneratorCapError, match="raw text"):
         str(source)
@@ -119,15 +115,15 @@ def test_distribution_smoke_uses_an_admitted_table() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", range(1, 7))
+@pytest.mark.parametrize("n", range(1, 8))
 def test_constant_one_cycles_after_every_input(n: int) -> None:
     source = unary("1" * (1 << n))
-    assert decode(source) == "," * n + "-[]"
+    assert decode(source) == "," * n + "[]"
     if n == 1:
-        assert len(source) == 6_903
-    if n == 6:
-        assert len(source) == 230_087_415
-    for stdin in ("\x00" * n, "\xff" * n, ("\x00\xff" * n)[:n]):
+        assert len(source) == 887
+    if n == 7:
+        assert len(source) == 230_087_543
+    for stdin in ("0" * n, "1" * n, ("01" * n)[:n]):
         io = ScriptedIO(stdin + "Q")
         assert _answer(_Machine(source, io)) == ("1", n)
         assert io.input_char() == ord("Q")
@@ -161,6 +157,5 @@ def test_cap_crossing_stops_before_building_the_residual_tree():
         for table in ("01101001", "0110"):
             with pytest.raises(esolangs.GeneratorCapError, match="generation-work cap"):
                 unary(table)
-        # Three reads and their moves cross the cap; two reach the tree.
-        assert body.call_count == 1
-        assert body.call_args.args[:2] == ("0110", 2)
+        # The first read's 48 crosses the cap before the tree starts.
+        assert not body.called
