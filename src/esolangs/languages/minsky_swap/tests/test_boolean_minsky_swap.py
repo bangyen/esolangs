@@ -15,6 +15,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import count_steps
 from tests.support.generator_support import (
+    assert_halves_in_step,
     assert_saved_rows,
     measure_run,
     three_input_corpus_size,
@@ -337,7 +338,7 @@ def test_few_states_are_walked() -> None:
                 table += str(rule >> 2 * ones + (bits[-1] & bits[-2]) & 1)
             found = machine(read_at(table, used, 6))
             assert found is not None
-            route = walk(found, 6, used, boolean._state_values)
+            route = walk(found, 6, used, boolean._state_values, range(len(used)))
             with (
                 patch.object(boolean, "_routes", return_value=[route]),
                 patch.object(boolean, "_split", return_value=[]),
@@ -350,3 +351,7 @@ def test_few_states_are_walked() -> None:
                         assert artifact.evaluate(inputs).answer == answer
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     assert len(esolangs.generate("Minsky Swap", adjacent).source) == 175
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Minsky Swap", 210)

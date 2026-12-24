@@ -16,7 +16,8 @@ is defined once, so equal subtables share by name.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) takes a
 node a state, which the inputs revisit (:func:`_walked`): divisibility by 5 at
-n=12 377 -> 77 chars.
+n=12 377 -> 77 chars.  Entries that hold the first half's inputs bring two
+numbers' bits in step: a < b 653 -> 103 chars.
 
 These race the stored table of lookup.py, which balanced tables ship from six
 inputs.
@@ -32,6 +33,7 @@ import unicodedata
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.machine import STATES, machine
+from esolangs.generation.projection import named_orders, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
@@ -98,7 +100,11 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
         if k < n
     ]
     stored = min(tables, key=_size, default=None)
-    walked = _walked(truth_table, n)
+    walks = [_walked(truth_table, n)]
+    if n % 2 == 0:
+        _, step, *_ = named_orders(range(n))
+        walks.append(_walked(read_at(truth_table, step, n), n, halves=True))
+    walked = min(filter(None, walks), key=_size, default=None)
     if stored is not None and 7 * len(nodes) > _size(stored):
         # The diagram is longer whatever its names, and may run out of them.
         if walked is not None and _size(walked) < _size(stored):
@@ -135,18 +141,22 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
     return diagram, False
 
 
-def _walked(truth_table: str, n: int) -> list[Unit] | None:
+def _walked(truth_table: str, n: int, *, halves: bool = False) -> list[Unit] | None:
     """One node a state of a machine that answers the table, or None.
 
     A node binds ``b`` and ``a`` to the next states, then points at a third
     entry and writes its answer there, the one printed at exit.  Every
-    symmetric table has a machine of a state a count.
+    symmetric table has a machine of a state a count.  With ``halves``, the
+    machine takes the inputs' halves in step: the first is kept under a name an
+    input, called between the second's.
     """
     found = machine(truth_table, max(STATES, n + 1))
     if found is None:
         return None
     states = range(len(found.answers))
-    o, p, at, macro, *name = _names(len(states) + 4)
+    held = n // 2 if halves else 0
+    o, p, at, macro, *name = _names(len(states) + 4 + held)
+    kept = name[len(states) :]
     v = macro if len(states) > 5 else "Mb"
     defs = [f"N{v}MbD"] if v == macro else []
     for state, (*moves, answer) in enumerate(
@@ -157,8 +167,10 @@ def _walked(truth_table: str, n: int) -> list[Unit] | None:
         write = "" if answer is None else f"{p}{int(answer)}"
         defs.append(f"N{name[state]}{v}{one}{o}{zero}{write}D")
     defs += [f"M{o}MaD", f"M{p}M{at}D", "MR0D"]
-    units: list[Unit] = [[d] for d in defs]
-    units.append([name[0], *[_INPUT] * n])
+    units: list[Unit] = [["M" + key + "R", _INPUT, "D"] for key in kept]
+    units += [[d] for d in defs]
+    calls = [part for key in kept for part in (key, _INPUT)]
+    units.append([name[0], *(calls or [_INPUT] * n)])
     return units
 
 

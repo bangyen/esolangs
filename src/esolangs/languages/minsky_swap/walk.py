@@ -4,8 +4,9 @@ The second register holds the state's value and the first is 0 between inputs.
 Each input's stage adds 0 or 2 to the state and jumps, on the 0, into one ladder
 of ``+`` at a rung of its own, which leaves its place among the inputs.  The
 state's cascade then jumps to a ladder that sets the next state, and the place's
-cascade goes back to the next stage.  The last input's falls through to a cascade
-over the answers.
+cascade goes to the stage of the input read next, wherever that stands, so two
+numbers' bits come in step for nothing.  The last input's falls through to a
+cascade over the answers.
 
 A state that keeps one answer whatever follows is no state: it is a jump to the
 end, or for a 1 to the ``+`` before it.
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
+from itertools import pairwise
 
 from esolangs.generation.machine import Machine
 from esolangs.generation.template import InputSlot, TemplateToken
@@ -23,11 +25,16 @@ type _Route = tuple[list[TemplateToken], list[int]]
 
 
 def walk(
-    found: Machine, n: int, used: Sequence[int], values: Callable[[int], list[int]]
+    found: Machine,
+    n: int,
+    used: Sequence[int],
+    values: Callable[[int], list[int]],
+    order: Sequence[int],
 ) -> _Route:
     """Return the shortest commands and jumps of ``found`` over the orders tried.
 
-    ``used`` are the inputs it reads.  ``values`` gives that many state values, of
+    ``used`` are the inputs it reads, in ``order`` of their places there, the
+    first one first and the last one last.  ``values`` gives that many state values, of
     which no two are 2 apart.
     """
     moves, fixed = _settled(found)
@@ -37,11 +44,12 @@ def walk(
             found,
             moves,
             fixed,
-            dict(zip(order, values(len(order)), strict=True)),
+            dict(zip(ranks, values(len(ranks)), strict=True)),
             n,
             used,
+            order,
         )
-        for order in _orders(moves, live)
+        for ranks in _orders(moves, live)
     )
     return min(routes, key=lambda route: _length(*route))
 
@@ -82,6 +90,7 @@ def _draw(
     value: dict[int, int],
     n: int,
     used: Sequence[int],
+    order: Sequence[int],
 ) -> _Route:
     """Return the commands and jumps with each state at its ``value``."""
     run = InputSlot(2)
@@ -124,17 +133,18 @@ def _draw(
         for state in value
         for bit in (0, 1)
     }
-    order = sorted(value, key=value.__getitem__, reverse=True)
+    ranks = sorted(value, key=value.__getitem__, reverse=True)
     top = max(sums)
-    falls = sums[top] == ("state", order[0])
+    falls = sums[top] == ("state", ranks[0])
     jump(*(sums.get(at, ("end", 0)) for at in range(top + (not falls))))
     for state, below in zip(
-        order, [*(value[state] for state in order[1:]), 0], strict=True
+        ranks, [*(value[state] for state in ranks[1:]), 0], strict=True
     ):
         places["state", state] = pos + 1
         put("+" * (value[state] - below))
     put("*")
-    jump(*(("stage", at + 1) for at in range(rounds - 1)))
+    after = dict(pairwise(order))
+    jump(*(("stage", after[at]) for at in range(rounds - 1)))
     put("*")
     answers = {
         value[state]: ("end", int(bool(found.answers[state]))) for state in value

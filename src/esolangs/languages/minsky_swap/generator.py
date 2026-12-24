@@ -21,7 +21,8 @@ tables, one diagram finds which and a second reads that bit first
 (:func:`_split`).
 
 A table few states answer races a walk whose inputs share one cascade
-(:mod:`.walk`): runs of 1s by threes at n=12 518 -> 253 chars.
+(:mod:`.walk`): runs of 1s by threes at n=12 518 -> 253 chars, and a < b, its
+numbers' bits in step, 707 -> 210.
 
 Size:
     O(T): one ``~`` per 2, 4 or 8 rows; n=8 random 1847: 535 chars, n=10
@@ -37,6 +38,7 @@ Decisions:
 """
 
 from collections.abc import Iterator, Sequence
+from itertools import islice
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.grid import grid_width
@@ -47,6 +49,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_lookups,
     split_tables,
@@ -96,8 +99,12 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     else:
         routes = [*_routes(truth_table, n), *_split(truth_table, n)]
         used = essential_inputs(truth_table, n)
-        if (found := machine(read_at(truth_table, used, n))) is not None:
-            routes.append(walk(found, n, used, _state_values))
+        m = len(used)
+        # As given and, for two numbers, with the halves in step.
+        for order in islice(named_orders(range(m)), 2 - m % 2):
+            found = machine(read_at(truth_table, [used[at] for at in order], n))
+            if found is not None:
+                routes.append(walk(found, n, used, _state_values, order))
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
     program = _render(tokens, resolved)
     if width is None or grid_width(program.source) <= width:

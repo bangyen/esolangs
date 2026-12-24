@@ -17,6 +17,8 @@ inessential input is erased unread behind a ``3`` cell.
 A table that few states answer (:mod:`esolangs.generation.machine`) is not on
 the tape: the head walks the inputs in either direction and the state is the
 answer (:func:`_walks`), divisibility by 5 at n=12 1,197 -> 196 chars.
+Four states first put two numbers' bits in step (:func:`_paired`): a < b
+1,784 -> 324 chars.
 
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks; d
@@ -41,7 +43,7 @@ from collections.abc import Iterator
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import STATES, machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import essential_inputs, named_orders, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -246,8 +248,13 @@ def _layout(truth_table: str) -> TemplateLayout:
         tail = walk
         if not marked:
             tokens = [token for token in tokens if token != f"{_SKIP},"]
-    tokens.append(tail)
-    return layout_fragments(tokens, char=TEMPLATE_CHAR)
+    layout = layout_fragments([*tokens, tail], char=TEMPLATE_CHAR)
+    if n % 2 == 0 and not skips and (stepped := _paired(truth_table, n)) is not None:
+        half = n // 2
+        paired = [*(_INPUT, ",") * half, f"{_SKIP},", *("0,", _INPUT, ",") * half]
+        other = layout_fragments([tokens[0], *paired, stepped], char=TEMPLATE_CHAR)
+        layout = min(layout, other, key=lambda layout: len(layout.source))
+    return layout
 
 
 def _names() -> Iterator[str]:
@@ -256,6 +263,35 @@ def _names() -> Iterator[str]:
     for size in itertools.count(1):
         for name in itertools.product(letters, repeat=size):
             yield "".join(name)
+
+
+def _paired(rows: str, m: int) -> str | None:
+    """Return the tape's end and a walk that takes the halves in step, or None.
+
+    A 0 stands before each input of the second half and a skip cell before the
+    first 0.  The leftmost input is carried to the first 0 left, until the skip
+    cell is leftmost and the walk starts behind it, on the inputs in step.
+    """
+    _, order, *_ = named_orders(range(m))
+    walk = next(_walks(read_at(rows, order, m), m), None)
+    if walk is None:
+        return None
+    end, start, states = walk.split("\n", 2)
+    used = states.count("\n")
+    take, zero, one, back = itertools.islice(_names(), used, used + 4)
+    over = [_rule(cell, cell, "R", "") for cell in (1, 2, _SKIP)]
+    carry = [
+        _rule(1, 0, "R", zero),
+        _rule(2, 0, "R", one),
+        _rule(_SKIP, 0, "R", start.removeprefix("set state ")),
+    ]
+    program = [_state(take, carry)]
+    for name, cell in ((zero, 1), (one, 2)):
+        stay = [rule + name for rule in over]
+        program.append(_state(name, [*stay, _rule(0, cell, "L", back)]))
+    stay = [_rule(cell, cell, "L", back) for cell in (1, 2, _SKIP)]
+    program.append(_state(back, [*stay, _rule(0, 0, "R", take)]))
+    return f"{end}\nset state {take}\n{states}{''.join(program)}"
 
 
 def _walks(rows: str, m: int, *, skips: bool = False) -> Iterator[str]:

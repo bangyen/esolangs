@@ -137,3 +137,14 @@ unit = "characters"
 "0110100110010110" = { commands_by_row = { "0" = 121, "1" = 121, "2" = 121, "3" = 121, "4" = 121, "5" = 121, "6" = 121, "7" = 121, "8" = 121, "9" = 121, "10" = 121, "11" = 121, "12" = 121, "13" = 121, "14" = 121, "15" = 121 }, source_units = 39 }
 "1101001101101101" = { commands_by_row = { "0" = 148, "1" = 148, "2" = 148, "3" = 148, "4" = 148, "5" = 148, "6" = 148, "7" = 148, "8" = 148, "9" = 148, "10" = 148, "11" = 148, "12" = 148, "13" = 148, "14" = 148, "15" = 148 }, source_units = 69 }
 "11111110" = { commands_by_row = { "0" = 102, "1" = 102, "2" = 102, "3" = 102, "4" = 102, "5" = 102, "6" = 102, "7" = 102 }, source_units = 38 }
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 649, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+notes = "The first half's inputs are kept in entries of a name each, `M<name>R<input>D`, and called between the second half's. Without the R the input ran as the entry was made: 100 of 260 rows had no answer. Chars at n=10 / 12 / 14: a < b 354 -> 96 / 653 -> 103 / 2,436 -> 110, a = b 318 -> 86 / 608 -> 93 / 2,450 -> 100, a & b not 0 327 -> 86 / 617 -> 93 / 2,436 -> 100. 527 corpus tables: 29 changed, none grew, 58,515 -> 44,869, 116 of their rows right; 250 random machines of up to 32 states forced onto the walk, 3,736 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."

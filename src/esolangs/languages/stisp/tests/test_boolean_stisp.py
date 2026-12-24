@@ -14,6 +14,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.execution import run_observed as run
 from tests.support.generator_support import (
+    assert_halves_in_step,
     assert_saved_rows,
     constant_artifacts,
     three_input_corpus_size,
@@ -25,7 +26,7 @@ from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 def test_every_row_results_in_its_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     # The state walk is shorter on some tables; this covers the other routes.
-    monkeypatch.setattr(boolean, "_walk", lambda *_: None)
+    monkeypatch.setattr(boolean, "_walk", lambda *_, **__: None)
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
@@ -65,7 +66,7 @@ def test_workspace_witness_fills_the_selected_layout(
     from esolangs.languages.stisp.tests.resource_witnesses import workspace_witness
 
     # The diagram's workspace bound; the state walk is shorter on this witness.
-    monkeypatch.setattr(boolean, "_walk", lambda *_: None)
+    monkeypatch.setattr(boolean, "_walk", lambda *_, **__: None)
 
     table = workspace_witness(n)
     lang = esolangs.Language("Stisp")
@@ -192,3 +193,7 @@ def test_interchangeable_inputs_drop_answers_from_a_list() -> None:
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Stisp", 182)

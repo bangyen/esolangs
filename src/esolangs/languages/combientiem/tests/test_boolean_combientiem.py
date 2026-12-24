@@ -3,6 +3,7 @@
 import pytest
 
 import esolangs
+from tests.support.generator_support import assert_halves_in_step
 
 
 def test_a_node_is_a_state_the_inputs_revisit() -> None:
@@ -28,3 +29,7 @@ def test_balance_tries_every_useful_width(table: str, side: int) -> None:
 
     program = esolangs.generate("Combientièm", table, balance=True)
     assert balance_score(program.source)[0] <= side
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Combientièm", 103)

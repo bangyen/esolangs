@@ -17,7 +17,8 @@ per minority-answer row races both.  Where two inputs interchange, the
 answers by class count stand behind the bits and each set bit deletes its
 weight of them (:func:`_counted`): majority at n=12 284 -> 68 chars.
 A state machine walks the bits by one rule a move (:func:`_walk`): n=12
-contains 01011 228 -> 90 chars.
+contains 01011 228 -> 90 chars.  Two numbers' bits come in step from two halves
+that trade places: a < b 460 -> 111 chars.
 
 Size:
     The tree has at most 2T-1 characters, and at most T/2-1 once every
@@ -37,6 +38,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_sums,
 )
@@ -328,15 +330,22 @@ def _row_rules(table: str, arity: int) -> Iterator[TemplateToken]:
         yield InputSlot(1, PAIR)
 
 
-def _walk(table: str, arity: int, *, back: bool) -> TemplateLayout | None:
+def _walk(
+    table: str, arity: int, *, back: bool = False, halves: bool = False
+) -> TemplateLayout | None:
     """One ``state bit:next`` rule a move and one answer rule a state, or None.
 
     The state stands before the bits, or after them for the machine that reads
     the last first.  One 0 state and one 1 state are named their answer and
     need no rule for it, ahead of the bits.
     Longest-run parity, n=12: 464 -> 286 chars.
+
+    With ``halves``, the bits stand as two halves, an ``x`` behind each, and a move
+    leaves a ``/`` that trades them.  The answers wait for an ``x``.
     """
     order = list(range(arity))[::-1] if back else list(range(arity))
+    if halves:
+        _, order, *_ = named_orders(order)
     if (found := machine(read_at(table, order, arity))) is None:
         return None
     states = range(len(found.answers))
@@ -346,7 +355,7 @@ def _walk(table: str, arity: int, *, back: bool) -> TemplateLayout | None:
         state = next((s for s in states if found.answers[s] == (digit == "1")), None)
         if state is not None:
             names[state] = digit
-    spare = iter(_NAMES)
+    spare = (name for name in _NAMES if not halves or name not in "/x")
     for state in states:
         names[state] = names.get(state) or next(spare)
     rules = ""
@@ -354,11 +363,14 @@ def _walk(table: str, arity: int, *, back: bool) -> TemplateLayout | None:
         for bit, half in enumerate(found.moves):
             if (to := half[state]) is not None:
                 pair = f"{bit}{names[state]}" if back else f"{names[state]}{bit}"
-                rules += f"{pair}:{names[to]};"
+                rules += f"{pair}:{names[to]}{'/' * halves};"
         answer = found.answers[state]
         if names[state] not in "01" and answer is not None:
-            rules += f"{names[state]}:{int(answer)};"
-    slots = [_SLOT] * arity
+            rules += f"{names[state]}{'x' * halves}:{int(answer)};"
+    slots: list[TemplateToken] = [_SLOT] * arity
+    if halves:
+        rules += "x;0(a);1(a);/(a)(b):(b)(a);x:;"
+        slots = [*[_SLOT] * (arity // 2), "x"] * 2
     start = names[found.start]
     parts: list[TemplateToken] = (
         [rules + "$", *slots, start] if back else [rules + "$" + start, *slots]
@@ -381,6 +393,8 @@ def trml(truth_table: str) -> TemplateLayout:
     if len(set(table)) == 2:
         walks = (_walk(truth_table, arity, back=back) for back in (False, True))
         layouts += filter(None, walks)
+        if arity % 2 == 0:
+            layouts += filter(None, [_walk(truth_table, arity, halves=True)])
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, arity)))
     layouts += filter(None, map(_counted, summed))
     if len(set(table)) == 2:

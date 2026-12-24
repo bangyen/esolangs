@@ -17,7 +17,8 @@ a variable, then a variable default. For AND:
 Where two inputs interchange, a list of answers by class count races
 these (:func:`_counted`): majority at n=12 689 -> 146 chars.  A state
 machine races too (:func:`_walk`): longest-run parity at n=12
-1,182 -> 498 chars.
+1,182 -> 498 chars.  Trading two lists reads two numbers' bits in step:
+a < b 1,525 -> 182 chars.
 
 A bottom-up cost rule inlines cheap private nodes and names shared ones.
 Each literal head carries at most 2n atom bytes, matching the input frames'
@@ -53,6 +54,7 @@ from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_sums,
 )
@@ -113,12 +115,18 @@ def _row_rules(truth_table: str, n: int) -> TemplateLayout:
 _STATES = ascii_uppercase + "23456789"
 
 
-def _walk(truth_table: str, n: int) -> TemplateLayout | None:
+#: Read the first list's first input, then trade the lists.
+_TRADE = "x->r[(h . t),u]=x->s[h]->r[u,t];x->r[(),()]=x;"
+
+
+def _walk(truth_table: str, n: int, *, halves: bool = False) -> TemplateLayout | None:
     """A state atom at the head, one equation a move and one frame an input.
 
     One default a bit, last, covers the most moves: the self-loops or the
     commonest target.  A last frame spells the answer of a state not named
-    for it.  Contains 01011 at n=12: 565 -> 186 chars.
+    for it.  Contains 01011 at n=12: 565 -> 186 chars.  With ``halves``, one
+    frame holds both halves of the inputs and trades them at each read, for a
+    machine that takes them in step.
     """
     if (found := machine(truth_table, len(_STATES))) is None:
         return None
@@ -153,7 +161,11 @@ def _walk(truth_table: str, n: int) -> TemplateLayout | None:
         )
         equations += f"x->f[]={default};"
         tail = ["->f[]"]
-    frames = ("->s[", _INPUT, "]") * n
+    frames: list[str | InputSlot] = ["->s[", _INPUT, "]"] * n
+    if halves:
+        equations += _TRADE
+        inputs = ["(", *(_INPUT, " ") * (n // 2 - 1), _INPUT, ")"]
+        frames = ["->r[", *inputs, ",", *inputs, "]"]
     return layout_fragments((equations + names[found.start], *frames, *tail))
 
 
@@ -168,9 +180,12 @@ def _layout(truth_table: str) -> TemplateLayout:
         return plain
     lookup = input_weights(truth_table, _validate_truth_table(truth_table))
     counted = list(filter(None, map(_counted, signed_sums(lookup))))
-    walk = _walk(truth_table, len(lookup.weights))
-    if walk is not None:
-        counted.append(walk)
+    n = len(lookup.weights)
+    counted += filter(None, [_walk(truth_table, n)])
+    if n % 2 == 0:
+        _, step, *_ = named_orders(range(n))
+        paired = read_at(truth_table, step, n)
+        counted += filter(None, [_walk(paired, n, halves=True)])
     return min([plain, *counted], key=lambda layout: len(layout.source))
 
 

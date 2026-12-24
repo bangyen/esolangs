@@ -1,6 +1,7 @@
 """Turing Code Boolean generator: the head walks the inputs, the state answers."""
 
 import esolangs
+from tests.support.generator_support import assert_halves_in_step
 
 
 def _states(table: str) -> int:
@@ -52,3 +53,7 @@ def test_ignored_inputs_take_a_skip_cell_or_states() -> None:
     late = "".join(str(int((r & 63) % 3 == 0)) for r in range(128))
     assert "3,?" not in esolangs.generate("Turing Code", late).source
     _states(late)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Turing Code", 324)

@@ -28,6 +28,7 @@ from esolangs.vm import make_vm
 from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
+    assert_halves_in_step,
     assert_three_parts,
     assert_two_halves,
     measure_run,
@@ -371,3 +372,7 @@ def _check_walks() -> None:
                 slots = "".join(LIST_PAIR[int(bit)] for bit in bits)
                 answer = core[int("".join(bits[i] for i in kept), 2)]
                 assert execute("Underload", slots + body).unwrap().output == answer
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Underload", 247)

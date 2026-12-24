@@ -35,7 +35,8 @@ its bit and ends the run, so the drop before a leaf child goes.
 
 State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers, reading the inputs from the last, races one step's string repeated an
-input ([ablations.state_machine]).
+input ([ablations.state_machine]).  Two numbers' bits come in step from two
+lists: a < b at n=12 372 -> 247 chars.
 
 Every default-width table, constants included, embeds the list pair: one
 pair a mode, never a table's (docs/limitations.md "Parameterized
@@ -100,7 +101,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import TokenWrapper
-from esolangs.languages.underload.walk import walked
+from esolangs.languages.underload.walk import paired, walked
 
 # A zero duplicates the returned bit, giving both selectors five characters.
 _BIT_PAIR = ("!", "*")
@@ -382,6 +383,8 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             )
         ]
         if walk := walked(read_at(truth_table, kept, n), n, kept):
+            bodies.append(walk)
+        if n % 2 == 0 and (walk := paired(truth_table, n)):
             bodies.append(walk)
         layout = min(
             (layout_fragments((*slots, body)) for body in bodies),

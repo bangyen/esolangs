@@ -9,6 +9,7 @@ from esolangs import generate, run
 from esolangs.languages.trml import generator
 from esolangs.languages.trml.generator import _NAMES, _fold
 from esolangs.operations.instantiation import instantiate
+from tests.support.generator_support import assert_halves_in_step
 from tests.support.witness_tables import mod3_narrow
 
 
@@ -117,3 +118,7 @@ def test_interchangeable_inputs_delete_answers_behind_the_bits() -> None:
         for bit in f"{r:09b}":
             program = program.replace("@", bit, 1)
         assert run("Trml", program).unwrap().output == table[r]
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Trml", 111)

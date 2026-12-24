@@ -2,7 +2,7 @@
 
 import random
 from collections.abc import Iterable
-from itertools import pairwise
+from itertools import pairwise, product
 from math import isqrt
 
 import esolangs
@@ -477,3 +477,12 @@ def _assert_parts(language: str, size: int, parts: int, inputs: int) -> None:
     n = parts * inputs
     for row in (0, len(table) - 1, *draw.sample(range(len(table)), 30)):
         assert artifact.evaluate(row_bits(row, n)).answer == table[row]
+
+
+def assert_halves_in_step(language: str, size: int) -> None:
+    """``a < b`` on two numbers of six bits has the size and answers."""
+    table = "".join(str(int(a < b)) for a in range(64) for b in range(64))
+    artifact = esolangs.generate(language, table)
+    assert source_units(artifact.source) == size
+    for a, b in product((0, 21, 31, 32, 42, 63), repeat=2):
+        assert artifact.evaluate(row_bits(64 * a + b, 12)).answer == str(int(a < b))
