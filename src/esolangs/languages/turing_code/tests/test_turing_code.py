@@ -147,3 +147,28 @@ def _check_large_projected_layout() -> None:
                 esolangs.read_answer("Turing Code", _output(native.source))
                 == table[row]
             )
+
+
+def test_balanced_states_show_their_blocks() -> None:
+    """Rules stay whole and indented; a ``}`` opens a line or stands inside one."""
+    import re
+    from random import Random
+
+    import esolangs
+
+    for bits in (2, 4, 6):
+        table = f"{Random(bits).getrandbits(1 << bits):0{1 << bits}b}"
+        source = esolangs.generate("Turing Code", table, balance=True).source
+        assert isinstance(source, str)
+        lines = source.split("\n")
+        assert lines[-1] == "}"
+        assert not any(line.endswith((" ", "}")) for line in lines[:-1])
+        inside = False
+        for line in lines:
+            assert line.startswith(" ") == (inside and line[0] != "}")
+            if "{" in line or "}" in line:
+                inside = line.rfind("{") > line.rfind("}")
+        rule = r"[^,|{}]+,[^,|{}]+,[RLZ],\w+"
+        for body in re.findall(r"\{([^}]*)\}", source):
+            for unit in body.split("|"):
+                assert re.fullmatch(rule, unit.strip())

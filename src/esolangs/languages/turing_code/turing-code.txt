@@ -1,8 +1,9 @@
-!!DTMset tape [1
-,2,""]
-set state A A{1,
-0,R,A|2,0,R,B|""
-,0,Z,H}B{1,0,R,B
-|2,0,R,C|"",0,Z,
-H}C{1,0,R,C|2,0,
-R,A|"",1,Z,H}
+!!DTMset tape [1,
+2,""]set state A
+A{1,0,R,A|
+ 2,0,R,B|"",0,Z,H
+}B{1,0,R,B|
+ 2,0,R,C|"",0,Z,H
+}C{1,0,R,C|
+ 2,0,R,A|"",1,Z,H
+}

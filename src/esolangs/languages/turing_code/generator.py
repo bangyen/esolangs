@@ -44,11 +44,10 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
-    TemplateToken,
     layout_fragments,
-    layout_tokens,
 )
 from esolangs.generation.token_balance import balanced_token_width
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.turing_code.descriptor import PAIR, TEMPLATE_CHAR
 
 _INPUT = InputSlot(1, PAIR)
@@ -314,17 +313,22 @@ def turing_code_request(request: GenerationRequest) -> TemplateLayout:
     return _layout(request.table)
 
 
+#: Widths tried either side of the plain wrap's, which counts no indent: 6
+#: found the best of all widths on 86 tables at n=1..12, 4 missed by 6.7%.
+_NEAR = 6
+_SYMBOL = r'(?:"(?:[^"\\]|\\.)*"|\d+)'
 #: Units a line break may follow: the parser skips whitespace after each, but
-#: not inside a number, a string or ``name{``.  ``set state X`` keeps its
-#: trailing space so the next block's name stays apart.
+#: not inside a number, a string or ``name{``.  A rule stays whole.  ``set
+#: state X`` keeps its trailing space so the next block's name stays apart.
 _TOKEN = re.compile(
-    r'!!DTM|set tape \[|set state \w+ |\w+\{|"(?:[^"\\]|\\.)*"|\w+|[,|\]}]'
+    rf"!!DTM|set tape \[|set state \w+ |\w+\{{|{_SYMBOL},{_SYMBOL},[RLZ],\w+\|?"
+    rf"|{_SYMBOL}|[,\]}}]"
 )
 
 
 def turing_code_balance_request(request: BalanceRequest) -> TemplateLayout:
     """Refold the tape and blocks to a near-square width between tokens."""
-    tokens: list[TemplateToken] = []
+    tokens: list[str | InputSlot] = []
     for fragment in request.template_source().fragments():
         if isinstance(fragment, InputSlot):
             tokens.append(fragment)
@@ -340,4 +344,39 @@ def turing_code_balance_request(request: BalanceRequest) -> TemplateLayout:
             for token in tokens
         ]
     )
-    return layout_tokens(tokens, width, char=TEMPLATE_CHAR, separator="")
+    return min(
+        (_folded(tokens, max(1, width + step)) for step in range(-_NEAR, _NEAR + 1)),
+        key=lambda layout: balance_score(layout.source),
+    )
+
+
+def _folded(tokens: list[str | InputSlot], width: int) -> TemplateLayout:
+    """Wrap at ``width`` so states show, as Markont's blocks do.
+
+    A line inside a state is indented one space, a ``}`` that would end a line
+    opens the next, and the last has its own.  This costs up to 21% in side;
+    the user chose it (2026-12-23).
+    """
+    out: list[str | InputSlot] = []
+    column = 0
+    inside = False
+    for token in tokens:
+        size = len(token)
+        # A line holding only ``}`` takes the next state's name.
+        if column and column + size > width and (column > 1 or out[-1] != "}"):
+            last = out[-1]
+            if last == "}":
+                out[-1:] = ["\n", "}"]
+                column = 1
+            else:
+                if isinstance(last, str):
+                    out[-1] = last.rstrip(" ")
+                column = int(inside and token != "}")
+                out.append("\n" + " " * column)
+        out.append(token)
+        column += size
+        if isinstance(token, str):
+            inside = token.endswith("{") or (inside and token != "}")
+    if out[-1] == "}" and column > 1:
+        out[-1:] = ["\n", "}"]
+    return layout_fragments(out, char=TEMPLATE_CHAR)
