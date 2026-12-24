@@ -47,7 +47,7 @@ The ring races them too (:func:`._horner._ringed`): at I/O 255 doublings turn th
 every power of two, so an input adds a weight of either sign in any order, and
 the table is one slot a sum, about 215 at most (n=12 ``a < b`` on two halves
 84,664 -> 5,148 chars).
-A state machine of at most 11 states races them as one loop, a pass an input
+A state machine of at most 22 states races them as one loop, a pass an input
 (:mod:`._walk`): O(n) commands, and at I/O 255 only.
 A constant leading or trailing half races a one-bit guard: its constant
 arm drains and prints, and the other arm enters a half-size table.  At
@@ -61,7 +61,8 @@ Size:
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
     A random table by count over two interleaved classes of six:
-    84,664 -> 4,459 chars; two adjacent ones at n=12: 84,664 -> 5,893.
+    84,664 -> 4,459 chars; two adjacent ones at n=12: 84,664 -> 5,893;
+    a range test of 21 states: 84,664 -> 23,683.
 
 Decisions:
     The tree it replaced was super-linear, ``S(d) >= (2 + 1/m) S(d-1)`` for
