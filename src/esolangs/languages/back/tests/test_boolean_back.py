@@ -32,17 +32,14 @@ from tests.support.witness_tables import _drawing, row_bits, witnesses
 class TestParameterizedBack:
     """Input-by-substitution generators for the no-input language Back."""
 
-    def run_back(self, prog: str, n: int) -> str:
+    def run_back(self, prog: str) -> str:
         # Back has no output instruction: it dumps the whole tape at halt.
-        # The answer is the dump's last cell, cell n; the chunk route adds
-        # cells on the left.
+        # The answer is the dump's last cell.
         from esolangs.languages.back.interpreter import run
 
         io = ScriptedIO()
         run(prog.splitlines(), io)
-        cells = io.getvalue().split()
-        assert len(cells) > n
-        return cells[-1]
+        return io.getvalue().split()[-1]
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
         """Bind native source with explicitly declared setters."""
@@ -111,7 +108,7 @@ class TestParameterizedBack:
         assert len(program.splitlines()) < 80  # 84 when every one-edge is drawn
         for row in range(128):
             bits = [(row >> (6 - i)) & 1 for i in range(7)]
-            assert self.run_back(self.instantiate(program, bits), 7) == table[row]
+            assert self.run_back(self.instantiate(program, bits)) == table[row]
 
     def test_the_fold_answers_every_three_input_table(self, monkeypatch) -> None:
         """Folding from the first level up still computes each table."""
@@ -124,7 +121,7 @@ class TestParameterizedBack:
             program = _back_htree(table, [1, 1, 1]).source
             for row in range(8):
                 bits = [(row >> (2 - i)) & 1 for i in range(3)]
-                assert self.run_back(self.instantiate(program, bits), 3) == table[row]
+                assert self.run_back(self.instantiate(program, bits)) == table[row]
 
         analyze = generator.subtree_ids
         monkeypatch.setattr(
@@ -138,7 +135,7 @@ class TestParameterizedBack:
         ):
             assert (
                 "".join(
-                    self.run_back(self.instantiate(program, [row >> 1, row & 1]), 2)
+                    self.run_back(self.instantiate(program, [row >> 1, row & 1]))
                     for row in range(4)
                 )
                 == "0000"
@@ -171,9 +168,7 @@ class TestParameterizedBack:
                 assert result.answer == table[row]
                 assert result.observation.input_reads == 0
                 for source in candidates:
-                    assert (
-                        self.run_back(self.instantiate(source, bits), n) == table[row]
-                    )
+                    assert self.run_back(self.instantiate(source, bits)) == table[row]
 
         n = 12
         table = "".join(
@@ -227,7 +222,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 18438
+        assert three_input_corpus_size("Back") == 18416
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -257,6 +252,7 @@ class TestParameterizedBack:
 
         # The comb under test; the counted route would ship these.
         monkeypatch.setattr(generators, "_summed", lambda *_: [])
+        monkeypatch.setattr(generators, "grid_walks", lambda *_: [])
         # One answer per popcount, the comb still shipping.
         for n, counts in ((2, 1), (3, 2), (3, 9), (6, 3), (7, 5)):
             table = "".join(str(counts >> r.bit_count() & 1) for r in range(1 << n))
@@ -288,6 +284,7 @@ class TestParameterizedBack:
 
         # The comb under test; the counted route would ship three of these.
         monkeypatch.setattr(generators, "_summed", lambda *_: [])
+        monkeypatch.setattr(generators, "grid_walks", lambda *_: [])
         walked = 0
         for table in ("11110000", "10101010", "01101001", "00111100"):
             template = generators.back(table)
@@ -315,9 +312,14 @@ class TestParameterizedBack:
 
 
 @pytest.mark.parametrize("width", [1, 10, 20, 80])
-def test_descending_loader_preserves_inputs_and_answers(width: int) -> None:
+def test_descending_loader_preserves_inputs_and_answers(
+    width: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The narrower entry reads page-order runs into matching tape cells."""
+    from esolangs.languages.back import generator as generators
 
+    # The comb's width is the floor; no walk is drawn to a width.
+    monkeypatch.setattr(generators, "grid_walks", lambda *_: [])
     runner = TestParameterizedBack()
     for n in range(1, 7):
         table = "".join(str((row * 73 + row // 3) & 1) for row in range(1 << n))
@@ -332,7 +334,7 @@ def test_descending_loader_preserves_inputs_and_answers(width: int) -> None:
                 template, bits, truth_table=table
             )
             sizes.add(len(program.source))
-            assert runner.run_back(program.source, n) == expected
+            assert runner.run_back(program.source) == expected
         assert len(sizes) == 1
 
 
@@ -359,7 +361,7 @@ def test_descending_loader_walks_permuted_cells_in_name_order() -> None:
     runner = TestParameterizedBack()
     for row, expected in enumerate(table):
         bits = list(map(int, f"{row:03b}"))
-        assert runner.run_back(runner.instantiate(template, bits), 3) == expected
+        assert runner.run_back(runner.instantiate(template, bits)) == expected
 
 
 @pytest.mark.medium
@@ -374,7 +376,7 @@ def test_vertical_leaf_finish_preserves_every_small_table() -> None:
                 code = esolangs.Language("back").instantiate(
                     template, bits, truth_table=table
                 )
-                assert runner.run_back(code.source, n) == expected
+                assert runner.run_back(code.source) == expected
     assert (
         max(map(len, esolangs.generate("back", "0110", width=1).source.splitlines()))
         == 1
@@ -405,7 +407,7 @@ def test_parity_accumulator_keeps_public_slots_and_provenance(
             program = esolangs.Language("Back").instantiate(
                 template, bits, truth_table=table
             )
-            assert runner.run_back(program.source, n) == expected
+            assert runner.run_back(program.source) == expected
             assert len(program.source) == len(generated.source)
             if width == 1:
                 assert max(map(len, program.source.splitlines())) == 1
@@ -591,13 +593,12 @@ def _check_held_input_and_dump() -> None:
                 machine = _Machine(source.source.splitlines(), io)
                 count_steps(machine, 4999)
                 machine.step()
-                # The chunk route's 2^m+1 fresh cells sit left of cell 0, so
-                # the answer cell n stays last.
-                assert len(machine.tape) >= n + 1
+                # The answer is last: the chunk route's 2^m+1 fresh cells sit
+                # left of it, and a walk leaves out the ignored inputs.
                 assert io.getvalue().split()[-1] == table[row]
                 assert io.position() == 0
                 assert io.input_char() == ord("Q")
-    # Non-answer cells are storage/scratch; only cell n is the answer contract.
+    # Non-answer cells are storage/scratch; only the last is the answer contract.
     template = esolangs.generate("Back", "0001")
     source = esolangs.Language("Back").instantiate(template, [1, 0])
     assert execute("Back", source).unwrap().output == "0 0 0"

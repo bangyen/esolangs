@@ -37,5 +37,5 @@ ROUTES = {
     "reversed inputs": ("symmetric_outputs", None),
     "signed weights": ("_summed", ()),
     "split": ("_split", ()),
-    "state walk": ("walks", ()),
+    "state walk": ("grid_walks", ()),
 }

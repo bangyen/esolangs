@@ -59,7 +59,7 @@ _SIZES = {
     "machine": """
     ///: 106; 1 + i: 86; 1-866-025-4037: 123; 2D-Reverse: 167; 3x: 177; 6-5: 85;
     _@/": 455; A Painter Ant: 2971; Algebraic Programming Language: 130; artppeice:
-    1089; Back: 1406; Bifunge: 797; Bitdeque: 432; bit~: 309; Bleh: 144; Boolfuck:
+    1089; Back: 156; Bifunge: 797; Bitdeque: 432; bit~: 309; Bleh: 144; Boolfuck:
     180; brainfuck: 129; BrainIf: 753; Bruijndejx: 94; cheeseburger: 911; Chicken:
     2809; Circlefuck: 106; Circuit Diagram: 1118; Collatz Multiverse: 1182;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;

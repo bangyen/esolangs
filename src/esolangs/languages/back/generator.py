@@ -15,8 +15,8 @@ cells against the comb's 2,009.  Classes of interchangeable inputs count by
 weight in four rows (``_weighed``).  Where the leading inputs leave only two
 tables, one comb finds which and a second tests that bit first (``_split``),
 and so on down a chain (three random 5-input tables xored: 4,009 -> 2,620
-chars).  A table that at most 127 states answer races one lane a state
-(``_walked``; two adjacent ones at n=12: 5,847 -> 1,406 chars).
+chars).  A table that at most 40 states answer races a walk whose state is a row
+of the grid (:mod:`.walk`; two adjacent ones at n=12: 5,847 -> 156 chars).
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
@@ -56,7 +56,6 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -65,7 +64,6 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.tape_walk import walks
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -75,6 +73,7 @@ from esolangs.generation.template import (
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.descriptor import PAIR
+from esolangs.languages.back.walk import grid_walks
 
 _Node = tuple[int, int]
 _Grid = dict[tuple[int, int], TemplateToken]
@@ -641,65 +640,6 @@ def _split_combs(tables: Sequence[str], n: int) -> TemplateLayout:
     return _reflect_back(grid, height, width)
 
 
-def _walked(found: Machine, used: set[int], n: int) -> TemplateLayout:
-    r"""Return a lane a state, the beam's lane being the state it is in.
-
-    Row 0 loads input ``i`` into cell ``i`` and walks back.  Lanes above and
-    below a shim row take turns: a block sends each lane's one down (or up)
-    its own column by ``+\`` and its zero by a bare mirror, the shim's ``-``
-    clears the one, so both arrive on a zero and a beam already in the lane
-    skips the newcomer's mirror by ``+``.  After the last block the pointer
-    is on cell ``n``, so an answering lane flips it.  An ignored input is one
-    ``>`` on every lane.
-    """
-    count = len(found.answers)
-    order = sorted(range(count), key=lambda state: state != found.start)
-    lane = {state: at for at, state in enumerate(order)}
-    sides = (range(count), range(count + 1, 2 * count + 1))
-    rows: list[dict[int, TemplateToken]] = [{} for _ in range(2 * count + 1)]
-    load: list[TemplateToken] = []
-    for i in range(n):
-        load += [*">" * bool(i), "-", _BACK_INPUT]
-    load += "<" * (n - 1)
-    rows[0].update(enumerate(load))
-    column, side = len(load), 0
-    for i in range(n):
-        source, target = sides[side], sides[1 - side]
-        if i not in used:
-            for state in range(count):
-                rows[source[lane[state]]][column] = ">"
-            column += 1
-            continue
-        turn = "/" if side else "\\"
-        reached: set[int] = set()
-        for state in order:
-            zero, one = found.moves[0][state], found.moves[1][state]
-            here = rows[source[lane[state]]]
-            departures = []
-            if one is not None:
-                if zero is not None:
-                    here[column] = "+"
-                departures.append((column + 1, one))
-                rows[count][column + 1] = "-"
-            if zero is not None:
-                departures.append((column + 3, zero))
-            for at, to in departures:
-                there = rows[target[lane[to]]]
-                if to in reached:
-                    there[at - 1] = "+"
-                reached.add(to)
-                here[at] = there[at] = turn
-            column += 4
-        for at in target:
-            rows[at][column] = ">"
-        column += 1
-        side = 1 - side
-    for state, answer in enumerate(found.answers):
-        end = ["-", "*"] if answer else ["*"]
-        rows[sides[side][lane[state]]].update(enumerate(end, column))
-    return _render(rows)
-
-
 def back(truth_table: str, width: int | None = None) -> str:
     """Build a Back template; ``truth_table`` has length ``2**n``, MSB first."""
     return _layout(truth_table, width).source
@@ -772,16 +712,19 @@ def _layout(
         if shared is not None:
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
         if width is None:
-            walked = [_walked(*walk, n) for walk in walks(truth_table, n)]
             default = min(
                 [
                     default,
                     *packed,
-                    *walked,
                     *_summed(table, weights),
                     *_split(truth_table, n),
                 ],
                 key=lambda layout: grid_rank(layout.source),
+            )
+            area = grid_rank(default.source)[0]
+            grids = map(_render, grid_walks(truth_table, n, _BACK_INPUT, area))
+            default = min(
+                [default, *grids], key=lambda layout: grid_rank(layout.source)
             )
         return default
 
@@ -798,7 +741,8 @@ def _layout(
     if shared is not None:
         candidates.append(shared)
     candidates += _summed(table, weights)
-    candidates += [_walked(*walk, n) for walk in walks(truth_table, n)]
+    area = min(grid_rank(layout.source)[0] for layout in candidates)
+    candidates += map(_render, grid_walks(truth_table, n, _BACK_INPUT, area))
     return min(candidates, key=lambda layout: balance_score(layout.source))
 
 
