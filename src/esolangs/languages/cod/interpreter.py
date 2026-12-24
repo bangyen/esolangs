@@ -93,6 +93,9 @@ _LEGAL = frozenset("~ +-)(<_.>")
 type _Cod = tuple[int, int, _Direction, int]
 #: Every live cod, in launch-and-split order.
 type _State = tuple[_Cod, ...]
+#: Where a cod lands: the cell, its heading, and what the cell does -- its
+#: character, or ``print``, ``read``, ``off`` or nothing.
+type _Landing = tuple[tuple[int, int], _Direction, str]
 
 
 class _Image(NamedTuple):
@@ -189,7 +192,13 @@ def _move(image: _Image, cod: _Cod) -> tuple[int, int, _Direction]:
     grid = image.grid
     r, c, d, _ = cod
     dr, dc = _DIRS[d]
-    ahead = _water(grid, r + dr, c + dc)
+    if 0 < r < len(grid) - 1 and 0 < c < len(grid[0]) - 1:
+        # Away from the edge no neighbour needs a bounds check.
+        ahead = grid[r + dr][c + dc] != "~"
+        if ahead and grid[r + dc][c + dr] == "~" == grid[r - dc][c - dr]:
+            return r + dr, c + dc, d
+    else:
+        ahead = _water(grid, r + dr, c + dc)
     if ahead and (grid[r][c] == "+" or (grid[r][c] == ">" and d == "E")):
         return r + dr, c + dc, d
     if ahead:
@@ -210,41 +219,64 @@ def _move(image: _Image, cod: _Cod) -> tuple[int, int, _Direction]:
     return r + _DIRS[md][0], c + _DIRS[md][1], md
 
 
+def _land(image: _Image, cod: _Cod) -> _Landing:
+    """Return where ``cod`` lands this tick; its value plays no part."""
+    r, c, d = _move(image, cod)
+    cell = (r, c)
+    if not _inside(image.grid, r, c):
+        return cell, d, "off"
+    if cell in image.dashes:
+        return cell, d, "print"
+    if cell in image.dots:
+        return cell, d, "read"
+    ch = image.grid[r][c]
+    return cell, d, ch if ch in ")(-<_+" else ""
+
+
 def _readers(state: _State, image: _Image) -> int:
     """How many cods land on a read dot this tick."""
-    return sum(_move(image, cod)[:2] in image.dots for cod in state)
+    return sum(_land(image, cod)[2] == "read" for cod in state)
 
 
 def _advance(
-    state: _State, image: _Image, reads: Sequence[int]
+    state: _State,
+    image: _Image,
+    reads: Sequence[int],
+    landings: Sequence[_Landing] | None = None,
 ) -> tuple[_State, tuple[int, ...]]:
     """Return the cods after one tick and the values printed, in cod order.
 
     Pure: the tick's reads arrive in ``reads``, one per cod landing on a
-    dot, in cod order.
+    dot, in cod order.  ``landings`` are the cods' landings, if known.
     """
-    grid = image.grid
-    held = {cod[:2] for cod in state}
+    if landings is None:
+        landings = [_land(image, cod) for cod in state]
+    held = {(r, c) for r, c, _, _ in state}
+    cells = [cell for cell, _, _ in landings]
+    crowded = len({*cells}) < len(cells) or not held.isdisjoint(cells)
     landed: dict[tuple[int, int], int] = {}
     out: list[int] = []
     nxt: list[_Cod] = []
     feed = iter(reads)
-    for index, cod in enumerate(state):
-        r, c, d = _move(image, cod)
-        if ((r, c) != cod[:2] and (r, c) in held) or landed.setdefault(
-            (r, c), index
-        ) != index:
-            raise _unsettled(f"two cods meet at {(r, c)}")
-        if not _inside(grid, r, c):
-            raise HaltError(f"a cod swam off the grid at {(r, c)}")
+    for index, (cod, (cell, d, ch)) in enumerate(zip(state, landings, strict=True)):
+        if crowded and (
+            (cell != cod[:2] and cell in held)
+            or landed.setdefault(cell, index) != index
+        ):
+            raise _unsettled(f"two cods meet at {cell}")
+        r, c = cell
         v = cod[3]
-        if (r, c) in image.dashes:
+        if not ch:
+            nxt.append((r, c, d, v))
+            continue
+        if ch == "off":
+            raise HaltError(f"a cod swam off the grid at {cell}")
+        if ch == "print":
             out.append(v)
             continue
-        if (r, c) in image.dots:
+        if ch == "read":
             nxt.append((r, c, d, next(feed)))
             continue
-        ch = grid[r][c]
         if ch == ")":
             v += 1
         elif ch == "(":
@@ -252,9 +284,10 @@ def _advance(
         elif ch == "-" or (ch == "<" and v == 0):
             continue
         elif ch == "_" and d == "N" and v:
-            d = "S"
+            nxt.append((r, c, "S", v))
+            continue
         elif ch == "+":
-            ways = _ways(grid, r, c, exclude=_OPP[d])
+            ways = _ways(image.grid, r, c, exclude=_OPP[d])
             if len(ways) != 2:
                 raise _unsettled(f"the + at {(r, c)} has {len(ways)} forward branches")
             nxt.extend((r, c, w, v) for w in ways)
@@ -274,6 +307,9 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self.state: _State = self.image.start
+        # The grid is fixed and cods follow each other: a random n=8 row
+        # visits each cell and heading twice, an n=11 row 3.4 times.
+        self._landings: dict[tuple[int, int, _Direction], _Landing] = {}
 
     @property
     def halted(self) -> bool:
@@ -306,8 +342,15 @@ class _Machine:
     def step(self) -> None:
         if self.halted:
             return
-        reads = [self.io.input_num() for _ in range(_readers(self.state, self.image))]
-        self.state, out = _advance(self.state, self.image, reads)
+        known = self._landings
+        landings = []
+        for cod in self.state:
+            place = cod[:3]
+            if place not in known:
+                known[place] = _land(self.image, cod)
+            landings.append(known[place])
+        reads = [self.io.input_num() for _, _, ch in landings if ch == "read"]
+        self.state, out = _advance(self.state, self.image, reads, landings)
         for value in out:
             self._writer.write(
                 self.io, format_integer(value), first=partial(self.io.print_num, value)
