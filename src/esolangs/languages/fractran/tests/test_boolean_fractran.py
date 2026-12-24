@@ -338,7 +338,7 @@ def test_two_numbers_are_tested_in_step() -> None:
     """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
     rules = (
         (lambda a, b: a & b == 0, 307),
-        (lambda a, b: (a & b).bit_count() & 1, 471),
+        (lambda a, b: (a & b).bit_count() & 1, 355),
     )
     for rule, size in rules:
         table = "".join(

@@ -45,8 +45,8 @@ _SIZES = {
     "thirds": """
     3x: 485; _@/": 3109; A Painter Ant: 2035; Back: 2620; bit~: 1169; brainfuck:
     1038; cheeseburger: 1641; Chicken: 7730; Circlefuck: 370; Collatz Multiverse:
-    5028; Dimensional: 602; FALSE: 223; im a queue: 1170; LaserFuck: 4132;
-    oBrainfuck: 1136; OwO: 4534; Q-BAL: 141; Quassaunt: 1780; ROTfuck: 1733;
+    5028; Dimensional: 602; FALSE: 223; FRACTRAN: 698; im a queue: 1170; LaserFuck:
+    4132; oBrainfuck: 1136; OwO: 4534; Q-BAL: 141; Quassaunt: 1780; ROTfuck: 1733;
     Shakespeare: 3706; Sonata: 344; Super SNUSP: 199; Vertical bar: 1074; Vines:
     6975; Whitespace: 384; Would you rather read IRC logs while dying in a trench or
     die in a trench while reading IRC logs?: 827
@@ -57,13 +57,13 @@ _SIZES = {
     753; Bruijndejx: 94; cheeseburger: 911; Chicken: 2809; Circlefuck: 106; Collatz
     Multiverse: 1182; Container: 189; CreativeScript v2: 679; Decleq: 238;
     Dimensional: 355; EGL: 115; FALSE: 83; Fargo: 175; Flipscript: 428; Forbin: 423;
-    IEBEL: 150; im a queue: 1672; Inject: 141; INTERCAL: 403; LaserFuck: 1562;
-    Lorry: 1057; Monotonic Boolfuck: 306; Nandypants: 127; oBrainfuck: 840; OwO:
-    2605; Painfuck: 74; Qrain: 217; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214;
-    Smallfuck: 212; Sonata: 130; StackFlow: 758; Stisp: 136; Subleq: 133; Suffolk:
-    460; Trml: 48; Unsquare: 160; Vertical bar: 2512; Would you rather read IRC logs
-    while dying in a trench or die in a trench while reading IRC logs?: 1958; ZTOALC
-    L: 289
+    FRACTRAN: 298; IEBEL: 150; im a queue: 1672; Inject: 141; INTERCAL: 403;
+    LaserFuck: 1562; Lorry: 1057; Monotonic Boolfuck: 306; Nandypants: 127;
+    oBrainfuck: 840; OwO: 2605; Painfuck: 74; Qrain: 217; Quassaunt: 1401; ROTfuck:
+    294; S*bleq: 214; Smallfuck: 212; Sonata: 130; StackFlow: 758; Stisp: 136;
+    Subleq: 133; Suffolk: 460; Trml: 48; Unsquare: 160; Vertical bar: 2512; Would
+    you rather read IRC logs while dying in a trench or die in a trench while
+    reading IRC logs?: 1958; ZTOALC L: 289
     """,
 }
 _CASES = [

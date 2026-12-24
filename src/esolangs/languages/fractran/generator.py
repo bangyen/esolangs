@@ -8,7 +8,10 @@ inputs puts them all on the prime 3, whose exponent is then their count, and
 spends a fraction a run of equal answers.  Any other table is counted by the
 signed sum of its inputs where few sums decide it, as in a comparison.
 Where the leading inputs leave only two tables, one program finds which and a
-second reads that bit first (:func:`_split`).
+second reads that bit first (:func:`_split`).  A table a small state machine
+answers races one set of fractions that moves the state
+(:func:`~esolangs.languages.fractran.walk.walked`; two adjacent ones at n=12:
+452 -> 298 chars).
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 98 chars,
@@ -31,6 +34,7 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import STATES, machines
 from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
@@ -45,6 +49,7 @@ from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fractran.interpreter.index import SMALL_BASE
 from esolangs.languages.fractran.packed import bank_count, chunked, packed
+from esolangs.languages.fractran.walk import walked
 
 
 @dataclass(frozen=True)
@@ -301,13 +306,35 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             or _widest(lookup.source) <= max(width, _widest(layout.source))
         ):
             layout = lookup
-    for counted in (*_count_layouts(truth_table, n), *_split_layouts(truth_table, n)):
+    for counted in (
+        *_count_layouts(truth_table, n),
+        *_split_layouts(truth_table, n),
+        *_walk_layouts(truth_table, n, len(layout.source) // _STATE_CHARS),
+    ):
         if len(counted.source) < len(layout.source) and (
             width is None
             or _widest(counted.source) <= max(width, _widest(layout.source))
         ):
             layout = counted
     return wrap_fractions(layout, width)
+
+
+#: What a walk spends a state, more or less: a machine past the length to beat
+#: over this is not looked for, which takes seconds on a random table.
+_STATE_CHARS = 16
+
+
+def _walk_layouts(
+    truth_table: str, n: int, states: int = STATES
+) -> Iterator[TemplateLayout]:
+    """Yield the state-machine walks, from four inputs."""
+    if n < 4:
+        return
+    used = essential_inputs(truth_table, n)
+    table = read_at(truth_table, used, n)
+    for order, found in machines(table, len(used), min(states, STATES)):
+        primes = _primes(3 + 2 * n + len(found.answers))[3:]
+        yield walked(found, [used[i] for i in order], n, primes)
 
 
 def _count_layouts(truth_table: str, n: int) -> Iterator[TemplateLayout]:
