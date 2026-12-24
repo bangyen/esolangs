@@ -22,7 +22,7 @@ folds_without_tree = true
 "0110100110010110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 378 }
 "0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 149, "1" = 145, "128" = 309, "255" = 489 }, source_units = 2163 }
 "1001000001101010001101000101111100110001011110000100011101110101001100110101111001001000000101010110001101010010101101011110010001101110001001110100011011110001001111011011110101001010110001010111100010000111001000111110010011010001011101010000011011000010000111011001010100010110010010101011001000000111100100011110000010001011110001111101010010111011000101010101111000011111111000011010110111101011011101010010110101110010010110011110010011110010010000110110010010111111001111010110010000011110001010100110001110001011000110000010010001011001111000011101000110011110101011010101011010100000101111000111000010001101101001101111101110010101011101100000111011100000011011011001110110101111010100011100110111001100110100100101000001010000110001111101101010000001110000110111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 347, "1" = 343, "512" = 859, "1023" = 1355 }, source_units = 5106 }
-"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 780 }
+"1101001101101101" = { commands_by_row = { "0" = 123, "1" = 127, "2" = 119, "3" = 123, "4" = 127, "5" = 131, "6" = 123, "7" = 127, "8" = 151, "9" = 155, "10" = 147, "11" = 151, "12" = 123, "13" = 127, "14" = 119, "15" = 123 }, source_units = 688 }
 "11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 468 }
 
 [audits]
@@ -66,6 +66,17 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 notes = "A word of 2 to 9 rows is one `Remember X.`, its value an actor's own, a named character's or spelled out; loops read the inputs, pop to the row's word and halve it. Fees of 0, 10, 20 and 45 characters a name are raced. The number stays for small and structured tables, spelled inline without windows, and every play drops the spaces after full stops and takes the shortest names. Random 1847: n=8 4,971 to 2,156, n=10 12,390 to 5,106, n=12 34,622 to 14,629. Steps become linear in the words. Scripts: notes/shk-stack/."
+
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 10, rule = "parity" }
+source = { value = 511, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+notes = "A table at most 15 states answer walks them in one scene repeated an input: the next states are pushed on Ajax and popped down to the state's entry, and Ford stacks the inputs left. Chars at n=6 / 8 / 10 / 12: two adjacent ones 985 -> 606, 1,354 -> 589, 2,464 -> 610, 6,813 -> 612; contains 101 1,012 -> 668, 1,436 -> 651, 2,635 -> 672, 7,233 -> 674; row % 5 861 -> 715, 1,270 -> 698, 1,498 -> 719, 1,780 -> 721; majority 741 -> 674, 919 -> 699, 1,097 -> 800, 1,270 -> 886; parity 498 -> 498, 618 -> 490, 738 -> 511, 858 -> 513. Of 1,662 tables 775 change, 657,125 -> 537,162, none longer, every row checked right. The next states as one number took 763 at n=12 where these take 612, and a state as a power of two 730. The numbering is within 1.2% of the best of 200 random ones on twelve functions (notes/shakewalk/)."
 
 [interpreter_ablations]
 archive_refs = [
@@ -111,6 +122,7 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 
 [resource_evidence.execution]
 # Every loop is four commands; the row heading the bottom word pops every word.
+# A walk takes O(n).
 growth = "linear"
 unit = "commands"
 

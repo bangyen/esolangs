@@ -5,9 +5,11 @@ import random
 import pytest
 
 import esolangs
-from esolangs.languages.shakespeare.generator import _cast_pool, _packed
+from esolangs.generation.machine import machine
+from esolangs.languages.shakespeare.generator import _HEAD, _cast_pool, _packed
 from esolangs.languages.shakespeare.interpreter import run
 from esolangs.languages.shakespeare.stored import _play
+from esolangs.languages.shakespeare.walk import walk_plays
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
@@ -43,15 +45,16 @@ def test_every_row_prints_its_answer() -> None:
                     len(esolangs.generate("Shakespeare", f"{v:08b}").source)
                     for v in range(256)
                 )
-                == 129070
+                == 128858
             )
 
 
-@pytest.mark.parametrize("n", [5, 6])
-def test_random_tables_compute_their_rows(n: int) -> None:
-    rng = random.Random(n)
-    for table in (format(rng.getrandbits(2**n), f"0{2**n}b"), "01" * 2 ** (n - 1)):
-        assert _wrong_rows(table, esolangs.generate("Shakespeare", table).source) == 0
+def test_random_tables_compute_their_rows() -> None:
+    for n in (5, 6):
+        noise = format(random.Random(n).getrandbits(2**n), f"0{2**n}b")
+        for table in (noise, "01" * 2 ** (n - 1)):
+            program = esolangs.generate("Shakespeare", table).source
+            assert _wrong_rows(table, program) == 0
 
 
 def test_stored_words_compute_their_rows() -> None:
@@ -157,3 +160,30 @@ def test_constant_audit_read_first_and_sentinel() -> None:
 
 def test_interior_prefix_lookup() -> None:
     assert_interior_prefix_lookup("Shakespeare", 2814)
+
+
+def test_one_scene_walks_every_input() -> None:
+    """Every numbering of the states, with inputs ignored anywhere."""
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert len(esolangs.generate("Shakespeare", adjacent).source) == 612
+    rules = (
+        lambda row: row & row >> 1 > 0,
+        lambda row: row % 5 == 0,
+        lambda row: row % 5 > 0,
+        lambda row: row >> 3 == row >> 2 & 1 and row >> 1 & 1 == row & 1,
+        lambda row: row.bit_count() % 3 > 1,
+    )
+    for rule in rules:
+        rows = "".join(str(int(rule(row))) for row in range(16))
+        found = machine(rows)
+        assert found is not None
+        for kept in ([0, 1, 2, 3], [1, 3, 4, 5], [0, 3, 6, 7]):
+            n = kept[-1] + 2 if kept[0] else kept[-1] + 1
+            table = "".join(
+                rows[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)]
+                for row in range(1 << n)
+            )
+            for play in walk_plays(found, n, kept, _HEAD):
+                assert _wrong_rows(table, play) == 0
+    # A wrong row in the table is seen.
+    assert _wrong_rows("1" + table[1:], play) != _wrong_rows("0" + table[1:], play)

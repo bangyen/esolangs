@@ -16,6 +16,9 @@ squaring it, which leaves ``2**count``, under a number of its ``m + 1``
 answers by count: majority at n=12, 7,719 -> 1,270 chars.  Inputs that
 interchange only within classes share a weight w, each class one digit of
 the row, and multiply by ``1 + (2**w - 1) x`` (:func:`counted_lookup`).
+A table that few states answer (:mod:`esolangs.generation.machine`) walks them,
+one scene for every input (``walk.py``): two adjacent ones at n=12
+6,813 -> 612 chars.
 
 No space follows a full stop, and the cast take the shortest names.
 
@@ -37,6 +40,7 @@ from pathlib import Path
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -46,6 +50,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import power, stored_play
+from esolangs.languages.shakespeare.walk import walk_plays
 from esolangs.runtime._program import Program
 
 _HEAD = "T.Ajax,a.Ford,a.Act I:a.Scene I:a.[Enter Ajax and Ford]"
@@ -217,9 +222,11 @@ def shakespeare(truth_table: str) -> str:
         return f"{_HEAD}Ajax:{_LISTEN * n}You are {noun}.{_OPEN}"
     table = read_at(truth_table, essential, n)
     used = [position in essential for position in range(n)]
+    found = machine(table)
+    walks = walk_plays(found, n, essential, _HEAD) if found else []
     bias = parity_bias(table)
     if bias is not None:
-        return _parity(used, invert=bool(bias))
+        return min(_parity(used, invert=bool(bias)), *walks, key=len)
     plays = [
         _packed(table, used, invert=invert, reverse=reverse)
         for invert in (False, True)
@@ -244,7 +251,7 @@ def shakespeare(truth_table: str) -> str:
             for invert in (False, True)
             for reverse in (False, True)
         ]
-    return min(filter(None, plays), key=len)
+    return min(filter(None, plays + walks), key=len)
 
 
 def shakespeare_request(request: GenerationRequest) -> Program:
