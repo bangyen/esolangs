@@ -1,50 +1,30 @@
-"""Algebraic Programming Language Boolean program generator: a reduced ``!x`` diagram.
+"""Algebraic Programming Language Boolean program generator: a tree or a sum.
 
 A reads prefix ``0&ab..|`` names every input in order, since a variable is
-bound by appearing on an executed line; the rest is a reduced decision
-diagram selecting subtrees with ``x`` and ``!x``, so every result stays 0 or
-1 (an arithmetic XOR temporarily reaches 3). Default is spaceless and
-parenthesizes only where ``&`` (tighter than ``|``) needs it
-([ablations.minimal_parentheses]). Default compares the diagram with its
-repeated expressions named once and, from five inputs, a fixed-length lookup
-([ablations.mask_lookup_20261202]). Complementary halves use arithmetic XOR,
-so the child is written once.  The complement's diagram under ``1-(...)``
-races the table's: NAND 49 to 30 characters at n=8.
-A table symmetric in its essential inputs races one mask of its answers by
-count, bit ``a+b+..`` read by the lookup's extractor or inline.
-Where the leading inputs leave only two tables, one diagram finds which and
-takes a second diagram's first name (:func:`_split`).
-A table that few states answer (:mod:`esolangs.generation.machine`) calls
-one transition a name (:func:`_walk`; n=12 two adjacent ones: 130 chars
-against 227).
+bound by appearing on an executed line; the rest is a decision tree selecting
+subtrees with ``x`` and ``!x``, so every result is 0 or 1.  Default is
+spaceless, parenthesizes only where ``&`` (tighter than ``|``) needs it and
+names repeated expressions once.
+Inputs of one weight race one mask of the answers by weighted sum: the bit
+``a+b+..`` is read by a function or inline (:func:`_counted`).
 With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
     O(T) chars.  n=10 parity: 54 chars, n=10 and: 32 chars, n=10 random
     1847: 386 chars. Constants: n + 2 chars.
-
-Decisions:
-    Diagrams split in the best of up to four named orders
-    (:func:`~esolangs.generation.decision.folding_orders`): n=12 a & b == 0
-    965 -> 133 chars.  A greedy order saves 4.8% on random n=8 tables, under
-    the 10% bar.  Width layouts retain the inline tree beside the
-    reduced diagram since ``!`` sharing grew XOR-like n=3 tables by 1-3
-    characters.
 """
 
 from functools import cached_property, lru_cache
-from math import lcm
 from string import ascii_uppercase
 
-from esolangs.generation import decision
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
     _validate_truth_table,
     constant_span_test,
     short_name,
+    subtree_ids,
 )
-from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -52,15 +32,9 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.algebraic_programming_language._lookup import (
-    _EXTRACT,
-    lookup,
-    lookup_size,
-)
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
 
@@ -74,6 +48,9 @@ _NAMES = "abcdefghijklmnopqrstuvwxyzàáâãäåæçèéêëìíîïñòóôõö
 #: The complement operator, spelled exactly as the wiki spells it.
 _NOT = "!x = {\nx & $0\n$1\n}"
 _NOT_TIGHT = _NOT.replace(" ", "")
+
+#: Whether ``x`` has the bit that is worth ``y``.
+_EXTRACT = "F(x,y)=(x%(2*y)-x%y)&1\n"
 
 
 def _reads(n: int, sep: str) -> str:
@@ -91,53 +68,19 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     ``width`` splits the tree into definitions; the harness feeds 0 or 1.
     """
     n = _validate_truth_table(truth_table)
-    if truth_table.count(truth_table[0]) == len(truth_table):
+    if _constant(subtree_ids(truth_table)[0][0]):
         # ``|`` skips its right side as ``&`` does, so ``1|ab`` binds too.
         literal = ("1|" if truth_table[0] == "1" else "0&") + _NAMES[:n]
         if width is None or len(literal) <= width:
             return literal
     if width is not None:
-        return min(
-            (_apl_narrow_layout(*split, width)[0] for split in _splits(truth_table, n)),
-            key=lambda program: (max(grid_width(program), width), len(program)),
-        )
-    diagram = min(
-        (
-            build(*split)
-            for split in _splits(truth_table, n)
-            for build in (_apl_shared_ordered, _complemented)
-        ),
-        key=len,
-    )
-    used = essential_inputs(truth_table, n)
+        return _WidthLayouts(truth_table).layout(width)[0]
+    plain = _apl_tree(truth_table, lean=True)
+    program = min(plain, _apl_repeated_expressions(plain), key=len)
+    body = program.removeprefix(_NOT_TIGHT + "\n")
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
-    diagram = min([diagram, *map(_counted, summed)], key=len)
-    split = [_split(bit, m, rest, n) for m, bit, rest in split_tables(truth_table, n)]
-    diagram = min([diagram, *split], key=len)
-    if (found := machine(truth_table)) is not None:
-        diagram = min(diagram, _walk(found, n), key=len)
-    if n < 5:
-        return diagram
-    if 5 <= len(used) < n:
-        names = "".join(_NAMES[i] for i in used)
-        # Input binds in first-appearance order, so the prefix names every
-        # input through the last ignored one; the lookup names the rest in
-        # order.  Naming only the ignored ones would shift every input.
-        last = max(i for i in range(n) if i not in used)
-        prefix = _reads(last + 1, "&") + "|"
-        if lookup_size(len(used)) + len(prefix) < min(lookup_size(n), len(diagram)):
-            return lookup(read_at(truth_table, used, n), names, prefix)
-    if lookup_size(n) < len(diagram):
-        return lookup(truth_table, _NAMES)
-    return diagram
-
-
-def _splits(table: str, n: int) -> list[tuple[str, tuple[int, ...]]]:
-    """Return the table read in each order worth testing, and that order."""
-    return [
-        (read_at(table, order, n), tuple(order))
-        for order in decision.folding_orders(table)
-    ]
+    programs = [program if "!" in body else body, *map(_counted, summed)]
+    return min(programs, key=len)
 
 
 def _counted(counted: SignedSum) -> str:
@@ -177,94 +120,6 @@ def _counted(counted: SignedSum) -> str:
     called = f"{_EXTRACT}{prefix}F({mask},2**({total}))"
     inline = f"{prefix}({mask}%2**({total}+1)-{mask}%2**({total}))&1"
     return min(called, inline, key=len)
-
-
-def _walk(found: Machine, n: int) -> str:
-    """Return the program walking a state machine, a call an input.
-
-    With ``L = lcm(1..2 states - 1)`` the moduli ``L (i + 1) + 1`` are
-    pairwise coprime and above every state, so one integer holds the move of
-    state ``s`` on bit ``x`` as its residue ``i = 2 s + x``, and another the
-    answers.
-    """
-    states = len(found.answers)
-    step = lcm(*range(1, 2 * states))
-
-    def packed(residues: list[int], stride: int) -> str:
-        value, product = 0, 1
-        for at, residue in enumerate(residues):
-            modulus = step * (stride * at + 1) + 1
-            value += product * ((residue - value) * pow(product, -1, modulus) % modulus)
-            product *= modulus
-        return format_integer(value)
-
-    moves = [to or 0 for row in zip(*found.moves, strict=True) for to in row]
-    call = str(found.start)
-    for name in _NAMES[:n]:
-        call = f"T({name},{call})"
-    return (
-        f"T(x,s)={packed(moves, 1)}%({2 * step}*s+{step}*x+{step + 1})\n"
-        f"{_reads(n, '&')}|{packed([int(bool(a)) for a in found.answers], 2)}"
-        f"%({2 * step}*{call}+{step + 1})"
-    )
-
-
-def _split(bit: str, m: int, rest: str, n: int) -> str:
-    """Write ``bit``'s diagram wherever ``rest``'s tests its first input.
-
-    The line first names all ``n`` inputs, so they bind in order whichever
-    arm runs.  Either diagram may be its complement's under ``1-``.
-    """
-    body = min(_spellings(rest, [_BIT, *_NAMES[m:n]]), key=len)
-    first = min(_spellings(bit, list(_NAMES[:m])), key=len)
-    source = f"{_reads(n, '&')}|{body.replace(_BIT, f'({first})')}"
-    plain = f"{_NOT_TIGHT}\n{source}"
-    program = min(plain, _apl_repeated_expressions(plain), key=len)
-    return (
-        program
-        if "!" in program.removeprefix(_NOT_TIGHT)
-        else (program.removeprefix(_NOT_TIGHT + "\n"))
-    )
-
-
-#: Stands for the first diagram while the second is spelled.
-_BIT = "§"
-
-
-def _spellings(table: str, names: list[str]) -> list[str]:
-    """Return the expression testing ``names``, and its complement's under ``1-``."""
-    found = []
-    for flip in (False, True):
-        bits = table.translate(str.maketrans("01", "10")) if flip else table
-        program = _apl_reduced_ordered(
-            bits, tuple(range(len(names))), lean=True, names=names
-        )
-        expression = _split_reads(program)[1]
-        found.append(f"1-({expression})" if flip else expression)
-    return found
-
-
-def _complemented(table: str, perm: tuple[int, ...]) -> str:
-    """The complement's diagram under ``1-(...)``: ``&`` and ``|`` yield 0 or 1."""
-    flipped = table.translate(str.maketrans("01", "10"))
-    *lines, last = _apl_shared_ordered(flipped, perm).split("\n")
-    prefix = _reads(len(perm), "&") + "|"
-    return "\n".join([*lines, f"{prefix}1-({last.removeprefix(prefix)})"])
-
-
-def _apl_shared_ordered(table: str, perm: tuple[int, ...]) -> str:
-    """Compare the reduced diagram with its repeated expressions named once.
-
-    Repeated expressions save more as n grows
-    ([ablations.repeated_expressions]).
-    Bounded shared frames, a third candidate, were strictly best on 0 of 3,785
-    tables (n=2..10; random, ignored, tiled, sparse, threshold, named): retired.
-    """
-    plain = _apl_reduced_ordered(table, perm, lean=True)
-    program = min(plain, _apl_repeated_expressions(plain), key=len)
-    # Arithmetic twins can remove the last NOT call; do not retain its state.
-    body = program.removeprefix(_NOT_TIGHT + "\n")
-    return program if "!" in body else body
 
 
 def _render_dag(
@@ -351,140 +206,65 @@ def _apl_repeated_expressions(program: str) -> str:
     )
 
 
-def _apl_tree_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
-    """Emit one input order as a folded, linear-size Boolean tree.
+def _constant(node: int) -> bool:
+    """Say whether a subtable, named by :func:`subtree_ids`, holds one answer."""
+    return node < 2
 
-    The pieces go into one flat list, joined once, so the build is O(T)
-    rather than a copy of every subtree per level.
+
+def _alike(zero: int, one: int) -> bool:
+    """Say whether two halves are one subtable, so that their input is ignored."""
+    return zero == one
+
+
+def _apl_tree(truth_table: str, *, lean: bool = False) -> str:
+    """Write the table as a tree, an input a level, in O(T).
+
+    A constant half needs no guard of its own: ``x&f``, ``!x&f``, ``!x|f`` or
+    ``x|f``.  The reads bind every input, so a test dropped drops no read.
+    ``lean`` leaves out spaces and the parentheses ``&``'s precedence makes
+    redundant; otherwise every node has them, for the layouts to split at.
     """
     n = _validate_truth_table(truth_table)
-    is_constant = constant_span_test(truth_table)
-    reads = _reads(n, " & ")
-    pieces = [f"{_NOT}\n({reads}) | "]
+    ids = subtree_ids(truth_table)
+    space = "" if lean else " "
+    out: list[str] = []
 
-    def constant(start: int, end: int) -> str | None:
-        return truth_table[start] if is_constant(start, end) else None
-
-    def tree(start: int, end: int, depth: int) -> None:
-        if (value := constant(start, end)) is not None:
-            pieces.append(value)
+    def tree(depth: int, place: int, *, tight: bool) -> None:
+        """Append a node, in parentheses where ``tight``, an operand of ``&``."""
+        node = ids[depth][place]
+        if depth == n or _constant(node):
+            out.append(str(node))
             return
-        half = (start + end) // 2
-        name = _NAMES[perm[depth]]
-        zero, one = constant(start, half), constant(half, end)
-        # A constant arm needs no guard of its own: the literal alone when
-        # both are, else ``x & f1``, ``!x & f0``, ``!x | f1`` or ``x | f0``.
-        if zero is not None and one is not None:
-            pieces.append(name if one == "1" else f"!{name}")
-        elif zero is not None or one is not None:
-            constant_one = (zero or one) == "1"
-            literal = name if (one is None) != constant_one else f"!{name}"
-            op = "|" if constant_one else "&"
-            pieces.append(f"({literal} {op} ")
-            if one is None:
-                tree(half, end, depth + 1)
-            else:
-                tree(start, half, depth + 1)
-            pieces.append(")")
-        else:
-            pieces.append(f"((!{name} & ")
-            tree(start, half, depth + 1)
-            pieces.append(f") | ({name} & ")
-            tree(half, end, depth + 1)
-            pieces.append("))")
-
-    tree(0, 1 << n, 0)
-    return "".join(pieces)
-
-
-def _apl_reduced_ordered(
-    truth_table: str,
-    perm: tuple[int, ...],
-    *,
-    lean: bool = False,
-    names: list[str] | None = None,
-) -> str:
-    """Emit one input order as a reduced diagram.
-
-    The tree of :func:`_apl_tree_ordered`, reduced: a node whose halves
-    agree is that half -- the reads prefix binds every input, so dropping a
-    test drops no read -- and a node that complements one already built at
-    its level is ``!`` of it.  Nodes are interned bottom-up from
-    :func:`~esolangs.generation.decision.complemented_diagram`;
-    each piece is emitted once per use as the inline tree emits it: O(T).
-    """
-    n = _validate_truth_table(truth_table)
-    graph, root_ref = decision.complemented_diagram(truth_table)
-    reads = _reads(n, " & ")
-    tested = names or [_NAMES[i] for i in perm]
-    split = {
-        key: (tested[level], zero, one) for key, (level, zero, one) in graph.items()
-    }
-
-    def emit(
-        half: decision.DecisionRef, out: list[str], *, tight: bool = False
-    ) -> None:
-        """Append a half's text: the inline tree's shapes, ``!`` if flipped.
-
-        ``lean`` drops spaces and every parenthesis ``&``'s precedence makes
-        redundant; ``tight`` marks an ``&`` operand, where an ``|`` form needs
-        them.  Otherwise the inline tree's shapes parenthesize every node.
-        """
-        (key, negated) = half
-        bang = "!" * negated
-        if key[1] < 2:
-            out.append(str(key[1]))
+        zero, one = ids[depth + 1][2 * place : 2 * place + 2]
+        name = _NAMES[depth]
+        if _alike(zero, one):
+            tree(depth + 1, 2 * place, tight=tight)
             return
-        name, zero, one = split[key]
-        low, high = zero[0][1], one[0][1]
-        if low < 2 and high < 2:
-            # A literal complements by its own ``!``.
-            out.append(name if bool(high) != negated else f"!{name}")
-        elif low < 2 or high < 2:
-            constant_one = min(low, high) == 1
-            lit = name if (high >= 2) != constant_one else f"!{name}"
-            op = "|" if constant_one else "&"
-            wrap = negated or not lean or (tight and op == "|")
-            out.append(f"{bang}(" * wrap)
-            out.append(f"{lit}{op}" if lean else f"{lit} {op} ")
-            emit(one if high >= 2 else zero, out, tight=lean and op == "&")
-            out.append(")" * wrap)
-        elif lean and one == decision.complement_ref(zero):
-            # [ablations.arithmetic_xor_twin_20261102]: one child, no old-build race.
-            # Boolean children need grouping under +; emit into the flat list.
-            _, child_zero, child_one = split[zero[0]]
-            literal = child_zero[0][1] < 2 and child_one[0][1] < 2
-            arithmetic = (
-                child_zero[0][1] >= 2
-                and child_one[0][1] >= 2
-                and child_one == decision.complement_ref(child_zero)
-            )
-            grouped = not (zero[1] or literal or arithmetic)
-            out.append(f"({name}+")
-            out.append("(" * grouped)
-            emit(zero, out)
-            out.append(")" * grouped)
-            out.append(("+1" if negated else "") + ")%2")
-        elif lean:
-            wrap = negated or tight
-            out.append(f"{bang}(" * wrap)
-            out.append(f"!{name}&")
-            emit(zero, out, tight=True)
-            out.append(f"|{name}&")
-            emit(one, out, tight=True)
-            out.append(")" * wrap)
+        if _constant(zero) and _constant(one):
+            out.append(name if one else f"!{name}")
+            return
+        if _constant(zero) or _constant(one):
+            half = int(_constant(zero))
+            either = (one, zero)[half] == 1
+            wrap = not lean or (tight and either)
+            literal = name if bool(half) != either else f"!{name}"
+            out.append("(" * wrap + f"{literal}{space}{'|' if either else '&'}{space}")
+            tree(depth + 1, 2 * place + half, tight=not either)
         else:
-            out.append(f"{bang}((!{name} & ")
-            emit(zero, out)
-            out.append(f") | ({name} & ")
-            emit(one, out)
-            out.append("))")
+            wrap = not lean or tight
+            inner = not lean
+            out.append("(" * wrap + "(" * inner + f"!{name}{space}&{space}")
+            tree(depth + 1, 2 * place, tight=True)
+            out.append(")" * inner + f"{space}|{space}" + "(" * inner)
+            out.append(f"{name}{space}&{space}")
+            tree(depth + 1, 2 * place + 1, tight=True)
+            out.append(")" * inner)
+        out.append(")" * wrap)
 
-    root: list[str] = []
-    emit(root_ref, root)
+    tree(0, 0, tight=False)
     if lean:
-        return f"{_NOT_TIGHT}\n{_reads(n, '&')}|{''.join(root)}"
-    return f"{_NOT}\n({reads}) | {''.join(root)}"
+        return f"{_NOT_TIGHT}\n{_reads(n, '&')}|{''.join(out)}"
+    return f"{_NOT}\n({_reads(n, ' & ')}) | {''.join(out)}"
 
 
 type _Rope = str | tuple[_Rope, ...]
@@ -502,20 +282,17 @@ def _join(parts: list[tuple[_Rope, int, int]]) -> tuple[_Rope, int, int]:
 class _WidthLayouts:
     """Reuse the width-independent Boolean expressions across frame budgets."""
 
-    def __init__(self, table: str, perm: tuple[int, ...]) -> None:
-        self.table, self.perm = table, perm
+    def __init__(self, table: str) -> None:
+        self.table = table
         self.inputs = _validate_truth_table(table)
-        reduced = _apl_reduced_ordered(table, perm)
-        self.trees = (
-            _split_reads(reduced),
-            _split_reads(_apl_tree_ordered(table, perm)),
-        )
-        self.shared = _apl_repeated_expressions(reduced)
+        tree = _apl_tree(table)
+        self.tree = _split_reads(tree)
+        self.shared = _apl_repeated_expressions(tree)
         self.span = grid_width(self.shared)
 
     @cached_property
     def short_projection(self) -> tuple[str, list[str]]:
-        return _essential(self.table, self.perm)
+        return _essential(self.table)
 
     @cached_property
     def definitions(self) -> tuple[str, int]:
@@ -528,10 +305,10 @@ class _WidthLayouts:
 
     def layout(self, width: int) -> tuple[str, int | None]:
         """Return the chosen spelling and its next frame or format fit."""
-        # The inline tree stays a candidate since sharing grew some XOR-like
-        # n=3 tables by 1-3 characters.
-        laid = [_Splitter(self.inputs, source, width).split() for source in self.trees]
-        laid.append((self.shared, {self.span} if self.span > width else set()))
+        laid = [
+            _Splitter(self.inputs, self.tree, width).split(),
+            (self.shared, {self.span} if self.span > width else set()),
+        ]
         previous = min(
             (program for program, _ in laid),
             key=lambda program: (max(grid_width(program), width), len(program)),
@@ -676,13 +453,6 @@ class _Splitter:
 _XOR_OPERATORS = "!x={\nx*b\n}\n?x={\nx*2\n}\n~x={\na-x\n}\n^x={\n~?!x\n}\n^a+b"
 
 
-def _apl_narrow_layout(
-    table: str, perm: tuple[int, ...], width: int
-) -> tuple[str, int | None]:
-    """Split the tree and compare the fitting short forms at one width."""
-    return _WidthLayouts(table, perm).layout(width)
-
-
 def _apl_short_definitions(reduced: str, selectors: list[str], inputs: int) -> str:
     """Return one-character definitions for a table of at most three inputs."""
     constant = constant_span_test(reduced)
@@ -726,16 +496,16 @@ def _apl_short_definitions(reduced: str, selectors: list[str], inputs: int) -> s
     return "\n".join([_NOT_TIGHT, *definitions, f"{reads}|{result}"])
 
 
-def _essential(table: str, perm: tuple[int, ...]) -> tuple[str, list[str]]:
+def _essential(table: str) -> tuple[str, list[str]]:
     """Return the table over its essential inputs and their selector names.
 
     An ignored input is still named by the binding line, so it needs no test.
     """
-    n = len(perm)
+    n = len(table).bit_length() - 1
     used = essential_inputs(table, n)
     if not used:
-        return table, [_NAMES[i] for i in perm]
-    return read_at(table, used, n), [_NAMES[perm[i]] for i in used]
+        return table, list(_NAMES[:n])
+    return read_at(table, used, n), [_NAMES[i] for i in used]
 
 
 def _apl_short_operators(table: str, selectors: list[str], inputs: int) -> str:
@@ -770,12 +540,11 @@ def _apl_short_operators(table: str, selectors: list[str], inputs: int) -> str:
 def balance_apl(table: str, default: str) -> str:
     """Compare reachable frame-budget and short-definition fit transitions."""
     candidates = [default]
-    for split in _splits(table, len(table).bit_length() - 1):
-        layouts = _WidthLayouts(*split)
-        width: int | None = 1
-        while width is not None:
-            program, width = layouts.layout(width)
-            candidates.append(program)
+    layouts = _WidthLayouts(table)
+    width: int | None = 1
+    while width is not None:
+        program, width = layouts.layout(width)
+        candidates.append(program)
     return min(candidates, key=balance_score)
 
 

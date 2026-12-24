@@ -12,8 +12,6 @@ from esolangs import run as execute_program
 from esolangs.languages.algebraic_programming_language import generator as boolean
 from esolangs.languages.algebraic_programming_language.generator import (
     _NAMES,
-    _apl_reduced_ordered,
-    _apl_tree_ordered,
     algebraic_programming_language,
 )
 from esolangs.languages.algebraic_programming_language.interpreter import _Machine, run
@@ -31,7 +29,6 @@ from tests.support.generator_support import (
     constant_programs,
     verify_generated,
 )
-from tests.support.screen_support import corpus, execute
 from tests.support.witness_tables import witnesses
 
 _run_apl = _runner("algebraic_programming_language", newline=True)
@@ -46,11 +43,7 @@ class TestAlgebraicProgrammingLanguage:
 
     def test_every_one_and_two_input_table(self) -> None:
         """All 4 one-input and 16 two-input tables build and compute."""
-        assert_analysis_complement(
-            "Algebraic Programming Language", "decision.complemented_diagram"
-        )
-        assert_analysis_complement("Algebraic Programming Language", "read_at")
-        assert {"_Key", "_Ref", "subtree_ids"}.isdisjoint(vars(boolean))
+        assert_analysis_complement("Algebraic Programming Language", "subtree_ids")
         for n in (1, 2):
             for table in ("".join(t) for t in itertools.product("01", repeat=2**n)):
                 program = boolean.algebraic_programming_language(table)
@@ -85,7 +78,6 @@ class TestAlgebraicProgrammingLanguage:
 
     def test_every_value_stays_zero_or_one(self) -> None:
         """The program prints a bit, not an arbitrary truth value."""
-        _check_arithmetic_twins()
         program = boolean.algebraic_programming_language("0110")
         for combo in range(4):
             assert self._run(program, 2, combo).strip() in {"0", "1"}
@@ -227,7 +219,6 @@ class TestAlgebraicProgrammingLanguageShapes:
     def test_constant_arms_need_no_guard(self) -> None:
         """A node over a constant arm is one literal and one operator."""
         tail = {
-            "0110": "(a+b)%2",
             "0001": "a&b",
             "0111": "a|b",
             "1101": "!a|b",
@@ -236,33 +227,20 @@ class TestAlgebraicProgrammingLanguageShapes:
             program = boolean.algebraic_programming_language(table)
             assert program.endswith(f"0&ab|{expression}")
             self._check(table, 2)
-        total = sum(
-            len(_apl_tree_ordered(f"{value:08b}", (0, 1, 2))) for value in range(256)
-        )
-        assert total == 16665
+
+    def test_an_ignored_input_is_not_tested(self) -> None:
+        for table, expression in (
+            ("00011110", "0&abc|!a&b&c|a&(!b|!c)"),
+            ("0101010100110011", "0&abcd|!a&d|a&c"),
+        ):
+            assert boolean.algebraic_programming_language(table).endswith(expression)
 
     @pytest.mark.medium
-    def test_the_reduced_diagram_skips_idle_tests_and_complements(self) -> None:
-        """The fixed-order reduced diagram stays within the retirement budget."""
-        assert boolean.algebraic_programming_language("00011110").endswith(
-            "0&abc|(a+(b&c))%2"
-        )
-        assert boolean.algebraic_programming_language("0101010100110011").endswith(
-            "0&abcd|!a&d|a&c"
-        )
+    def test_small_tables_total(self) -> None:
         three = [f"{value:08b}" for value in range(256)]
-        for tables, before, after in (
-            (three, 16665, 7080),
-            (five_input_sample(), 44999, 11819),
-        ):
-            inline = [
-                len(_apl_tree_ordered(t, tuple(range(len(t).bit_length() - 1))))
-                for t in tables
-            ]
-            reduced = [len(boolean.algebraic_programming_language(t)) for t in tables]
-            assert (sum(inline), sum(reduced)) == (before, after)
-            previous = 16067 if len(tables) == 256 else 40684
-            assert sum(reduced) * 100 < previous * 105
+        for tables, size in ((three, 8241), (five_input_sample(), 11820)):
+            built = [len(boolean.algebraic_programming_language(t)) for t in tables]
+            assert sum(built) == size
         for n in (4, 5, 6):
             for value in (0x6996, 0x1234ABCD5678EF01, 0xF0F0CCCC5A5A3C3C):
                 table = format(value % 2**2**n, f"0{2**n}b")
@@ -303,7 +281,7 @@ def test_apl_elementary_floor_and_corpus_size() -> None:
             len(boolean.algebraic_programming_language(format(v, "08b"), 1))
             for v in range(256)
         )
-        == 19012
+        == 19968
     )
 
 
@@ -393,25 +371,6 @@ def test_parity_source_at_most_doubles_per_input() -> None:
     assert_parity_at_most_doubles(boolean.algebraic_programming_language, (7, 8), 31)
 
 
-@pytest.mark.medium
-def test_default_beats_shared_frames_on_tiled_table() -> None:
-    table = corpus(8)["tiled"]
-    plain = _apl_reduced_ordered(table, tuple(range(8)))
-    program = boolean.algebraic_programming_language(table)
-    shared = boolean._apl_shared_ordered(table, tuple(range(8)))
-    assert (len(plain), len(shared), len(program)) == (998, 334, 113)
-    assert (
-        execute(
-            "Algebraic Programming Language",
-            esolangs.ProgramArtifact(program, "Algebraic Programming Language"),
-            table,
-            {},
-            all_rows=True,
-        )
-        == 256
-    )
-
-
 def test_a_wide_table_keeps_its_one_line_tail_under_the_frame_floor() -> None:
     """Seven inputs raise the frame floor with n, so the short tail stays inline."""
     lang = "Algebraic Programming Language"
@@ -442,35 +401,6 @@ def _check_constants() -> None:
             assert io.input_num() == 7
 
 
-def _check_arithmetic_twins() -> None:
-    class ReadFirstIO(ScriptedIO):
-        def print_str(self, text: str) -> None:
-            assert self.position() == 2 * inputs - 1
-            super().print_str(text)
-
-    for inputs, used in ((2, (0, 1)), (4, (0, 3)), (6, (2, 4)), (8, (1, 7))):
-        table = "".join(
-            str(sum((row >> (inputs - 1 - bit)) & 1 for bit in used) % 2)
-            for row in range(1 << inputs)
-        )
-        source = boolean.algebraic_programming_language(table)
-        assert "%2" in source
-        for row in (0, 1, (1 << inputs) - 1):
-            bits = format(row, f"0{inputs}b")
-            io = ReadFirstIO(" ".join(bits) + " Q")
-            machine = _Machine(source, io)
-            while not machine.halted:
-                machine.step()
-            assert io.getvalue() == table[row] + "\n"
-            assert io.input_token() == "Q"
-    mutant = boolean.algebraic_programming_language("0110").replace("%2", "%3")
-    io = ScriptedIO("1 1")
-    machine = _Machine(mutant, io)
-    while not machine.halted:
-        machine.step()
-    assert io.getvalue() == "2\n"
-
-
 def test_a_symmetric_table_reads_one_bit_of_its_answers_by_count() -> None:
     """Majority of 12 is 59 chars; a count over inputs 0, 2, 3 of 4 is right."""
     majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
@@ -482,21 +412,3 @@ def test_a_symmetric_table_reads_one_bit_of_its_answers_by_count() -> None:
         for row in range(16):
             assert _run_apl(program, list(format(row, "04b"))) == table[row] + "\n"
     assert_two_classes_of_six("Algebraic Programming Language", 72)
-
-
-def test_two_numbers_are_tested_in_step() -> None:
-    """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
-    rules = (
-        (lambda a, b: a & b == 0, 135),
-        (lambda a, b: (a & b).bit_count() & 1, 144),
-    )
-    for rule, size in rules:
-        table = "".join(
-            "01"[bool(rule(row >> 7 & 63, row & 63))] for row in range(1 << 14)
-        )
-        artifact = esolangs.generate("Algebraic Programming Language", table)
-        assert len(artifact.source) == size
-        # 1,021 is odd, so the rows meet both values of every input.
-        for row in range(0, 1 << 14, 1021):
-            bits = [row >> (13 - i) & 1 for i in range(14)]
-            assert artifact.evaluate(bits).answer == table[row]

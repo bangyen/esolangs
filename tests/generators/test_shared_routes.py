@@ -34,7 +34,7 @@ _SIZES = {
     686; Whitespace: 221
     """,
     "halves": """
-    3x: 548; _@/": 2858; A Painter Ant: 2046; Algebraic Programming Language: 351;
+    3x: 548; _@/": 2858; A Painter Ant: 2046;
     Backstroke: 3587; Befunge: 260; Bitwise Cyclic Tag: 4800; bit~: 1650; Bleh: 521;
     brainfuck: 862; cheeseburger: 1539; Chicken: 6092; Circlefuck: 323;
     CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082; Dimensional: 461;
@@ -58,7 +58,7 @@ _SIZES = {
     """,
     "machine": """
     ///: 106; 1 + i: 86; 1-866-025-4037: 123; 3x: 177; 6-5: 85; _@/": 455; A Painter
-    Ant: 2971; Algebraic Programming Language: 130; artppeice: 1089; Back: 156;
+    Ant: 2971; artppeice: 1089; Back: 156;
     Bifunge: 797; Bitdeque: 432; bit~: 309; Bleh: 144; Boolfuck: 180; brainfuck:
     129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken: 2809; Circlefuck:
     106; Collatz Multiverse: 740; Container: 189; CreativeScript v2: 679; Decleq:

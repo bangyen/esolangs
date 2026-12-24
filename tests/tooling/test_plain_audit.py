@@ -42,7 +42,6 @@ def test_plain_generators_answer_every_row(name) -> None:
 PENDING = frozenset(
     """
 a_painter_ant
-algebraic_programming_language
 artppeice
 at_slash_quote
 b_tapemark

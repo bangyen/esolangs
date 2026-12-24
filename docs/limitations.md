@@ -482,25 +482,26 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 78 non-`poly n` workspace rows in the [generator
+Of the 79 non-`poly n` workspace rows in the [generator
 ledger](proofs/index.md#generator-ledger) (`2D-Reverse`, `B-tapemark`,
 `Bruijndejx`, `Line`, `SendStuff` and `Tubes` `T log T`, `Kiss` `T**2`,
-`A Painter Ant` `sqrt T`, 70 `linear`), 43 are forced by mutable
-program/tape/grid state or string/term/queue rewriting (`///`, `1-866-025-4037`,
-`2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`, `Backstroke`,
-`Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`, `Circlefuck`,
-`Circuit Diagram`, `Combientièm`, `Cyclic tag`, `Dimensional`, `EGL`, `Globe`,
-`Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`, `moar cheese :3`,
-`oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`, `Smu`, `Sonata`,
-`Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`, `Underload`,
-`Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`), and the remaining
-35 (`1 + i`, `3x`, `6-5`, `Back`, `Bifunge`, `Blindfolded Arithmetic`,
-`Boolfuck`, `Bruijndejx`, `Caballo`, `Collatz Multiverse`, `Container`,
-`CreativeScript v2`, `Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`,
-`INTERCAL`, `kxgxyo`, `Line`, `Markont`, `Monotonic Boolfuck`, `Nybbleist`,
-`Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
-`SLOW ACV MAMMALIAN`, `StackFlow`, `Super SNUSP`, `Unsquare`, `Whitespace`,
-`ZTOALC L`) ship packed lookups or shared routes over a larger `poly n` tree.
+`A Painter Ant` `sqrt T`, 71 `linear`), 43 are forced by mutable
+program/tape/grid state or string/term/queue rewriting (`///`,
+`1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
+`Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
+`Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`, `Dimensional`,
+`EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
+`moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
+`Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`), and
+the remaining 36 (`1 + i`, `3x`, `6-5`, `Algebraic Programming Language`,
+`Back`, `Bifunge`, `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`,
+`Caballo`, `Collatz Multiverse`, `Container`, `CreativeScript v2`, `Decleq`,
+`Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`, `INTERCAL`, `kxgxyo`, `Line`,
+`Markont`, `Monotonic Boolfuck`, `Nybbleist`, `Pilas`, `Quassaunt`,
+`Retrograde`, `SendStuff`, `Shakespeare`, `SLOW ACV MAMMALIAN`, `StackFlow`,
+`Super SNUSP`, `Unsquare`, `Whitespace`, `ZTOALC L`) ship packed lookups or
+shared routes over a larger `poly n` tree.
 
 ## Curation
 
