@@ -21,14 +21,17 @@ A table symmetric in its essential inputs multiplies ``D`` by ``X+1`` an
 input, so ``D`` is two to the count, and divides the answers by count
 (:func:`_counted`).
 
-A table few states answer also races a walk: one line an input looks the
-next state up in a table of numbers (:func:`_walk`): n=12 two adjacent ones
-428 chars against 754.
+A table few states answer also races a walk (:func:`_walks`): the next state
+is looked up in a table of numbers, the inputs in any named order (two 6-bit
+numbers sharing a bit: 2,176 -> 275 chars).
+
+Lines repeated an input run in a loop between two flips, counted by the lower
+one's ``decay`` (:func:`_rolled`): parity is 122 chars at n=4, 125 at n=12.
 
 Size:
     O(T) characters for the diagram, direct banks (from n=5) or the Gray
     scan; n=5 random tables pack to at most 296 chars.
-    n=4 parity: 137 chars, n=10 random 1847: 1,176 chars
+    n=4 parity: 122 chars, n=10 random 1847: 1,084 chars
 
 Decisions:
     The screening probe's tree (zero child down, one child up through a
@@ -36,12 +39,13 @@ Decisions:
     side.  Downward computed jumps let any parent reach a shared node.
 """
 
+from collections import Counter
 from collections.abc import Iterator, Sequence
-from itertools import islice, pairwise
+from itertools import count, islice, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, machines
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -66,7 +70,44 @@ def _jump(zero: int, one: int) -> str:
 _EXACT_LINES = 1 << 53
 
 
-_READ = "num X = input"
+_READ = "num X=input"
+
+# The last flip is met once a pass, and a line met on the way back is guarded.
+_TOP = "up flip(0<1)"
+
+
+def _bottom(times: int) -> str:
+    """Return the line under ``_TOP`` that turns back all but the last pass."""
+    return f"down decay({times - 1}) flip(0<1)"
+
+
+def _rolled(lines: list[str]) -> list[str]:
+    """Return straight-line code with repeated runs looped where that is shorter.
+
+    A loop is about 40 characters and 5 a line, however many times it runs.
+    """
+    out: list[str] = []
+    at = 0
+    while at < len(lines):
+        best, saved, end = [lines[at]], 0, at + 1
+        for period in range(1, 4):
+            body = lines[at : at + period]
+            times = 1
+            while lines[at + times * period : at + (times + 1) * period] == body:
+                times += 1
+            if times == 1:
+                continue
+            loop = [_TOP, *(f"down {line}" for line in body), _bottom(times)]
+            gain = times * _length(body) - _length(loop)
+            if gain > saved:
+                best, saved, end = loop, gain, at + times * period
+        out += best
+        at = end
+    return out
+
+
+def _length(lines: list[str]) -> int:
+    return sum(len(line) + 1 for line in lines)
 
 
 def _diagram(truth_table: str, n: int) -> str | None:
@@ -179,24 +220,20 @@ def _setup(n: int, kept: Sequence[int]) -> list[str]:
     r = len(kept)
     g = min(r, _BANK_BITS)
     high = r - g
-    lines = ["start(0)"]
-    rank = 0
+    names = "H" * high + "Y" * (g - 4) + "D" * 4
+    # Each name's inputs, an ignored one after the last name read before it.
+    parts: dict[str, list[str]] = {name: [] for name in names}
+    name = names[0]
     for position in range(n):
-        if rank == r or position != kept[rank]:
-            lines.append("num X=input")
+        if position not in kept:
+            parts[name].append(_READ)
             continue
-        if rank < r - 4:
-            name = "H" if rank < high else "Y"
-            if rank in (0, high):
-                lines.append(f"num {name}=input")
-            else:
-                lines.extend(("num X=input", f"num {name}={name}*2+X"))
-        else:
-            if rank == r - 4:
-                lines.append("num D=1")
-            lines.extend(("num X=input", "num X=X+1", "num D=D*D*X"))
-        rank += 1
-
+        name, names = names[0], names[1:]
+        step = "num D=D*X+D*D" if name == "D" else f"num {name}={name}*2+X"
+        parts[name] += [_READ, step]
+    lines = ["start(0)"]
+    for name, steps in parts.items():
+        lines += _started(name, steps)
     lines.extend(
         (
             "num R=Y%3",
@@ -222,6 +259,16 @@ def _setup(n: int, kept: Sequence[int]) -> list[str]:
         # Empty lines make both distances even, exact even when H+1 = 2**53.
         lines.append(f"num J={1 << high}-H*2")
     return lines
+
+
+def _started(name: str, steps: list[str]) -> list[str]:
+    """Return the shorter of the steps from a set ``name`` and from its first read."""
+    whole = [f"num {name}={int(name == 'D')}", *_rolled(steps)]
+    if name == "D":
+        return whole
+    at = steps.index(f"num {name}={name}*2+X")
+    first = [*steps[: at - 1], f"num {name}=input", *steps[at + 1 :]]
+    return min(whole, _rolled(first), key=_length)
 
 
 def _banks(table: str, g: int, high: int) -> Iterator[str]:
@@ -268,57 +315,131 @@ def _counted(truth_table: str, n: int) -> str | None:
     return min(programs, key=len, default=None)
 
 
+def _scale(gain: float) -> str:
+    """Return the text multiplying by ``gain``."""
+    return "" if gain == 1 else "/2" if gain == 0.5 else f"*{gain:.17g}"
+
+
 def _divided(lookup: SignedSum) -> str:
     """Divide the answers by two to the sum, which starts at ``-low``."""
     weights, low, counts = lookup
     start = 1 << -low
-    lines = ["start(0)"]
-    first = True
+    steps = []
+    # The first weighed input may be read into D itself.
+    first: list[str] = []
+    skipped = 0
     for weight in weights:
+        steps.append(_READ)
         if not weight:
-            lines.append("num X=input")
             continue
         # A set input multiplies D by 2**weight: exact in binary below 1 too.
-        gain = abs(2.0**weight - 1) * (start if first else 1)
-        scale = "" if gain == 1 else "/2" if gain == 0.5 else f"*{gain:.17g}"
-        # Arithmetic runs left to right and has no negative literal.
+        gain = abs(2.0**weight - 1)
         sign = "0-" if weight < 0 else ""
-        if first:
-            lines += ["num D=input", f"num D={sign}D{scale}+{start}"]
-            first = False
-        else:
-            lines += ["num X=input", f"num D={sign}D*X{scale}+D"]
+        if not first:
+            scale = _scale(gain * start)
+            first = [*steps[:-1], "num D=input", f"num D={sign}D{scale}+{start}"]
+            skipped = len(steps) + 1
+        steps.append(f"num D={sign}D*X{_scale(gain)}+D")
+    whole = [f"num D={start}", *_rolled(steps)]
+    # Arithmetic runs left to right and has no negative literal.
+    inline = [*_rolled(first), *_rolled(steps[skipped:])]
+    lines = ["start(0)", *min(whole, inline, key=_length)]
     lines += [f"num W={int(counts[::-1], 2)}/D", "num X=W%1", "output(W-X%2)"]
     return "\n".join(lines)
 
 
-def _walk(found: Machine, n: int) -> str:
-    """Keep twice the state in ``S``; ``T(S+X)`` is the next, ``A(S)`` its answer."""
-    lines = ["start(0)"]
-    for bit, moves in enumerate(found.moves):
-        lines += [
-            f"num T({2 * state + bit})={2 * to}"
-            for state, to in enumerate(moves)
-            if to is not None
-        ]
-    lines += [
-        f"num A({2 * state})={int(answer)}"
+def _walks(truth_table: str, n: int) -> Iterator[str]:
+    """Yield walks over the inputs in each named order, a state in ``S``.
+
+    An order but the given one reads every input first, input ``p`` into
+    ``B(2p)``: ``I`` is met twice a pass, down and up.  Halves in step take
+    a move for each bit or for each pair.
+    """
+    given = list(range(n))
+    for order, found in machines(truth_table, n):
+        if order == given:
+            yield from _tabled(found, _rolled([_READ, "num S=T(S+X)"] * n))
+            continue
+        paired = order != given[::-1]
+        width = 1 + paired
+        if n % width or n <= 2 * width:
+            continue
+        slots = [_slot(order[i], order[i + width] - order[i], n) for i in range(width)]
+        ends = ["num I=I+1", _bottom(n // width)]
+        reads = ["num I=0", _TOP, "down num B(I)=input", "num I=I+1", _bottom(n)]
+        steps = [f"down num S=T(S+{slot})" for slot in slots]
+        yield from _tabled(found, [*reads, _TOP, *steps, *ends])
+        if paired:
+            step = f"down num S=T({slots[0]}*2+{slots[1]}+S)"
+            yield from _tabled(_pairs(found), [*reads, _TOP, step, *ends])
+
+
+def _slot(first: int, step: int, n: int) -> str:
+    """Return ``B`` at input ``first + step k`` where ``I`` is ``2n - 1 + 2k``."""
+    if step < 0:
+        return f"B({2 * (first + n) - 1}-I)"
+    return f"B(I-{2 * (n - first) - 1})"
+
+
+def _pairs(found: Machine) -> Machine:
+    """Return ``found`` taking two inputs a move, ``moves[2 * a + b]``."""
+    moves = tuple(
+        tuple(None if mid is None else second[mid] for mid in first)
+        for first in found.moves
+        for second in found.moves
+    )
+    # The list grows as it is read.
+    kept = [found.start]
+    for state in kept:
+        kept += {to for half in moves if (to := half[state]) is not None} - {*kept}
+    return Machine(
+        tuple(
+            tuple(None if (to := half[at]) is None else kept.index(to) for at in kept)
+            for half in moves
+        ),
+        tuple(found.answers[at] for at in kept),
+        0,
+    )
+
+
+def _tabled(found: Machine, steps: list[str]) -> Iterator[str]:
+    """Yield the walk with its answers in ``A``, and with them in the states.
+
+    ``T(S+X)`` is the next state, so states stand a move's inputs apart.  The
+    second numbers a state odd where it answers 1, the most used least.
+    """
+    apart = len(found.moves)
+    uses = Counter(to for half in found.moves for to in half if to is not None)
+    used = sorted(range(len(found.answers)), key=lambda state: -uses[state])
+    pools = {bit: count(bit, 2) for bit in (0, 1)}
+    odd = {state: next(pools[bool(found.answers[state])]) for state in used}
+    plain = {state: at for at, state in enumerate(used)}
+    answers = [
+        f"num A({apart * plain[state]})={int(answer)}"
         for state, answer in enumerate(found.answers)
         if answer is not None
     ]
-    lines.append(f"num S={2 * found.start}")
-    lines += ["num X=input", "num S=T(S+X)"] * n
-    lines.append("output(A(S))")
-    return "\n".join(lines)
+    for code, stored, last in (
+        (plain, answers, "A(S)"),
+        (odd, [], f"S%{2 * apart}/{apart}"),
+    ):
+        moves = [
+            f"num T({apart * code[state] + bit})={apart * code[to]}"
+            for bit, half in enumerate(found.moves)
+            for state, to in enumerate(half)
+            if to is not None
+        ]
+        start = f"num S={apart * code[found.start]}"
+        yield "\n".join(["start(0)", *moves, *stored, start, *steps, f"output({last})"])
 
 
 def flipscript(truth_table: str) -> str:
     """Build a program consuming every input line and printing the selected bit."""
     n = _validate_truth_table(truth_table)
     stored = min((_stored(truth_table, n), *_split(truth_table, n)), key=len)
-    found = machine(truth_table)
-    others = (_counted(truth_table, n), None if found is None else _walk(found, n))
-    return min((stored, *filter(None, others)), key=len)
+    counted = _counted(truth_table, n)
+    others = [] if counted is None else [counted]
+    return min((stored, *others, *_walks(truth_table, n)), key=len)
 
 
 def _stored(truth_table: str, n: int) -> str:

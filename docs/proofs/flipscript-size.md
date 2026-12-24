@@ -9,6 +9,10 @@ $$
 W(n)=1190+24(n-10)+206(G-2)+\operatorname{digits}(G)-1.
 $$
 
+These figures price each program written out, a read as `num X = input`. The
+generator now loops repeated lines, drops those spaces and races counts and
+walks, which only shorten it, so they are upper bounds.
+
 Above 62 inputs a Gray-order scan ships, bounded by $256T$ below. The
 source size is linear in $T$ at every arity.
 

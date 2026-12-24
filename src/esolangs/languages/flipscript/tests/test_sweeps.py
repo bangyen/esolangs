@@ -30,12 +30,11 @@ def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
     n = 11
     monkeypatch.setattr(generator, "_MAX_HIGH_BITS", 1)
     monkeypatch.setattr(generator, "_EXACT_LINES", 100)
-    monkeypatch.setattr(generator, "machine", lambda *_: None)
+    monkeypatch.setattr(generator, "machines", lambda *_: [])
 
     table = "".join(str((row ^ (row // 9)).bit_count() % 2) for row in range(1 << n))
     code = generator.flipscript(table)
     assert "flip(TAILA==1)" in code
-    assert "decay(" not in code
     for row in (0, 1, 47, 1024):
         answer, steps, _written = _run(code.splitlines(), n, row)
         assert answer == table[row]

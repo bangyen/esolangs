@@ -40,7 +40,7 @@ _SIZES = {
     4800; bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
     Circlefuck: 323; Circuit Diagram: 885; Collatz Multiverse: 4187; Container:
     1526; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082; Dimensional: 461;
-    EGL: 1644; Emblema: 538; FALSE: 228; Fish: 254; Flipscript: 1510; Forbin: 1196;
+    EGL: 1644; Emblema: 538; FALSE: 228; Fish: 254; Flipscript: 1400; Forbin: 1196;
     FRACTRAN: 832; Globe: 818; IEBEL: 736; im a queue: 1460; Inject: 362; INTERCAL:
     564; Jumpless Language: 1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024;
     Markont: 2062; Minsky Swap: 628; Nandypants: 766; oBrainfuck: 937; OwO: 2939;
@@ -68,7 +68,7 @@ _SIZES = {
     180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken:
     2809; Circlefuck: 106; Circuit Diagram: 1118; Collatz Multiverse: 1182;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
-    Emblema: 405; Eval: 129; FALSE: 30; Fargo: 130; Flipscript: 428; Forbin: 423;
+    Emblema: 405; Eval: 129; FALSE: 30; Fargo: 130; Flipscript: 169; Forbin: 423;
     FRACTRAN: 298; Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL:
     403; LaserFuck: 1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic
     Boolfuck: 306; Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74; Qrain:
