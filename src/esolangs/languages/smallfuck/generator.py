@@ -7,7 +7,9 @@ leftward walk paints that index's answer onto cell 2
 (:func:`_pointer_walk`).  Inputs the table cannot tell apart share one
 weight, so a symmetric table indexes by its count of ones.  Where the
 leading inputs leave only two tables, one walk paints which and a second
-walks on that bit (:func:`_split`).  The other routes step three cells
+walks on that bit (:func:`_split`).  Where few states read the inputs one at
+a time, a loop walks them (:mod:`.walk`): n=12 two adjacent ones 916 -> 212
+chars.  The other routes step three cells
 after a slot.
 
 For suffix inputs y,z, write f=K xor yA xor zB xor yzC.  Prefix leaves
@@ -67,6 +69,7 @@ from esolangs.generation.template import (
 from esolangs.generation.wrap import TokenWrapper
 from esolangs.languages.smallfuck._tree import _INPUT, BAND, _smallfuck_tree
 from esolangs.languages.smallfuck.lookup import shorter_word
+from esolangs.languages.smallfuck.walk import walk
 
 _NARROW_INPUT = InputSlot(1, ("x", "*"))
 _WRAPPER = TokenWrapper(r"[\s\S]")
@@ -92,6 +95,9 @@ def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
         natural = min(
             _narrow(_banded(table)), natural, key=lambda layout: len(layout.source)
         )
+    walked = walk(table.bits, n)
+    if walked is not None and len(walked.source) < len(natural.source):
+        natural = walked
     if width is None or width <= 0:
         return natural
     return _WRAPPER.wrap_template(natural, width)

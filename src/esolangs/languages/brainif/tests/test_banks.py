@@ -27,7 +27,11 @@ def test_bank_witness_answers(subtests: pytest.Subtests) -> None:
                 assert stream.progress() == n
 
 
-def test_longest_dag_from_compact_witness(subtests: pytest.Subtests) -> None:
+def test_longest_dag_from_compact_witness(
+    subtests: pytest.Subtests, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Four blocks a layer are few states, which the walk ships.
+    monkeypatch.setattr("esolangs.languages.brainif.generator.walk", lambda *_: None)
     for n in [8, 16, 32, 42, 64, 128]:
         with subtests.test(n=n):
             # _longest_path expands four blocks A,B,C,D to AB, CD, AC, CC.

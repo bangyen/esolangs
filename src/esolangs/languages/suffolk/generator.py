@@ -11,11 +11,13 @@ class ([ablations.class_weights]).  A negative weight's bit is turned over
 before it is added.  Where the leading inputs leave only two tables, a first
 sweep finds which, a bit in the second's sums.
 A rest that splits again takes another.
+Where few states read the inputs one at a time, a pass an input walks them
+(:mod:`.walk`): n=12 two adjacent ones 4,911 -> 460 chars.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
     DAG route O(T) (nodes limited to O(n), rendering O(n**2)); sweep route
-    O(T).  n=10 and: 920 chars, n=10 majority: 920 chars, n=10 random
+    O(T).  n=10 and: 427 chars, n=10 majority: 556 chars, n=10 random
     1847: 4,934 chars. A counted sweep over m essential inputs is at most
     61m+310 chars, 5 more a step in its outputs past the first and 2 an
     ignored input. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
@@ -44,6 +46,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
+from esolangs.languages.suffolk.walk import walk
 from esolangs.runtime._program import Program
 
 #: The cell plan.  Cost here is a cell's *index* -- every read spends one
@@ -145,7 +148,8 @@ def suffolk(truth_table: str) -> str:
         best = min(best, _counted(signed.table, signed.weights), key=len)
     for chain in chained_lookups(weighted, _sweep_length):
         best = min(best, _split(chain), key=len)
-    return best
+    walked = walk(truth_table, n)
+    return best if walked is None or len(best) <= len(walked) else walked
 
 
 def _sweep_length(lookup: WeightedLookup) -> int:

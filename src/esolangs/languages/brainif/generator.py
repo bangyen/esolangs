@@ -2,7 +2,9 @@
 
 Each input is read and tested with guarded commands; the residual DAG shares
 equal cofactors. From eight inputs, a competing layout stores a selector and
-shares suffix words. Width requests retain the tree or
+shares suffix words.  Where few states read the inputs one at a time, a
+block of lines a state walks them (:mod:`.walk`): n=12 two adjacent ones
+1,633 -> 753 chars. Width requests retain the tree or
 linear spatial lookup, which stores the table one cell an entry and walks
 to the selected one, its widest levels by loop.
 Whole constants use one read chain and only their own output tail.
@@ -12,8 +14,8 @@ the next cell, one chain entered at any depth (AND 1,373 to 806 characters
 at n=8).  A table whose all-ones row answers 0 always climbs.
 
 Size:
-    O(T) lines for the lookup; n=10 parity: 1,645 chars, n=10 random 1847:
-    9,427 chars; n=8 or: 596 chars. Constants: 28n+770 chars for zero,
+    O(T) lines for the lookup; n=10 parity: 1,407 chars, n=10 random 1847:
+    9,427 chars; n=8 or: 531 chars. Constants: 28n+770 chars for zero,
     28n+11 for one;
     n=8 zero: 994 chars.
 
@@ -48,6 +50,7 @@ from esolangs.generation.wrap import align_fields
 from esolangs.languages.brainif._assembly import _climb, _Lines, _resolve
 from esolangs.languages.brainif._banks import bank_program, bank_widths
 from esolangs.languages.brainif._linear import _brainif_linear
+from esolangs.languages.brainif.walk import walk
 from esolangs.runtime._program import Program
 
 #: The most levels the tree branches on before the linear lookup joins it.
@@ -98,6 +101,8 @@ def brainif(truth_table: str, width: int | None = None) -> str:
         )
         for lookup in (SignedSum(signs, low, answers), negated):
             dag = min(dag, _summed(lookup), key=len)
+    if (walked := walk(truth_table, n)) is not None:
+        dag = min(dag, walked, key=len)
     if n >= 8:
         # The shared widths still win where few of their wider words occur.
         widths = {bank_widths(n), bank_bits(n)} if n > 9 else {bank_widths(n)}

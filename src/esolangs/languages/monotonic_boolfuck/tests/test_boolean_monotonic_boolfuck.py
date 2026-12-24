@@ -92,11 +92,13 @@ def _check_shared_non_symmetric_subtable() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     # Small tables never take the shared route; check every row where it wins.
-    # Its inputs fall in two classes, whose count tape is withdrawn here.
+    # Its inputs fall in two classes, whose count tape is withdrawn here, as is
+    # the state walk.
     small = mod3_narrow(10)
     with (
         patch.object(generator, "counted_lookup", return_value=None),
         patch.object(generator, "signed_lookups", return_value=[]),
+        patch.object(generator, "walk", return_value=None),
     ):
         shared = esolangs.generate("Monotonic Boolfuck", small).source
     assert isinstance(shared, str)
@@ -108,6 +110,7 @@ def _check_shared_non_symmetric_subtable() -> None:
     with (
         patch.object(generator, "counted_lookup", return_value=None),
         patch.object(generator, "signed_lookups", return_value=[]),
+        patch.object(generator, "walk", return_value=None),
     ):
         source = esolangs.generate("Monotonic Boolfuck", table).source
     assert isinstance(source, str)

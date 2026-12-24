@@ -137,7 +137,11 @@ def test_and_executes_the_guarded_tree_at_exact_cost(n: int) -> None:
 
 
 @pytest.mark.parametrize("n", [3, 6, 9, 16])
-def test_interchangeable_inputs_walk_to_an_entry_a_count(n: int) -> None:
+def test_interchangeable_inputs_walk_to_an_entry_a_count(
+    n: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # From nine inputs the state walk is shorter.
+    monkeypatch.setattr(generator, "walk", lambda *_: None)
     table = "0" * ((1 << n) - 1) + "1"
     program = generator.boolfuck(table)
     assert program in generator.classed_streams(table)

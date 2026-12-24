@@ -23,6 +23,8 @@ a count a class ([ablations.class_weights]).  A negative weight walks on a 0.
 Where the leading inputs leave only two tables, a first walk finds which, and
 a branch stores that one for the later inputs to walk.
 A rest that splits again takes another.
+Where few states read the inputs one at a time, a loop walks them
+(:mod:`.walk`): n=12 two adjacent ones 3,377 -> 180 chars.
 Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.
@@ -30,7 +32,7 @@ again: ``'0'``/``'1'`` in exactly 8 prints.
 Size:
     Affine tables are O(n), other tables at most 3T/2 + 23*2^b +
     2^(m+1) + 11m - 9 chars (b = max(0, (n-3)//2), m = n - b, the lookup);
-    n=10 parity: 161 chars, n=10 random 1847: 2,037 chars, n=16 random
+    n=10 parity: 140 chars, n=10 random 1847: 2,037 chars, n=16 random
     1847: 101,731 chars.
     n=12 majority: 184 chars, against the tree's 23,917.
 
@@ -63,6 +65,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import ContinuationCost as _Cost
 from esolangs.generation.shared_flag import flag_tree_body
+from esolangs.languages.boolfuck.walk import walk
 from esolangs.runtime._program import Program
 
 type _Kind = Literal["and", "xor"]
@@ -490,7 +493,9 @@ def boolfuck(truth_table: str) -> str:
         *classed_streams(truth_table),
         *split_streams(truth_table),
     )
-    return min(_unstored(truth_table), *stored, key=len).lstrip("<>")
+    built = min(_unstored(truth_table), *stored, key=len).lstrip("<>")
+    walked = walk(truth_table, n)
+    return built if walked is None or len(built) <= len(walked) else walked
 
 
 def _unstored(truth_table: str) -> str:

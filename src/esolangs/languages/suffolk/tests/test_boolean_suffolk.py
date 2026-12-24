@@ -28,6 +28,7 @@ class TestSuffolk:
                 patch.object(boolean, "counted_lookup", return_value=None),
                 patch.object(boolean, "signed_lookups", return_value=[]),
                 patch.object(boolean, "chained_lookups", return_value=[]),
+                patch.object(boolean, "walk", return_value=None),
             ):
                 sizes.append(len(boolean.suffolk(table)))
         assert sizes == [1641, 2087, 2951]
@@ -36,7 +37,9 @@ class TestSuffolk:
     @pytest.mark.medium
     def test_constant_tables_collapse_but_still_read(self) -> None:
         """Constants print after n reads, then stop at the first EOF probe."""
-        _check_stored_input_records()
+        # The walk takes a pass an input, these bounds a pass a record.
+        with patch.object(boolean, "walk", return_value=None):
+            _check_stored_input_records()
 
         from esolangs.languages.suffolk.interpreter import _Machine
 
@@ -67,7 +70,7 @@ class TestSuffolk:
                             written.bits
                             == 15 + (length - 1).bit_length() + n.bit_length()
                         )
-        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 134_055
+        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 112_412
 
     def test_size_tracks_steps_rather_than_ones(self) -> None:
         """Cost is one op per *step* of a half-table, not per one-row."""
@@ -109,7 +112,7 @@ def test_eof_continuation_only_prints_complete_records(table: str) -> None:
     rows = (len(table) - 1, 0, 1)
     io = ScriptedIO("".join(f"{row:0{n}b}" for row in rows) + "1" * (n - 1))
     machine = _Machine(source, io)
-    for _ in range(len(source) * 6):
+    for _ in range(len(source) * 6 * n):
         machine.step()
         # The published machine clears its accumulator at EOF and reruns.
         # The scripted runner also stops there. Allow each pass to continue.
@@ -201,5 +204,6 @@ def test_workspace_of_projected_countdown_reader() -> None:
 def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 11,132 chars as one lookup."""
     assert_two_halves("Suffolk", 3678)
-    # Three tables of four inputs xored: 2,514 chars as two lookups.
-    assert_three_parts("Suffolk", 1_924)
+    # Three tables of five inputs xored: 13,017 chars as two lookups.  At four
+    # inputs each the state walk is shorter, 1,674 against 1,924.
+    assert_three_parts("Suffolk", 3_175, 5)

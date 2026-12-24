@@ -24,12 +24,14 @@ jumps on a 0, each such input ``_SHIFT`` entries further on both.  Where the
 leading inputs leave only two tables, a flat tape finds which and stands for the
 first read of a tree over two words.
 A rest that splits again takes another.
+Where few states read the inputs one at a time, a loop walks them
+(:mod:`.walk`): n=12 two adjacent ones 2,425 -> 306 chars.
 
 Size:
     Ceiling in T = 2^n: 5T + 13n + 10 - Z chars at n=2..4 (stride-2 tape
     blocks), then 3T + O(sqrt T) (words); n=4 parity: 82 chars,
     n=12 random 1847: 11,151 chars.
-    Class weights: n=16 parity: 292 chars.
+    Class weights: n=16 parity: 276 chars.
     Shared tape bands:
     mod3_narrow n=16 uses 3,212 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
@@ -54,6 +56,7 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.monotonic_boolfuck.walk import walk
 from esolangs.runtime._program import Program
 
 #: Read onto ``p``, then set the next cell and consume the remaining bits there.
@@ -119,7 +122,9 @@ def monotonic_boolfuck(truth_table: str) -> str:
     split = map(_split, split_chains(truth_table, n))
     built = min([built, *split], key=len)
     levels, answers = subtable_levels(truth_table)
-    return _shared(levels, answers, len(built)) or built
+    built = _shared(levels, answers, len(built)) or built
+    walked = walk(truth_table, n)
+    return built if walked is None or len(built) <= len(walked) else walked
 
 
 #: From count k's offset 0: bit 0 is the output, then 0 0 0 1 1 0 0 from the
