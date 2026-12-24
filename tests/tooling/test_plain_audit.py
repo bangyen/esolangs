@@ -194,5 +194,6 @@ def test_every_optimization_clears_the_bar(name) -> None:
 
 
 def test_every_grid_language_is_measured_by_area() -> None:
-    grids = [n for n in GENERATORS if LANGUAGES[n].runtime.category == "grid_based"]
-    assert [name for name in grids if not plain_audit.by_area(name)] == []
+    by_area = {name for name in GENERATORS if plain_audit.by_area(name)}
+    category = {name: LANGUAGES[name].runtime.category for name in GENERATORS}
+    assert {name for name in GENERATORS if category[name] == "grid_based"} <= by_area
