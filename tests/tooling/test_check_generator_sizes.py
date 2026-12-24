@@ -375,3 +375,19 @@ def test_custom_corpus_cannot_hide_an_unproved_scaling_failure(
     monkeypatch.setattr(proof_status, "load", lambda: ((), rows))
     with pytest.raises(ValueError, match="proved resource cap"):
         sizes.control_tables(REFERENCE)
+
+
+def test_golfed_generators_compute_their_table(monkeypatch, capsys) -> None:
+    """The baseline programs are right, and layout does not count as code."""
+    from checks import golf_baseline as golf
+
+    for source in (golf.PLAIN, golf.PACKED):
+        for table in ("0110", "00110110", "1" * 16):
+            width = len(table).bit_length() - 1
+            for row, answer in enumerate(table):
+                monkeypatch.setattr("builtins.input", lambda r=f"{row:0{width}b}": r)
+                exec(golf.golfed(source)(table), {})
+                assert capsys.readouterr().out == f"{answer}\n"
+    assert golf.code_size('def f():\n    """Doc."""\n    # why\n    return 1\n') == len(
+        "def f():\n    return 1"
+    )

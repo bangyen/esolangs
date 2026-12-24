@@ -61,7 +61,7 @@ and example generation use `scripts/docs/generate.py`.
 | Command | Purpose |
 | --- | --- |
 | `just benchmark LANGUAGE TABLE` | Measure emitted size, commands, and answers for one generated program. Use `--json` for the full report |
-| `just sizes` | Check emitted sizes and step counts against the committed baselines using `checks/check_generator_sizes.py` |
+| `just sizes` | Check emitted sizes and step counts against the committed baselines using `checks/check_generator_sizes.py`, and compare program and generator source size with a golfed Python generator |
 | `just proofs` | Run the ledger tests and deep proofs |
 | `just tracediff LANGUAGE` | Compare interpreter step traces against another revision |
 | `just gendiff LANGUAGE` | Compare emitted programs against another revision |

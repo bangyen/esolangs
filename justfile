@@ -162,7 +162,7 @@ benchmark language table *args:
 [no-exit-message]
 [positional-arguments]
 sizes *args:
-    {{PYTHON}} checks/check_generator_sizes.py "$@"
+    {{PYTHON}} checks/check_generator_sizes.py --golf "$@"
 
 # A refactor's evidence: step traces against a git revision (default main)
 # over samples, wiki examples, generated rows and random programs.  Pass
