@@ -17,9 +17,9 @@ Size:
     n=12 majority: 184 chars, against 6,641 by row.
 
 Decisions:
-    Retired for the 12 benchmark tables' bar of 10%: storing the complement
-    of a mostly-1 table saved 0.2%, a flag tree 1.5%, two tables in turn, an
-    affine stream and shared AND/XOR gates nothing.
+    Retired under the 12 benchmark tables' bar: storing the complement of a
+    mostly-1 table, a flag tree, two tables in turn, an affine stream and
+    shared AND/XOR gates.
 """
 
 from collections.abc import Sequence
