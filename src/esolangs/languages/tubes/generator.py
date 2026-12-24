@@ -39,7 +39,8 @@ the last level prints.
 
 Walk: a table few states answer is walked, the state being the function
 pointer's lane and the memory pointer counting the inputs, three rows a state
-(:mod:`.walk`): n=12 two adjacent ones 143 cells against 752.
+(:mod:`.walk`): n=12 two adjacent ones 132 cells against 752.  Two numbers' bits
+are read first, then walked in step: a < b 573 -> 364 cells.
 
 All race on grid area, the lookup winning ties.
 
@@ -66,7 +67,7 @@ from esolangs.generation.projection import (
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.tubes.walk import walk
+from esolangs.languages.tubes.walk import paired_walk, walk
 from esolangs.runtime._program import Program
 
 
@@ -526,8 +527,16 @@ def tubes(truth_table: str) -> str:
     )
     found = machine(truth_table)
     walked = None if found is None else walk(found, n)
+    # Two inputs leave the held walk no way back between its reads.
+    pairs = paired_walk(truth_table, n) if n >= 4 and n % 2 == 0 else None
     halves = map(_split, split_lookups(projected, lambda stage: len(stage.table)))
-    for other in (*(p for p in planes if p is not None), diagram, walked, *halves):
+    for other in (
+        *(p for p in planes if p is not None),
+        diagram,
+        walked,
+        pairs,
+        *halves,
+    ):
         if other is not None and grid_rank(other) < grid_rank(lookup):
             lookup = other
     return lookup

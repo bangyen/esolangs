@@ -15,6 +15,14 @@ Wires cross on ``┼``, which passes 0 and 3 east, 1 down or west, and 2 up, and
 turns 1 down and 2 up from the west: ``◉`` sets the cell in the blank columns
 left for it.  A lane whose edges come from both sides holds 1 or 2, so it may
 cross no column; one whose edges all come from below adds 3 first.
+
+Two numbers' bits come in step from cells filled first (:func:`paired_walk`): the
+marker, then a bit of each in turn, two more than it, and the walk goes west
+from the last.  A lane then reads nothing, and its cell sends it three ways::
+
+      ┌───    a 0 is a 2 and goes up, then east
+    ▷◆┼═──    the marker is a 1: print it, or by ``╪`` the 0 beside it
+      └───    a 1 is a 3, which three arms take for a 0, and goes down
 """
 
 from __future__ import annotations
@@ -23,15 +31,28 @@ from collections import Counter
 from collections.abc import Iterator
 
 from esolangs.generation.grid import grid_rank
-from esolangs.generation.machine import Machine, numberings
+from esolangs.generation.machine import Machine, machine, numberings
+from esolangs.generation.projection import named_orders, read_at
 
-#: The first column east of the states' own drawing.
-_EAST = 5
+#: Read a bit, two more than it, and go a cell east past the other number's.
+_KEEP = "◇◉◉══"
 
 
 def walk(found: Machine, n: int) -> str | None:
     """Return the smallest grid of ``found`` over the state orders tried."""
     grids = (_Wires(drawn, order).draw(n) for drawn, order in _orders(found))
+    return min(filter(None, grids), key=grid_rank, default=None)
+
+
+def paired_walk(table: str, n: int) -> str | None:
+    """Return the smallest grid that takes ``n`` inputs' halves in step, if any.
+
+    ``n`` is even and at least 4.
+    """
+    *_, back = named_orders(range(n))
+    if (found := machine(read_at(table, back, n))) is None:
+        return None
+    grids = (_Wires(drawn, order, held=True).draw(n) for drawn, order in _orders(found))
     return min(filter(None, grids), key=grid_rank, default=None)
 
 
@@ -59,15 +80,21 @@ def _orders(found: Machine) -> Iterator[tuple[Machine, list[int]]]:
 class _Wires:
     """The lanes, the edges to them, and the columns the edges take."""
 
-    def __init__(self, found: Machine, order: list[int]) -> None:
+    def __init__(self, found: Machine, order: list[int], *, held: bool = False) -> None:
         self.found = found
-        self.lane = {state: 1 + 3 * at for at, state in enumerate(order)}
+        self.held = held
+        #: The first column east of the states' own drawing.
+        self.east = 4 if held else 5
+        self.lane = {state: 1 + held + 3 * at for at, state in enumerate(order)}
         #: Each edge's state by its row; row 0 is the way in.
         self.edges = {0: found.start}
         for state, row in self.lane.items():
             zero, one = (half[state] for half in found.moves)
             # A move that no row makes goes where the other one does.
-            for down, to in ((1, one if zero is None else zero), (2, one)):
+            for down, to in (
+                (1 - 2 * held, one if zero is None else zero),
+                (2 - held, one),
+            ):
                 if (to := zero if to is None else to) is not None:
                     self.edges[row + down] = to
         self.rows: dict[int, list[int]] = {}
@@ -165,9 +192,11 @@ class _Wires:
 
     def _space(self) -> int:
         """Place the columns, blank ones between for ``◉``; return the width."""
-        x = _EAST
+        x = self.east
         # A 1's edge starts on the 1 it read, the others on a 0.
-        held = {row: int(row > 0 and row % 3 == 0) for row in self.edges}
+        held = {
+            row: int(row % 3 == 0) + 2 * self.held if row else 0 for row in self.edges
+        }
         blank: dict[int, list[int]] = {
             row: [] for row in (*self.edges, *self.lane.values())
         }
@@ -210,6 +239,12 @@ class _Wires:
         """Return the canvas with each state's lane, test, print and read."""
         canvas: dict[tuple[int, int], str] = {}
         for state, row in self.lane.items():
+            if self.held:
+                _put(canvas, 0, row, f"▷◆{'┼' if self.found.answers[state] else '╪'}═")
+                if row + 1 in self.edges:
+                    _put(canvas, 2, row - 1, "┌─")
+                    _put(canvas, 2, row + 1, "└─")
+                continue
             answer = "┬" if self.found.answers[state] else "╤"
             _put(canvas, 0, row, f"▷◆{answer}═─")
             if row + 1 in self.edges:
@@ -222,7 +257,7 @@ class _Wires:
         ends = {row: to for to, row in self.lane.items() if to in self.where}
         ends |= {row: to for row, to in self.edges.items() if row}
         for row, to in ends.items():
-            for x in range(_EAST, self.places[self.where[to]]):
+            for x in range(self.east, self.places[self.where[to]]):
                 canvas[x, row] = "◉" if (x, row) in self.adds else "─"
         for to, (low, high) in self.span.items():
             x = self.places[self.where[to]]
@@ -238,26 +273,32 @@ class _Wires:
                 canvas[x, row] = glyph
 
     def _enter(self, canvas: dict[tuple[int, int], str], n: int, width: int) -> None:
-        """Draw the marker, ``n + 1`` steps east and the way to the first lane."""
+        """Draw the marker, any reads ahead and the way to the first lane.
+
+        The way winds east and west above the states, no wider than they are.
+        """
         x = self.places[self.where[self.found.start]]
-        steps, adds = "═" * (n + 1), "◉" * self.entry
-        if len(row := "▶◉" + steps) + len(adds) <= x:
-            _put(canvas, 0, 0, row.ljust(x - len(adds), "─") + adds)
-            return
-        # Rows of steps east, each brought back west by the row under it.
-        width = max(width, x + len(adds) + 2) - 1
-        rows = ["▶◉" + steps[: width - 2]]
-        left = steps[width - 2 :]
-        while left:
-            rows.append(" └" + left[: width - 2])
-            left = left[width - 2 :]
+        ways, adds = ["◉" + "═" * (n + 1)], "◉" * self.entry
+        if self.held:
+            reads = _KEEP * (n // 2)
+            ways = ["◉═" + reads[:-2], "═" * (n - 3), reads[:-1]]
+        room = max(width, x + len(adds) + 2) - 2
+        rows: list[str] = []
+        for way in ways:
+            for at in range(0, len(way), room):
+                # Only a turn stands between two rows of one way.
+                rows += [""] * (at > 0) + [way[at : at + room]]
+        if 1 + len(rows[-1]) + len(adds) <= x:
+            head = "▶└"[len(rows) > 1]
+            _put(canvas, 0, 0, (head + rows.pop()).ljust(x - len(adds), "─") + adds)
+        else:
+            for at in range(x):
+                canvas.pop((at, 0), None)
+            _put(canvas, x, 0, "┌" + adds.rjust(room - x, "─") + "┘")
         for at, row in enumerate(rows):
-            y = 1 - 2 * (len(rows) - at)
-            _put(canvas, 0, y, row.ljust(width, "─") + "┐")
-            _put(canvas, 1, y + 1, "┌" + "─" * (width - 2) + "┘")
-        for at in range(x):
-            canvas.pop((at, 0), None)
-        _put(canvas, x, 0, "┌" + adds.rjust(width - x - 1, "─"))
+            ends = "┌┘" if at % 2 else ("└┐" if at else "▶┐")
+            line = row.rjust(room, "─") if at % 2 else row.ljust(room, "─")
+            _put(canvas, 0, at - len(rows), ends[0] + line + ends[1])
 
 
 def _put(canvas: dict[tuple[int, int], str], x: int, y: int, text: str) -> None:

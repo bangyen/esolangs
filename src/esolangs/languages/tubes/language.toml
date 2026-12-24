@@ -176,3 +176,14 @@ scale = 1
 audited = 2026-12-04
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "Canonical repeated-subtree rule: the quasi-reduced diagram from subtree_ids flows east with the current subtable's id in memory, so every level merges back to one path; it races the lookup on grid area (grid_rank), the lookup winning ties, and applies while no level holds more than three subtables. Witness 01010101 (only the last input essential) draws one row of reads. Narrow tables (at most three subtables a level, notes/narrow-scan-20261203, 8 each) lose 5.4/0/28.5/59.1/87.3% of their area at n=5/6/7/8/10 (chars 5.8/0/33.3/62.2/87.8%); random and 2n-one sparse tables (20 each, seed 1847+n) never qualify past n=4 and keep their size. Pieces route by the cell's parity, so a bus merges even ids only: two children take 0 and 2, three merge on a zero cell and turn west once onto the id. Added state: up to two written cells a level. Script: notes/tubes-shared-20261204/area_gen.py."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1746, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.tubes.generator:tubes_request"
+notes = "Both numbers are read first into one row of cells, a bit of each in turn and two more than it, so one three-way mover tells a marker, a 0 and a 1; the walk then goes back over them. The way in winds within the width of the states, which also cuts older walks (two adjacent ones at n=12 143 -> 132 cells). Cells at n=10 / 12 / 14: a < b 306 -> 306 / 573 -> 364 / 1,149 -> 378, a = b 306 -> 300 / 519 -> 322 / 924 -> 336, a & b not 0 1,041 -> 300 / 2,913 -> 322 / 8,097 -> 336. 284 corpus tables: 20 changed, none grew, 82,197 -> 74,208, 1,086 of their rows right; random machines of n from 4 to 12 forced onto the walk, 247 programs, 1,976 rows right, each wrong with its answer flipped; 112 more machines had no drawing. The witness rules name no such table, so its generator test pins a < b."

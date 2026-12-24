@@ -12,6 +12,7 @@ from esolangs.languages.tubes.walk import walk
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.generator_support import (
+    assert_halves_in_step,
     evaluate_generated,
 )
 
@@ -57,7 +58,7 @@ def _check_walks() -> None:
                 output = esolangs.run("Tubes", code, stdin=f"{row:0{n}b}").unwrap()
                 assert output.output == table[row], (n, row)
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert grid_area(str(esolangs.generate("Tubes", adjacent).source)) == 143
+    assert grid_area(str(esolangs.generate("Tubes", adjacent).source)) == 132
 
 
 def test_every_pair_encoding_reads_either_row() -> None:
@@ -72,3 +73,7 @@ def test_every_pair_encoding_reads_either_row() -> None:
         assert program is not None
         assert _evaluate("Tubes", program, inputs=7) == table
     assert generator._plane(input_weights("0011" * 32, 7), 8, paired=True) is None
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Tubes", 350)
