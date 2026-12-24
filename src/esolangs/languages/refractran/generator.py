@@ -8,6 +8,8 @@ Labels are the smallest primes past the inputs, in reading order.
 A node divides by its input's prime, so the levels may test the inputs in any
 order: as given or with their halves in step, from either end, the one of
 fewest nodes (n=12 a < b: 3,948 -> 369 chars).
+A table few states answer races a walk of them (:mod:`.walk`): n=12 runs by
+threes 1,119 -> 675 chars.  Two adjacent ones keep the diagram, 471 to 632.
 Where the table is two halves xored, two diagrams run in turn, the first
 one's answer the second's first input (:func:`_split_layouts`).
 A table symmetric in its essential inputs puts them on one prime and spends
@@ -26,6 +28,7 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.decision import DecisionNode, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import STATES, machines
 from esolangs.generation.projection import (
     counted_lookups,
     essential_inputs,
@@ -39,6 +42,7 @@ from esolangs.generation.template import TemplateLayout
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.refractran.bank import bank, primes_through
+from esolangs.languages.refractran.walk import walked
 from esolangs.runtime.memory import format_integer
 
 
@@ -114,7 +118,21 @@ def _layouts(table: str) -> list[TemplateLayout]:
         if len(lookup.table) ** 2 < 5 * shortest
     ]
     layouts += _split_layouts(table, n)
-    return layouts
+    states = min(map(len, (layout.source for layout in layouts))) // _STATE_CHARS
+    return [*layouts, *_walk_layouts(table, n, states)]
+
+
+#: What a walk spends a state, more or less: a machine past the length to beat
+#: over this is not looked for.
+_STATE_CHARS = 20
+
+
+def _walk_layouts(table: str, n: int, states: int) -> Iterator[TemplateLayout]:
+    """Yield the state-machine walks of at most ``states`` states."""
+    used = essential_inputs(table, n)
+    found = machines(read_at(table, used, n), len(used), min(states, STATES))
+    for order, machine in found:
+        yield walked(machine, [used[i] for i in order], n)
 
 
 def _split_layouts(table: str, n: int) -> Iterator[TemplateLayout]:
