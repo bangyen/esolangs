@@ -16,6 +16,9 @@ A table that few states answer
 (:mod:`esolangs.generation.machine`) leaves their moves on the stack and a
 loop picks one an input (:func:`_walk`; two adjacent ones: 30 chars from n=4),
 or one a bit of two numbers (:func:`_stepped`; a shared bit at n=12: 182 -> 68).
+A table of few ones, few zeros or few runs is a list of the gaps between those
+rows, taken off the row's index in turn (:func:`_listed`; sixteen random ones at
+n=12: 386 -> 114).
 
 Formulas hold their inputs in variables, so they split in the best of up to
 four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
@@ -31,7 +34,8 @@ Size:
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from itertools import pairwise
 from string import ascii_lowercase
 
 from esolangs.generation.decision import folding_orders
@@ -101,6 +105,11 @@ def false(truth_table: str, width: int | None = None) -> str:
             program = walk
     if (stepped := _stepped(truth_table, n, ess)) and len(stepped) < len(program):
         program = stepped
+    for listed in _listed(truth_table, n, ess, len(program)):
+        # Its first gap is one token, which a narrower width would split.
+        token = max(map(len, re.findall(_FALSE_COMMAND, listed)))
+        if len(listed) < len(program) and (width is None or token <= width):
+            program = listed
     folded = _symmetric(truth_table, n, ess)
     if folded is None or len(folded) >= len(program):
         return program if width is None else wrap_program(program, "false", width)
@@ -144,10 +153,6 @@ def _stepped(table: str, n: int, ess: list[int]) -> str | None:
         return None
     if (found := paired(read_at(table, ess, n), 2 * half)) is None:
         return None
-    reads = [
-        _SKIP if i not in ess else "^" if i == ess[0] else "$+^+"
-        for i in range(n - half)
-    ]
     place = f"{1 << half - 2}/" if half > 2 else ""
     loop = f"[^$~][1&+a;$$+a:{place}2&+O]#+O."
     entries = [
@@ -155,16 +160,87 @@ def _stepped(table: str, n: int, ess: list[int]) -> str | None:
         for *moves, answer in zip(*found.moves, found.answers, strict=True)
         for entry in (int(bool(answer)), *(5 * (to or 0) + 1 for to in moves))
     ]
-    return "".join(reads) + "48+a:" + _pushes([5 * found.start + 1, *entries]) + loop
+    return (
+        _index(n - half, ess)
+        + "48+a:"
+        + _pushes([5 * found.start + 1, *entries])
+        + loop
+    )
+
+
+def _index(n: int, ess: list[int]) -> str:
+    """Read ``n`` characters, the essential ones as digits of a binary number."""
+    return "".join(
+        _SKIP if i not in ess else "^" if i == ess[0] else "$+^+" for i in range(n)
+    )
+
+
+def _listed(table: str, n: int, ess: list[int], limit: int) -> Iterator[str]:
+    """Yield programs that hold only the rows of one answer, or where it changes.
+
+    Gaps lie on the stack above a last one, and the loop takes them off the row's
+    index one at a time.  At a listed row the index is 0, and there or at the last
+    gap, 0, their product ends the loop.  For changes it ends below 0, each gap
+    taken flips the answer, and the last is past any index.  A gap is a character
+    or more, so no list has ``limit`` of them.
+    """
+    # Later products stay below 32 bits.
+    if len(ess) > 15:
+        return
+    rows = read_at(table, ess, n)
+    index = _index(n, ess)
+    # The characters' codes add this to the index.
+    base = _ASCII_ZERO * (len(rows) - 1)
+    for answer, shown in (("1", "0=_."), ("0", "0=1+.")):
+        if rows.count(answer) >= limit:
+            continue
+        listed = [row for row, bit in enumerate(rows) if bit == answer]
+        first, shift = base + listed[0], ""
+        if _low_zeros(first) + _most_low_zeros(base, base + len(rows)) >= 32:
+            # The first product could be 0 modulo 2**32: index from 1 instead.
+            first, shift = listed[0] + 1, f"{base - 1}-"
+        gaps = [first, *(after - row for row, after in pairwise(listed)), 0]
+        yield f"{_pushes(gaps)}{index}{shift}[$2O*][\\-]#{shown}"
+    if rows.count("01") + rows.count("10") >= limit:
+        return
+    changes = [row for row in range(1, len(rows)) if rows[row] != rows[row - 1]]
+    gaps = [base + changes[0], *(after - row for row, after in pairwise(changes))]
+    start = "1_" if rows[0] == "0" else "0"
+    pushed = _pushes([*gaps, len(rows)])
+    yield f"{start}b:{pushed}{index}[$1_>][\\-b;~b:]#b;_."
+
+
+def _low_zeros(value: int) -> int:
+    """Return how many low bits of a positive ``value`` are 0."""
+    return (value & -value).bit_length() - 1
+
+
+def _most_low_zeros(start: int, stop: int) -> int:
+    """Return the most low zero bits of a number from ``start`` to ``stop - 1``."""
+    zeros = 0
+    while (stop - 1) >> zeros + 1 << zeros + 1 >= start:
+        zeros += 1
+    return zeros
 
 
 def _pushes(entries: list[int]) -> str:
-    """Push ``entries``, the first on top, a repeated one by ``$``."""
+    """Push ``entries``, the first on top, a repeated one by ``$``.
+
+    One that is a printable character's code is that character quoted.
+    """
     text = ""
     last = None
+    number = False
     for entry in reversed(entries):
-        space = " " if text and text[-1].isdigit() else ""
-        text += "$" if entry == last else f"{space}{entry}"
+        if entry == last:
+            text += "$"
+            number = False
+        elif 32 < entry < 127:
+            text += f"'{chr(entry)}"
+            number = False
+        else:
+            text += f" {entry}" if number else str(entry)
+            number = True
         last = entry
     return text
 

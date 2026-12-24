@@ -12,7 +12,7 @@ backlinks = 90
 
 [proof_status]
 labels = ["tree"]
-qualification = "formulas split in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table; a table few states answer is walked by one loop, two numbers' halves in step with the first in a variable, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1"
+qualification = "formulas split in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table; a table few states answer is walked by one loop, two numbers' halves in step with the first in a variable, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1; few ones, zeros or runs are a list of the gaps between their rows, taken off the row's index in turn"
 
 # Formula xor uses a literal mask, costing one character and one command.
 [generator_sizes]
@@ -105,6 +105,7 @@ construction = "esolangs.languages.false.generator:false_request"
 [resource_evidence.execution]
 # A formula runs at most its O(T) tree under a
 # 4.5T + 5n command budget; the lookup's worst row pushes T/32 chunks: O(T).
+# A list runs a few commands a gap, each at least a character.
 growth = "linear"
 unit = "commands"
 

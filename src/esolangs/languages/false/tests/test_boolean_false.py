@@ -65,10 +65,11 @@ def test_an_input_past_the_alphabet_leaves_the_answers_on_the_stack(
     monkeypatch.setattr(
         "esolangs.languages.false.generator._expression", reject_expression
     )
-    # The simulated position has no projection to fold.
+    # The simulated position has no projection to fold or list.
     monkeypatch.setattr(
         "esolangs.languages.false.generator._symmetric", lambda *_: None
     )
+    monkeypatch.setattr("esolangs.languages.false.generator._listed", lambda *_: [])
     # Every input counts, whatever the simulated position says.
     monkeypatch.setattr(
         boolean, "input_weights", lambda table, n, **_: input_weights(table, n)
@@ -196,8 +197,10 @@ def _check_lookup_and_cached_formula() -> None:
 @pytest.mark.parametrize("n", list(range(5, 16)))
 def test_packed_size_witness_runs(n: int) -> None:
     table = packed_size_witness(n)
-    # At n = 5 a weighted sum's answers are 5 shorter and a walk 10.
+    # At n = 5 a weighted sum's answers are 5 shorter and a walk 10; to n = 6 a
+    # list of rows is 14 or more.
     with (
+        patch.object(boolean, "_listed", return_value=[]),
         patch.object(boolean, "signed_sums", return_value=[]),
         patch.object(boolean, "machine", return_value=None),
     ):
@@ -275,3 +278,53 @@ def test_two_numbers_are_walked_in_step() -> None:
         io = ScriptedIO("".join(map(str, bits)))
         run(program, io)
         assert (io.getvalue(), io.reads) == (answer, 6)
+
+
+def _holding(rows: set[int], n: int) -> str:
+    return "".join("01"[row in rows] for row in range(1 << n))
+
+
+@pytest.mark.medium
+def test_few_rows_or_few_changes_are_listed() -> None:
+    """Sixteen random ones, all but them, and four runs of ones, at n=10."""
+    ones = set(random.Random(1).sample(range(1 << 10), 16))
+    runs = {row for start in (99, 350, 520, 830) for row in range(start, start + 64)}
+    for rows, size, other in ((ones, 93, 94), (runs, 86, 85)):
+        table = _holding(rows, 10)
+        for shown, length in (
+            (table, size),
+            (table.translate({48: "1", 49: "0"}), other),
+        ):
+            artifact = esolangs.generate("FALSE", shown)
+            assert len(artifact.source) == length
+            for row in range(0, 1 << 10, 7):
+                assert artifact.evaluate(row_bits(row, 10)).answer == shown[row]
+
+
+def test_a_listed_product_never_wraps_to_zero() -> None:
+    """The index of row 48 of twelve inputs is 3 * 2**16, and so is its gap."""
+    table = _holding({48, 1072}, 12)
+    for program in boolean._listed(table, 12, list(range(12)), 99):
+        for row in (0, 47, 48, 49, 1072, 4095):
+            io = ScriptedIO(f"{row:012b}")
+            run(program, io)
+            assert io.getvalue() == table[row], (program, row)
+
+
+def test_a_pushed_list_keeps_its_numbers_apart() -> None:
+    """A quoted apostrophe is no opening quote, nor a quoted digit a number."""
+    for entries in ([19, 1, 39, 1], [7, 49, 7, 48], [126, 127, 33, 32], [1, 1, 10]):
+        io = ScriptedIO("")
+        run(boolean._pushes(entries) + ".10," * len(entries), io)
+        assert [int(line) for line in io.getvalue().split()] == entries
+
+
+def test_a_list_is_never_wider_than_asked() -> None:
+    table = _holding({3, 77, 200}, 8)
+    for width in range(1, 9):
+        program = false(table, width)
+        assert max(map(len, program.splitlines())) <= max(width, 2)
+        for row in (0, 3, 77, 200, 255):
+            io = ScriptedIO(f"{row:08b}")
+            run(program, io)
+            assert io.getvalue() == table[row]
