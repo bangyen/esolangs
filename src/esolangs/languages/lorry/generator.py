@@ -216,8 +216,9 @@ def _walk(truth_table: str, n: int) -> str | None:
 
     Depot 1 holds the state and depot 2 the next one.  Each pass adds the
     states' count to the index if depot 3 holds a 1, looks the next state up
-    and moves every later input down a depot, so one step's text reads every
-    input: n=12 two adjacent ones, 4,970 -> 1,057 chars (1,597 unrolled).
+    and moves every later input down a depot (:func:`_moved_down`).  An input
+    not yet read is marked by a unit more, so the loop ends on depot 3 empty:
+    n=12 two adjacent ones, 4,970 -> 662 chars.
     Ignored inputs after the last essential one stay in their depots.
     """
     used = essential_inputs(truth_table, n)
@@ -228,18 +229,32 @@ def _walk(truth_table: str, n: int) -> str | None:
     if found is None:
         return None
     moves, answers, start = ranked(found, lambda state: state)
-    # Depot n + 1 counts the passes: its test leaves one unit of fuel while
-    # any are left, which is the loop's condition.
-    passes = stop - 2
-    test = _test(n + 1)
     first = [moves[b][moves[a][start]] for a in (0, 1) for b in (0, 1)]
+    marks = "-" * (3 * stop - 2) + ">>" + ">+" * (stop - 2) + "<" * stop
     body = _add(3, len(answers)) + _looked_up(moves[0] + moves[1], n)
-    body += "".join(f"{_test(k)}[{_inc(k - 1)}]" for k in range(4, stop + 1))
-    count = "-" * (2 * n + 2 + passes) + ">" * (n + 1) + "+" * passes + "<" * (n + 1)
+    body += _moved_down(stop)
     return (
-        f"{count}{_add(1, 2)}{_add(2, 1)}{_looked_up(first, n)}"
-        f"{test}[{body}{test}]{_looked_up([int(bit) for bit in answers], n)}"
+        f"{marks}{_add(1, 2)}{_add(2, 1)}{_looked_up(first, n)}"
+        f"{_test(3)}[{body}{_test(3)}]{_looked_up([int(bit) for bit in answers], n)}"
     )
+
+
+def _moved_down(stop: int) -> str:
+    """Move depots 4 to ``stop``, 0 to 2 units each, down one in a round trip.
+
+    The way out leaves each a base of 3 and the last the way home more.  From the
+    first on, an empty tank takes base and value, drops both a depot lower and
+    takes the base's rest back, which is the fuel to the next.
+    """
+    if stop < 4:
+        return ""
+    bases = [3] * (stop - 4) + [stop]
+    load = "-" * (sum(bases) + 2 * stop - 4)
+    out = ">>>" + "".join(">" + "+" * base for base in bases) + "<" * (stop - 4)
+    moved = ">>".join(
+        "-" * (base + 2) + "<" + "+" * (base + 1) + "-" * (base - 1) for base in bases
+    )
+    return load + out + moved + "<" * (stop - 1)
 
 
 def _looked_up(values: Sequence[int], n: int) -> str:

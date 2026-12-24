@@ -172,3 +172,17 @@ def test_chunked_lookup_drains_an_ignored_digit_depot(dropped: int) -> None:
     for row in rng.sample(range(1 << n), 48):
         dump = _run(source, " ".join(f"{row:0{n}b}"))
         assert dump.split()[0] == table[row], row
+
+
+def test_few_states_are_walked_in_one_loop() -> None:
+    """The inputs move down a depot a pass, for any number left to move."""
+    from esolangs.languages.lorry import generator
+
+    for n in (3, 4, 5, 7):
+        rows = [f"{row:0{n}b}" for row in range(1 << n)]
+        table = "".join(str(int("11" in row)) for row in rows)
+        program = generator._walk(table, n)
+        assert program is not None
+        assert _evaluate("Lorry", program, inputs=n) == table
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert len(esolangs.generate("Lorry", adjacent).source) == 662
