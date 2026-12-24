@@ -16,7 +16,8 @@ From six inputs the tree races unary selectors and shared suffix words.
 A table symmetric in its essential inputs instead pops one stored answer
 a set input (:func:`_counted`): majority at n=12 1,206 -> 679 chars.
 A table few states answer races a loop over the inputs (:mod:`.walk`): two
-adjacent ones at n=12 811 -> 432 chars.
+adjacent ones at n=12 811 -> 432 chars, two numbers compared 2,629 -> 662,
+their bits in step.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
@@ -34,17 +35,19 @@ Decisions:
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from itertools import islice
 from math import isqrt
 
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.decision import DecisionLayers, decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.machine import machine
+from esolangs.generation.machine import STATES, machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_sums,
 )
@@ -102,10 +105,16 @@ def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
             tree = counted
     if truth_table.count(truth_table[0]) == len(truth_table):
         return tree
-    if not short and (found := machine(truth_table)) is not None:
-        walked = layout_tokens(walk(found, n, _SETTER))
-        if len(walked.source) < len(tree.source):
-            tree = walked
+    # As given and, for two numbers, with the halves in step.
+    orders = islice(named_orders(range(n)), 0 if short else 2 - n % 2)
+    for step, order in enumerate(orders):
+        # A lane is an EJECT, an INVERT and a GOTO, 20 characters.
+        states = min(STATES, len(tree.source) // 20)
+        found = machine(read_at(truth_table, order, n), states)
+        if found is not None:
+            walked = layout_tokens(walk(found, n, _SETTER, halves=step > 0))
+            if len(walked.source) < len(tree.source):
+                tree = walked
     if n < 6:
         return tree
     best = tree

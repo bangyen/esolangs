@@ -19,7 +19,8 @@ Size:
     T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
     75 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
     Few-state tables are walked by one loop (:mod:`.walk`): two adjacent ones
-    at n=12 904 -> 140 chars.
+    at n=12 904 -> 140 chars, two numbers compared 919 -> 217, their bits in
+    step.
 """
 
 import re
@@ -35,6 +36,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_sums,
     split_tables,
@@ -491,9 +493,14 @@ def _bootstraps(programs: list[str]) -> list[str]:
 def _programs(table: str, *, wide: bool = True) -> list[str]:
     """The halving, and the walk (:mod:`.walk`) before it where shorter."""
     program = _taglate_raw(table, wide=wide)
-    walk = walked_taglate(table)
-    shorter = walk is not None and len(walk) < len(program)
-    return [walk, program] if walk is not None and shorter else [program]
+    found = walked_taglate(table)
+    best = program if found is None else min(program, found, key=len)
+    # For two numbers, their bits in step.
+    if (n := len(table).bit_length() - 1) % 2 == 0:
+        _, order, *_ = named_orders(range(n))
+        found = walked_taglate(read_at(table, order, n), halves=True)
+        best = best if found is None else min(best, found, key=len)
+    return [best, program] if len(best) < len(program) else [program]
 
 
 def taglate(truth_table: str, width: int | None = None) -> str:

@@ -315,6 +315,35 @@ def test_few_states_are_walked() -> None:
     assert len(esolangs.generate("Bitdeque", adjacent).source) == 432
 
 
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks of a comparison and a carry answer every row, wrapped too."""
+    from esolangs.generation.machine import machine
+    from esolangs.generation.projection import read_at
+    from esolangs.generation.template import layout_tokens
+    from esolangs.languages.bitdeque import generator
+    from esolangs.languages.bitdeque.walk import walk
+
+    for n in (2, 4, 6):
+        half = n // 2
+        order = [at for pair in range(half) for at in (pair, half + pair)]
+        pairs = [divmod(row, 1 << half) for row in range(1 << n)]
+        for table in (
+            "".join(str(int(a < b)) for a, b in pairs),
+            "".join(str(a + b >> half) for a, b in pairs),
+        ):
+            found = machine(read_at(table, order, n))
+            assert found is not None
+            layout = layout_tokens(walk(found, n, generator._SETTER, halves=True))
+            with patch.object(generator, "_raced", return_value=layout):
+                for width in (None, 30):
+                    artifact = esolangs.generate("Bitdeque", table, width=width)
+                    for row, answer in enumerate(table):
+                        bits = [int(bit) for bit in f"{row:0{n}b}"]
+                        assert artifact.evaluate(bits).answer == answer, (n, row)
+    below = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
+    assert len(esolangs.generate("Bitdeque", below).source) == 662
+
+
 def test_balanced_rows_hold_equal_commands() -> None:
     """A GOTO target is a row and a column: only the last row may be short."""
     from esolangs.languages.bitdeque.generator import bitdeque_setters

@@ -4,6 +4,10 @@ The load leaves a 1 before each input on the deque, whose head an empty one
 pops as 0.  A lane pops that: a 0 goes to the lane's answer, and after a 1 it
 pops the input, stored complemented, and goes to the next state's lane.  Every
 lane opens with a pop, so one falls into the lane under it.
+
+Two numbers' bits come in step from a longer load: the first half is loaded
+with its 1s behind the inputs, and each input of the second first turns the
+next of those to the back, and the 1 after it to be its own.
 """
 
 from __future__ import annotations
@@ -15,12 +19,24 @@ from esolangs.generation.machine import Machine
 from esolangs.generation.template import InputSlot, TemplateToken
 
 
-def walk(found: Machine, n: int, setter: InputSlot) -> list[TemplateToken]:
-    """Return the shortest program of ``found`` over the state orders tried."""
-    bodies = (_lanes(found, order, 4 * n + 1) for order in _orders(found))
-    best = min(bodies, key=lambda body: len(" ".join(body)))
-    load: list[TemplateToken] = ["INVERT", "PUSH", setter]
-    return [*load * n, *best]
+def walk(
+    found: Machine, n: int, setter: InputSlot, *, halves: bool = False
+) -> list[TemplateToken]:
+    """Return the shortest program of ``found`` over the state orders tried.
+
+    With ``halves``, ``n`` is even and the machine reads the inputs' halves in
+    step, the first half's input first.
+    """
+    marker: list[TemplateToken] = ["INVERT", "PUSH"]
+    load = [*marker, setter] * n
+    if halves:
+        # The setter finds a 1 in the register and leaves a 0.
+        turn = [*marker, "EJECT", "PUSH", "EJECT", "PUSH", setter]
+        load = ["INVERT", *[setter, *marker] * (n // 2), *(turn * (n // 2))[1:]]
+    # A setter is two commands.
+    at = len(load) + n + 1
+    bodies = (_lanes(found, order, at) for order in _orders(found))
+    return [*load, *min(bodies, key=lambda body: len(" ".join(body)))]
 
 
 def _orders(found: Machine) -> Iterator[list[int]]:

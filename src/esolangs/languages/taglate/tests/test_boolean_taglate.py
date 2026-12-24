@@ -68,6 +68,30 @@ def _check_walk() -> None:
     assert "".join(got) != ignored
 
 
+@pytest.mark.medium
+def test_two_numbers_are_walked_in_step() -> None:
+    """A comparison and a carry, literal and bootstrapped, on every row."""
+    from esolangs.generation.projection import read_at
+    from esolangs.languages.taglate.walk import walked_taglate
+
+    for n in (2, 4, 6):
+        half = n // 2
+        order = [at for pair in range(half) for at in (pair, half + pair)]
+        pairs = [divmod(row, 1 << half) for row in range(1 << n)]
+        for table in (
+            "".join(str(int(a < b)) for a, b in pairs),
+            "".join(str(a + b >> half) for a, b in pairs),
+        ):
+            program = walked_taglate(read_at(table, order, n), halves=True)
+            assert program is not None
+            for source in (program, _taglate(boolean._bootstrapped(program), 7)):
+                for row, answer in enumerate(table):
+                    bits = [str(bit) for bit in row_bits(row, n)]
+                    assert run_taglate(source, bits) == answer, (n, row)
+    below = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
+    assert len(boolean.taglate(below)) == 217
+
+
 @pytest.mark.parametrize("n", [1, 3, 8])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_reads_every_input_before_printing(n: int, bit: str) -> None:
