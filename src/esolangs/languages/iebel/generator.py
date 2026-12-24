@@ -1,4 +1,4 @@
-"""IEBEL Boolean generator: shared decision chains, register and word banks.
+"""IEBEL Boolean generator: shared decision chains and register banks.
 
 Two setup lines store 49 in register 1 and 48 in register 3.  Each
 distinct subtable is one block, emitted once: it reads the next input into
@@ -59,7 +59,6 @@ from esolangs.generation.projection import (
     split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.iebel._banks import bank_layout, bank_lookup, suffix_bits
 from esolangs.languages.iebel._registers import (
     WORD,
     first_read,
@@ -97,8 +96,6 @@ def iebel(truth_table: str) -> str:
     inputs = essential_inputs(truth_table, n)
     if len(inputs) >= 6 and len(routes[0]) >= 6 * ((1 << len(inputs)) // WORD):
         routes.append(register_lookup(read_at(truth_table, inputs, n), n, inputs))
-    if n >= 7 and len(routes[0]) >= 6 * (len(truth_table) >> suffix_bits(n)):
-        routes.append(bank_lookup(truth_table, bank_layout(n, suffix_bits(n))))
     routes += _split(truth_table, n)
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
     routes += [_counted(lookup) for lookup in summed if len(lookup.outputs) <= 256]

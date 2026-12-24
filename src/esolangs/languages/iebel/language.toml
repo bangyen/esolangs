@@ -10,7 +10,7 @@ admitted = 2026-10-27T11:07:52+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared chains race register banks from six inputs, eight rows a load, and banks of suffix words from seven"
+qualification = "shared chains race register banks from six inputs, eight rows a load"
 evidence = "docs/proofs/iebel-size.md"
 
 [generator_sizes]
@@ -39,7 +39,7 @@ archive_context = { audited = "2026-10-29" }
 [audits]
 trick_prototype = 2026-11-01
 blind_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-29
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [
@@ -81,7 +81,7 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.iebel.generator:iebel_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "A load line holds eight rows as a byte, where a word bank spends a dispatch line and the decoder of its 256 words. The chosen register is copied by counting it down, then halved once a step of the last three inputs. Random tables: 15.2% n=6, 35.2% n=7, 39.8% n=8, 45.0% n=10, 50.8% n=12, 26.4% n=14, 9.9% n=16. It runs about 6,200 commands at most where 3n+2 sufficed. The word banks stay: they win at n=13 on four to eight kinds of nibble and from n=23, where their words reach 16 rows; their 32 selectors and the decoder's even addresses are archived under selector_banks."
+notes = "A load line holds eight rows as a byte, where a word bank spends a dispatch line and the decoder of its 256 words. The chosen register is copied by counting it down, then halved once a step of the last three inputs. Random tables: 15.2% n=6, 35.2% n=7, 39.8% n=8, 45.0% n=10, 50.8% n=12, 26.4% n=14, 9.9% n=16. It runs about 6,200 commands at most where 3n+2 sufficed. The word banks went later ([ablations.plain_audit_20261224]); their 32 selectors and the decoder's even addresses are archived under selector_banks."
 
 [balance_growth]
 wall = "a line is one instruction a b c with a, b in 0-255 (interpreter.py) and any c past the last line only halting, so it carries O(log L) bits; T table bits need L >= c*T/log T lines, so the side 2*L gives area >= c*T**2/log**2 T (measured T**1.53 from n=10 to 12, 2026-12-23)"
@@ -124,3 +124,14 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.iebel.generator:iebel_request"
 notes = "Every input is read into its own register, then a reduced diagram in one of the four named orders branches on them; it ships off two numbers too (random n=6 402 -> 279). Chars at n=10 / 12 / 14: a < b 617 -> 243 / 925 -> 291 / 1,456 -> 339, a = b 617 -> 257 / 925 -> 305 / 1,456 -> 353, a & b not 0 1,276 -> 180 / 2,881 -> 214 / 5,769 -> 248. 284 corpus tables: 188 changed, none grew, 105,803 -> 70,668, 1,086 of their rows right; random machines forced onto the walk, 34,012 programs, 262,128 rows, n from 2 to 10 and an ignored input in half right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1785, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.iebel.generator:iebel_request"
+notes = "Banks of suffix words from seven inputs, a dispatch line and a decoder of 256 words, removed: no program changes on 328 tables at n=1..11 nor on 1,643 random ones at n=3..11, and none of 32 at n=14..16 is shorter with them. [ablations.register_banks_20261220] kept them for four to eight kinds of nibble at n=13, now 6,500 to 10,189 chars shipped against 10,490 to 11,501, and for n=23 on, past the 16 inputs a route is judged to."

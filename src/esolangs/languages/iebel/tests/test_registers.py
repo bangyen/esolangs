@@ -1,87 +1,15 @@
-"""IEBEL word banks and register banks answer every row."""
+"""IEBEL register banks answer every row."""
 
 from random import Random
 
 import pytest
 
 from esolangs.languages.iebel import generator
-from esolangs.languages.iebel._banks import (
-    bank_layout,
-    bank_lookup,
-    suffix_bits,
-)
 from esolangs.languages.iebel._registers import bank_bits, register_lookup
-from esolangs.languages.iebel.generator import _chains, iebel
+from esolangs.languages.iebel.generator import iebel
 from esolangs.languages.iebel.interpreter import _Machine, _parse
-from esolangs.languages.iebel.tests.resource_witnesses import (
-    jump_table,
-    resource_tables,
-)
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-
-
-@pytest.mark.parametrize("n", [7, 8, 10, 12, 14, 16])
-def test_full_alphabet_attains_size_and_workspace(n: int) -> None:
-    table = jump_table(n)
-    layout = bank_layout(n, suffix_bits(n))
-    source = bank_lookup(table, layout)
-    ops = _parse(source)
-    assert len(ops) == layout.full_lines
-    rows = range(1 << n) if n <= 8 else (0, (1 << n) // 3, (1 << n) - 1)
-    for row in rows:
-        stream = ScriptedIO(f"{row:0{n}b}")
-        machine = _Machine(ops, stream)
-        written = (
-            WrittenState(machine.workspace_snapshot()) if row == (1 << n) - 1 else None
-        )
-        while not machine.halted:
-            machine.step()
-            if written is not None:
-                written.sample(machine.workspace_snapshot())
-        assert stream.getvalue() == table[row]
-        assert stream.progress() == n
-
-
-@pytest.mark.parametrize(
-    ("n", "witness", "row"),
-    [
-        (7, 2, 77),
-        (8, 1, 131),
-        (9, 0, 127),
-        (10, 1, 771),
-        (11, 1, 1551),
-        (12, 1, 3595),
-        (13, 1, 7175),
-    ],
-)
-def test_longest_run_without_registers(n: int, witness: int, row: int) -> None:
-    table = resource_tables(n)[witness]
-    stream = ScriptedIO(f"{row:0{n}b}")
-    source = min(
-        _chains(table, n), bank_lookup(table, bank_layout(n, suffix_bits(n))), key=len
-    )
-    machine = _Machine(source, stream)
-    steps = 0
-    while not machine.halted:
-        machine.step()
-        steps += 1
-    assert stream.getvalue() == table[row]
-
-
-def test_pruned_decoder_relocates_later_bank_targets() -> None:
-    rng = Random(1847)
-    table = "".join(f"{rng.randrange(15):04b}" for _ in range(256))
-    source = bank_lookup(table, bank_layout(10, 2))
-    assert "4 4 0" in source
-    ops = _parse(source)
-    assert len(ops) == bank_layout(10, 2).full_lines - 2
-    for row, bit in enumerate(table):
-        stream = ScriptedIO(f"{row:010b}")
-        machine = _Machine(ops, stream)
-        while not machine.halted:
-            machine.step()
-        assert stream.getvalue() == bit
 
 
 @pytest.mark.parametrize("n", [6, 7, 9, 11])

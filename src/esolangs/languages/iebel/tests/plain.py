@@ -26,7 +26,6 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "word registers": ("register_lookup", None),
-    "register banks": ("bank_lookup", None),
     "signed weights": ("signed_sums", ()),
     "split": ("_split", ()),
     "state walk": ("_walked", None),
