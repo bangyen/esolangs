@@ -66,7 +66,7 @@ _SIZES = {
     _@/": 455; A Painter Ant: 2971; Algebraic Programming Language: 130; artppeice:
     1089; Back: 156; Bifunge: 797; Bitdeque: 432; bit~: 309; Bleh: 144; Boolfuck:
     180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken:
-    2809; Circlefuck: 106; Circuit Diagram: 1118; Collatz Multiverse: 1182;
+    2809; Circlefuck: 106; Circuit Diagram: 1118; Collatz Multiverse: 740;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
     Emblema: 405; Eval: 129; FALSE: 30; Fargo: 130; Flipscript: 169; Forbin: 191;
     FRACTRAN: 298; Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL:

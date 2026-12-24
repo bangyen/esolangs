@@ -15,7 +15,7 @@ admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; from five a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; a table symmetric in its essential inputs reads each into its own register, 0 or 1, so w = w * 1 + v always multiplies and the last register is a captured line number plus the count, which indexes the answers by count; inputs that interchange only within classes share a weight, each class one digit of the index"
+qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; from five a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; a table symmetric in its essential inputs reads each into its own register, 0 or 1, so w = w * 1 + v always multiplies and the last register is a captured line number plus the count, which indexes the answers by count; inputs that interchange only within classes share a weight, each class one digit of the index; a loop reads an input and steps a small machine's state or a count, and leaves by a cell that its counter reaches"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 502 }
@@ -88,7 +88,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 952
+size = 631
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -96,7 +96,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 824
+size = 631
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -143,15 +143,15 @@ notes = "A digit line t=B x+d named four rows and B never changed. A cell is now
 [ablations.horner_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "majority" }
-source = { before = 11231, after = 1082, unit = "chars" }
+source = { before = 11231, after = 838, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "A cell of 2^((n+2)//2) rows is built a digit a line, t=B x+d in 19 characters, where a four-row cell took A[lineNumber]=z x+d in 31. A row is 01 or 10 and four rows end in a 1, so the halvings that drop a row do not depend on it, and a computed jump enters a run of them eight times over. Repeated blocks become constants. Random tables: 0.9% n=9, 12.5% n=10, 22.8% n=11, 34.1% n=12, 31.3% n=13, 31.6% n=14, 33.9% n=16. It also beat the eight-bit chunk decoder, raced from n=13, on all ten table families at n=10..16, so that route is gone. Majority now counts (1,082 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 AND majority of the other 11 is 6,919."
+notes = "A cell of 2^((n+2)//2) rows is built a digit a line, t=B x+d in 19 characters, where a four-row cell took A[lineNumber]=z x+d in 31. A row is 01 or 10 and four rows end in a 1, so the halvings that drop a row do not depend on it, and a computed jump enters a run of them eight times over. Repeated blocks become constants. Random tables: 0.9% n=9, 12.5% n=10, 22.8% n=11, 34.1% n=12, 31.3% n=13, 31.6% n=14, 33.9% n=16. It also beat the eight-bit chunk decoder, raced from n=13, on all ten table families at n=10..16, so that route is gone. Majority now counts in a loop (838 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 AND majority of the other 11 is 6,919."
 
 [resource_evidence]
 version = 3
@@ -191,3 +191,15 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 notes = "Each input keeps its register, so the walk may take them in any named order with no line more. Chars at n=8 / 10 / 12: a & b not 0 2,553 -> 1,027 / 4,682 -> 1,155 / 8,962 -> 1,283, a < b 1,561 -> 1,169 / 2,575 -> 1,297 / 4,414 -> 1,425. 711 tables: 156 changed, none grew, 1,868 of their rows right, 19 of 19 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
+
+[ablations.looped_reads_20261224]
+kind = "measurement"
+witness = { arity = 12, rule = "parity" }
+source = { value = 631, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+notes = "A walk took three lines an input. A loop takes them once: an unset cell of T sends the pointer to line 0, line 1 jumps past the setup, and the one cell of T set lets the jump fall through. Lines go to the numbers they name. A walk may also pair the first input with the last. Chars at n=8 / 10 / 12: parity 828 -> 649 / 952 -> 631 / 1,082 -> 631, majority 828 -> 691 / 952 -> 766 / 1,082 -> 838, palindromes 1,917 -> 1,049 / 3,177 -> 1,177 / 5,470 -> 1,305, brackets 1,276 -> 1,069 / 1,524 -> 1,055 / 1,775 -> 1,155. The fixed 12-table benchmark scores 0.778, 7 tables shorter and none longer. 1,525 random tables: 149 shorter, none longer, 1,740 of their rows right, 17 of 17 flipped controls caught."

@@ -25,11 +25,13 @@ A table that few states answer
 (:mod:`esolangs.generation.machine`) keeps their moves in ``A``, three lines
 an input (:func:`_cm_walk`; n=12 two adjacent ones:
 1,182 chars against 6,236), in any order: two numbers' bits in step, either
-number backwards.
+number backwards, or the first input with the last (n=12 palindromes: 5,470 ->
+1,305 chars).  A walk in the inputs' order, or a count over all of them, reads
+in a loop (loops.py; n=12 two adjacent ones: 1,182 -> 740 chars).
 
 Size:
     O(T) for packed tables, O(n) for affine ones.
-    n=10 parity: 952 chars, n=10 and: 824 chars,
+    n=10 parity: 631 chars, n=10 and: 631 chars,
     n=10 random 1847: 5,412 chars. Constants use 23n+228+20bit chars;
     n=8 zero: 412 chars. n=16 random 1847: 115,939 chars.
 
@@ -44,7 +46,7 @@ Decisions:
 
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import cached_property
 from itertools import pairwise
 
@@ -57,7 +59,7 @@ from esolangs.generation.lookup import (
     packed_cells,
     symmetric_outputs,
 )
-from esolangs.generation.machine import Machine, machines
+from esolangs.generation.machine import Machine, machine, machines
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -441,6 +443,27 @@ def _cm_walk(found: Machine, order: Sequence[int]) -> str:
     return named(f"{text}o=k1 x+k{_ASCII_ZERO},DO PRINT.", _WALK_TAKEN)
 
 
+def _cm_walks(table: str, n: int) -> Iterator[str]:
+    """Yield the walks, one of them pairing the first input with the last."""
+    for order, found in machines(table, n):
+        yield _cm_walk(found, order)
+    if n % 2 == 0:
+        ends = zip(range(n // 2), reversed(range(n)), strict=False)
+        order = [i for pair in ends for i in pair]
+        if (paired := machine(read_at(table, order, n))) is not None:
+            yield _cm_walk(paired, order)
+
+
+def _cm_loops(table: str, n: int) -> Iterator[str]:
+    """Yield the programs reading in a loop."""
+    from esolangs.languages.collatz_multiverse.loops import looped_count, looped_walk
+
+    if (found := machine(table)) is not None:
+        yield from looped_walk(found, n)
+    if (counts := symmetric_outputs(table, n)) is not None:
+        yield from looped_count(counts)
+
+
 #: Names the walk spells itself.
 _WALK_TAKEN = frozenset("ABoz")
 
@@ -748,8 +771,10 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         key=len,
     )
     if plan.constant is None:
-        walks = (_cm_walk(found, order) for order, found in machines(table, n))
-        program = min([program, *walks], key=len)
+        program = min([program, *_cm_walks(table, n)], key=len)
+        looped = min(_cm_loops(table, n), key=len, default=program)
+        if width is None or grid_width(looped) <= width:
+            program = min(program, looped, key=len)
     if width is None:
         # At eight inputs the lookup wins all ten families tried.
         if len(plan.essential) >= 9 and plan.constant is None and plan.affine is None:

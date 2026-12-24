@@ -2,6 +2,7 @@
 
 import random
 from collections import Counter
+from collections.abc import Callable
 from unittest.mock import patch
 
 import pytest
@@ -9,7 +10,7 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import machines
+from esolangs.generation.machine import machine, machines
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.collatz_multiverse import generator as boolean
 from esolangs.languages.collatz_multiverse._constants import _cm_chain, _cm_constants
@@ -24,6 +25,7 @@ from esolangs.languages.collatz_multiverse.generator import (
     _cm_walk,
     collatz_multiverse,
 )
+from esolangs.languages.collatz_multiverse.loops import looped_count, looped_walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner, assert_runner_rows
@@ -93,7 +95,7 @@ class TestCollatzMultiverse:
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
-        assert (plain, built) == (360799, 137720)
+        assert (plain, built) == (360799, 137614)
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
@@ -370,7 +372,7 @@ def test_balance_improves_the_supplied_default() -> None:
         (
             "00000000000000000000011100000111011101110111011101110111011101110000011100000000000000000111011101110111011100000111011100000111",
             None,
-            1887,
+            1876,
         ),
     ],
 )
@@ -451,7 +453,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Collatz Multiverse") == 138334
+    assert three_input_corpus_size("Collatz Multiverse") == 138228
 
 
 def _check_affine_stream() -> None:
@@ -536,3 +538,37 @@ def test_two_numbers_are_walked_in_step() -> None:
             _cm_walk(found, order) for order, found in machines(table, n)
         ),
     )
+
+
+def test_looped_programs_answer_every_row() -> None:
+    """The routes that read in a loop, each way of ending it, at small arities."""
+    rng = random.Random(20261224)
+    for n in range(1, 7):
+        # The first and last counts answer apart, so no table is constant.
+        counts = f"0{rng.getrandbits(n):0{n}b}"[:-1] + "1"
+        counted = "".join(counts[row.bit_count()] for row in range(1 << n))
+        table = f"0{rng.getrandbits(1 << n) | 1:0{1 << n}b}"[: 1 << n][:-1] + "1"
+        programs = [(counted, program) for program in looped_count(counts)]
+        for answers in (counted, table):
+            found = machine(answers)
+            assert found is not None
+            programs += [(answers, program) for program in looped_walk(found, n)]
+        assert len(programs) >= 4
+        for answers, program in programs:
+            assert_runner_rows(run_collatz_multiverse, program, answers)
+
+
+@pytest.mark.parametrize(
+    ("rule", "size"),
+    [
+        (lambda bits: bits == bits[::-1], 1305),
+        (lambda bits: "11" in bits, 740),
+        (lambda bits: bits.count("1") > 6, 838),
+    ],
+)
+def test_twelve_inputs_are_walked(rule: Callable[[str], bool], size: int) -> None:
+    table = "".join(str(int(rule(f"{row:012b}"))) for row in range(1 << 12))
+    artifact = esolangs.generate("Collatz Multiverse", table)
+    assert len(artifact.source) == size
+    for row in (0, 1, 1365, 2048, 2049, 3315, 4095):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
