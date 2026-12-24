@@ -67,27 +67,3 @@ def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
         io = ScriptedIO()
         run(src, io)
         assert io.getvalue() == bit + "\n"
-
-
-def test_packed_columns_halt_on_a_bit_stack_2_never_holds() -> None:
-    """With input 0 ignored, stack 2 halts on a bit no node puts there.
-
-    Ones only where the top three read inputs are zero leave every decoder
-    node's odd half constant ``0``, so ``1`` gets the halt rule.  The default
-    layout wins this table; every raced candidate must still compute it.
-    """
-    import random
-
-    rng = random.Random(1847)
-    half = "".join(
-        "1" if not row >> 7 and rng.random() < 0.5 else "0" for row in range(1024)
-    )
-    table = half * 2
-    layout = generator._packed_columns(table, 3, 2)
-    assert len(layout.spans) == 11
-    setters = layout.setters or (("0", "1"),) * 11
-    for row in range(2048):
-        bits = [int(b) for b in f"{row:011b}"]
-        io = ScriptedIO()
-        run(fill_spans(layout.source, setters, bits, layout.spans), io)
-        assert io.getvalue() == table[row] + "\n"

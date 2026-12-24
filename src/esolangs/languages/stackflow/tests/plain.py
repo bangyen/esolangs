@@ -34,7 +34,6 @@ ROUTES = {
     "layered lookup": ("_layout", None),
     "signed weights": ("signed_sums", ()),
     "stored table": ("stored_table", None),
-    "packed columns": ("_packed_columns", None),
     "split": ("split_tables", ()),
     "state walk": ("machine", None),
 }

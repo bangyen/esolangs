@@ -89,9 +89,20 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 baseline_revision = "d4de5c8e24909eba344caaef1338efc42e752058"
 notes = "The stored table's high inputs pushed weights 2^j on a counter, a stack and a rule per input (107 chars each, 57% of n=8). Now they sit on two stacks read in turn into two pairs of unary counters, each read doubling the count and adding its bit (Horner), and a gate on the table lets the final count pop its block: about a dozen stacks whose rules do not grow with n. Blocks of 2 rows join the race (4 and 8 stay; 16 never wins). Random tables (3 seeds): 30.7-31.9% n=7, 32.2% n=8, 26.5% n=9, 19.6% n=10, 18.8% n=11, 15.9% n=12; random 1847 n=16 54,415 -> 52,331. Steps go from 5T/4-n+5 to floor((26T+6n+88)/12) through n=9. Scripts: notes/stackflow-horner/."
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 2072, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+notes = "Packed columns removed: no program changes on 450 tables at n=1..11 nor on 165 at n=12..16, among them 8 repeated subtables, since the Horner counter shortened the stored table. The diagram over the leading inputs' bit stays: 0 on random xor halves at n=9..13, but 7.1%, 13.4% and 23.3% at n=14, 15 and 16. The stored table wrote an ignored high input as `g` for either bit; it now takes the 0/1 pair, under a symbol that puts itself back: up to 14.2% longer where the table ignores an input between two it reads, unchanged where it reads all."
+
 [audits]
 blind_reimplementation = 2026-12-02
-plain_rewrite = 2026-12-02
+plain_rewrite = 2026-12-24
 trick_prototype = 2026-12-02
 
 [evidence]
