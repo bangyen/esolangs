@@ -8,7 +8,8 @@ input then spends a constant on each input and each state, whatever the table
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections import Counter
+from collections.abc import Callable, Iterator
 from typing import NamedTuple
 
 from esolangs.generation.projection import named_orders, read_at
@@ -126,6 +127,27 @@ def machine(table: str, states: int = STATES) -> Machine | None:
     ]
     zero, one = (tuple(moves[bit] for moves in draft.moves) for bit in (0, 1))
     return Machine((zero, one), tuple(answers), 0)
+
+
+def ranked(
+    found: Machine, cost: Callable[[int], int]
+) -> tuple[list[list[int]], list[bool], int]:
+    """Return ``found``'s moves, answers and start, the states renumbered.
+
+    The state most moves reach takes the number that ``cost`` prices least, and
+    a move or an answer that no row reaches takes that state or a 0.
+    """
+    states = range(len(found.answers))
+    uses = Counter(to for half in found.moves for to in half if to is not None)
+    uses[found.start] += 1
+    used = sorted(states, key=lambda state: -uses[state])
+    code = dict(zip(used, sorted(states, key=cost), strict=True))
+    old = sorted(states, key=code.__getitem__)
+    moves = [
+        [code[used[0] if (to := half[state]) is None else to] for state in old]
+        for half in found.moves
+    ]
+    return moves, [bool(found.answers[state]) for state in old], code[found.start]
 
 
 def machines(table: str, n: int) -> Iterator[tuple[list[int], Machine]]:

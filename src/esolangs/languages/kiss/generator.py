@@ -21,11 +21,14 @@ whose state is a selector, so a narrow table pays per level, not per row.
 A dense table instead stores its entries once (:func:`lookup`), and where the
 leading inputs leave only two tables, two such lists (:func:`_halves`).
 A rest that splits again takes another.
+A table that few states answer (:mod:`esolangs.generation.machine`) races one
+such term for every level, repeated by a numeral (:func:`_walk`): two adjacent
+ones at n=12 1,700 -> 248 chars.
 
 Size:
     Worst 7T-5 chars through n=5 (no equal halves), 359 and 429 at n=6, 7
     (parity of four inputs), then the lookup's T+11n+175; n=4 parity: 89
-    chars, n=10 parity: 293 chars (7,163 as a tree).
+    chars, n=10 parity: 198 chars (7,163 as a tree).
     The list costs 26n+74 chars; n=10 majority: 334 chars.  The shared
     levels cost 55 chars a level plus their selector vectors: on a narrow
     mod-3 counter (three subtables a level) 1,072 chars at n=8 (1,787 as a
@@ -41,6 +44,7 @@ from itertools import groupby, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.machine import Machine, machine, ranked
 from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
@@ -60,6 +64,8 @@ _LEAF_TERM: dict[str, _Term] = {"0": ("K", "K"), "1": ("S", "K")}
 #: Reads a bit and continues with the term that follows, either way.
 _SKIP = "SS(SKK)"
 _I: _Term = ("S", "K"), "K"  # S K K x -> x
+#: ``λr s. SKIP (r s)``: a level that reads its bit and keeps the state.
+_PASS = f"S(K({_SKIP}))"
 
 
 def kiss(truth_table: str) -> str:
@@ -75,6 +81,9 @@ def kiss(truth_table: str) -> str:
             best = min(best, _classed_list(signed.table, signed.weights), key=len)
         for tables in split_chains(truth_table, n):
             best = min(best, _halves(tables), key=len)
+        used = essential_inputs(truth_table, n)
+        if found := machine(read_at(truth_table, used, n)):
+            best = min(best, _walk(found, n, used), key=len)
     return _shared(truth_table, n, len(best)) or best
 
 
@@ -333,6 +342,33 @@ def _shared(truth_table: str, n: int, limit: int) -> str | None:
 def _paren(length: int) -> int:
     """Return an argument's rendered length: compound arguments add two."""
     return length if length == 1 else length + 2
+
+
+def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
+    """Repeat one reading term over ``found``'s states, one input in ``kept`` each.
+
+    The state is a selector of :func:`_shared`'s, whose ``R`` is the same at
+    every level: a run of m inputs is ``N_m R``, and an ignored one reads and
+    goes on alike.  Between runs ``R`` is bound once.
+    """
+    width = len(found.answers)
+    moves, answers, start = ranked(found, lambda j: _select_length(width, j))
+    zero, one = (_vector([_select(width, j) for j in half]) for half in moves)
+    reader = ("S", ("K", ("S", _KS))), (_THEN, ("K", zero))
+    step: _Term = ("S", (("S", _KS), reader)), (_THEN, ("K", one))
+    leaves = _vector([_LEAF_TERM[str(int(answer))] for answer in answers])
+    runs = [(on, len(list(run))) for on, run in groupby(i in kept for i in range(n))]
+    bound = sum(on for on, _ in runs) > 1
+    term = leaves
+    for on, count in reversed(runs):
+        if on:
+            term = (_church(count), "t" if bound else step), term
+            continue
+        for _ in range(count):
+            term = _PASS, term
+    if bound:
+        term = _abstract("t", term), step
+    return _render((term, _select(width, start)))
 
 
 def _vector(items: Sequence[_Term]) -> _Term:

@@ -35,6 +35,7 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves(
     # The lists undercut most of these tables; the tree is their rival.
     monkeypatch.setattr(boolean, "_pair_list", lambda *_: "`" * 10**5)
     monkeypatch.setattr(boolean, "_counted_list", lambda *_: "`" * 10**5)
+    monkeypatch.setattr(boolean, "machine", lambda _: None)
     assert_analysis_complement("Unlambda", "SubtreeDiagram")
     three = [format(value, "08b") for value in range(256)]
     assert boolean.unlambda("01101001") == (
@@ -131,8 +132,10 @@ def _check_constants(arities: range) -> None:
 def test_parity_attains_the_pair_list_ceiling(monkeypatch) -> None:
     """Parity with row 1 flipped ships the list at T + 35n - 2.
 
-    Interchangeable inputs ship a list by count, so that is withdrawn.
+    Interchangeable inputs ship a list by count, and few states a walk, so
+    those are withdrawn.
     """
+    monkeypatch.setattr(boolean, "machine", lambda _: None)
     monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
     monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     for n in range(3, 8):
@@ -178,3 +181,20 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("Unlambda", 1092)
     # Three tables of four inputs xored: 1,156 chars as two lookups.
     assert_three_parts("Unlambda", 646)
+
+
+def test_one_step_repeats_for_every_input() -> None:
+    """Two adjacent ones: 3,043 chars at n=12; past three states ``c`` escapes."""
+    adjacent = "".join(str(int("11" in f"{row:012b}")) for row in range(1 << 12))
+    assert len(esolangs.generate("Unlambda", adjacent).source) == 158
+    for kept in ([0, 1, 2, 3], [1, 2, 4], [0, 3, 5]):
+        for divisor in (3, 5):
+            rows = "".join(str(int(r % divisor == 0)) for r in range(1 << len(kept)))
+            table = "".join(
+                rows[int("".join(f"{row:06b}"[i] for i in kept), 2)]
+                for row in range(64)
+            )
+            found = boolean.machine(rows)
+            program = boolean._walk(found, 6, kept)
+            assert ("`kc" in program) == (len(found.answers) > 3)
+            assert _evaluate("Unlambda", program, inputs=6) == table

@@ -29,25 +29,21 @@ _HELLO_ATOMS = ["r", *(f".{char}" for char in "Hello, world"), "i"]
 HELLO = "`" * (len(_HELLO_ATOMS) - 1) + "".join(_HELLO_ATOMS)
 
 
-@pytest.mark.parametrize(
-    ("program", "stdin", "expected"),
-    [
-        pytest.param(HELLO, "", "\nHello, world", id="the_reference_greeting_prints"),
-        pytest.param(
-            "`@`d``|ii", "Q\n", "Q", id="the_pipe_hands_over_the_character_read"
-        ),
+def test_output() -> None:
+    for program, stdin, expected in (
+        # The reference greeting.
+        (HELLO, "", "\nHello, world"),
+        # ``|`` hands over the character read.
+        ("`@`d``|ii", "Q\n", "Q"),
         # The spec's no-character branch, which ``@`` cannot reach here.
-        pytest.param("``|ii", "", "", id="the_pipe_before_any_read_is_v"),
-        pytest.param("`@`d``|ii", "\n", "\n", id="an_empty_line_reads_as_a_newline"),
+        ("``|ii", "", ""),
+        # An empty line reads as a newline.
+        ("`@`d``|ii", "\n", "\n"),
         # ``s i (k v)`` applied to the continuation applies it to v, and the
         # print after that application never runs.
-        pytest.param(
-            "``c``si`kv.A", "", "", id="a_continuation_abandons_the_rest_of_its_caller"
-        ),
-    ],
-)
-def test_output(program: str, stdin: str, expected: str) -> None:
-    assert run_program(native.run, program, stdin) == expected
+        ("``c``si`kv.A", "", ""),
+    ):
+        assert run_program(native.run, program, stdin) == expected, program
 
 
 def _applicative_oracle():
@@ -181,19 +177,16 @@ def test_a_read_that_found_nothing_clears_the_character() -> None:
     assert run_program(native.run, "``k`@i``k`@i``|ii", "Q", suppress_eof=False) == ""
 
 
-@pytest.mark.parametrize(
-    ("program", "message"),
-    [
+def test_a_malformed_program_is_refused() -> None:
+    for program, message in (
         ("", "cannot be empty"),
         ("`i", "missing one of its two terms"),
         ("ii", "spells a second one"),
         ("`i.", "has no character after it"),
         ("z", "not an Unlambda command"),
-    ],
-)
-def test_a_malformed_program_is_refused(program: str, message: str) -> None:
-    with pytest.raises(ValueError, match=re.escape(message)):
-        run_program(native.run, program)
+    ):
+        with pytest.raises(ValueError, match=re.escape(message)):
+            run_program(native.run, program)
 
 
 def test_the_parser_is_iterative_over_a_long_chain() -> None:

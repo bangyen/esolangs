@@ -25,6 +25,9 @@ a numeral over the outputs by a count a class ([ablations.class_weights]).  A
 negative weight's read drops on a 0.  Where the leading inputs leave only two
 tables, ``c`` escapes a first list with the ``k`` or ``i`` a second drops by.
 A rest that splits again takes another.
+A table that few states answer (:mod:`esolangs.generation.machine`) races one
+step repeated by a numeral (:func:`_walk`): two adjacent ones at n=12
+3,043 -> 158 chars.
 
 Size:
     At most T+35n-2 from n=3, the list's length; a counted list over m
@@ -43,11 +46,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from functools import cache
+from itertools import groupby
 
 from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
 )
+from esolangs.generation.machine import Machine, machine, ranked
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
@@ -105,6 +110,8 @@ _TWICE = "``s``s`kski"
 _READ_K = "``@i```c`?1`sc`skk"
 #: Read and ignore one character, returning the value of what follows.
 _READ_PAST = "``@i"
+#: ``s -> s``, after reading and ignoring one character.
+_PASS = "``s``s`k@`kii"
 #: ``e -> `kv (.0 (e (`?1 s) (`?0 i e) (s P e)))``, P printing 1 and exiting on
 #: any argument: else ``.0`` prints 0 and ``kv`` absorbs every later element.
 #: Both ``?`` tests settle while the selector is built, on the last bit.
@@ -189,6 +196,49 @@ def _readers(weights: Sequence[int]) -> list[str]:
         return read if abs(weight) == 1 else "`" + numerals[abs(weight)] + read
 
     return [weighed(weight) if weight else "" for weight in weights]
+
+
+def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
+    """Repeat one step over ``found``'s states, one input in ``kept`` each.
+
+    ``s -> READ (s a_0 a_1 ..) (s c_0 c_1 ..)``: the state ``s`` selects among
+    the states that follow each on a 0 and on a 1, and the bit read selects
+    between the two.  State j drops j entries.  Up to three states it drops
+    the rest too; past them ``c`` leaves the rest behind, 11% shorter at five
+    and 31% at ten.  An ignored input before the walk or after it is read past
+    where it comes up; between runs a level reads and keeps the state, and the
+    step is bound once.
+    """
+    width = len(found.answers)
+    escapes = width > 3
+
+    def state(j: int) -> str:
+        if escapes:
+            return "``s`kk" * (j - 1) + "k" if j else "i"
+        rest = width - 1 - j
+        return "`k" * j + ("``s`kk" * (rest - 1) + "k" if rest else "i")
+
+    moves, answers, start = ranked(found, lambda j: len(state(j)))
+    step = "``s``s``s`k@`k" + _READ_SEL.removeprefix("`@")
+    for half in moves:
+        step += "``s`kc`s`k" * escapes + "``s" * width + "i"
+        step += "".join("`k" + state(j) for j in half)
+    lead, late = kept[0], n - 1 - kept[-1]
+    flags = [i in kept for i in range(lead, n - late)]
+    runs = [(on, len(list(run))) for on, run in groupby(flags)]
+    numerals = _numerals(max(count for on, count in runs if on))
+    # The chain maps the step to the walk, the first run innermost.
+    chain = numerals[runs[0][1]]
+    for on, count in runs[1:]:
+        if on:
+            chain = "``s``s`ks``s`kk" + numerals[count] + chain
+        else:
+            chain = ("``s`k`s`k" + _PASS) * count + chain
+    walk = f"``{chain}{step}{_READ_PAST * lead}{state(start)}"
+    entries = _READ_PAST * late + "".join(f".{int(answer)}" for answer in answers)
+    if escapes:
+        return "`" * width + f"`{walk}{_PRINT}{entries}"
+    return "`" + "`" * width + walk + entries + "v"
 
 
 def _chosen(outputs: str, readers: list[str], *, clear: bool) -> str:
@@ -334,6 +384,8 @@ def unlambda(truth_table: str) -> str:
             routes.append(_counted_list(signed.table, signed.weights))
     for chain in chained_lookups(projected, _entries_length):
         routes += _split_lists(chain)
+    if found := machine(rows):
+        routes.append(_walk(found, n, used))
     return min(routes, key=len)
 
 
