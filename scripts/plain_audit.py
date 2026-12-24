@@ -9,7 +9,7 @@ a constant's value, what a function returns, a function to call instead, or
 to write ``plain``'s program, so an optimization nobody listed shows.
 
 The report prices each route alone, then those under the bar together, on the 12
-``benchmark`` tables at n=8, 10 and 12.  The bar (user, 2026-12-24): at least 10%
+``benchmark`` tables at n=8, 10 and 12.  The bar: at least 10%
 shorter by geometric mean, and at least two of the tables shorter.  Routes that
 cover for each other all read 0, so drop one and price the rest again.
 """

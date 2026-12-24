@@ -54,7 +54,7 @@ linear generator and a page whose model constrains how any algorithm in it
 is built ([distinctive semantics](limitations.md#how-a-language-is-admitted)).
 Conventional variables, arithmetic and control flow are insufficient however
 they are spelled. A shared construction or branch mechanism alone does not
-disqualify a language (user ruling, 2026-10-29).
+disqualify a language.
 
 A spec that precludes generation qualifies only through the fame threshold
 under Curation in [limitations](limitations.md). Interpreter-only entries
@@ -203,14 +203,15 @@ Other size optimizations must meet all these rules:
   clear the same bar, the canonical set apart.  Two that cover for each other
   both fail: drop one and price the other again.  Formatting for readability
   is not an optimization.
+- **No exceptions by name:** no optimization or language is let off by a
+  ruling. A rule that gives a wrong verdict is changed for every language.
 - **Listed:** the package's `tests/plain.py` holds the simplest program and
   names every optimization in `ROUTES`; with all of them off the generator
   writes that program, character for character.
 - **Metric:** the unit of the language's `[resource_evidence.scaling]`:
   characters, or cells for rows × longest row. Defaults counted in cells race
   by `grid_rank`. Cite evidence beside the code or through its ablation
-  record. Failing size may still qualify with a 25% command reduction, from a
-  proved bound or baseline counts.
+  record. Fewer commands do not make up for a size that fails.
 - **Scaling:** no size-class breaks. Keep an old candidate only if the new
   build alone would leave the class. A fallback that only saves scattered
   tables a few characters must itself clear the gate.

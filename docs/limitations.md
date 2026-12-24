@@ -563,8 +563,8 @@ does, so its interpreter invented the core, the invented semantics the
 its one loop example calls an undefined `or`. A page that defers its core
 to a general-purpose host (renamed Python, C++, Java, Lua, Batch or BASIC;
 LOLScript, AggressionAplo) or to other languages' runtimes (Basilisk)
-fixes nothing of its own and fails the same way (user, 2026-11-18; no
-member is affected).
+fixes nothing of its own and fails the same way (2026-11-18; no member is
+affected).
 
 A first implementation's generated answers may not depend on a reading
 the page leaves open. Edge cases may be judgment calls: EOF, limits,
@@ -729,9 +729,9 @@ k >= n - 2 log n, n log n characters each.
   The alternate marker offset depends on both turn headings, so the
   experimental common layout used a cancelling lane and an intercept.
   Its wide prototype worked under both readings at about 30% larger size.
-  Its strip-width rule has an approved exception to the size bar: area
-  falls 46.8% at n=8 and 12.5% at n=14, for +23.9% commands and +57.0%
-  text at n=8. It is one closed-form candidate: no search, table or cap.
+  Its strip-width rule cuts area 46.8% at n=8 and 12.5% at n=14, for
+  +23.9% commands and +57.0% text at n=8. It is one closed-form candidate:
+  no search, table or cap.
 - Quassaunt rejects the separate `%%Multithread` extension.
 - SendStuff implements the base language; its separate extended version
   adds `/` commands, node sets, fragments and strings.
