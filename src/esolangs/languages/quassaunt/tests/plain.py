@@ -1,22 +1,30 @@
-"""The simplest Quassaunt generator: a variable a row, named by its inputs."""
+"""The simplest Quassaunt generator: every set input drops its weight in answers.
+
+The table stands on the stack as one string above, for each input, the characters
+it drops and the name of the step after it.  The step is stored as a global.
+"""
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    words = [
-        f"@@{row:0{n}b} @@{bit} %%Empty %%Makecontain %%Store"
-        for row, bit in enumerate(table)
-    ]
-    # A variable holds a set, which only ``%%Concatenateall`` opens.
-    words += ["@@ @@ @@", *["%%Inputchar %%Concatenate"] * n]
-    return " ".join([*words, "%%Obtain @@ %%Concatenateall %%Printtoconsole"])
+    step = "?".join(
+        (
+            "%%Swap?@@?%%Swap?%%Inputchar?%%Empty?%%Makecontain?%%Swap",
+            "@@1?%%Empty?%%Makecontain?%%Ifdisjoint",
+            "%%Swap?@@?%%Swap?@@?%%Swap?%%Obtain?@@?%%Concatenateall",
+            "%%Evaluatereplace",
+        )
+    )
+    words = [f"@@[] @@{step} %%Empty %%Makecontain %%Store @@##Errormessage"]
+    for i in range(n):
+        words += ["@@[]"] * (i > 0) + ["@@" + "?".join(["%%Tail"] * (1 << i))]
+    words.append(f"@@{table} @@ @@ @@[] %%Obtain @@ %%Concatenateall %%Evaluate")
+    return " ".join([*words, "%%Head %%Printtoconsole"])
 
 
 ROUTES = {
-    "stored definitions": ("_stored", None),
-    "records": ("_record_program", None),
-    "packed chunks": ("_packed_hex", None),
-    "weighted tails": ("_tailed", None),
-    "split": ("chained_lookups", ()),
-    "state walk": ("walks", ()),
+    "constants": ("_constant", None),
+    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "named chunks": ("_chunked", None),
+    "signed weights": ("signed_sums", ()),
 }

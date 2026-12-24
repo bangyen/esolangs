@@ -107,7 +107,6 @@ piet
 pilas
 q_bal
 qrain
-quassaunt
 refractran
 retrograde
 rotfuck
