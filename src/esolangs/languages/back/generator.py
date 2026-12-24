@@ -3,9 +3,10 @@ r"""Back Boolean program generator: a decision tree over a loaded tape.
 A load column embeds each input once, with a primer/run pair of fixed height.
 The last tested input is held in answer cell ``n``; earlier tested cells feed
 ``+\>`` branches. Equal halves advance without a test. Pair leaves then
-preserve, complement, clear or set the held bit. The halt dumps cell ``n`` as
-the answer; earlier cells are input storage or scratch, not a preserved input
-copy. Fall-through sharing and the H-tree fold operate on this shorter tree.
+preserve, complement, clear or set the held bit. The last cell
+of the halt's dump is the answer; earlier cells are input storage or scratch,
+not a preserved input copy. Fall-through sharing and the H-tree fold operate
+on this shorter tree.
 Width requests retain the descending layout or one-column full parity reader.
 From ten inputs a chunk route races them: a top tree writes each leaf's ``2^m``
 table bits into fresh cells left of the tape, and a mux over the last ``m``
