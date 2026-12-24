@@ -20,7 +20,7 @@ archive_context = {}
 [ablations.reduced_diagram_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 2586, unit = "chars" }
+source = { value = 2631, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -66,7 +66,7 @@ notes = "The table is one stack's initial contents, 4 characters a block of four
 [ablations.horner_counter_20261220]
 kind = "replay"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 3058, after = 2586, unit = "chars" }
+source = { before = 3058, after = 2631, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
