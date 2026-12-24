@@ -208,6 +208,17 @@ class InputProjection(NamedTuple):
         return WeightedLookup(tuple(weights), self.table)
 
 
+def named_orders(inputs: Sequence[int]) -> Iterator[list[int]]:
+    """Yield ``inputs`` as given and with their halves in step, from either end.
+
+    In step, two numbers compare or add bit by bit, so a diagram of either
+    keeps a constant width; from the last input a sum carries one bit.
+    """
+    plain, half = list(inputs), (len(inputs) + 1) // 2
+    step = [i for pair in range(half) for i in plain[pair::half]]
+    yield from (plain, step, plain[::-1], step[::-1])
+
+
 def background_prefixes(table: str) -> Iterator[tuple[int, int]]:
     """Yield an XOR mask and final contrasting index after moving its block."""
     for bit in "01":

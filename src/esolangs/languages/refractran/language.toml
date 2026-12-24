@@ -4,7 +4,7 @@ admitted = 2026-11-01T16:02:12-05:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the high inputs select a fraction whose numerator holds a chunk of rows, or three fractions select each child in a reduced decision DAG. Parity counts input exponents in pairs, and interchangeable inputs count on the prime 3, by a weight a class"
+qualification = "the high inputs select a fraction whose numerator holds a chunk of rows, or three fractions select each child in a reduced decision DAG, whose levels test the inputs in the best of four named orders. Parity counts input exponents in pairs, and interchangeable inputs count on the prime 3, by a weight a class"
 
 
 [generator_sizes]
@@ -77,6 +77,17 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.refractran.generator:refractran_request"
 notes = "One fraction holds a chunk of 4 to 64 rows: its numerator is the product of the marked columns' primes and its denominator that of the high inputs set, so supersets first, the first match is the address itself. A decoder of two fractions a column reads the low inputs the same way. Random tables: 11.0% n=3, 27.4% n=4, 42.3% n=5, 52.7% n=6, 60.3% n=7, 64.6% n=8, 70.8% n=10, 70.6% n=12, 67.6% n=14, 67.2% n=16. The diagram stays raced, so nothing grows. Mean commands fall from 731 to 209 at n=10. Scripts: notes/refr-bank/. Guards now take the least of the running maxima over heads of at least as many marks and over each marked column, not the exact superset maximum, which made generation quadratic (work x8.1 from n=12 to 14, to x3.2): n=10 random 1847 1,593 to 1,676 chars, +3.8/4.9/3.7/5.6% at n=8/10/12/14 on three random tables each."
+
+[ablations.named_orders_20261223]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1676, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.refractran.generator:refractran_request"
+notes = "A node tests its input's prime wherever the input stands in the product, so the diagram's levels take the inputs in any order.  Of the given order and the halves in step, each from either end, the diagram of fewest nodes is drawn beside the given one.  chars at n = 8 / 10 / 12: a < b 508 -> 226, 1355 -> 298, 3948 -> 369; a == b 419 -> 244, 905 -> 317, 1985 -> 388; a + b >= 2^(n/2) 507 -> 226, 1352 -> 295, 3946 -> 369; top bit of a + b 597 -> 254, 1759 -> 327, 5367 -> 407; a and b share a bit 511 -> 174, 1261 -> 221, 2665 -> 273.  Random tables ship the bank, unchanged at this witness."
 
 [interpreter_ablations]
 archive_refs = [

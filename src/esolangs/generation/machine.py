@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
-from esolangs.generation.projection import read_at
+from esolangs.generation.projection import named_orders, read_at
 
 #: The most states tried: a hex digit's values but one.
 STATES = 15
@@ -131,13 +131,11 @@ def machine(table: str, states: int = STATES) -> Machine | None:
 def machines(table: str, n: int) -> Iterator[tuple[list[int], Machine]]:
     """Yield the walks a machine answers: the inputs as given, their halves in step.
 
-    In step, two numbers compare or add bit by bit.  Each is walked from both
-    ends: from the last input a sum carries one bit, where from the first a
-    state would hold every sum a later carry can still change.
+    Each is walked from both ends: from the last input a sum carries one bit,
+    where from the first a state would hold every sum a later carry can still
+    change.
     """
-    plain, half = list(range(n)), (n + 1) // 2
-    step = sorted(plain, key=lambda i: (i % half, i))
-    for order in (plain, step, plain[::-1], step[::-1]):
+    for order in named_orders(range(n)):
         if found := machine(read_at(table, order, n)):
             yield order, found
 

@@ -5,6 +5,9 @@ The diagram takes three fractions a node: the integer carries one counter,
 and an odd marker per visited node whose child had an earlier parent.
 Reverse search tests the selected input and releases the child counter.
 Labels are the smallest primes past the inputs, in reading order.
+A node divides by its input's prime, so the levels may test the inputs in any
+order: as given or with their halves in step, from either end, the one of
+fewest nodes (n=12 a < b: 3,948 -> 369 chars).
 A table symmetric in its essential inputs puts them on one prime and spends
 a fraction a count (:func:`_counted_layout`); inputs that interchange only
 within classes are on a power of it a class.
@@ -15,6 +18,8 @@ Size:
     O(T) characters; n=10 random 1847: 1,676 chars. Constants: 4n + 1 chars.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.decision import DecisionNode, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
@@ -23,6 +28,8 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    named_orders,
+    read_at,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import TemplateLayout
@@ -81,7 +88,15 @@ def _layouts(table: str) -> list[TemplateLayout]:
         return [fraction_template([3] * n, [], root="1" if root else "2")]
     used = essential_inputs(table, n)
     banks = [bank(table, n, used, low) for low in bank_widths(len(used))]
-    layouts = [_diagram_layout(diagram, root, n), *banks]
+    layouts = [_diagram_layout(diagram, root, range(n)), *banks]
+    # A node tests its input's prime, whichever it is, so any order serves; the
+    # diagram of fewest nodes is the one worth drawing.
+    ignored = [i for i in range(n) if i not in used]
+    orders = [[*order, *ignored] for order in named_orders(used)][1:]
+    drawn = [(*reduced_diagram(read_at(table, order, n), n), order) for order in orders]
+    fewest = min(drawn, key=lambda option: len(option[0]))
+    if len(fewest[0]) < len(diagram):
+        layouts.append(_diagram_layout(*fewest))
     classes = counted_lookup(input_weights(table, n, essential=used))
     # The k denominators alone are over k**2 / 5 digits.
     if classes is not None and len(classes.table) ** 2 < 5 * min(
@@ -118,22 +133,25 @@ def _counted_layout(weights: tuple[int, ...], counts: str) -> TemplateLayout:
 
 
 def _diagram_layout(
-    diagram: tuple[DecisionNode, ...], root: int, n: int
+    diagram: tuple[DecisionNode, ...], root: int, order: Sequence[int]
 ) -> TemplateLayout:
-    """Emit three fractions a node, parents first."""
+    """Emit three fractions a node, parents first.
+
+    ``order`` is the input each level tests; the first takes the least prime.
+    """
     # Every created node is reachable: folding equal children retains their
     # common reference. The indices already put children before parents.
     nodes = range(len(diagram) - 1, 1, -1)
     marks = edge_marks(diagram, nodes)
     # Node ``v``'s marker is keyed ``-v``; terminals keep 2 and 3.
-    order = [root]
+    met = [root]
     for node, (zero_marked, one_marked) in zip(nodes, marks, strict=True):
         _, zero, one = diagram[node]
-        order += [zero, -node] if zero_marked else [zero]
-        order += [one, -node] if one_marked else [one]
-        order.append(node)
-    keys = [key for key in dict.fromkeys(order) if key not in (0, 1)]
-    inputs = input_primes(n)
+        met += [zero, -node] if zero_marked else [zero]
+        met += [one, -node] if one_marked else [one]
+        met.append(node)
+    keys = [key for key in dict.fromkeys(met) if key not in (0, 1)]
+    inputs = input_primes(len(order))
     label = dict(zip(keys, label_primes(inputs, len(keys)), strict=True))
     label |= {0: 2, 1: 3}
     fractions: list[str] = []
@@ -148,7 +166,10 @@ def _diagram_layout(
             f"{inputs[depth]}/{one_label}",
             f"1/{label[node]}",
         ]
-    return fraction_template(inputs, fractions, root=str(label[root]))
+    primes = dict(zip(order, inputs, strict=True))
+    return fraction_template(
+        [primes[i] for i in range(len(order))], fractions, root=str(label[root])
+    )
 
 
 def _layout(table: str) -> TemplateLayout:
