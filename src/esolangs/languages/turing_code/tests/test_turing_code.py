@@ -92,7 +92,7 @@ def test_decode_widens_the_live_tape(monkeypatch: pytest.MonkeyPatch) -> None:
     from scripts.benchmark import WrittenState
 
     # A walk answers this table in fewer characters; the decode is the subject.
-    monkeypatch.setattr(generator, "_walks", lambda *_, **__: iter(()))
+    monkeypatch.setattr(generator, "_walk", lambda _table: None)
     language = Language("Turing Code")
     table = f"{Random(5).getrandbits(128):0128b}"
     template = language.generate(table)
@@ -108,32 +108,6 @@ def test_decode_widens_the_live_tape(monkeypatch: pytest.MonkeyPatch) -> None:
     _check_large_projected_layout()
 
 
-def test_four_row_blocks_can_win_after_a_pair_tie(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from esolangs import Language
-    from esolangs.languages.turing_code import generator
-
-    # A six-state walk answers this table in 234 chars; the blocks are the subject.
-    monkeypatch.setattr(generator, "_walks", lambda *_, **__: iter(()))
-
-    # All four pair types make the first packing tie at 441 chars.
-    # Two four-row masks still save sixteen characters at the next depth.
-    table = "".join(
-        str(((5, 6)[suffix.bit_count() % 2] >> bit) & 1)
-        for bit in range(4)
-        for suffix in range(16)
-    )
-    language = Language("Turing Code")
-    template = language.generate(table)
-    assert len(template.source) == 425
-    for row, expected in enumerate(table):
-        io = ScriptedIO()
-        source = language.instantiate(template, list(map(int, f"{row:06b}"))).source
-        run(source, io)
-        assert io.getvalue().strip() == ("[1]" if expected == "1" else "[]")
-
-
 def _check_large_projected_layout() -> None:
     from random import Random
 
@@ -146,7 +120,7 @@ def _check_large_projected_layout() -> None:
         template = language.generate(table, balance=balance)
         assert isinstance(template.source, str)
         if not balance:
-            assert len(template.source) == 1672
+            assert len(template.source) == 720
         for row in (0, 1, 42, 127, 128, 255, 65535):
             native = language.instantiate(template, list(map(int, f"{row:016b}")))
             assert (

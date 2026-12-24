@@ -120,7 +120,6 @@ super_snusp
 three_x
 trml
 tubes
-turing_code
 unary
 underload
 unlambda

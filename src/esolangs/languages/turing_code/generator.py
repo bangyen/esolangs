@@ -15,35 +15,31 @@ erasing the others, so cells run in bit-reversed row order.  An
 inessential input is erased unread behind a ``3`` cell.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is not on
-the tape: the head walks the inputs in either direction and the state is the
-answer (:func:`_walks`), divisibility by 5 at n=12 1,197 -> 196 chars.
-Four states first put two numbers' bits in step (:func:`_paired`): a < b
-1,784 -> 324 chars.
+the tape: the head walks the inputs and the state is the answer
+(:func:`_walk`), divisibility by 5 at n=12 2,535 -> 196 chars.
 
 Size:
-    O(T/2^d) table cells and the rules for the distinct blocks; d
-    covers all alphabets that fit, then deepens while the program shrinks: O(T).
-    From sixteen inputs the tape starts with a power of two near n/2 rows
-    per cell, so address and symbol widths cost O(T) bits together.
-    n=4 parity: 96 chars, n=6 parity: 100 chars, n=10 random 1847: 1,370 chars
-    n=16 random 1847: 35,717 chars
+    O(T/2^d) table cells and the rules for the distinct blocks (:func:`_depth`):
+    O(T).  n=4 parity: 96 chars, n=6 parity: 100 chars,
+    n=10 random 1847: 1,379 chars, n=16 random 1847: 36,319 chars.
 
 Decisions:
     The screen's forward decision graph (n+1 steps) measured 9,554 chars
     at n=10 and its string table swept per input 4,572; size comes first.
-    Blocks decode in their own levels ([ablations.blocks_20261129]: 1370
-    chars, against 2369 unpacked).
+    Blocks decode in their own levels ([ablations.blocks_20261129]).
+    Retired for the 12 benchmark tables' bar of 10%: a walk from the last input
+    and shorter names for frequent blocks saved nothing, trying every depth
+    1.6%, two numbers' bits put in step 9.3% on one table.
 """
 
 import itertools
 import re
-from collections import Counter, defaultdict
 from collections.abc import Iterator
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import STATES, machine
-from esolangs.generation.projection import essential_inputs, named_orders, read_at
+from esolangs.generation.machine import machine
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -54,6 +50,7 @@ from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.turing_code.descriptor import PAIR, TEMPLATE_CHAR
 
+_HEAD = "!!DTM\nset tape ["
 _INPUT = InputSlot(1, PAIR)
 _MARK, _END = '""', '"e"'
 #: Before an inessential input; only the input-side states see it.
@@ -102,51 +99,30 @@ def _state(name: str, rules: list[str]) -> str:
     return f"{name}{{{'|'.join(rules)}}}\n"
 
 
-def _tape_names(counts: Counter[int]) -> list[int]:
-    """Give frequent blocks the shortest decimal names; keep ties in encounter order."""
-    groups: dict[int, list[int]] = defaultdict(list)
-    for block, count in counts.items():
-        groups[count].append(block)
-    # k distinct positive frequencies need at least k(k+1)/2 tape cells.
-    return [block for count in sorted(groups, reverse=True) for block in groups[count]]
-
-
-def _program(
-    blocks: _Blocks, cells: list[int], depth: int, *, skips: bool
-) -> tuple[str, str, int]:
-    """Emit the tape and rules, and price this depth in encounter order."""
-    counts = Counter(cells)
-    levels = [list(counts)]
+def _program(blocks: _Blocks, cells: list[int], depth: int, *, skips: bool) -> str:
+    """Emit the tape's end and the rules for ``cells`` of ``2**depth`` rows."""
+    levels = [list(dict.fromkeys(cells))]
     for _ in range(depth):
         below = dict.fromkeys(h for b in levels[-1] for h in blocks.halves[b])
         levels.append(list(below))
-    # Lower alphabets retain their numbering. Each top name occurs twice
-    # in the rules, so only its multiplicity on the tape affects the choice.
-    encounter_digits = len(cells)
-    if len(counts) > 8:  # codes 2 through 9 have equal width
-        encounter_digits = sum(
-            count * len(str(code)) for code, count in enumerate(counts.values(), 2)
-        )
-        levels[0] = _tape_names(counts)
+    levels[-1] = [0, 1]
     numbers = {_TRUE: _TRUE}
     for block in (b for level in levels for b in level):
         numbers.setdefault(block, len(numbers) + 1)
-    rows = levels[-1]
-    inner = [b for level in levels[:-1] for b in level]
     # B walks back over the blocks the sweeps leave: every level below the
     # tape's, or the rows themselves when nothing decodes.
     seen_back = [b for level in levels[1:] or levels for b in level]
     marked = [_SKIP] if skips else []
     keep, drop = [], []
-    for block in inner:
+    for block in (b for level in levels[:-1] for b in level):
         zero, one = blocks.halves[block]
         keep.append(_rule(numbers[block], numbers[zero], "R", "K"))
         drop.append(_rule(numbers[block], numbers[one], "R", "D"))
-    for row in rows:
+    for row in (0, 1):
         keep.append(_rule(numbers[row], numbers[row], "R", "D"))
         drop.append(_rule(numbers[row], 0, "R", "K"))
     turn = _rule(_END, _END, "L", "B")
-    clean = [_rule(numbers[row], numbers[row] if row else 0, "R", "C") for row in rows]
+    clean = [_rule(numbers[0], 0, "R", "C"), _rule(_TRUE, _TRUE, "R", "C")]
     rules = [
         _state(
             "R",
@@ -184,77 +160,52 @@ def _program(
         ),
         _state("C", [_rule(0, 0, "R", "C"), *clean, _rule(_END, 0, "Z", "H")]),
     ]
-    transitions = "".join(rules)
-    return (
-        "".join(f"{numbers[b]}," for b in cells),
-        transitions,
-        len(transitions) + len(cells) + encounter_digits,
-    )
+    tape = "".join(f"{numbers[b]}," for b in cells)
+    return f"{_MARK},{tape}{_END}]\nset state R\n{''.join(rules)}"
+
+
+def _depth(m: int) -> int:
+    """Return the inputs a cell packs of ``m``: the most ``d`` with 2^d + d <= m - 4.
+
+    A cell of ``2^d`` rows may take ``2^2^d`` values, two rules each, so the
+    ``2^(m-d)`` cells must outnumber them 16 to 1.
+    """
+    return max((d for d in range(m) if (1 << d) + d <= m - 4), default=0)
 
 
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
-    constant = constant_output(truth_table)
-    used = [] if constant is not None else essential_inputs(truth_table, n)
-    essential = set(used)
-    skips = len(used) < n
-    tokens: list[str | InputSlot] = ["!!DTM\nset tape ["]
-    for slot in range(n):
-        if constant is None and slot not in essential:
-            tokens.append(f"{_SKIP},")
-        tokens.extend((_INPUT, ","))
-    if constant is not None:
-        tokens[-1] = "]\nset state C\n"
+    if (constant := constant_output(truth_table)) is not None:
         erase = [_rule(1, 0, "R", "C"), _rule(2, 0, "R", "C")]
         if constant == "1":
             erase.append(_rule(0, _TRUE, "Z", "H"))
-        tokens.append(_state("C", erase))
-        return layout_fragments(tokens, char=TEMPLATE_CHAR)
-    rows = read_at(truth_table, used, n)
+        tail = "]\nset state C\n" + _state("C", erase)
+        inputs = [*(_INPUT, ",") * n][:-1]
+        return layout_fragments([_HEAD, *inputs, tail], char=TEMPLATE_CHAR)
+    layouts = [_looked_up(truth_table, n)]
+    if (walk := _walk(truth_table)) is not None:
+        tokens = [_HEAD, *(_INPUT, ",") * n, walk]
+        layouts.append(layout_fragments(tokens, char=TEMPLATE_CHAR))
+    return min(layouts, key=lambda layout: len(layout.source))
+
+
+def _looked_up(truth_table: str, n: int) -> TemplateLayout:
+    """Lay out the table of the inputs that count, a skip cell before the others."""
+    used = essential_inputs(truth_table, n)
     m = len(used)
+    tokens: list[str | InputSlot] = [_HEAD]
+    for slot in range(n):
+        if slot not in used:
+            tokens.append(f"{_SKIP},")
+        tokens.extend((_INPUT, ","))
     blocks = _Blocks()
-    cells = [int(row) for row in rows]
-    depth = min(m, (n // 2).bit_length() - 1) if n >= 16 else 0
+    cells = [int(row) for row in read_at(truth_table, used, n)]
+    depth = _depth(m)
     for _ in range(depth):
         cells = _pack(blocks, cells)
-    best_table, best_rules, previous = _program(
-        blocks, _bit_reversed(cells, m - depth), depth, skips=skips
-    )
-    # Try every block alphabet that can fit on the tape. Past that point
-    # use encounter-order prices for stopping, so shorter spellings can
-    # never exclude a previously visited depth.
-    while depth < m:
-        deeper = _pack(blocks, cells)
-        packed, packed_rules, encounter_size = _program(
-            blocks, _bit_reversed(deeper, m - depth - 1), depth + 1, skips=skips
-        )
-        length = len(packed) + len(packed_rules)
-        if length < len(best_table) + len(best_rules):
-            best_table, best_rules = packed, packed_rules
-        if (1 << (depth + 1)) > m - depth - 1 and encounter_size >= previous:
-            break
-        depth, cells, previous = depth + 1, deeper, encounter_size
-    tail = f"{_MARK},{best_table}{_END}]\nset state R\n{best_rules}"
-    # A state can step over an ignored input as one more read, or past a skip
-    # cell's own rules, so both spellings of the tape race.
-    marks = 2 * (n - m)
-    walks = [(len(walk), walk, False) for walk in _walks(truth_table, n)]
-    if skips:
-        walks += [
-            (len(walk) + marks, walk, True) for walk in _walks(rows, m, skips=True)
-        ]
-    length, walk, marked = min(walks, default=(0, "", False))
-    if walk and length < len(tail) + marks:
-        tail = walk
-        if not marked:
-            tokens = [token for token in tokens if token != f"{_SKIP},"]
-    layout = layout_fragments([*tokens, tail], char=TEMPLATE_CHAR)
-    if n % 2 == 0 and not skips and (stepped := _paired(truth_table, n)) is not None:
-        half = n // 2
-        paired = [*(_INPUT, ",") * half, f"{_SKIP},", *("0,", _INPUT, ",") * half]
-        other = layout_fragments([tokens[0], *paired, stepped], char=TEMPLATE_CHAR)
-        layout = min(layout, other, key=lambda layout: len(layout.source))
-    return layout
+    cells = [cells[i] for i in _reversed_order(m - depth)]
+    tokens.append(_program(blocks, cells, depth, skips=m < n))
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 
 def _names() -> Iterator[str]:
@@ -265,75 +216,27 @@ def _names() -> Iterator[str]:
             yield "".join(name)
 
 
-def _paired(rows: str, m: int) -> str | None:
-    """Return the tape's end and a walk that takes the halves in step, or None.
+def _walk(rows: str) -> str | None:
+    """Return the tape's end and a machine over the inputs, None past its cap.
 
-    A 0 stands before each input of the second half and a skip cell before the
-    first 0.  The leftmost input is carried to the first 0 left, until the skip
-    cell is leftmost and the walk starts behind it, on the inputs in step.
+    A state erases an input and moves on; the last writes its answer on the
+    marker.
     """
-    _, order, *_ = named_orders(range(m))
-    walk = next(_walks(read_at(rows, order, m), m), None)
-    if walk is None:
+    if (found := machine(rows)) is None:
         return None
-    end, start, states = walk.split("\n", 2)
-    used = states.count("\n")
-    take, zero, one, back = itertools.islice(_names(), used, used + 4)
-    over = [_rule(cell, cell, "R", "") for cell in (1, 2, _SKIP)]
-    carry = [
-        _rule(1, 0, "R", zero),
-        _rule(2, 0, "R", one),
-        _rule(_SKIP, 0, "R", start.removeprefix("set state ")),
-    ]
-    program = [_state(take, carry)]
-    for name, cell in ((zero, 1), (one, 2)):
-        stay = [rule + name for rule in over]
-        program.append(_state(name, [*stay, _rule(0, cell, "L", back)]))
-    stay = [_rule(cell, cell, "L", back) for cell in (1, 2, _SKIP)]
-    program.append(_state(back, [*stay, _rule(0, 0, "R", take)]))
-    return f"{end}\nset state {take}\n{states}{''.join(program)}"
-
-
-def _walks(rows: str, m: int, *, skips: bool = False) -> Iterator[str]:
-    """Yield the tape's end and a machine for each direction it can walk.
-
-    A state erases an input and moves on; past the inputs it writes its answer,
-    on the marker or on the 0 left of the tape.  Every symmetric table has a
-    machine of a state a count.  A skip cell, met only on the way right, sends
-    each state through its own two-rule detour.
-    """
-    limit = max(STATES, m + 1)
-    for move, order in (("R", range(m)), ("L", range(m)[::-1])):
-        if skips and move == "L":
-            continue
-        found = machine(read_at(rows, list(order), m), limit)
-        if found is None:
-            continue
-        states = range(len(found.answers))
-        names = _names()
-        rules = []
-        begin = name = next(names)
-        if move == "L":
-            name = next(names)
-            turn = [_rule(1, 1, "R", begin), _rule(2, 2, "R", begin)]
-            rules.append(_state(begin, [*turn, _rule(_MARK, 0, "L", name)]))
-        # The machine starts in its state 0.
-        named = [name, *itertools.islice(names, len(states) - 1)]
-        for state, detour in zip(states, names, strict=False):
-            body = [
-                _rule(bit + 1, 0, move, named[to])
-                for bit, to in enumerate(moves[state] for moves in found.moves)
-                if to is not None
-            ]
-            if (answer := found.answers[state]) is not None:
-                end = _MARK if move == "R" else 0
-                body.append(_rule(end, int(answer), "Z", "H"))
-            if skips:
-                body.append(_rule(_SKIP, 0, "R", detour))
-                back = [_rule(bit, 0, "R", named[state]) for bit in (1, 2)]
-                rules.append(_state(detour, back))
-            rules.append(_state(named[state], body))
-        yield f"{_MARK}]\nset state {begin}\n{''.join(rules)}"
+    names = [*itertools.islice(_names(), len(found.answers))]
+    rules = []
+    # The machine starts in its state 0.
+    for state, (name, answer) in enumerate(zip(names, found.answers, strict=True)):
+        body = [
+            _rule(bit + 1, 0, "R", names[to])
+            for bit, to in enumerate(moves[state] for moves in found.moves)
+            if to is not None
+        ]
+        if answer is not None:
+            body.append(_rule(_MARK, int(answer), "Z", "H"))
+        rules.append(_state(name, body))
+    return f"{_MARK}]\nset state {names[0]}\n{''.join(rules)}"
 
 
 def _pack(blocks: _Blocks, cells: list[int]) -> list[int]:
@@ -343,10 +246,6 @@ def _pack(blocks: _Blocks, cells: list[int]) -> list[int]:
         blocks.join(left, right)
         for left, right in zip(cells[:half], cells[half:], strict=True)
     ]
-
-
-def _bit_reversed(cells: list[int], bits: int) -> list[int]:
-    return [cells[i] for i in _reversed_order(bits)]
 
 
 def turing_code_request(request: GenerationRequest) -> TemplateLayout:

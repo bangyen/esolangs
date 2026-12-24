@@ -15,13 +15,13 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1370, unit = "chars" }
+source = { value = 1379, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-29
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
-notes = "Row blocks decoded by the first inputs cost 1370 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8. Minimal decimal spelling assigns the shortest top names to the most frequent blocks. Counts also recover encounter-order length to preserve the packing depths visited. This saves 9 chars on the ten-input witness, with all 1024 rows still taking 5519 steps. The three-input totals are 83766 chars and 150488 commands. The forward decision graph took 9554 chars and the string sweep 4572."
+notes = "Row blocks decoded by the first inputs cost 1379 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8. One depth an arity: the most d with 2^d + d <= m - 4 for m inputs. The forward decision graph took 9554 chars and the string sweep 4572."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -51,7 +51,7 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1370
+size = 1379
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -73,7 +73,7 @@ qualification = "every input is a 1 or 2 cell on the tape; R erases the leftmost
 arity = 16
 rule = "random"
 seed = 1847
-size = 35717
+size = 36319
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -105,21 +105,10 @@ unit = "characters"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 94 }
-"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 120 }
+"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 134 }
 "00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 150 }
 "0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 92 }
 "01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 94 }
 "0110100110010110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 96 }
 "1101001101101101" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 180 }
 "11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 94 }
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1370, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.turing_code.generator:turing_code_request"
-notes = "A 0 stands before each input of the second half and a 3 between the halves; four states carry the first half's inputs to the 0s, and the walk starts behind the 3 on inputs in step. Chars at n=10 / 12 / 14: a < b 990 -> 318 / 1,784 -> 324 / 3,404 -> 330, a = b 944 -> 290 / 1,711 -> 296 / 3,121 -> 302, a & b not 0 971 -> 290 / 1,755 -> 296 / 3,245 -> 302. 527 corpus tables: 24 changed, none grew, 134,189 -> 111,502, 96 of their rows right; 250 random machines of up to 32 states forced onto the walk, 3,736 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
