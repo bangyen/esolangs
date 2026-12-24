@@ -1,26 +1,31 @@
 """The simplest 6-5 generator: the pointer walks a strip of the table.
 
-Entries stand on every other cell.  Each input is read on the cell between them
-that the ones before it lead to; a 0 jumps over its moves.
+Answers stand in every other cell left of the origin, the last nearest it.  Each
+input is read on the cell between them that the ones before it lead to, and
+steps on once a unit of its weight if it is a 1.
 """
+
+from esolangs.generation.projection import WeightedLookup
 
 
 def plain(table: str) -> str:
     size = len(table)
-    # 48 is eight sixes, 49 four of them and five fives.
-    strip = "".join("13" + ("66665555531" if x == "1" else "6666666631") for x in table)
-    code, place, label = strip + "33" * size, size // 2, 1
-    while place:
-        # Three sixes less, "1" is 31, the digit V.
-        code += f"B9997V8{label:X}" + "1" * place + "4"
-        place //= 2
-        label += 1
-    return code + "13A"
+    code = "3" + "33".join({"0": "", "1": "62"}[x] for x in table[::-1]) + "3"
+    while size > 1:
+        size //= 2
+        # 48 or 49 less 17 is 31 or 32, and V is 31.
+        code += "B992" + "7V1" * size
+    return code + "13" + "6" * 8 + "A"
+
+
+def _every_input(table: str, n: int) -> WeightedLookup:
+    return WeightedLookup(tuple(1 << n - 1 - i for i in range(n)), table)
 
 
 ROUTES = {
+    "ignored inputs": ("input_weights", _every_input),
     "signed weights": ("signed_sums", ()),
-    "split": ("_six_five_split", ()),
-    "state walk": ("walked", None),
-    "paired walk": ("paired", ()),
+    "two rows a cell": ("_six_five_packed", ""),
+    "mark loops": ("_six_five_loops", 0),
+    "state walk": ("walked", ""),
 }

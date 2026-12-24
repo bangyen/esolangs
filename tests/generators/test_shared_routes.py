@@ -35,7 +35,7 @@ _SIZES = {
     Suffolk: 686; Whitespace: 221
     """,
     "halves": """
-    3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2046; Algebraic Programming
+    3x: 548; _@/": 2858; A Painter Ant: 2046; Algebraic Programming
     Language: 351; Back: 2026; Backstroke: 3587; Befunge: 260; Bitwise Cyclic Tag:
     4800; bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
     Circlefuck: 323; Circuit Diagram: 885; Collatz Multiverse: 4187; Container:

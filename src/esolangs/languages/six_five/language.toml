@@ -1,38 +1,32 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-walk_to_guarded_at_scaled_label_cap = { tables = [{ arity = 4, rule = "dense" }, { arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_six_five.py::test_internal_route_budget_is_not_a_generator_restriction" }
-
 [curation]
 backlinks = 2
 admitted = 2026-08-14T00:27:50-04:00
 
+[catalogue]
+folding_constant = "a constant table ignores its inputs and is one answer (21 chars at n=8); inside one the pointer walks every answer alike (a constant half costs 373 against 417 for random at n=8), and the tree that folded one missed the 12-table bar beside mark loops"
+
 [proof_status]
 labels = ["finite lookup"]
-qualification = "shared trees within the label budget race a walk over packed pairs whose first inputs run to a block's mark; plain or guarded walks past its labels; AND and NAND have one shared zero exit; a table symmetric in its essential inputs races a pointer counting their ones"
+qualification = "a walk over packed pairs whose first inputs run to a block's mark races a state machine's loop and a walk along the answers by weighted sum; past its labels, the same walk along the table, by conditional steps that need none"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 17, "1" = 23, "2" = 17, "3" = 28, "4" = 17, "5" = 23, "6" = 17, "7" = 26 }, source_units = 41 }
+"00000001" = { commands_by_row = { "0" = 36, "1" = 37, "2" = 37, "3" = 38, "4" = 37, "5" = 38, "6" = 38, "7" = 39 }, source_units = 42 }
 "00001100" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 32, "3" = 32, "4" = 30, "5" = 30, "6" = 31, "7" = 31 }, source_units = 34 }
 "00110110" = { commands_by_row = { "0" = 41, "1" = 42, "2" = 43, "3" = 44, "4" = 42, "5" = 43, "6" = 44, "7" = 45 }, source_units = 49 }
 "0110" = { commands_by_row = { "0" = 29, "1" = 30, "2" = 30, "3" = 31 }, source_units = 33 }
 "01101001" = { commands_by_row = { "0" = 38, "1" = 39, "2" = 39, "3" = 40, "4" = 39, "5" = 40, "6" = 40, "7" = 41 }, source_units = 44 }
 "0110100110010110" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48, "8" = 46, "9" = 47, "10" = 47, "11" = 48, "12" = 47, "13" = 48, "14" = 48, "15" = 49 }, source_units = 53 }
 "1101001101101101" = { commands_by_row = { "0" = 62, "1" = 63, "2" = 60, "3" = 61, "4" = 64, "5" = 65, "6" = 62, "7" = 63, "8" = 60, "9" = 61, "10" = 58, "11" = 59, "12" = 62, "13" = 63, "14" = 60, "15" = 61 }, source_units = 72 }
-"11111110" = { commands_by_row = { "0" = 17, "1" = 23, "2" = 17, "3" = 28, "4" = 17, "5" = 23, "6" = 17, "7" = 26 }, source_units = 41 }
+"11111110" = { commands_by_row = { "0" = 40, "1" = 41, "2" = 41, "3" = 42, "4" = 41, "5" = 42, "6" = 42, "7" = 43 }, source_units = 46 }
 
 [ablations]
 archive_refs = [
-    "subtree_sharing",
-    "order_race",
     "fewest_token_const",
-    "constant_fold",
     "essential_drop",
-    "walk_home_loop",
     "complement_walk_prototype",
-    "constant_table_audit_20261101",
-    "fallthrough_one_arm",
     "walk_packed_rows",
     "packed_walk_with_fallthrough",
 ]
@@ -44,18 +38,18 @@ archive_context = { audited = "2026-10-19" }
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1139 }
+source = { unit = "chars", value = 1164 }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.six_five.generator:six_five_request"
-notes = "A walk storing two rows a cell races the tree. The last essential input selects within the cell; the four pairs are stored as 0, 6, -5, -6 (one token each, the most frequent pair free, avoiding the home loop's 5), so rows and strides both halve. The select bit is read into the odd cell left of the landing cell, adds 10 to the shifted value when 1, and the decoder tests the answer with fewer of the eight keys. Every row correct on 22 tables at n=7..11 (ignored inputs, sparse tables); a decoder offset of 12 for the 10 added gets 68/256 rows wrong."
+notes = "A walk storing two rows a cell races the plain walk. The last essential input selects within the cell; the four pairs are stored as 0, 6, -5, -6 (one token each, 00 free, avoiding the home loop's 5), so rows and strides both halve. The select bit is read into the odd cell left of the landing cell, adds 10 to the shifted value when 1, and the decoder tests the four of the eight keys that answer 1."
 
 [ablations.mark_loops]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1599, after = 1139, unit = "chars" }
+source = { before = 1599, after = 1164, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -100,7 +94,7 @@ construction = "esolangs.languages.six_five.generator:six_five_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1139
+size = 1164
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_five.generator:six_five_request"
@@ -110,13 +104,13 @@ version = 3
 construction = "esolangs.languages.six_five.generator:six_five_request"
 
 [resource_evidence.execution]
-# A tree path is at most n nodes of O(n) tokens; a walk preloads about 3 tokens
-# a row, crosses home once at 5 a cell and strides at most T in all: O(T).
+# A walk preloads about 3 tokens a row, crosses home once at 5 a cell and steps
+# at most T times in all, each a few tokens: O(T).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The tape is the workspace: a tree path holds n + 2 cells; walks preload
+# The tape is the workspace: walks preload
 # <= 2T cells (strides of two) of values <= 49: O(T) bits.
 growth = "linear"
 unit = "bits"
@@ -132,25 +126,3 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/six_five/tests/oracle_checks.py::check_raw_six_five",
 ]
-
-[ablations.plain_label_guard_20261104]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 34 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.six_five.generator:six_five_request"
-notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Plain trees now reject labels above 35 instead of clamping silently. Shared probe/final text still clamps while counting, then the existing marker gate discards an over-budget candidate. The current replay includes the explicit halt."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1139, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.six_five.generator:six_five_request"
-notes = "The p-th bit walked is stored at cell 2p and each pass leaves the state before the next. Chars at n=8 / 10 / 12: a & b not 0 306 -> 128 / 933 -> 136 / 2,892 -> 142, a < b 225 -> 147 / 425 -> 155 / 817 -> 161. 2,183 tables: 433 changed, none grew, 5,196 of their rows right, 54 of 54 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

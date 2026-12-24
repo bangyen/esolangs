@@ -117,7 +117,6 @@ rotfuck
 s_bleq
 sendstuff
 shakespeare
-six_five
 slashes
 slow_acv_mammalian
 smallfuck

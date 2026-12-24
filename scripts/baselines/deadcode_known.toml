@@ -150,14 +150,6 @@
     "arm: if branch: -> parts.append(arm(entries, 0, here) + \">\" + \">\" * (split == 0))",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"six_five/generator.py" = [
-    "arm: if inputs + _PACKED_LABELS > _SIX_FIVE_MAX_LABEL: -> return \"\"",
-    "line: return \"\"",
-]
-
 # Unreached, not proved: the fallbacks keep the proved print-tail ceiling.
 # The 1.09 L + 1800 estimate cleared base + tail by 919-1934 tokens on 60
 # symmetric tables (n = 2..20), and by more for every base_len to 200,000
