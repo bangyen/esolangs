@@ -10,7 +10,7 @@ folding_constant = "a sweep counts the table's steps, so a constant span costs n
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "sweeps count down from the row, in half or a quarter of the rows, or for a table symmetric in its essential inputs from their one-count over its outputs by count; a small state machine is walked a pass an input, the inputs' halves in step if shorter; a flag from the last byte suppresses incomplete records"
+qualification = "a sweep counts down from the row, from half of it, or from a signed sum the table is a function of; a small state machine is walked a pass an input; a flag from the last byte suppresses incomplete records"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1248, "1" = 1248, "2" = 1248, "3" = 1248, "4" = 1248, "5" = 1248, "6" = 1248, "7" = 1248 }, source_units = 399 }
@@ -76,7 +76,7 @@ construction = "esolangs.languages.suffolk.generator:suffolk_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4934
+size = 6122
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
@@ -86,8 +86,7 @@ version = 3
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
 
 [resource_evidence.execution]
-# Straight-line: the sweep's T/2 rounds (T/4 quartered) cost O(1) each and the
-# shared DAG's O(n) nodes O(n) each: O(T).
+# Straight-line: the halved sweep's T/2 rounds cost O(1) each: O(T).
 growth = "linear"
 unit = "commands"
 
@@ -112,19 +111,6 @@ audited = 2026-12-24
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
 notes = "One cell summed the ones of a symmetric table. Each class now has a sum cell, read its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 1,081 -> 784, 1,896 -> 950, 3,778 -> 1,124, 10,566 -> 1,306; the even inputs' above the odd ones' 1,114 -> 784, 2,023 -> 950, 4,383 -> 1,124, 12,741 -> 1,306; row divisible by 3 1,209 -> 810, 2,404 -> 994, 5,906 -> 1,177, 19,464 -> 1,404. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 58.4% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right. First recorded at 806 -> 615 chars (2026-12-23, 8ef790b75); later changes took the rest."
 
-[ablations.quarter_sweep_20261220]
-kind = "replay"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 20827, after = 15668, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1365, 2730, 4095]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.suffolk.generator:suffolk_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "The sweep took half the rows and wrote each column's steps to its own two counters. It now takes a quarter, and each pair of columns is one level modulo four in Gray code, so five counters, two of them moving both levels, hold four columns. Each level has one counter against the others, since a clamped subtraction has one positive term. Random tables: 13.3% n=9, 19.4% n=10, 22.8% n=11, 24.8% n=12, 26.8% n=14, 27.0% n=16."
-
 [semantic_evidence]
 version = 1
 kind = "model"
@@ -137,21 +123,21 @@ tests = [
 kind = "measurement"
 audited = 2026-12-19
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 4934 }
+source = { unit = "chars", value = 6122 }
 scale = 1
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
-notes = "Both old readers subtracted the row from the countdown one write at a time, 2 to 12 characters a unit. Random tables, old to new: 5.6% at n=6 and 10.2%, 14.7%, 17.7%, 20.2%, 20.9%, 19.3%, 18.1% and 17.7% at n=7 to 14 (notes/suffolk-load/measure.py). One reader replaces the stored one through n=10 and the streaming one beyond. The split min(m, m//2+1) is the shortest at every m tried through 12, except 4 characters at m=3 and 4. Exhaustive totals: n=2 8,513 to 8,523, n=3 174,297 to 173,237."
+notes = "Both old readers subtracted the row from the countdown one write at a time, 2 to 12 characters a unit. Random tables, old to new: 5.6% at n=6 and 10.2%, 14.7%, 17.7%, 20.2%, 20.9%, 19.3%, 18.1% and 17.7% at n=7 to 14 (notes/suffolk-load/measure.py). One reader replaces the stored one through n=10 and the streaming one beyond. The split min(m, m//2+1) is the shortest at every m tried through 12, except 4 characters at m=3 and 4. Exhaustive totals: n=2 8,513 to 8,523, n=3 174,297 to 173,237. Halved rows since: 6,122 chars at n=10, 4,934 with quarters."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4934, unit = "chars" }
+source = { value = 6122, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
-notes = "The shared NOR circuit over equal cofactors removed: no program changes on 328 tables at n=1..11 nor on 869 random ones at n=3..11, and at n=14..16 the most it saved is 1.9%. The count over classes stays: 15.8% at n=11."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 the plain sweep, a halved one, signed weights and one walk stay: halving 0.747, signed weights 0.855, the walk 0.535. Gone, each over the bar beside those: the sweep of a quarter of the rows 0.961, class counts 1.000, chains of splits 1.000, the walk of halves in step 0.937 and 1.127 in steps. The 36 programs are 11.0% longer in all; the totals at n=2, 3 and 4 within 0.1%. The shared NOR circuit went first, changing no program on 1,197 tables at n=1..11."

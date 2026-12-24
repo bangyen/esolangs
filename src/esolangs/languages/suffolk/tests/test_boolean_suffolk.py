@@ -1,6 +1,5 @@
 """suffolk generator tests."""
 
-from itertools import product
 from unittest.mock import patch
 
 import pytest
@@ -8,13 +7,11 @@ import pytest
 import esolangs
 from esolangs.languages.suffolk import generator as boolean
 from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
-from esolangs.languages.suffolk.walk import walks
+from esolangs.languages.suffolk.walk import walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_three_parts, assert_two_halves
-from tests.support.held_walks import check_walks
 from tests.support.witness_tables import row_bits
 
 run_suffolk = _runner("suffolk")
@@ -28,13 +25,11 @@ class TestSuffolk:
             table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(2**n))
             # Parity of all but the last input: the counted sweep would ship.
             with (
-                patch.object(boolean, "counted_lookup", return_value=None),
                 patch.object(boolean, "signed_lookups", return_value=[]),
-                patch.object(boolean, "chained_lookups", return_value=[]),
                 patch.object(boolean, "walk", return_value=None),
             ):
                 sizes.append(len(boolean.suffolk(table)))
-        assert sizes == [1641, 2087, 2951]
+        assert sizes == [1641, 2443, 3991]
         assert sizes[2] < 2 * sizes[1]
 
     @pytest.mark.medium
@@ -44,8 +39,6 @@ class TestSuffolk:
         with patch.object(boolean, "walk", return_value=None):
             _check_stored_input_records()
         _check_walked_records()
-        for n, count in ((4, 2), (5, 1), (7, 1)):
-            check_walks("Suffolk", walks, count, arity=n)
 
         from esolangs.languages.suffolk.interpreter import _Machine
 
@@ -76,7 +69,7 @@ class TestSuffolk:
                             written.bits
                             == 15 + (length - 1).bit_length() + n.bit_length()
                         )
-        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 112_412
+        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 112_434
 
     def test_size_tracks_steps_rather_than_ones(self) -> None:
         """Cost is one op per *step* of a half-table, not per one-row."""
@@ -134,10 +127,10 @@ def _check_walked_records() -> None:
 
     for n in (2, 5, 8):
         table = "".join(str(int("11" in f"{row:0{n}b}")) for row in range(1 << n))
-        sources = [*walks(table, n)]
-        assert len(sources) == 1 + (n == 8)
+        source = walk(table, n)
+        assert source is not None
         records = (3, 0, (1 << n) - 1, 1, 3)
-        for source, cut in product(sources, range(n)):
+        for cut in range(n):
             stdin = "".join(f"{r:0{n}b}" for r in records) + "1" * cut
             io = ScriptedIO(stdin)
             machine = _Machine(source, io)
@@ -227,11 +220,3 @@ def test_workspace_of_projected_countdown_reader() -> None:
         assert machine.io.getvalue() == shape[index]
         assert machine.halted
         peak = max(peak, written.bits)
-
-
-def test_parts_are_looked_up_one_after_the_other() -> None:
-    """One table of six inputs xor another: 11,132 chars as one lookup."""
-    assert_two_halves("Suffolk", 3678)
-    # Three tables of five inputs xored: 13,017 chars as two lookups.  At four
-    # inputs each the state walk is shorter, 1,674 against 1,924.
-    assert_three_parts("Suffolk", 3_175, 5)

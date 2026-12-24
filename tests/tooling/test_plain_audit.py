@@ -107,7 +107,6 @@ slow_acv_mammalian
 smu
 sonata
 stisp
-suffolk
 super_snusp
 trml
 tubes

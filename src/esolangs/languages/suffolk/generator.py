@@ -1,23 +1,16 @@
 """Suffolk Boolean program generator: a countdown sweep or a walk.
 
-Returns the shortest program over the essential inputs: a countdown sweep that
-counts the table's steps up and down, and from eight inputs one over a quarter
-of the rows (:func:`quarter_sweep`).
-A table symmetric in its essential inputs races the sweep over its outputs by
-one-count (:func:`_counted`), ``m + 1`` rounds.  Inputs the table cannot tell
-apart otherwise share a sum cell, read its weight over, for a round a count a
-class ([ablations.class_weights]).  A negative weight's bit is turned over
-before it is added.  Where the leading inputs leave only two tables, a first
-sweep finds which, a bit in the second's sums.
-A rest that splits again takes another.
+Returns the shortest program over the essential inputs.  One sweep adds the
+inputs up at the weights of a binary row, or of a signed sum the table is a
+function of (:func:`_counted`), and counts the table's steps up and down below
+that index.  One takes both halves of the rows at once (:func:`halved_sweep`).
 Where few states read the inputs one at a time, a pass an input walks them
-(:mod:`.walk`): n=12 two adjacent ones 4,911 -> 460 chars, or
-with two numbers' halves in step, a shared bit 5,230 -> 686.
+(:mod:`.walk`): n=12 two adjacent ones 460 chars.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
     O(T).  n=10 and: 427 chars, n=10 majority: 556 chars, n=10 random
-    1847: 4,934 chars. A counted sweep over m essential inputs is at most
+    1847: 6,122 chars. A counted sweep over m essential inputs is at most
     61m+310 chars, 5 more a step in its outputs past the first and 2 an
     ignored input. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
     15+bl(L-1)+bl(n) written bits, b the answer.
@@ -26,23 +19,16 @@ Size:
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import (
-    _ASCII_ONE,
     _ASCII_ZERO,
     _validate_truth_table,
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    SplitLookup,
     WeightedLookup,
-    chained_lookups,
-    counted_lookup,
-    essential_inputs,
     input_weights,
-    read_at,
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
 from esolangs.languages.suffolk.walk import walk
 from esolangs.runtime._program import Program
 
@@ -111,42 +97,26 @@ def _checked_output(check_at: int, mask_cell: int, *parts: tuple[int, int]) -> s
     return copy + "".join(mask) + "".join(_read(cell) for cell, _ in parts) + "."
 
 
-#: The cells each leading input fills.
-type _Tops = tuple[tuple[int, ...], ...]
-type _Projection = tuple[list[int], str]
-
-
-def _project(table: str, inputs: int) -> _Projection:
-    used = essential_inputs(table, inputs)
-    reduced = read_at(table, used, inputs) if 0 < len(used) < inputs else table
-    return used, reduced
-
-
 def suffolk(truth_table: str) -> str:
-    """Return the shortest of the countdown sweeps, their chains and the walk."""
+    """Return the shortest of the countdown sweeps and the walk."""
     n = _validate_truth_table(truth_table)
-    projection = _project(truth_table, n)
-    lookup = _lookup(truth_table, n, projection=projection)
-    used, reduced = projection
-    if len(used) >= 8:
-        lookup = min(lookup, quarter_sweep(reduced, n, used), key=len)
-    best = lookup
-    weighted = input_weights(truth_table, n)
-    # A lone essential input is its own count.
-    counted = weighted if len(used) == 1 else counted_lookup(weighted)
-    if counted is not None:
-        best = min(best, _counted(counted.table, counted.weights), key=len)
-    for signed in signed_lookups(weighted):
-        best = min(best, _counted(signed.table, signed.weights), key=len)
-    for chain in chained_lookups(weighted, _sweep_length):
-        best = min(best, _split(chain), key=len)
-    walked = walk(truth_table, n)
-    return best if walked is None or len(best) <= len(walked) else walked
+    if (bit := constant_output(truth_table)) is not None:
+        return _constant(n, int(bit))
+    projected = input_weights(truth_table, n)
+    counted = [projected, *signed_lookups(projected)]
+    best = min((_counted(found.table, found.weights) for found in counted), key=len)
+    others = halved_sweep(projected), walk(truth_table, n)
+    return min((best, *(code for code in others if code is not None)), key=len)
 
 
-def _sweep_length(lookup: WeightedLookup) -> int:
-    """Price an index by the sweep that reads it."""
-    return len(_sweep(lookup.table, _sum_cells(lookup.weights)[0]))
+def _constant(n: int, bit: int) -> str:
+    """Read ``n`` inputs and print ``bit``."""
+    # Reset the flag before the last read so its write gives zero on
+    # an ASCII bit and one on EOF, even after a partial prefix.
+    flag = _one(0) + _read(0) * 2 + _write(0)
+    reads = "!" + ",!" * (n - 1) + flag + ",!"
+    answer = _ASCII_ZERO + 1 + bit
+    return reads + _set(1, answer - 1) + "<" * answer + _write(1) + _read(1) + "."
 
 
 #: The counted sweep's step counters and first sum, after cells 0 and 1.
@@ -168,33 +138,6 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
     return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
 
 
-def _split(splits: Sequence[SplitLookup]) -> str:
-    """Sweep for the leading inputs' bit, then with it among the later inputs.
-
-    A sweep leaves the bit plus one in the falling count, whose clamped
-    negation joins the next one's sums as an input's would
-    (:func:`~esolangs.generation.projection.chained_lookups`).
-    """
-    sums, _ = _sum_cells(splits[0].first.weights)
-    out = [_write(_DOWN), *map(_one, sums.values())]
-    lead = 0
-    for (first, outputs), state, (weights, _) in splits:
-        start, lead = lead, max(i for i, weight in enumerate(first) if weight) + 1
-        out += _add_inputs(first[start:lead], sums, None)
-        out.append(_sweep(outputs, sums))
-        # A write adds one: 1 + 1 - (bit + 1).
-        out.append(_one(_DOWN) + _read(_FALLS) + _write(_DOWN))
-        sums, flag = _sum_cells([state, *weights])
-        out += map(_one, sums.values())
-        if state < 0:
-            out.append(_nor(_DOWN, _DOWN))
-        out.append(_read(_DOWN) + _write(sums[abs(state)]))
-    out += _add_inputs(weights[lead:], sums, flag)
-    out.append(_sweep(splits[-1].second.table, sums))
-    out.append(_write(_TWO) * (_ASCII_ZERO - 2))
-    return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
-
-
 def _sum_cells(weights: Sequence[int]) -> tuple[dict[int, int], int]:
     """Return each weight's sum cell and the cell after them."""
     # The heaviest sum sits lowest, its reads being the most.
@@ -202,9 +145,7 @@ def _sum_cells(weights: Sequence[int]) -> tuple[dict[int, int], int]:
     return {size: _SUM + k for k, size in enumerate(sizes)}, _SUM + len(sizes)
 
 
-def _add_inputs(
-    weights: Sequence[int], sums: dict[int, int], flag: int | None
-) -> list[str]:
+def _add_inputs(weights: Sequence[int], sums: dict[int, int], flag: int) -> list[str]:
     """Read an input a weight into the sums, the last checked at ``flag``."""
     out = []
     for i, weight in enumerate(weights):
@@ -223,8 +164,10 @@ def _sweep(outputs: str, sums: dict[int, int]) -> str:
     """Leave the output at the sums' index, plus one, in the falling count.
 
     Cell 0 counts down from the outputs left past the index, each sum read its
-    weight over, and the sweep is :func:`_lookup`'s with no top bit: the
-    counted steps telescope to the output at the index.
+    weight over: it reads zero on exactly the last ``index`` rounds, which
+    turns ``count <- max(0, count + 1 - cell0)`` into "add one if the entry is
+    below the index".  Counting the entries where the table steps up and where
+    it steps down telescopes to the output there.
     """
     rounds = len(outputs)
     out = [_one(_DOWN) + _write(_DOWN) * (rounds + sum(sums) - 2)]
@@ -244,26 +187,23 @@ def _sweep(outputs: str, sums: dict[int, int]) -> str:
     return "".join(out)
 
 
-def _load_countdown(
-    n: int, used: list[int], rounds: int, tops: _Tops, check_at: int
-) -> str:
-    """Read a record: cell 0 <- ``rounds - x``, and the top bits.
+def _load_countdown(n: int, used: list[int], rounds: int) -> str:
+    """Read a record: cell 0 <- ``rounds - x``, and the top bit and its negation.
 
-    Each top bit fills its cells with itself, its negation and so on.
     Only ``!`` raises a cell, by one, so the countdown costs ``rounds`` writes;
     everything subtracted from it is reads.  Each byte becomes its negated bit
     in cell 0, where a read is one character, and is summed at once into the
     cell holding the row's high or low half.  Splitting the row makes the
     weights Theta(sqrt(T)) instead of Theta(T) ([ablations.split_row_sums]).
     """
-    lower = len(used) - len(tops)
+    lower = len(used) - 1
     high = min(lower, lower // 2 + 1)
     out = [_write(_DOWN)]  # Clear the accumulator left by a previous print.
     sums = {}
     offset = 0
     for cell, inputs in (
-        (_HIGH, used[len(tops) :][:high]),
-        (_LOW, used[len(tops) + high :]),
+        (_HIGH, used[1:][:high]),
+        (_LOW, used[1 + high :]),
     ):
         if not inputs:
             continue
@@ -277,7 +217,7 @@ def _load_countdown(
         sums.update({i: (cell, 1 << size - 1 - j) for j, i in enumerate(inputs)})
 
     for i in range(n):
-        check = check_at if i == n - 1 else None
+        check = _CHECK if i == n - 1 else None
         if i not in used:
             out.append(_read_byte(_DOWN, check_at=check, used=False))
             continue
@@ -286,11 +226,8 @@ def _load_countdown(
             cell, weight = sums[i]
             out.append(_read(_DOWN) * weight + _write(cell))
         else:
-            # The top bits steer the columns instead of the countdown.
-            source = _DOWN
-            for cell in tops[used.index(i)]:
-                out.append(_nor(cell, source))
-                source = cell
+            # The top bit picks the half instead of moving the countdown.
+            out += [_nor(_RAW, _DOWN), _nor(_NEGATED, _RAW)]
 
     out.append(_one(_DOWN))
     if lower:
@@ -299,37 +236,24 @@ def _load_countdown(
         out.append((_read(_LOW) if lower > high else "") + _write(_DOWN))
     out.append(_one(_TWO) + _write(_TWO))  # cell 1 <- 2
     # Stale counters and the low sum cancel against themselves.
-    out.extend(_nor(cell, _TWO) for cell in range(_TWO + 1, tops[0][0]))
+    out.extend(_nor(cell, _TWO) for cell in range(_TWO + 1, _RAW))
     return "".join(out)
 
 
-def _lookup(truth_table: str, n: int, *, projection: _Projection | None = None) -> str:
-    """Render one countdown sweep for a validated truth table.
+def halved_sweep(projected: WeightedLookup) -> str:
+    """Render one countdown sweep for both halves of the rows.
 
-    ``!`` is the only write and computes ``max(0, cell + 1 - acc)``, a
-    clamped subtraction.  This candidate counts table steps.  Cell 0 counts
-    down from ``H - x``, so it reads zero on exactly the last ``x`` of the
-    sweep's ``H`` rounds, turning ``count <- max(0, count + 1 - cell0)``
-    into "add one if the row is below ``x``".  Counting the rows where the
-    table steps up and where it steps down telescopes to ``f(x)``, since
-    between two steps the table is constant.  The top input splits the table
-    in half and each half gets its own pair of counters, halving the sweep.
+    The top input splits the table in half and each half gets its own pair of
+    counters, so the sweep of :func:`_sweep` takes half the rounds.
     """
-    if (constant := constant_output(truth_table)) is not None:
-        # Reset the flag before the last read so its write gives zero on
-        # an ASCII bit and one on EOF, even after a partial prefix.
-        flag = _one(0) + _read(0) * 2 + _write(0)
-        reads = "!" + ",!" * (n - 1) + flag + ",!"
-        answer = _ASCII_ONE + int(constant)
-        return reads + _set(1, answer - 1) + "<" * answer + _write(1) + _read(1) + "."
-
-    used, reduced = projection if projection is not None else _project(truth_table, n)
+    weights, reduced = projected
+    used = [i for i, weight in enumerate(weights) if weight]
     half = len(reduced) // 2
     halves = (reduced[:half], reduced[half:])
     # Each half's (falling, rising) step counters, in table order.
     (falls0, rises0), (falls1, rises1) = _COUNTS
 
-    out = [_load_countdown(n, used, half, ((_RAW, _NEGATED),), _CHECK)]
+    out = [_load_countdown(len(weights), used, half)]
 
     step = _read(_TWO) + _write(_DOWN)
     for round_ in range(half):
@@ -361,44 +285,9 @@ def _lookup(truth_table: str, n: int, *, projection: _Projection | None = None) 
     )
 
 
-def quarter_sweep(table: str, n: int, used: list[int]) -> str:
-    """Sweep a quarter of the rows, two columns to each of two levels.
-
-    Needs four used inputs.  Cell 0 admits exactly the events between rows up to
-    the one read, as in :func:`_lookup`, so the counts give that row's levels.
-    """
-    raw, negated, column, check = 7, 8, 9, 10
-    both, down, one, two, cross = range(FIRST, raw)
-    rounds = len(table) // 4
-    out = [_load_countdown(n, used, rounds, ((raw, negated), (column,)), check)]
-    step = _read(_TWO) + _write(_DOWN)
-    event = [_read(_DOWN) + _write(cell) for cell in range(FIRST, raw)]
-    start, *later = moves(table)
-    for counts in reversed(later):
-        out.append(step)
-        out += [text * count for text, count in zip(event, counts, strict=True)]
-    out += [_write(FIRST + i) * count for i, count in enumerate(start)]
-
-    # Cell ``down`` <- TOP + 1 - second level, cell ``both`` <- first level + 1.
-    out.append(_write(down) * TOP + _read(both) + _read(cross) + _write(down))
-    out.append(_read(one) + (_read(two) + _read(cross)) * 2 + _write(both))
-    # Keep TOP + 1 - level for the level the top input picks, else zero.
-    out.append(_set(one, TOP + 1) + _read(both) + _read(raw) * (TOP + 1) + _write(one))
-    out.append(_read(raw) + _read(negated) * (TOP + 2) + _write(down))
-    # Cell 0 <- t + 1 for t = level - column, then less four from four up.
-    out.append(_set(_DOWN, TOP + 1) + _read(one) + _read(down) + _read(column))
-    out.append(_write(_DOWN))
-    out.append(_set(both, 3) + _read(_DOWN) + _write(both) + _nor(down, both))
-    out.append(_read(down) * 4 + _write(_DOWN))
-    # The answer is whether three or more is left.
-    out.append(_set(both, 2) + _read(_DOWN) + _write(both) + _nor(down, both))
-    out.append(_write(down) + _write(_TWO) * (_ASCII_ZERO - 2))
-    return "".join(out) + _checked_output(check, _DOWN, (_TWO, _ASCII_ZERO), (down, 2))
-
-
-def _nor(target: int, *operands: int) -> str:
-    """Write NOR of Boolean operands, cancelling the target's previous value."""
-    return _read(target) + "".join(_read(cell) for cell in operands) + _write(target)
+def _nor(target: int, operand: int) -> str:
+    """Write a bit's negation, cancelling the target's previous value."""
+    return _read(target) + _read(operand) + _write(target)
 
 
 def suffolk_request(request: GenerationRequest) -> Program:
