@@ -108,6 +108,7 @@ witness = { arity = 14, rule = "random", seed = 1847 }
 source = { before = 8647, after = 7513, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 770, 7793, 13532, 16380, 16383]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.dimensional.generator:dimensional_request"

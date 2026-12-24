@@ -57,6 +57,7 @@ witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 2110, after = 1516, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.trml.generator:trml_request"
@@ -69,6 +70,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { before = 1662, after = 576, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.trml.generator:trml_request"

@@ -49,6 +49,7 @@ witness = { arity = 12, rule = "random", seed = 1847 }
 source = { value = 23752, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
