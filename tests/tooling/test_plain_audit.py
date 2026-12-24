@@ -115,7 +115,6 @@ underload
 unlambda
 vertical_bar
 very_logical_esolang
-vines
 whitespace
 ztoalc_l
 """.strip().splitlines()

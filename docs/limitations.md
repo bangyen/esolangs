@@ -221,19 +221,18 @@ queue, and every group start is some address's landing.  Four answers a
 group would cut the word walk 3.2/3.6/6.8% at n = 8/10/12 before its
 two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
 skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
-`@` a one: 84% of n = 12, where the rest (~14%) is newlines and wiring, so
-a cut there needs cells holding several rows' bits and a new reader.  At
-n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
+`@` a one, so a cut there needs cells holding several rows' bits and a new
+reader.  Its reader block is mostly spaces, but vines turn only by
 `/` and `\`, a column a row, and a digit vine enters `^` from the right, so
 the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
-right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
-at n = 7/8/10/12, every row checked: declining, under 20%.
+right of the trees and the reader beside the writers saved 14.4/10.6/6.8/2.5%
+of the characters at n = 7/8/10/12, under the bar.
 Counting on the pointer's overflow (with 30 cells `^` appends mod 15)
 answers a symmetric table of up to 14 inputs, majority in 566 characters at
 n = 12 (`notes/vines-count/price.py`), but the page (rev. 203360) says "Going
 too far along the memory plane will cause it to wrap around" only beside the
 `b`/`d` buds, so the wrap on `^` is this interpreter's reading.  The shipped
-walk needs no such wrap and takes 695 (2026-12-23).
+walk needs no such wrap and takes 769 (2026-12-24).
 Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
 most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46.  Its
