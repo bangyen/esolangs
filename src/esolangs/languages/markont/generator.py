@@ -156,36 +156,44 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
 
 
 def _shortest(truth_table: str) -> list[str | InputSlot]:
-    """Race the rows a count holds and the slots a run holds."""
+    return min(_candidates(truth_table), key=_length)
+
+
+def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
+    """Return each construction's shortest, over rows a count and slots a run."""
     n = len(truth_table).bit_length() - 1
     used = essential_inputs(truth_table, n)
     if not used:
         answer = order("BUY", "O", 1) + order("SELL", "O", 1)
         body = answer if truth_table[0] == "1" else _HALT
-        return _spell(["when(O<1){", *unread(range(n)), body + "}"])
-    best = min(
-        (
-            _parts(truth_table, n, *spans)
-            for row in range(1, _most_rows(n) + 1)
-            for slot in range(_SLOT_INPUTS + 1)
-            if (spans := _spans(used, row, slot))
-        ),
-        key=_length,
+        return [_spell(["when(O<1){", *unread(range(n)), body + "}"])]
+    rows = (
+        _parts(truth_table, n, *spans)
+        for row in range(1, _most_rows(n) + 1)
+        for slot in range(_SLOT_INPUTS + 1)
+        if (spans := _spans(used, row, slot))
     )
+    found = [min(rows, key=_length)]
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
     classed = projected if len(used) == 1 else counted_lookup(projected)
     if classed is not None and (book := _placed(classed)) is not None:
-        best = min(best, _counted(*book), key=_length)
-    for signed in signed_lookups(projected):
+        found.append(_counted(*book))
+    found += [
+        _netted(*sides)
+        for signed in signed_lookups(projected)
         # One with nothing sold is a counted book.
-        if min(signed.weights) < 0 and (sides := _sided(signed)) is not None:
-            best = min(best, _netted(*sides), key=_length)
+        if min(signed.weights) < 0 and (sides := _sided(signed)) is not None
+    ]
     # As given and, for two numbers, with the halves in step.
-    for steps in islice(named_orders(range(len(used))), 2 - len(used) % 2):
-        if (walked := walk(truth_table, n, used, list(steps))) is not None:
-            best = min(best, _spell(walked), key=_length)
-    return min([best, *_splits(truth_table, n)], key=_length)
+    found += [
+        _spell(walked)
+        for steps in islice(named_orders(range(len(used))), 2 - len(used) % 2)
+        if (walked := walk(truth_table, n, used, list(steps))) is not None
+    ]
+    if split := min(_splits(truth_table, n), key=_length, default=None):
+        found.append(split)
+    return found
 
 
 def _placed(classed: WeightedLookup) -> tuple[list[tuple[str, int]], list[int]] | None:
@@ -543,11 +551,17 @@ def markont_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def markont_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarest layout over line widths."""
+    """The squarest layout over the candidates and line widths."""
     best = request.template_source()
-    parts = _shortest(request.table)
-    for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
-        layout = _wrap(parts, width)
-        if balance_score(layout.source) < balance_score(best.source):
-            best = layout
+    score = balance_score(best.source)
+    for parts in sorted(_candidates(request.table), key=_length):
+        # A square of side s holds s rows of s / 2 characters.
+        if 2 * _length(parts) > score[0] ** 2:
+            break
+        for width in range(
+            16, max(16, min(score[0], isqrt(4 * _length(parts)) + 1)) + 1
+        ):
+            layout = _wrap(parts, width)
+            if (found := balance_score(layout.source)) < score:
+                best, score = layout, found
     return best

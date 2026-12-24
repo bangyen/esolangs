@@ -7,8 +7,10 @@ from random import Random
 
 import pytest
 
+import esolangs
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.markont.generator import (
     _length,
     _parts,
@@ -20,7 +22,7 @@ from esolangs.languages.markont.generator import (
 from esolangs.languages.markont.interpreter import run
 from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import assert_halves_in_step
+from tests.support.generator_support import assert_halves_in_step, row_bits
 
 _PAGE = """
 when ( A < 3 ) {
@@ -256,6 +258,23 @@ def test_balanced_lines_show_their_blocks() -> None:
             source.count("when")
         )
         assert all(lines)
+
+
+def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
+    """Eight weighted inputs past half: the shortest one's least side is 60."""
+    weights = 2, 3, 2, 4, 1, 1, 5, 3
+    rows = [f"{row:08b}" for row in range(256)]
+    table = "".join(
+        str(int(2 * sum(w for w, x in zip(weights, row, strict=True) if x == "1") > 21))
+        for row in rows
+    )
+    parts = _shortest(table)
+    layouts = (_wrap(parts, width).source for width in range(16, 80))
+    assert min(balance_score(layout)[0] for layout in layouts) == 60
+    artifact = esolangs.generate("Markont", table, balance=True)
+    assert balance_score(str(artifact.source))[0] == 54
+    for row in range(0, 256, 5):
+        assert artifact.evaluate(row_bits(row, 8)).answer == table[row]
 
 
 def test_two_numbers_are_read_in_step() -> None:
