@@ -121,22 +121,61 @@ class _Windows(NamedTuple):
     moves: dict[int, dict[int, list[tuple[int, int]]]]
 
 
+def _terms(count: int, register: str) -> list[str]:
+    """Return ``count`` signed copies of ``register``."""
+    return [f"b=b{'+' if count > 0 else '-'}{register}"] * abs(count)
+
+
+def _octal_sum(value: int) -> tuple[str, ...]:
+    """Spell ``value`` in 8s, then a rest of -2..5 in at most two of 1, 2, 4.
+
+    As few terms as any signed sum of 1, 2, 4 and 8 for ``|value| <= 16``.
+    """
+    sign = 1 if value >= 0 else -1
+    eights = (abs(value) + 2) // 8
+    rest = {
+        -2: (0, -1, 0),
+        -1: (-1, 0, 0),
+        0: (0, 0, 0),
+        1: (1, 0, 0),
+        2: (0, 1, 0),
+        3: (-1, 0, 1),
+        4: (0, 0, 1),
+        5: (1, 0, 1),
+    }
+    ones, twos, fours = rest[abs(value) - 8 * eights]
+    return tuple(
+        _terms(sign * eights, "e")
+        + _terms(sign * fours, "d")
+        + _terms(sign * twos, "c")
+        + _terms(sign * ones, "a")
+    )
+
+
+def _mixed_sum(value: int) -> tuple[str, ...]:
+    """Spell ``value`` as 16s, 25s and 5s: 16 is 1 mod 5, so -2..2 16s leave 5s.
+
+    The 5s go as the nearest 25s and the rest; 64 is unused.  Up to 8
+    terms more than the fewest (random tables 0.5-3.7% longer at n = 8, 10).
+    """
+    sixteens = (value + 2) % 5 - 2
+    fives = (value - 16 * sixteens) // 5
+    sign = 1 if fives >= 0 else -1
+    twentyfives = sign * ((abs(fives) + 2) // 5)
+    return tuple(
+        _terms(twentyfives, "c")
+        + _terms(sixteens, "e")
+        + _terms(fives - 5 * twentyfives, "a")
+    )
+
+
 @cache
 def _windows(name: _Name) -> _Windows:
-    """Tabulate the base ``name``'s windows, breadth first: O(1) for a base."""
+    """Tabulate the base ``name``'s windows: O(1) for a base."""
     base = {"octal": _OCTAL, "mixed": _MIXED}[name]
     limit = (base.carry + 1) * max(base.registers)
-    sums: dict[int, tuple[str, ...]] = {0: ()}
-    queue = [0]
-    for value in queue:
-        for size, register in base.registers.items():
-            for total, term in (
-                (value + size, f"b=b+{register}"),
-                (value - size, f"b=b-{register}"),
-            ):
-                if abs(total) <= limit and total not in sums:
-                    sums[total] = (*sums[value], term)
-                    queue.append(total)
+    spell = {"octal": _octal_sum, "mixed": _mixed_sum}[name]
+    sums = {value: spell(value) for value in range(-limit, limit + 1)}
     shifts = {1: "b=b+b"} | {
         size.bit_length() - 1: f"b=b*{register}"
         for size, register in base.registers.items()
