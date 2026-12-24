@@ -24,7 +24,8 @@ block's ``Z``/``W`` row into the constant.
 
 A table symmetric in its essential inputs instead halves their count and
 one answer a count together (:func:`_counted`): majority at n=12 737 -> 179
-chars.
+chars.  A table a small state machine answers may walk it instead
+(:func:`_walked`): at n=12, "11 occurs" takes 423 chars against 715.
 
 Size:
     O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
@@ -45,6 +46,7 @@ from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import STATES, machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -204,7 +206,49 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
     folds += [_quartered(truth_table, n, q) for q in _constant_quarters(truth_table, n)]
     if (counted := _counted(truth_table, n)) is not None:
         folds.append(counted)
-    return min([plain, shared, *folds], key=lambda layout: len(layout.source))
+    best = min([plain, shared, *folds], key=lambda layout: len(layout.source))
+    # A state's two moves cost 16 characters, so none past this can win.
+    walked = _walked(truth_table, n, min(STATES, len(best.source) // 16))
+    return best if walked is None or len(best.source) <= len(walked.source) else walked
+
+
+def _walked(truth_table: str, n: int, states: int) -> TemplateLayout | None:
+    """Return a state machine walked a level per input, or None past ``states``.
+
+    One symbol after the inputs is the machine's state.  Level k makes its
+    ``Bₖ`` odd, so the symbol's parity is that bit, and one ``S₋`` rule a
+    state and bit moves it at every level.  ``F`` makes the symbols of the
+    states answering 1 odd.
+    """
+    if constant_output(truth_table) is not None:
+        return None
+    used = essential_inputs(truth_table, n)
+    if (found := machine(read_at(truth_table, used, n), states)) is None:
+        return None
+    levels = {slot: _level(k) for k, slot in enumerate(used)}
+    tokens: list[str | InputSlot] = []
+    for slot in range(n):
+        tokens.extend((_INPUT, levels.get(slot, _level(len(used)))))
+    names = _FRESH[: len(found.answers)]
+    last = [f"S{_level(k)}" for k in range(1, len(used))] + ["F"]
+    rules = [f"I0:S{_ZERO}"]
+    for bit, half in enumerate(found.moves):
+        rules += [
+            f"S₋{bit}{name}:{names[to]}"
+            for name, to in zip(names, half, strict=True)
+            if to is not None and names[to] != name
+        ]
+    for k, after in enumerate(last):
+        here, odd = f"S{_level(k)}", f"B{_level(k)}"
+        rules += (f"{here}0{odd}:{odd}@1", f"{here}0:{after}", f"{here}1:{after}")
+    rules += [
+        f"F0{name}:{name}@1"
+        for name, answer in zip(names, found.answers, strict=True)
+        if answer
+    ]
+    rules += ("F0:$!", "F1:$+!")
+    tokens.append(f"{names[found.start]} I\n" + "\n".join(rules) + "\n")
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 
 def _counted(truth_table: str, n: int) -> TemplateLayout | None:
