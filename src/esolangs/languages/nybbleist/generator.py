@@ -19,7 +19,8 @@ A rest that splits again takes another.
 
 State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers races a block a state, a token an input in the deque
-([ablations.state_machine]).
+([ablations.state_machine]).  Two numbers' bits are also walked in step:
+``a < b`` on six bits each takes 99 chars against 1,106.
 
 Size:
     O(T) characters, n=4 parity: 32 chars, n=8 and: 46 chars,
@@ -43,7 +44,7 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.nybbleist.walk import walked
+from esolangs.languages.nybbleist.walk import paired, walked
 from esolangs.runtime._program import Program
 
 
@@ -153,7 +154,8 @@ def _program(table: str) -> str:
     lookup = _lookup(reduced, essential, arity)
     counts = [_counted(sums, weights) for weights, sums in _sums(table, arity)]
     walk = walked(reduced, essential, arity)
-    return min([lookup, *counts, *([walk] if walk else [])], key=len)
+    forms = [lookup, *counts, *([walk] if walk else []), *paired(table, arity)]
+    return min(forms, key=len)
 
 
 def _sums(table: str, arity: int) -> list[tuple[list[int], dict[int, str]]]:

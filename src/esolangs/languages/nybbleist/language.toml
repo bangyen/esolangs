@@ -142,3 +142,14 @@ tests = [
 "0110100110010110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 32 }
 "1101001101101101" = { commands_by_row = { "0" = 26, "1" = 25, "2" = 24, "3" = 23, "4" = 25, "5" = 24, "6" = 23, "7" = 22, "8" = 24, "9" = 23, "10" = 22, "11" = 21, "12" = 23, "13" = 22, "14" = 21, "15" = 20 }, source_units = 68 }
 "11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 36 }
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 454, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
+notes = "The deque holds the inputs in the order the states pop them, or the first number alone, a state popping its bit and the next reading the second's. Chars at n=8 / 10 / 12: a & b not 0 196 -> 74 / 454 -> 80 / 1,069 -> 86, a < b 196 -> 87 / 454 -> 93 / 1,106 -> 99. 1,948 tables: 344 changed, none grew, 4,004 of their rows right, 42 of 42 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

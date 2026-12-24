@@ -6,6 +6,8 @@ import pytest
 
 import esolangs
 from esolangs.languages.nybbleist import generator
+from esolangs.languages.nybbleist.walk import paired
+from tests.support.generator_support import assert_two_numbers
 
 
 @pytest.mark.parametrize("ignored", [(), (0,), (3,), (9,), (0, 4, 8)])
@@ -30,3 +32,8 @@ def test_every_jump_width_answers(
         program = esolangs.prepare("Nybbleist", source)
         for row in rows:
             assert program.run(stdin=f"{row:0{n}b}").unwrap().output == table[row]
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
+    assert_two_numbers("Nybbleist", 86, paired)

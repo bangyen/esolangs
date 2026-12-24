@@ -129,6 +129,42 @@ def assert_two_classes_of_six(name: str, size: int) -> None:
         assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
 
 
+def assert_two_numbers(
+    name: str,
+    size: int,
+    walks: Callable[[str, int], Iterable[esolangs.ProgramSource]] | None = None,
+    arities: Iterable[int] = (4, 6),
+) -> None:
+    """Assert every row of the ``walks`` of two numbers' tables, and one's size.
+
+    The tables are a shared 1, ``a < b``, ``a = b`` and a carry; without
+    ``walks`` the shipped programs run.  ``size`` is a shared 1's at n=12.
+    """
+    for n in arities:
+        half = 1 << n // 2
+        pairs = [divmod(row, half) for row in range(1 << n)]
+        for table in (
+            "".join("01"[a & b > 0] for a, b in pairs),
+            "".join("01"[a < b] for a, b in pairs),
+            "".join("01"[a == b] for a, b in pairs),
+            "".join("01"[a + b >= half] for a, b in pairs),
+        ):
+            if walks is None:
+                shipped = esolangs.generate(name, table)
+                for row, answer in enumerate(table):
+                    assert shipped.evaluate(row_bits(row, n)).answer == answer, row
+                continue
+            forced = [*walks(table, n)]
+            assert forced
+            for program in forced:
+                assert _evaluate(name, program, inputs=n) == table
+    table = "".join("01"[row >> 6 & row & 63 > 0] for row in range(4096))
+    artifact = esolangs.generate(name, table)
+    assert len(str(artifact.source)) == size
+    for row in (0, 4095, *random.Random(12).sample(range(4096), 14)):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
+
+
 def assert_native_rows(
     language, table, program, run, *, sentinel="7", token=False, count_whitespace=False
 ):
