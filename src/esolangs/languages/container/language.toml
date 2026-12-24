@@ -25,6 +25,9 @@ qualification = "a threshold sum races packed word differences; a table symmetri
 "1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 266 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 170 }
 
+[catalogue]
+folding_constant = "there is no tree to fold; a constant table never reads its inputs into a sum: a constant table is 89/89 chars at n=10, a constant half 1,721/1,699 against 2,106 for random"
+
 [ablations]
 archive_refs = [
     "prune",

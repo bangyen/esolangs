@@ -30,6 +30,9 @@ qualification = "an array subscript may name `lineNumber`, so a cell is addresse
 [schemes]
 folds_without_tree = true
 
+[catalogue]
+folding_constant = "there is no tree to fold; a constant table prints one constant and a constant span still takes its cells: a constant table is 458/478 chars at n=10, a constant half 5,282/5,282 against 5,330 for random"
+
 [ablations]
 archive_refs = [
     "essential_projection",
