@@ -212,7 +212,7 @@ class TestContainer:
                     _container_tree(table, prune=False)
                 )
         tables = [format(i, "08b") for i in range(256)]
-        # The threshold sum wins 215 of them: 97,624 for the tree alone.
+        # The threshold sum wins all 254 that vary: 97,624 for the tree alone.
         assert sum(len(boolean.container(t)) for t in tables) == 60_504
         assert sum(len(_container_tree(t, prune=False)) for t in tables) == 144_208
 
