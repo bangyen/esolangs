@@ -13,7 +13,7 @@ widely: some finite-state ones are the hardest.
 | Circuit Diagram, without functions | P-complete | the same | the same | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
 | Circuit Diagram, with functions | EXP-complete | the same | the same | [nested calls compute widths](circuit-diagram-halting.md#with-functions) as long as a tape, which parsing checks |
 | Minsky Swap | L-complete | the same | the same | one large counter |
-| Clockwise | L-complete | NL-complete | NL-hard, in PSPACE | one counter; `?` joins two ways |
+| Clockwise | L-complete | NL-complete | NL-complete | one counter; `?` joins two ways |
 | IEBEL | L-complete | NL-complete | NL-complete | 256 registers of a byte; jumps follow a path |
 | Befunge-93 | [LOGDCFL-complete](#befunge-93) | constant time | constant time | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same | the same | the same, without a stack |
@@ -270,7 +270,7 @@ The other way, take a graph without cycles, two ways out of each node, and a goa
 each way out of the graph past the end and the goal's line `0 1 g`, which jumps to itself. Every other path halts. Whether a graph without
 cycles has a path is NL-complete too.
 
-**Clockwise: NL-hard, in PSPACE.** The same graph in the [program for paths](#one-counter), with a node `t` that leads to itself and the goal
+**Clockwise: NL-complete.** The same graph in the [program for paths](#one-counter), with a node `t` that leads to itself and the goal
 past all others, runs forever iff some input picks a path to `t`. The input comes round again, so the run is one on an endless periodic
 word, and a long one can raise the accumulator a little each round. The argument for reading each bit once does not carry over.
 
@@ -283,9 +283,10 @@ reach the cycle using only those are found as for [some input](#some-input).
 
 Otherwise no run ends away from 0, and the accumulator stays under a bound polynomial in the program. A stretch away from 0 starts at 1 or
 -1 in one of the program's places, and its run on the furthest bits either reaches 0, loses each lap and so reaches 0, or repeats; every
-other run stays between it and 0. The program is then a finite machine on what it reads: bits `w` run it forever iff, from the first read,
-taking the reads `w` leads to again and again never halts. Guessing `w` a bit at a time, with the map it makes on the reads, needs
-polynomial space.
+other run stays between it and 0. The program is then a finite machine on what it reads. If bits `w` run it forever, the reads they lead
+to from the first come round with some period `p` after `a` rounds, so `w` repeated `j` times, for `p` dividing `j` and `j >= a`, takes the
+first read to some read `r` and `r` to itself. Bits that do both are a path in the machine's pairs of reads, from (first, `r`) to (`r`, `r`).
+Both searches use logarithmic space, with an accumulator past the bound counted as a halt.
 
 **COD: undecidable.** [The listing](cod-emptiness-undecidable.md#running-forever) can be made to run forever on a halting run instead.
 

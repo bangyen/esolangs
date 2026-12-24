@@ -523,8 +523,9 @@ def _forever_on_some_input(rows: list[str]) -> tuple[int, ...] | None:
     """Return bits that run the program forever, if there are any.
 
     If no run ends away from 0, every stretch stays under a bound, so the
-    program is a finite machine, and bits ``w`` run it forever iff the reads
-    that ``w`` takes the first to, again and again, never halt.
+    program is a finite machine on its reads.  Bits ``w`` that run it forever
+    can be repeated until they take the first read to some ``r`` and ``r`` to
+    itself, so a search over pairs of reads finds them.
     """
     bits = _ends_away_from_0(rows)
     if bits is not None:
@@ -552,23 +553,26 @@ def _forever_on_some_input(rows: list[str]) -> tuple[int, ...] | None:
         tuple(number[c if isinstance(c, str) else after[c, bit]] for c in reads)
         for bit in (0, 1)
     ]
-    words: dict[tuple[int, ...], tuple[int, ...]] = {}
-    for bit in (1, 0):
-        words[steps[bit]] = (bit,)
-    queue = deque(words)
-    while queue:
-        did = queue.popleft()
-        at, gone = 0, set()
-        while at not in gone and reads[at] != "halt":
-            gone.add(at)
-            at = did[at]
-        if reads[at] != "halt":
-            return words[did]
-        for bit, step in enumerate(steps):
-            then_did = tuple(step[at] for at in did)
-            if then_did not in words:
-                words[then_did] = (*words[did], bit)
-                queue.append(then_did)
+    found = []
+    for goal in range(len(reads)):
+        if reads[goal] == "halt":
+            continue
+        # The first read may be the goal, so the word starts with one bit.  A
+        # halt leads only to itself, so a pair that halts never reaches the goal.
+        words: dict[tuple[int, int], tuple[int, ...]] = {}
+        start: tuple[tuple[int, int], tuple[int, ...]] = ((0, goal), ())
+        queue = deque([start])
+        while queue and (goal, goal) not in words:
+            (one, two), word = queue.popleft()
+            for bit, step in enumerate(steps):
+                pair = step[one], step[two]
+                if pair not in words:
+                    words[pair] = (*word, bit)
+                    queue.append((pair, words[pair]))
+        if (goal, goal) in words:
+            found.append(words[goal, goal])
+    if found:
+        return min(found, key=len)
     return None
 
 
