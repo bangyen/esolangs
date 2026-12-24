@@ -16,8 +16,8 @@ path.
 
 Where two inputs interchange, a word of answers by class count, halved
 once for each set input, races it (:func:`_counted_program`): majority at
-n=12 582 -> 113 chars.  A state machine races too (:func:`_walk`):
-n=12 contains 01011 504 -> 294 chars.
+n=12 582 -> 98 chars.  A state machine races too (:func:`_walk`):
+n=12 contains 01011 504 -> 189 chars.
 
 Size:
     O(T) characters, O(T) word-RAM build work; n=10 parity: 80 chars,
@@ -44,7 +44,7 @@ Decisions:
     nothing from n=9, and grow balanced thr2 by a quarter: not built.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
 from math import isqrt
@@ -397,14 +397,15 @@ def _walk(truth_table: str, n: int) -> list[str]:
 
     ``t[2s + b]`` is state s's move on b.  Codes either have the answer as
     their low bit, which ``%`` writes, or are dense with a second list of
-    answers.  Longest-run parity, n=12: 1,297 -> 592 chars.
+    answers.  Longest-run parity, n=12: 1,297 -> 592 chars.  The inputs come in
+    the shortest of :func:`_steps`: contains 01011, n=12: 294 -> 189.
     """
     if (found := machine(truth_table)) is None:
         return []
     states = range(len(found.answers))
     answers = [int(bool(value)) for value in found.answers]
     parity = [2 * answers[:s].count(answers[s]) + answers[s] for s in states]
-    calls = "".join(f" @ {n - 1 - i:b}" for i in range(n))
+    steps, applied, places = _fewest(n, "f")
     programs = []
     for code in (parity, list(states)):
         cells = [0] * (2 * max(code) + 2)
@@ -412,17 +413,56 @@ def _walk(truth_table: str, n: int) -> list[str]:
             for bit, half in enumerate(found.moves):
                 if (to := half[state]) is not None:
                     cells[2 * code[state] + bit] = code[to]
-        answer = f"{'f ' * n}{code[found.start]:b}{calls}"
+        answer = f"{applied}{code[found.start]:b}{places}"
         lists = [("t", cells)]
         if code is not parity:
             lists.append(("a", answers))
             answer = f"[?] a {answer}"
-        head = "".join(
-            f"{name} {'+[] ' * (len(row) - 1)}{' '.join(f'[] {v:b}' for v in row)}\n"
-            for name, row in lists
-        )
-        programs.append(f"{head}f s b [?] t | > s b\n% 0 {answer}\n$\n")
+        head = _lists(lists)
+        programs.append(f"{head}f s i [?] t | > s @ i\n{steps}% 0 {answer}\n$\n")
     return programs
+
+
+def _lists(lists: list[tuple[str, list[int]]]) -> str:
+    """Define the lists, by ``e x y``, which puts ``x`` before ``y``, if shorter."""
+    plain = "".join(
+        f"{name} {'+[] ' * (len(row) - 1)}{' '.join(f'[] {v:b}' for v in row)}\n"
+        for name, row in lists
+    )
+    put = "e x y +[] [] x y\n" + "".join(
+        f"{name} {''.join(f'e {v:b} ' for v in row[:-1])}[] {row[-1]:b}\n"
+        for name, row in lists
+    )
+    return min(plain, put, key=len)
+
+
+def _fewest(n: int, first: str) -> tuple[str, str, str]:
+    """Return the shortest of :func:`_steps`: contains 01011, n=12: 294 -> 189."""
+    return min(_steps(n, first), key=lambda parts: sum(map(len, parts)))
+
+
+def _steps(n: int, first: str) -> Iterator[tuple[str, str, str]]:
+    """Yield functions of 2, 4, ... inputs over ``first``, their calls and places.
+
+    ``g s i`` takes input bit ``i``, odd, and the one below, ``h s i`` two such
+    pairs; the calls nest, so the last named takes its place first.
+    """
+    names = first + "ghjklmnopq"
+    lines = ""
+    for level in range(n.bit_length()):
+        if level:
+            name, half = names[level], names[level - 1]
+            lines += f"{name} s i {half} {half} s i ^ {1 << level - 1:b} i\n"
+        calls: list[str] = []
+        places = ""
+        left = n
+        while left:
+            # The widest aligned step: its places share all but their low bits.
+            step = min(level, (left & -left).bit_length() - 1)
+            calls.append(names[step])
+            places += f" {left - 1:b}"
+            left -= 1 << step
+        yield lines, "".join(f"{call} " for call in reversed(calls)), places
 
 
 def fargo(truth_table: str, width: int | None = None) -> str:
@@ -487,6 +527,10 @@ def _counted_program(counted: SignedSum) -> str | None:
         if weight:
             calls = f"{names[weight]} {calls}"
             bits += f" {len(counted.weights) - 1 - i:b}"
+    if len(set(counted.weights)) == 1:
+        # One function for all: the walk's steps group its calls.
+        steps, calls, bits = _fewest(len(counted.weights), names[counted.weights[0]])
+        lines += steps.splitlines()
     word = int(counted.outputs[::-1], 2)
     return "\n".join([*lines, f"% 0 {calls}{word:b}{bits}", "$"])
 

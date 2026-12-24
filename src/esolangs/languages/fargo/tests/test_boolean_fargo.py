@@ -2,6 +2,7 @@
 
 import itertools
 import random
+from unittest.mock import patch
 
 import pytest
 
@@ -285,7 +286,7 @@ def test_mask_dictionary_selects_relative_complements() -> None:
 def test_interchangeable_inputs_halve_a_word_of_answers() -> None:
     """Majority of 12 is 113 chars; a class of weight 5 halves five times."""
     majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Fargo", majority).source) == 113
+    assert len(esolangs.generate("Fargo", majority).source) == 98
     # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
     answers = "0010110100111010001101011"
     table = "".join(
@@ -297,3 +298,32 @@ def test_interchangeable_inputs_halve_a_word_of_answers() -> None:
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+
+
+def test_grouped_steps_read_every_input_once() -> None:
+    """Every grouping of a walk's inputs answers every row."""
+    from esolangs.languages.fargo import generator
+
+    def word(n: int) -> str:
+        return "".join(str(int("101" in f"{row:0{n}b}")) for row in range(1 << n))
+
+    for n in (3, 5, 6, 7):
+        for parts in generator._steps(n, "f"):
+            with patch.object(generator, "_fewest", return_value=parts):
+                programs = generator._walk(word(n), n)
+            assert programs
+            for program in programs:
+                answers = "".join(
+                    esolangs.run(
+                        "Fargo",
+                        program,
+                        stdin=esolangs.encode_inputs(
+                            "Fargo", [int(bit) for bit in f"{row:0{n}b}"]
+                        ),
+                    )
+                    .unwrap()
+                    .output.strip()
+                    for row in range(1 << n)
+                )
+                assert answers == word(n)
+    assert len(esolangs.generate("Fargo", word(12)).source) == 149
