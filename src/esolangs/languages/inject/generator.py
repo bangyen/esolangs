@@ -19,7 +19,8 @@ weight in them (:func:`_inject_classes`).  Where the leading inputs leave
 only two tables, the loop finds which and takes that answer for the second's
 first input (:func:`_inject_split`).  A table that at most 127 states answer
 races a loop that moves a state letter (:func:`_inject_walk`; two adjacent
-ones at n=12: 830 -> 141 chars).
+ones at n=12: 830 -> 141 chars), and one that moves it by a bit of each half
+(:func:`_inject_step`; a shared bit: 699 -> 194).
 
 Size:
     At most T + 92 characters from n=2 (the loop), and from n=8 several rows
@@ -41,15 +42,18 @@ Decisions:
 """
 
 import string
+from collections.abc import Iterator
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, paired
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
+    essential_inputs,
     input_weights,
+    read_at,
     signed_sums,
     split_tables,
 )
@@ -222,11 +226,7 @@ def _program(
     if truth_table.count(truth_table[0]) == len(truth_table):
         return program
     n = len(truth_table).bit_length() - 1
-    for found, used in walks(truth_table, n):
-        # The loop runs to the end of input, so only leading reads can be dropped.
-        if used != set(range(n - len(used), n)):
-            continue
-        walk = _inject_walk(found, n - len(used))
+    for walk in _walks(truth_table, n):
         if balance:
             program = min(program, walk, key=balance_score)
         elif width is None or grid_width(walk) <= width:
@@ -544,27 +544,92 @@ def _inject_counted(truth_table: str, n: int) -> str | None:
     )
 
 
+def _walks(table: str, n: int) -> Iterator[str]:
+    """Yield walks an input a move, then one an input of each half."""
+    for found, used in walks(table, n):
+        # The loop runs to the end of input, so only leading reads can be dropped.
+        if used == set(range(n - len(used), n)):
+            yield _inject_walk(found, n - len(used))
+    first = essential_inputs(table, n)[0]
+    left = n - first
+    if left % 2 or left < 4:
+        return
+    if joined := paired(read_at(table, list(range(first, n)), n), left):
+        yield _inject_step(joined, left // 2, first)
+
+
+def _inject_step(found: Machine, half: int, dropped: int) -> str:
+    r"""One loop moves a state on two inputs, the first read ``half`` reads ago.
+
+    The line ``t`` is the state, a queue of the last ``half + 1`` inputs, at
+    first dashes, and ``abst`` where inputs ``a`` and ``b`` move ``s`` to ``t``.
+    A pass moves the state by the queue's ends, drops its first and reads one
+    more.  A state that stays put needs no entry, nor do the dashes.
+    """
+    names = _state_names(found)
+    entries = [
+        f"{pair:02b}{name}{names[to]}"
+        for pair, moves in enumerate(found.moves)
+        for name, to in zip(names, moves, strict=True)
+        if to is not None and names[to] != name
+    ]
+    return "\n".join(
+        [
+            *["readto c"] * dropped,
+            "L;",
+            rf"inject t=^(.)(.)(?=.{{{half - 1}}}(.).*?\2\3\1(.))/\4\2",
+            r"inject t=^(.)./\1",
+            "readto c",
+            rf"inject c=(.+)/inject t=^.{{{half + 1}}}/\\g<0>\1",
+            *_LOOP_END,
+            names[found.start] + "-" * (half + 1) + "".join(entries) + _answers(found),
+            "t;",
+        ]
+    )
+
+
+#: Runs the command written from the input while there is one, then shows the
+#: state's answer.  The block ``t`` starts on the line after.
+_LOOP_END = [
+    "c;",
+    "c;",
+    "skipif c",
+    "L;",
+    r"inject t=^(.)(?=.*?=\1(.)).*/\2",
+    "send t",
+    "t;",
+]
+
+
+def _state_names(found: Machine) -> list[str]:
+    """Name each state: a letter, then any but a digit, ``=`` or a line break."""
+    return [
+        _ALPHABET[at] if at < len(_ALPHABET) else chr(0x100 + at)
+        for at in range(len(found.answers))
+    ]
+
+
+def _answers(found: Machine) -> str:
+    """Return ``=sa`` for each state ``s`` of answer ``a``."""
+    return "".join(
+        f"={name}{int(answer)}"
+        for name, answer in zip(_state_names(found), found.answers, strict=True)
+        if answer is not None
+    )
+
+
 def _inject_walk(found: Machine, dropped: int = 0) -> str:
     r"""One loop reads every input and moves a state, the first letter of ``t``.
 
     Behind it, ``0sx`` and ``1sy`` are state ``s``'s moves and ``=sa`` its
     answer; a state that stays put needs no entry, as no match leaves ``t``.
     """
-    # Past the letters, any character but a digit, ``=`` or a line break.
-    names = [
-        _ALPHABET[at] if at < len(_ALPHABET) else chr(0x100 + at)
-        for at in range(len(found.answers))
-    ]
+    names = _state_names(found)
     entries = [
         f"{bit}{name}{names[to]}"
         for bit, moves in enumerate(found.moves)
         for name, to in zip(names, moves, strict=True)
         if to is not None and names[to] != name
-    ]
-    entries += [
-        f"={name}{int(answer)}"
-        for name, answer in zip(names, found.answers, strict=True)
-        if answer is not None
     ]
     return "\n".join(
         [
@@ -572,14 +637,8 @@ def _inject_walk(found: Machine, dropped: int = 0) -> str:
             "L;",
             "readto c",
             r"inject c=(.+)/inject t=^(.)(?=.*?\1\\1(.))/\\2",
-            "c;",
-            "c;",
-            "skipif c",
-            "L;",
-            r"inject t=^(.)(?=.*?=\1(.)).*/\2",
-            "send t",
-            "t;",
-            names[found.start] + "".join(entries),
+            *_LOOP_END,
+            names[found.start] + "".join(entries) + _answers(found),
             "t;",
         ]
     )

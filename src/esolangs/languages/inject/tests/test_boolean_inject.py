@@ -27,6 +27,7 @@ from tests.support.generator_support import (
     measure_run,
     three_input_corpus_size,
 )
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import row_bits
 
 run_inject = _runner("inject", newline=True)
@@ -46,7 +47,7 @@ class TestInject:
         # Seven inputs, all-but-the-first ignored: the tree ships (172 < 220).
         # A count of its one read input and a state walk are shorter still.
         with patch.multiple(
-            boolean, signed_sums=lambda *_: [], walks=lambda *_: iter(())
+            boolean, signed_sums=lambda *_: [], _walks=lambda *_: iter(())
         ):
             assert_analysis_complement("Inject", "subtree_ids", "0" * 64 + "1" * 64)
         one_dependency = len(boolean._inject_ordered("00001111", 3))
@@ -116,7 +117,7 @@ class TestInject:
         for table in tables:
             n = len(table).bit_length() - 1
             with patch.multiple(
-                boolean, signed_sums=lambda *_: [], walks=lambda *_: iter(())
+                boolean, signed_sums=lambda *_: [], _walks=lambda *_: iter(())
             ):
                 artifact = language.generate(table)
             assert artifact.source == boolean._inject_ordered(table, n)
@@ -307,3 +308,10 @@ def test_packed_symbols_expand_to_their_rows() -> None:
 @pytest.mark.medium
 def test_two_classes_of_six_are_counted() -> None:
     assert_two_classes_of_six("Inject", 185)
+
+
+@pytest.mark.medium
+def test_walks_answer_in_order_and_in_step() -> None:
+    """The loop ends with the input, so only leading reads can be dropped."""
+    for n, count in ((4, 2), (5, 1)):
+        check_walks("Inject", boolean._walks, count, arity=n)

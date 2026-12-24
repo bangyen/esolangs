@@ -13,7 +13,7 @@ admitted = 2026-09-01T10:54:08-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds several rows, expanded first"
+qualification = "one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds several rows, expanded first; a table few states answer moves a state letter an input at a time, or by a bit of either half"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 96 }
