@@ -169,13 +169,7 @@ characters: never smaller, so not shipped (notes/tubes-sqrt, 2026-12-21).
 Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
-keep `O(T/n)` or `O(T)` steps to keep their sharing or compression. Kiss's shared route reaches `T**2` workspace only
-because shared references are charged each time: its lazy state is an
-unforced chain that each level copies into w pending arguments, and at
-w = 16, n = 14 the peak holds 2,700,700 charged atoms in 4,540 distinct nodes
-from 10,567 characters (2026-12-22). Applying the state before passing it
-down cut that peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
-places an argument as `K c f`, which references `f` (2026-12-08).
+keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
 program (`T log² T` steps) because each round re-appends a P-bit copy of
 every input still to be read, 84-86% of its tag steps on narrow tables at
@@ -483,8 +477,8 @@ the sparse suite executes packed programs.
 
 Of the 79 non-`poly n` workspace rows in the [generator
 ledger](proofs/index.md#generator-ledger) (`2D-Reverse`, `B-tapemark`,
-`Bruijndejx`, `Line`, `SendStuff` and `Tubes` `T log T`, `Kiss` `T**2`,
-`A Painter Ant` `sqrt T`, 71 `linear`), 43 are forced by mutable
+`Bruijndejx`, `Line`, `SendStuff` and `Tubes` `T log T`,
+`A Painter Ant` `sqrt T`, 72 `linear`), 43 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,

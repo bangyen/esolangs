@@ -7,7 +7,7 @@ admitted = 2026-10-21T23:43:42-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector. A [stored lookup](kiss-lookup.md) absorbs the entries into two closures a level and reads between them"
+qualification = "S selects between halves, and SS(SKK) reads an ignored bit. A [stored lookup](kiss-lookup.md) absorbs the entries into two closures a level and reads between them. Where few states answer, one reading term, its state a selector, is repeated by a numeral"
 
 [ablations]
 archive_refs = [
@@ -53,7 +53,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 89
+size = 107
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
@@ -61,7 +61,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 198
+size = 231
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
@@ -69,7 +69,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 [[evidence.anchors]]
 arity = 10
 rule = "majority"
-size = 334
+size = 570
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
@@ -78,41 +78,29 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 kind = "replay"
 baseline_revision = "ea95fd7455bd827df6d93e0a39164513b7d3da2f"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6699, after = 1309, unit = "chars" }
+source = { before = 6699, after = 1295, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.kiss.generator:kiss_request"
-notes = "A stored lookup races the tree, profile and shared routes: the Church numeral n iterates STEP from the absorber B and the leaf selector \\x. x K, so each level absorbs each half of its entries into a closure and reads with S u v (a Kiss read needs the whole expression to be S and two arguments); the entries are S for 1, K for 0, one char each. Ignored inputs fold into a chain abstracted over STEP. T+11n+175 chars on every table. 200 seeded random tables (notes/kiss/bar.py): 166,591 -> 76,000 chars at n=7 (54.4%), 333,500 -> 103,800 at n=8 (68.9%). Executed through the public API: every table through n=4 and 40 sampled tables an arity to n=8 on every row, n=9..11 on 64 rows, ignored inputs front, middle and back: 1,072,680 runs, 0 wrong; storing the entries reversed fails 44/100 rows. Rewrites rise to 6,436 and workspace to 172,097 bits at n=8."
-
-[ablations.profile_list]
-kind = "measurement"
-witness = { arity = 10, rule = "majority" }
-source = { value = 334, unit = "chars" }
-scale = 1
-rows = [0, 341, 682, 1023]
-budget = 15
-band = "fast"
-audited = 2026-12-04
-construction = "esolangs.languages.kiss.generator:kiss_request"
-notes = "One Church pair per count and one shared input stage replace the bracket abstractions over overlapping profile slices. Through sixteen inputs the shared levels can still be shorter on parity and endpoint tests. On eight seeded symmetric profiles at 18 and 20 inputs the totals fell from 168,583 to 4,336 and 252,796 to 4,752 characters."
+notes = "The Church numeral n iterates STEP from the absorber B and the leaf selector \\x. x K, so each level absorbs each half of its entries into a closure and reads with S u v (a Kiss read needs the whole expression to be S and two arguments); the entries are S for 1, K for 0, one char each. An ignored input's level is IGN. T+11n+161 chars on every table. 200 seeded random tables (notes/kiss/bar.py): 166,591 -> 76,000 chars at n=7 (54.4%), 333,500 -> 103,800 at n=8 (68.9%). Executed through the public API: every table through n=4 and 40 sampled tables an arity to n=8 on every row, n=9..11 on 64 rows, ignored inputs front, middle and back: 1,072,680 runs, 0 wrong; storing the entries reversed fails 44/100 rows. Rewrites rise to 6,436 and workspace to 172,097 bits at n=8."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.kiss.generator:kiss_request"
 
 [resource_evidence.execution]
-# A shared program spends 14 rewrites a level, then forces its selector
-# thunks: O(n + sum of level widths); a lookup absorbs every entry a level.
+# A lookup absorbs every entry left a level: 24.4T rewrites at n=10.  The
+# tree and the walk take O(n).
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# O(T/log T) state thunks hold <= (n+2)L atoms each, L < 7T. Charged per
-# reference it is reached: 0.19-0.34 L^2 bits, 0.08 T^2 at n=14 (L = 0.65T).
-growth = "T**2"
+# The entries, plus O(n) closures and selectors: 462,625 bits at n=12, 113T, on a random table.
+# A tree's peak is 3T+2 atoms; the walk's states are capped.
+growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
@@ -126,15 +114,3 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/kiss/tests/oracle_checks.py::check_raw_kiss",
 ]
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1309, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 341, 682, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.kiss.generator:kiss_request"
-notes = "Reading a bit of the first number appends the reading step whose moves follow it; the result, run on the start state, reads the second. Chars at n=8 / 10 / 12: a & b not 0 519 -> 377 / 1,309 -> 388 / 4,403 -> 388, a < b 519 -> 474 / 1,309 -> 485 / 4,403 -> 485. 1,437 tables: 61 changed, none grew, 732 of their rows right, 7 of 7 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

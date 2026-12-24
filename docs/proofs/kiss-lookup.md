@@ -3,7 +3,7 @@
 `lookup(table)` emits `N STEP 0 B c E`, where:
 
 - `E` holds the T entries in row order, `S` for 1 and `K` for 0.
-- `N` is the Church numeral n, spelled `(S B)^n (K I)`.
+- `N` is the Church numeral n, spelled `(S B)^(n-1) I`.
 - `STEP k p s = k (DBL p) (p (λu. p (λv. S u v) s) s)`.
 - `B = S(KS)K` is the absorber `P_1`.
 - `c = λx. x K`.
@@ -17,11 +17,11 @@ keeps one closure, and its selector repeats one level down. After n reads
 the chosen entry meets `c`. `K K` prints 0 and `S K` prints 1, then the
 remaining `K` halts.
 
-The size is T + 11n + 175 on every table using all inputs:
+The size is T + 11n + 161 on every table using all inputs:
 
 | Part | Chars |
 | --- | --- |
-| numeral | 11n + 6 |
+| numeral | 11n - 8 |
 | `(STEP)` | 141 |
 | `(K(SKK))` | 8 |
 | `(S(KS)K)(S(SKK)(KK))` | 20 |
@@ -29,5 +29,5 @@ The size is T + 11n + 175 on every table using all inputs:
 
 An ignored input stores nothing, but at n = 6 and 7 its level can cost more
 than the entries it saves. Its level is `IGN k p s = k p (p (λu. S u u) s)`,
-which reads the bit and keeps both branches equal. The chain becomes `λt.`
-over numerals of t for runs of essential inputs, applied to STEP.
+which reads the bit and keeps both branches equal. Each run of
+essential inputs has a numeral and STEP of its own.

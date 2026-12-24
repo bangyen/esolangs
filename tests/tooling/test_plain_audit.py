@@ -79,7 +79,6 @@ im_a_queue
 intercal
 irc_trench
 jumpless_language
-kiss
 kxgxyo
 laserfuck
 line
