@@ -93,7 +93,6 @@ laserfuck
 line
 lorry
 malbolge
-markont
 minsky_swap
 moar_cheese_3
 monotonic_boolfuck

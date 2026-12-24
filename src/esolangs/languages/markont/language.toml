@@ -2,8 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [catalogue]
-folding_constant_local = "_parts"  # a run of equal chunks is one block: a constant half costs 24 at n=8
-folding_ignored_read = "the inputs are the digits of three literals in input order: one ignored at an end or between two literals costs 12, one within a literal is read as an essential one"
+folding_constant_local = "_runs"  # a run of equal chunks is one block
+folding_ignored_read = "the inputs are the digits of prices in input order: those before the first essential one or after the last are one price no block looks at, one between is read as an essential one"
 
 [deep_arities]
 # Sixteen rows a count from n=9 (1d7593423): dense commands jump 5,233 ->
@@ -18,66 +18,17 @@ admitted = 2026-12-02T12:00:00+00:00
 version = 1
 archive_context = {}
 
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 467, after = 289, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A counted book took one count of ones. A class is now a decimal place, its zeros following the input digit. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 644 -> 542, 1,091 -> 708, 2,076 -> 888, 4,279 -> 1,060; the even inputs' above the odd ones' 764 -> 541, 1,332 -> 707, 2,489 -> 887, 6,536 -> 1,059; row divisible by 3 807 -> 807, 1,339 -> 1,321, 2,576 -> 1,630, 7,072 -> 2,487. Of 10,749 corpus tables 1,768 programs changed, none longer, the best 60.0% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 79,616 rows ran right."
-
 [ablations.packed_counts]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1327, unit = "chars" }
+source = { value = 1334, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 127, 255]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. Sixteen rows a count followed (sixteen_rows), so n=10 onwards is smaller still; this replay is pinned at n=8, which keeps eight rows. These figures jam tokens (BUY1A); since words and numbers are spaced (BUY 1 A), n=8 is 1,327. Was a comparison, 3,087 -> 1,327 chars, against 2ee9e4475: that program jams tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
-
-[ablations.sixteen_rows]
-kind = "measurement"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 7054, unit = "chars" }
-budget = 60
-band = "slow"
-rows = [0, 4095]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A count holds sixteen rows (q=4) once 2^q <= n + 7, from n=9: 2,718 to 2,158 characters at n=10, 9,358 to 5,893 at n=12 and 36,239 to 20,992 at n=14 (random 1847). Over 20 random tables it wins on every one from n=9 (worst 7.4% at n=9, 21.7% at n=10, 31.6% at n=11, 37.4% at n=12, 42.2% at n=14) and on none below, where it stays out. A run takes up to about 10^6 steps (977,394 at n=12), from about 11,000; size outranks steps. Scripts: notes/gap-reattempt/round2/markont/. These figures jam tokens (BUY1A); spaced, n=12 is 7,054. Was a comparison, 9,358 -> 7,054 chars, against 32d976d1f: that program jams tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
-
-[ablations.state_machine]
-kind = "replay"
-baseline_revision = "4e14acf39a6484e50e807b77ae5ddb4ab7c089b0"
-witness = { arity = 12, rule = "parity" }
-source = { before = 957, after = 894, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1365, 2730, 4095]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A table few states answer walks them: O's price is the state's code, its block bids at the codes for a 0 and a 1, and the input's sale picks one. Chars at n=6 / 8 / 10 / 12: two adjacent ones 697 -> 606, 1,084 -> 694, 1,750 -> 786, 2,990 -> 878; contains 101 723 -> 683, 1,243 -> 771, 2,207 -> 863, 4,635 -> 955; runs of 1s by threes 6,949 -> 1,157 at n=12. 88 of 545 corpus tables changed and none grew, 346,796 chars to 275,985. The forced walks of 2,529 tables ran 49,608 rows right, ignored inputs among them, and each of 60 machines with its answers flipped was caught."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2575, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.markont.generator:markont_request"
-notes = "Each input's sale names the block of the next one the walk needs, not of the next slot, so the slots stay in input order. Chars at n=10 / 12 / 14: a < b 318 -> 318 / 365 -> 365 / 7,892 -> 1,108, a = b 375 -> 375 / 422 -> 422 / 7,987 -> 1,156, a & b not 0 2,108 -> 847 / 4,104 -> 939 / 10,999 -> 1,031. 527 corpus tables: 7 changed, none grew, 331,055 -> 295,927, 28 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a & b not 0."
+notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. A count holds sixteen rows once 2^q <= n + 7, from n=9: 2,718 to 2,158 at n=10, 9,358 to 5,893 at n=12, at up to about 10^6 steps a run; this replay is pinned at n=8, which keeps eight. These figures jam tokens (BUY1A); since words and numbers are spaced (BUY 1 A), n=8 is 1,334. Was a comparison, 3,087 -> 1,327 chars, against 2ee9e4475: that program jams tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -90,7 +41,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 341
+size = 355
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -99,7 +50,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2575
+size = 2591
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -108,7 +59,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 7054
+size = 7120
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -127,7 +78,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "an order's count is a decimal number holding 2^q rows; the inputs are the digits of three prices: B's picks the run of equal chunks whose block bids its slots' counts on A, a SELL's on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt; a table symmetric in its essential inputs instead bids each input as a count through one SELL a run of equal outputs by one-count, and the last trade price picks the run's block; a table few states answer walks them, O's price being the state's code"
+qualification = "the inputs are the digits of B's price, which picks the block of a run of equal rows; a larger table packs 2^q rows in an order's count: B picks the run whose block bids eight slots' counts on A, a SELL's price on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt; a table a weighted sum answers bids and sells the weights on one symbol, whose last trade price picks the run's block; a table few states answer walks them, O's price being the state's code"
 
 [resource_evidence]
 version = 3
@@ -149,11 +100,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 9, "3" = 10, "4" = 9, "5" = 10, "6" = 10, "7" = 16 }, source_units = 150 }
-"00001100" = { commands_by_row = { "0" = 10, "1" = 11, "2" = 11, "3" = 12, "4" = 16, "5" = 17, "6" = 12, "7" = 13 }, source_units = 166 }
-"00110110" = { commands_by_row = { "0" = 41, "1" = 42, "2" = 54, "3" = 55, "4" = 42, "5" = 46, "6" = 55, "7" = 53 }, source_units = 269 }
-"0110" = { commands_by_row = { "0" = 7, "1" = 13, "2" = 13, "3" = 11 }, source_units = 192 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 14, "2" = 14, "3" = 12, "4" = 14, "5" = 12, "6" = 12, "7" = 16 }, source_units = 267 }
-"0110100110010110" = { commands_by_row = { "0" = 9, "1" = 15, "2" = 15, "3" = 13, "4" = 15, "5" = 13, "6" = 13, "7" = 17, "8" = 15, "9" = 13, "10" = 13, "11" = 17, "12" = 13, "13" = 17, "14" = 17, "15" = 15 }, source_units = 341 }
+"00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 10 }, source_units = 91 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 11, "5" = 11, "6" = 8, "7" = 8 }, source_units = 148 }
+"00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 10, "3" = 10, "4" = 7, "5" = 10, "6" = 10, "7" = 7 }, source_units = 224 }
+"0110" = { commands_by_row = { "0" = 5, "1" = 10, "2" = 10, "3" = 7 }, source_units = 132 }
+"01101001" = { commands_by_row = { "0" = 5, "1" = 10, "2" = 10, "3" = 7, "4" = 10, "5" = 7, "6" = 7, "7" = 10 }, source_units = 269 }
+"0110100110010110" = { commands_by_row = { "0" = 17, "1" = 21, "2" = 21, "3" = 19, "4" = 21, "5" = 19, "6" = 19, "7" = 23, "8" = 21, "9" = 19, "10" = 17, "11" = 23, "12" = 19, "13" = 23, "14" = 23, "15" = 21 }, source_units = 355 }
 "1101001101101101" = { commands_by_row = { "0" = 83, "1" = 84, "2" = 90, "3" = 94, "4" = 88, "5" = 89, "6" = 103, "7" = 104, "8" = 90, "9" = 94, "10" = 103, "11" = 101, "12" = 103, "13" = 104, "14" = 110, "15" = 114 }, source_units = 306 }
-"11111110" = { commands_by_row = { "0" = 19, "1" = 20, "2" = 20, "3" = 21, "4" = 20, "5" = 21, "6" = 21, "7" = 17 }, source_units = 168 }
+"11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 7 }, source_units = 134 }

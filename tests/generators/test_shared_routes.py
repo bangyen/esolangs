@@ -41,13 +41,13 @@ _SIZES = {
     2505; Decleq: 1082; Dimensional: 461; EGL: 1644; Emblema: 538; Fish: 254;
     Flipscript: 1400; Forbin: 1196; FRACTRAN: 832; Globe: 818; IEBEL: 736; im a
     queue: 1460; Inject: 362; INTERCAL: 564; Jumpless Language: 1445; kxgxyo: 1714;
-    LaserFuck: 4292; Lorry: 2024; Markont: 2062; Minsky Swap: 628; Nandypants: 766;
-    oBrainfuck: 937; OwO: 2939; Pilas: 586; Qrain: 2569; Quassaunt: 2042;
-    REFRACTRAN: 990; Retrograde: 713; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744;
-    SLOW ACV MAMMALIAN: 8707; Smallfuck: 1414; Sonata: 339; Subleq: 704; Super
-    SNUSP: 177; Taglate: 478; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines:
-    3164; Whitespace: 358; Would you rather read IRC logs while dying in a trench or
-    die in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
+    LaserFuck: 4292; Lorry: 2024; Minsky Swap: 628; Nandypants: 766; oBrainfuck:
+    937; OwO: 2939; Pilas: 586; Qrain: 2569; Quassaunt: 2042; REFRACTRAN: 990;
+    Retrograde: 713; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV
+    MAMMALIAN: 8707; Smallfuck: 1414; Sonata: 339; Subleq: 704; Super SNUSP: 177;
+    Taglate: 478; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines: 3164;
+    Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
+    in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
     ZTOALC L: 2563
     """,
     "thirds": """

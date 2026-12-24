@@ -14,7 +14,7 @@ block above the others.
 
 from __future__ import annotations
 
-from itertools import pairwise
+from collections.abc import Sequence
 
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import read_at
@@ -25,15 +25,9 @@ from esolangs.languages.markont.orders import INPUT, order, unread
 type _Move = tuple[int | None, int | None]
 
 
-def walk(
-    table: str, n: int, used: list[int], steps: list[int]
-) -> list[str | InputSlot] | None:
-    """Return the program's parts for the inputs ``used``, if a machine is found.
-
-    ``steps`` are their places in the order taken, first to last: T's price names
-    the next one's block, so the blocks need not stand in it.
-    """
-    if (found := machine(read_at(table, [used[at] for at in steps], n))) is None:
+def walk(table: str, n: int, used: Sequence[int]) -> list[str | InputSlot] | None:
+    """Return the program's parts for the inputs ``used``, if a machine is found."""
+    if (found := machine(read_at(table, [*used], n))) is None:
         return None
     # A move no row makes goes where the state's other one does.
     moves = [
@@ -46,26 +40,24 @@ def walk(
         prices.setdefault(state, []).append(price)
     bids = [_bids(found, prices, moves[state], state) for state in range(len(moves))]
 
-    # A sale at T's bid turns the input's block off, in the fewer blocks.
-    sale, shared = order("SELL", "T", 0), len(states) < len(used)
+    # A sale at T's bid turns the input's block off.
+    sale = order("SELL", "T", 0)
     parts: list[str | InputSlot] = [
-        f"when(O>{price - 1}){{{order('SELL', 'O', 0, 3)}{bids[state]}{sale * shared}}}"
+        f"when(O>{price - 1}){{{order('SELL', 'O', 0, 3)}{bids[state]}{sale}}}"
         for price, state in reversed([*enumerate(states, 2)])
     ]
     # A state's block sells three bids at most, and the last one twelve.
     stock = 10 ** len(str(3 * len(used) + 12)) - 1
-    after = dict(pairwise([*steps, len(used)]))
     for at, input_ in enumerate(used):
         # Slots are filled in order, so an ignored input's stands in its place.
-        ignored = range(used[at - 1] + 1 if at else 0, input_)
+        ignored = input_ - (used[at - 1] + 1 if at else 0)
         parts += [f"when(T<{at + 1}){{", *unread(ignored)]
         if not at:
             parts.append(order("BUY", "O", 0, stock) + bids[found.start])
-        parts.append(order("BUY", "T", after[at]) + sale * (not shared))
-        parts += ["SELL1", INPUT, "O LIMIT0}"]
+        parts += [order("BUY", "T", at + 1), "SELL1", INPUT, "O LIMIT0}"]
     end = len(used) + 1
-    last = order("BUY", "T", end) + sale + order("SELL", "O", 0, 12)
-    return [*parts, f"when(T<{end}){{", *unread(range(used[-1] + 1, n)), f"{last}}}"]
+    parts += [f"when(T<{end}){{", *unread(n - 1 - used[-1]), order("BUY", "T", end)]
+    return [*parts, sale + order("SELL", "O", 0, 12) + "}"]
 
 
 def _bids(

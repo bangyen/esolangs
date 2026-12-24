@@ -2,7 +2,6 @@
 
 import re
 from itertools import pairwise
-from operator import and_
 from random import Random
 
 import pytest
@@ -11,18 +10,18 @@ import esolangs
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.markont import generator
 from esolangs.languages.markont.generator import (
     _length,
-    _parts,
+    _packed,
     _shortest,
-    _spans,
     _spell,
     _wrap,
 )
 from esolangs.languages.markont.interpreter import run
 from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import assert_halves_in_step, row_bits
+from tests.support.generator_support import row_bits
 
 _PAGE = """
 when ( A < 3 ) {
@@ -153,16 +152,18 @@ def test_every_small_table_is_answered(n: int) -> None:
         assert _wrong(_shortest(bits), bits) == []
 
 
-@pytest.mark.parametrize(
-    ("row", "slot"), [(1, 0), (1, 3), (2, 0), (2, 2), (3, 0), (3, 1), (3, 2)]
-)
-def test_every_split_answers_every_row(row: int, slot: int) -> None:
-    """Random, repeating and sparse chunks, whether or not the split ships."""
+@pytest.mark.parametrize("slots", range(4))
+def test_packed_rows_answer_every_row(
+    slots: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Random, repeating and sparse chunks, whether or not the program ships."""
+    monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
     for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        spans = _spans(list(range(6)), row, slot)
-        assert spans is not None
-        assert _wrong(_parts(table, 6, *spans), table) == []
-    if (row, slot) == (1, 0):
+        assert _wrong(*_packed(table, 0, 0), table) == []
+    # An ignored input before and one after.
+    padded = "".join(bit * 2 for bit in _random(5)) * 2
+    assert _wrong(*_packed(_random(5), 1, 1), padded) == []
+    if not slots:
         _check_walks()
 
 
@@ -175,7 +176,7 @@ def _check_walks() -> None:
             table = "".join(
                 str(rule >> 2 * (sum(b) % 2) + (b[-1] & b[-2]) & 1) for b in bits
             )
-            parts = walk(table, 6, inputs, range(len(inputs)))
+            parts = walk(table, 6, inputs)
             assert parts is not None
             assert _wrong(_spell(parts), table) == []
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
@@ -185,7 +186,7 @@ def _check_walks() -> None:
 def test_a_count_off_by_one_misses_a_row() -> None:
     """Positive control for the sweeps above."""
     table = _random(4)
-    parts = _parts(table, 4, range(1), range(1, 1), range(1, 4))
+    (parts,) = _packed(table, 0, 0)
     assert _wrong(parts, table) == []
     last = parts[-1]
     assert isinstance(last, str)
@@ -214,7 +215,7 @@ def test_ignored_inputs_are_dropped_wherever_they_stand(
 def test_sixteen_rows_a_count() -> None:
     """A count of 16 rows ships from n=9, too slow to run whole; forced at n=5."""
     table = _random(5)
-    parts = _parts(table, 5, range(0), range(1), range(1, 5))
+    (parts,) = _packed(table, 0, 0)
     for row in (0, 1, 15, 30):
         source = "".join(
             p if isinstance(p, str) else f"{row:05b}"[sum(map(_slot, parts[:i]))]
@@ -241,8 +242,8 @@ def test_line_breaks_keep_the_answer() -> None:
 
 def test_balanced_lines_show_their_blocks() -> None:
     """Orders are indented, counts share a column, a ``when`` line takes the ``}``."""
-    parts = _shortest(_random(4))
-    for width in range(16, 60):
+    parts = _shortest(_random(5))
+    for width in range(16, 50):
         lines = _wrap(parts, width).source.split("\n")
         orders = [line for line in lines if not line.startswith(("}", "when"))]
         assert orders
@@ -261,8 +262,8 @@ def test_balanced_lines_show_their_blocks() -> None:
 
 
 def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
-    """Eight weighted inputs past half: the shortest one's least side is 60."""
-    weights = 2, 3, 2, 4, 1, 1, 5, 3
+    """Eight weighted inputs past half: the shortest one's least side is 47."""
+    weights = 3, 2, 4, 3, 1, 3, 2, 3
     rows = [f"{row:08b}" for row in range(256)]
     table = "".join(
         str(int(2 * sum(w for w, x in zip(weights, row, strict=True) if x == "1") > 21))
@@ -270,12 +271,8 @@ def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
     )
     parts = _shortest(table)
     layouts = (_wrap(parts, width).source for width in range(16, 80))
-    assert min(balance_score(layout)[0] for layout in layouts) == 60
+    assert min(balance_score(layout)[0] for layout in layouts) == 47
     artifact = esolangs.generate("Markont", table, balance=True)
-    assert balance_score(str(artifact.source))[0] == 54
+    assert balance_score(str(artifact.source))[0] == 46
     for row in range(0, 256, 5):
         assert artifact.evaluate(row_bits(row, 8)).answer == table[row]
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Markont", 939, and_)

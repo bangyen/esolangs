@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 from esolangs.generation.template import InputSlot
 from esolangs.languages.markont.descriptor import PAIR
 
@@ -15,7 +13,6 @@ def order(side: str, symbol: str, price: int, count: int = 1) -> str:
     return f"{side}{count}{symbol} LIMIT{price}"
 
 
-def unread(inputs: range) -> Iterator[str | InputSlot]:
-    """Spend ignored inputs as counts of bids no block crosses."""
-    for _ in inputs:
-        yield from ("BUY", INPUT, "C LIMIT0")
+def unread(count: int) -> list[str | InputSlot]:
+    """Spend ignored inputs as the digits of one price no block looks at."""
+    return ["BUY1N LIMIT", *[INPUT] * count] if count else []
