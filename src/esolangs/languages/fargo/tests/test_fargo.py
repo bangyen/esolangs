@@ -387,19 +387,20 @@ class TestMachine:
             binds=(("b", array), ("a", 7)),
             result=array,
         )
-        machine.state = replace(machine.state, frames=(frame,))
+        machine.state = replace(machine.state, frames=((), frame))
         saved = machine.workspace_snapshot()
         retained = {saved}
         monkeypatch.setattr(_Func, "__repr__", forbidden)
         monkeypatch.setattr(_Machine, "snapshot", forbidden)
         assert machine.workspace_snapshot() == saved
         machine.state = replace(
-            machine.state, frames=(replace(frame, binds=frame.binds[::-1]),)
+            machine.state, frames=((), replace(frame, binds=frame.binds[::-1]))
         )
         assert machine.workspace_snapshot() == saved
         for changed in (_Func("f", 1, (1,)), _Func("f", 2, ()), _Func("g", 2, (1,))):
             machine.state = replace(
-                machine.state, frames=(replace(frame, pending=((changed, (array,)),)),)
+                machine.state,
+                frames=((), replace(frame, pending=((changed, (array,)),))),
             )
             assert machine.workspace_snapshot() != saved
         assert saved in retained
