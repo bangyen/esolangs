@@ -63,8 +63,8 @@ def check_raw_underload() -> None:
         ("", 0),
         ("(x)", 10),
         ("(x)!", 11),
-        ("()^", 2),
-        ("((yes)S)^", 172),
+        ("()^", 26),
+        ("((yes)S)^", 124),
     ):
         rows = _check(_Machine, code, "")
         assert charged_bits(_WORKSPACE, map(_parts, rows)) == bits

@@ -15,6 +15,8 @@ from esolangs.runtime.io import ScriptedIO
         ("a;b;p(x)(y);p(x)(x):a;$pba", "pba"),
         ("a;b;(x)b;z(x):a;$zab", "ab"),
         ("a;b;c;a:b;a:c;$a", "b"),
+        # Terms nest deeper than Python's recursion limit.
+        ("a;a(x);(x)b:b;$" + "a" * 500 + "b", "b"),
     ],
 )
 def test_rewrite(source: str, expected: str) -> None:

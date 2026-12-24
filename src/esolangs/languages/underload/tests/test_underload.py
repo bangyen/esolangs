@@ -46,8 +46,7 @@ def test_evaluation_splices_the_program_next() -> None:
 def test_an_infinite_loop_is_a_proven_cycle() -> None:
     from esolangs.vm import run_until_halt_or_cycle
 
-    # The snapshot drops the run text: ``^`` grows the full program on every
-    # pass, so a snapshot holding it never repeated.
+    # The snapshot drops the run text, without which no pass would repeat.
     assert run_until_halt_or_cycle(_Machine("(:^):^", ScriptedIO("")), 1000) is False
     assert run_until_halt_or_cycle(_Machine("(x)S", ScriptedIO("")), 1000) is True
 

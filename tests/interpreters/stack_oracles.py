@@ -119,7 +119,7 @@ def underload(code: str, _stdin: str, cap: int = 64) -> list[StackObservation]:
         elif command == "a":
             stack[-1] = "(" + stack[-1] + ")"
         elif command == "^":
-            code = code[:after] + stack.pop() + code[after:]
+            code, after = stack.pop() + code[after:], 0
         else:
             output.append(stack.pop())
         if not error:
