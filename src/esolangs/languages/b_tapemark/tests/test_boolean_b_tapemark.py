@@ -1,6 +1,7 @@
 """Execution tests for the B-tapemark boolean generator."""
 
 import random
+import re
 from dataclasses import replace
 from itertools import product
 from unittest.mock import patch
@@ -10,12 +11,12 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     counted_lookup,
     counted_lookups,
     essential_inputs,
     input_weights,
+    named_orders,
 )
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark import generator as tools
@@ -36,7 +37,7 @@ from esolangs.languages.b_tapemark.in_place import (
 )
 from esolangs.languages.b_tapemark.interpreter import _Machine, run
 from esolangs.languages.b_tapemark.tests.resource_witnesses import full_chain
-from esolangs.languages.b_tapemark.walk import walk
+from esolangs.languages.b_tapemark.walk import walks
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
@@ -57,8 +58,8 @@ def execute(program: str, bits: str, swap_marker: str = "new") -> tuple[str, int
 
 def test_each_dialect_answers_its_own_programs() -> None:
     """A dialect's generated programs run under that dialect's semantics."""
-    # Asymmetric: the projection 0011 now counts its one input.
-    assert_analysis_complement("B-tapemark", "input_weights", "00000010")
+    # Weighted stages win this table; the walk takes 00000010.
+    assert_analysis_complement("B-tapemark", "input_weights", "10011000")
     tables = [table for n in (1, 2, 3) for table in witnesses(n)]
     tables += ["01101001", "0110100110010110"]
     for swap_marker in ("new", "old"):
@@ -85,7 +86,7 @@ def test_symmetric_tables_count_set_inputs() -> None:
     for dialect in ("new", "old"):
         settings = language.settings(swap_marker=dialect)
         # The default dialect's walk beats it here.
-        with patch.object(tools, "walk", return_value=[]):
+        with patch.object(tools, "walks", return_value=[]):
             source = language.generate(table, settings=settings).source
         assert len(source) == 604
         for row, expected in enumerate(table):
@@ -155,7 +156,7 @@ def test_size_does_not_depend_on_the_table() -> None:
         if counted_lookup(input_weights(table, 3)) is not None:
             continue  # and so do interchangeable inputs
         count = len(essential_inputs(table, 3))
-        with patch.object(tools, "walk", return_value=[]):
+        with patch.object(tools, "walks", return_value=[]):
             sizes.setdefault(count, set()).add(grid_area(tools.b_tapemark(table)))
     assert sizes == {0: {8}, 1: {270, 280}, 2: {270, 280}, 3: {370}}
 
@@ -468,45 +469,52 @@ def test_every_box_walks_its_table(table: str) -> None:
 
 @pytest.mark.medium
 def test_walks_answer_every_kind_of_machine() -> None:
-    """Random machines, both widths; the control swaps the end's answer."""
+    """Random machines in each order, both widths; the control flips each answer."""
     rng = random.Random(4)
-    caught = most = 0
+    tried = most = 0
     for _ in range(60):
         n, states = rng.randint(2, 8), rng.randint(2, 8)
         moves = [[rng.randrange(states) for _ in "01"] for _ in range(states)]
         answers, table = rng.choices("01", k=states), ""
+        order = rng.choice(list(named_orders(range(n))))
         for bits in product((0, 1), repeat=n):
             state = 0
-            for bit in bits:
-                state = moves[state][bit]
+            for at in order:
+                state = moves[state][bits[at]]
             table += answers[state]
-        found = machine(table)
-        if len(set(table)) < 2 or found is None:
+        if len(set(table)) < 2:
             continue
-        most = max(most, len(found.answers))
-        drawn = walk(found, n, 1 << 40, balance=True)
-        assert len(drawn) == 2
+        drawn = walks(table, n, 1 << 40, balance=True)
+        assert drawn
+        most = max(most, *(program.count("|-") for program in drawn))
         for program in drawn:
             for row in rng.sample(range(1 << n), 4):
                 assert execute(program, f"{row:0{n}b}") == (table[row], n), table
-        # The first line holds the answer most states give.
-        first = drawn[0][:10]
-        broken = drawn[0].replace(first, first.translate(str.maketrans("01", "10")), 1)
+        # Each state's answer, the other way round.
+        broken = re.sub("![01](?=A)", lambda at: f"!{1 - int(at[0][1])}", drawn[0])
         rows = [execute(broken, f"{row:0{n}b}")[0] for row in range(4)]
-        caught += rows != list(table[:4])
+        assert rows != list(table[:4])
+        tried += 1
     assert most > 10
-    assert caught > 20
+    assert tried > 30
+
+
+def test_two_numbers_bits_are_walked_in_step() -> None:
+    """The inputs are read first, each at the place the walk takes it."""
+    below = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
+    program = tools.b_tapemark(below)
+    assert grid_area(program) == 680
+    for row in (0, 1, 64, 65, 2047, 2048, 4032, 4095):
+        assert execute(program, f"{row:012b}") == (below[row], 12)
 
 
 def test_a_walk_is_drawn_only_where_it_may_win() -> None:
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     program = tools.b_tapemark(adjacent)
-    assert (grid_area(program), len(program)) == (430, 386)
-    found = machine(adjacent)
-    assert found is not None
+    assert (grid_area(program), len(program)) == (342, 321)
     # The bound is on the blocks alone, so it passes some that lose.
-    assert walk(found, 12, 190) == []
-    assert walk(found, 12, 191) == [program]
+    assert walks(adjacent, 12, 144) == []
+    assert program in walks(adjacent, 12, 145)
 
 
 def test_balance_folds_a_random_table() -> None:
