@@ -6,7 +6,7 @@ backlinks = 167
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "equal-width input programs leave one selector apiece; dense tables take a drop list whose selectors double into r drops over the essential inputs, an entry holding one answer or the code of four; a table symmetric in its essential inputs leaves the selectors undoubled and lists its outputs by one-count; in the promise tree each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate"
+qualification = "equal-width input programs leave one selector apiece; dense tables take a drop list whose selectors double into r drops over the essential inputs, an entry holding one answer or the code of four; a table symmetric in its essential inputs leaves the selectors undoubled and lists its outputs by one-count; in the promise tree each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate; a table few states answer walks them from the last input, a state being its number of drops and one step's string repeated an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 33 }
@@ -37,6 +37,17 @@ archive_context = { audited = "2026-10-19" }
 [audits]
 trick_prototype = 2026-11-02
 plain_rewrite = 2026-10-29
+
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1138, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.underload.generator:underload_request"
+notes = "A table at most 15 states answer, the inputs read from the last, walks them: a state is its number of ~!, one step picks the state's entry and the selector picks one of its two moves, and the step's string is repeated an input.  chars at n=6 / 8 / 10 / 12: two adjacent ones 153 -> 118, 287 -> 126, 660 -> 136, 1845 -> 144; contains 101 170 -> 146, 360 -> 154, 931 -> 164, 2791 -> 172; runs of ones by threes 155 -> 152, 328 -> 233, 1043 -> 243, 4013 -> 251; row % 5 226 -> 211 at n=12.  One list of 2k entries, a state and an input, took 140, 174 and 274 at n=12.  Random tables are unchanged and none of 885 tables grew; the 50 changed ones answer every row checked and miss each flipped one (notes/machine-screen/ucheck.py).  The witness rules name no table that walks; _check_walks in its generator test pins two."
 
 [ablations.class_weights]
 kind = "replay"

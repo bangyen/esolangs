@@ -21,6 +21,7 @@ from esolangs.languages.underload.generator import (
     underload_setters,
 )
 from esolangs.languages.underload.interpreter import run
+from esolangs.languages.underload.walk import walked
 from esolangs.registry import Catalog
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
@@ -341,3 +342,29 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("Underload", 537)
     # Three tables of four inputs xored: 441 chars as two lookups.
     assert_three_parts("Underload", 294)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """One step's string is repeated an input; ignored ones split the runs."""
+    for rule, sizes in (
+        (lambda row: row & row >> 1 > 0, (126, 144)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (233, 251)),
+    ):
+        for n, size in zip((8, 12), sizes, strict=True):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            assert len(underload(table)) == size
+        for n, kept in (
+            (6, [0, 1, 2, 3, 4, 5]),
+            (7, [1, 2, 4, 5]),
+            (7, [0, 3, 4, 6]),
+        ):
+            size = len(kept)
+            core = "".join(str(int(rule(row))) for row in range(1 << size))
+            body = walked(core, n, kept)
+            assert body is not None
+            for row in range(1 << n):
+                bits = f"{row:0{n}b}"
+                slots = "".join(LIST_PAIR[int(bit)] for bit in bits)
+                answer = core[int("".join(bits[i] for i in kept), 2)]
+                assert execute("Underload", slots + body).unwrap().output == answer

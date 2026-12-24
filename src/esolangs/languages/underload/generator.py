@@ -33,6 +33,10 @@ List tree ([ablations.list_tree]).  A decision tree on the same pair: a node
 ``(B)~(!A)~()~^!^`` runs ``A`` or ``B`` by the selector on top; a leaf pushes
 its bit and ends the run, so the drop before a leaf child goes.
 
+State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+answers, reading the inputs from the last, races one step's string repeated an
+input ([ablations.state_machine]).
+
 Every default-width table, constants included, embeds the list pair: one
 pair a mode, never a table's (docs/limitations.md "Parameterized
 generators").  A constant pushes and drops its selectors, then prints; at
@@ -96,6 +100,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import TokenWrapper
+from esolangs.languages.underload.walk import walked
 
 # A zero duplicates the returned bit, giving both selectors five characters.
 _BIT_PAIR = ("!", "*")
@@ -376,6 +381,8 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
                 lambda lookup: len(_drop_list(truth_table, n, lookup)),
             )
         ]
+        if walk := walked(read_at(truth_table, kept, n), n, kept):
+            bodies.append(walk)
         layout = min(
             (layout_fragments((*slots, body)) for body in bodies),
             key=lambda candidate: len(candidate.source),
