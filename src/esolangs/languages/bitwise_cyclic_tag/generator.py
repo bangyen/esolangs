@@ -37,11 +37,11 @@ from collections.abc import Iterable
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
@@ -79,18 +79,27 @@ def _layout(truth_table: str) -> TemplateLayout:
     weights, table = lookup = input_weights(truth_table, n)
     outputs = counted_outputs(table, len(used))
     if outputs is None:
-        lookups = counted_lookups(lookup)
+        lookups = signed_sums(lookup)
     else:
-        lookups = [WeightedLookup(tuple(map(bool, weights)), outputs)]
+        lookups = [SignedSum(tuple(map(bool, weights)), 0, outputs)]
+    lookups += [
+        SignedSum(tuple(-weight for weight in signs), 1 - len(rows) - low, rows[::-1])
+        for signs, low, rows in lookups
+        if low
+    ]
     counted = []
-    for classed in lookups:
+    for signs, low, answers in lookups:
         # A set bit advances a complete two-row cell a unit of its weight,
         # interchangeable inputs sharing one; use each cell's first entry.
         # An ignored input appends nothing: its command is a bare ``0``.
-        reads = "".join(_read(2 * weight) for weight in classed.weights)
-        rows = "".join("1" + answer + "00100" for answer in classed.table)
+        # The commands are a cycle, so ``-w`` is the pass's deletions less 3w
+        # zeros; the sentinel appends the start, ``-low`` units.
+        period = n + 1 + 3 * len(answers)
+        reads = "".join("10" * (3 * weight % period) + "0" for weight in signs)
+        rows = "".join("1" + answer + "00100" for answer in answers)
+        start = "10" * (-3 * low)
         counted.append(
-            layout_fragments((f"{reads}110{rows},", *(_INPUT,) * n, _SENTINEL))
+            layout_fragments((f"{reads}{start}110{rows},", *(_INPUT,) * n, _SENTINEL))
         )
     # An ignored input appends nothing either way: its command is a bare ``0``.
     reads = "".join(_read(weight) for weight in weights)

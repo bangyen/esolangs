@@ -2,6 +2,7 @@
 
 import random
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -9,6 +10,7 @@ import esolangs
 from esolangs.debugger import make_debugger
 from esolangs.exceptions import HaltError
 from esolangs.generation.lookup import de_bruijn
+from esolangs.languages.kxgxyo import lookup
 from esolangs.languages.kxgxyo.generator import kxgxyo
 from esolangs.languages.kxgxyo.interpreter import _advance, _execute, _Machine, _parse
 from esolangs.languages.kxgxyo.lookup import (
@@ -76,7 +78,8 @@ def _run_popping(program: str, bits: list[int]) -> str:
 def _check_shared_route() -> None:
     """A narrow table takes the shared route; its terms are its exact worst."""
     n, table = 16, mod3_narrow(16)
-    program = str(esolangs.generate("kxgxyo", table).source)
+    with patch.object(lookup, "signed_sums", return_value=[]):
+        program = str(esolangs.generate("kxgxyo", table).source)
     assert program.startswith("k 0 ")
     assert len(program) <= 1509, len(program)
     for row in random.Random(16).sample(range(1 << n), 24):

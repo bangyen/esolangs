@@ -58,10 +58,10 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import (
-    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.rotfuck.dialect import (
@@ -388,16 +388,16 @@ def _paired(
     )
 
 
-def _unbias(weight: int, *, raw: bool) -> str:
+def _unbias(weight: int, *, raw: bool, low: int = 0) -> str:
     """The run correcting ``weight`` ASCII biases, or ``""`` when ``raw`` is off.
 
     Raw characters sum to ``48 * weight`` extra, mod 256: ``2**width - 1`` for a
     Horner digit, the input count for a plain sum. One shortest ``+``/``-``
     run per digit replaces the 48 ``-`` after every read ([ablations.raw_digits]).
     """
-    if not raw:
+    if not (raw or low):
         return ""
-    back = -_ASCII_ZERO * weight % 256
+    back = (-_ASCII_ZERO * weight * raw - low) % 256
     return "+" * back if back <= 128 else "-" * (256 - back)
 
 
@@ -487,16 +487,16 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
     ):
         lookups.append((symmetric, _count(n, used, raw=raw), plain))
     else:
-        for classed in counted_lookups(input_weights(truth_table, n)):
-            if len(classed.table) > 256:
+        for classed in signed_sums(input_weights(truth_table, n)):
+            if len(classed.outputs) > 256:
                 continue
             # Interchangeable inputs share a weight; the index must fit a byte.
             weights = [weight for weight in classed.weights if weight]
             lookups.append(
                 (
-                    classed.table,
-                    _count(n, used, raw=raw, weights=weights),
-                    _unbias(sum(weights), raw=raw),
+                    classed.outputs,
+                    _count(n, used, raw=raw, weights=weights, low=classed.low),
+                    _unbias(sum(weights), raw=raw, low=classed.low),
                 )
             )
     texts = []
@@ -604,13 +604,18 @@ def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] |
 
 
 def _count(
-    n: int, used: list[int], *, raw: bool, weights: list[int] | None = None
+    n: int,
+    used: list[int],
+    *,
+    raw: bool,
+    weights: list[int] | None = None,
+    low: int = 0,
 ) -> str:
     """Brainfuck summing the essential bits on the carrier, then one walk.
 
     A symmetric table is indexed by that count ([ablations.symmetric_count]);
     an ignored input lands above, as in :func:`_select`.  ``weights`` adds
-    each bit its weight over, for the answers by a count a class.
+    each bit its weight over, for the answers from the sum ``low``.
     """
     weight = dict(zip(used, weights or [1] * len(used), strict=True))
     out = []
@@ -620,8 +625,9 @@ def _count(
         elif cursor == used[0] and weight[cursor] == 1:
             out.append(_read(raw=raw))
         else:
-            out.append(f">{_read(raw=raw)}[-<{'+' * weight[cursor]}>]<")
-    return "".join(out) + _unbias(sum(weight.values()), raw=raw) + _walk(2)
+            step = ("+" if weight[cursor] > 0 else "-") * abs(weight[cursor])
+            out.append(f">{_read(raw=raw)}[-<{step}>]<")
+    return "".join(out) + _unbias(sum(weight.values()), raw=raw, low=low) + _walk(2)
 
 
 def rotfuck_request(request: GenerationRequest) -> Program:

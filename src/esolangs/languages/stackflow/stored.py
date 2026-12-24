@@ -22,9 +22,7 @@ from collections import Counter
 from itertools import pairwise
 
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookup,
-    input_weights,
+    SignedSum,
     read_at,
 )
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -149,8 +147,8 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
     return layout_fragments(tuple(parts))
 
 
-def counted_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout | None:
-    """Pop its weight in answers a set input: ``used`` in classes, or None.
+def summed_table(lookup: SignedSum, used: list[int]) -> TemplateLayout:
+    """Pop its weight in answers a set input, or a clear one at a negative.
 
     The answers for counts 1 up sit on one stack, the first on top.  A ``1``
     pops one, whose rule pushes it on the next stack and reads on, so that
@@ -166,12 +164,8 @@ def counted_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout |
     twice; the last pops a stack of returns.  Two classes of six at n=12:
     4,730 -> 1,070 chars.
     """
-    weighed = WeightedLookup(*input_weights(truth_table, n))
-    # One read input is a count as it stands.
-    counted = counted_lookup(weighed) if len(used) > 1 else weighed
-    if counted is None:
-        return None
-    weights, answers = counted
+    weights, _, answers = lookup
+    n = len(weights)
     runs: list[list[int]] = []
     for i in used:
         if runs and runs[-1][-1] == i - 1 and weights[i] == weights[i - 1]:
@@ -179,10 +173,10 @@ def counted_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout |
         else:
             runs.append([i])
     store = len(runs) + 1
-    names = symbols()
+    names = (name for name in symbols() if name not in "eh")
     back = dict(zip(range(2, store), names, strict=False))
     # ``chain[k]`` pops k answers, then the returns' stack names the run.
-    heavy = max(weights)
+    heavy = max(map(abs, weights))
     returns = store + 3
     chain = [next(names) for _ in range(heavy)] if heavy > 1 else []
     parts: list[str | InputSlot] = []
@@ -192,14 +186,15 @@ def counted_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout |
             "`h`: halt",
             f"`e`: pop {number + 1 if number < len(runs) else store + 1}",
         ]
-        reads.append(f"`0`: pop {number}")
-        if (weight := weights[run[0]]) > 1:
+        zero, one = "01" if weights[run[0]] > 0 else "10"
+        reads.append(f"`{zero}`: pop {number}")
+        if (weight := abs(weights[run[0]])) > 1:
             ones = f"push `{number}` on {returns}; push `{chain[weight - 1]}` on 1; "
         else:
             ones = f"push `{back[number]}` on 1; " if number > 1 else ""
-        reads.append(f"`1`: {ones}pop {store}")
+        reads.append(f"`{one}`: {ones}pop {store}")
         if number == 1:
-            light = [at for at in back if weights[runs[at - 1][0]] == 1]
+            light = [at for at in back if abs(weights[runs[at - 1][0]]) == 1]
             reads += [f"`{back[at]}`: pop {at}" for at in light]
             reads += [f"`{name}`: pop {returns}" for name in chain[:1]]
             reads += [
@@ -222,7 +217,7 @@ def counted_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout |
     trail: list[str | InputSlot] = [INPUT] * (n - before)
     parts += ["\n\n", *define(store + 2, trail or ["0"], ["`0`: halt", "`1`: halt"])]
     if chain:
-        homes = [at for at, run in enumerate(runs, 1) if weights[run[0]] > 1]
+        homes = [at for at, run in enumerate(runs, 1) if abs(weights[run[0]]) > 1]
         rules = ["`h`: halt", *(f"`{at}`: pop {at}" for at in homes)]
         parts += ["\n\n", *define(returns, ["h"], rules)]
     return layout_fragments(tuple(parts))

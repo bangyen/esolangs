@@ -294,15 +294,13 @@ def _input_classes(table: str, u: int, *, negated: bool = False) -> list[int]:
     full = (1 << (1 << u)) - 1
     packed = int(table[::-1], 2)
 
-    def zero(p: int) -> int:
-        """Return the rows whose index bit ``p`` is 0."""
-        return ((1 << (1 << p)) - 1) * (full // ((1 << (2 << p)) - 1))
-
+    # The rows whose index bit ``p`` is 0: built a pair, 6.3 s of n = 22's 6.7.
+    zero = [((1 << (1 << p)) - 1) * (full // ((1 << (2 << p)) - 1)) for p in range(u)]
     group = list(range(u))
     for i in range(u):
         for j in range(i):
             p, q = u - 1 - j, u - 1 - i
-            high, low = zero(p), zero(q)
+            high, low = zero[p], zero[q]
             swap = ((packed >> ((1 << p) - (1 << q))) ^ packed) & high & ~low
             if swap and negated:
                 swap = ((packed >> ((1 << p) + (1 << q))) ^ packed) & high & low
@@ -495,6 +493,16 @@ def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None
     return SignedSum(tuple(weights), low, "".join(columns))
 
 
+def _projected_sum(projected: WeightedLookup) -> SignedSum | None:
+    """Return :func:`signed_sum` of two or more read inputs, an ignored one at 0."""
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    if len(kept) < 2 or (summed := signed_sum(projected.table, len(kept))) is None:
+        return None
+    found = dict(zip(kept, summed.weights, strict=True))
+    weights = tuple(found.get(i, 0) for i in range(len(projected.weights)))
+    return summed._replace(weights=weights)
+
+
 def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
     """Return :func:`signed_sum`'s index over a projected lookup, both ways round.
 
@@ -502,15 +510,12 @@ def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
     positive weight and 0 at a negative one, so it starts at 0 and a reader
     only ever moves forward.  Negating every weight reverses the table.
     """
-    kept = [i for i, weight in enumerate(projected.weights) if weight]
-    if len(kept) < 2 or (summed := signed_sum(projected.table, len(kept))) is None:
+    if (summed := _projected_sum(projected)) is None:
         return []
-    weights = [0] * len(projected.weights)
-    for i, weight in zip(kept, summed.weights, strict=True):
-        weights[i] = weight
+    weights, _, outputs = summed
     return [
-        WeightedLookup(tuple(weights), summed.outputs),
-        WeightedLookup(tuple(-weight for weight in weights), summed.outputs[::-1]),
+        WeightedLookup(weights, outputs),
+        WeightedLookup(tuple(-weight for weight in weights), outputs[::-1]),
     ]
 
 
@@ -645,3 +650,23 @@ def _staged(
         SplitLookup(first, state, second)
         for (first, second), state in zip(pairwise(stages), states[1:], strict=True)
     ]
+
+
+def signed_sums(projected: WeightedLookup) -> list[SignedSum]:
+    """Return :func:`counted_lookups`'s indexes and :func:`signed_sum`'s.
+
+    An ignored input weighs 0.  ``sum - low`` is also what the weights'
+    sizes add to where a negative one counts its input's zero, not its one.
+    One read input is a count as it stands; a constant has no index.
+    """
+    weights, table = projected
+    if len(table) <= 2:
+        return [SignedSum(weights, 0, table)] * (len(table) == 2)
+    found = [
+        SignedSum(lookup.weights, 0, lookup.table)
+        for lookup in counted_lookups(projected)
+    ]
+    signed = _projected_sum(projected)
+    if signed is not None and signed not in found:
+        found.append(signed)
+    return found

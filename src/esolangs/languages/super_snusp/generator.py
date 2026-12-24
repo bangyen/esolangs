@@ -41,10 +41,10 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     background_prefixes,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -144,9 +144,10 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
         read = ">,%{<+$"
     lookup = _indexed_lookup(projected, weights, read, 0)
     if outputs is None:
-        classes = counted_lookup(input_weights(truth_table, n, essential=used))
-        if classes is not None:
-            classed = _packed(classes.table, _class_reads(classes.weights))
+        for weighed, low, answers in signed_sums(
+            input_weights(truth_table, n, essential=used)
+        ):
+            classed = _packed(answers, _class_reads(weighed, -low))
             lookup = min(lookup, classed, key=lambda plan: len(_emit_lookup(plan)))
     if outputs is None and len(projected) >= 256:
         for mask, _ in background_prefixes(projected):
@@ -176,15 +177,15 @@ def _indexed_lookup(
     return _packed(projected, head)
 
 
-def _class_reads(weights: tuple[int, ...]) -> str:
-    """Leave in cell 0 a count a class of interchangeable inputs, each weighted.
+def _class_reads(weights: tuple[int, ...], start: int = 0) -> str:
+    """Leave in cell 0 ``start`` and the weights of the set inputs.
 
     Cell 1 takes every read.  A weight-1 bit is added to cell 0.  A heavier
     class either adds its bit w times, or counts in a cell of its own (2,
     -1, 3, ...) that is multiplied by w and added once the reads are done:
     whichever is shorter for it.
     """
-    heavy = sorted({weight for weight in weights if weight > 1})
+    heavy = sorted({weight for weight in weights if abs(weight) > 1})
     cells: dict[int, int] = {}
     for weight in heavy:
         # The k-th own cell is 2, -1, 3, -2, ...: out and back from cell 1.
@@ -193,11 +194,11 @@ def _class_reads(weights: tuple[int, ...]) -> str:
         out = (">" if cell > 1 else "<") * abs(cell - 1)
         back = ("<" if cell > 0 else ">") * abs(cell)
         own = weights.count(weight) * len(out + back) + len(
-            f">{weight}{{{out}*${{{back}+$"
+            f">{abs(weight)}{{{out}*${{{back}+$"
         )
-        if own < weights.count(weight) * weight:
+        if own < weights.count(weight) * abs(weight):
             cells[weight] = cell
-    parts = ["0"]
+    parts = [str(start)]
     for weight in weights:
         if weight in cells:
             cell = cells[weight]
@@ -205,13 +206,14 @@ def _class_reads(weights: tuple[int, ...]) -> str:
             back = ("<" if cell > 0 else ">") * abs(cell)
             parts.append(f">,%{{{out}+${back}")
         elif weight:
-            parts.append(">,%{<" + "+" * weight + "$")
+            parts.append(">,%{<" + ("+" if weight > 0 else "-") * abs(weight) + "$")
         else:
             parts.append(">,<")
     for weight, cell in cells.items():
         out = (">" if cell > 1 else "<") * abs(cell - 1)
         back = ("<" if cell > 0 else ">") * abs(cell)
-        parts.append(f">{weight}{{{out}*${{{back}+$")
+        sign = "+" if weight > 0 else "-"
+        parts.append(f">{abs(weight)}{{{out}*${{{back}{sign}$")
     return "".join(parts)
 
 

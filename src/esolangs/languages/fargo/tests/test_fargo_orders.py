@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import esolangs
 from esolangs.generation.decision import folding_orders
-from esolangs.generation.projection import WeightedLookup
+from esolangs.generation.projection import SignedSum
 from esolangs.languages.fargo.generator import _counted_program
 from tests.support.execution import run_observed as run
 
@@ -44,7 +44,7 @@ def test_nine_weights_keep_their_parameters() -> None:
     """The ninth function was named ``i``, its own parameter, and did not run."""
     weights = tuple(range(1, 10))
     counts = "".join("01"[count % 3 == 0] for count in range(sum(weights) + 1))
-    program = _counted_program(WeightedLookup(weights, counts))
+    program = _counted_program(SignedSum(weights, 0, counts))
     assert program is not None
     for row in range(0, 1 << 9, 7):
         bits = f"{row:09b}"

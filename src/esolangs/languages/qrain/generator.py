@@ -45,9 +45,9 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import repeated_block, repeated_blocks
@@ -127,7 +127,7 @@ def _qrain_ordered(table: str, perm: tuple[int, ...], *, inverted: bool) -> str:
     return header + best + "." + tail
 
 
-def _counted(lookup: WeightedLookup) -> str:
+def _counted(lookup: SignedSum) -> str:
     """Walk left 3 cells an essential read and 3 more a unit of a 1's weight.
 
     Three tracks: each read takes a fresh queue on the first, so the walk
@@ -141,12 +141,21 @@ def _counted(lookup: WeightedLookup) -> str:
     and prints the answer its weight's walk past p - 2; a 0 leaves the flag
     to drop the byte's low bit and print the answer at p - 2.  The byte's
     seven-bit tail follows.
+
+    A negative weight walks on a 0: a flag, cleared by a 1, walks instead.
     """
-    weights, table = lookup
+    weights, _, table = lookup
     *before, last = (i for i, weight in enumerate(weights) if weight)
+    if weights[last] < 0:
+        weights, table = tuple(-weight for weight in weights), table[::-1]
     sets = ">>>".join("+" if bit == "1" else "++-" for bit in reversed(table))
     body = "".join(
-        f",[-{'<' * 3 * weights[i]}]<<<" if weights[i] else ">>,<<" for i in range(last)
+        f",[-{'<' * 3 * weight}]<<<"
+        if weight > 0
+        else f",<+>[-<->]<[-{'<' * (-3 * weight)}]<<"
+        if weight
+        else ">>,<<"
+        for weight in weights[:last]
     )
     body += "," + ">>,<<" * (len(weights) - 1 - last)
     walk = 3 * weights[last]
@@ -175,7 +184,8 @@ def qrain(truth_table: str) -> str:
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
     lone = len(projected.table) == 2
-    for counted in [projected] if lone else counted_lookups(projected):
+    plain = SignedSum(projected.weights, 0, projected.table)
+    for counted in [plain] if lone else signed_sums(projected):
         best = min(best, _counted(counted), key=len)
     return best
 

@@ -55,6 +55,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -192,6 +193,18 @@ def _counted(truth_table: str) -> list[TemplateLayout]:
         return [_tested([*line, "!"], counts)]
     layouts = []
     lookup = input_weights(truth_table, n, essential=essential)
+    signed = signed_sum(read_at(truth_table, essential, n), len(essential))
+    if signed is not None and signed.low and len(essential) == n:
+        signs, low, answers = signed
+        if max(map(abs, signs)) == 1:
+            # ``b`` counts the inputs of weight -1, and ``a`` leads by them all.
+            line, on_a = ["st", "+" * (-2 * low)], True
+            for weight in signs:
+                if (weight > 0) != on_a:
+                    line.append("!")
+                    on_a = not on_a
+                line.append(_INPUT)
+            layouts.append(_tested([*line, "!" * on_a], answers))
     for weights, answers in counted_lookups(lookup):
         line = ["st"]
         for weight in weights:

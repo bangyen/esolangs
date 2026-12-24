@@ -34,7 +34,7 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     read_at,
 )
@@ -81,8 +81,7 @@ def _route(truth_table: str, n: int, *, negate: bool) -> str:
             splits, key=lambda split: _cost(table, split[0], ones=split[1])
         )
         routes = [_body(table, used, n, high, ones=ones)]
-    classed = counted_lookup(WeightedLookup((1,) * len(used), table))
-    if classed is not None:
+    for classed in counted_lookups(WeightedLookup((1,) * len(used), table)):
         # Interchangeable inputs share a weight ([ablations.class_weights]).
         weights = dict(zip(used, classed.weights, strict=True))
         routes.append(_outright(weights, n, classed.table, negate=negate))

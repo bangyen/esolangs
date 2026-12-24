@@ -37,11 +37,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -85,10 +85,7 @@ def bit_tilde(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
-    counted = projected if len(projected.table) == 2 else counted_lookup(projected)
-    if counted is not None:
-        best = min(best, _counted(counted), key=len)
-    return best
+    return min([best, *map(_counted, signed_sums(projected))], key=len)
 
 
 #: From the output at the count: a 1 runs the lane of ones and sets its
@@ -97,7 +94,7 @@ def bit_tilde(truth_table: str) -> str:
 _COUNTED_FINISH = ">{>{>>>}~<}>{>>>}>>>>>>>>("
 
 
-def _counted(lookup: WeightedLookup) -> str:
+def _counted(lookup: SignedSum) -> str:
     """Step 3 cells a unit of a 1's weight, onto the output at the index.
 
     Every essential read XORs into the window whose low bit is cell
@@ -108,7 +105,7 @@ def _counted(lookup: WeightedLookup) -> str:
     ASCII windows, the lane at ``9 + 3i`` with its terminator after a one an
     entry and two more ones beyond, and the table at ``8 + 3c``.
     """
-    weights, outputs = lookup
+    weights, _, outputs = lookup
     m = len(outputs) - 1
     end = 3 * m + 12
     cells = {8 + 3 * c for c, bit in enumerate(outputs) if bit == "1"}
@@ -125,7 +122,9 @@ def _counted(lookup: WeightedLookup) -> str:
         parts.append(_move(at, offset) + ")")
         at = offset
         if weight:
-            parts.append(_move(at, 0) + "{" + ">>>" * weight + "}")
+            # A negative weight steps on a 0: the low bit is flipped first.
+            flip = "~" * (weight < 0)
+            parts.append(_move(at, 0) + flip + "{" + ">>>" * abs(weight) + "}")
             at = 0
     return "".join(parts) + _move(at, 0) + _COUNTED_FINISH
 

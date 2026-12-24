@@ -39,11 +39,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -122,7 +122,7 @@ def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:
     m = len(ess)
     profile = symmetric_outputs(read_at(truth_table, ess, n), m)
     if profile is None:
-        lookups = counted_lookups(input_weights(truth_table, n, essential=ess))
+        lookups = signed_sums(input_weights(truth_table, n, essential=ess))
         return min(map(_picked, lookups), key=len, default=None)
 
     def fold(op: str) -> str:
@@ -145,15 +145,17 @@ def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:
     return " ".join(reversed(profile)) + fold("+") + f"{base}-O."
 
 
-def _picked(lookup: WeightedLookup) -> str:
+def _picked(lookup: SignedSum) -> str:
     """Pick an answer by the weighted sum; the bytes' 48s leave with the weights'."""
     reads, seen = [], False
     for weight in lookup.weights:
-        scale = f"{weight}*" if weight > 1 else ""
-        reads.append(f"^{scale}{'+' * seen}" if weight else _SKIP)
+        scale = f"{abs(weight)}*" if abs(weight) > 1 else ""
+        add = "+" * seen if weight > 0 else "-" if seen else "_"
+        reads.append(f"^{scale}{add}" if weight else _SKIP)
         seen = seen or bool(weight)
-    base = _ASCII_ZERO * sum(lookup.weights)
-    return " ".join(reversed(lookup.table)) + "".join(reads) + f"{base}-O."
+    base = _ASCII_ZERO * sum(lookup.weights) + lookup.low
+    shift = f"{abs(base)}{'-' if base > 0 else '+'}" if base else ""
+    return " ".join(reversed(lookup.outputs)) + "".join(reads) + f"{shift}O."
 
 
 #: A node around its two halves, whether written ``[...]`` or fetched ``x;``.

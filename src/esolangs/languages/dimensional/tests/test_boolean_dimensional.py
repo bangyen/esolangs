@@ -133,7 +133,10 @@ def _check_coordinate_route() -> None:
 
 
 #: The counted routes off, for a test of the painted or byte lookup.
-_NO_COUNTS = dict.fromkeys(("symmetric_lookup", "counted_lookup"), lambda _: None)
+_NO_COUNTS = {
+    **dict.fromkeys(("symmetric_lookup", "counted_lookup"), lambda _: None),
+    "signed_sums": lambda _: [],
+}
 
 
 class TestDimensional:

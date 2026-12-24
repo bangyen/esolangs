@@ -15,20 +15,32 @@ _ORDERS = {
     "aabbaabb": lambda a, b: "0001011001101100111010011"[5 * a + b],
     "abbab": lambda a, b: str(b & 1 if a == 0 else a - 1),
 }
-_LANGUAGES = """
-    artppeice; Backstroke; BFStack; Blindfolded Arithmetic; Boolfuck; Clockwise;
-    Decleq; !dragon!eater!67!loves!eating!children!; Eval; Hot; Kiss; Line; Markont;
-    Minsky Swap; moar cheese :3; Monotonic Boolfuck; Nybbleist; 1-866-025-4037;
-    Painfuck; Pilas; ///; SLOW ACV MAMMALIAN; Sonata; Suffolk; Thue; Underload;
-    Unlambda; Yayimhere-like esolang II; Very logical esolang
+_NAMES = """
+    !dragon!eater!67!loves!eating!children!; ///; 1-866-025-4037; 3x; 6-5; _@/";
+    A Painter Ant; Algebraic Programming Language; artppeice; B-tapemark; Back;
+    Backstroke; Befunge; BFStack; Bitdeque; Bitwise Cyclic Tag; bit~; Bleh;
+    Blindfolded Arithmetic; Boolfuck; brainfuck; BrainIf; Bruijndejx; Circlefuck;
+    Clockwise; Collatz Multiverse; Container; CreativeScript v2; Cyclic tag; Decleq;
+    Dimensional; EGL; Emblema; Eval; FALSE; Fargo; Fish; Flipscript; Forbin; Globe;
+    Hot; IEBEL; im a queue; Inject; INTERCAL; Jumpless Language; Kiss; kxgxyo;
+    LaserFuck; Line; Lorry; Markont; Minsky Swap; moar cheese :3;
+    Monotonic Boolfuck; Nandypants; Nybbleist; oBrainfuck; OwO; Painfuck; Pilas;
+    Qrain; Quassaunt; REFRACTRAN; Retrograde; ROTfuck; Shakespeare;
+    SLOW ACV MAMMALIAN; Smallfuck; Smu; Sonata; StackFlow; Stisp; Suffolk;
+    Super SNUSP; Taglate; Thue; Trml; Tubes; Underload; Unlambda; Unsquare;
+    Vertical bar; Very logical esolang; Whitespace;
+    Would you rather read IRC logs while dying in a trench
+    or die in a trench while reading IRC logs?;
+    Yayimhere-like esolang II
 """
+_LANGUAGES = [" ".join(name.split()) for name in _NAMES.split(";")]
 
 
 def _ones(row: str, order: str, name: str) -> int:
     return sum(bit == "1" for bit, c in zip(row, order, strict=True) if c == name)
 
 
-@pytest.mark.parametrize("language", [x.strip() for x in _LANGUAGES.split(";")])
+@pytest.mark.parametrize("language", _LANGUAGES)
 def test_classes_count_whatever_order_they_are_read_in(language: str) -> None:
     for order, output in _ORDERS.items():
         n = len(order)
@@ -51,7 +63,7 @@ _SIGNED = {
 }
 
 
-@pytest.mark.parametrize("language", [x.strip() for x in _LANGUAGES.split(";")])
+@pytest.mark.parametrize("language", _LANGUAGES)
 def test_signed_sums_answer_every_way_round(language: str) -> None:
     for weights, output in _SIGNED.items():
         n = len(weights)
@@ -63,3 +75,33 @@ def test_signed_sums_answer_every_way_round(language: str) -> None:
         artifact = esolangs.generate(language, table)
         for row in {0, (1 << n) - 1, *random.Random(n).sample(range(1 << n), 14)}:
             assert artifact.evaluate(rows[row]).answer == table[row], (weights, row)
+
+
+# Characters for two classes of six inputs, the first six and the last.
+_CLASS_SIZES = {
+    "6-5": 339,
+    "Algebraic Programming Language": 72,
+    "Back": 787,
+    "Circlefuck": 113,
+    "Dimensional": 206,
+    "Globe": 283,
+    "IEBEL": 655,
+    "Inject": 185,
+    "INTERCAL": 263,
+    "kxgxyo": 819,
+    "StackFlow": 1070,
+    "Taglate": 155,
+}
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("language", _CLASS_SIZES)
+def test_two_classes_of_six_are_counted(language: str) -> None:
+    table = "".join(
+        str(int((3 * (row >> 6).bit_count() + (row & 63).bit_count() ** 2) % 5 < 2))
+        for row in range(4096)
+    )
+    artifact = esolangs.generate(language, table)
+    assert len(str(artifact.source)) == _CLASS_SIZES[language]
+    for row in (0, 4095, *random.Random(12).sample(range(4096), 14)):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row

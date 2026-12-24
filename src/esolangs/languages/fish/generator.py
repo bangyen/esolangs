@@ -48,8 +48,8 @@ from esolangs.generation.lookup import constant_output, packed_cells
 from esolangs.generation.machine import STATES, machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     input_weights,
+    signed_sums,
     symmetric_lookup,
     weighted_sum,
 )
@@ -155,8 +155,11 @@ def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
     plain = min(plain, _summed(weights, table), key=grid_rank)
     # Symmetric within classes of inputs: each bit is scaled by its class's
     # weight, and the entries are a count a class.
-    symmetric = symmetric_lookup(projected) or counted_lookup(projected)
-    if symmetric is not None:
+    symmetric = symmetric_lookup(projected)
+    if symmetric is None:
+        for lookup in signed_sums(projected):
+            plain = min(plain, _summed(*lookup[::2], lookup.low), key=grid_rank)
+    else:
         # A symmetric table adds its bits and indexes m + 1 entries
         # ([ablations.symmetric_count]).
         plain = min(plain, _summed(*symmetric), key=grid_rank)
@@ -183,17 +186,26 @@ def _walked(weights: tuple[int, ...], table: str) -> list[str]:
     return [code.ljust(first) + state_cells(found, first, 48)]
 
 
-def _summed(weights: tuple[int, ...], table: str) -> str:
+def _summed(weights: tuple[int, ...], table: str, low: int = 0) -> str:
     """Index ``table`` by the weighted sum of the raw bytes, on one line.
 
     Every byte is 48 over its bit, so one subtraction of 48 times the weights'
     sum, less the table's column, replaces a ``68*-`` a read.
     """
     # Bytes ignored before the first one kept stay under the sum.
+    # ``N`` negates; before an addition it makes that a subtraction.
     reads = weighted_sum(
-        weights, lambda factor: f"{_literal(factor)}*", read="i", skip="i~", lead="i"
+        weights,
+        lambda factor: (
+            (f"{_literal(abs(factor))}*" if abs(factor) > 1 else "")
+            + "N" * (factor < 0)
+        ),
+        read="i",
+        skip="i~",
+        lead="i",
     )
-    offset = 48 * sum(weights)
+    reads = reads.replace("N+", "-").replace("N", "0$-")
+    offset = 48 * sum(weights) + low
     column = len(reads) + len("-0go;")
     while True:
         shift = offset - column

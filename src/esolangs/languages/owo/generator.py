@@ -35,10 +35,10 @@ from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
-    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -122,7 +122,10 @@ def _build(
     if kept:
         out.append(">" * 6)
         for read, weight in zip(kept, weights, strict=True):
-            out += [read, "/>", "-" * (weight + 1), _KEEP, ">>/"]
+            # Under a negative weight a 1 clears itself, whose ``/`` skips the
+            # step a 0 lands on.
+            test = "/>" if weight > 0 else "/-/>"
+            out += [read, test, "-" * (abs(weight) + 1), _KEEP, ">>/"]
         out.append(">-")
     out.append(laps)
     # The first choice moves two cells, the second one; each reads where it is.
@@ -151,11 +154,11 @@ def owo(truth_table: str) -> str:
     body = _build(reads, chunks, digit_index=False)
     if len(chunks) > 1:
         body = min(body, _build(reads, chunks, digit_index=True), key=len)
-    for counted in counted_lookups(input_weights(truth_table, n)):
+    for shared, _, answers in signed_sums(input_weights(truth_table, n)):
         # Interchangeable inputs share a weight: the index is their sum and
         # each chunk one answer, which the first answer cell holds.
-        steps = [weight for weight in counted.weights if weight]
-        sums = [bit * _CELLS for bit in counted.table]
+        steps = [weight for weight in shared if weight]
+        sums = [bit * _CELLS for bit in answers]
         body = min(body, _build(reads, sums, digit_index=False, weights=steps), key=len)
     return body + "," * (n - 1 - used[-1]) + ">.!"
 

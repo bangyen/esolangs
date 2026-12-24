@@ -43,11 +43,12 @@ from string import ascii_letters
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -183,14 +184,19 @@ def _counted(truth_table: str, n: int) -> TemplateLayout | None:
     A class of interchangeable inputs that does not weigh one first takes a
     step of its own: a symbol odd in that state alone brackets each of its
     runs, whose ``B`` becomes its weight in ``B``, or ``A`` where ignored.
+    A negative weight takes the place of ``A`` and leaves ``B`` as ``A``.
     Two classes of six at n=12: 1,082 -> 289 chars.
     """
     if constant_output(truth_table) is not None:
         return None
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return None
-    weights, answers = counted
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    layouts = [layout for s in summed if (layout := _summed(s)) is not None]
+    return min(layouts, key=lambda layout: len(layout.source), default=None)
+
+
+def _summed(lookup: SignedSum) -> TemplateLayout | None:
+    """Return :func:`_counted` by ``lookup``, or None past the passes named."""
+    weights, _, answers = lookup
     passes = dict(zip(sorted(set(weights) - {1}), _PASSES, strict=False))
     if len(passes) < len(set(weights) - {1}):
         return None
@@ -211,6 +217,8 @@ def _counted(truth_table: str, n: int) -> TemplateLayout | None:
     for weight, (state, bracket) in passes.items():
         rules += [f"{state}{bit}{bracket}:@1" for bit in "01"]
         rules.append(f"{state}1B:{'B' * weight or 'A'}")
+        if weight < 0:
+            rules.append(f"{state}1A:{'B' * -weight}")
     for state, after in pairwise(states):
         rules += [f"{state}0:{after}", f"{state}1:{after}"]
     rules.remove(f"{states[-2]}0:F")  # As in :func:`_body`.

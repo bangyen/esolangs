@@ -36,8 +36,8 @@ from itertools import pairwise
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookups,
     essential_inputs,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -67,6 +67,8 @@ def _test(k: int) -> str:
 
 def _add(k: int, w: int) -> str:
     """Add ``w`` times input ``k`` to depot 1 (``k == 1`` drains it first)."""
+    if w < 0:
+        return _test(k) + "[-->" + "-" * -w + "<" + "+" * -w + "]"
     return _test(k) + "[" + "-" * (w + 2) + ">" + "+" * w + "<" + "]"
 
 
@@ -261,12 +263,19 @@ def _counted(t: list[int], n: int, essential: list[int]) -> list[str]:
     drain = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
     programs = []
     projected = WeightedLookup((1,) * len(essential), "".join(map(str, t)))
-    for weights, answers in counted_lookups(projected):
-        prefix = drain + "".join(
-            _add(k, weights[i])
+    for lookup in signed_sums(projected):
+        weights, low, answers = lookup
+        if essential[0] == 1 and weights[0] < 0:
+            # Depot 1 is drained before the start is added, so it cannot subtract.
+            low = 1 - len(answers) - low
+            weights, answers = tuple(-weight for weight in weights), answers[::-1]
+        adds = [
+            _add(k, weights[i]) if (k, weights[i]) != (1, 1) else ""
             for i, k in enumerate(essential)
-            if (k, weights[i]) != (1, 1)
-        )
+        ]
+        if low:
+            adds.insert(essential[0] == 1, "-" * (2 - low) + ">" + "+" * -low + "<")
+        prefix = drain + "".join(adds)
         programs.append(_chain(list(map(int, answers)), n, prefix))
     return programs
 

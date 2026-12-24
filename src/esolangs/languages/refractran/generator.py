@@ -25,7 +25,7 @@ from esolangs.generation.decision import DecisionNode, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     named_orders,
@@ -97,12 +97,13 @@ def _layouts(table: str) -> list[TemplateLayout]:
     fewest = min(drawn, key=lambda option: len(option[0]))
     if len(fewest[0]) < len(diagram):
         layouts.append(_diagram_layout(*fewest))
-    classes = counted_lookup(input_weights(table, n, essential=used))
+    shortest = min(len(layout.source) for layout in layouts)
     # The k denominators alone are over k**2 / 5 digits.
-    if classes is not None and len(classes.table) ** 2 < 5 * min(
-        len(layout.source) for layout in layouts
-    ):
-        layouts.append(_counted_layout(*classes))
+    layouts += [
+        _counted_layout(*lookup)
+        for lookup in counted_lookups(input_weights(table, n, essential=used))
+        if len(lookup.table) ** 2 < 5 * shortest
+    ]
     return layouts
 
 

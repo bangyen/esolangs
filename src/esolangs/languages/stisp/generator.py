@@ -46,11 +46,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -115,17 +115,17 @@ def _layout(truth_table: str) -> TemplateLayout:
     if constant_output(truth_table) is not None:
         return plain
     lookup = input_weights(truth_table, _validate_truth_table(truth_table))
-    counted = filter(None, map(_counted, counted_lookups(lookup)))
+    counted = filter(None, map(_counted, signed_sums(lookup)))
     return min([plain, *counted], key=lambda layout: len(layout.source))
 
 
-def _counted(counted: WeightedLookup) -> TemplateLayout | None:
+def _counted(counted: SignedSum) -> TemplateLayout | None:
     """Drop its weight in answers from a list for each set input, or None.
 
-    The head is one of :func:`counted_lookups`' tables as a list.  A frame leaves
+    The head is one of :func:`signed_sums`' answers as a list.  A frame leaves
     it on ``0`` and on ``1`` drops its input's weight in answers, one block
-    a weight; an ignored input's block keeps the list either way.  A last
-    frame takes the first answer left.
+    a weight, or the other way about if negative; an ignored input's block
+    keeps the list either way.  A last frame takes the first answer left.
     """
     blocks = dict(
         zip(sorted(set(counted.weights)), "sbcdfghijkmnpqruvwz", strict=False)
@@ -137,14 +137,15 @@ def _counted(counted: WeightedLookup) -> TemplateLayout | None:
         if weight == 0:
             equations += f"x->{block}[y]=x;"
             continue
-        names = [f"a{i}" for i in range(weight)]
-        cells = "".join(f"({name} . " for name in names) + "t" + ")" * weight
-        equations += f"x->{block}[0]=x;{cells}->{block}[1]=t;"
+        names = [f"a{i}" for i in range(abs(weight))]
+        cells = "".join(f"({name} . " for name in names) + "t" + ")" * abs(weight)
+        keep, drop = "01" if weight > 0 else "10"
+        equations += f"x->{block}[{keep}]=x;{cells}->{block}[{drop}]=t;"
     equations += "(a . t)->e[]=a;"
     frames: list[TemplateToken] = []
     for weight in counted.weights:
         frames += [f"->{blocks[weight]}[", _INPUT, "]"]
-    head = "(" + " ".join(counted.table) + ")"
+    head = "(" + " ".join(counted.outputs) + ")"
     return layout_fragments((equations + head, *frames, "->e[]"))
 
 

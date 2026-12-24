@@ -33,14 +33,17 @@ Decisions:
     -> 76 chars.
 """
 
+from itertools import count
+
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.iebel._banks import bank_layout, bank_lookup, suffix_bits
@@ -78,12 +81,12 @@ def iebel(truth_table: str) -> str:
         routes.append(register_lookup(read_at(truth_table, inputs, n), n, inputs))
     if n >= 7 and len(routes[0]) >= 6 * (len(truth_table) >> suffix_bits(n)):
         routes.append(bank_lookup(truth_table, bank_layout(n, suffix_bits(n))))
-    if (counted := _counted(truth_table, n)) is not None:
-        routes.append(counted)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    routes += [_counted(lookup) for lookup in summed if len(lookup.outputs) <= 246]
     return min(routes, key=len)
 
 
-def _counted(truth_table: str, n: int) -> str | None:
+def _counted(lookup: SignedSum) -> str:
     """Sum the set inputs' weights in register 9, then scan down to the answer.
 
     None unless inputs interchange.  Each set input steps its class's
@@ -96,27 +99,26 @@ def _counted(truth_table: str, n: int) -> str | None:
     nonzero just where the answer is not the last run's.  Two classes of six
     at n=12: 1,114 -> 655 chars.
     """
-    weighed = WeightedLookup(*input_weights(truth_table, n))
-    # One read input is a count as it stands.
-    counted = weighed if len(weighed.table) == 2 else counted_lookup(weighed)
-    if counted is None or len(counted.table) > 246:
-        return None
-    weights, answers = counted
-    heavy = sorted(set(weights) - {0, 1})
-    if len(heavy) > 3:
-        return None
-    register = {1: 9, **{weight: 6 + i for i, weight in enumerate(heavy)}}
+    weights, _, answers = lookup
+    sizes = sorted(set(map(abs, weights)) - {0, 1})
+    names = (at for at in count(6) if at != 9)
+    register = {1: 9, **dict(zip(sizes, names, strict=False))}
     lines = list(_SETUP)
     for weight in weights:
         lines.append("2 2 -3")
         if weight:
-            lines += [f"2 1 {len(lines) + 2}", f"5 {register[weight]} -5"]
-    for weight in heavy:
+            counts = 1 if weight > 0 else 3
+            lines.append(f"2 {counts} {len(lines) + 2}")
+            lines.append(f"5 {register[abs(weight)]} -5")
+    for i, size in reversed([*enumerate(sizes)]):
+        left, steps = size, []
+        for part in [*reversed(sizes[:i]), 1]:
+            steps += [f"5 {register[part]} -5"] * (left // part)
+            left %= part
         # Enter at the test, which leaves once the class's register is 0.
-        lines.append(_GOTO.format(len(lines) + weight + 2))
+        lines.append(_GOTO.format(len(lines) + len(steps) + 2))
         body = len(lines)
-        lines += ["5 9 -5"] * weight
-        lines += [f"5 {register[weight]} -4", f"{register[weight]} 4 {body}"]
+        lines += [*steps, f"5 {register[size]} -4", f"{register[size]} 4 {body}"]
     last = answers[-1]
     scan = len(answers.rstrip(last))
     lines += ["0 9 -4" if bit != last else "5 9 -4" for bit in answers[:scan]]

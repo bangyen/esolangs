@@ -54,10 +54,10 @@ from esolangs.generation.decision import folding_orders
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -413,7 +413,7 @@ def fargo(truth_table: str, width: int | None = None) -> str:
             table = lookup(truth_table, n, bits)
             if len(table) < len(packed):
                 packed = table
-        lookups = counted_lookups(input_weights(truth_table, n))
+        lookups = signed_sums(input_weights(truth_table, n))
         counted = filter(None, map(_counted_program, lookups))
         return min([packed, *counted], key=len)
     shared = _definition_program(expression)
@@ -429,25 +429,28 @@ def fargo(truth_table: str, width: int | None = None) -> str:
 _WEIGHT_NAMES = ascii_lowercase.translate(str.maketrans("", "", "iv"))
 
 
-def _counted_program(counted: WeightedLookup) -> str | None:
+def _counted_program(counted: SignedSum) -> str | None:
     """Halve a word of answers its weight in times for each set input, or None.
 
-    The word is one of :func:`counted_lookups`' tables, count 0 in bit 0.  ``<``
+    The word is one of :func:`signed_sums`' answers, sum 0 in bit 0.  ``<``
     halves, and ``v ^ (bit ? v ^ halved : 0)`` keeps ``v`` on a 0, so one
     definition a weight folds its inputs' bits in; ``%`` writes the low bit.
+    A negative weight halves on a 0: ``halved ^ (bit ? halved ^ v : 0)``.
     """
     names = dict(zip(sorted(set(counted.weights) - {0}), _WEIGHT_NAMES, strict=False))
     if len(names) < len(set(counted.weights) - {0}):
         return None
-    lines = [
-        f"{name} v i ^ v : @ i ^ v {'< ' * weight}v" for weight, name in names.items()
-    ]
+    lines = []
+    for weight, name in names.items():
+        halved = "< " * abs(weight) + "v"
+        kept = "v" if weight > 0 else halved
+        lines.append(f"{name} v i ^ {kept} : @ i ^ v {halved}")
     calls, bits = "", ""
     for i, weight in enumerate(counted.weights):
         if weight:
             calls = f"{names[weight]} {calls}"
             bits += f" {len(counted.weights) - 1 - i:b}"
-    word = int(counted.table[::-1], 2)
+    word = int(counted.outputs[::-1], 2)
     return "\n".join([*lines, f"% 0 {calls}{word:b}{bits}", "$"])
 
 

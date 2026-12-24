@@ -37,10 +37,10 @@ from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.machine import STATES, Machine, machine
 from esolangs.generation.projection import (
     background_prefixes,
-    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -154,8 +154,8 @@ def whitespace(truth_table: str) -> str:
     best = _lookup(indexed, n, essential, 0, counted=outputs is not None)
     if outputs is None:
         lookup = input_weights(truth_table, n, essential=essential)
-        for classes in counted_lookups(lookup):
-            best = min(best, _classed(*classes), key=len)
+        for summed in signed_sums(lookup):
+            best = min(best, _classed(summed.weights, summed.outputs), key=len)
     if (found := machine(projected)) is not None:
         best = min(best, _walked(found, n, essential), key=len)
     if n >= 7 and outputs is None:
@@ -241,21 +241,20 @@ def _classed(weights: tuple[int, ...], answers: str) -> str:
     """Index ``answers`` by a count a class of interchangeable inputs.
 
     An input of weight w multiplies the power by ``1 + (2**w - 1) x``, so
-    the power ends at two to the weighted count.  A weight read twice is a
+    the power ends at two to the weighted count.  A negative one multiplies
+    it by ``2**w`` on a 0.  A weight read twice is a
     subroutine, labelled by its rank in spaces.
     """
     literal = _push(int(answers[::-1], 2))
     if (folded := _folded_push(answers)) is not None and len(folded) < len(literal):
         literal = folded
     read = _DUP + _READ_NUM + _DUP + _RETRIEVE
-    steps = {
-        weight: read
-        + (_push((1 << weight) - 1) + _MUL if weight > 1 else "")
-        + _push(1)
-        + _ADD
-        + _MUL
-        for weight in sorted(set(weights) - {0})
-    }
+    steps = {}
+    for weight in sorted(set(weights) - {0}):
+        power = 1 << abs(weight)
+        scale = _push(power - 1) + _MUL if power > 2 else ""
+        add = _push(1) + _ADD if weight > 0 else _push(power) + _SWAP + _SUB
+        steps[weight] = read + scale + add + _MUL
     shared = [weight for weight in steps if weights.count(weight) >= 2]
     labels = {weight: _SPACE * rank for rank, weight in enumerate(shared)}
     parts = [literal, _push(1)]

@@ -26,10 +26,11 @@ from string import ascii_letters
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.reflow import balance_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -79,9 +80,13 @@ def _counted(truth_table: str, n: int) -> str | None:
     the first bit left.  A call forces its read before its argument, so the
     leftmost reader takes the first input.
     """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return None
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    programs = [program for s in summed if (program := _summed(s)) is not None]
+    return min(programs, key=len, default=None)
+
+
+def _summed(counted: SignedSum) -> str | None:
+    """Drop a weight in answers for each set input, or clear at a negative one."""
     letters = "abcdefgijklmnpqrstuvwxy"
     if 2 * len(set(counted.weights)) > len(letters):
         # Two rule names a weight; a narrow table at n=14 has more classes.
@@ -95,12 +100,13 @@ def _counted(truth_table: str, n: int) -> str | None:
             rules.append("o:x={z::next();x};")
             continue
         reader[weight], dropper = next(names), next(names)
+        keep, drop = "01" if weight > 0 else "10"
         rules.append(
             f"{reader[weight]}:x={dropper}(z::next(),x);"
-            f'{dropper}:"0",x=x:"1",[{"_," * weight}r..]=r;'
+            f'{dropper}:"{keep}",x=x:"{drop}",[{"_," * abs(weight)}r..]=r;'
         )
     reads = " ".join(reader[weight] for weight in counted.weights)
-    rules.append(f"h:[b,..]=b;main:=z::debug h {reads} {counted.table};")
+    rules.append(f"h:[b,..]=b;main:=z::debug h {reads} {counted.outputs};")
     return "".join(rules)
 
 

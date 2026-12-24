@@ -228,7 +228,9 @@ def test_super_snusp_balance_keeps_a_long_literal_whole() -> None:
 def test_balanced_chunked_literal_computes_the_table() -> None:
     """The balance hook's Horner-chunked literal (a ``[`` shift) is the same table."""
     table = "".join(str((r * 2654435761 >> 7) & 1) for r in range(1 << 7))
-    program = esolangs.generate("Super SNUSP", table, balance=True).source
+    # Spread weights balance to a squarer program.
+    with patch.object(boolean, "signed_sums", return_value=[]):
+        program = esolangs.generate("Super SNUSP", table, balance=True).source
     assert "[" in program
     for row in range(1 << 7):
         bits = [(row >> (6 - i)) & 1 for i in range(7)]
@@ -306,7 +308,7 @@ def _check_stacked_operands() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 10200
+    assert three_input_corpus_size("Super SNUSP") == 10184
 
 
 def test_interior_prefix_lookup() -> None:

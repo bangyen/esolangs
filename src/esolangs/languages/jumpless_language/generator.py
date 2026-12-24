@@ -47,10 +47,13 @@ from typing import NamedTuple
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
     counted_lookups,
     essential_inputs,
+    input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.jumpless_language.copies import runs
@@ -75,7 +78,39 @@ def jumpless_language(truth_table: str) -> str:
         )
     )
     programs += walks(entries, n, kept)
-    return min(programs, key=len)
+    summed = signed_sums(input_weights(truth_table, n, essential=kept))
+    return min([*programs, *map(_summed, summed)], key=len)
+
+
+def _summed(lookup: SignedSum) -> str:
+    """Return the shorter of two tables read at the signed sum of the inputs.
+
+    ``Set 1 ||0`` adds cell 48 or 49, whichever the digit read into cell 0
+    names: cell 48 holds 0 and cell 49 the input's weight, both relative.
+    """
+    weights, low, answers = lookup
+    base = 50
+    reads = ["Toggle 48", "Toggle 49", f"Set 1 {base - low}"]
+    held = 0
+    for weight in weights:
+        reads.append("Input 0")
+        if not weight:
+            continue
+        if weight != held:
+            reads.append(f"Set 49 {weight - held}")
+            held = weight
+        reads.append("Set 1 ||0")
+    full = [f"Set {base + j} *{48 + int(bit)}" for j, bit in enumerate(answers)]
+    full += [*reads, "Output |1", "Halt"]
+    majority = int(answers.count("1") * 2 > len(answers))
+    sparse = [
+        f"Set {base + j} {'-1' if majority else '1'}"
+        for j, bit in enumerate(answers)
+        if int(bit) != majority
+    ]
+    sparse += [*reads, "Set 2 ||1", "Toggle 2", f"Set 3 *{48 + majority}"]
+    sparse += ["Set 3 |2", "Output 3", "Halt"]
+    return min("\n".join(full), "\n".join(sparse), key=len)
 
 
 class _Read(NamedTuple):

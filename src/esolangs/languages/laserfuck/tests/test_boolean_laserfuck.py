@@ -645,7 +645,7 @@ def test_constants_drain_before_dump_at_every_heading(n, bit) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("LaserFuck") == 79867
+    assert three_input_corpus_size("LaserFuck") == 79167
 
 
 def test_constant_analysis_reaches_dump(monkeypatch) -> None:

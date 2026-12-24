@@ -39,11 +39,12 @@ from itertools import pairwise
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     read_at,
     reflected_table,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -69,7 +70,7 @@ def at_slash_quote(truth_table: str) -> str:
         tail = "," * (n - 1 - kept[0])
         return _one_input(truth_table[0], "," * kept[0], tail)
     table = read_at(truth_table, kept, n)
-    walks = [_walk(table, kept, n), _walk(table, kept, n, classed=True)]
+    walks = _walks(table, kept, n)
     if len(kept) > 3:
         walks.append(_blocks(table, kept, n))
     half = len(table) // 2
@@ -83,26 +84,43 @@ def at_slash_quote(truth_table: str) -> str:
             live = read_at(live, used, len(kept) - 1)
             inputs = [kept[0], *(kept[i + 1] for i in used)]
             steer = (str(side), table[side * half])
-            walks += [
-                _walk(live, inputs, n, steer),
-                _walk(live, inputs, n, steer, classed=True),
-            ]
-    return min(filter(None, walks), key=grid_rank)
+            walks += _walks(live, inputs, n, steer)
+    return min(walks, key=grid_rank)
+
+
+def _walks(
+    table: str, inputs: list[int], n: int, steer: tuple[str, str] | None = None
+) -> list[str]:
+    """The binary walk of ``table`` and one for each index by weighted sum."""
+    # A steering input is read before the walk.
+    ones = (1,) * (len(inputs) - (steer is not None))
+    summed = []
+    for lookup in signed_sums(WeightedLookup(ones, table)):
+        weights, low, answers = lookup
+        if weights[-1] < 0:
+            low = 1 - len(answers) - low
+            weights, answers = tuple(-w for w in weights), answers[::-1]
+        # A negative weight climbs: two walks from one row read over a digit.
+        rows = [sum(weights[:i]) for i in range(len(weights))]
+        # The constant side ends a cell past every weight's: free or its own.
+        past = answers[: len(answers) - weights[-1]][rows[-1] - low + 1 :][:1]
+        if len(set(rows)) == len(rows) and (steer is None or past in ("", steer[1])):
+            summed.append(SignedSum(weights, low, answers))
+    return [_walk(table, inputs, n, steer, by) for by in (None, *summed)]
 
 
 def _walk(
     table: str,
     inputs: list[int],
     n: int,
-    steer: tuple[str, str] | None = None,
-    *,
-    classed: bool = False,
-) -> str | None:
+    steer: tuple[str, str] | None,
+    lookup: SignedSum | None,
+) -> str:
     """Walk ``table`` over the last of ``inputs``, which are read in order.
 
-    ``steer`` is the first input's constant side and its output.  ``classed``
-    moves 4 a unit of a 1's weight, interchangeable inputs sharing one, over
-    the answers by a count a class: None when no two interchange.
+    ``steer`` is the first input's constant side and its output.  ``lookup``
+    moves 4 a unit of a 1's weight, over the answers by weighted sum: right
+    and down, or under a negative weight left and up.
     """
     reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
     head, left, last = "~", 0, 3
@@ -113,26 +131,28 @@ def _walk(
         head = f"{head[:4]}0{head[4:]}"
         left, last = 4, 7
     count = len(reads)
-    if classed:
-        lookup = counted_lookup(WeightedLookup((1,) * count, table))
-        if lookup is None:
-            return None
+    if lookup is not None:
         *weights, final = lookup.weights
         start, spacing, offsets = left + 2, 4, [4 * weight for weight in weights]
         # The last read steps 3 onto its own copy of the table, its weight on.
-        zeros = lookup.table[: len(lookup.table) - final]
-        ones = lookup.table[final:]
+        answers = lookup.outputs
+        zeros, ones = answers[: len(answers) - final], answers[final:]
+        begin = start - 4 * lookup.low
     else:
         start, spacing, offsets = left, 2, [2 << i for i in range(count - 1)]
+        begin = start
         # The first input moves least, so it is the column's lowest bit.
         table = reflected_table(table, count)
         zeros, ones = table[: len(table) // 2], table[len(table) // 2 :]
     tail = "," * (n - 1 - inputs[-1])
-    stages = [f"{read}{'^' * k}|" for read, k in zip(reads, offsets, strict=False)]
+    stages = [
+        f"{read}{'^' * k}|" if k > 0 else f"{read}~~~~{'^' * -k}~~~~|"
+        for read, k in zip(reads, offsets, strict=False)
+    ]
     stages.append(f"{reads[-1]}{tail}{'^' * last}._")
-    code = head + "^" * (start - left) + _RESTORE.join(stages)
+    code = head + "^" * (begin - left) + _RESTORE.join(stages)
 
-    end = start + sum(offsets)
+    end = start + sum(map(abs, offsets))
     cells = [" "] * (end + last + 1)
     cells[left + 1] = "0"
     cells[start : end + 1 : spacing] = zeros
@@ -140,7 +160,7 @@ def _walk(
     marks = ["0", " "] * (end // 2 + 1)
     below = " " + "".join(marks[:-1])
     if steer is not None:
-        marks[2], cells[end + last - 3] = steer
+        marks[2], cells[begin + sum(offsets) + last - 3] = steer
     rows = ("".join(cells), "".join(marks).rstrip(), below)
     return "\n".join([code, *rows])
 

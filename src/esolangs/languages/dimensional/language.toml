@@ -18,7 +18,7 @@ qualification = "weighted lookups double the input index on dimension 1; coordin
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 67, "1" = 67, "2" = 67, "3" = 67, "4" = 67, "5" = 67, "6" = 67, "7" = 67 }, source_units = 76 }
-"00001100" = { commands_by_row = { "0" = 67, "1" = 67, "2" = 67, "3" = 67, "4" = 76, "5" = 76, "6" = 76, "7" = 76 }, source_units = 89 }
+"00001100" = { commands_by_row = { "0" = 65, "1" = 65, "2" = 65, "3" = 65, "4" = 65, "5" = 65, "6" = 65, "7" = 65 }, source_units = 73 }
 "00110110" = { commands_by_row = { "0" = 72, "1" = 72, "2" = 72, "3" = 72, "4" = 72, "5" = 72, "6" = 72, "7" = 72 }, source_units = 82 }
 "0110" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63 }, source_units = 70 }
 "01101001" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 68, "3" = 68, "4" = 68, "5" = 68, "6" = 68, "7" = 68 }, source_units = 76 }

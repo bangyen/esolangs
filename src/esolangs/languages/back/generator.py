@@ -53,9 +53,10 @@ from esolangs.generation.grid import grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -502,8 +503,8 @@ def _counted(table: str, weights: Sequence[int]) -> TemplateLayout | None:
     return _render(rows)
 
 
-def _weighed(table: str, weights: Sequence[int]) -> TemplateLayout | None:
-    r"""Return four rows summing the weights of the zero inputs, or None.
+def _weighed(lookup: SignedSum) -> TemplateLayout:
+    r"""Return four rows summing the weights of the zero inputs.
 
     As :func:`_counted`, but an input of weight w > 1 leaves a one on a zero
     input and ``+\\`` then detours to mark w cells in all, so the run of
@@ -512,26 +513,31 @@ def _weighed(table: str, weights: Sequence[int]) -> TemplateLayout | None:
     goes to the cell past the longest run, the tape's last.  Two classes of
     six at n=12: 2,993 -> 920 cells.
     """
-    counted = counted_lookup(WeightedLookup(tuple(weights), table))
-    if counted is None or max(counted.weights) < 2:
-        return None
-    span = len(counted.table) - 1
-    sums = counted.table[::-1]
+    span = len(lookup.outputs) - 1
+    sums = lookup.outputs[::-1]
     changes = [t for t in range(1, span + 1) if sums[t] != sums[t - 1]]
     lanes: list[tuple[TemplateToken, str]] = []
-    for weight in counted.weights:
+    for signed in lookup.weights:
+        weight = abs(signed)
+        block = ">" + "->" * (weight - 1)
+        guard = "+\\" + " " * len(block) + "+/"
+        detour = " \\" + block + " /"
+        if signed < 0:
+            # Counts a one: the slot clears a 1 on a zero, else is inert.
+            lanes += [("-", " "), (_BACK_INPUT, " ")]
+            lanes += zip(
+                *(("+>", "  ") if weight == 1 else (guard, detour)), strict=True
+            )
+            continue
         lanes.append((_BACK_INPUT, " "))
         if weight < 2:
             lanes.append((">" if weight else "-", " "))
-            continue
-        block = ">" + "->" * (weight - 1)
-        lanes += zip(
-            " +\\" + " " * len(block) + "+/", "  \\" + block + " /", strict=True
-        )
+        else:
+            lanes += zip(" " + guard, " " + detour, strict=True)
     reads = len(lanes)
     # The run and the zeros around it are span + 2 cells; ignored inputs can
     # leave that short of n + 1, so the walk back overshoots.
-    spare = max(0, len(weights) - span - 1)
+    spare = max(0, len(lookup.weights) - span - 1)
     walk = "<" + "+<" * span + "<" * spare
     walk += ">" * (spare + changes[0]) + "-" * (sums[0] == "1")
     lanes += [(cell, " ") for cell in walk]
@@ -556,6 +562,13 @@ def _weighed(table: str, weights: Sequence[int]) -> TemplateLayout | None:
         if aside != " ":
             rows[1 if east else 2][column] = aside
     return _render(rows)
+
+
+def _summed(table: str, weights: Sequence[int]) -> list[TemplateLayout]:
+    """The count of a symmetric table, else a layout an index by sums."""
+    if (counted := _counted(table, weights)) is not None:
+        return [counted]
+    return [_weighed(s) for s in signed_sums(WeightedLookup(tuple(weights), table))]
 
 
 def back(truth_table: str, width: int | None = None) -> str:
@@ -630,9 +643,8 @@ def _layout(
         if shared is not None:
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
         if width is None:
-            counted = _counted(table, weights) or _weighed(table, weights)
             default = min(
-                [default, *packed, *([counted] if counted else [])],
+                [default, *packed, *_summed(table, weights)],
                 key=lambda layout: grid_rank(layout.source),
             )
         return default
@@ -649,8 +661,7 @@ def _layout(
     )
     if shared is not None:
         candidates.append(shared)
-    if counted := _counted(table, weights) or _weighed(table, weights):
-        candidates.append(counted)
+    candidates += _summed(table, weights)
     return min(candidates, key=lambda layout: balance_score(layout.source))
 
 

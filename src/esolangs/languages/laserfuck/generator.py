@@ -51,9 +51,9 @@ from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookups,
     essential_inputs,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -73,6 +73,11 @@ from esolangs.languages.laserfuck._reader import (
 from esolangs.runtime._program import Program
 
 __all__ = ["laserfuck"]
+
+
+def _arm(weight: int) -> str:
+    """The steps of a taken arm: a negative weight's cell is 1, not -1."""
+    return "--" * (weight < 0) + ">" * abs(weight)
 
 
 def _laserfuck_weighted(lookup: str | WeightedLookup) -> str:
@@ -101,14 +106,15 @@ def _laserfuck_weighted(lookup: str | WeightedLookup) -> str:
 
     straight("".join(("-" if bit == "1" else "--") + "<" for bit in truth_table))
     for arm in weights:
-        straight("," + "-" * (_LASER_BIAS + 1))
+        straight("," + "-" * (_LASER_BIAS + (arm >= 0)))
         if not arm:
             straight("-")
             continue
         # The straight path needs a decrement slot even at weight one.
-        gap = max(1, arm - 1)
+        run = _arm(arm)
+        gap = max(1, len(run) - 1)
         upper = "#v)-" + " " * (gap - 1) + "}"
-        lower = " }" + ">" * arm + " " * (gap - arm + 1) + "^"
+        lower = " }" + run + " " * (gap - len(run) + 1) + "^"
         top.extend(upper)
         middle.extend(lower)
         bottom.extend(" " * len(upper))
@@ -224,7 +230,7 @@ def _laserfuck_snaked(
 
     emit_snake(table_ops)
     for arm in arms:
-        emit_snake("," + "-" * (_LASER_BIAS + 1))
+        emit_snake("," + "-" * (_LASER_BIAS + (arm >= 0)))
         if not arm:
             emit_snake("-")
             continue
@@ -239,7 +245,7 @@ def _laserfuck_snaked(
         row += 1
         grid[row, col + 1] = "}"
         col += 2
-        emit_snake(">" * arm)
+        emit_snake(_arm(arm))
         if direction == -1:
             turn()
         grid[row, width - 2] = "^"
@@ -608,7 +614,8 @@ def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
         lookups.append(_laserfuck_snaked(projected, paired=False))
     if essential > 1:
         lookups.append(_laserfuck_snaked(projected))
-    for counted in counted_lookups(projected):
+    for shared, low, answers in signed_sums(projected):
+        counted = WeightedLookup(shared, answers)
         # Interchangeable inputs share a weight ([ablations.counted_weights]):
         # a symmetric table presets essential + 1 cells, not 2^essential.
         lookups += [
@@ -618,7 +625,8 @@ def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
         # Two answers a cell need the last read alone to weigh an odd unit:
         # paired on a shared digit, 01001001 reads row 0 as 1.
         last = max(i for i, weight in enumerate(counted.weights) if weight)
-        if [i for i, weight in enumerate(counted.weights) if weight % 2] == [last]:
+        odd = [i for i, weight in enumerate(counted.weights) if weight % 2]
+        if not low and odd == [last]:
             lookups.append(_laserfuck_snaked(counted))
     if essential >= _CHUNKED_FROM:
         lookups += [

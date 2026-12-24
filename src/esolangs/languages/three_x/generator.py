@@ -39,10 +39,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.projection import (
     InputProjection,
+    SignedSum,
     WeightedLookup,
-    counted_lookups,
     essential_inputs,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -168,18 +169,22 @@ def _three_x_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
 
     tree = _three_x_build(table, perm, essential, n)
     projected = InputProjection(n, tuple(perm[i] for i in essential), table).weighted()
-    candidates = [tree, _stack_lookup(projected)]
+    plain = SignedSum(projected.weights, 0, projected.table)
+    candidates = [tree, _stack_lookup(plain)]
     if len(essential) > 2:
         candidates.append(_pair_lookup(projected))
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 3,895 -> 150 chars.
-    candidates += map(_stack_lookup, counted_lookups(projected))
+    candidates += map(_stack_lookup, signed_sums(projected))
     return min(candidates, key=len)
 
 
-def _stack_lookup(projected: WeightedLookup) -> str:
-    """Push the answers, then discard each set input's weight of stack entries."""
-    weights, table = projected
+def _stack_lookup(lookup: SignedSum) -> str:
+    """Push the answers, then discard each set input's weight of stack entries.
+
+    A negative weight's go on a 0: the guard is ``(bit - 1) / 3``.
+    """
+    weights, _, table = lookup
     ones = table.count("1")
     # The complemented decoder costs four fewer characters. See
     # [ablations.stack_lookup] for the measured crossover against the tree.
@@ -192,8 +197,10 @@ def _stack_lookup(projected: WeightedLookup) -> str:
         if weight:
             # v drops two values. At an odd weight the first pair includes the
             # test bit. Even weights discard it first. Both guard exits leave zero.
-            drop = ("3v" if weight % 2 == 0 else "") + "v" * ((weight + 1) // 2)
-            parts.append("?(" + drop + _ZERO + ")3v")
+            size = abs(weight)
+            drop = ("3v" if size % 2 == 0 else "") + "v" * ((size + 1) // 2)
+            test = "?" if weight > 0 else f"33{_ZERO}3x?x"
+            parts.append(test + "(" + drop + _ZERO + ")3v")
         else:
             parts.append("?3v")
     parts.append("3#3x!" if flipped else "3#" + _ZERO + "#x!")

@@ -63,7 +63,7 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
                 assert written.bits == workspace
                 assert io.getvalue() == bit
                 assert io.input_char() == ord("Q")
-    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 35731
+    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 33445
     if bit == "0":
         _check_split_inputs()
 
@@ -80,7 +80,8 @@ def test_xor_window_scratch_read_comes_back_eight() -> None:
     from esolangs.generation.algebraic import affine_form
     from tests.generators.boolean_runners import _runner
 
-    assert_analysis_complement("bit~", "read_at", "00011011")
+    with patch.object(boolean, "signed_sums", return_value=[]):
+        assert_analysis_complement("bit~", "read_at", "00011011")
     assert boolean.affine_form is affine_form
     with patch.object(
         boolean,

@@ -73,8 +73,12 @@ class Builder:
         ``run_start`` is the run's first column (default ``x + RUN_COLUMN``).
 
         The beam arrives and leaves downwards, and only the ``0`` side
-        crosses the run of ``|``, which is what moves the pointer.
+        crosses the run of ``|``, which is what moves the pointer.  A negative
+        weight compares with a ``1``, so that side crosses it.
         """
+        if weight < 0:
+            weight = -weight
+            lines = tuple(line.replace("0", "1") for line in lines)
         if swap_marker == "old":
             self._stage_old(x, y, weight, lines)
             return
@@ -102,7 +106,7 @@ class Builder:
         """
         for offset, line in enumerate(lines):
             self.row(x, y + offset, line)
-        landing = 5 if lines is NARROW_STAGE else 6
+        landing = 5 if len(lines[0]) == len(NARROW_STAGE[0]) else 6
         run = max(0, weight - 2)
         for offset in range(run):
             self.put(x + landing + 1 + offset, y + 2, "|")

@@ -26,11 +26,13 @@ from math import isqrt
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -71,6 +73,7 @@ _STEPS = (
     ("[j0]", "f", ""),
     ("rn", "b", "q"),
     ("qq", "a", "q"),
+    ("gx|ty", "b", "f"),
 )
 _STEP = re.compile("|".join(f"({pattern})" for pattern, _, _ in _STEPS) + "|.")
 
@@ -109,14 +112,22 @@ def _tail_cells(
 
     ``used`` are the leaf's inputs, most significant first; inputs from
     ``first`` on are read here, an ignored one into a cell the next trip drops.
-    ``weights`` replace the binary ones.
+    ``weights`` replace the binary ones; a negative one's factor counts the
+    input's zero, taken from a cell before it.
     """
     cells: list[tuple[str, int]] = []
     reads = []
     weights = weights or {stream: 1 << k for k, stream in enumerate(reversed(used))}
     for stream in range(first, n):
         constants: list[tuple[str, int]] = []
-        if weight := weights.get(stream):
+        weight = weights.get(stream, 0)
+        if weight < 0:
+            scale = (1 << -weight) - 1
+            cells += [("g" if scale == 1 else "t", 49 * scale + 1), ("x", 0)]
+            cells += [("m", scale)] * (scale > 1)
+            reads.append("eh" + "e" * (scale > 1))
+            continue
+        if weight:
             scale = (1 << weight) - 1
             constants = [("s", 48 * scale - 1)]
             if weight > 1:
@@ -260,20 +271,17 @@ def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
     return seed + "\n" + "".join(parts) + finish
 
 
-def _counted(truth_table: str, n: int) -> str | None:
-    """Shift one leaf of answers by the sum of weights, or None.
+def _counted(counted: SignedSum, n: int) -> str:
+    """Shift one leaf of answers by the sum of weights.
 
-    :func:`counted_lookup`'s table is the leaf, at most 16 answers in a
-    cell; each set input doubles it its weight in times, and the top bit is
+    The leaf is the answers, at most 16 in a cell; each set input doubles
+    it its weight in times, a negative one's zero does, and the top bit is
     the answer.
     """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None or len(counted.table) > 16:
-        return None
     weights = {i: weight for i, weight in enumerate(counted.weights) if weight}
     factors, reads = _tail_cells([], 0, n, wide=True, weights=weights)
     cells = [("k", 1 << 15), ("k", 48), *factors]
-    leaf = int(counted.table, 2) << 16 - len(counted.table)
+    leaf = int(counted.outputs, 2) << 16 - len(counted.outputs)
     seed = "".join(
         chr(value if value == 48 else _ASTRAL + value)
         for value in (*(value for kind, value in cells if kind not in "xj"), leaf)
@@ -303,8 +311,11 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
         return _one_input(used[0], n, inverted=truth_table[0] == "1")
     halving = _halving(used, read_at(truth_table, used, n), n, wide=wide)
     if wide:
-        routes = (_counted(truth_table, n), _crossed(truth_table, n))
-        halving = min([halving, *filter(None, routes)], key=len)
+        summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+        routes = [_counted(s, n) for s in summed if len(s.outputs) <= 16]
+        if (crossed := _crossed(truth_table, n)) is not None:
+            routes.append(crossed)
+        halving = min([halving, *routes], key=len)
     shared = shared_taglate(truth_table, len(halving))
     return shared if shared is not None and len(shared) < len(halving) else halving
 

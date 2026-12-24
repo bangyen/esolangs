@@ -40,8 +40,8 @@ def test_sharing_totals(monkeypatch: pytest.MonkeyPatch) -> None:
     _check_constants()
     _check_terminal_leaves()
     three = [format(value, "08b") for value in range(256)]
-    assert sum(len(tools.smu(table)) for table in three) == 40590
-    assert sum(len(tools.smu(table)) for table in five_input_sample()) == 47142
+    assert sum(len(tools.smu(table)) for table in three) == 39738
+    assert sum(len(tools.smu(table)) for table in five_input_sample()) == 46857
     # Past 44 macros names take a digit, so which ones earn the short names
     # and whether a long name still pays both show in the length.
     wide = format(random.Random(3).getrandbits(1 << 11), f"0{1 << 11}b")

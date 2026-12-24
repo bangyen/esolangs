@@ -17,7 +17,7 @@ continue an expression across lines.
 
 Size:
     O(T) chars.  n=10 parity: 54 chars, n=10 and: 32 chars, n=10 random
-    1847: 472 chars. Constants: n + 2 chars.
+    1847: 386 chars. Constants: n + 2 chars.
 
 Decisions:
     Diagrams split in the best of up to four named orders
@@ -39,11 +39,12 @@ from esolangs.generation.helpers import (
     short_name,
 )
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -53,6 +54,7 @@ from esolangs.languages.algebraic_programming_language._lookup import (
     lookup_size,
 )
 from esolangs.runtime._program import Program
+from esolangs.runtime.memory import format_integer
 
 #: Input variable names in harness order; a variable is bound by being
 #: named on an executed line, so these must be codepoint-ascending
@@ -100,9 +102,8 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         key=len,
     )
     used = essential_inputs(truth_table, n)
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is not None:
-        diagram = min(diagram, _counted(counted), key=len)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    diagram = min([diagram, *map(_counted, summed)], key=len)
     if n < 5:
         return diagram
     if 5 <= len(used) < n:
@@ -127,7 +128,7 @@ def _splits(table: str, n: int) -> list[tuple[str, tuple[int, ...]]]:
     ]
 
 
-def _counted(counted: WeightedLookup) -> str:
+def _counted(counted: SignedSum) -> str:
     """Return the program reading bit ``sum`` of the answers by count.
 
     The mask's bit c answers a sum of c, each class of interchangeable
@@ -135,16 +136,24 @@ def _counted(counted: WeightedLookup) -> str:
     and the same test inline.  At n=12 majority is 601 -> 76 chars and two
     classes of six 619 -> 72.
     """
-    weights, counts = counted
-    mask = int(counts[::-1], 2)
+    weights, low, counts = counted
+    mask = format_integer(int(counts[::-1], 2))
     terms = []
-    for weight in dict.fromkeys(filter(None, weights)):
-        names = [_NAMES[i] for i, w in enumerate(weights) if w == weight]
-        term = "+".join(names)
-        if weight > 1:
-            term = f"{weight}*({term})" if len(names) > 1 else f"{weight}*{term}"
-        terms.append(term)
-    total = "+".join(terms)
+    for size in dict.fromkeys(map(abs, filter(None, weights))):
+        adds, takes = (
+            [_NAMES[i] for i, w in enumerate(weights) if w == weight]
+            for weight in (size, -size)
+        )
+        sign = "+" if adds else "-"
+        term = "+".join(adds) + "".join(f"-{name}" for name in takes if adds)
+        term = term or "+".join(takes)
+        if size > 1:
+            term = f"{size}*({term})" if len(adds + takes) > 1 else f"{size}*{term}"
+        elif sign == "-" and len(takes) > 1:
+            term = f"({term})"
+        terms.append(sign + term)
+    total = (str(-low) if low else "") + "".join(terms)
+    total = total.removeprefix("+")
     # Input binds in first-appearance order: name the inputs through the last
     # one after which the sum names every input in order.
     n = len(weights)

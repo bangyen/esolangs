@@ -51,11 +51,11 @@ from esolangs.generation.lookup import (
     symmetric_outputs,
 )
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -421,7 +421,7 @@ def _cm_affine_program(table: str, n: int) -> str | None:
     return "\n".join(lines)
 
 
-def _cm_counted(lookup: WeightedLookup, n: int, essential: list[int]) -> str:
+def _cm_counted(lookup: SignedSum, n: int, essential: list[int]) -> str:
     """Return the program indexing ``A`` by the essential inputs' sum, if symmetric.
 
     Each essential input has its own register, 0 or 1, so ``w = k1 x + v``
@@ -431,26 +431,32 @@ def _cm_counted(lookup: WeightedLookup, n: int, essential: list[int]) -> str:
     line turns the cell into its character (middle band at n=12:
     7,366 -> 1,050 chars).  Inputs that interchange only within classes
     share a weight ``k``, so ``w = k x + v`` adds it and ``count`` is one
-    digit a class (:func:`counted_lookups`).
+    digit a class (:func:`signed_sums`).  A negative sum's line is above
+    ``L``, and its weight ``k x + z`` of -1.
     """
-    weight, counts = lookup
-    low = counts[0]
-    heavy = {w for w in weight if w > 1}
-    lines = _cm_constants({_ASCII_ZERO + int(low), *heavy})
-    lines.append("b=z x+lineNumber,NOT PRINT.")
+    weight, least, counts = lookup
+    low = counts[-least]
+    names = {w: f"k{w}" if w > 0 else f"n{-w}" for w in weight}
+    names[-1] = "negativeOne"
+    lines = _cm_constants({_ASCII_ZERO + int(low), *(abs(w) for w in weight if w)})
+    for w in sorted({w for w in weight if w < -1}):
+        lines.append(f"n{-w}=z x+negativeOne,NOT PRINT.")
+        lines.append(f"n{-w}=k{-w} x+z,NOT PRINT.")
     reads = [
         f"w{k}=z x+input,NOT PRINT." if k in essential else "r=z x+input,NOT PRINT."
         for k in range(n)
     ]
-    for answer in counts[1:]:
-        if answer != low:
+    for total, answer in enumerate(counts, least):
+        if not total:
+            lines.append("b=z x+lineNumber,NOT PRINT.")
+        elif answer != low:
             lines.append("A[lineNumber]=z x+k1,NOT PRINT.")
         else:
             lines.append(reads.pop(0) if reads else "z=z x+z,NOT PRINT.")
     lines += reads
-    lines.append(f"w{essential[0]}=k{weight[essential[0]]} x+b,NOT PRINT.")
+    lines.append(f"w{essential[0]}={names[weight[essential[0]]]} x+b,NOT PRINT.")
     lines += [
-        f"w{later}=k{weight[later]} x+w{earlier},NOT PRINT."
+        f"w{later}={names[weight[later]]} x+w{earlier},NOT PRINT."
         for earlier, later in pairwise(essential)
     ]
     tail = f"negativeOne x+k{_ASCII_ZERO + 1}" if low == "1" else f"k1 x+k{_ASCII_ZERO}"
@@ -484,9 +490,9 @@ class _CandidatePlan:
         lookup = input_weights(self.table, self.n, essential=self.essential)
         symmetric = symmetric_outputs(lookup.table, len(self.essential))
         lookups = (
-            counted_lookups(lookup)
+            signed_sums(lookup)
             if symmetric is None
-            else [WeightedLookup(tuple(min(w, 1) for w in lookup.weights), symmetric)]
+            else [SignedSum(tuple(min(w, 1) for w in lookup.weights), 0, symmetric)]
         )
         return [_cm_counted(lookup, self.n, self.essential) for lookup in lookups]
 

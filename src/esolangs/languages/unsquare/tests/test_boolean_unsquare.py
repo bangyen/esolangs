@@ -1,5 +1,7 @@
 """unsquare generator tests."""
 
+from unittest.mock import patch
+
 import pytest
 
 from esolangs.languages.unsquare import generator as boolean
@@ -27,7 +29,8 @@ class TestUnsquare:
     def test_program_shape(self) -> None:
         """The table is pushed first, then one read an input, then the print."""
         _check_constants()
-        program = boolean.unsquare("0100")
+        with patch.object(boolean, "signed_sums", return_value=[]):
+            program = boolean.unsquare("0100")
         assert program.startswith("OOIO")  # the table, reversed, one cell a row
         assert program.count("i") == 2  # one read an input
         assert program.endswith("o")
@@ -40,7 +43,7 @@ class TestUnsquare:
         """Size is the table plus its addressing, not a tree over it."""
         _check_shared_route()
         # The table's inputs interchange in two classes; this pins the lookup.
-        monkeypatch.setattr(boolean, "counted_lookups", lambda _lookup: [])
+        monkeypatch.setattr(boolean, "signed_sums", lambda _lookup: [])
         for n in range(2, 11):
             table = "".join("01"[(row * row) % 3 % 2] for row in range(2**n))
             size = len(boolean.unsquare(table))

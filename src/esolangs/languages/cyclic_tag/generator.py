@@ -38,10 +38,10 @@ Size:
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
-    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
@@ -73,11 +73,17 @@ def _layout(truth_table: str) -> TemplateLayout:
     direct = _direct(truth_table, n)
     if len(used) < 2:
         return direct
-    for classed in counted_lookups(input_weights(truth_table, n)):
-        # Interchangeable inputs share a weight: the answers by a count a class.
-        direct = min(
-            direct, _padded(classed.weights, classed.table, n), key=_source_length
-        )
+    for weights, low, answers in signed_sums(input_weights(truth_table, n)):
+        if not low:
+            # Interchangeable inputs share a weight: the answers by a count a class.
+            built = [_padded(weights, answers, n)]
+        else:
+            negated = [-weight for weight in weights]
+            built = [
+                _wrapped(weights, low, answers, n),
+                _wrapped(negated, 1 - len(answers) - low, answers[::-1], n),
+            ]
+        direct = min(direct, *built, key=_source_length)
     projected = read_at(truth_table, used, n)
     rules, queue = tag_blocks(n, used, projected, _INPUT)
     blocks = layout_fragments([";".join(rules) + ",", *queue])
@@ -98,6 +104,21 @@ def _direct(truth_table: str, n: int) -> TemplateLayout:
     # An ignored input's rule is empty: its symbol is deleted unread.
     weights, table = input_weights(truth_table, n)
     return _padded(weights, table, n)
+
+
+def _wrapped(
+    weights: tuple[int, ...] | list[int], low: int, table: str, n: int
+) -> TemplateLayout:
+    """Build the walk by signed weights: the productions are a cycle.
+
+    So ``-w`` is the period less w in zeros, and the marker's own production
+    appends ``-low`` more before it.
+    """
+    period = n + 1 + len(table)
+    rules = ["0" * (weight % period) for weight in weights]
+    rules.append("0" * -low + "1")
+    rules.extend("" if answer == "1" else "0" for answer in table)
+    return layout_fragments((";".join(rules) + ",", *(_INPUT,) * n, "1"))
 
 
 def _padded(weights: tuple[int, ...] | list[int], table: str, n: int) -> TemplateLayout:

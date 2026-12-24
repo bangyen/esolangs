@@ -15,9 +15,8 @@ left, on a zero, by position ``j``, which then falls out through the shallower
 rungs and meets the first answer written after one.  An answer is therefore
 written once a run of equal bits, at the run's first position.
 
-A table whose inputs interchange, in classes, adds them up instead, each by
-its class's weight, and hands the
-countdown its answers by count.
+A table of a weighted sum of its inputs adds them up instead and hands the
+countdown its answers by sum.
 
 Every ``x`` after a zero test adds the zero the test left, so this route needs
 the interpreter's peeking ``z``.
@@ -36,8 +35,8 @@ from itertools import groupby
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     input_weights,
+    signed_sums,
 )
 
 #: Entries of 2^4 rows would need a 65,551-rung countdown.
@@ -77,18 +76,22 @@ def _times(weight: int) -> list[str]:
     return [*_times(weight // 2), "g x"]
 
 
-def _weighted_sum(weights: Sequence[int]) -> str:
+def _weighted_sum(weights: Sequence[int], start: int) -> str:
     """Read every input and leave the sum of ``weights`` over the ones.
 
-    Neighbours of one weight are added before they are multiplied.  A character is 48
-    plus its bit, so the sum begins at -48 a unit of weight.
+    Neighbours of one weight are added before they are multiplied.  A
+    negative weight is added under a one's test, which a pushed 0 then ends.
+    A character is 48 plus its bit, so the sum begins at ``start`` less 48 a
+    unit of positive weight.
     """
-    start = -_ZERO * sum(weights)
+    start -= _ZERO * sum(max(weight, 0) for weight in weights)
     out = [f"k {start}"]
     for weight, run in groupby(weights):
         size = len(list(run))
         if not weight:
             out += ["a o"] * size
+        elif weight < 0:
+            out += [f"a {_shift(-_ZERO)} z o k {weight} x k 0 r o"] * size
         elif weight == 1:
             out += ["a x"] * size
         else:
@@ -161,6 +164,8 @@ def lookup_kxgxyo(truth_table: str) -> str | None:
         ]
     # Interchangeable inputs add up, and the countdown reads the answers by
     # sum: at n=12 majority 1,779 -> 157 chars, two classes of six 2,475 -> 819.
-    if counted := counted_lookup(WeightedLookup(weights, table)):
-        programs.append(f"{_weighted_sum(counted.weights)} {_countdown(counted.table)}")
+    programs += [
+        f"{_weighted_sum(summed.weights, -summed.low)} {_countdown(summed.outputs)}"
+        for summed in signed_sums(WeightedLookup(weights, table))
+    ]
     return min(programs, key=len, default=None)

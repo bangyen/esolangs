@@ -37,11 +37,11 @@ from typing import NamedTuple
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT, balanced_token_width
@@ -393,8 +393,8 @@ _NEXT = "%%Swap?@@?%%Swap?@@?%%Swap?%%Obtain?@@?%%Concatenateall?%%Evaluaterepla
 _LAST = "##Errormessage"
 
 
-def _step(tail: str | None) -> str:
-    """Code reading an input, running ``tail`` on the answers if it is 1.
+def _step(tail: str | None, bit: str = "1") -> str:
+    """Code reading an input, running ``tail`` on the answers if it is ``bit``.
 
     ``None`` takes the tail from under the answers instead: code run by an
     ``%%If`` splits on ``?``, so a body can spell one word of it and no more.
@@ -404,10 +404,10 @@ def _step(tail: str | None) -> str:
         if tail is None
         else f"@@?%%Inputchar?%%Empty?%%Makecontain?@@{tail}"
     )
-    return f"{reads}?@@1?%%Empty?%%Makecontain?%%Ifdisjoint?{_NEXT}"
+    return f"{reads}?@@{bit}?%%Empty?%%Makecontain?%%Ifdisjoint?{_NEXT}"
 
 
-def _tailed(lookup: WeightedLookup) -> str:
+def _tailed(lookup: SignedSum) -> str:
     """Return the program dropping each set input's weight from the answers.
 
     The answers by index stand on the stack; a stored step reads an input,
@@ -417,21 +417,25 @@ def _tailed(lookup: WeightedLookup) -> str:
     the name.  Ignored inputs before the first weighed one are bare reads, those
     after the last are swapped under the answers.  Majority at n=12: 2,485 -> 358 chars.
     """
-    weights, answers = lookup
+    weights, _, answers = lookup
     live = [i for i, weight in enumerate(weights) if weight]
     middle = weights[live[0] : live[-1] + 1]
-    if max(middle) == 1:
+    if set(middle) <= {0, 1}:
         bodies = {1: ("[]", _step("%%Tail")), 0: ("[0]", f"{_DISCARD_CODE}?{_NEXT}")}
         names = [bodies[weight][0] for weight in middle]
         stores = [bodies[weight] for weight in sorted(set(middle), reverse=True)]
         items = [f"@@{name}" for name in reversed(names[1:])]
     else:
-        names = ["[]"] * len(middle)
-        stores = [("[]", _step(None))]
+        # A negative weight's step runs its tail on a 0.
+        names = ["[]" if weight >= 0 else "[0]" for weight in middle]
+        stores = [("[]", _step(None))] * ("[]" in names)
+        stores += [("[0]", _step(None, "0"))] * ("[0]" in names)
         # Each step's tail lies on the name of the step after it.
         items = [
-            f"@@{name} @@" + "?".join(["%%Tail"] * weight)
-            for name, weight in zip([_LAST, *names[1:]], reversed(middle), strict=True)
+            f"@@{name} @@" + "?".join(["%%Tail"] * abs(weight))
+            for name, weight in zip(
+                [_LAST, *reversed(names[1:])], reversed(middle), strict=True
+            )
         ]
         items[0] = items[0].removeprefix(f"@@{_LAST} ")
     return " ".join(
@@ -507,9 +511,10 @@ def _quassaunt(truth_table: str) -> str:
             candidates.append(_packed_hex(rows, u, essential, n))
         candidates.append(_packed_hex(rows, u, essential, n, named=True))
     lookup = input_weights(truth_table, n, essential=essential)
-    for counted in counted_lookups(lookup) or [lookup]:
+    plain = SignedSum(lookup.weights, 0, lookup.table)
+    for counted in [*signed_sums(lookup), plain]:
         # A weight is seven characters a unit at least.
-        if 7 * sum(counted.weights) < min(map(len, candidates)):
+        if 7 * sum(map(abs, counted.weights)) < min(map(len, candidates)):
             candidates.append(_tailed(counted))
     return min(candidates, key=len)
 

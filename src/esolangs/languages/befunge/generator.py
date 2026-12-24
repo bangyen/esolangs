@@ -42,9 +42,10 @@ from esolangs.generation.lookup import (
 )
 from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     input_weights,
+    signed_sums,
     weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -131,19 +132,8 @@ def _symmetric(truth_table: str, n: int) -> list[str]:
     m = sum(map(bool, weights))
     profile = symmetric_outputs(table, m) if m else None
     if profile is None:
-        classes = counted_lookup(WeightedLookup(weights, table)) if m else None
-        if classes is None:
-            return []
-        # Interchangeable inputs share a weight: a class is one digit.
-        reads = weighted_sum(
-            classes.weights,
-            lambda factor: _short(factor) + "*",
-            read="&",
-            skip="&$",
-            lead="&",
-        )
-        grids = _summed_rows(reads, classes.table)
-        return grids or [_lookup_grid(classes.table, reads)]
+        summed = signed_sums(WeightedLookup(weights, table)) if m > 1 else []
+        return [grid for lookup in summed for grid in _weighed(lookup)]
 
     def fold(first: str, later: str) -> str:
         reads, seen = [], False
@@ -189,6 +179,25 @@ def _walked(truth_table: str, n: int) -> list[str]:
         gap = "\n" + " " * first if row else " " * (first - len(code))
         grids.append(code + gap + cells)
     return grids
+
+
+def _weighed(lookup: SignedSum) -> list[str]:
+    """The grids reading ``lookup``'s answer at the inputs' weighted sum."""
+    weights, low, table = lookup
+    # ``N`` negates; before an addition it makes that a subtraction.
+    reads = weighted_sum(
+        weights,
+        lambda factor: (
+            (_short(abs(factor)) + "*" if abs(factor) > 1 else "") + "N" * (factor < 0)
+        ),
+        read="&",
+        skip="&$",
+        lead="&",
+    )
+    reads = reads.replace("N+", "-").replace("N", "0\\-")
+    if low:
+        reads += _short(-low) + "+"
+    return _summed_rows(reads, table) or [_lookup_grid(table, reads)]
 
 
 def _summed_rows(reads: str, table: str) -> list[str]:

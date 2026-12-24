@@ -36,11 +36,12 @@ from heapq import heapify, heappop, heappush
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.nandypants._banks import bank_lookup, bank_shape
@@ -151,20 +152,28 @@ def _counted(truth_table: str, n: int) -> str | None:
     cell after the sum's; the 1 after that prints the byte's other bits,
     toggled against ``b`` set to 1.  An ignored input is eight reads.
     """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    # Two classes keep the row under (n/2 + 1)^2 cells, inside the ledger's
-    # sqrt T commands and poly n bits; more can take a cell a row.
-    if counted is None or len(set(counted.weights) - {0}) > 2:
-        return None
+    # The ledger's sqrt T commands: at n >= 3 two classes, (n/2 + 1)^2 cells,
+    # and a comparison's 2 sqrt T fit, and more could take a cell a row.
+    programs = [
+        _summed(lookup, n)
+        for lookup in signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+        if len(lookup.outputs) ** 2 <= 6 * len(truth_table)
+    ]
+    return min(programs, key=len, default=None)
+
+
+def _summed(counted: SignedSum, n: int) -> str:
+    """Step tape a by each set input's weight, from the cell at sum 0."""
     build = "^" + "".join(
-        "{^{^" if bit == "1" else "{{^" for bit in counted.table[::-1]
+        "{^{^" if bit == "1" else "{{^" for bit in counted.outputs[::-1]
     )
     labels = iter(_odd_labels(n))
-    reads = ""
+    reads = "}}" * -counted.low
     for weight in counted.weights:
         if weight:
             label = next(labels)
-            reads += f"/{label}{'}}' * weight}{label}///////"
+            steps = ("}}" if weight > 0 else "{{") * abs(weight)
+            reads += f"/{label}{steps}{label}///////"
         else:
             reads += "////////"
     return build + reads + "}\\}v^\\\\\\^\\\\^\\\\"

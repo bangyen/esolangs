@@ -375,7 +375,7 @@ def _check_one_row_nibbles() -> None:
             assert io.past_end == 0
             assert io.input_num() == 7
             totals[2] += steps
-    assert totals == [19482, 7218, 34400]
+    assert totals == [19482, 5208, 30880]
     # A reversed selector exponent fails this asymmetric two-input function.
     with patch.multiple(boolean, _symmetric=lambda *_: [], _walked=lambda *_: []):
         program = befunge("0010")

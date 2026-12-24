@@ -36,10 +36,10 @@ from collections import Counter
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
     ResidualDiagram,
-    WeightedLookup,
+    SignedSum,
     _residual_ids,
-    counted_lookups,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -139,27 +139,28 @@ def _lists(diagram: ResidualDiagram, n: int) -> list[str]:
     return made
 
 
-def _counted(counted: WeightedLookup) -> str:
+def _counted(counted: SignedSum) -> str:
     """Drop its weight in answers from a list for each set input.
 
-    The entries are :func:`counted_lookups`' answers as leaves, sum 0
+    The entries are :func:`signed_sums`' answers as leaves, sum 0
     nearest the selector.  ``STEP k s = k (? s (D s) s)`` reads a bit and on
     1 drops its input's weight in entries (``D s`` is ``s`` under that many
-    lambdas); an ignored input's step is ``k (? s s s)``.  The steps are
-    applied inside out to the identity, first input innermost, so its read
-    is the head.  A step used once stands inline.
+    lambdas), on 0 if it is negative; an ignored input's step is
+    ``k (? s s s)``.  The steps are applied inside out to the identity, first
+    input innermost, so its read is the head.  A step used once stands inline.
     """
     uses = Counter(counted.weights)
     head, steps = "", {}
     for weight in sorted(uses):
-        drop = f"{'[' * weight}{weight}{']' * weight}" if weight else " 0 "
-        text = f"[[0{drop}0?:.1.]]"
+        size = abs(weight)
+        drop = f"{'[' * size}{size}{']' * size}" if weight else " 0 "
+        text = f"[[0{drop}0?:.1.]]" if weight >= 0 else f"[[0 0{drop}?:.1.]]"
         if uses[weight] > 1:
             steps[weight] = _name(head.count(";"))
             head += f"{steps[weight]}={text};"
         else:
             steps[weight] = text
-    entries = "".join(_LEAF[int(bit)] for bit in reversed(counted.table))
+    entries = "".join(_LEAF[int(bit)] for bit in reversed(counted.outputs))
     levels = "".join(steps[weight] + "." for weight in counted.weights)
     return f"{head}{entries}[0][0]{levels}."
 
@@ -174,7 +175,7 @@ def bruijndejx(truth_table: str) -> str:
         key=len,
     )
     if root >= 2:
-        for counted in counted_lookups(input_weights(truth_table, n)):
+        for counted in signed_sums(input_weights(truth_table, n)):
             shared = min(shared, _implicit_dots(_counted(counted)), key=len)
     if root >= 2 and diagram.constants[root] is None:
         listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")

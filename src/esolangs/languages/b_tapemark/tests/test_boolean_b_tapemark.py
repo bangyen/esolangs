@@ -12,6 +12,7 @@ from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
 )
@@ -399,6 +400,8 @@ def test_the_old_default_is_the_least_by_area_of_the_strip_and_closed_forms() ->
         layouts = [strip, *_closed_forms(table)]
         if (outputs := counted_outputs(table, bits)) is not None:
             layouts.append(_b_tapemark_narrow(outputs, bits, (1,) * bits, "old"))
+        for weights, answers in counted_lookups(input_weights(table, bits)):
+            layouts.append(_b_tapemark_narrow(answers, bits, weights, "old"))
         assert grid_area(chosen) == min(map(grid_area, layouts))
         assert chosen == strip or grid_area(chosen) < grid_area(strip)
         for row in range(1 << bits):

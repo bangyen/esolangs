@@ -72,7 +72,7 @@ def test_size_is_four_t_plus_sixteen_n_plus_fourteen(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # Parity's inputs interchange; this pins the table read at binary weights.
-    monkeypatch.setattr(generator, "counted_lookups", lambda _lookup: [])
+    monkeypatch.setattr(generator, "signed_sums", lambda _lookup: [])
     for n in (1, 4, 7):
         assert len(generator.vertical_bar(parity(n))) == 4 * (1 << n) + 16 * n + 14
     # An ignored input costs four characters, two after the last read one.

@@ -26,8 +26,8 @@ from itertools import groupby
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookups,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.unsquare.shared import shared_unsquare
@@ -103,16 +103,19 @@ def unsquare(truth_table: str) -> str:
     # values: majority at n=12 2,995 -> 148 chars.
     counted = (
         _runs(answers[::-1]) + _popped(shared)
-        for shared, answers in counted_lookups(WeightedLookup(weights, reduced))
+        for shared, _, answers in signed_sums(WeightedLookup(weights, reduced))
     )
     return min([lookup, *counted], key=len)
 
 
 def _popped(weights: Sequence[int]) -> str:
-    """Return the reads popping each set input's weight, then the print."""
+    """Return the reads popping each set input's weight, then the print.
+
+    A negative weight pops on a 0, whose doubled bit less 2 is not zero.
+    """
     reads = "".join(
         # The last pop is a table bit, so ``<`` exits without ``OA``.
-        "iA>-<x>" + "A" * weight + "<" if weight else "iA"
+        f"iA>-<x{'-' * (weight < 0)}>" + "A" * abs(weight) + "<" if weight else "iA"
         for weight in weights
     )
     return reads + "A" + "+" * (_ASCII_ZERO // 2) + "Po"

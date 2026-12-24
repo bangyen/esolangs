@@ -69,8 +69,7 @@ def brainfuck(truth_table: str) -> str:
         programs.append(parity_lookup(kept, n, form.bias))
     if (code := counted_lookup(table, kept, n, counted)) is not None:
         programs.append(code)
-    if (code := classed_lookup(truth_table, n, counted)) is not None:
-        programs.append(code)
+    programs += classed_lookup(truth_table, n, counted)
     for places in filled_gaps(kept):
         programs += lookups(read_at(truth_table, places, n), places, n)
     if len(kept) >= 8:

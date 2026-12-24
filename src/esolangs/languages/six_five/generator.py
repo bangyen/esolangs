@@ -37,11 +37,12 @@ from esolangs.generation.helpers import (
     subtree_slot,
 )
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -112,13 +113,11 @@ def _drop_final_halt(program: str) -> str:
 def _six_five(truth_table: str) -> str:
     plain = _six_five_plain(truth_table)
     n = _validate_truth_table(truth_table)
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return plain
-    return min(plain, _six_five_counted(counted), key=len)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    return min([plain, *map(_six_five_counted, summed)], key=len)
 
 
-def _six_five_counted(counted: WeightedLookup) -> str:
+def _six_five_counted(counted: SignedSum) -> str:
     """Return the program whose pointer counts the essential inputs' ones.
 
     The answers by count stand in every other cell left of the origin, the
@@ -128,7 +127,7 @@ def _six_five_counted(counted: WeightedLookup) -> str:
     test finds a blank cell, never a held 0, and steps again.
     At n=12 majority is 3,431 -> 125 chars and two classes of six 3,862 -> 339.
     """
-    weights, counts = counted
+    weights, _, counts = counted
     # Ones as 1 over blank zeros, or every answer as 5 or 6: the shorter.
     marks, lift = min(
         (["62" if bit == "1" else "" for bit in counts], 48),
@@ -137,7 +136,9 @@ def _six_five_counted(counted: WeightedLookup) -> str:
     )
     paint = "3" + "33".join(reversed(marks)) + "3"
     reads = "".join(
-        "B" + _SIX_FIVE_TREE_NORMALIZE + "7V1" * weight if weight else "B"
+        "B" + _SIX_FIVE_TREE_NORMALIZE + ("7V1" if weight > 0 else "7W1") * abs(weight)
+        if weight
+        else "B"
         for weight in weights
     )
     return paint + reads + "13" + _six_five_const(lift) + "A0"

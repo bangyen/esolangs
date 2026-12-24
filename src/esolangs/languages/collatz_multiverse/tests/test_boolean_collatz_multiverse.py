@@ -47,7 +47,8 @@ class TestCollatzMultiverse:
     def test_cells_are_addressed_by_line_number(self) -> None:
         """The table sits in cells the writing line's own number addresses."""
         table = "00001011" * 8
-        program = boolean.collatz_multiverse(table)
+        with patch.object(boolean, "signed_sums", return_value=[]):
+            program = boolean.collatz_multiverse(table)
         subscripted = [line for line in program.splitlines() if "[" in line]
         placed = [line for line in subscripted if "[lineNumber]=" in line]
         assert len(placed) <= len(table) // 2
@@ -90,7 +91,7 @@ class TestCollatzMultiverse:
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
-        assert (plain, built) == (360799, 150472)
+        assert (plain, built) == (360799, 139707)
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
@@ -340,7 +341,8 @@ def test_balance_accepts_a_supplied_default() -> None:
 def test_balance_improves_the_supplied_default() -> None:
     """Shrink the rendered side without changing the truth table."""
     table = "00001101"
-    default = esolangs.generate("Collatz Multiverse", table).source
+    with patch.object(boolean, "signed_sums", return_value=[]):
+        default = esolangs.generate("Collatz Multiverse", table).source
     balanced = boolean.balance_collatz_multiverse(table, default)
 
     assert balance_score(balanced)[0] < balance_score(default)[0]
@@ -357,7 +359,7 @@ def test_balance_improves_the_supplied_default() -> None:
             2033,
         ),
         # A width request tries a rotated selector order from three inputs.
-        ("01001010", 30, 707),
+        ("01001010", 30, 492),
         # Three essential inputs exactly: the rotated order starts here.
         ("00000111", 1, 1545),
         # A wide table of long zero runs and dense blocks, pinned end to end.
@@ -441,7 +443,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Collatz Multiverse") == 151086
+    assert three_input_corpus_size("Collatz Multiverse") == 140321
 
 
 def _check_affine_stream() -> None:

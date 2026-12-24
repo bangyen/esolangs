@@ -31,10 +31,10 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
     background_prefixes,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -112,10 +112,8 @@ def creativescript_v2(truth_table: str) -> str:
     counts = symmetric_outputs(table, len(essential))
     if counts is not None:
         return min(best, _counted(n, essential, counts), key=len)
-    classes = counted_lookup(input_weights(truth_table, n, essential=essential))
-    if classes is not None:
-        best = min(best, _classed(classes.weights, classes.table), key=len)
-    return best
+    summed = signed_sums(input_weights(truth_table, n, essential=essential))
+    return min([best, *(_classed(s.weights, s.outputs) for s in summed)], key=len)
 
 
 def _classed(weights: tuple[int, ...], table: str) -> str:
@@ -125,12 +123,21 @@ def _classed(weights: tuple[int, ...], table: str) -> str:
     multiply ``p`` by ``1 + (2**w - 1) x``, so ``p`` is two to the index
     (first half's count above the second's at n=12: 1,763 -> 508 chars).
     """
-    lines = [f"set! N {int(table[::-1], 2)}", "set! one 1", "set! two 2"]
+    lines = [
+        f"set! N {format_integer(int(table[::-1], 2))}",
+        "set! one 1",
+        "set! two 2",
+    ]
     lines += [
-        f"set! c{weight} {(1 << weight) - 1}"
+        f"set! c{weight} {format_integer((1 << weight) - 1)}"
         for weight in sorted(set(weights))
         if weight > 1
     ]
+    # A negative weight doubles on a zero: 2**w less 2**w - 1 times the bit.
+    for size in sorted({-weight for weight in weights if weight < 0}):
+        lines.append(f"set! d{size} {format_integer(1 - (1 << size))}")
+        if size > 1:
+            lines.append(f"set! e{size} {format_integer(1 << size)}")
     register = "p"
     for weight in weights:
         lines.append(f"in! {register}")
@@ -138,7 +145,11 @@ def _classed(weights: tuple[int, ...], table: str) -> str:
             continue
         if weight > 1:
             lines.append(f"mul! {register} c{weight} {register}")
-        lines.append(f"add! {register} one {register}")
+        unit = "one"
+        if weight < 0:
+            lines.append(f"mul! {register} d{-weight} {register}")
+            unit = "two" if weight == -1 else f"e{-weight}"
+        lines.append(f"add! {register} {unit} {register}")
         if register == "t":
             lines.append("mul! p t p")
         register = "t"
@@ -156,7 +167,7 @@ def _counted(n: int, essential: list[int], counts: str) -> str:
     low = counts[0]
     parity = counts == ((low + counts[1]) * m)[: m + 1]
     step = "add! p t p" if parity else "mul! p t p"
-    lines = [f"set! N {int(counts[::-1], 2)}"] * (not parity)
+    lines = [f"set! N {format_integer(int(counts[::-1], 2))}"] * (not parity)
     lines += ["set! one 1"] * (not parity or low == "1") + ["set! two 2"]
     for k in range(n):
         if k == essential[0]:

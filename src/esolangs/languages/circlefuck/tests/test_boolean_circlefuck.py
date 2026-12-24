@@ -66,10 +66,12 @@ class TestCirclefuck:
         n = 9
         table = "".join("1" if row * row % 11 < 5 else "0" for row in range(2**n))
         # Five bits delete blocks of 16 rows, three characters each.
-        assert "[-{+++[-<}]}]" in boolean.circlefuck(table)
+        with patch.object(boolean, "signed_sums", return_value=[]):
+            program = boolean.circlefuck(table)
+        assert "[-{+++[-<}]}]" in program
         for row in (0, 127, 128, 129, 255, 256, 257, 383, 384, 511):
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
-            assert run_circlefuck(boolean.circlefuck(table), bits) == table[row], row
+            assert run_circlefuck(program, bits) == table[row], row
 
     @pytest.mark.parametrize("fed", ["", "1\n", "x\ny\nz\n", "9\n9\n9\n"])
     def test_a_byte_outside_the_alphabet_still_lands_in_the_table(
@@ -168,7 +170,7 @@ def test_entries_and_readers_change_where_they_are_shorter() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("7")
-    assert total == 13714
+    assert total == 13494
 
     from esolangs.languages.circlefuck.interpreter import _Machine
 

@@ -38,8 +38,8 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import change_points
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -374,7 +374,9 @@ def _container_threshold(truth_table: str) -> str:
     return _threshold_program(n, weights, projected)
 
 
-def _threshold_program(n: int, weights: Sequence[int], truth_table: str) -> str:
+def _threshold_program(
+    n: int, weights: Sequence[int], truth_table: str, low: int = 0
+) -> str:
     base, steps = _threshold_steps(truth_table)
 
     identifiers = _free_names(_RESERVED)
@@ -385,6 +387,9 @@ def _threshold_program(n: int, weights: Sequence[int], truth_table: str) -> str:
     lines = _threshold_pulse_lines(n)
     lines += _threshold_window_lines(windows, latches, weights)
     lines += _threshold_counter_lines(gate, counter, weights, latches, n)
+    if low:
+        # The sum starts at -low in the one tick that takes the weights.
+        lines.append(f"{-low} T>={2 * n}")
     lines += _threshold_output_lines(counter, base, steps, n)
     return "\n".join(lines)
 
@@ -561,8 +566,9 @@ def _program(
     threshold = _threshold_program(n, weights, projected)
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values, so a symmetric table steps ``OUT`` along its answers by count.
-    if counted := counted_lookup(WeightedLookup(weights, projected)):
-        threshold = min(threshold, _threshold_program(n, *counted), key=len)
+    for summed in signed_sums(WeightedLookup(weights, projected)):
+        counted = _threshold_program(n, summed.weights, summed.outputs, summed.low)
+        threshold = min(threshold, counted, key=len)
     program = min(tree, threshold, key=len)
     if balance:
         return balance_container(truth_table, program, threshold=threshold)

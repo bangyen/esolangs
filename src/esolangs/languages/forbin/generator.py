@@ -44,8 +44,8 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -137,8 +137,10 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     if counts is not None:
         unit = [int(weight > 0) for weight in weights]
         literal = min(literal, _counted(unit, counts, width), key=len)
-    elif classes := counted_lookup(WeightedLookup(tuple(weights), table)):
-        literal = min(literal, _counted(*classes, width), key=len)
+    else:
+        for summed in signed_sums(WeightedLookup(tuple(weights), table)):
+            counted = _counted(summed.weights, summed.outputs, width)
+            literal = min(literal, counted, key=len)
     suffix = mask_inputs(n)
     # Each mask argument needs a token and a delimiter even when every name fits
     # in one letter. Sparse, shared trees can already beat that minimum.
@@ -183,12 +185,9 @@ def _build_projected(
 
 
 def _counted(weights: Sequence[int], counts: str, width: int | None) -> str:
-    """Return the program sliding the answers by count one place a set input.
+    """Return the program sliding the answers a weight a set input.
 
-    With r inputs left the answer lies in the first r + 1 cells, so each
-    loop moves one cell fewer (middle band at n=12: 2,007 -> 729 chars).
-    Inputs that interchange only within classes slide by a shared weight
-    (:func:`counted_lookup`), and r is the weight still to come.
+    A negative weight slides on a clear one, its range ``bit..0``.
     """
     kept = [weight for weight in weights if weight]
     names = _forbin_names()
@@ -198,11 +197,12 @@ def _counted(weights: Sequence[int], counts: str, width: int | None) -> str:
     cells = list(islice(names, len(counts)))
     body = []
     left = len(counts) - 1
-    for bit, weight in zip(bits, kept, strict=True):
+    for bit, signed in zip(bits, kept, strict=True):
+        weight, span = abs(signed), f"1..{bit}" if signed > 0 else f"{bit}..0"
         left -= weight
         targets = ",".join(cells[: left + 1])
         sources = ",".join(cells[weight : weight + left + 1])
-        body.append(f"for _:1..{bit}{{{targets}={sources}}}")
+        body.append(f"for _:{span}{{{targets}={sources}}}")
     body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
     head = [
         "main{",

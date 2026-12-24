@@ -47,6 +47,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    signed_sums,
     symmetric_lookup,
 )
 from esolangs.generation.reflow import wrap_program
@@ -121,6 +122,15 @@ def _program(truth_table: str, width: int | None = None) -> str:
         grid := _grid_lookup(counted)
     ):
         candidates.append(grid)
+    if not symmetric_lookup(WeightedLookup(weights, truth_table)):
+        for signs, low, answers in signed_sums(WeightedLookup(weights, truth_table)):
+            # A read moves one cell either way, so only weights of 1 and -1 fit.
+            if set(map(abs, signs)) <= {0, 1}:
+                reads = ">1" * -low + "".join(
+                    ("d" + "<>"[weight > 0] + "!0") if weight else "d"
+                    for weight in signs
+                )
+                candidates.append(_painted_lookup(answers, reads))
     if n >= 11:
         # A painted slot's key costs about n workspace bits, so from eleven
         # inputs a lookup sets at most T/n slots: '+' runs or ':' bytes.

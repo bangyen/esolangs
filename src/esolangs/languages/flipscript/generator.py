@@ -33,10 +33,11 @@ from itertools import islice, pairwise
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -201,26 +202,37 @@ def _counted(truth_table: str, n: int) -> str | None:
     kept = essential_inputs(truth_table, n)
     if not kept:
         return None
-    weights = tuple(int(position in kept) for position in range(n))
+    ones = tuple(int(position in kept) for position in range(n))
     counts = symmetric_outputs(read_at(truth_table, kept, n), len(kept))
-    if counts is None:
-        classes = counted_lookup(input_weights(truth_table, n, essential=kept))
-        if classes is None:
-            return None
-        weights, counts = classes
-    if len(counts) > 53:
-        return None
+    summed = (
+        signed_sums(input_weights(truth_table, n, essential=kept))
+        if counts is None
+        else [SignedSum(ones, 0, counts)]
+    )
+    programs = [_divided(lookup) for lookup in summed if len(lookup.outputs) <= 53]
+    return min(programs, key=len, default=None)
+
+
+def _divided(lookup: SignedSum) -> str:
+    """Divide the answers by two to the sum, which starts at ``-low``."""
+    weights, low, counts = lookup
+    start = 1 << -low
     lines = ["start(0)"]
     first = True
     for weight in weights:
-        scale = "" if weight < 2 else f"*{(1 << weight) - 1}"
         if not weight:
             lines.append("num X=input")
-        elif first:
-            lines += ["num D=input", f"num D=D{scale}+1"]
+            continue
+        # A set input multiplies D by 2**weight: exact in binary below 1 too.
+        gain = abs(2.0**weight - 1) * (start if first else 1)
+        scale = "" if gain == 1 else "/2" if gain == 0.5 else f"*{gain:.17g}"
+        # Arithmetic runs left to right and has no negative literal.
+        sign = "0-" if weight < 0 else ""
+        if first:
+            lines += ["num D=input", f"num D={sign}D{scale}+{start}"]
             first = False
         else:
-            lines += ["num X=input", f"num D=D*X{scale}+D"]
+            lines += ["num X=input", f"num D={sign}D*X{scale}+D"]
     lines += [f"num W={int(counts[::-1], 2)}/D", "num X=W%1", "output(W-X%2)"]
     return "\n".join(lines)
 

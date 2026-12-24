@@ -38,10 +38,11 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import power, stored_play
@@ -174,6 +175,11 @@ def _packed(
             if weights and weight > 1:
                 step = f"the difference between {power(weight)} and joy"
                 factor = f"the sum of joy and the product of I and {step}"
+            if weights and weight < 0:
+                # Doubles on a zero: 2**w less 2**w - 1 times the bit.
+                step = f"the difference between {power(-weight)} and joy"
+                part = "I" if weight == -1 else f"the product of I and {step}"
+                factor = f"the difference between {power(-weight)} and {part}"
             play += f"Ajax:You are the product of {listener} and {factor}."
     if reverse:
         top = power(len(table) - 1)
@@ -221,14 +227,20 @@ def shakespeare(truth_table: str) -> str:
     ]
     plays.append(stored_play(table, used, _cast_pool()))
     counts = symmetric_outputs(table, len(essential))
-    weights = tuple(map(int, used))
-    if counts is None:
-        classes = counted_lookup(input_weights(truth_table, n, essential=essential))
-        if classes is not None:
-            weights, counts = classes
-    if counts is not None:
+    summed = (
+        signed_sums(input_weights(truth_table, n, essential=essential))
+        if counts is None
+        else [SignedSum(tuple(map(int, used)), 0, counts)]
+    )
+    for lookup in summed:
         plays += [
-            _packed(counts, used, invert=invert, reverse=reverse, weights=weights)
+            _packed(
+                lookup.outputs,
+                used,
+                invert=invert,
+                reverse=reverse,
+                weights=lookup.weights,
+            )
             for invert in (False, True)
             for reverse in (False, True)
         ]

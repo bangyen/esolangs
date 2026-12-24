@@ -36,11 +36,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -260,23 +260,25 @@ def counted_layout(truth_table: str) -> TemplateLayout | None:
     kept = essential_inputs(truth_table, n)
     outputs = counted_outputs(read_at(truth_table, kept, n), len(kept))
     if outputs:
-        return _stepped(
-            WeightedLookup(tuple(int(i in kept) for i in range(n)), outputs)
-        )
-    lookups = counted_lookups(input_weights(truth_table, n))
+        return _stepped(SignedSum(tuple(int(i in kept) for i in range(n)), 0, outputs))
+    lookups = signed_sums(input_weights(truth_table, n))
     return min(
         map(_stepped, lookups), key=lambda layout: len(layout.source), default=None
     )
 
 
-def _stepped(lookup: WeightedLookup) -> TemplateLayout:
-    """Step each set input's weight past the outputs by their sum."""
-    weights, outputs = lookup
+def _stepped(lookup: SignedSum) -> TemplateLayout:
+    """Step each set input's weight past the outputs by their sum.
+
+    A negative weight steps on a 0: its slot is not toggled first.
+    """
+    weights, _, outputs = lookup
     parts: list[str | InputSlot] = [
         ">".join("*" * (bit == "1") for bit in outputs) + ">"
     ]
     for weight in weights:
-        step = _MOVE[0] + ">" * weight + _MOVE[1] + ">"
+        test = _MOVE[0] if weight > 0 else _MOVE[0][1:]
+        step = test + ">" * abs(weight) + _MOVE[1] + ">"
         parts += [_INPUT, step if weight else ">"]
     parts.append("<" * (len(weights) + len(outputs)))
     return layout_fragments(parts)

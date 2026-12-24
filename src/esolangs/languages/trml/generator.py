@@ -30,11 +30,12 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -100,36 +101,34 @@ def _fold(table: str, *, bare: bool) -> str | None:
     return min(found, key=len) if found else None
 
 
-def _counted(truth_table: str, arity: int) -> TemplateLayout | None:
+def _counted(counted: SignedSum) -> TemplateLayout | None:
     """Delete one answer for each set bit of a class, or None.
 
-    The object is the bits, ``M``, :func:`counted_lookup`'s table and ``E``.
+    The object is the bits, ``M``, the answers by weighted sum and ``E``.
     A step takes the leftmost match, so the bit beside ``M`` goes first: a 0
     alone, a 1 with its weight in answers, a class above weight 1 behind its
     own letter.  Only then does ``M`` drop the answer after its first, and
-    ``M(a)E`` leaves that one.  An ignored bit follows a ``D``.
+    ``M(a)E`` leaves that one.  An ignored bit follows a ``D``, and a
+    negative weight's answers go on its 0.
     """
-    if len(set(truth_table)) < 2:
-        return None
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, arity)))
-    if counted is None:
-        return None
     heavy = sorted(set(counted.weights) - {0, 1})
     marks = dict(zip(heavy, "FGHIJKLNOTUVWXYZ", strict=False))
-    if len(marks) < len(heavy):
+    # A rule names each answer it drops with a letter.
+    if len(marks) < len(heavy) or any(abs(w) > len(ascii_lowercase) for w in heavy):
         return None
     marks[1] = ""
     rules = "0;1;"
     for weight, mark in sorted(marks.items()):
         if weight in counted.weights:
-            taken = "".join(f"({name})" for name in ascii_lowercase[:weight])
-            rules += f"{mark}0M:M;{mark}1M{taken}:M;"
+            taken = "".join(f"({name})" for name in ascii_lowercase[: abs(weight)])
+            keep, take = "01" if weight > 0 else "10"
+            rules += f"{mark}{keep}M:M;{mark}{take}M{taken}:M;"
     if 0 in counted.weights:
         rules = "D(a):;" + rules
     tokens: list[TemplateToken] = [rules + "M(a)(b):M(a);M(a)E:(a);$"]
     for weight in counted.weights:
         tokens += ["D" if weight == 0 else marks[weight], _SLOT]
-    return layout_fragments((*tokens, f"M{counted.table}E"), char="@")
+    return layout_fragments((*tokens, f"M{counted.outputs}E"), char="@")
 
 
 type _Nodes = list[tuple[int, int]]
@@ -338,8 +337,8 @@ def trml(truth_table: str) -> TemplateLayout:
     if (fold := _fold(table, bare=True)) is not None:
         head = (_DROP if skip else "") + fold
         layouts.append(layout_fragments((head, *_bits(arity, kept)), char="@"))
-    if (counted := _counted(truth_table, arity)) is not None:
-        layouts.append(counted)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, arity)))
+    layouts += filter(None, map(_counted, summed))
     if len(set(table)) == 2:
         head = skip + _tree(table)
         layouts.append(layout_fragments((head, *_bits(arity, kept)), char="@"))

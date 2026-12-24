@@ -41,7 +41,12 @@ import string
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import WeightedLookup, counted_lookup, input_weights
+from esolangs.generation.projection import (
+    SignedSum,
+    WeightedLookup,
+    input_weights,
+    signed_sums,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.runtime._program import Program
@@ -231,8 +236,8 @@ def _program(
         )
         if (counted := _inject_counted(truth_table, n)) is not None:
             program = min(program, counted, key=len)
-        if (classes := counted_lookup(lookup)) is not None:
-            program = min(program, _inject_classes(classes), key=len)
+        summed = map(_inject_classes, signed_sums(lookup))
+        program = min([program, *summed], key=len)
         if balance:
             # The loop is already square: n=5 table 10011111...0101 ships
             # side 32 by default and 130 through the halving.
@@ -400,21 +405,25 @@ def _inject_loop(truth_table: str) -> str:
     )
 
 
-def _inject_classes(counted: WeightedLookup) -> str:
+def _inject_classes(counted: SignedSum) -> str:
     r"""Return the counting loop over inputs that interchange within classes.
 
-    ``t`` is a letter an input naming its class, a comma, and the answers by
+    ``t`` is a letter an input naming its class, a mark, and the answers by
     weighted sum.  Each pass takes a letter off, and a one takes the class's
-    weight in answers off as well; the first left is sent.  Two classes of
-    six at n=12: 1,023 -> 185 chars.
+    weight in answers off as well.  A negative weight's go on a zero: the
+    mark is then a 0 for a lookbehind.  The first left is sent.  Two classes
+    of six at n=12: 1,023 -> 185 chars.
     """
-    weights, table = counted
+    weights, _, table = counted
     letters = {w: _ALPHABET[at] for at, w in enumerate(dict.fromkeys(weights))}
+    mark, front = ("0", ".*?0") if min(weights) < 0 else (",", ".*,")
     arms, kept, group = [], "", 1
     for weight, letter in letters.items():
         kept += rf"\\{group}"
-        arm, group = f"^{letter}(.*,)", group + 1
-        if weight == 1:
+        arm, group = f"^{letter}({front})", group + 1
+        if weight < 0:
+            arm += rf"(?:(?<=\1).{{{-weight}}}|)"
+        elif weight == 1:
             arm += r".{\1}"
         elif weight:
             arm, group = arm + rf"(.{{{weight}}}){{\1}}", group + 1
@@ -428,10 +437,10 @@ def _inject_classes(counted: WeightedLookup) -> str:
             "c;",
             "skipif c",
             "L;",
-            r"inject t=,(.).*/\1",
+            rf"inject t={mark}(.).*/\1",
             "send t",
             "t;",
-            "".join(letters[weight] for weight in weights) + "," + table,
+            "".join(letters[weight] for weight in weights) + mark + table,
             "t;",
         ]
     )

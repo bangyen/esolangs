@@ -42,9 +42,9 @@ from esolangs.generation.helpers import (
     move_text,
 )
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest, TruthTable
 from esolangs.generation.shared_block import (
@@ -76,8 +76,9 @@ def smallfuck(truth_table: str, width: int | None = None) -> str:
 def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
     n = table.arity
     lookup = input_weights(table.bits, n)
+    plain = SignedSum(lookup.weights, 0, lookup.table)
     natural = min(
-        map(_pointer_walk, counted_lookups(lookup) or [lookup]),
+        map(_pointer_walk, [plain, *signed_sums(lookup)]),
         key=lambda layout: len(layout.source),
     )
     if len(natural.source) > len(_INPUT) * n:
@@ -90,16 +91,17 @@ def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
     return _WRAPPER.wrap_template(natural, width)
 
 
-def _pointer_walk(lookup: WeightedLookup) -> TemplateLayout:
+def _pointer_walk(lookup: SignedSum) -> TemplateLayout:
     """Return the layout whose pointer stops at the row's index in ``lookup``.
 
     A set slot's ``[>]`` steps its weight and leaves the flag behind, at
     cell 3 or above; an ignored input's flag is stepped over, or stays on
-    cell 0 before the first weighed one.  Walking left from the stop, the
+    cell 0 before the first weighed one.  A negative weight flips the flag
+    first, so a clear slot steps it.  Walking left from the stop, the
     index's answer is the one painted on cell 2, and running off the left
     end halts.  Majority at n=12: 4,674 -> 70 chars.
     """
-    weights, table = lookup
+    weights, _, table = lookup
     lead = next((i for i, weight in enumerate(weights) if weight), len(weights))
     rest = weights[lead:]
     # A constant leaves no flag, so its one answer is painted in place.
@@ -109,7 +111,9 @@ def _pointer_walk(lookup: WeightedLookup) -> TemplateLayout:
     parts: list[TemplateToken] = [*(_NARROW_INPUT,) * lead]
     parts.append(">" * start if walk else "")
     for weight in rest:
-        parts += [_NARROW_INPUT, "[" + ">" * weight + "]" if weight else ">"]
+        flip = "*" * (weight < 0)
+        step = f"{flip}[{'>' * abs(weight)}]" if weight else ">"
+        parts += [_NARROW_INPUT, step]
     parts.append(walk)
     return layout_fragments(parts)
 

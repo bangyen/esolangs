@@ -38,7 +38,13 @@ from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.decision import DecisionLayers, decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    SignedSum,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -309,28 +315,32 @@ def _tree(truth_table: str, *, short: bool, echo: bool) -> list[TemplateToken]:
 
 
 def _counted(truth_table: str, n: int) -> list[TemplateToken] | None:
-    """Pop one answer off the tail for each set input, or None.
+    """Pop each set input's weight in answers off the tail, or None.
 
-    A table symmetric in its essential inputs.  After the load the answers
-    are pushed behind the inputs, count 0's last.  Each read ejects its
-    input and jumps over a ``POP`` on a 1 in the register, so an input at an
+    After the load the answers are pushed behind the inputs, sum 0's last;
+    a negative weight pops on a clear input.  Each read ejects its
+    input and jumps over the ``POP``s on a 1 in the register, so an input at an
     odd load position, stored complemented, pops when set, and one at an
-    even position takes an ``INVERT`` first.  Counting the clear inputs
-    instead, answers reversed, moves that ``INVERT`` to the odd positions.
+    even position takes an ``INVERT`` first.  Negating every weight,
+    answers reversed, moves that ``INVERT`` to the odd positions.
     The last ``POP`` takes the answer and branches to one of two leaves,
     which drain what is left: the other answers and any trailing inputs.
     """
     used = essential_inputs(truth_table, n)
-    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
-    if answers is None or len(set(answers)) < 2:
+    symmetric = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if symmetric is None:
+        lookups = signed_sums(input_weights(truth_table, n))
+    elif len(set(symmetric)) < 2:
         return None
+    else:
+        lookups = [SignedSum(tuple(int(i in used) for i in range(n)), 0, symmetric)]
     prelude = ["GOTO 4", "INVERT", "GOTO 5", "GOTO@END", "INVERT"]
 
-    def body(*, ones: bool) -> list[str]:
+    def body(weights: Sequence[int], answers: str) -> list[str]:
         out: list[str] = []
         register = str(n % 2)
-        # The tail answers for no pops: count 0, or every input set.
-        for answer in reversed(answers) if ones else answers:
+        # The tail answers for no pops.
+        for answer in reversed(answers):
             if answer != register:
                 out.append("INVERT")
                 register = answer
@@ -338,17 +348,18 @@ def _counted(truth_table: str, n: int) -> list[TemplateToken] | None:
         at = len(prelude) + 2 * n + len(out) + 1
         for slot in range(used[-1] + 1):
             # The stored bit is the input at even load positions.
-            direct = (slot % 2 == 0) != ones
+            direct = (slot % 2 == 0) == (weights[slot] < 0)
+            pops = ["POP"] * abs(weights[slot])
             if slot not in used:
                 block = ["EJECT"]
             elif direct:
-                block = ["EJECT", f"GOTO {at + 3}", "POP"]
+                block = ["EJECT", f"GOTO {at + 2 + len(pops)}", *pops]
             else:
-                block = ["EJECT", "INVERT", f"GOTO {at + 4}", "POP"]
+                block = ["EJECT", "INVERT", f"GOTO {at + 3 + len(pops)}", *pops]
             out += block
             at += len(block)
         # One past the most left: the last drain pops an empty deque.
-        drain = ["POP"] * (len(used) + n - used[-1])
+        drain = ["POP"] * (len(answers) + n - 1 - used[-1])
         zero = [*drain, "PUSH", "INVERT", "GOTO 1"]
         return [
             *out,
@@ -361,7 +372,13 @@ def _counted(truth_table: str, n: int) -> list[TemplateToken] | None:
             "GOTO 1",
         ]
 
-    best = min(body(ones=True), body(ones=False), key=lambda out: len(" ".join(out)))
+    bodies = []
+    for weights, _, answers in lookups:
+        bodies.append(body(weights, answers))
+        bodies.append(body([-weight for weight in weights], answers[::-1]))
+    if not bodies:
+        return None
+    best = min(bodies, key=lambda out: len(" ".join(out)))
     prelude[3] = f"GOTO {len(prelude) + 2 * n + len(best) + 1}"
     return [*prelude, *[_SETTER] * n, *best, "INVERT", "INVERT"]
 

@@ -29,9 +29,9 @@ Size:
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookups,
+    SignedSum,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -52,15 +52,16 @@ def _layout(truth_table: str) -> TemplateLayout:
     lookup = input_weights(truth_table, n)
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 16,590 -> 282 chars.
+    plain = SignedSum(lookup.weights, 0, lookup.table)
     return min(
-        map(_drawn, counted_lookups(lookup) or [lookup]),
+        map(_drawn, [plain, *signed_sums(lookup)]),
         key=lambda layout: len(layout.source),
     )
 
 
-def _drawn(lookup: WeightedLookup) -> TemplateLayout:
+def _drawn(lookup: SignedSum) -> TemplateLayout:
     """Draw the table's writes and a detour an input."""
-    weights, table = lookup
+    weights, _, table = lookup
     # Index i's complement sits i + 1 cells below where the inputs start.
     writes = ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
     top: list[TemplateToken] = []
@@ -76,9 +77,14 @@ def _drawn(lookup: WeightedLookup) -> TemplateLayout:
         # Row 1 runs leftward: down ``weight``, clear the landing cell, and set
         # the one above for the two turns back.  An odd row gets a ``?`` that
         # reads the cleared cell; row 0 matches its length with ``><``.
-        down = "<" * weight + "0" + "?" * (weight % 2) + ">1"
+        # A negative weight goes up on a 1, then down either way: a 0 descends.
+        span = abs(weight)
+        down = "<>"[weight < 0] * span + "0" + "?" * (span % 2) + ">1"
         top.append(">0?<" + "><" * ((len(down) - 1) // 2) + "?")
         bottom.append("   ?" + down[::-1] + "?")
+        if weight < 0:
+            top.append("<" * span)
+            bottom.append(" " * span)
     top.append("<??1?" + writes[0])
     bottom.append(" 0?1?")
     width = sum(map(len, top))

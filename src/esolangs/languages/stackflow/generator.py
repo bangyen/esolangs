@@ -17,7 +17,7 @@ popping an added stack holding only a halt symbol.
 From six read inputs, where shorter, the table is the contents of one stack,
 popped down to the row by a Horner counter (``stored.py``).  A table
 symmetric in its read inputs pops one answer a set input instead
-(:func:`.stored.counted_table`): majority at n=12 4,129 -> 509 chars.
+(:func:`.stored.summed_table`): majority at n=12 4,129 -> 509 chars.
 
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
@@ -34,7 +34,13 @@ Size:
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
@@ -46,7 +52,7 @@ from esolangs.languages.stackflow._text import (
     input_runs,
     symbols,
 )
-from esolangs.languages.stackflow.stored import counted_table, stored_table
+from esolangs.languages.stackflow.stored import stored_table, summed_table
 
 
 def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]]]:
@@ -427,8 +433,8 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     n = len(request.table).bit_length() - 1
     used = essential_inputs(request.table, n)
     candidates = [default]
-    if used and (counted := counted_table(request.table, n, used)):
-        candidates.append(counted)
+    summed = signed_sums(WeightedLookup(*input_weights(request.table, n)))
+    candidates += [summed_table(lookup, used) for lookup in summed]
     if len(used) < 6:
         return min(candidates, key=lambda layout: len(layout.source))
     candidates += (stored_table(request.table, n, used, low) for low in (1, 2, 3))

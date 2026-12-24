@@ -2,6 +2,7 @@
 
 import itertools
 import random
+from unittest.mock import patch
 
 import pytest
 
@@ -58,9 +59,10 @@ def test_size_is_table_content_only() -> None:
 
     Both read every input: an ignored one is a bare ``x`` and drops the table
     to the rest's.  A symmetric table (parity) takes the count route instead,
-    and so does one with two interchangeable inputs (01110001).
+    and so does one a weighted sum of the inputs decides.
     """
-    assert len(tools.egl("01011001")) == len(tools.egl("00101101"))
+    with patch.object(tools, "signed_sums", return_value=[]):
+        assert len(tools.egl("01011001")) == len(tools.egl("00101101"))
 
 
 def test_wrapped_programs_still_compute_the_table() -> None:

@@ -223,7 +223,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 26444
+        assert three_input_corpus_size("Back") == 18438
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -252,7 +252,7 @@ class TestParameterizedBack:
         from esolangs.languages.back import generator as generators
 
         # The comb under test; the counted route would ship these.
-        monkeypatch.setattr(generators, "_counted", lambda *_: None)
+        monkeypatch.setattr(generators, "_summed", lambda *_: [])
         # One answer per popcount, the comb still shipping.
         for n, counts in ((2, 1), (3, 2), (3, 9), (6, 3), (7, 5)):
             table = "".join(str(counts >> r.bit_count() & 1) for r in range(1 << n))
@@ -283,7 +283,7 @@ class TestParameterizedBack:
         from esolangs.languages.back import generator as generators
 
         # The comb under test; the counted route would ship three of these.
-        monkeypatch.setattr(generators, "_counted", lambda *_: None)
+        monkeypatch.setattr(generators, "_summed", lambda *_: [])
         walked = 0
         for table in ("11110000", "10101010", "01101001", "00111100"):
             template = generators.back(table)

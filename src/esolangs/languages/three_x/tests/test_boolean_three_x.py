@@ -86,7 +86,7 @@ class TestThreeX:
         table = "0" * 1023 + "1"
         assert len(_tree(table)) == 472
         assert len(boolean.three_x(table)) == 123
-        with patch.object(boolean, "counted_lookups", return_value=[]):
+        with patch.object(boolean, "signed_sums", return_value=[]):
             assert boolean.three_x(table) == _tree(table)
 
     def test_every_input_order_computes_the_table(self) -> None:

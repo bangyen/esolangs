@@ -78,7 +78,7 @@ def test_constant_arms_and_banded_results_shrink_the_tree() -> None:
     """Pin the Davio source premium at small arities and execute its mixed term."""
     assert len(_banded("0001")) == 79
     assert sum(len(_banded(f"{value:08b}")) for value in range(256)) == 30630
-    assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 6243
+    assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 5786
     for code in range(256):
         table = f"{code:08b}"
         banded, public = _banded(table), smallfuck(table)
@@ -484,7 +484,7 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     )
     assert maximum <= 59
     if prefix == 1:  # The attaining table starts with 1.
-        assert maximum == 59
+        assert maximum == 57
 
 
 def test_five_input_source_size_witness() -> None:

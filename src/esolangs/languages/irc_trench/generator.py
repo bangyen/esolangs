@@ -28,7 +28,10 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import counted_lookups, input_weights
+from esolangs.generation.projection import (
+    input_weights,
+    signed_sums,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -48,8 +51,8 @@ def irc_trench(truth_table: str) -> str:
         cells, program = fold.cells, fold.draw(table)
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 4,487 -> 87 cells.
-    for counted in counted_lookups(lookup):
-        row = _row(*counted)
+    for summed in signed_sums(lookup):
+        row = _row(summed.weights, summed.outputs)
         if len(row) < cells:
             cells, program = len(row), row
     return program
@@ -66,7 +69,9 @@ def _row(weights: Sequence[int], table: str) -> str:
         # ``.0`` halts layer 1 and pushes junk, or, if a 0 left it halted,
         # skips the ``0``.  After the last input ``,0`` resumes it instead,
         # or skips the ``0`` if a 1 left it running, so ``!`` reads it live.
-        parts.append(f"?#,{'^' * weight}{',0' if i == last else '.0'}")
+        # A negative weight resumes first, and a 1 then halts it.
+        read = "?#," if weight > 0 else ",?#."
+        parts.append(f"{read}{'^' * abs(weight)}{',0' if i == last else '.0'}")
     parts.append("!~")
     return "".join(parts)
 

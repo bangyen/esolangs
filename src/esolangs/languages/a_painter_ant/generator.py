@@ -46,8 +46,8 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, near_unanimity
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookups,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -96,12 +96,10 @@ def _program(truth_table: str) -> TemplateLayout:
             candidates = chain(candidates, scans)
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 6,917 -> 82 chars.
-    for counted in counted_lookups(WeightedLookup(weights, table)):
-        candidates = chain(
-            candidates,
-            _corridors(counted.table, counted.weights, westward=False),
-            (_coordinate(counted.table, counted.weights),),
-        )
+    for shared, low, answers in signed_sums(WeightedLookup(weights, table)):
+        if not low:
+            candidates = chain(candidates, _corridors(answers, shared, westward=False))
+        candidates = chain(candidates, (_coordinate(answers, shared),))
     parts = min(candidates, key=_size)
     return layout_fragments(parts)
 
@@ -131,17 +129,28 @@ def _coordinate(table: str, weights: Sequence[int]) -> list[TemplateToken]:
     # and the white answer (-1,1) -- all reach (-1,0) by ``wsn``.  Each
     # paired move (``nN`` ...) steps once whatever the colour, so the
     # parking cells repaint identically every pass.  Enter the lane at (1,3).
+    # A second negative weight blackens a mark, so on the next pass ``eE`` would
+    # step twice: with one, both marks are reached from the lane.
+    behind = 0
+    signed = min(weights) < 0
     out: list[TemplateToken] = ["wsn" + "nNPwWPsSPsSPsSPeEPnNPn" + "eessSs"]
     for weight in weights:
+        if weight < 0:
+            # Mark (x+1,2) alone: a zero climbs, is blocked, and ``E`` steps it
+            # onto the mark; a one walks the lane, one column further.
+            out.extend(("enNPswnNps", _INPUT, "e" * (1 - weight) + "Esn"))
+            behind += 1
+            continue
         # Mark (x,2) and (x+1,2): a one climbs onto the mark and is blocked;
         # a zero walks the lane and returns through row 4.
-        out.extend(("nNPeEPWs", _INPUT, "e" * weight + "sn"))
+        marks = "enNPswnNPs" if signed else "nNPeEPWs"
+        out.extend((marks, _INPUT, "e" * weight + "sn"))
     # Climb to row 0 and step once more, so the last index parks on the
     # last letter.  Reverse row order because zero inputs advanced the index.
     scan = "".join("w" + ("S" if bit == "1" else "N") for bit in reversed(table))
     # A white answer may rest on (-1,2): N lifts it to (-1,1); s drops a
     # black answer from (-1,-1) to (-1,0).
-    out.append("nNnnw" + scan + "Ns")
+    out.append("nNnnw" + "wN" * behind + scan + "Ns")
     return out
 
 

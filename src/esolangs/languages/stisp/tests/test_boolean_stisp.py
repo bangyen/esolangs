@@ -1,8 +1,11 @@
 """Tests for the Stisp Boolean generator."""
 
+from unittest.mock import patch
+
 import pytest
 
 import esolangs
+from esolangs.languages.stisp import generator as boolean
 from esolangs.languages.stisp.generator import stisp
 from esolangs.languages.stisp.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -90,7 +93,10 @@ def test_the_and_template_is_the_documented_one() -> None:
 
 def test_an_ignored_input_still_selects_one_of_two_identical_children() -> None:
     # Five inputs take the diagram; three of them are ignored.
-    assert esolangs.generate("Stisp", "00110011" * 4).source == (
+    # Their weighted sum is shorter, so it is switched off here.
+    with patch.object(boolean, "signed_sums", return_value=[]):
+        source = esolangs.generate("Stisp", "00110011" * 4).source
+    assert source == (
         "(l h)->s[0]=l;(l h)->s[1]=h;4->s[x]=((0 1) (0 1));c->s[x]=c;"
         "(4 4)->s[$]->s[$]->s[$]->s[$]->s[$]"
     )

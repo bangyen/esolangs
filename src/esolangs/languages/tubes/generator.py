@@ -48,23 +48,33 @@ from itertools import product
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookups,
     input_weights,
+    signed_sums,
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
 
-def _draw(lookup: WeightedLookup) -> str:
-    """Draw ``lookup``; rows 1 and 2 are listed right to left."""
-    top = "▶" + "═".join("◉" * (bit == "1") for bit in reversed(lookup.table)) + "╖"
+def _draw(lookup: SignedSum) -> str:
+    """Draw ``lookup``; rows 1 and 2 are listed right to left.
+
+    A 0 moves its input's weight; one ``◉`` more after a read, and a 1 does,
+    as a negative weight wants.
+    """
+    top = "▶" + "═".join("◉" * (bit == "1") for bit in reversed(lookup.outputs)) + "╖"
     mid, low = ["┘"], [" "]
     for weight in lookup.weights:
         if weight:
-            mid += ["◇", "╤", "═" * (weight - 1), "◉", "┬"]
-            low += [" ", "┘", "─" * (weight - 1), "◉", "└"]
+            if weight < 0:
+                mid.append("◇")
+                low.append(" ")
+            mid += ["◇" if weight > 0 else "◉", "╤"]
+            low += [" ", "┘"]
+            mid += ["═" * (abs(weight) - 1), "◉", "┬"]
+            low += ["─" * (abs(weight) - 1), "◉", "└"]
         else:
             mid.append("◇")
             low.append(" ")
@@ -425,12 +435,12 @@ def tubes(truth_table: str) -> str:
     """Build a Tubes program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
-    candidates = [projected]
+    candidates = [SignedSum(projected.weights, 0, projected.table)]
     symmetric = symmetric_lookup(projected)
     if symmetric is not None:
-        candidates.append(symmetric)
+        candidates.append(SignedSum(symmetric.weights, 0, symmetric.table))
     else:
-        candidates += counted_lookups(projected)
+        candidates += signed_sums(projected)
     diagram = _diagram(truth_table)
     lookup = min(map(_draw, candidates), key=len)
     planes = (

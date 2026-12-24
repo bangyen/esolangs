@@ -7,6 +7,7 @@ import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.languages.algebraic_programming_language import generator
 from esolangs.languages.algebraic_programming_language.generator import (
     _apl_reduced_ordered,
     _apl_repeated_expressions,
@@ -110,7 +111,8 @@ def test_lookup_transitions() -> None:
     for witness in construction_boundaries(NAME)["mask_lookup"]:
         table = witness.table()
         n = witness.arity
-        program = str(esolangs.generate(NAME, table).source)
+        with patch.object(generator, "signed_sums", return_value=[]):
+            program = str(esolangs.generate(NAME, table).source)
         commands = lookup_commands(n, program)
         assert bool(commands) == (n >= 5)
         assert (program.count("x=x*40+") == 40) == (n >= 12)
@@ -131,9 +133,9 @@ def test_lookup_transitions() -> None:
 def _check_ignored_last_input(lookup_commands) -> None:
     """The ignored-input prefix binds inputs in order: here f is ignored."""
     table = "110011" * 10 + "1100"  # period 6: the last input never matters
-    # Its five others fall in two classes, which would weigh into a sum.
+    # Its five others would weigh into a sum.
     generator = "esolangs.languages.algebraic_programming_language.generator"
-    with patch(f"{generator}.counted_lookup", return_value=None):
+    with patch(f"{generator}.signed_sums", return_value=[]):
         program = str(esolangs.generate(NAME, table).source)
     assert program.rsplit("\n", 1)[1].startswith("0&abcdef|")
     commands = lookup_commands(6, program)

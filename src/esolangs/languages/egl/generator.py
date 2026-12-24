@@ -31,8 +31,8 @@ from itertools import pairwise
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    counted_lookup,
     input_weights,
+    signed_sums,
     symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -53,12 +53,14 @@ def egl(truth_table: str, width: int | None = None) -> str:
     # A symmetric table walks one cell a 1 over m + 1 entries
     # ([ablations.symmetric_count]); interchangeable inputs otherwise walk
     # their class's weight over a count a class, in one block alike.
-    builds = (projected, symmetric or counted_lookup(projected))
-    programs = [
-        _grid(*build, width, folded=k == 0)
-        for k, build in enumerate(builds)
-        if build is not None
-    ]
+    programs = [_grid(*projected, width, folded=True)]
+    if symmetric is not None:
+        programs.append(_grid(*symmetric, width))
+    else:
+        programs += [
+            _grid(weights, outputs, width, start=-low)
+            for weights, low, outputs in signed_sums(projected)
+        ]
     if len(projected[1]) >= 4:
         programs.append(_grid(*projected, width, folded=True, paired=True))
     for rest, lead in _constant_halves(truth_table, n):
@@ -136,6 +138,8 @@ def _units(table: str) -> list[str]:
 
 
 def _move(weight: int, columns: int) -> str:
+    if weight < 0:
+        return "<" * -weight
     return "v" * (3 * (weight // columns)) if weight >= columns else ">" * weight
 
 
@@ -147,6 +151,7 @@ def _grid(
     folded: bool = False,
     lead: tuple[int, str] | None = None,
     paired: bool = False,
+    start: int = 0,
 ) -> str:
     """Paint three-row blocks, then walk by binary or population-count weights.
 
@@ -165,7 +170,7 @@ def _grid(
     # [ablations.trick_prototype_20261102_folded_rows]: minimize W+5R
     # over power-of-two widths analytically; the count reader has one block.
     columns = 1 << min(m, (m + 3) // 2) if folded else size
-    pieces = _paint(cells, columns)
+    pieces = [*_paint(cells, columns), ">" * start]
     sub = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
     if lead is not None:
         side, digit = lead

@@ -13,7 +13,7 @@ at n=8).  A table whose all-ones row answers 0 always climbs.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,645 chars, n=10 random 1847:
-    9,427 chars; n=8 or: 615 chars. Constants: 28n+770 chars for zero,
+    9,427 chars; n=8 or: 596 chars. Constants: 28n+770 chars for zero,
     28n+11 for one;
     n=8 zero: 994 chars.
 
@@ -36,7 +36,13 @@ from esolangs.generation.decision import (
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, input_weights, read_at
+from esolangs.generation.projection import (
+    SignedSum,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import align_fields
 from esolangs.languages.brainif._assembly import _climb, _Lines, _resolve
@@ -86,6 +92,12 @@ def brainif(truth_table: str, width: int | None = None) -> str:
     dag = _brainif_dag(truth_table)
     if (counted := _counted(truth_table, n)) is not None and len(counted) < len(dag):
         dag = counted
+    for signs, low, answers in signed_sums(input_weights(truth_table, n)):
+        negated = SignedSum(
+            tuple(-weight for weight in signs), 1 - len(answers) - low, answers[::-1]
+        )
+        for lookup in (SignedSum(signs, low, answers), negated):
+            dag = min(dag, _summed(lookup), key=len)
     if n >= 8:
         # The shared widths still win where few of their wider words occur.
         widths = {bank_widths(n), bank_bits(n)} if n > 9 else {bank_widths(n)}
@@ -117,13 +129,65 @@ def _counted(truth_table: str, n: int) -> str | None:
     # A fresh cell first: its step lands on a 48, which the 49 line skips.
     lines += ["if 0 move left", "if 49 move left"]
     cut = len(by_zeros.rstrip(by_zeros[-1]))
-    for bit in by_zeros[:cut]:
-        lines += [f"if 0 goto @{bit}", "if 48 move left"]
+    # A run on its last zero stays there, so only an answer's last count tests.
+    for at, bit in enumerate(by_zeros[:cut]):
+        if by_zeros[at + 1] != bit:
+            lines.append(f"if 0 goto @{bit}")
+        lines.append("if 48 move left")
     zero = ["@0", "if 0 move right", "if 48 output"]
     one = ["@1", "if 0 move right", "if 48 increment", "if 49 output"]
     if by_zeros[-1] == "1":
         # The 1 block leaves 49, which the 0 block after it passes over.
         lines += one + (zero if "0" in by_zeros[:cut] else [])
+    else:
+        lines += [*zero, "if 48 goto @end", *one]
+    return _resolve([*lines, "@end"])
+
+
+def _summed(lookup: SignedSum) -> str:
+    """Leave a gap of zeros an input, as wide as its weight, and count them back.
+
+    A 1 moves right past its digit and its weight, a 0 under a negative
+    weight; the other digit is overwritten by the next read.  A lap back
+    crosses one zero and any digit after it, and stops for good on the 1 the
+    walk starts from, so only the last sum of a run of equal answers tests.
+    """
+    weights, _, answers = lookup
+    lines = ["if 0 increment", "if 1 move right"]
+    held: tuple[int, ...] = (0,)
+    for weight in weights:
+        if held == (_ASCII_ZERO, _ASCII_ONE):
+            lines += [f"if {_ASCII_ZERO} increment", f"if {_ASCII_ONE} input"]
+        else:
+            # The cell's own digit first: a digit read never reads again.
+            lines += [f"if {value} input" for value in reversed(held)]
+        if not weight:
+            held = (_ASCII_ZERO, _ASCII_ONE)
+            continue
+        moved = _ASCII_ONE if weight > 0 else _ASCII_ZERO
+        lines += [f"if {moved} move right"] + ["if 0 move right"] * abs(weight)
+        held = (0, _ASCII_ZERO + _ASCII_ONE - moved)
+    # A lap: the last read's own digit may stand on the first one alone.
+    digits = [
+        digit
+        for digit, sign in ((_ASCII_ZERO, -1), (_ASCII_ONE, 1))
+        if any(weight * sign > 0 for weight in weights)
+    ]
+    first = [0, _ASCII_ZERO, _ASCII_ONE]
+    lines += [f"if {value} move left" for value in first]
+    lap = [f"if {value} move left" for value in [0, *digits]]
+    cut = len(answers.rstrip(answers[-1]))
+    for at, bit in enumerate(answers[:cut]):
+        if answers[at + 1] != bit:
+            lines.append(f"if 1 goto @{bit}")
+        lines += lap
+    lines += ["@lap", *lap, *(f"if {value} goto @lap" for value in [0, *digits])]
+    # The 1 answer raises the first digit, the 0 the start.
+    one = ["@1", "if 1 move right", "if 48 increment", "if 49 output"]
+    zero = ["@0", *_climb()[1:], "if 48 output"]
+    if answers[-1] == "1":
+        # The 1 block leaves 49, which the climb passes over.
+        lines += one + (zero if "0" in answers else [])
     else:
         lines += [*zero, "if 48 goto @end", *one]
     return _resolve([*lines, "@end"])

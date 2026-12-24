@@ -60,8 +60,7 @@ def obrainfuck(truth_table: str) -> str:
     code = counted_lookup(read_at(truth_table, kept, n), kept, n, _counted)
     if code is not None:
         programs.append(code)
-    if (code := classed_lookup(truth_table, n, _counted)) is not None:
-        programs.append(code)
+    programs += classed_lookup(truth_table, n, _counted)
     for places in filled_gaps(kept):
         if len(places) > 1:
             table = read_at(truth_table, places, n)

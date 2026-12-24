@@ -31,10 +31,11 @@ from typing import NamedTuple
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import (
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -165,16 +166,28 @@ def _classed(truth_table: str, n: int, essential: list[int]) -> str | None:
     The digit starts 48 times the weights short, modulo 256, so the bytes
     need no reduction and the entries stop at 256.  Where an input is
     ignored every cell holds one more, for a zero would end the loop.
+    A negative weight is 250-odd units, so there only the byte's low bit adds
+    it: 14 to 17 chars for 0.005 s a row at n = 12, not 0.3 s.
     """
     weighed = input_weights(truth_table, n, essential=essential)
-    weights, entries = counted_lookup(weighed) or weighed
-    if len(entries) > 256:
-        return None
-    spare = int(0 in weights)
-    digit = _byte(-48 * sum(weights) % 256)
-    cells = "".join(_byte(weight + spare) for weight in reversed(weights))
-    code = f"<<[{'-' * spare}{{,[->{{>[-<+>>+<]}}<<]}}}}<]}}[-<}}]<.@"
-    return f"{code}{entries[::-1]}\\0{cells}{digit}"
+    programs = []
+    for weights, low, entries in [
+        *signed_sums(weighed),
+        SignedSum(weighed.weights, 0, weighed.table),
+    ]:
+        if len(entries) > 256:
+            continue
+        spare = next(k for k in range(256) if all((w + k) % 256 for w in weights))
+        less = "-" * spare
+        if low:
+            add = f"{_PARITY}<[->>{less}[->+<]<<]}}"
+        else:
+            add = f"{less}{{,[->{{>[-<+>>+<]}}<<]"
+        digit = _byte((-low if low else -48 * sum(weights)) % 256)
+        cells = "".join(_byte((w + spare) % 256) for w in reversed(weights))
+        code = f"<<[{add}}}}}<]}}[-<}}]<.@"
+        programs.append(f"{code}{entries[::-1]}\\0{cells}{digit}")
+    return min(programs, key=len, default=None)
 
 
 class _Plan(NamedTuple):

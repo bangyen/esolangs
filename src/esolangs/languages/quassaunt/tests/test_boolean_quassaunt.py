@@ -39,23 +39,26 @@ _EQUAL = "".join(str(int((row & 0x2AA) >> 1 == row & 0x155)) for row in range(1 
 def test_equal_subtables_share_one_node() -> None:
     from esolangs.generation.helpers import short_name
 
-    # A projection is read straight, so a table that is not one is used.
-    assert_analysis_complement(
-        "Quassaunt", "subtree_ids", _EQUAL, rows=(0, 1, 682, 1023)
-    )
-    assert generator.short_name is short_name
-    with patch.object(
-        generator,
-        "short_name",
-        side_effect=lambda index, alphabet: short_name(min(index, 3), alphabet),
-    ) as aliased:
-        # Aliased names store one record over another.
-        with pytest.raises(esolangs.ProgramError):
-            evaluate_generated("Quassaunt", _EQUAL)
-        assert aliased.called
+    with patch.object(generator, "signed_sums", return_value=[]):
+        # A projection is read straight, so a table that is not one is used.
+        assert_analysis_complement(
+            "Quassaunt", "subtree_ids", _EQUAL, rows=(0, 1, 682, 1023)
+        )
+        assert generator.short_name is short_name
+        with patch.object(
+            generator,
+            "short_name",
+            side_effect=lambda index, alphabet: short_name(min(index, 3), alphabet),
+        ) as aliased:
+            # Aliased names store one record over another.
+            with pytest.raises(esolangs.ProgramError):
+                evaluate_generated("Quassaunt", _EQUAL)
+            assert aliased.called
 
-    equal = generator.quassaunt(_EQUAL)
-    assert equal.count("%%Ifdisjoint") == 2  # One in the loader, one in the dispatcher.
+        equal = generator.quassaunt(_EQUAL)
+        assert (
+            equal.count("%%Ifdisjoint") == 2
+        )  # One in the loader, one in the dispatcher.
     _check_store_loop()
 
 
@@ -94,7 +97,9 @@ def _check_store_loop() -> None:
     table = _EQUAL
     baseline_steps = {}
     for options in ({}, {"width": 1}, {"balance": True}):
-        program = esolangs.generate("Quassaunt", table, **options).source
+        # The tree's stores: a weighted sum ships shorter, with none.
+        with patch.object(generator, "signed_sums", return_value=[]):
+            program = esolangs.generate("Quassaunt", table, **options).source
         for row in (0, 1, 1023):
             io = ReadFirstIO(f"{row:010b}Q", expected=10)
             machine = _Machine(program, io)
@@ -110,7 +115,7 @@ def _check_store_loop() -> None:
                 assert steps == baseline_steps[row] + 2 * program.split().count(
                     "%%Concatenate"
                 )
-    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 90031
+    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 89431
 
 
 @pytest.mark.medium

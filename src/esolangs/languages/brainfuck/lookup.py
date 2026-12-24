@@ -6,8 +6,10 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import counted_lookup as class_counts
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    input_weights,
+    signed_sums,
+)
 from esolangs.generation.raw_index import PRINT, add, raw_bias, read, sum_inputs
 
 #: A pair of rows as a level modulo four: level ``h`` answers input ``b`` as
@@ -192,26 +194,26 @@ def classed_lookup(
     truth_table: str,
     n: int,
     spell: Callable[[str, list[bool], list[int], int, str, list[int]], str],
-) -> str | None:
-    """Walk one answer for each count of set inputs a class.
+) -> list[str]:
+    """Walk one answer for each weighted sum; a negative weight counts zeros.
 
     Inputs the table cannot tell apart share a weight, and the weighted sum
     of the set ones indexes the answers; ``spell`` takes those weights last.
-    None when no two inputs interchange, or the index outgrows a byte.
+    An index past a byte is left out.
     """
-    lookup = class_counts(input_weights(truth_table, n))
-    if lookup is None or len(lookup.table) > 255:
-        return None
-    places = [i for i, weight in enumerate(lookup.weights) if weight]
-    weights = [weight for weight in lookup.weights if weight]
-    flipped = lookup.table.translate(str.maketrans("01", "10"))
-    return min(
-        (
-            spell(answers, [True] * len(places), places, n, tail, weights)
-            for answers, tail in ((lookup.table, PRINT), (flipped, FLIPPED_PRINT))
-        ),
-        key=len,
-    )
+    programs = []
+    for signed, _, outputs in signed_sums(input_weights(truth_table, n)):
+        if len(outputs) > 255:
+            continue
+        places = [i for i, weight in enumerate(signed) if weight]
+        matches = [weight > 0 for weight in signed if weight]
+        weights = [abs(weight) for weight in signed if weight]
+        flipped = outputs.translate(str.maketrans("01", "10"))
+        programs += [
+            spell(answers, matches, places, n, tail, weights)
+            for answers, tail in ((outputs, PRINT), (flipped, FLIPPED_PRINT))
+        ]
+    return programs
 
 
 def match_offset(matches: list[bool], weights: list[int] | None = None) -> int:

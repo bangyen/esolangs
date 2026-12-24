@@ -105,7 +105,7 @@ construction = "esolangs.languages.brainif.generator:brainif_request"
 [[evidence.anchors]]
 arity = 8
 rule = "or"
-size = 615
+size = 596
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainif.generator:brainif_request"
