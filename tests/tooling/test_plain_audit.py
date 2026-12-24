@@ -54,7 +54,6 @@ bit_tilde
 bitwise_cyclic_tag
 bleh
 blindfolded_arithmetic
-boolfuck
 brainfuck
 bruijndejx
 caballo

@@ -386,11 +386,10 @@ def test_dense_source_stays_under_the_catalog_ceiling() -> None:
         and not load_certification(LANGUAGES[name]).benchmark_tables
         and esolangs.describe(name).source_kind == "text"
     )
-    # language-owners: ["Boolfuck", "SLOW ACV MAMMALIAN"]
+    # language-owners: ["SLOW ACV MAMMALIAN"]
     # SLOW ACV MAMMALIAN led at 115707 characters
-    # until its modulo-255 I/O default (101931), and Boolfuck led at 194026
-    # after its admission, until its native bit-cell tree replaced the
-    # lowering.  The leader is not pinned: a new language may take the lead
-    # without breaking the claim, which is only the ceiling.
+    # until its modulo-255 I/O default (101931).  The leader is not pinned: a
+    # new language may take the lead without breaking the claim, which is only
+    # the ceiling.
     size, name = biggest
     assert size < 600_000, f"{name} emits {size} characters for a dense n=9 table"

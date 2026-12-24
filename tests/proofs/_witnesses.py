@@ -9,7 +9,6 @@ import pytest
 from checks.certification.fragments import section
 from checks.certification.resource_evidence import PACKAGES, _provider
 from esolangs.registry import LANGUAGES
-from tests.support.witness_tables import parity as _parity
 
 
 def _seeded(n: int, seed: int) -> str:
@@ -48,13 +47,6 @@ def _caballo_chain(n: int) -> str:
         tree += "0" * (size - 1) + "1"
         size *= 2
     return "".join("10"[c == "1"] for c in tree) if n > 2 else tree
-
-
-# language-owners: ["Boolfuck"]
-def _boolfuck_flip(n: int) -> str:
-    """Parity with row 5 flipped: not affine, not symmetric, 12 under the tree max."""
-    table = _parity(n)
-    return table[:5] + str(1 - int(table[5])) + table[6:]
 
 
 # language-owners: ["Collatz Multiverse"]

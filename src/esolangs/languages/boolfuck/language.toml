@@ -2,32 +2,28 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-constant_batched_read_cutoff = { tables = [{ arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_boolfuck.py::test_program_stays_within_the_command_bound[00000000]" }
-normalized_gate_admission = { tables = [{ arity = 3, rule = "dense" }, { arity = 4, rule = "dense" }], benchmark = false, test = "test_boolean_boolfuck_gates.py::test_four_input_table_keeps_its_gate_size" }
-
-[deep_arities]
-# Normalized gates start at four; both three-rung parity windows need
-# fourteen.
-linearity = 14
+constant_batched_read_cutoff = { tables = [{ arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_boolfuck.py::test_constants_read_every_byte_and_print_one_digit" }
 
 [curation]
 backlinks = 76
 bf_derivative = true
 
+[catalogue]
+folding_constant = "there is no tree to fold; a constant table never walks its inputs (45/47 chars at n=8), and a constant half is one or two characters a cell like any other: 596/726 chars against 667 for random"
+
 [proof_status]
-labels = ["tree"]
-qualification = "complete bytes feed a stored lookup walked by the inputs, a flip-only tree, normalized AND/XOR gates, an affine accumulator or a stream of the outputs by a count a class of interchangeable inputs, and one loop walks a small state machine over the inputs, their halves in step if shorter; zero subtrees omit dead flags"
-evidence = "docs/proofs/boolfuck-gates.md"
+labels = ["linear lookup"]
+qualification = "one tape cell a row, or a sum where inputs share weights; the first (n-3)//2 essential inputs branch on a half of the table and the rest walk to the answer over zeros past the entries, a byte read whole each; one loop walks a small state machine over the inputs if shorter"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 50, "2" = 50, "3" = 54, "4" = 50, "5" = 54, "6" = 54, "7" = 61 }, source_units = 57 }
-"00001100" = { commands_by_row = { "0" = 49, "1" = 49, "2" = 45, "3" = 45, "4" = 56, "5" = 56, "6" = 49, "7" = 49 }, source_units = 53 }
-"00110110" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 55, "3" = 59, "4" = 61, "5" = 68, "6" = 59, "7" = 60 }, source_units = 64 }
+"00001100" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 50, "3" = 50, "4" = 54, "5" = 54, "6" = 55, "7" = 55 }, source_units = 55 }
+"00110110" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 58, "3" = 62, "4" = 54, "5" = 61, "6" = 62, "7" = 63 }, source_units = 62 }
 "0110" = { commands_by_row = { "0" = 37, "1" = 44, "2" = 44, "3" = 45 }, source_units = 45 }
 "01101001" = { commands_by_row = { "0" = 49, "1" = 56, "2" = 56, "3" = 57, "4" = 56, "5" = 57, "6" = 57, "7" = 64 }, source_units = 60 }
 "0110100110010110" = { commands_by_row = { "0" = 60, "1" = 67, "2" = 67, "3" = 68, "4" = 67, "5" = 68, "6" = 68, "7" = 75, "8" = 67, "9" = 68, "10" = 68, "11" = 75, "12" = 68, "13" = 75, "14" = 75, "15" = 76 }, source_units = 74 }
-"1101001101101101" = { commands_by_row = { "0" = 71, "1" = 76, "2" = 72, "3" = 80, "4" = 64, "5" = 69, "6" = 71, "7" = 76, "8" = 72, "9" = 80, "10" = 79, "11" = 81, "12" = 71, "13" = 76, "14" = 72, "15" = 80 }, source_units = 79 }
-"11111110" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 54, "3" = 58, "4" = 54, "5" = 58, "6" = 58, "7" = 59 }, source_units = 58 }
+"1101001101101101" = { commands_by_row = { "0" = 84, "1" = 88, "2" = 76, "3" = 83, "4" = 86, "5" = 90, "6" = 84, "7" = 88, "8" = 76, "9" = 83, "10" = 74, "11" = 75, "12" = 84, "13" = 88, "14" = 76, "15" = 83 }, source_units = 88 }
+"11111110" = { commands_by_row = { "0" = 54, "1" = 58, "2" = 58, "3" = 62, "4" = 58, "5" = 62, "6" = 62, "7" = 63 }, source_units = 62 }
 
 [ablations]
 archive_refs = [
@@ -59,7 +55,7 @@ plain_rewrite = 2026-10-30
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 112, after = 79, unit = "chars" }
+source = { before = 112, after = 85, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -71,14 +67,14 @@ notes = "The table was indexed by binary places, or walked by the count of ones 
 kind = "replay"
 baseline_revision = "a087f2dbff13b361f6df319b09f6a785e38cbb4e"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7353, after = 2037, unit = "chars" }
+source = { before = 7353, after = 2044, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-16
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
-notes = "A stored lookup races the tree, gates and streams: the top (k-3)//2 essential inputs branch in code and each branch writes only its block, one cell per entry; the rest walk 2^place cells per set input over a zero region one block past the entries. 200 seeded random tables (notes/bf/bar.py): 259,358 -> 77,065 chars at n=7 (70.3%), 420,353 -> 129,980 at n=8 (69.1%); n=16 random 1847 462,301 -> 101,731. The branch depth is the shortest on 40 random tables a arity from n=5 to 16 (notes/bf/proto3.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; swapping the branch halves fails 38/100 rows. Execution grows to O(2^(n/2)) commands from n=12 and workspace to O(2^(n/2) n) bits, both stated as upper bounds."
+notes = "A stored lookup replaced the tree, gates and streams it first raced: the top (k-3)//2 essential inputs branch in code and each branch writes only its block, one cell per entry; the rest walk 2^place cells per set input over a zero region one block past the entries. 200 seeded random tables (notes/bf/bar.py): 259,358 -> 77,065 chars at n=7 (70.3%), 420,353 -> 129,980 at n=8 (69.1%); n=16 random 1847 462,301 -> 101,731. The branch depth is the shortest on 40 random tables a arity from n=5 to 16 (notes/bf/proto3.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; swapping the branch halves fails 38/100 rows. Execution grows to O(2^(n/2)) commands from n=12 and workspace to O(2^(n/2) n) bits, both stated as upper bounds."
 
 [interpreter_ablations]
 archive_refs = [
@@ -104,7 +100,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2037
+size = 2044
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
@@ -113,7 +109,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 101731
+size = 101793
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
@@ -138,7 +134,7 @@ unit = "commands"
 
 [resource_evidence.workspace]
 # A lookup stores a 1 at cell a as a's bits, so a leaf of 2^m entries takes
-# under 2^m(m+1); other routes stay below it.
+# under 2^m(m+1); the state walk stays below it.
 growth = "linear"
 unit = "bits"
 

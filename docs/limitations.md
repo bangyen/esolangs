@@ -421,14 +421,14 @@ on random tables only Line grows faster:
 #### Sharing repeated subtables
 
 The canonical sharing rule applies unless a measurement or a construction
-exemption covers it. Boolfuck's potential is 2.5% at n=5.
+exemption covers it.
 Piet strips have no jump to a shared subtable. Line and Circuit Diagram
 compare complete layouts by emitted area. Their standalone proofs describe
 the constructions and witnesses
 ([Line](proofs/line-sharing.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md)).
 
 Back has a construction exemption supported by its admission tests.
-ROTfuck and Dimensional use lookups without decision-tree nodes.
+Boolfuck, ROTfuck and Dimensional use lookups without decision-tree nodes.
 
 #### Ignored inputs and constants
 
