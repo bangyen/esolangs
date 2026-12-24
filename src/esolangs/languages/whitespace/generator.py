@@ -8,8 +8,9 @@ squaring, when that is shorter; a repeated quarter is not shared.  Inputs
 that interchange only within classes count by a weight a class
 (:func:`_classed`; two classes of six: 214 chars against 4,201).  A table that
 few states answer (:mod:`esolangs.generation.machine`) keeps their moves in the
-heap, one subroutine call an input (:func:`_walked`; n=12 two adjacent ones:
-171 chars against 2,608).
+heap, one subroutine call an input (:func:`_walks`; n=12 two adjacent ones:
+171 chars against 2,608), which may take a number's half in step with
+another's, held on the stack: a shared bit 1,304 -> 221.
 Where the leading inputs leave only two tables, one
 lookup finds which and a second reads that bit first, and so on
 (:func:`_split`; ``f ^ g ^ h`` over thirds at n=15: 386 chars, 1,266 as two).
@@ -35,6 +36,7 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from itertools import product
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
@@ -162,8 +164,7 @@ def whitespace(truth_table: str) -> str:
         lookup = input_weights(truth_table, n, essential=essential)
         for summed in signed_sums(lookup):
             best = min(best, _classed(summed.weights, summed.outputs), key=len)
-    if (found := machine(projected)) is not None:
-        best = min(best, _walked(found, n, essential), key=len)
+    best = min([best, *_walks(projected, n, essential)], key=len)
     for tables in split_chains(truth_table, n):
         chain = [_stages(table, len(table).bit_length() - 1) for table in tables]
         best = min(best, _split(chain), key=len)
@@ -174,6 +175,18 @@ def whitespace(truth_table: str) -> str:
                 best, _lookup(shifted, n, essential, mask, counted=False), key=len
             )
     return best
+
+
+#: Reads an input into heap -1 and pushes it.
+_READ_VALUE = _PUSH_MINUS_ONE + _READ_NUM + _PUSH_MINUS_ONE + _RETRIEVE
+
+#: Prints the bit of half the state's address, and halts.
+_SHOW_STATE = _push(2) + _DIV + _push(2) + _MOD + _OUT_NUM + _END
+
+
+def _copy(depth: int) -> str:
+    """Copy the value ``depth`` below the top onto it."""
+    return _SPACE + _TAB + _push(depth)[1:]
 
 
 type _Stage = tuple[str, list[str]]
@@ -270,13 +283,59 @@ def _lookup(
     return "".join(parts)
 
 
-def _walked(found: Machine, n: int, essential: list[int]) -> str:
-    """Walk a state machine whose moves are in the heap, an input at a time.
+def _walks(projected: str, n: int, essential: list[int]) -> Iterator[str]:
+    """Yield walks from the first input, from the last, and of a half's in step.
+
+    A walk's machine keeps its moves in the heap (:func:`_moves`).  The first
+    adds an input to the state as it is read, into heap -1.
+    """
+    step = _READ_VALUE + _ADD + _RETRIEVE
+    count = len(essential)
+    if found := machine(projected):
+        moves, start = _moves(found)
+        shared = count >= 2
+        reads = _reads(n, essential, [_CALL if shared else step] * count)
+        called = _mark("") + step + _RETURN if shared else ""
+        yield moves + start + reads + _SHOW_STATE + called
+    if count < 2:
+        return
+    # The others read values onto the stack, by a subroutine.
+    value = _mark("") + _READ_VALUE + _RETURN
+    held = list(range(count))
+    if found := machine(read_at(projected, held[::-1], count)):
+        moves, start = _moves(found)
+        reads = _reads(n, essential, [_CALL] * count)
+        yield moves + reads + start + (_ADD + _RETRIEVE) * count + _SHOW_STATE + value
+    half = count // 2
+    order = [at for place in range(half) for at in (place, place + half)]
+    order += held[2 * half :]
+    if half > 1 and (found := machine(read_at(projected, order, count))):
+        moves, start = _moves(found)
+        # A pair leaves the state it starts from on the stack, so the first
+        # half's next value is always as deep.
+        pair = _DUP + _copy(half + 1) + _ADD + _RETRIEVE
+        pair += _CALL + _ADD + _RETRIEVE + _RETURN
+        calls = [_CALL] * half + [_LINE + _SPACE + _TAB + _SPACE + _LINE] * half
+        calls[half] = start + calls[half]
+        calls += [_CALL + _ADD + _RETRIEVE] * (count % 2)
+        reads = _reads(n, essential, calls)
+        yield moves + reads + _SHOW_STATE + _mark(_SPACE) + pair + value
+
+
+def _reads(n: int, essential: list[int], steps: list[str]) -> str:
+    """Return the steps, an essential input each, and drop the other inputs."""
+    step = iter(steps)
+    ignored = _PUSH_MINUS_ONE + _READ_NUM
+    return "".join(next(step) if i in essential else ignored for i in range(n))
+
+
+def _moves(found: Machine) -> tuple[str, str]:
+    """Return the text that stores a machine's moves, and its start state's push.
 
     A state is an even address: its cell holds its move on 0 and the next its
     move on 1.  Half the address is odd where the state answers 1.  An unset
     cell is 0, so a move to state 0, the likeliest that may be even, is not
-    stored.  The input is read into heap -1.
+    stored.
     """
     moves = [to for row in found.moves for to in row]
     ranked = sorted(range(len(found.answers)), key=lambda state: -moves.count(state))
@@ -296,18 +355,7 @@ def _walked(found: Machine, n: int, essential: list[int]) -> str:
         for state, to in enumerate(row)
         if to is not None and place[to]
     ]
-    step = _PUSH_MINUS_ONE + _READ_NUM + _PUSH_MINUS_ONE + _RETRIEVE + _ADD + _RETRIEVE
-    shared = len(essential) >= 2
-    parts.append(_push(place[found.start]))
-    for i in range(n):
-        if i not in essential:
-            parts.append(_PUSH_MINUS_ONE + _READ_NUM)
-        else:
-            parts.append(_CALL if shared else step)
-    parts += [_push(2), _DIV, _push(2), _MOD, _OUT_NUM, _END]
-    if shared:
-        parts += [_mark(""), step, _RETURN]
-    return "".join(parts)
+    return "".join(parts), _push(place[found.start])
 
 
 def _classed(weights: tuple[int, ...], answers: str) -> str:

@@ -6,7 +6,7 @@ backlinks = 58
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x; a table few states answer keeps their moves in the heap, a state being an address."
+qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x; a table few states answer keeps their moves in the heap, a state being an address, and may hold inputs on the stack to take two numbers' halves in step."
 [schemes]
 folds_without_tree = true
 

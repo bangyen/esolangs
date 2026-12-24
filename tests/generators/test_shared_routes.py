@@ -31,7 +31,7 @@ _SIZES = {
     "held": """
     _@/": 911; Boolfuck: 304; brainfuck: 191; BrainIf: 914; Caballo: 100;
     Circlefuck: 245; Monotonic Boolfuck: 535; oBrainfuck: 221; Painfuck: 114;
-    ROTfuck: 387; Smallfuck: 346; Suffolk: 686
+    ROTfuck: 387; Smallfuck: 346; Suffolk: 686; Whitespace: 221
     """,
     "halves": """
     3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2046; Algebraic Programming

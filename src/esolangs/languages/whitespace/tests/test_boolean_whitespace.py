@@ -1,11 +1,14 @@
 """Tests for the Whitespace Boolean generator."""
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.languages.whitespace.generator import _walks
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -17,6 +20,7 @@ from tests.support.generator_support import (
     constant_programs,
     evaluate_generated,
 )
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 from tests.support.witness_tables import asymmetric
 
@@ -158,3 +162,12 @@ def _check_walks() -> None:
     kept = [row >> 6 << 5 | row & 31 for row in range(256)]
     table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
     assert evaluate_generated("Whitespace", table) == table
+
+
+@pytest.mark.medium
+def test_walks_answer_from_either_end_and_in_step() -> None:
+    def programs(table: str, n: int) -> Iterator[str]:
+        used = essential_inputs(table, n)
+        return _walks(read_at(table, used, n), n, used)
+
+    check_walks("Whitespace", programs, 3)
