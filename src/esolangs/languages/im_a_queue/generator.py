@@ -39,6 +39,7 @@ Size:
     xor halves 1,460 chars against 9,013.
 """
 
+import math
 from collections.abc import Iterable, Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -85,9 +86,9 @@ def _layout(truth_table: str) -> TemplateLayout:
     return min((plain, negated, *halves, *walks), key=lambda layout: len(layout.source))
 
 
-def _price(lookup: WeightedLookup) -> int:
+def _price(lookup: WeightedLookup) -> float:
     """A weight is zeros enqueued, so a negative one cannot be written."""
-    return len(lookup.table) if min(lookup.weights) >= 0 else 1 << 62
+    return len(lookup.table) if min(lookup.weights) >= 0 else math.inf
 
 
 def _halves(chain: list[SplitLookup], n: int) -> TemplateLayout:

@@ -602,7 +602,7 @@ def split_chains(table: str, n: int) -> Iterator[tuple[str, ...]]:
 
 
 def split_lookups(
-    projected: WeightedLookup, price: Callable[[WeightedLookup], int]
+    projected: WeightedLookup, price: Callable[[WeightedLookup], float]
 ) -> Iterator[SplitLookup]:
     """Yield a split after each two or more leading inputs that leave two tables.
 
@@ -616,7 +616,7 @@ def split_lookups(
 
 
 def chained_lookups(
-    projected: WeightedLookup, price: Callable[[WeightedLookup], int]
+    projected: WeightedLookup, price: Callable[[WeightedLookup], float]
 ) -> Iterator[list[SplitLookup]]:
     """Yield the splits of each of :func:`split_chains`, in order.
 
@@ -630,7 +630,7 @@ def chained_lookups(
 def _staged(
     projected: WeightedLookup,
     tables: Sequence[str],
-    price: Callable[[WeightedLookup], int],
+    price: Callable[[WeightedLookup], float],
 ) -> list[SplitLookup]:
     """Index each table by the inputs that are its own, the cheapest way."""
 
