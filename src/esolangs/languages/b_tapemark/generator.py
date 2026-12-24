@@ -37,12 +37,11 @@ from math import isqrt
 
 from esolangs.generation.grid import grid_area, grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
     essential_inputs,
     input_weights,
-    read_at,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -154,22 +153,13 @@ def _program(
             if depth > 1
             else []
         )
-    used = essential_inputs(truth_table, depth)
-    outputs = counted_outputs(read_at(truth_table, used, depth), len(used))
-    if outputs is not None:
-        # Unit-weight stages address the answer by count of ones, so a
-        # symmetric table copies depth + 1 answers instead of 2**depth.  An
-        # ignored input's stage weighs nothing; the climb needs depth + 1
-        # cells, padded before the answers as the projected walk does.
-        weights = tuple(int(i in used) for i in range(depth))
-        painted = "0" * (depth + 1 - len(outputs)) + outputs
+    # Interchangeable inputs share a stage weight, so a symmetric table copies
+    # depth + 1 answers instead of 2**depth.  An ignored input's stage weighs
+    # nothing; the climb needs depth + 1 cells, padded before the answers as the
+    # projected walk does.
+    for weights, _, answers in signed_sums(input_weights(truth_table, depth)):
+        painted = "0" * (depth + 1 - len(answers)) + answers
         candidates.append(_b_tapemark_narrow(painted, depth, weights, swap_marker))
-    else:
-        # Interchangeable inputs share a stage weight; the answers are by
-        # weighted sum, padded for the climb alike.
-        for weights, _, answers in signed_sums(input_weights(truth_table, depth)):
-            painted = "0" * (depth + 1 - len(answers)) + answers
-            candidates.append(_b_tapemark_narrow(painted, depth, weights, swap_marker))
     if swap_marker == "new":
         best = min(grid_area(candidate) for candidate in candidates)
         candidates += walks(truth_table, depth, best, balance=balance)

@@ -46,6 +46,5 @@ def plain(table: str) -> str:
 ROUTES = {
     "in-place lookup": ("in_place", None),
     "signed weights": ("signed_sums", ()),
-    "class counts": ("counted_outputs", None),
     "state walk": ("walks", ()),
 }

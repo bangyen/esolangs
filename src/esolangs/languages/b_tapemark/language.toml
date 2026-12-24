@@ -87,11 +87,22 @@ audited = 2026-12-03
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 notes = "Every symmetric table races the narrow copy and branch stages with unit weights and n + 1 answers by area; no added runtime state. At n=8 AND falls from 6426 to 770 cells and 5185 to 604 chars; n=10 parity from 13741 to 748 chars. Over every symmetric table at n=1..9 it is no larger. It lengthens the longest row to 50n + 24 at n <= 2 and the n=1 workspace to 746 bits. Both dialects passed all rows. The walk takes the witness since (770 -> 224 cells); this layout still wins two classes whose answers by count are random, n=12 in 2,590 cells."
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 8, rule = "and" }
+source = { value = 224, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "A separate count route for symmetric tables removed: the signed sums find the same unit weights, and no program changes on 592 tables at n=1..13, default and balanced, nor in the old dialect."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-28
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [
