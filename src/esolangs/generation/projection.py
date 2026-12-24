@@ -602,21 +602,27 @@ def split_chains(table: str, n: int) -> Iterator[tuple[str, ...]]:
 
 
 def split_lookups(
-    projected: WeightedLookup, price: Callable[[WeightedLookup], float]
+    projected: WeightedLookup,
+    price: Callable[[WeightedLookup], int],
+    *,
+    signed: bool = True,
 ) -> Iterator[SplitLookup]:
     """Yield a split after each two or more leading inputs that leave two tables.
 
     ``g(x) ^ h(y)`` or ``g(x) and h(y)`` over halves is 2^(n/2) entries and
     twice that, not 2^n.  A stage takes the cheapest by ``price`` of its row
-    index, its class counts and its signed sums.
+    index, its class counts and, if ``signed``, its signed sums.
     """
     u = sum(map(bool, projected.weights))
     for _, *tables in split_tables(projected.table, u):
-        yield from _staged(projected, tables, price)
+        yield from _staged(projected, tables, price, signed=signed)
 
 
 def chained_lookups(
-    projected: WeightedLookup, price: Callable[[WeightedLookup], float]
+    projected: WeightedLookup,
+    price: Callable[[WeightedLookup], int],
+    *,
+    signed: bool = True,
 ) -> Iterator[list[SplitLookup]]:
     """Yield the splits of each of :func:`split_chains`, in order.
 
@@ -624,19 +630,23 @@ def chained_lookups(
     """
     u = sum(map(bool, projected.weights))
     for tables in split_chains(projected.table, u):
-        yield _staged(projected, tables, price)
+        yield _staged(projected, tables, price, signed=signed)
 
 
 def _staged(
     projected: WeightedLookup,
     tables: Sequence[str],
-    price: Callable[[WeightedLookup], float],
+    price: Callable[[WeightedLookup], int],
+    *,
+    signed: bool,
 ) -> list[SplitLookup]:
     """Index each table by the inputs that are its own, the cheapest way."""
 
     def cheapest(outputs: str) -> WeightedLookup:
         plain = input_weights(outputs, len(outputs).bit_length() - 1)
-        return min((plain, *counted_lookups(plain), *signed_lookups(plain)), key=price)
+        found = (plain, *counted_lookups(plain))
+        # A reader that only steps forward cannot use a negative weight.
+        return min((*found, *(signed_lookups(plain) if signed else ())), key=price)
 
     kept = (i for i, weight in enumerate(projected.weights) if weight)
     states, stages = [], []

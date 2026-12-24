@@ -141,10 +141,11 @@ def _six_five_split(truth_table: str, n: int) -> list[str]:
     Positions count two-cell strides; both walks start past the 5.
     """
     programs = []
-    # Strides only go right: a negative weight is priced past every index.
+    # Strides only go right.
     for split in split_lookups(
         input_weights(truth_table, n),
-        lambda lookup: 1 << n if min(lookup.weights) < 0 else len(lookup.table),
+        lambda lookup: len(lookup.table),
+        signed=False,
     ):
         first, state = split.first, split.state
         m = max(i for i, weight in enumerate(first.weights) if weight) + 1

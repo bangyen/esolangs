@@ -22,7 +22,6 @@ import ast
 import builtins
 import contextlib
 import importlib
-import math
 import pkgutil
 import random
 import sys
@@ -171,14 +170,12 @@ class _Races:
         code = frame.f_code
         path = code.co_filename.split("src/esolangs/")[-1]
         site = (path, code.co_qualname, frame.f_lineno)
-        # A candidate priced at infinity cannot be written, so it never ships.
-        real = [i for i, length in enumerate(lengths) if length != math.inf]
-        self.seen[site] = max(self.seen.get(site, 0), len(real))
+        self.seen[site] = max(self.seen.get(site, 0), len(lengths))
         if keyed:
             self.keyed.add(site)
-        if self.force and self.force[0] == site and self.force[1] < len(real):
+        if self.force and self.force[0] == site and self.force[1] < len(lengths):
             self.fired += 1
-            return real[self.force[1]]
+            return self.force[1]
         return _min(range(len(lengths)), key=lengths.__getitem__)
 
     def compare(self, result: bool) -> bool:  # noqa: FBT001

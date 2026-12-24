@@ -39,7 +39,6 @@ Size:
     xor halves 1,460 chars against 9,013.
 """
 
-import math
 from collections.abc import Iterable, Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -78,17 +77,16 @@ def _layout(truth_table: str) -> TemplateLayout:
     negated = layout_fragments((*reads, _route(flipped, n, negate=True)))
     halves = [
         _halves(chain, n)
-        for chain in chained_lookups(input_weights(truth_table, n), _price)
+        for chain in chained_lookups(
+            input_weights(truth_table, n),
+            lambda lookup: len(lookup.table),
+            signed=False,  # A weight is zeros enqueued.
+        )
     ]
     walks = []
     if n > 1 and (found := machine(truth_table)) is not None:
         walks.append(looped(found, n, _INPUT))
     return min((plain, negated, *halves, *walks), key=lambda layout: len(layout.source))
-
-
-def _price(lookup: WeightedLookup) -> float:
-    """A weight is zeros enqueued, so a negative one cannot be written."""
-    return len(lookup.table) if min(lookup.weights) >= 0 else math.inf
 
 
 def _halves(chain: list[SplitLookup], n: int) -> TemplateLayout:
