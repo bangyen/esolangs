@@ -1,12 +1,17 @@
 """unsquare generator tests."""
 
+from unittest.mock import patch
+
 import pytest
 
 from esolangs.languages.unsquare import generator as boolean
 from tests.generators.boolean_runners import _runner
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_constant_output, constant_programs
+from tests.support.generator_support import (
+    assert_constant_output,
+    constant_programs,
+)
 from tests.support.witness_tables import witnesses
 
 run_unsquare = _runner("unsquare")
@@ -27,7 +32,8 @@ class TestUnsquare:
     def test_program_shape(self) -> None:
         """The table is pushed first, then one read an input, then the print."""
         _check_constants()
-        program = boolean.unsquare("0100")
+        with patch.object(boolean, "signed_sums", return_value=[]):
+            program = boolean.unsquare("0100")
         assert program.startswith("OOIO")  # the table, reversed, one cell a row
         assert program.count("i") == 2  # one read an input
         assert program.endswith("o")
@@ -38,9 +44,11 @@ class TestUnsquare:
     @pytest.mark.medium
     def test_one_push_and_one_pop_a_row(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Size is the table plus its addressing, not a tree over it."""
+        # The state walk is shorter on these narrow tables; off for the pins.
+        monkeypatch.setattr(boolean, "_walked", lambda *_: None)
         _check_shared_route()
         # The table's inputs interchange in two classes; this pins the lookup.
-        monkeypatch.setattr(boolean, "counted_lookup", lambda _lookup: None)
+        monkeypatch.setattr(boolean, "signed_sums", lambda _lookup: [])
         for n in range(2, 11):
             table = "".join("01"[(row * row) % 3 % 2] for row in range(2**n))
             size = len(boolean.unsquare(table))

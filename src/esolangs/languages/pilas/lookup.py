@@ -29,8 +29,8 @@ from __future__ import annotations
 from itertools import pairwise
 
 from esolangs.generation.lookup import de_bruijn
-from esolangs.generation.projection import input_weights
-from esolangs.languages.pilas.shared import _add
+from esolangs.generation.projection import input_weights, split_tables
+from esolangs.languages.pilas.shared import _add, shared_bit
 
 #: Reads one input byte and leaves its bit.
 _BIT = ",6:+:+:+-"
@@ -62,11 +62,16 @@ def _answer(string: str, offset: int) -> str:
 
 
 def _program(
-    parts: tuple[list[str], int, str], weights: tuple[int, ...], q: int, m: int
+    parts: tuple[list[str], int, str],
+    weights: tuple[int, ...],
+    q: int,
+    m: int,
+    first: str = _BIT,
 ) -> str | None:
     """Spell the route; ``weights`` is zero at each ignored input.
 
-    None if a pass is too short for line two's loop.
+    ``first`` leaves the first halving input's bit; only the reading one is
+    timed for line two's loop.  None if a pass is too short for that loop.
     """
     entries, offset, string = parts
     p = sum(map(bool, weights)) - q - m
@@ -93,7 +98,12 @@ def _program(
                 pad = (_PHASE - turns - 1) % 3
                 out += "1" + " " * pad + "~" + " " * 6 + "{" + "{}" * block + "}"
         elif rank < p + q:
-            out += _BIT + "{" + "{}" * (size << (p + q - 1 - rank)) + "1}"
+            out += (
+                (first if rank == p else _BIT)
+                + "{"
+                + "{}" * (size << (p + q - 1 - rank))
+                + "1}"
+            )
         else:
             if rank == p + q and size > 1:
                 out += ":+:+:++:+:+:++"
@@ -105,6 +115,32 @@ def _program(
     if p:
         idle = "10:{:}+{}:~{" + " " * (block - 2) + ":~}" + idle
     return out + _answer(string, offset) + "\n" + idle
+
+
+def split_pilas(truth_table: str) -> list[str]:
+    """Return the lookups whose first input is a bit a shared route leaves.
+
+    The route runs over the pushed digits, so line two only idles: no input
+    counts there, and no turn need be known.
+    """
+    n = len(truth_table).bit_length() - 1
+    programs = []
+    for m, bits, rest in split_tables(truth_table, n):
+        weights, table = input_weights(rest, n - m + 1)
+        u = sum(map(bool, weights))
+        for width in (1, 3):
+            if u <= width:
+                break
+            program = _program(
+                _entries(table, width),
+                tuple(weights),
+                u - width,
+                width,
+                shared_bit(bits),
+            )
+            assert program is not None
+            programs.append(program)
+    return programs
 
 
 def lookup_pilas(truth_table: str) -> str | None:

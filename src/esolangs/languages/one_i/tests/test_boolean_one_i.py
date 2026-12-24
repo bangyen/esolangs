@@ -13,6 +13,7 @@ from esolangs.languages.one_i.tests.witnesses import workspace_witness
 from scripts.benchmark import WrittenState
 from tests.support import generator_support as checks
 from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import assert_three_parts, assert_two_halves
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -32,13 +33,16 @@ def _check_shared_terms() -> None:
 
     Equality is the positive control: a term one off fails.
     """
-    from tests.support.witness_tables import mod3_narrow, narrow_automaton
+    from tests.support.witness_tables import narrow_automaton
+
+    def adjacent_ones(n: int) -> str:
+        """Three subtables a level, and no short sum of weighted inputs."""
+        return "".join(str(int("11" in f"{row:0{n}b}")) for row in range(1 << n))
 
     for table, rows in (
-        # Below n=12 its two classes of inputs ship the stepped sum instead.
-        (mod3_narrow(12), (0, 1_365, 2_730, 4_095)),
+        (adjacent_ones(12), (0, 1_365, 2_730, 4_095)),
         (narrow_automaton(8, 4, 1), None),
-        (mod3_narrow(16), (0, 21_845, 43_690, 65_535)),
+        (adjacent_ones(16), (0, 21_845, 43_690, 65_535)),
     ):
         n = len(table).bit_length() - 1
         source = generator.one_i(table)
@@ -48,7 +52,33 @@ def _check_shared_terms() -> None:
         )
         assert steps == len(source)
         if rows is not None:
-            assert len(generator._tree(table, n)) == {12: 15_694, 16: 251_214}[n]
+            assert len(generator._tree(table, n)) == {12: 2_711, 16: 18_753}[n]
+
+
+@pytest.mark.parametrize(
+    ("name", "chars"),
+    # Bits of b weigh against those of a; an ignored input lies between them.
+    [("less", 48), ("equal", 61), ("ones", 20), ("ignored", 22)],
+)
+def test_inputs_weigh_against_each_other(name: str, chars: int) -> None:
+    n = 7 if name == "ignored" else 6
+    answer = {
+        "less": lambda row: row >> 3 < row & 7,
+        "equal": lambda row: row >> 3 == row & 7,
+        "ones": lambda row: (row >> 3).bit_count() > (row & 7).bit_count(),
+        "ignored": lambda row: (row >> 4).bit_count() > (row & 7).bit_count(),
+    }[name]
+    table = "".join(str(int(answer(row))) for row in range(1 << n))
+    assert len(generator.one_i(table)) == chars
+    checks.assert_every_row("1 + i", table)
+
+
+def test_numbers_of_either_sign() -> None:
+    """-1 is ``ii*``, a character under 1, and each doubling keeps its sign."""
+    for k in range(-40, 41):
+        code = generator._number(k) + "p"
+        assert esolangs.run("1 + i", code).unwrap().output == str(k)
+    assert len(generator._number(-1)) + 1 == len(generator._number(1))
 
 
 def _check_constants() -> None:
@@ -114,3 +144,10 @@ def _check_arithmetic_tails() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_num() == 7
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 2,600 chars as one lookup."""
+    assert_two_halves("1 + i", 547)
+    # Three tables of four inputs xored: 430 chars as two lookups.
+    assert_three_parts("1 + i", 203)

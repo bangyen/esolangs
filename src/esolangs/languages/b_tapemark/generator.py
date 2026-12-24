@@ -36,10 +36,10 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -159,13 +159,12 @@ def _program(
         weights = tuple(int(i in used) for i in range(depth))
         painted = "0" * (depth + 1 - len(outputs)) + outputs
         candidates.append(_b_tapemark_narrow(painted, depth, weights, swap_marker))
-    elif (classed := counted_lookup(input_weights(truth_table, depth))) is not None:
-        # Interchangeable inputs share a stage weight; the answers are by a
-        # count a class, padded for the climb alike.
-        painted = "0" * (depth + 1 - len(classed.table)) + classed.table
-        candidates.append(
-            _b_tapemark_narrow(painted, depth, classed.weights, swap_marker)
-        )
+    else:
+        # Interchangeable inputs share a stage weight; the answers are by
+        # weighted sum, padded for the climb alike.
+        for weights, _, answers in signed_sums(input_weights(truth_table, depth)):
+            painted = "0" * (depth + 1 - len(answers)) + answers
+            candidates.append(_b_tapemark_narrow(painted, depth, weights, swap_marker))
     # See [ablations.area_default].
     default = min(candidates, key=grid_rank)
     return min(default, *candidates, key=balance_score) if balance else default

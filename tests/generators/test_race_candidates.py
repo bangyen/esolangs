@@ -32,6 +32,8 @@ _GUARDS = {
     # at n=11 grows the code into the tables, and _merge_code aborts.
     ("languages/malbolge/generator/emitter.py", "_Planner._route"),
     ("languages/nandypants/generator.py", "_chain_order"),
+    # More weights than pools: the build declines, and forced past it aborts.
+    ("languages/slow_acv_mammalian/generator.py", "_classed_toggles"),
     ("languages/stackflow/generator.py", "_stack_names"),
 }
 

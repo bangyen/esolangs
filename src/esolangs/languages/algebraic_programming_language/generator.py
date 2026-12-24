@@ -12,22 +12,29 @@ so the child is written once.  The complement's diagram under ``1-(...)``
 races the table's: NAND 49 to 30 characters at n=8.
 A table symmetric in its essential inputs races one mask of its answers by
 count, bit ``a+b+..`` read by the lookup's extractor or inline.
+Where the leading inputs leave only two tables, one diagram finds which and
+takes a second diagram's first name (:func:`_split`).
+A table that few states answer (:mod:`esolangs.generation.machine`) calls
+one transition a name (:func:`_walk`; n=12 two adjacent ones: 130 chars
+against 227).
 With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
     O(T) chars.  n=10 parity: 54 chars, n=10 and: 32 chars, n=10 random
-    1847: 472 chars. Constants: n + 2 chars.
+    1847: 386 chars. Constants: n + 2 chars.
 
 Decisions:
-    A greedy input order saves 4.8% at n=8, under the 10% bar, so the order
-    stays the identity. Width layouts retain the inline tree beside the
+    Diagrams split in the best of up to four named orders
+    (:func:`~esolangs.generation.decision.folding_orders`): n=12 a & b == 0
+    965 -> 133 chars.  A greedy order saves 4.8% on random n=8 tables, under
+    the 10% bar.  Width layouts retain the inline tree beside the
     reduced diagram since ``!`` sharing grew XOR-like n=3 tables by 1-3
     characters.
 """
 
-from collections.abc import Sequence
 from functools import cached_property
+from math import lcm
 from string import ascii_uppercase
 
 from esolangs.generation import decision
@@ -35,11 +42,18 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
     _validate_truth_table,
     constant_span_test,
-    in_input_order,
     short_name,
 )
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import Machine, machine
+from esolangs.generation.projection import (
+    SignedSum,
+    WeightedLookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+    split_tables,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.algebraic_programming_language._lookup import (
@@ -48,6 +62,7 @@ from esolangs.languages.algebraic_programming_language._lookup import (
     lookup_size,
 )
 from esolangs.runtime._program import Program
+from esolangs.runtime.memory import format_integer
 
 #: Input variable names in harness order; a variable is bound by being
 #: named on an executed line, so these must be codepoint-ascending
@@ -82,18 +97,25 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         if width is None or len(literal) <= width:
             return literal
     if width is not None:
-        return in_input_order(
-            truth_table, lambda table, perm: _apl_narrow_layout(table, perm, width)[0]
+        return min(
+            (_apl_narrow_layout(*split, width)[0] for split in _splits(truth_table, n)),
+            key=lambda program: (max(grid_width(program), width), len(program)),
         )
     diagram = min(
-        in_input_order(truth_table, _apl_shared_ordered),
-        _complemented(truth_table, n),
+        (
+            build(*split)
+            for split in _splits(truth_table, n)
+            for build in (_apl_shared_ordered, _complemented)
+        ),
         key=len,
     )
     used = essential_inputs(truth_table, n)
-    counts = symmetric_outputs(read_at(truth_table, used, n), len(used))
-    if counts is not None and len(used) > 1:
-        diagram = min(diagram, _counted(counts, used, n), key=len)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    diagram = min([diagram, *map(_counted, summed)], key=len)
+    split = [_split(bit, m, rest, n) for m, bit, rest in split_tables(truth_table, n)]
+    diagram = min([diagram, *split], key=len)
+    if (found := machine(truth_table)) is not None:
+        diagram = min(diagram, _walk(found, n), key=len)
     if n < 5:
         return diagram
     if 5 <= len(used) < n:
@@ -110,28 +132,123 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     return diagram
 
 
-def _counted(counts: str, used: Sequence[int], n: int) -> str:
+def _splits(table: str, n: int) -> list[tuple[str, tuple[int, ...]]]:
+    """Return the table read in each order worth testing, and that order."""
+    return [
+        (read_at(table, order, n), tuple(order))
+        for order in decision.folding_orders(table)
+    ]
+
+
+def _counted(counted: SignedSum) -> str:
     """Return the program reading bit ``sum`` of the answers by count.
 
-    The mask's bit c answers c ones among the essential inputs; the shorter
-    of the lookup's extractor and the same test inline.  Majority at n=12:
-    601 -> 76 chars.
+    The mask's bit c answers a sum of c, each class of interchangeable
+    inputs adding its weight a one; the shorter of the lookup's extractor
+    and the same test inline.  At n=12 majority is 601 -> 76 chars and two
+    classes of six 619 -> 72.
     """
-    mask = int(counts[::-1], 2)
-    total = "+".join(_NAMES[i] for i in used)
-    # Input binds in first-appearance order: name through the last ignored one.
-    ignored = [i for i in range(n) if i not in used]
-    prefix = _reads(ignored[-1] + 1, "&") + "|" if ignored else ""
+    weights, low, counts = counted
+    mask = format_integer(int(counts[::-1], 2))
+    terms = []
+    for size in dict.fromkeys(map(abs, filter(None, weights))):
+        adds, takes = (
+            [_NAMES[i] for i, w in enumerate(weights) if w == weight]
+            for weight in (size, -size)
+        )
+        sign = "+" if adds else "-"
+        term = "+".join(adds) + "".join(f"-{name}" for name in takes if adds)
+        term = term or "+".join(takes)
+        if size > 1:
+            term = f"{size}*({term})" if len(adds + takes) > 1 else f"{size}*{term}"
+        elif sign == "-" and len(takes) > 1:
+            term = f"({term})"
+        terms.append(sign + term)
+    total = (str(-low) if low else "") + "".join(terms)
+    total = total.removeprefix("+")
+    # Input binds in first-appearance order: name the inputs through the last
+    # one after which the sum names every input in order.
+    n = len(weights)
+    order = [_NAMES.index(c) for c in total if c in _NAMES]
+    named = next(
+        k for k in range(n + 1) if [i for i in order if i >= k] == list(range(k, n))
+    )
+    prefix = _reads(named, "&") + "|" if named else ""
     called = f"{_EXTRACT}{prefix}F({mask},2**({total}))"
     inline = f"{prefix}({mask}%2**({total}+1)-{mask}%2**({total}))&1"
     return min(called, inline, key=len)
 
 
-def _complemented(table: str, n: int) -> str:
+def _walk(found: Machine, n: int) -> str:
+    """Return the program walking a state machine, a call an input.
+
+    With ``L = lcm(1..2 states - 1)`` the moduli ``L (i + 1) + 1`` are
+    pairwise coprime and above every state, so one integer holds the move of
+    state ``s`` on bit ``x`` as its residue ``i = 2 s + x``, and another the
+    answers.
+    """
+    states = len(found.answers)
+    step = lcm(*range(1, 2 * states))
+
+    def packed(residues: list[int], stride: int) -> str:
+        value, product = 0, 1
+        for at, residue in enumerate(residues):
+            modulus = step * (stride * at + 1) + 1
+            value += product * ((residue - value) * pow(product, -1, modulus) % modulus)
+            product *= modulus
+        return format_integer(value)
+
+    moves = [to or 0 for row in zip(*found.moves, strict=True) for to in row]
+    call = str(found.start)
+    for name in _NAMES[:n]:
+        call = f"T({name},{call})"
+    return (
+        f"T(x,s)={packed(moves, 1)}%({2 * step}*s+{step}*x+{step + 1})\n"
+        f"{_reads(n, '&')}|{packed([int(bool(a)) for a in found.answers], 2)}"
+        f"%({2 * step}*{call}+{step + 1})"
+    )
+
+
+def _split(bit: str, m: int, rest: str, n: int) -> str:
+    """Write ``bit``'s diagram wherever ``rest``'s tests its first input.
+
+    The line first names all ``n`` inputs, so they bind in order whichever
+    arm runs.  Either diagram may be its complement's under ``1-``.
+    """
+    body = min(_spellings(rest, [_BIT, *_NAMES[m:n]]), key=len)
+    first = min(_spellings(bit, list(_NAMES[:m])), key=len)
+    source = f"{_reads(n, '&')}|{body.replace(_BIT, f'({first})')}"
+    plain = f"{_NOT_TIGHT}\n{source}"
+    program = min(plain, _apl_repeated_expressions(plain), key=len)
+    return (
+        program
+        if "!" in program.removeprefix(_NOT_TIGHT)
+        else (program.removeprefix(_NOT_TIGHT + "\n"))
+    )
+
+
+#: Stands for the first diagram while the second is spelled.
+_BIT = "§"
+
+
+def _spellings(table: str, names: list[str]) -> list[str]:
+    """Return the expression testing ``names``, and its complement's under ``1-``."""
+    found = []
+    for flip in (False, True):
+        bits = table.translate(str.maketrans("01", "10")) if flip else table
+        program = _apl_reduced_ordered(
+            bits, tuple(range(len(names))), lean=True, names=names
+        )
+        expression = _split_reads(program)[1]
+        found.append(f"1-({expression})" if flip else expression)
+    return found
+
+
+def _complemented(table: str, perm: tuple[int, ...]) -> str:
     """The complement's diagram under ``1-(...)``: ``&`` and ``|`` yield 0 or 1."""
     flipped = table.translate(str.maketrans("01", "10"))
-    *lines, last = in_input_order(flipped, _apl_shared_ordered).split("\n")
-    prefix = _reads(n, "&") + "|"
+    *lines, last = _apl_shared_ordered(flipped, perm).split("\n")
+    prefix = _reads(len(perm), "&") + "|"
     return "\n".join([*lines, f"{prefix}1-({last.removeprefix(prefix)})"])
 
 
@@ -281,7 +398,11 @@ def _apl_tree_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
 
 
 def _apl_reduced_ordered(
-    truth_table: str, perm: tuple[int, ...], *, lean: bool = False
+    truth_table: str,
+    perm: tuple[int, ...],
+    *,
+    lean: bool = False,
+    names: list[str] | None = None,
 ) -> str:
     """Emit one input order as a reduced diagram.
 
@@ -295,9 +416,9 @@ def _apl_reduced_ordered(
     n = _validate_truth_table(truth_table)
     graph, root_ref = decision.complemented_diagram(truth_table)
     reads = _reads(n, " & ")
+    tested = names or [_NAMES[i] for i in perm]
     split = {
-        key: (_NAMES[perm[level]], zero, one)
-        for key, (level, zero, one) in graph.items()
+        key: (tested[level], zero, one) for key, (level, zero, one) in graph.items()
     }
 
     def emit(
@@ -624,13 +745,13 @@ def _apl_short_operators(table: str, selectors: list[str], inputs: int) -> str:
 
 def balance_apl(table: str, default: str) -> str:
     """Compare reachable frame-budget and short-definition fit transitions."""
-    perm = tuple(range(len(table).bit_length() - 1))
-    layouts = _WidthLayouts(table, perm)
     candidates = [default]
-    width: int | None = 1
-    while width is not None:
-        program, width = layouts.layout(width)
-        candidates.append(program)
+    for split in _splits(table, len(table).bit_length() - 1):
+        layouts = _WidthLayouts(*split)
+        width: int | None = 1
+        while width is not None:
+            program, width = layouts.layout(width)
+            candidates.append(program)
     return min(candidates, key=balance_score)
 
 

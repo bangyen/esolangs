@@ -20,7 +20,7 @@ don't edit by hand.
 | --- | --- | --- | --- | --- | --- |
 | `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | '[[[[][[]][[]]]]]' |
 | `one_866_025_4037/1-866-025-4037.txt` | 1-866-025-4037 | `0001` | `01` | 01 | '0' |
-| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | '0 0\n0 0\n' |
+| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | '0 0\n0 1\n' |
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | '...\n###\n.o#' |
@@ -43,6 +43,7 @@ don't edit by hand.
 | `brainif/brainif.txt` | BrainIf | `0001` | `01` | 01 | '0' |
 | `bruijndejx/bruijndejx.txt` | Bruijndejx | `0001` | `01` | 01 | '0' |
 | `caballo/caballo.txt` | Caballo | `0001` | `01` | 0 1 | '[]' |
+| `cheeseburger/cheeseburger.txt` | cheeseburger | `0001` | `01` | 01 | '0' |
 | `chicken/chicken.txt` | Chicken | `0001` | `01` | 01 | '0' |
 | `circlefuck/circlefuck.txt` | Circlefuck | `0001` | `01` | 01 | '0' |
 | `circuit_diagram/circuit-diagram.txt` | Circuit Diagram | `0001` | `01` | 01 | '0' |
@@ -73,7 +74,7 @@ don't edit by hand.
 | `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
 | `jumpless_language/jumpless-language.txt` | Jumpless Language | `0001` | `01` | 01 | '0' |
 | `kiss/kiss.txt` | Kiss | `0001` | `01` | 01 | '0' |
-| `kxgxyo/kxgxyo.txt` | kxgxyo | `0001` | `01` | '\x00\x01' | '0' |
+| `kxgxyo/kxgxyo.txt` | kxgxyo | `0001` | `01` | 01 | '0' |
 | `laserfuck/laserfuck.txt` | LaserFuck | `0001` | `01` | 01 | '0' |
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
@@ -114,7 +115,7 @@ don't edit by hand.
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
 | `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[]' |
-| `unary/unary.txt.gz` | Unary | `0001` | `01` | '\x00ÿ' | not the answer -- see note |
+| `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | not the answer -- see note |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
@@ -122,7 +123,7 @@ don't edit by hand.
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
 | `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | '000F00' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
-| `yayimhere_like_esolang_ii/yayimhere-like-esolang-ii.txt` | Yayimhere-like esolang II | `0001` | `01` | '\x00\x01' | '0' |
+| `yayimhere_like_esolang_ii/yayimhere-like-esolang-ii.txt` | Yayimhere-like esolang II | `0001` | `01` | 01 | '0' |
 | `ztoalc_l/ztoalc-l.txt` | ZTOALC L | `0001` | `01` | 01 | '0' |
 
 ## Notes
@@ -137,6 +138,7 @@ don't edit by hand.
 - **bitwise-cyclic-tag** -- Bitwise Cyclic Tag has no I/O vocabulary at all: the inputs are bits of the initial data-string, and the answer is the bit the last 0 deletes, which the interpreter prints alone -- so the output is the answer and there is no position to name
 - **blindfolded-arithmetic** -- the input must be a positive integer, so the committed input is the row index plus one
 - **caballo** -- Caballo reads its inputs as the initial stack, the first on top, and prints the surviving stack: [1] for one, [] for zero
+- **cheeseburger** -- Characters 0/1 encode inputs; a copy from a negative address reads one.
 - **chicken** -- Chicken's input is one string; input[i] is bit i
 - **clockwise** -- Clockwise reads all its input bits in one go, so they go on one line -- one character per bit, not a line per bit, and not seven bits packed into a character: that packing is real but is on the output side. A line per bit, or a packed one, is read as a different row and answered wrongly
 - **combientièm** -- The page has no I/O; the current definition is printed at exit, and the generated programs leave it 0 or 1
@@ -150,7 +152,7 @@ don't edit by hand.
 - **inject** -- send terminates each line, so the answer ends in a newline
 - **intercal** -- INTERCAL READ OUT prints a lone overbar for zero and I for one
 - **jumpless-language** -- Characters 0/1 encode inputs; Input reads each one.
-- **kxgxyo** -- Bytes 0/1 encode inputs; the program prints its answer, then spins in a loop that only an exact repeat ends.
+- **kxgxyo** -- The program prints its answer, then spins in a loop that only an exact repeat ends.
 - **laserfuck** -- the initial heading is random by spec, so the example pins the source it is drawn from: seed 0 draws heading 3
 - **lorry** -- Lorry's inputs are its initial depots 1..n and its output the final depots; the generator leaves the answer in depot 1
 - **malbolge** -- the answer is one character and is printed with no newline
@@ -170,6 +172,6 @@ don't edit by hand.
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [1] for one, [] for zero
-- **unary** -- Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.
+- **unary** -- Halt means 0, a fixed cycle means 1.
 - **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints, and the answer is the bracketed cell under the pointer
 - **vines** -- Vines reports only through its memory plane, printed at the halt one hex digit a cell; the answer is the last cell

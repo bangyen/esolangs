@@ -1,8 +1,12 @@
 """Tests for the IEBEL Boolean generator."""
 
+import random
+import re
+
 import pytest
 
 import esolangs
+from esolangs.languages.iebel import generator as boolean
 from esolangs.languages.iebel.generator import _chains
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -11,6 +15,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
     assert_saved_rows,
+    assert_two_classes_of_six,
     three_input_corpus_size,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -60,7 +65,7 @@ def _check_constants() -> None:
                     peak = max(peak, written.bits)
                     assert written.bits == 266 + commands.bit_length() + n.bit_length()
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("IEBEL") == 26040
+    assert three_input_corpus_size("IEBEL") == 26037
 
 
 @pytest.mark.parametrize("n", [5, 6, 10, 15])
@@ -120,12 +125,29 @@ def test_chain_workspace_uses_the_actual_halt_address(n: int, peak: int) -> None
 def test_a_symmetric_table_counts_then_scans_down() -> None:
     """Majority of 12 is 340 chars; a middle band flags two runs' counts."""
     majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("IEBEL", majority).source) == 340
+    with pytest.MonkeyPatch.context() as patch:  # The walk is 298.
+        patch.setattr(boolean, "_walked", lambda *_: None)
+        assert len(esolangs.generate("IEBEL", majority).source) == 340
     # One, two or five of inputs 0, 1, 3, 4, 5, 6 and 8 of 9: every row.
     table = "".join("01100100"[(r & 0b110111101).bit_count()] for r in range(512))
     artifact = esolangs.generate("IEBEL", table)
     assert artifact.source.count("0 9 -4") == 3
-    assert artifact.source.count("1 9 -4") == 3
+    assert artifact.source.count("5 9 -4") == 3
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+    assert_two_classes_of_six("IEBEL", 655)
+
+
+@pytest.mark.parametrize("n", [2, 4, 6])
+def test_balanced_lines_share_columns(n: int) -> None:
+    """Every field ends in one column; the default is the same fields unpadded."""
+    table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
+    plain = esolangs.generate("IEBEL", table).source
+    source = esolangs.generate("IEBEL", table, balance=True).source
+    assert "\n".join(" ".join(x.split()) for x in source.split("\n")) == plain
+    ends = {
+        tuple(match.end() for match in re.finditer(r"\S+", line))
+        for line in source.split("\n")
+    }
+    assert len(ends) == 1

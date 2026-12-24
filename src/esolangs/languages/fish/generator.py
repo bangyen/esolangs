@@ -19,6 +19,11 @@ generic default is one row while coordinates are exact: the code, six powers of
 two, and six entries a cell ([ablations.packed_row]).  A constant half of the
 first input is raced as the live half plus one cell its rows are steered to;
 with neither half constant, a constant quarter of the first two inputs is too.
+A table that few states answer (:mod:`esolangs.generation.machine`) walks
+their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
+92 cells against 654).
+Where the leading inputs leave only two tables, one row finds which and the
+later inputs index it (:func:`_split`).
 
 Size:
     O(T) generic default: about T/6 cells while packed coordinates are exact,
@@ -42,11 +47,14 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, packed_cells
+from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     input_weights,
+    signed_sums,
+    split_lookups,
     symmetric_lookup,
+    weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -75,11 +83,38 @@ def fish(truth_table: str, width: int | None = None) -> str:
         )
         folds = [_folded_half(*fold) for fold in _constant_halves(table, n)]
         folds += [_folded_quarter(*fold, n) for fold in _constant_quarters(table, n)]
-        return min([default, *filter(None, folds)], key=grid_rank)
+        return min([default, *filter(None, folds), *_split(projected)], key=grid_rank)
     if max(len(header), len(truth_table)) <= width:
         return header + "\n" + truth_table
     columns = 1 << (min(max(1, width - 2), len(truth_table)).bit_length() - 1)
     return _folded(reads, truth_table, columns)
+
+
+def _split(projected: WeightedLookup) -> list[str]:
+    """The grids that look two halves up in turn.
+
+    The first table's ``2`` or ``3``, modulo 6, is the row the later inputs
+    index (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    grids = []
+    for split in split_lookups(projected, lambda lookup: len(lookup.table)):
+        first, blocks = split.first, split.blocks()
+        lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+        code = _shifted(first.weights[:lead]) + "1g6%"
+        # The sum leaves what it reads before its first input on the stack.
+        start = next(i for i, weight in enumerate(split.second.weights) if weight)
+        code += "i~" * (start - lead)
+        code += _shifted(split.second.weights[start:]) + "$go;"
+        rows = (first.table.translate(str.maketrans("01", "23")), *blocks)
+        grids.append("\n".join([code, *rows]))
+    return grids
+
+
+def _shifted(weights: tuple[int, ...]) -> str:
+    """Leave the raw bytes' weighted sum over the least row's."""
+    offset = sum(48 * weight + min(weight, 0) for weight in weights)
+    sign = "-" if offset >= 0 else "+"
+    return _weighed(weights) + f"{_literal(abs(offset))}{sign}"
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
@@ -150,23 +185,45 @@ def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
     plain = min(plain, _summed(weights, table), key=grid_rank)
     # Symmetric within classes of inputs: each bit is scaled by its class's
     # weight, and the entries are a count a class.
-    symmetric = symmetric_lookup(projected) or counted_lookup(projected)
-    if symmetric is not None:
+    symmetric = symmetric_lookup(projected)
+    if symmetric is None:
+        for lookup in signed_sums(projected):
+            plain = min(plain, _summed(*lookup[::2], lookup.low), key=grid_rank)
+    else:
         # A symmetric table adds its bits and indexes m + 1 entries
         # ([ablations.symmetric_count]).
         plain = min(plain, _summed(*symmetric), key=grid_rank)
     # Area decides; packing can cost more text at low arities.
-    return min(packed, plain, key=grid_rank)
+    return min([packed, plain, *_walked(weights, table)], key=grid_rank)
 
 
-def _summed(weights: tuple[int, ...], table: str) -> str:
+def _walked(weights: tuple[int, ...], table: str) -> list[str]:
+    """The line that walks a state machine's cells, an input at a time, if any.
+
+    A state is a character 48 under the column of its cells, so ``i+0g`` turns
+    it and a raw byte into the next, and ``'2'+0g`` into the answer.
+    """
+    if (found := machine(table)) is None:
+        return []
+    reads = "".join("i+0g" if weight else "i~" for weight in weights)
+    tail = "'2'+0go;"
+    first = max(48 + 35, len(reads) + len(tail) + 3)
+    while chr(first - 48) == "'" or not all(
+        chr(first - 48 + 3 * state).isprintable() for state in range(len(found.answers))
+    ):
+        first += 1
+    code = f"'{chr(first - 48)}'{reads}{tail}"
+    return [code.ljust(first) + state_cells(found, first, 48)]
+
+
+def _summed(weights: tuple[int, ...], table: str, low: int = 0) -> str:
     """Index ``table`` by the weighted sum of the raw bytes, on one line.
 
     Every byte is 48 over its bit, so one subtraction of 48 times the weights'
     sum, less the table's column, replaces a ``68*-`` a read.
     """
-    reads = _weighted_reads(weights)
-    offset = 48 * sum(weights)
+    reads = _weighed(weights)
+    offset = 48 * sum(weights) + low
     column = len(reads) + len("-0go;")
     while True:
         shift = offset - column
@@ -178,50 +235,21 @@ def _summed(weights: tuple[int, ...], table: str) -> str:
         column += 1
 
 
-def _weighted_reads(weights: tuple[int, ...]) -> str:
-    """Return the shortest reads leaving the raw bytes' weighted sum.
-
-    Adjacent inputs of one weight are summed before one multiplication.  The
-    sum so far may itself be multiplied between runs, so a run after which
-    ``scale`` is still to come needs only its weight over ``scale``.
-    """
-    # A weight and its reads, each behind the ignored ones before it.
-    runs: list[tuple[int, list[str]]] = []
+def _weighed(weights: tuple[int, ...]) -> str:
+    """Leave the raw bytes' weighted sum."""
     # Bytes ignored before the first one kept stay under the sum.
-    lead = next(i for i, weight in enumerate(weights) if weight)
-    ignored = ""
-    for weight in weights[lead:]:
-        if not weight:
-            ignored += "i~"
-            continue
-        if not runs or runs[-1][0] != weight:
-            runs.append((weight, []))
-        runs[-1][1].append(ignored + "i")
-        ignored = ""
-    scales = sorted({weight for weight, _ in runs} | {1})
-
-    @cache
-    def rest(at: int, scale: int) -> str:
-        if at == len(runs):
-            return f"{_literal(scale)}*" if scale > 1 else ""
-        weight, bytes_read = runs[at]
-        options = []
-        for after in scales:
-            if scale % after or weight % after or (at == 0 and after < scale):
-                continue
-            text = f"{_literal(scale // after)}*" if after < scale else ""
-            factor = weight // after
-            text += bytes_read[0] + "+" * (at > 0 and factor == 1)
-            text += "".join(read + "+" for read in bytes_read[1:])
-            if factor > 1:
-                text += f"{_literal(factor)}*" + "+" * bool(at)
-            options.append(text + rest(at + 1, after))
-        return min(options, key=len)
-
-    first = min(
-        (rest(0, scale) for scale in scales if runs[0][0] % scale == 0), key=len
+    # ``N`` negates; before an addition it makes that a subtraction.
+    reads = weighted_sum(
+        weights,
+        lambda factor: (
+            (f"{_literal(abs(factor))}*" if abs(factor) > 1 else "")
+            + "N" * (factor < 0)
+        ),
+        read="i",
+        skip="i~",
+        lead="i",
     )
-    return "i" * lead + first + ignored
+    return reads.replace("N+", "-").replace("N", "0$-")
 
 
 def _literal(value: int) -> str:

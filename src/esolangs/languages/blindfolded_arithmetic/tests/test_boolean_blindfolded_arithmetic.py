@@ -1,6 +1,6 @@
 """Tests for the Blindfolded Arithmetic Boolean generator."""
 
-from functools import cache
+from functools import cache, partial
 from math import log2
 
 import pytest
@@ -14,6 +14,8 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
     assert_every_row,
     assert_interior_prefix_lookup,
+    assert_three_parts,
+    assert_two_halves,
     measure_run,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -60,7 +62,10 @@ def test_both_bases_tell_rows_apart_and_race() -> None:
         for base in ("octal", "mixed"):
             code = boolean._table_integer(table, base)
             sizes.append(len(code))
-            program = ";".join([*code, *boolean._lookup(8, list(range(8)))])
+            lookup, counter = boolean._lookup(8, list(range(8)))
+            program = ";".join(
+                boolean._finish(code + lookup, counter, flip=False, held=False)
+            )
             for row in (0, 1, 20, 21, 110, 127, 128, 130, 231, 254, 255):
                 result = language.run(program, stdin=f"{row + 1}\n").unwrap()
                 assert result.output == table[row]
@@ -102,14 +107,15 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Blindfolded Arithmetic", 947)
+    assert_interior_prefix_lookup("Blindfolded Arithmetic", 953)
 
 
-def test_the_table_takes_at_most_25_instructions_for_36_rows() -> None:
+def test_the_table_takes_at_most_3_instructions_for_4_rows() -> None:
     """Windows kept inside six-row blocks bound the parse, which may cross them.
 
     A block maps the costs of its carries out to those of its carries in, so
-    the dearest table is a longest path over the costs' gaps, 311 of them.
+    the dearest table is a longest path over the costs' gaps.  Its share falls
+    with n, 49 of 64 rows at n=6 and 742 of 1,024 at n=10.
     """
     sums, shifts, moves = _windows("mixed")
     carries = range(-_MIXED.carry, _MIXED.carry + 1)
@@ -151,4 +157,47 @@ def test_the_table_takes_at_most_25_instructions_for_36_rows() -> None:
                     after[following] = max(after.get(following, 0), common + least)
             front = after
         worst = max(common + state[_MIXED.carry] for state, common in front.items())
-        assert worst <= 25 * (1 << n) // 36 + 3
+        assert worst <= 3 * (1 << n) // 4 + 1
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 9,941 chars as one lookup."""
+    assert_two_halves("Blindfolded Arithmetic", 1_325)
+    # Three tables of four inputs xored: 1,163 chars as two lookups.
+    assert_three_parts("Blindfolded Arithmetic", 971)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """The program runs twice to reach the start, then once an input."""
+    from esolangs.languages.blindfolded_arithmetic import generator as boolean
+    from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine
+    from esolangs.languages.blindfolded_arithmetic.walk import walked
+
+    bases = {
+        boolean._POWERS[name]: partial(boolean._table_integer, name=name)
+        for name in boolean._NAMES
+    }
+    for rule, sizes in (
+        (lambda row: row & row >> 1 > 0, (293, 299)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (467, 473)),
+        # No state goes to the start on a 0: a code of its own leads the first run in.
+        (lambda row: row & 15 == 6, None),
+    ):
+        for n, size in zip((8, 12), sizes or (), strict=False):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            assert len(boolean.blindfolded_arithmetic(table)) == size
+        for n in (2, 4, 6):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            if len(set(table)) < 2:
+                continue
+            code = walked(table, n, bases)
+            assert code is not None
+            for row in range(1 << n):
+                io = ScriptedIO(f"{row + 1} 99")
+                machine = _Machine(code, io)
+                steps, state = measure_run(machine)
+                assert io.getvalue() == table[row]
+                assert io.reads == 1
+                assert steps == (n + 2) * (code.count(";") + 1) - 1
+                assert state.bits <= 512

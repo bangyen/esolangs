@@ -16,7 +16,10 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_saved_rows, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_saved_rows,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import row_bits, witnesses
 
 
@@ -626,7 +629,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Circuit Diagram") == 34630
+    assert three_input_corpus_size("Circuit Diagram") == 31992
 
 
 def _check_complemented_projection_inverts_a_bare_input_rail() -> None:

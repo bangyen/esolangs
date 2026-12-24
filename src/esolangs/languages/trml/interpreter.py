@@ -19,17 +19,19 @@ Decisions:
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from functools import partial
 from typing import Any
 
 from esolangs.languages.trml.grammar import (
+    Chart,
     Pattern,
     Rule,
     Variable,
     matches,
     parse,
-    term_chart,
+    starts,
 )
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -43,11 +45,19 @@ _WORKSPACE_MODEL = WorkspaceModel("trml-v1", ("text", "halted"))
 
 
 def _advance(
-    text: str, terms: tuple[Pattern, ...], rules: tuple[Rule, ...]
+    text: str,
+    terms: tuple[Pattern, ...],
+    rules: tuple[Rule, ...],
+    heads: re.Pattern[str],
 ) -> str | None:
-    """Return the next object text or signal normal form."""
-    chart = term_chart(terms, text)
-    for start in range(len(text)):
+    """Return the next object text or signal normal form.
+
+    ``heads`` finds where a rule can start, so other places cost no matching.
+    """
+    chart = Chart(terms, text)
+    start = -1
+    while (head := heads.search(text, start + 1)) is not None:
+        start = head.start()
         for before, after in rules:
             match = next(matches(before, text, start, chart), None)
             if match is not None:
@@ -68,6 +78,7 @@ class _Machine:
     ) -> None:
         self.terms = terms
         self.rules = rules
+        self._heads = starts(rules)
         self.text = text
         self.io = io
         self.halted = False
@@ -84,7 +95,7 @@ class _Machine:
         """Rewrite once or print the normal form and halt."""
         if self.halted:
             return
-        result = _advance(self.text, self.terms, self.rules)
+        result = _advance(self.text, self.terms, self.rules, self._heads)
         if result is None:
             self.io.print_str(self.text)
             self.halted = True

@@ -16,16 +16,23 @@ table layouts. From seven inputs those layouts store each entry pair as one symb
 table ([ablations.pair_packing]).  Symbols pair again, one rule a distinct
 pair, while the program shrinks ([ablations.deep_packing]).
 
+A table few states answer is walked instead, two rules a state
+(:mod:`esolangs.languages.thue.walk`, [ablations.state_machine]).
+
 Size:
     Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
     Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
     ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen; n=4
-    random 1847: 203 chars, n=10 random 1847: 623 chars, n=10 and: 193 chars.
+    random 1847: 170 chars, n=10 random 1847: 623 chars, n=10 and: 76 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
-    Symmetric tables, also on their essential inputs alone, count set bits
-    from two inputs: n=8 parity: 154 chars,
-    n=8 and: 154 chars.
+    Inputs the table cannot tell apart strip a weight a class, a
+    negative one on a 0, from the outputs
+    by a count a class ([ablations.class_weights]): n=8 parity: 74 chars,
+    n=8 and: 74 chars, both walked. A small symmetric table instead matches a rule
+    a count.
+    Where the leading inputs leave only two tables, one is stripped or halved to
+    the digit that reads the other.
 
 Decisions:
     A named repeated block, expanded before lookup, saved 0% on random tables
@@ -36,6 +43,7 @@ Decisions:
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from itertools import pairwise
 from math import isqrt
 from string import ascii_letters
@@ -43,10 +51,22 @@ from string import ascii_letters
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import _residual_ids, essential_inputs, read_at
+from esolangs.generation.projection import (
+    SplitLookup,
+    WeightedLookup,
+    _residual_ids,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_lookups,
+    split_lookups,
+    split_tables,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.thue.walk import walked
 from esolangs.runtime._program import Program
 
 #: Entries are ``a``/``b`` so a ``0``/``1`` input line is never mistaken for
@@ -243,6 +263,87 @@ def _count_ones(outputs: str, n: int, used: list[int]) -> str:
     return "\n".join([*rules, "::=", f"L{queue}RE"])
 
 
+#: The characters :func:`_strip`'s rules leave free, two a weight.
+_LETTERS = "STUVWYZCDFGHIJKNOPABcdefghijklmnopqrstuvwxyz23456789"
+_NAMED = len(_LETTERS) // 2
+
+
+def _strip(weights: Sequence[int], outputs: str) -> str:
+    """Strip each set input's weight in entries, then print the first one left.
+
+    A weight has a queue letter and a mark: the letter beside ``R`` reads a
+    line beside its mark, which a 0 turns into ``R`` and a 1 into ``Q`` and an
+    ``X`` a unit.  Each ``X`` beside the table deletes an entry, and ``Q``
+    beside it is ``R`` again, so every state has one rule at one position.
+    """
+    rules, names = _strip_rules(weights)
+    return "\n".join([*rules, "::=", f"L{_queue(weights, names)}R{_letters(outputs)}"])
+
+
+def _split(split: SplitLookup) -> str:
+    """Strip one table, whose first entry left strips the next.
+
+    ``<`` stands left of the first queue as ``L`` does of the last.  An entry
+    beside it sweeps the rest of its table away as ``(`` or ``)``, and at the
+    ``>`` after it becomes ``R`` or the bit's strip.
+    """
+    first, state, (weights, outputs) = split
+    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+    before, weights = first.weights[:lead], weights[lead:]
+    rules, names = _strip_rules([*before, *weights])
+    drop = f"Q{'X' * abs(state)}"
+    clear, marked = (drop, "R") if state < 0 else ("R", drop)
+    rules += ["<Ra::=(", "<Rb::=)", "(a::=(", "(b::=(", ")a::=)", ")b::=)"]
+    rules += [f"(>::={clear}", f")>::={marked}"]
+    ahead = f"<{_queue(before, names)}R{_letters(first.table)}>"
+    start = f"L{_queue(weights, names)}{ahead}{_letters(outputs)}"
+    return "\n".join([*rules, "::=", start])
+
+
+def _halves(bit: str, rest: str) -> str:
+    """Halve ``bit``'s table to an entry, the digit that first halves ``rest``'s."""
+    rounds, tables = [], []
+    for table in (bit, rest):
+        n = _validate_truth_table(table)
+        kept = essential_inputs(table, n)
+        rounds.append("".join("K" if i in kept else "S" for i in reversed(range(n))))
+        tables.append(_thue_entries(read_at(table, kept, n)))
+    rules = _QUEUED_RULES.removesuffix("::=") + "<RaE::=0\n<RbE::=1\n::="
+    # The last round of ``rest``'s, its first input's, is the digit's.
+    return f"{rules}\nL{rounds[1][:-1]}<{rounds[0]}R{tables[0]}E{tables[1]}E"
+
+
+def _strip_length(lookup: WeightedLookup) -> int:
+    """Price a table by its entries and its weights' rules."""
+    return len(lookup.table) + sum(27 + abs(w) for w in {*lookup.weights})
+
+
+def _letters(outputs: str) -> str:
+    return outputs.translate(str.maketrans("01", "ab"))
+
+
+def _queue(weights: Sequence[int], names: dict[int, tuple[str, str]]) -> str:
+    return "".join(names[weight][0] for weight in reversed(weights))
+
+
+def _strip_rules(
+    weights: Sequence[int],
+) -> tuple[list[str], dict[int, tuple[str, str]]]:
+    """Return :func:`_strip`'s rules and each weight's queue letter and mark."""
+    letters = zip(
+        *[iter(_LETTERS)] * 2,
+        strict=False,
+    )
+    names = dict(zip(sorted({*weights}), letters, strict=False))
+    rules = ["M::=:::"]
+    for weight, (letter, mark) in names.items():
+        drop = f"Q{'X' * abs(weight)}" if weight else "R"
+        clear, marked = (drop, "R") if weight < 0 else ("R", drop)
+        rules += [f"{letter}R::=M{mark}", f"0{mark}::={clear}", f"1{mark}::={marked}"]
+    rules += ["Xa::=", "Xb::=", "Qa::=Ra", "Qb::=Rb", "LRa::=~0", "LRb::=~1"]
+    return rules, names
+
+
 def _render(
     truth_table: str, width: int | None, *, tables: list[_Layout] | None = None
 ) -> str:
@@ -260,16 +361,33 @@ def _render(
         outputs := counted_outputs(read_at(truth_table, used, n), len(used))
     ) is not None:
         counted = _count_ones(outputs, n, used)
+    projected = input_weights(truth_table, n)
+    classed = counted_lookup(projected)
     if tables is None:
         tables = _tables(truth_table)
     layouts = [_thue_layout(*layout, width) for layout in tables]
     if counted is not None:
         layouts.append(counted)
+    weighted = [classed, *signed_lookups(projected)]
+    # So many weights have names; more would mean 2^12 entries or more.
+    layouts += [
+        _strip(*lookup)
+        for lookup in weighted
+        if lookup is not None and len({*lookup.weights}) <= _NAMED
+    ]
+    layouts += [
+        _split(split)
+        for split in split_lookups(projected, _strip_length)
+        if len({*split.first.weights, *split.second.weights}) <= _NAMED
+    ]
+    layouts += [_halves(bit, rest) for _, bit, rest in split_tables(truth_table, n)]
     layouts.extend(
         shared
         for layout in tables
         if (shared := _shared_layout(*layout, n)) is not None
     )
+    if (walk := walked(truth_table, n, used)) is not None:
+        layouts.append(walk)
     if constant is not None:
         layouts.append(constant)
     elif n <= _ROW_RULES_TO:

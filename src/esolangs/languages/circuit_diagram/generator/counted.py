@@ -29,7 +29,7 @@ from esolangs.languages.circuit_diagram.generator.folded_table import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Collection, Iterator, Sequence
 
 
 class _Canvas:
@@ -61,7 +61,9 @@ def _upper(size: int) -> str:
     return f".-{size}-" if size > 1 else "."
 
 
-def _increment(name: str, high: str, low: str, size: int) -> list[str]:
+def _increment(
+    name: str, high: str, low: str, size: int, carry_gate: str = "a"
+) -> list[str]:
     """Define the counter of ``size`` bits from its halves' counters.
 
     The low half meets the bit twice, at its own call and at the carry's
@@ -70,8 +72,8 @@ def _increment(name: str, high: str, low: str, size: int) -> list[str]:
     """
     feed = f"-{size}-<"
     left = len(feed)
-    call = left + 6
-    carry = call + len(low) + 1
+    call = left + 3
+    carry = call + max(len(low), len(carry_gate)) + 1
     join = carry + 1 + len(high)
     canvas = _Canvas()
     canvas.put(1, 0, feed)
@@ -85,13 +87,12 @@ def _increment(name: str, high: str, low: str, size: int) -> list[str]:
     canvas.put(2, carry, "=")
     canvas.put(2, join, ".")
     canvas.put(3, left, "=-.")
-    canvas.put(3, call - 1, ".")
     canvas.put(3, carry, "|")
-    canvas.put(4, left, ".--a")
+    canvas.put(4, left, ".--" + carry_gate)
     canvas.put(4, carry, ".")
     canvas.run(0, left, carry + 1)
     canvas.run(2, left, join)
-    canvas.run(3, 0, call)
+    canvas.run(3, 0, left)
     canvas.run(4, left, carry)
     return _define(name, *canvas.lines())
 
@@ -101,7 +102,8 @@ def _steer(name: str, inner: str, size: int, *, upper: bool) -> list[str]:
     feed = f"-{size}-<"
     left = len(feed)
     label = _upper(size // 2)
-    call = left + max(3, len(label) + 1)
+    # The bit's corner keeps clear of a one-bit lower half's.
+    call = left + max(5 if upper else 3, len(label) + 1)
     join = call + len(inner)
     canvas = _Canvas()
     canvas.put(1, 0, feed)
@@ -127,15 +129,17 @@ def _steer(name: str, inner: str, size: int, *, upper: bool) -> list[str]:
 
 
 def _answer(
-    name: str, feed: str, gates: Sequence[str], size: int, unit: int, first: int
+    name: str, feed: str, gates: Sequence[str], size: int, unit: int, at: Sequence[int]
 ) -> list[str]:
-    """Define the table passed down ``gates``, one per leaf from ``first``.
+    """Define the table passed down ``gates``, one on each leaf of ``at``.
 
     A split tree cuts a wire of ``size`` into leaves of ``unit``, leaf ``i``
     on row ``2 * i``.  ``feed`` is the table's source, or its input row above
-    the wire's.
+    the wire's.  Between two gates the table runs along the odd row, back to
+    the left where it can, so the staircase stays two or three columns wide.
     """
     canvas = _Canvas()
+    label = _upper(unit)
     leaves: list[int] = []
 
     def row_of(count: int, top: int) -> int:
@@ -145,47 +149,59 @@ def _answer(
     def split(count: int, top: int, col: int) -> None:
         row = row_of(count, top)
         if count == 1:
-            canvas.put(row, col, _upper(unit))
-            leaves.append(col + len(_upper(unit)) - 1)
+            canvas.put(row, col, label)
+            leaves.append(col)
             return
         feed = f"-{count * unit}-<" if col == 0 else f".-{count * unit}-<"
         canvas.put(row, col, feed)
+        at = col + len(feed)
         half = count // 2
         for sign, part, start in ((-1, half, top), (1, count - half, top + 2 * half)):
-            at = col + len(feed)
             child = row_of(part, start)
-            for step in range(row + sign, child, sign):
-                canvas.put(step, at, "/" if sign < 0 else "\\")
-                at += 1
+            canvas.put(row + sign, at, ".")
+            for step in range(row + 2 * sign, child, sign):
+                canvas.put(step, at, "|")
             split(part, start, at)
 
     split(size // unit, 0, 0)
-    leaf = max(leaves)
-    if first:
-        # Down a column two past the leaves: a corner beside one joins it.
-        corner = max(leaf + 2, len(feed))
-        gate = corner + 1
-        canvas.put(-1, 0, feed)
-        canvas.run(-1, 0, corner)
-        for row in range(-1, 2 * first):
+    # A corner next to a leaf's joins it; a gate waits for the leaf's label.
+    clear = [leaf + max(2, len(label) - 1) for leaf in leaves]
+
+    def place(index: int, corner: int) -> int:
+        """Move a gate's input corner right until its output is clear."""
+        reach = 1 + len(gates[index])
+        below = leaves[at[index] + 1 : at[index] + 2]
+        while index + 1 < len(at) and abs(corner + reach - below[0]) < 2:
+            corner += 1
+        return corner
+
+    def drop(top: int, corner: int, bottom: int) -> None:
+        """Take the table down column ``corner`` past the unread leaves."""
+        for row in range(top, bottom):
             canvas.put(row, corner, "|")
-        canvas.put(-1, corner, ".")
-        canvas.put(2 * first - 1, corner, ".")
-    else:
-        # Two free rows above the tree and a diagonal: a column narrower.
-        corner = max(leaf, len(feed))
-        gate = corner + 2
-        canvas.put(-2, 0, feed)
-        canvas.run(-2, 0, corner)
-        canvas.put(-2, corner, ".")
-        canvas.put(-1, corner + 1, "\\")
-    for at, call in enumerate(gates, first):
-        last = at - first + 1 == len(gates)
-        canvas.run(2 * at, leaves[at], gate)
-        # A call drives the corner below it, up and left of the next call.
-        canvas.put(2 * at, gate, call + ("-:" if last else ""))
-        canvas.put(2 * at + 1, gate + len(call), "" if last else ".")
-        gate += len(call) + 1
+        canvas.put(top, corner, ".")
+        canvas.put(bottom, corner, ".")
+
+    corner = place(0, max(*clear[: at[0] + 1], len(feed)))
+    canvas.put(-1, 0, feed)
+    canvas.run(-1, 0, corner)
+    drop(-1, corner, 2 * at[0] - 1)
+    for index, (leaf, call) in enumerate(zip(at, gates, strict=True)):
+        gate = corner + 1
+        end = gate + len(call)
+        canvas.run(2 * leaf, leaves[leaf], gate)
+        canvas.put(2 * leaf, gate, call)
+        if index + 1 == len(at):
+            canvas.put(2 * leaf, end, "-:")
+            break
+        following = at[index + 1]
+        corner = place(index + 1, max(clear[leaf : following + 1]))
+        if corner == gate - 1:
+            # Below and left of its own gate it would be an input.
+            corner = place(index + 1, gate)
+        canvas.put(2 * leaf + 1, end, ".")
+        canvas.run(2 * leaf + 1, min(corner, end), max(corner, end))
+        drop(2 * leaf + 1, corner, 2 * following - 1)
     return _define(name, *canvas.lines())
 
 
@@ -204,6 +220,31 @@ def _counter(
 def address_bits(weights: Sequence[int]) -> int:
     """Return the bits that hold every class's count."""
     return sum(list(weights).count(weight).bit_length() for weight in set(weights))
+
+
+def _staircase(
+    lines: list[str],
+    source: str,
+    names: Sequence[str],
+    final: str,
+    used: Sequence[int],
+    ports: int,
+    negated: Collection[int] = (),
+) -> tuple[tuple[int, int], list[str]]:
+    """Draw the ports' calls under ``lines`` at the best width, with its size."""
+    source += "." if used[0] == 0 else "-."
+    drawings = []
+    least = max(map(len, lines))
+    for room in range(least, least + 2 * len(used) + 8):
+        rows = _selection(names, used, ports, len(source) - 1, room, negated)
+        # The last used port's row ends at an output; the answer goes
+        # before it.  Ignored ports below it keep their bare rows.
+        last = max(at for at, row in enumerate(rows) if row.endswith(":"))
+        rows[last] = rows[last][:-1] + final + "-:"
+        drawn = [*lines, source, *rows]
+        area = len(drawn) * max(map(len, drawn))
+        drawings.append(((area, sum(map(len, drawn))), drawn))
+    return min(drawings, key=lambda drawing: drawing[0])
 
 
 class CountedTable:
@@ -254,34 +295,22 @@ class CountedTable:
                 )
             halvings.reverse()
             source = lookup.source + function
-            if fields == 1:
-                final = next(spare)
-                lines += _answer(final, source, halvings, field, 1, 0)
-            else:
-                steps = []
-                left = address
-                for width in bits:
-                    steps.append(next(spare))
-                    gates, halvings = halvings[:width], halvings[width:]
-                    lines += _answer(
-                        steps[-1], f"-{1 << left}-", gates, field, 1, field - width
-                    )
-                    left -= width
-                final = next(spare)
-                lines += _answer(final, source, steps, fields * field, field, 0)
-            feed = f"{fields * field}-" + ("." if used[0] == 0 else "-.")
+            steps = []
+            left = address
+            for width in bits:
+                steps.append(next(spare))
+                gates, halvings = halvings[:width], halvings[width:]
+                read = range(field - width, field)
+                lines += _answer(steps[-1], f"-{1 << left}-", gates, field, 1, read)
+                left -= width
+            final = next(spare)
+            whole = fields * field
+            lines += _answer(final, source, steps, whole, field, range(len(steps)))
+            source = f"(-{fields * field}-"
             names = [calls[weight] for weight in weights]
-            least = max(map(len, lines))
-            for room in range(least, least + 2 * len(used) + 8):
-                rows = _selection(names, used, ports, 1 + len(feed), room)
-                # The last used port's row ends at an output; the answer goes
-                # before it.  Ignored ports below it keep their bare rows.
-                last = max(at for at, row in enumerate(rows) if row.endswith(":"))
-                rows[last] = rows[last][:-1] + final + "-:"
-                drawn = [*lines, "(-" + feed, *rows]
-                size = (len(drawn) * max(map(len, drawn)), sum(map(len, drawn)))
-                if best is None or size < best:
-                    best, self.text = size, drawn
+            drawn = _staircase(lines, source, names, final, used, ports)
+            if best is None or drawn[0] < best:
+                best, self.text = drawn
 
     @staticmethod
     def _steered(

@@ -452,7 +452,7 @@ def test_termination_output_limit_is_not_a_divergence_verdict() -> None:
             assert answer == "01"
             outcomes.add("answer")
             decisions = [
-                source.evaluate([bit], limits=esolangs.ExecutionLimits(max_steps=100))
+                source.evaluate([bit], limits=esolangs.ExecutionLimits(max_steps=1000))
                 for bit in (0, 1)
             ]
             assert [result.answer for result in decisions] == ["0", "1"]

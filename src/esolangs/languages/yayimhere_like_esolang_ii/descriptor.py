@@ -51,5 +51,5 @@ LANGUAGE = _Declaration(
         empty_program="expected one expression",
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
-    contract=BooleanContract(alphabet=("\x00", "\x01"), input_shape="char_stream"),
+    contract=BooleanContract(alphabet=("0", "1"), input_shape="char_stream"),
 )

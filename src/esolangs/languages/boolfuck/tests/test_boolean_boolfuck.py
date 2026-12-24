@@ -10,6 +10,8 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_saved_rows,
+    assert_three_parts,
+    assert_two_halves,
     constant_programs,
     three_input_corpus_size,
 )
@@ -65,7 +67,7 @@ def _check_constants() -> None:
             assert (machine.state.remaining, io.past_end) == (0, 0)
             assert io.input_char() == ord("Q")
     # 30,652 before the stored lookup (notes/bf/bar.py baseline).
-    assert three_input_corpus_size("Boolfuck") == 17924
+    assert three_input_corpus_size("Boolfuck") == 15942
 
 
 def _check_zero_guard() -> None:
@@ -99,3 +101,10 @@ def _check_zero_guard() -> None:
             if table == "00000001" and row == 1:
                 dead_input_survived = 4 in machine.ones
     assert dead_input_survived
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 7,049 chars as one lookup."""
+    assert_two_halves("Boolfuck", 864)
+    # Three tables of four inputs xored: 762 chars as two lookups.
+    assert_three_parts("Boolfuck", 393)

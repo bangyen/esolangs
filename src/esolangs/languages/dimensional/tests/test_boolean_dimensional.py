@@ -20,6 +20,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
     evaluate_generated,
 )
@@ -132,6 +133,14 @@ def _check_coordinate_route() -> None:
             assert (io.getvalue(), io.reads) == (table[row], n)
 
 
+#: The counted routes off, for a test of the painted or byte lookup.
+_NO_COUNTS = {
+    **dict.fromkeys(("symmetric_lookup", "counted_lookup"), lambda _: None),
+    "signed_sums": lambda _: [],
+    "machine": lambda _: None,
+}
+
+
 class TestDimensional:
     def test_a_bare_move_is_the_addressing(self) -> None:
         """A bare >/< takes its dimension from the cell, which is the point."""
@@ -143,7 +152,7 @@ class TestDimensional:
             assert evaluate_generated("Dimensional", "0001") == "0000"
             assert corrupted.called
         # Parity's inputs interchange; this pins the doubled index.
-        with patch.object(boolean, "symmetric_lookup", return_value=None):
+        with patch.multiple(boolean, **_NO_COUNTS):
             program = boolean.dimensional("0110")
         bare = [
             i
@@ -164,7 +173,7 @@ class TestDimensional:
         # A ones-heavy table stores its complement's bytes, a zero run, and
         # decodes through swapped landings.
         full, spaced = "0" + "1" * 255, "01" * 127 + "11"
-        with patch.object(boolean, "symmetric_lookup", return_value=None):
+        with patch.multiple(boolean, **_NO_COUNTS):
             assert boolean._SWAPPED in boolean.dimensional(full)
             assert len(boolean.dimensional(full)) < len(boolean.dimensional(spaced))
         parity = "".join("1" if (i).bit_count() % 2 else "0" for i in range(64))
@@ -184,7 +193,7 @@ class TestDimensional:
                 assert result.answer == table[row]
                 assert result.observation.input_position == 2 * n - 1
         either = "0" + "1" * 255
-        with patch.object(boolean, "symmetric_lookup", return_value=None):
+        with patch.multiple(boolean, **_NO_COUNTS):
             assert boolean._SWAPPED in esolangs.generate("Dimensional", either).source
 
     def test_a_sparse_table_with_trailing_zeros_executes(self) -> None:
@@ -267,7 +276,9 @@ def test_a_chain_of_bytes_answers_from_fourteen_inputs(kind: str) -> None:
         table = f"{rng.getrandbits(size):0{size}b}"
     if kind == "ignored":
         table = "".join(table[row & ~4] for row in range(size))
-    program = dimensional(table)
+    # The small bytes' halves also split in two, which is shorter.
+    with patch.object(boolean, "split_chains", return_value=[]):
+        program = dimensional(table)
     assert "!!1" in program
     for row in (0, 5, size // 2 - 1, size // 2, size - 1, *rng.sample(range(size), 8)):
         io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)
@@ -337,3 +348,8 @@ def _check_first_essential_read() -> None:
                 assert io.reads == 7
                 assert io.past_end == 0
                 assert io.input_num() == 7
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Dimensional", 206)

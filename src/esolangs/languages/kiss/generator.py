@@ -13,30 +13,46 @@ constants shares one drain, ``S f g D`` for ``S (D 0) (D 1)`` (first input
 alone: 131 to 107 chars at n=8, 203 to 129 at n=12; about 10 steps a bit
 against 4). Symmetric tables race
 shared levels at small arities. From eight inputs a list stores the outputs
-by set count and each input one takes its tail.  Every table also races
+by set count and each input one takes its tail; inputs the table cannot tell
+apart take a weight a class in tails (:func:`_classed_list`).  A negative
+weight takes them on a zero.  Every table also races
 :func:`_shared`: one term a level over the level's distinct subtables,
 whose state is a selector, so a narrow table pays per level, not per row.
-A dense table instead stores its entries once (:func:`lookup`).
+A dense table instead stores its entries once (:func:`lookup`), and where the
+leading inputs leave only two tables, two such lists (:func:`_halves`).
+A rest that splits again takes another.
+A table that few states answer (:mod:`esolangs.generation.machine`) races one
+such term for every level, repeated by a numeral (:func:`_walk`): two adjacent
+ones at n=12 1,700 -> 248 chars.
 
 Size:
     Worst 7T-5 chars through n=5 (no equal halves), 359 and 429 at n=6, 7
     (parity of four inputs), then the lookup's T+11n+175; n=4 parity: 89
-    chars, n=10 parity: 293 chars (7,163 as a tree).
+    chars, n=10 parity: 198 chars (7,163 as a tree).
     The list costs 26n+74 chars; n=10 majority: 334 chars.  The shared
     levels cost 55 chars a level plus their selector vectors: on a narrow
     mod-3 counter (three subtables a level) 1,072 chars at n=8 (1,787 as a
     tree), 1,630 at n=12 (28,667) and 2,202 at n=16 (458,747).  Their
     state thunks are forced only at the leaves, so workspace charged per
     shared reference can reach T**2: workspace is traded for size.
+    First half's count above the second's, twelve inputs: 3,206 -> 468 chars.
 """
 
 from collections.abc import Sequence
 from functools import cache
-from itertools import pairwise
+from itertools import groupby, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import Machine, machine, ranked
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_lookups,
+    split_chains,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -48,6 +64,8 @@ _LEAF_TERM: dict[str, _Term] = {"0": ("K", "K"), "1": ("S", "K")}
 #: Reads a bit and continues with the term that follows, either way.
 _SKIP = "SS(SKK)"
 _I: _Term = ("S", "K"), "K"  # S K K x -> x
+#: ``λr s. SKIP (r s)``: a level that reads its bit and keeps the state.
+_PASS = f"S(K({_SKIP}))"
 
 
 def kiss(truth_table: str) -> str:
@@ -56,6 +74,16 @@ def kiss(truth_table: str) -> str:
     best = _unshared(truth_table, n)
     if len(set(truth_table)) > 1:
         best = min(best, lookup(truth_table), key=len)
+        projected = input_weights(truth_table, n)
+        if (classed := counted_lookup(projected)) is not None:
+            best = min(best, _classed_list(classed.table, classed.weights), key=len)
+        for signed in signed_lookups(projected):
+            best = min(best, _classed_list(signed.table, signed.weights), key=len)
+        for tables in split_chains(truth_table, n):
+            best = min(best, _halves(tables), key=len)
+        used = essential_inputs(truth_table, n)
+        if found := machine(read_at(truth_table, used, n)):
+            best = min(best, _walk(found, n, used), key=len)
     return _shared(truth_table, n, len(best)) or best
 
 
@@ -72,6 +100,7 @@ _STEP = (
 _IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(S(SKK)(K(SS(SKK)))))"
 #: Church zero ``K I`` and successor ``S B``.
 _ZERO = "K(SKK)"
+_B = "S(KS)K"
 _SUCC = "S(S(KS)K)"
 
 
@@ -115,6 +144,46 @@ def lookup(truth_table: str) -> str:
         while i < n and i not in kept:
             chain, i = f"S(K({_IGNORE}))({chain})", i + 1
     return f"{chain}({_STEP}){rest}"
+
+
+def _levels(kept: Sequence[int], inputs: range, tail: _Term) -> _Term:
+    """Return ``inputs``' levels over ``tail``, with STEP the variable ``t``."""
+    for wanted, run in groupby(inputs, lambda i: i in kept):
+        count = len(list(run))
+        if wanted:
+            tail = (_numeral(count), "t"), tail
+            continue
+        for _ in range(count):
+            tail = _IGNORE, tail
+    return tail
+
+
+def _halves(tables: Sequence[str]) -> str:
+    """Absorb each table, whose first read is the entry of the one before chosen.
+
+    ``K`` and ``S`` as ``x`` make ``x (K K) (S K) K u v`` one of ``u`` and ``v``.
+    That stands for ``S u v`` in the first input's STEP, and nothing reads
+    before the first table's entries, last in the program, are absorbed as well.
+    """
+    found: _Term = "x"
+    for arg in (("K", "K"), ("S", "K"), "K", "u", "v"):
+        found = found, arg
+    pick = _abstract("x", found)
+    levels: _Term = _ZERO
+    stored = ""
+    for at, table in enumerate(tables):
+        inputs = len(table).bit_length() - 1
+        kept = essential_inputs(table, inputs)
+        tail: _Term = _ZERO
+        if at:
+            half = _abstract("v", ((levels, _B), pick))
+            inner = _abstract("u", (("p", half), "s"))
+            tail = _abstract("p", _abstract("s", (("p", inner), "s")))
+        levels = _levels(kept, range(at > 0, inputs), tail)
+        stored = read_at(table, kept, inputs) + stored
+    leaf = _abstract("x", ("x", "K"))
+    stored = stored.translate(str.maketrans("01", "KS"))
+    return _render((_abstract("t", ((levels, _B), leaf)), _STEP)) + stored
 
 
 @cache
@@ -275,6 +344,33 @@ def _paren(length: int) -> int:
     return length if length == 1 else length + 2
 
 
+def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
+    """Repeat one reading term over ``found``'s states, one input in ``kept`` each.
+
+    The state is a selector of :func:`_shared`'s, whose ``R`` is the same at
+    every level: a run of m inputs is ``N_m R``, and an ignored one reads and
+    goes on alike.  Between runs ``R`` is bound once.
+    """
+    width = len(found.answers)
+    moves, answers, start = ranked(found, lambda j: _select_length(width, j))
+    zero, one = (_vector([_select(width, j) for j in half]) for half in moves)
+    reader = ("S", ("K", ("S", _KS))), (_THEN, ("K", zero))
+    step: _Term = ("S", (("S", _KS), reader)), (_THEN, ("K", one))
+    leaves = _vector([_LEAF_TERM[str(int(answer))] for answer in answers])
+    runs = [(on, len(list(run))) for on, run in groupby(i in kept for i in range(n))]
+    bound = sum(on for on, _ in runs) > 1
+    term = leaves
+    for on, count in reversed(runs):
+        if on:
+            term = (_church(count), "t" if bound else step), term
+            continue
+        for _ in range(count):
+            term = _PASS, term
+    if bound:
+        term = _abstract("t", term), step
+    return _render((term, _select(width, start)))
+
+
 def _vector(items: Sequence[_Term]) -> _Term:
     """λs. s x_1 .. x_k, spelled as bracket abstraction spells it."""
     term: _Term = ("S", _I), ("K", items[0])
@@ -402,12 +498,41 @@ def _counted(outputs: str) -> _Term:
     return body
 
 
-def _profile_list(outputs: str) -> str:
-    """Read once per input, advancing a Church pair only on one."""
-    # pair b p = λs.s b p; the final cell only needs to answer the head request.
+def _list(outputs: str) -> _Term:
+    """Return Church pairs, ``b p = λs. s b p``; the last only gives its head."""
     data: _Term = "K", _LEAF[outputs[-1]][0]
     for bit in reversed(outputs[:-1]):
         data = ("S", (("S", _I), ("K", _LEAF[bit][0]))), ("K", data)
+    return data
+
+
+def _classed_list(outputs: str, weights: Sequence[int]) -> str:
+    """Read an input at a time, a one taking its weight in tails.
+
+    A step a distinct weight, ``f x -> S (f x) (f (tail^w x))``, bound once and
+    named once an input; an ignored input's takes no tail on either bit and a
+    negative weight's takes them on a zero.
+    """
+    body: _Term = _abstract("x", (("x", "K"), "K"))
+    for weight in reversed(weights):
+        body = f"<{weight}>", body
+    steps: list[_Term] = []
+    for weight in sorted({*weights}):
+        body = _abstract(f"<{weight}>", body)
+        rest: _Term = "x"
+        for _ in range(abs(weight)):
+            rest = rest, ("K", _I)
+        zero, one = (rest, "x") if weight < 0 else ("x", rest)
+        step = _abstract("x", (("S", ("f", zero)), ("f", one)))
+        steps.append(_abstract("f", step))
+    for step in reversed(steps):
+        body = body, step
+    return _render((body, _list(outputs)))
+
+
+def _profile_list(outputs: str) -> str:
+    """Read once per input, advancing a Church pair only on one."""
+    data = _list(outputs)
     # step f x = S (f x) (f (tail x)); done x = x K K prints the head.
     tail = _abstract("x", ("x", ("K", _I)))
     step = _abstract("f", _abstract("x", (("S", ("f", "x")), ("f", (tail, "x")))))

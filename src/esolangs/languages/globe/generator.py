@@ -12,7 +12,10 @@ named for its half and needs no rule; the others get fresh letters.  The
 remaining levels, ``S₋``, make every row odd too: the row at index j
 follows ``bit_k + j`` odd symbols, and ``S₋1X:@1`` and ``S₋1Y:@1`` delete
 those at odd parity.  One row is left, and in ``F``, where only ``Y`` is
-odd, the state change prints its ``0`` or ``1``.  A constant half of
+odd, the state change prints its ``0`` or ``1``.  Complementary
+blocks also race one name, the second spelled ``Δ`` before the first: ``Δ`` is
+even until ``F``, so it is deleted with its row or flips the row printed
+(n=12 random xor halves: 823 chars against 1,054).  A constant half of
 the first input is raced as a table of the other half: level 0 then runs
 in ``L``, which turns the last row into the constant on that side.
 With neither half constant, a constant quarter of the first two inputs
@@ -20,7 +23,7 @@ is raced as three live blocks: ``L`` keeps an outer row or turns the middle
 block's ``Z``/``W`` row into the constant.
 
 A table symmetric in its essential inputs instead halves their count and
-one answer a count together (:func:`_counted`): majority at n=12 742 -> 185
+one answer a count together (:func:`_counted`): majority at n=12 737 -> 179
 chars.
 
 Size:
@@ -28,7 +31,7 @@ Size:
     while that shrinks the program: O(T);
     from sixteen inputs the first candidate packs a power of two near n/2
     rows per cell, keeping the live symbol string linear in bits;
-    n=4 parity: 155 chars, n=10 random 1847: 769 chars; n=16 random 1847: 12,280 chars
+    n=4 parity: 149 chars, n=10 random 1847: 764 chars; n=16 random 1847: 12,275 chars
 
 Decisions:
     One state per level filters in one step: the screen's read, then
@@ -37,12 +40,19 @@ Decisions:
     and 2488 for the screen).
 """
 
-from itertools import pairwise
+from itertools import groupby, pairwise
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    SignedSum,
+    WeightedLookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -62,8 +72,12 @@ _FRESH: list[str] = [
     for c in (*ascii_letters, *map(chr, range(0xC0, 0x250)))
     if (c.islower() or c.isupper()) and c not in "ABXY"
 ][:256]
+#: Spells a block as its complement's name; ``_FRESH`` never takes it.
+_NOT = "Δ"
 #: The state change printing ``'0'``; ``'1'`` takes one ``+`` more.
 _ZERO = "+" * ord("0")
+#: The state and bracket of each counting pass (:func:`_counted`).
+_PASSES = tuple(zip("IJKLM", "CDEGH", strict=True))
 
 
 def _level(index: int) -> str:
@@ -97,6 +111,9 @@ class _Blocks:
         self.ids: dict[tuple[int, int], int] = {}
         self.leaves = leaves
         self.halves: list[tuple[int, int]] = [(row, row) for row in range(leaves)]
+        #: Each joined block's parts, and the complements found so far.
+        self.keys: list[tuple[int, int]] = []
+        self.flipped: dict[int, int] = {}
 
     def join(self, left: int, right: int) -> int:
         key = (left, right)
@@ -108,7 +125,19 @@ class _Blocks:
                 halves = (self.join(le, re), self.join(lo, ro))
             self.ids[key] = len(self.halves)
             self.halves.append(halves)
+            self.keys.append(key)
         return self.ids[key]
+
+    def complement(self, block: int) -> int:
+        """Return the block of the opposite rows, adding it if new."""
+        if block not in self.flipped:
+            if block < self.leaves:
+                self.flipped[block] = 1 - block
+            else:
+                left, right = self.keys[block - self.leaves]
+                other = self.join(self.complement(left), self.complement(right))
+                self.flipped[block], self.flipped[other] = other, block
+        return self.flipped[block]
 
     def plain(self, block: int) -> bool:
         """Whether the block is a row, or names its equal halves."""
@@ -116,23 +145,38 @@ class _Blocks:
 
 
 def _decode(
-    blocks: _Blocks, table: list[int], depth: int
+    blocks: _Blocks, table: list[int], depth: int, *, shared: bool = False
 ) -> tuple[list[str], list[str]]:
-    """Return the table's symbols and the decode rules of levels depth..1."""
-    present, by_depth = list(dict.fromkeys(table)), []
+    """Return the table's symbols and the decode rules of levels depth..1.
+
+    ``shared`` gives a block and its complement one name, :data:`_NOT` apart.
+    """
+    reps: dict[int, tuple[str, int]] = {}
+
+    def split(block: int) -> tuple[str, int]:
+        """Return the mark and the block that carries the name."""
+        if not shared or block < blocks.leaves or blocks.plain(block):
+            return "", block
+        if block not in reps:
+            reps[block] = ("", block)
+            reps[blocks.complement(block)] = (_NOT, block)
+        return reps[block]
+
+    present, by_depth = list(dict.fromkeys(split(b)[1] for b in table)), []
     for _ in range(depth):
         fresh = [block for block in present if not blocks.plain(block)]
         by_depth.append(fresh)
-        present = list(dict.fromkeys(h for b in present for h in blocks.halves[b]))
+        present = list(
+            dict.fromkeys(split(h)[1] for b in present for h in blocks.halves[b])
+        )
     names: dict[int, str] = dict(enumerate(_ROWS[: blocks.leaves]))
     for block in [b for fresh in by_depth for b in fresh]:
         index = len(names) - blocks.leaves
         names.setdefault(block, _fresh(index) if blocks.leaves == 2 else _fresh4(index))
 
     def name(block: int) -> str:
-        while block not in names:
-            block = blocks.halves[block][0]
-        return names[block]
+        mark, block = split(block)
+        return mark + names[block] if block in names else name(blocks.halves[block][0])
 
     rules = [
         f"{_decoder(depth - j)}{p}{names[block]}:{name(blocks.halves[block][p])}"
@@ -152,6 +196,7 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
     plain = _laid_out(truth_table, chunks)
     if chunks is not None:
         return plain
+    shared = _laid_out(truth_table, None, shared=True)
     n = len(truth_table).bit_length() - 1
     folds = [
         _laid_out(truth_table, None, lead) for lead in _constant_halves(truth_table, n)
@@ -159,46 +204,63 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
     folds += [_quartered(truth_table, n, q) for q in _constant_quarters(truth_table, n)]
     if (counted := _counted(truth_table, n)) is not None:
         folds.append(counted)
-    return min([plain, *folds], key=lambda layout: len(layout.source))
+    return min([plain, shared, *folds], key=lambda layout: len(layout.source))
 
 
 def _counted(truth_table: str, n: int) -> TemplateLayout | None:
     """Halve the count of set inputs and the answers together, or None.
 
-    A table symmetric in its essential inputs: the string is the inputs,
+    A table whose essential inputs interchange, in classes: the string is the inputs,
     then an answer a count, padded to a power of two.  In every ``S`` state
     each ``B`` and each answer is odd, so the answer at index j follows
     count + j odd symbols.  A step deletes the answers at odd parity,
     leaving those with j = count mod 2, and turns each ``B`` at even parity
     into ``A``, leaving count // 2: the answer at the count keeps index
     count.  After log2 of the answers one is left, and ``F`` prints it.
-    ``C``, odd in ``I`` alone, brackets each run of ignored inputs, whose
-    ``B`` the first step turns into ``A``.
+    A class of interchangeable inputs that does not weigh one first takes a
+    step of its own: a symbol odd in that state alone brackets each of its
+    runs, whose ``B`` becomes its weight in ``B``, or ``A`` where ignored.
+    A negative weight takes the place of ``A`` and leaves ``B`` as ``A``.
+    Two classes of six at n=12: 1,082 -> 289 chars.
     """
     if constant_output(truth_table) is not None:
         return None
-    used = essential_inputs(truth_table, n)
-    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
-    if answers is None:
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    layouts = [layout for s in summed if (layout := _summed(s)) is not None]
+    return min(layouts, key=lambda layout: len(layout.source), default=None)
+
+
+def _summed(lookup: SignedSum) -> TemplateLayout | None:
+    """Return :func:`_counted` by ``lookup``, or None past the passes named."""
+    weights, _, answers = lookup
+    passes = dict(zip(sorted(set(weights) - {1}), _PASSES, strict=False))
+    if len(passes) < len(set(weights) - {1}):
         return None
-    steps = len(used).bit_length()
+    steps = (len(answers) - 1).bit_length()
     rows = answers.ljust(1 << steps, "0").translate(str.maketrans("01", "XY"))
     head: list[TemplateToken] = []
-    for slot in range(n):
-        if (slot in used) != (slot == 0 or slot - 1 in used):
-            head.append("C")
-        head.append(_INPUT)
-    if n - 1 not in used:
-        head.append("C")
-    states = [f"S{_level(k + 1)}" for k in reversed(range(steps))] + ["F"]
-    rules = [f"I0:{states[0]}{_ZERO}", "S₋0B:A@1", "S₋1X:@1", "S₋1Y:@1"]
-    if len(used) < n:
-        rules += ["I0C:@1", "I1C:@1", "I1B:A"]
+    for weight, run in groupby(weights):
+        bracket = passes[weight][1] if weight in passes else ""
+        head += [bracket, *[_INPUT] * len(list(run)), bracket]
+    halvings = [f"S{_level(k + 1)}" for k in reversed(range(steps))]
+    opening = [state for state, _ in passes.values()] or ["I"]
+    states = [*halvings, "F"]
+    rules = [f"{opening[0]}0:{[*opening, *states][1]}{_ZERO}"]
+    rules += [
+        f"{state}0:{after}" for state, after in pairwise([*opening[1:], states[0]])
+    ]
+    rules += ["S₋0B:A@1", "S₋1X:@1", "S₋1Y:@1"]
+    for weight, (state, bracket) in passes.items():
+        rules += [f"{state}{bit}{bracket}:@1" for bit in "01"]
+        rules.append(f"{state}1B:{'B' * weight or 'A'}")
+        if weight < 0:
+            rules.append(f"{state}1A:{'B' * -weight}")
     for state, after in pairwise(states):
         rules += [f"{state}0:{after}", f"{state}1:{after}"]
+    rules.remove(f"{states[-2]}0:F")  # As in :func:`_body`.
     rules += ["F0Y:Y@1", "F0:$!", "F1:$+!"]
-    tail = f"{rows} I\n" + "\n".join(rules) + "\n"
-    return layout_fragments((*head, tail), char=TEMPLATE_CHAR)
+    tail = f"{rows} {opening[0]}\n" + "\n".join(rules) + "\n"
+    return layout_fragments((*filter(None, head), tail), char=TEMPLATE_CHAR)
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[int, str]]:
@@ -287,7 +349,11 @@ def _quartered(truth_table: str, n: int, q: int) -> TemplateLayout:
 
 
 def _laid_out(
-    truth_table: str, chunks: int | None, lead: tuple[int, str] | None = None
+    truth_table: str,
+    chunks: int | None,
+    lead: tuple[int, str] | None = None,
+    *,
+    shared: bool = False,
 ) -> TemplateLayout:
     """Lay out the program; ``chunks`` > 0 seeds the table through rules.
 
@@ -327,21 +393,24 @@ def _laid_out(
             for left, right in zip(table[::2], table[1::2], strict=True)
         ]
     string, decoding = (
-        _decode(blocks, table, depth) if depth else (["XY"[row] for row in table], [])
+        _decode(blocks, table, depth, shared=shared)
+        if depth
+        else (["XY"[row] for row in table], [])
     )
-    four_rows = (string, decoding) if depth == 2 and chunks is None else None
+    compactable = chunks is None and not shared
+    four_rows = (string, decoding) if depth == 2 and compactable else None
     # Deepen while it shrinks the program; each depth halves the table, so
     # the attempts cost O(T) together.
     while depth < levels_left:
         deeper = [blocks.join(table[i], table[i + 1]) for i in range(0, len(table), 2)]
-        packed, rules = _decode(blocks, deeper, depth + 1)
+        packed, rules = _decode(blocks, deeper, depth + 1, shared=shared)
         cost = sum(len(rule) + 1 for rule in rules) - sum(
             len(rule) + 1 for rule in decoding
         )
         if len("".join(string)) - len("".join(packed)) <= cost:
             break
         depth, table, string, decoding = depth + 1, deeper, packed, rules
-        if depth == 2 and chunks is None:
+        if depth == 2 and compactable:
             four_rows = string, rules
 
     m = len(used)
@@ -375,6 +444,9 @@ def _body(
     for j in range(depth):
         states[m - 1 - j] = "E" if compact and depth - j == 2 else _decoder(depth - j)
     rules = [*decoding, f"I0:{states[-1]}{_ZERO}", "S₋1X:@1", "S₋1Y:@1"]
+    marked = any(_NOT in symbol for symbol in (*string, *decoding))
+    if marked:
+        rules.append(f"S₋1{_NOT}:")
     if lead is not None:
         side, symbol = lead
         rules += [f"L{side}X:{symbol}", f"L{side}Y:{symbol}"]
@@ -390,7 +462,14 @@ def _body(
             f"{here}0:{after}",
             f"{here}1:{after}",
         )
+    if states[0] == "S":
+        # Two rows enter S.  An even total there means a 0 input, which keeps
+        # the first: a second step in S keeps it again, on an odd total.
+        rules.remove("S0:F")
     rules += ("F0Y:Y@1", "F0:$!", "F1:$+!")
+    if marked:
+        # Odd at either parity, as a ``Δ`` before the row may follow another.
+        rules += (f"F0{_NOT}:{_NOT}@1", f"F1{_NOT}:{_NOT}@1")
     return header + "\n".join(rules) + "\n"
 
 

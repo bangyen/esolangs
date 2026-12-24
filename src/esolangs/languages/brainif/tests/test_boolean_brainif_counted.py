@@ -9,8 +9,8 @@ def _symmetric(profile: str) -> str:
 
 
 def test_a_symmetric_table_counts_its_zeros_along_the_tape() -> None:
-    """Majority of 12 is 789 chars; the stages stop where the answers settle."""
-    assert len(esolangs.generate("BrainIf", _symmetric("0000000111111")).source) == 789
+    """Majority of 12 is 724 chars; the stages stop where the answers settle."""
+    assert len(esolangs.generate("BrainIf", _symmetric("0000000111111")).source) == 724
     for profile in ("0110101", "1001011", "0000011"):
         table = _symmetric(profile)
         artifact = esolangs.generate("BrainIf", table)

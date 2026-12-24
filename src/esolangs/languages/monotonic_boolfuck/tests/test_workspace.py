@@ -48,8 +48,8 @@ def test_small_profiles(n: int) -> None:
             spaces.append(bits)
     if n <= 2:
         assert max(sizes) == (30, 55)[n - 1]
-    assert max(runs) == (31, 57, 91, 145)[n - 1]
-    assert max(spaces) == (24, 46, 73, 131)[n - 1]
+    assert max(runs) == (31, 57, 71, 90)[n - 1]
+    assert max(spaces) == (24, 46, 51, 62)[n - 1]
 
 
 @pytest.mark.parametrize("n", [7, 8, 11, 16])
@@ -59,7 +59,7 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
         assert _shared_size_ceiling(12, 104) == 107500
     table = "".join("0" if row.bit_count() == n - 1 else "1" for row in range(1 << n))
     source = monotonic_boolfuck(table)
-    assert len(source) == 5 * n**2 + 27 * n + 16
+    assert len(source) == 18 * n + 14
 
 
 def _shared_size_ceiling(n: int, loss: int) -> int:
@@ -156,7 +156,7 @@ def test_five_input_flat_ceiling() -> None:
     ceilings: dict[int, set[int]] = {}
     for zero in range(31):
         table = "1" * zero + "0" + "1" * (31 - zero)
-        source = _flat_tape(table, 5, list(range(5)))
+        source = _flat_tape((16, 8, 4, 2, 1), table)
         cell = 2 * zero + 1 - 63
         for row in range(32):
             stream = ScriptedIO(f"{row:05b}")

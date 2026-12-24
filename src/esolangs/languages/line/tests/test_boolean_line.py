@@ -402,7 +402,7 @@ def test_tighter_lattice_balance_keeps_the_area_ceiling() -> None:
     [
         (
             "1000011001001001101000011011100100110111011111110100011111011101",
-            (1000, 624),
+            (887, 878),
         ),
         (
             "0010000000000001001000000000000100100000000000010010000000000001",
@@ -479,8 +479,8 @@ def test_balance_retains_a_more_balanced_shared_raster() -> None:
 
 @pytest.mark.medium
 def test_balance_still_races_the_trees() -> None:
-    """AND's tally, 934 wide, beats the flipped lookup's 1,589 and the tree's 1,880."""
+    """AND's tally, 878 wide, beats the flipped lookup's 1,589 and the tree's 1,880."""
     table = "0" * 255 + "1"
     balanced = esolangs.generate("Line", table, balance=True).source
-    assert balanced.dimensions == (934, 319)
+    assert balanced.dimensions == (878, 319)
     assert _evaluate("Line", balanced, inputs=8) == table

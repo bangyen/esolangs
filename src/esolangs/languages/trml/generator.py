@@ -16,6 +16,8 @@ constants are such a fold behind their digit.  Through five inputs a rule
 per minority-answer row races both.  Where two inputs interchange, the
 answers by class count stand behind the bits and each set bit deletes its
 weight of them (:func:`_counted`): majority at n=12 284 -> 68 chars.
+A state machine walks the bits by one rule a move (:func:`_walk`): n=12
+contains 01011 228 -> 90 chars.
 
 Size:
     The tree has at most 2T-1 characters, and at most T/2-1 once every
@@ -29,12 +31,14 @@ from string import ascii_lowercase
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -100,36 +104,34 @@ def _fold(table: str, *, bare: bool) -> str | None:
     return min(found, key=len) if found else None
 
 
-def _counted(truth_table: str, arity: int) -> TemplateLayout | None:
+def _counted(counted: SignedSum) -> TemplateLayout | None:
     """Delete one answer for each set bit of a class, or None.
 
-    The object is the bits, ``M``, :func:`counted_lookup`'s table and ``E``.
+    The object is the bits, ``M``, the answers by weighted sum and ``E``.
     A step takes the leftmost match, so the bit beside ``M`` goes first: a 0
     alone, a 1 with its weight in answers, a class above weight 1 behind its
     own letter.  Only then does ``M`` drop the answer after its first, and
-    ``M(a)E`` leaves that one.  An ignored bit follows a ``D``.
+    ``M(a)E`` leaves that one.  An ignored bit follows a ``D``, and a
+    negative weight's answers go on its 0.
     """
-    if len(set(truth_table)) < 2:
-        return None
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, arity)))
-    if counted is None:
-        return None
     heavy = sorted(set(counted.weights) - {0, 1})
     marks = dict(zip(heavy, "FGHIJKLNOTUVWXYZ", strict=False))
-    if len(marks) < len(heavy):
+    # A rule names each answer it drops with a letter.
+    if len(marks) < len(heavy) or any(abs(w) > len(ascii_lowercase) for w in heavy):
         return None
     marks[1] = ""
     rules = "0;1;"
     for weight, mark in sorted(marks.items()):
         if weight in counted.weights:
-            taken = "".join(f"({name})" for name in ascii_lowercase[:weight])
-            rules += f"{mark}0M:M;{mark}1M{taken}:M;"
+            taken = "".join(f"({name})" for name in ascii_lowercase[: abs(weight)])
+            keep, take = "01" if weight > 0 else "10"
+            rules += f"{mark}{keep}M:M;{mark}{take}M{taken}:M;"
     if 0 in counted.weights:
         rules = "D(a):;" + rules
     tokens: list[TemplateToken] = [rules + "M(a)(b):M(a);M(a)E:(a);$"]
     for weight in counted.weights:
         tokens += ["D" if weight == 0 else marks[weight], _SLOT]
-    return layout_fragments((*tokens, f"M{counted.table}E"), char="@")
+    return layout_fragments((*tokens, f"M{counted.outputs}E"), char="@")
 
 
 type _Nodes = list[tuple[int, int]]
@@ -326,8 +328,46 @@ def _row_rules(table: str, arity: int) -> Iterator[TemplateToken]:
         yield InputSlot(1, PAIR)
 
 
+def _walk(table: str, arity: int, *, back: bool) -> TemplateLayout | None:
+    """One ``state bit:next`` rule a move and one answer rule a state, or None.
+
+    The state stands before the bits, or after them for the machine that reads
+    the last first.  One 0 state and one 1 state are named their answer and
+    need no rule for it, ahead of the bits.
+    Longest-run parity, n=12: 464 -> 286 chars.
+    """
+    order = list(range(arity))[::-1] if back else list(range(arity))
+    if (found := machine(read_at(table, order, arity))) is None:
+        return None
+    states = range(len(found.answers))
+    names: dict[int, str] = {}
+    # Behind the bits, a digit state would match two bits.
+    for digit in "" if back else "01":
+        state = next((s for s in states if found.answers[s] == (digit == "1")), None)
+        if state is not None:
+            names[state] = digit
+    spare = iter(_NAMES)
+    for state in states:
+        names[state] = names.get(state) or next(spare)
+    rules = ""
+    for state in states:
+        for bit, half in enumerate(found.moves):
+            if (to := half[state]) is not None:
+                pair = f"{bit}{names[state]}" if back else f"{names[state]}{bit}"
+                rules += f"{pair}:{names[to]};"
+        answer = found.answers[state]
+        if names[state] not in "01" and answer is not None:
+            rules += f"{names[state]}:{int(answer)};"
+    slots = [_SLOT] * arity
+    start = names[found.start]
+    parts: list[TemplateToken] = (
+        [rules + "$", *slots, start] if back else [rules + "$" + start, *slots]
+    )
+    return layout_fragments(parts, char="@")
+
+
 def trml(truth_table: str) -> TemplateLayout:
-    """Return the shortest of the fold, the tree and the row rules."""
+    """Return the shortest of the fold, the tree, the row rules and the walks."""
     arity = _validate_truth_table(truth_table)
     kept = list(essential_inputs(truth_table, arity)) or list(range(arity))
     table = read_at(truth_table, kept, arity)
@@ -338,8 +378,11 @@ def trml(truth_table: str) -> TemplateLayout:
     if (fold := _fold(table, bare=True)) is not None:
         head = (_DROP if skip else "") + fold
         layouts.append(layout_fragments((head, *_bits(arity, kept)), char="@"))
-    if (counted := _counted(truth_table, arity)) is not None:
-        layouts.append(counted)
+    if len(set(table)) == 2:
+        walks = (_walk(truth_table, arity, back=back) for back in (False, True))
+        layouts += filter(None, walks)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, arity)))
+    layouts += filter(None, map(_counted, summed))
     if len(set(table)) == 2:
         head = skip + _tree(table)
         layouts.append(layout_fragments((head, *_bits(arity, kept)), char="@"))

@@ -14,7 +14,9 @@ Both that shared form and the all-inline tree are priced arithmetically and
 only the shorter is built.  Dense tables instead ship a flat list of residual
 names indexed by the inputs above them (:func:`_list`); generation stays O(T).
 Interchangeable inputs drop answers from a list of leaves instead
-(:func:`_counted`): majority at n=12 375 -> 84 chars.
+(:func:`_counted`): majority at n=12 375 -> 84 chars.  A state machine
+declares each state once instead (:func:`_walk`): longest-run parity at
+n=12 646 -> 383 chars.
 
 Size:
     O(T): at most T + 2n + 106 chars at n=6..8, T/2 + 2n + 240 at n=9..14 and
@@ -34,12 +36,13 @@ import re
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     ResidualDiagram,
-    WeightedLookup,
+    SignedSum,
     _residual_ids,
-    counted_lookup,
     input_weights,
+    signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -139,32 +142,56 @@ def _lists(diagram: ResidualDiagram, n: int) -> list[str]:
     return made
 
 
-def _counted(truth_table: str, n: int) -> str | None:
-    """Drop answers from a list for each set input of a class, or None.
+def _counted(counted: SignedSum) -> str:
+    """Drop its weight in answers from a list for each set input.
 
-    The entries are :func:`counted_lookup`'s answers as leaves, sum 0
+    The entries are :func:`signed_sums`' answers as leaves, sum 0
     nearest the selector.  ``STEP k s = k (? s (D s) s)`` reads a bit and on
     1 drops its input's weight in entries (``D s`` is ``s`` under that many
-    lambdas); an ignored input's step is ``k (? s s s)``.  The steps are
-    applied inside out to the identity, first input innermost, so its read
-    is the head.  A step used once stands inline.
+    lambdas), on 0 if it is negative; an ignored input's step is
+    ``k (? s s s)``.  The steps are applied inside out to the identity, first
+    input innermost, so its read is the head.  A step used once stands inline.
     """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return None
     uses = Counter(counted.weights)
     head, steps = "", {}
     for weight in sorted(uses):
-        drop = f"{'[' * weight}{weight}{']' * weight}" if weight else " 0 "
-        text = f"[[0{drop}0?:.1.]]"
+        size = abs(weight)
+        drop = f"{'[' * size}{size}{']' * size}" if weight else " 0 "
+        text = f"[[0{drop}0?:.1.]]" if weight >= 0 else f"[[0 0{drop}?:.1.]]"
         if uses[weight] > 1:
             steps[weight] = _name(head.count(";"))
             head += f"{steps[weight]}={text};"
         else:
             steps[weight] = text
-    entries = "".join(_LEAF[int(bit)] for bit in reversed(counted.table))
+    entries = "".join(_LEAF[int(bit)] for bit in reversed(counted.outputs))
     levels = "".join(steps[weight] + "." for weight in counted.weights)
     return f"{head}{entries}[0][0]{levels}."
+
+
+def _walk(table: str) -> str | None:
+    """Declare each state once and apply the start to one token an input.
+
+    ``A = [zero one zero ? leaf 0]`` takes a token: ``d`` picks the read, with
+    ``zero`` again at EOF, and the last token, ``e``, the state's leaf.  The
+    declarations recur, and each read passes the tokens left to the next
+    state.  Contains 01011 at n=12: 323 -> 145 chars.
+    """
+    if (found := machine(table)) is None:
+        return None
+    states = range(len(found.answers))
+    # The two names past the states' are the tokens.
+    names = [_name(k) for k in range(len(states) + 2)]
+    go, stop = names[-2:]
+    declared = ""
+    for state in states:
+        zero, one = (
+            names[state if (to := half[state]) is None else to] for half in found.moves
+        )
+        leaf = _LEAF[bool(found.answers[state])]
+        declared += f"{names[state]}=[{zero} {one} {zero}?:.{leaf}0];"
+    arity = len(table).bit_length() - 1
+    tokens = " ".join([stop, *[go] * arity, names[found.start]])
+    return f"{go}=[[0]];{stop}=[[1]];{declared}{tokens}"
 
 
 def bruijndejx(truth_table: str) -> str:
@@ -176,8 +203,11 @@ def bruijndejx(truth_table: str) -> str:
         (_implicit_dots(_shared(diagram, n, echo=echo)) for echo in (False, True)),
         key=len,
     )
-    if root >= 2 and (counted := _counted(truth_table, n)) is not None:
-        shared = min(shared, _implicit_dots(counted), key=len)
+    if root >= 2:
+        for counted in signed_sums(input_weights(truth_table, n)):
+            shared = min(shared, _implicit_dots(_counted(counted)), key=len)
+        if (walked := _walk(truth_table)) is not None:
+            shared = min(shared, walked, key=len)
     if root >= 2 and diagram.constants[root] is None:
         listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")
         if listed and len(listed) < len(shared):

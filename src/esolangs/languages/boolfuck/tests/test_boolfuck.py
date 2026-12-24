@@ -19,21 +19,19 @@ from tests.support.raises import assert_rejected_with_hint
 from tests.support.witness_tables import witnesses
 
 
-@pytest.mark.parametrize(
-    ("code", "stdin", "expected"),
-    [
+def test_byte_conventions(subtests: pytest.Subtests) -> None:
+    for code, stdin, expected in [
         ("+;", "", "\x01"),
         ("<+;>;<;", "", "\x05"),
         (",;" * 8, "A", "A"),
         (",;" * 8, "", "\x00"),
         ("+[,];", "", "\x00"),
         ("ignored text", "", ""),
-    ],
-)
-def test_byte_conventions(code: str, stdin: str, expected: str) -> None:
-    io = ScriptedIO(stdin)
-    run(code, io)
-    assert io.getvalue() == expected
+    ]:
+        with subtests.test(code=code, stdin=stdin, expected=expected):
+            io = ScriptedIO(stdin)
+            run(code, io)
+            assert io.getvalue() == expected
 
 
 @pytest.mark.parametrize("n", [1, 2, 3])

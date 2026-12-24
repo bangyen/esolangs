@@ -14,6 +14,7 @@ on grid area, every NOP drawn blank:
   The tree area is O(T), including the reader's O(n√T) cells.
 - The reduced decision diagram (:func:`_bifunge_diagram`), one node per
   distinct subtable at each level, so repeated subtables share one wire.
+  Its reader folds and its answers share one tail, as the lattice's do.
   Its area is sized before it is built, since a wide diagram outgrows O(T).
 - A lattice of (u+1)(u+2)/2 nodes routed by set-input count, for a table
   symmetric on its u essential inputs (:func:`_bifunge_counted`): 2u+1
@@ -23,17 +24,25 @@ on grid area, every NOP drawn blank:
   leaves push 2^m table bits, and one shared mux over the rest
   (:func:`_bifunge_chunks`); random tables ship it.
 
+Where the leading inputs leave two tables, two shared-tail trees stack
+(:func:`_bifunge_halves`).
+A rest that splits again takes another.
+
 Size:
     O(T) characters, n=4 parity: 677 chars (lattice),
     n=10 random 1847: 7,695 chars, n=12 random 1847: 22,865 chars.
 """
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    input_weights,
+    split_chains,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
 from esolangs.runtime._program import Program
@@ -81,15 +90,14 @@ def _render(grid: list[bytearray]) -> str:
     )
 
 
-def _columns(ops: bytes, height: int, *, down: bool, last: int) -> list[bytearray]:
-    """Fold ``ops`` into full-height columns, entered from the left.
+def _columns(ops: bytes, height: int, *, down: bool, count: int) -> list[bytearray]:
+    """Fold ``ops`` into ``count`` full-height columns, entered from the left.
 
     The first column runs down from row 0 if ``down``, else up from the
     bottom row; each turns right at its far end and the next runs back.
-    The final column holds at most ``last`` ops and stops short of a turn.
+    The final column holds what is left and does not turn.
     """
     room = height - 2
-    count = 1 + max(0, -(-(len(ops) - last) // room))
     columns = []
     at = 0
     for index in range(count):
@@ -107,6 +115,36 @@ def _columns(ops: bytes, height: int, *, down: bool, last: int) -> list[bytearra
     return columns
 
 
+def _reader_columns(reader: bytes, height: int, row: int) -> list[bytearray]:
+    """Fold ``reader`` into the fewest columns whose last leaves along ``row``."""
+    room, count = height - 2, 1
+    # Odd columns run down and reach ``row`` from above, even ones from below.
+    while (count - 1) * room + (row - 1 if count % 2 else room - row) < len(reader):
+        count += 1
+    columns = _columns(reader, height, down=True, count=count)
+    columns[-1][row] = Command.RIGHT
+    return columns
+
+
+def _answer_columns(answers: dict[int, int], height: int) -> list[bytearray]:
+    """Print the digit pushed on each row of ``answers`` through one tail.
+
+    A leaf's pointer falls down one shared channel to the tail beside it.
+    """
+    leaves, channel = bytearray(height), bytearray(height)
+    for row, bit in answers.items():
+        leaves[row] = _DIGITS[bit]
+        channel[row] = Command.DOWN
+    channel[height - 1] = Command.RIGHT
+    # The last tail column has no turn, so it holds one command more.
+    count = -(-(len(_TAIL) - 1) // (height - 2))
+    return [leaves, channel, *_columns(bytes(_TAIL), height, down=False, count=count)]
+
+
+def _render_columns(columns: list[bytearray]) -> str:
+    return _render([bytearray(row) for row in zip(*columns, strict=True)])
+
+
 def _bifunge_counted(outputs: str, reader: bytes) -> str:
     """Route by the set-input count through a lattice, one node per count.
 
@@ -122,8 +160,7 @@ def _bifunge_counted(outputs: str, reader: bytes) -> str:
     u = len(outputs) - 1
     height = 2 * u + 1
     # The last reader column runs to row u, from whichever end it enters.
-    columns = _columns(reader, height, down=True, last=u - 1)
-    columns[-1][u] = Command.RIGHT
+    columns = _reader_columns(reader, height, u)
     for depth in range(u):
         column = bytearray(height)
         for count in range(depth + 1):
@@ -131,15 +168,10 @@ def _bifunge_counted(outputs: str, reader: bytes) -> str:
             column[y] = Command.VERTICAL
             column[y - 1] = column[y + 1] = Command.RIGHT
         columns.append(column)
-    leaves, channel = bytearray(height), bytearray(height)
-    for count, bit in enumerate(outputs):
-        leaves[2 * u - 2 * count] = _DIGITS[int(bit)]
-        channel[2 * u - 2 * count] = Command.DOWN
-    channel[height - 1] = Command.RIGHT
-    columns += [leaves, channel]
-    columns += _columns(bytes(_TAIL), height, down=False, last=height - 1)
-    grid = [bytearray(column[row] for column in columns) for row in range(height)]
-    return _render(grid)
+    columns += _answer_columns(
+        {2 * (u - count): int(bit) for count, bit in enumerate(outputs)}, height
+    )
+    return _render_columns(columns)
 
 
 def bifunge(truth_table: str) -> str:
@@ -150,6 +182,8 @@ def bifunge(truth_table: str) -> str:
     # ([ablations.shared_bottom_tail]); n=4 random 952 cells to 3,136.
     best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
     best = min(best, _bifunge_shared_tree(truth_table, quad=True), key=grid_rank)
+    for tables in split_chains(truth_table, n):
+        best = min(best, _bifunge_halves(tables), key=grid_rank)
     if n >= _CHUNK_MIN:
         # Chunks pushed per leaf and one shared mux ([ablations.chunk_mux]);
         # the least area sits at m = u//2 on random tables at n=9..16.
@@ -163,11 +197,10 @@ def bifunge(truth_table: str) -> str:
         best = min(best, _bifunge_counted(outputs, bytes(reader)), key=grid_rank)
     if len(table) > 1:
         levels = _levels(table)
-        rows, cols = _diagram_shape(len(reader), levels)
         # Rank it before building: a wide diagram's area outgrows O(T).
-        # Each command is 2x2 text cells; the text has 2*rows-1 newlines.
-        if (4 * rows * cols, 4 * rows * cols + 2 * rows - 1) < grid_rank(best):
-            best = _bifunge_diagram(reader, levels, rows, cols)
+        # Each command is 2x2 text cells.
+        if 4 * _diagram_cells(levels) < grid_rank(best)[0]:
+            best = min(best, _bifunge_diagram(bytes(reader), levels), key=grid_rank)
     return best
 
 
@@ -211,50 +244,52 @@ def _levels(table: str) -> list[_Level]:
     return levels
 
 
-def _diagram_shape(reader: int, levels: list[_Level]) -> tuple[int, int]:
-    """Rows and columns: three rows a node, a column a level and a child."""
-    rows = 3 * max(map(len, levels))
-    cols = reader + 1 + sum(1 + len(level) for level in levels[1:]) + _LEAF_LENGTH
-    return rows, cols
+def _diagram_cells(levels: list[_Level]) -> int:
+    """Commands of the drawing between the reader and the tail."""
+    return 3 * max(map(len, levels)) * sum(1 + len(level) for level in levels[1:])
 
 
-def _bifunge_diagram(
-    reader: bytearray, levels: list[_Level], rows: int, cols: int
-) -> str:
+def _bifunge_diagram(reader: bytes, levels: list[_Level]) -> str:
     """Route through the reduced diagram, one node per distinct subtable.
 
     Node i of a level sits on row 3i+1 of its column; a popped 1 leaves on
     row 3i, a 0 on row 3i+2.  Each child owns a channel column before the
     next level, where every edge into it turns toward row 3j+1 and then
     right.  Exit rows are never node rows, so a wire crosses other wires
-    only on NOPs and merges only into its own child's channel.
+    only on NOPs and merges only into its own child's channel.  The root
+    takes the row that folds ``reader`` into the fewest columns.
     """
-    grid = [bytearray(cols) for _ in range(rows)]
-    grid[0][: len(reader)] = bytes(reader)
-    grid[0][len(reader)] = Command.DOWN
-    grid[1][len(reader)] = Command.RIGHT
-    x = len(reader) + 1
+    height = 3 * max(map(len, levels))
+    columns, root = min(
+        ((_reader_columns(reader, height, row), row) for row in range(1, height, 3)),
+        key=lambda fold: len(fold[0]),
+    )
+    rows = [root]
     for level, below in pairwise(levels):
         slot = {node: j for j, node in enumerate(below)}
-        for i, (zero, one) in enumerate(level.values()):
-            row = 3 * i + 1
-            grid[row][x] = Command.VERTICAL
+        column = bytearray(height)
+        channels = [bytearray(height) for _ in below]
+        for row, (zero, one) in zip(rows, level.values(), strict=True):
+            column[row] = Command.VERTICAL
             for exit_row, child in ((row + 1, zero), (row - 1, one)):
-                j = slot[child]
-                target = 3 * j + 1
-                grid[exit_row][x] = Command.RIGHT
-                grid[exit_row][x + 1 + j] = (
-                    Command.DOWN if exit_row < target else Command.UP
-                )
-                grid[target][x + 1 + j] = Command.RIGHT
-        x += 1 + len(below)
-    for j, leaf in enumerate(levels[-1]):
-        grid[3 * j + 1][x:] = bytes((_DIGITS[leaf], *_TAIL))
-    return _render(grid)
+                target = 3 * slot[child] + 1
+                column[exit_row] = Command.RIGHT
+                channel = channels[slot[child]]
+                channel[exit_row] = Command.DOWN if exit_row < target else Command.UP
+                channel[target] = Command.RIGHT
+        columns += [column, *channels]
+        rows = [3 * j + 1 for j in range(len(below))]
+    columns += _answer_columns(dict(zip(rows, levels[-1], strict=True)), height)
+    return _render_columns(columns)
 
 
-def _snake_reader(reader: bytearray, width: int, target_x: int) -> list[bytearray]:
-    """Snake ``reader`` across ``width``-wide rows, exiting down at ``target_x``."""
+def _snake_reader(
+    reader: bytearray, width: int, target_x: int, *, entered: bool = False
+) -> list[bytearray]:
+    """Snake ``reader`` across ``width``-wide rows, exiting down at ``target_x``.
+
+    ``entered``: the pointer comes down column 0 instead of starting there.
+    """
     rows: list[bytearray] = []
     idx = 0
     total = len(reader)
@@ -263,8 +298,8 @@ def _snake_reader(reader: bytearray, width: int, target_x: int) -> list[bytearra
         row = bytearray(width)
         rem = total - idx
         if row_index % 2 == 0:
-            start = 0 if row_index == 0 else 1
-            if row_index:
+            start = 0 if row_index == 0 and not entered else 1
+            if start:
                 row[0] = Command.RIGHT
             if rem <= target_x - start:
                 row[start : start + rem] = reader[idx:]
@@ -372,20 +407,61 @@ def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
     entries against two pair leaves' eight.
     """
     reader, table = _reader(truth_table)
-    n = len(table).bit_length() - 1
-    if quad and n < 2:
+    if quad and len(table) < 4:
         return _bifunge_shared_tree(truth_table)
-    if not n:
+    if len(table) == 1:
         reader.extend((_DIGITS[int(table[0])], *_TAIL))
         return _render([reader])
+    return _render(_shared_tree(reader, table, quad=quad))
 
+
+def _bifunge_halves(tables: Sequence[str]) -> str:
+    """Stack a tree a table, each leaving its answer to the one below.
+
+    That answer is the only bit on the stack, where the next tree's reader
+    would have pushed its first input.
+    """
+    grid: list[bytearray] = []
+    for at, bits in enumerate(tables):
+        reader, table = _reader(bits)
+        entered, leave = at > 0, at + 1 < len(tables)
+        if entered:
+            del reader[: len(_READ)]
+        grid += min(
+            (
+                _shared_tree(reader, table, quad=quad, entered=entered, leave=leave)
+                for quad in (False, True)
+            ),
+            key=_cells,
+        )
+    return _render(grid)
+
+
+def _cells(grid: list[bytearray]) -> int:
+    return len(grid) * max(map(len, grid))
+
+
+def _shared_tree(
+    reader: bytearray,
+    table: str,
+    *,
+    quad: bool,
+    entered: bool = False,
+    leave: bool = False,
+) -> list[bytearray]:
+    """The grid of :func:`_bifunge_shared_tree` for a table of essential inputs.
+
+    ``entered``: the pointer comes down column 0.  ``leave``: it goes on down
+    column 0, the answer on the stack, instead of printing.
+    """
+    n = len(table).bit_length() - 1
     levels = n - quad
     band = _SHARED_BAND + 2 * quad
     x_radius = 1 << (levels // 2)
     height = band << ((levels - 1) // 2)
     width = max(2 * x_radius + 1, len(_TAIL) + 1)
     reader_x = 0 if levels % 2 else x_radius
-    reader_rows = _snake_reader(reader, width, reader_x)
+    reader_rows = _snake_reader(reader, width, reader_x, entered=entered)
     top = len(reader_rows)
     grid = reader_rows + [bytearray(width) for _ in range(height)]
 
@@ -401,8 +477,10 @@ def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
     # the lowest band's.
     bottom = top + height - 1
     grid[bottom][tail_col] = Command.LEFT
-    for offset, opcode in enumerate(_TAIL, 1):
+    for offset, opcode in enumerate(() if leave else _TAIL, 1):
         grid[bottom][tail_col - offset] = opcode
+    if leave:
+        grid[bottom][0] = Command.DOWN
 
     def place(x: int, top: int, rx: int, height: int, depth: int, index: int) -> None:
         y = entry(top, height)
@@ -433,7 +511,7 @@ def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
             place(x - half, top, half, height, depth + 1, index | (1 << depth))
 
     place(x_radius, top, x_radius, height, 0, 0)
-    return _render(grid)
+    return grid
 
 
 _DROP = (Command.ZERO, Command.AND, Command.OR)

@@ -4,6 +4,7 @@ import random
 import re
 from collections import Counter
 from itertools import pairwise
+from unittest.mock import patch
 
 import pytest
 
@@ -21,6 +22,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
     measure_run,
     three_input_corpus_size,
@@ -42,7 +44,11 @@ class TestInject:
     def test_constant_subtrees_are_folded(self) -> None:
         """A table ignoring its later inputs costs one test, not ``n``."""
         # Seven inputs, all-but-the-first ignored: the tree ships (172 < 220).
-        assert_analysis_complement("Inject", "subtree_ids", "0" * 64 + "1" * 64)
+        # A count of its one read input and a state walk are shorter still.
+        with patch.multiple(
+            boolean, signed_sums=lambda *_: [], walks=lambda *_: iter(())
+        ):
+            assert_analysis_complement("Inject", "subtree_ids", "0" * 64 + "1" * 64)
         one_dependency = len(boolean._inject_ordered("00001111", 3))
         parity = len(boolean._inject_ordered("01101001", 3))
         assert one_dependency < parity * 3 / 4
@@ -109,7 +115,10 @@ class TestInject:
         )
         for table in tables:
             n = len(table).bit_length() - 1
-            artifact = language.generate(table)
+            with patch.multiple(
+                boolean, signed_sums=lambda *_: [], walks=lambda *_: iter(())
+            ):
+                artifact = language.generate(table)
             assert artifact.source == boolean._inject_ordered(table, n)
             assert_saved_rows(language, artifact, table, range(len(table)))
 
@@ -293,3 +302,8 @@ def test_packed_symbols_expand_to_their_rows() -> None:
         assert len(text) == len(bits) // rows + len(bits) % rows
         program = "\n".join([*lines, "send t", "t;", text, "t;"])
         assert run_program(run, program, "").strip() == bits, rows
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Inject", 185)

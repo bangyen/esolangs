@@ -13,7 +13,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1009
+size = 893
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -22,7 +22,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 8
 rule = "random"
 seed = 1847
-size = 2121
+size = 1889
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -31,7 +31,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 12
 rule = "random"
 seed = 1847
-size = 9199
+size = 8967
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -43,30 +43,30 @@ archive_context = {}
 [ablations.crossed]
 kind = "measurement"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { value = 1227, unit = "chars" }
+source = { value = 1171, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Two bits choose one of two crossed cofactors, each emitted once. Before shared output: 3487 chars against 4209 without (n=4 random 1853; parity, 3393 against 5997, now counts). On random tables it saves 1.75/1.80/1.55% at n=7/8/9; it stays as the generator's sharing of B C C B tables (test_boolean_sharing_catalogue). The pair tree (1227 chars) now ships for this witness."
+notes = "Two bits choose one of two crossed cofactors, each emitted once. Before shared output: 3487 chars against 4209 without (n=4 random 1853; parity, 3393 against 5997, now counts). On random tables it saves 1.75/1.80/1.55% at n=7/8/9; it stays as the generator's sharing of B C C B tables (test_boolean_sharing_catalogue). The pair tree (1211 chars) now ships for this witness."
 
 [ablations.numerals_20261202]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 1373, unit = "chars" }
+source = { value = 1271, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2) before shared output: 7129 chars against 11683 doubling from 1 (n=5 random 1847; 61599 against 101109 at n=8); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373). The pair tree (1373 chars), whose output arms use the same numerals, now ships for this witness."
+notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2) before shared output: 7129 chars against 11683 doubling from 1 (n=5 random 1847; 61599 against 101109 at n=8); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373). The pair tree (1341 chars), whose output arms use the same numerals, now ships for this witness."
 
 [ablations.shared_output_numerals]
 kind = "replay"
 baseline_revision = "40076a5a6bbee5a1483ef3dce08510ecf8adeaa0"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 61599, after = 2693, unit = "chars" }
+source = { before = 61599, after = 1889, unit = "chars" }
 scale = 1
 rows = [0, 85, 255]
 budget = 25
@@ -78,20 +78,20 @@ notes = "Retain one selector tree and choose between plain output leaves and a s
 [ablations.pair_tree]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 1373, unit = "chars" }
+source = { value = 1271, unit = "chars" }
 rows = [0, 10, 21, 31]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+1003 chars, raced against the tree by length. Random 1847: 2,693 against 18,161 at n=8, 25,783 against 288,285 at n=12, 394,399 against 4,646,773 at n=16, before coded leaves; 96 of 256 three-input and 65,166 of 65,536 four-input tables take it. Worst steps rise from 15275+467n to 15149+553n+24bl(n)+80bit_count(n) (24,197 at n=16), still poly n. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
+notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+987 chars, raced against the tree by length. Random 1847: 2,693 against 18,161 at n=8, 25,783 against 288,285 at n=12, 394,399 against 4,646,773 at n=16, before coded leaves; 96 of 256 three-input and 65,166 of 65,536 four-input tables take it. Worst steps rise from 15275+467n to 15149+553n+24bl(n)+80bit_count(n) (24,197 at n=16), still poly n. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
 
 [ablations.coded_leaves]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 25783, after = 9199, unit = "chars" }
+source = { before = 25783, after = 8967, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -112,12 +112,12 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows"
+qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
 
 [ablations.profile_list]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 1009, unit = "chars" }
+source = { value = 893, unit = "chars" }
 rows = [0, 5, 10, 15]
 budget = 15
 band = "fast"
@@ -125,6 +125,32 @@ scale = 1
 audited = 2026-12-04
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
 notes = "Each one advances an R pair. Literal i and r select different output arms at equal source cost. Four-input parity fell from 1819 to 1009 characters."
+
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "0392772331bfbe9ac938780dd69f942540fb958f"
+witness = { arity = 8, rule = "parity" }
+source = { before = 1135, after = 919, unit = "chars" }
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "A table few states answer walks them: STEP f s J st = st (\\ch tl. s T_1 .. T_k (ch C G) f J tl) repeated by a Church numeral, state j being a_j c U with the unused arguments U in the junk. Chars at n=6 / 8 / 10 / 12, with r_abstraction: two adjacent ones 1,487 -> 1,043, 2,059 -> 1,019, 3,529 -> 1,069, 9,613 -> 1,069; contains 101 1,487 -> 1,185, 2,085 -> 1,161, 3,597 -> 1,211, 9,791 -> 1,211; runs of ones by threes 1,487 -> 1,191, 2,085 -> 1,559, 3,597 -> 1,609, 9,791 -> 1,609; row % 5 1,487 -> 1,369, 2,033 -> 1,345, 2,259 -> 1,395, 2,403 -> 1,395; majority, a < b and carry gain by the abstraction alone. None of the 1,292 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/yiicheck.py). Worst steps of two sampled rows fell on all 18 named and random programs timed, 31,241 -> 28,030 for two adjacent ones at n=12."
+
+[ablations.r_abstraction]
+kind = "replay"
+baseline_revision = "0392772331bfbe9ac938780dd69f942540fb958f"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 2041, after = 1889, unit = "chars" }
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "Bracket abstraction spelled x. f x a as C f a, ^^^^rrr f a. r a f x = f x a too, four characters shorter a use: every program shrinks, random tables 152 characters from n=8 (7.4% at n=8, 4.4% at n=10, 1.7% at n=12) and 70 at n=5..7 (5.2% at n=5). A tree node takes 47 characters from 67 and 40 steps less; a crossed pair 473 from 467, with two nodes or more below it."
 
 [resource_evidence]
 version = 3
@@ -147,11 +173,11 @@ growth = "poly n"
 unit = "bits"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }
-"00001100" = { commands_by_row = { "0" = 15579, "1" = 15579, "2" = 15579, "3" = 15579, "4" = 15633, "5" = 15633, "6" = 15735, "7" = 15735 }, source_units = 1017 }
-"00110110" = { commands_by_row = { "0" = 17013, "1" = 17014, "2" = 16915, "3" = 16916, "4" = 17014, "5" = 16916, "6" = 16916, "7" = 17016 }, source_units = 1203 }
-"0110" = { commands_by_row = { "0" = 15927, "1" = 15969, "2" = 15969, "3" = 16209 }, source_units = 945 }
-"01101001" = { commands_by_row = { "0" = 16253, "1" = 16295, "2" = 16295, "3" = 16535, "4" = 16295, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }
-"0110100110010110" = { commands_by_row = { "0" = 16579, "1" = 16621, "2" = 16621, "3" = 16861, "4" = 16621, "5" = 16861, "6" = 16861, "7" = 16903, "8" = 16621, "9" = 16861, "10" = 16861, "11" = 16903, "12" = 16861, "13" = 16903, "14" = 16903, "15" = 17143 }, source_units = 1009 }
-"1101001101101101" = { commands_by_row = { "0" = 17410, "1" = 17411, "2" = 17510, "3" = 17412, "4" = 17510, "5" = 17511, "6" = 17412, "7" = 17413, "8" = 17510, "9" = 17412, "10" = 17412, "11" = 17512, "12" = 17412, "13" = 17413, "14" = 17512, "15" = 17414 }, source_units = 1227 }
-"11111110" = { commands_by_row = { "0" = 16154, "1" = 16295, "2" = 16295, "3" = 16436, "4" = 16295, "5" = 16436, "6" = 16436, "7" = 16676 }, source_units = 977 }
+"00000001" = { commands_by_row = { "0" = 18427, "1" = 18440, "2" = 18440, "3" = 18453, "4" = 18448, "5" = 18461, "6" = 18469, "7" = 18391 }, source_units = 917 }
+"00001100" = { commands_by_row = { "0" = 16239, "1" = 16239, "2" = 16239, "3" = 16239, "4" = 16761, "5" = 16761, "6" = 16861, "7" = 16861 }, source_units = 927 }
+"00110110" = { commands_by_row = { "0" = 16835, "1" = 16835, "2" = 16761, "3" = 16761, "4" = 17442, "5" = 17368, "6" = 17368, "7" = 17468 }, source_units = 1067 }
+"0110" = { commands_by_row = { "0" = 17313, "1" = 17235, "2" = 17243, "3" = 17347 }, source_units = 867 }
+"01101001" = { commands_by_row = { "0" = 18419, "1" = 18341, "2" = 18349, "3" = 18453, "4" = 18357, "5" = 18461, "6" = 18453, "7" = 18375 }, source_units = 917 }
+"0110100110010110" = { commands_by_row = { "0" = 19389, "1" = 19311, "2" = 19319, "3" = 19423, "4" = 19327, "5" = 19431, "6" = 19423, "7" = 19345, "8" = 19335, "9" = 19439, "10" = 19431, "11" = 19353, "12" = 19423, "13" = 19345, "14" = 19353, "15" = 19457 }, source_units = 893 }
+"1101001101101101" = { commands_by_row = { "0" = 19814, "1" = 19827, "2" = 19926, "3" = 19840, "4" = 19926, "5" = 19939, "6" = 19840, "7" = 19853, "8" = 19926, "9" = 19840, "10" = 19840, "11" = 19952, "12" = 19840, "13" = 19853, "14" = 19952, "15" = 19866 }, source_units = 1171 }
+"11111110" = { commands_by_row = { "0" = 18328, "1" = 18341, "2" = 18341, "3" = 18354, "4" = 18349, "5" = 18362, "6" = 18370, "7" = 18490 }, source_units = 917 }

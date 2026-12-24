@@ -39,12 +39,19 @@ def parse(program: str) -> tuple[int, list[int], list[tuple[int, int]]]:
         match = _WEIGHT.fullmatch(line)
         assert match, f"not a weight line: {line!r}"
         by_latch[match[2]] = int(match[1])
-    # Every input has a latch; an ignored one has no counter contribution.
-    latches = [
-        lines[i - 1][:-1] for i, line in enumerate(lines[:count_at]) if " IN>=" in line
-    ]
-    weights = [by_latch.get(latch, 0) for latch in latches]
-    assert set(by_latch) <= set(latches)
+    # A latch's input is the one its window opens on; an ignored one has none.
+    inputs = {}
+    for i, line in enumerate(lines[:count_at]):
+        if " IN>=" in line:
+            opens = lines.index(f"{line.split('>=')[1]}=65:") + 1
+            tick = re.fullmatch(r"-16 T>=(\d+)", lines[opens])
+            assert tick, f"not a window's opening: {lines[opens]!r}"
+            inputs[lines[i - 1][:-1]] = int(tick[1]) // 2
+    assert set(by_latch) == set(inputs)
+    printing = int(lines[print_at + 1].removeprefix("1 T>="))
+    weights = [0] * ((printing - 1) // 2)
+    for latch, weight in by_latch.items():
+        weights[inputs[latch]] = weight
     steps = []
     for line in lines[out_at + 1 : print_at]:
         match = _STEP.fullmatch(line)
@@ -129,12 +136,16 @@ def check_l3(max_n: int = 12) -> list[str]:
         _base, weights, steps = parse("\n".join(emitted))
         windows = sum(1 for line in emitted if line.endswith("=65:"))
         latches = sum(1 for line in emitted if " IN>=" in line)
-        assert windows == n, f"n={n}: {windows} windows for {n} inputs"
-        assert latches == n, f"n={n}: {latches} latches for {n} inputs"
+        active = sum(map(bool, weights))
+        assert windows == active, f"n={n}: {windows} windows for {active} inputs"
+        assert latches == active, f"n={n}: {latches} latches for {active} inputs"
         assert len(weights) == n, f"n={n}: {len(weights)} weight lines"
         assert f"-1 T>={2 * n - 1}" in emitted, f"n={n}: the gate never dips"
-        assert f"2 T>={2 * n}" in emitted, f"n={n}: the gate never lifts"
-        assert f"1 T>={2 * n}" in emitted, f"n={n}: an n+1th read is not cancelled"
+        # The reader's rules sum to +1 after the last read, so it stays on.
+        reader = emitted[emitted.index(":") + 1 : emitted.index("IN=50:")]
+        ticks = [rule.split(" T>=") for rule in reader]
+        assert sum(int(delta) for delta, _ in ticks) == 1, f"n={n}: reader ends off"
+        assert int(ticks[-1][1]) == 2 * n - 2, f"n={n}: an n+1th read"
         assert f"1 T>={2 * n + 1}" in emitted, f"n={n}: PRINT fires at the wrong tick"
         assert len(steps) <= 1 << n, f"n={n}: more steps than rows"
         lines.append(

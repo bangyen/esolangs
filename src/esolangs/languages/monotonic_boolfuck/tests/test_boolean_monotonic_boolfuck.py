@@ -2,15 +2,22 @@
 
 import random
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
+from esolangs.languages.monotonic_boolfuck import generator
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.cli_support import call_main
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_native_rows, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_native_rows,
+    assert_three_parts,
+    assert_two_halves,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -33,7 +40,7 @@ def test_plain_cli_source_can_exceed_the_stream_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     language = "Monotonic Boolfuck"
-    table = "".join(str((row.bit_count() + (row == 3)) % 2) for row in range(64))
+    table = f"{random.Random(0).getrandbits(64):064b}"
     source = call_main(["generate", "--plain", language, table], capsys)
     path = tmp_path / "program"
     assert path.write_text(source, encoding="utf-8") > 256
@@ -75,7 +82,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 20378
+    assert three_input_corpus_size("Monotonic Boolfuck") == 18939
 
 
 def _check_shared_non_symmetric_subtable() -> None:
@@ -85,15 +92,24 @@ def _check_shared_non_symmetric_subtable() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     # Small tables never take the shared route; check every row where it wins.
+    # Its inputs fall in two classes, whose count tape is withdrawn here.
     small = mod3_narrow(10)
-    shared = esolangs.generate("Monotonic Boolfuck", small).source
+    with (
+        patch.object(generator, "counted_lookup", return_value=None),
+        patch.object(generator, "signed_lookups", return_value=[]),
+    ):
+        shared = esolangs.generate("Monotonic Boolfuck", small).source
     assert isinstance(shared, str)
     assert shared.endswith("]]>" + _PRINT_BLOCK)
     assert_native_rows("Monotonic Boolfuck", small, shared, run, sentinel="Q")
 
     n = 16
     table = mod3_narrow(n)
-    source = esolangs.generate("Monotonic Boolfuck", table).source
+    with (
+        patch.object(generator, "counted_lookup", return_value=None),
+        patch.object(generator, "signed_lookups", return_value=[]),
+    ):
+        source = esolangs.generate("Monotonic Boolfuck", table).source
     assert isinstance(source, str)
     assert len(source) == 3212
     # Prefixes 00 and 11 have the same residual, but suffix order matters.
@@ -160,3 +176,10 @@ def test_word_tree_ships_from_five_inputs() -> None:
         source = esolangs.generate("Monotonic Boolfuck", table[: 1 << n]).source
         assert isinstance(source, str)
         assert source.endswith(_WORD_PRINT) == words
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 9,837 chars as one lookup."""
+    assert_two_halves("Monotonic Boolfuck", 1311)
+    # Three tables of four inputs xored: 1,229 chars as two lookups.
+    assert_three_parts("Monotonic Boolfuck", 637)

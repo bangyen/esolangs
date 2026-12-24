@@ -83,9 +83,11 @@ def test_stored_table_answers_every_row(k: int, width: int) -> None:
         assert got == table
 
 
-def test_stored_table_takes_over_by_length() -> None:
+def test_stored_table_takes_over_by_length(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs.languages.combientiem.tests.resource_witnesses import every_block
 
+    # At n=6 a machine of 63 states is shorter still.
+    monkeypatch.setattr(generator, "_walked", lambda *_: None)
     for n, size in ((6, 32), (8, 128), (9, 128), (12, 1024), (15, 4096)):
         k = 1 if n <= 8 else 2 if n <= 14 else 3
         units, stored = generator._units(every_block(n, max(k, 2)))

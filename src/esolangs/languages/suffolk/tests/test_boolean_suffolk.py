@@ -11,6 +11,7 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO, count_steps
+from tests.support.generator_support import assert_three_parts, assert_two_halves
 from tests.support.witness_tables import row_bits
 
 run_suffolk = _runner("suffolk")
@@ -23,7 +24,11 @@ class TestSuffolk:
         for n in (8, 9, 10):
             table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(2**n))
             # Parity of all but the last input: the counted sweep would ship.
-            with patch.object(boolean, "counted_outputs", return_value=None):
+            with (
+                patch.object(boolean, "counted_lookup", return_value=None),
+                patch.object(boolean, "signed_lookups", return_value=[]),
+                patch.object(boolean, "chained_lookups", return_value=[]),
+            ):
                 sizes.append(len(boolean.suffolk(table)))
         assert sizes == [1641, 2087, 2951]
         assert sizes[2] < 2 * sizes[1]
@@ -62,7 +67,7 @@ class TestSuffolk:
                             written.bits
                             == 15 + (length - 1).bit_length() + n.bit_length()
                         )
-        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 166_362
+        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 134_055
 
     def test_size_tracks_steps_rather_than_ones(self) -> None:
         """Cost is one op per *step* of a half-table, not per one-row."""
@@ -191,3 +196,10 @@ def test_workspace_of_projected_countdown_reader() -> None:
         assert machine.io.getvalue() == shape[index]
         assert machine.halted
         peak = max(peak, written.bits)
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 11,132 chars as one lookup."""
+    assert_two_halves("Suffolk", 3678)
+    # Three tables of four inputs xored: 2,514 chars as two lookups.
+    assert_three_parts("Suffolk", 1_924)

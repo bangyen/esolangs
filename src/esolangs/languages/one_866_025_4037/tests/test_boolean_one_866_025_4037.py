@@ -2,7 +2,11 @@
 
 import pytest
 
-from tests.support.generator_support import assert_every_row
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_three_parts,
+    assert_two_halves,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -122,9 +126,18 @@ def _check_shared_terms() -> None:
         source = generator._shared(table, 1 << 30)
         measured_worst(_Machine, "1-866-025-4037", source, table, rows)
         if rows is not None:
-            assert source == generator.one_866_025_4037(table)
-            assert len(generator._unshared(table, n)) == 98_337
+            assert len(source) == 877
+            assert len(generator.one_866_025_4037(table)) <= 877
+            tree = generator._tree(table, generator.subtree_ids(table), n - 2, 2)
+            assert len(tree) == 98_337
     # Coded leaves on their own, walked alike.
     for held, n in ((1, 4), (2, 6)):
         table = f"{0x9E3779B97F4A7C15 >> 64 - (1 << n):0{1 << n}b}"
         source = generator._tree(table, generator.subtree_ids(table), n - held, held)
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 3,577 chars as one lookup."""
+    assert_two_halves("1-866-025-4037", 377)
+    # Three tables of four inputs xored: 363 chars as two lookups.
+    assert_three_parts("1-866-025-4037", 203)

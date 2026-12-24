@@ -7,6 +7,7 @@ and the generators take no ``n`` parameter.
 from array import array
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from itertools import pairwise
 from types import MappingProxyType
 
@@ -350,3 +351,21 @@ def same_tokens(template: str, program: object) -> bool:
 def same_token_layout(template: str, plain: str, _layout: object) -> bool:
     """Compare whitespace-separated tokens: ``same_layout`` for token languages."""
     return same_tokens(template, plain)
+
+
+@cache
+def copy_chain(count: int, join: str) -> str:
+    """Turn a stack's top into ``count`` copies of it, joined by ``join``.
+
+    ``:`` copies the top, so ``:`` ``join`` doubles; ``:`` first, ``join`` last
+    adds one copy.  The shortest product of the two.
+    """
+    if count & (count - 1) == 0:
+        return (":" + join) * (count.bit_length() - 1)
+    chains = [":" + copy_chain(count - 1, join) + join] if count % 2 else []
+    chains += [
+        copy_chain(low, join) + copy_chain(count // low, join)
+        for low in range(2, count)
+        if count % low == 0
+    ]
+    return min(chains, key=len)

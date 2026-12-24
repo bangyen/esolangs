@@ -16,7 +16,13 @@ from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import constant_programs, verify_generated
+from tests.support.generator_support import (
+    assert_a_heavy_class,
+    assert_three_parts,
+    assert_two_halves,
+    constant_programs,
+    verify_generated,
+)
 
 
 @pytest.mark.medium  # both builds of 456 tables: 0.95s alone
@@ -29,6 +35,7 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves(
     # The lists undercut most of these tables; the tree is their rival.
     monkeypatch.setattr(boolean, "_pair_list", lambda *_: "`" * 10**5)
     monkeypatch.setattr(boolean, "_counted_list", lambda *_: "`" * 10**5)
+    monkeypatch.setattr(boolean, "machine", lambda _: None)
     assert_analysis_complement("Unlambda", "SubtreeDiagram")
     three = [format(value, "08b") for value in range(256)]
     assert boolean.unlambda("01101001") == (
@@ -122,11 +129,15 @@ def _check_constants(arities: range) -> None:
 
 
 @pytest.mark.medium
-def test_parity_attains_the_pair_list_ceiling() -> None:
+def test_parity_attains_the_pair_list_ceiling(monkeypatch) -> None:
     """Parity with row 1 flipped ships the list at T + 35n - 2.
 
-    Parity itself is symmetric and ships the counted list.
+    Interchangeable inputs ship a list by count, and few states a walk, so
+    those are withdrawn.
     """
+    monkeypatch.setattr(boolean, "machine", lambda _: None)
+    monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
+    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     for n in range(3, 8):
         table = "".join(str(row.bit_count() & 1 ^ (row == 1)) for row in range(1 << n))
         program = esolangs.generate("Unlambda", table)
@@ -152,9 +163,38 @@ def test_the_list_reads_past_ignored_inputs() -> None:
 
 
 @pytest.mark.medium
-def test_the_pair_tree_still_ships_for_two_rows() -> None:
-    n = 8
-    table = "".join(str(int(row in (51, 85))) for row in range(1 << n))
+def test_the_pair_tree_still_ships_for_three_rows() -> None:
+    n = 6
+    table = "".join(str(int(row in (12, 20, 21))) for row in range(1 << n))
     program = unlambda(table)
     assert program == boolean._pair_tree(boolean.SubtreeDiagram(table), n)
     assert _evaluate("Unlambda", program, inputs=n) == table
+
+
+def test_a_weight_can_be_a_large_part_of_the_table() -> None:
+    """The numeral once recursed a unit at a time."""
+    assert_a_heavy_class("Unlambda")
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 4,514 chars as one lookup."""
+    assert_two_halves("Unlambda", 1092)
+    # Three tables of four inputs xored: 1,156 chars as two lookups.
+    assert_three_parts("Unlambda", 646)
+
+
+def test_one_step_repeats_for_every_input() -> None:
+    """Two adjacent ones: 3,043 chars at n=12; past three states ``c`` escapes."""
+    adjacent = "".join(str(int("11" in f"{row:012b}")) for row in range(1 << 12))
+    assert len(esolangs.generate("Unlambda", adjacent).source) == 158
+    for kept in ([0, 1, 2, 3], [1, 2, 4], [0, 3, 5]):
+        for divisor in (3, 5):
+            rows = "".join(str(int(r % divisor == 0)) for r in range(1 << len(kept)))
+            table = "".join(
+                rows[int("".join(f"{row:06b}"[i] for i in kept), 2)]
+                for row in range(64)
+            )
+            found = boolean.machine(rows)
+            program = boolean._walk(found, 6, kept)
+            assert ("`kc" in program) == (len(found.answers) > 3)
+            assert _evaluate("Unlambda", program, inputs=6) == table

@@ -9,6 +9,11 @@ an input becomes ``2**weight`` if it is 1, and their product shifts the leaf.
 
 Interchangeable inputs with at most 16 sums are one leaf, doubled a set
 input's weight in times (:func:`_counted`): majority at n=12 919 -> 85 chars.
+Two classes side by side count one down over leaves of the other
+(:func:`_crossed`).
+Where the leading inputs leave only two tables, a pass over them finds the
+bit a second pass halves by first, its seed carried through the first
+(:func:`_split`): n=12 random xor halves 651 chars against 904.
 
 Size:
     T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
@@ -18,16 +23,20 @@ Size:
 
 import re
 from collections.abc import Callable
+from itertools import groupby
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
+    split_tables,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -54,6 +63,8 @@ _LEVEL = _HALVE + "fgy" + _HALVE + "fegz"
 #: ``m``, less ``s``, is a factor ``f``; with printable constants it loses ``z``
 #: first and gains ``p`` last.  Factors multiply, the leaf ``v`` comes off its
 #: base ``b`` and takes the factor beside it, and ``j`` and ``0`` are dropped.
+#: Of a class only counted (:func:`_crossed`), a digit ``r`` less ``n`` is a bit
+#: ``q``, and bits add up.
 _STEPS = (
     ("xm", "c", "y"),
     ("[xy]s", "b", "f"),
@@ -64,6 +75,9 @@ _STEPS = (
     ("bv", "b", "v"),
     ("fv", "c", "v"),
     ("[j0]", "f", ""),
+    ("rn", "b", "q"),
+    ("qq", "a", "q"),
+    ("gx|ty", "b", "f"),
 )
 _STEP = re.compile("|".join(f"({pattern})" for pattern, _, _ in _STEPS) + "|.")
 
@@ -102,14 +116,22 @@ def _tail_cells(
 
     ``used`` are the leaf's inputs, most significant first; inputs from
     ``first`` on are read here, an ignored one into a cell the next trip drops.
-    ``weights`` replace the binary ones.
+    ``weights`` replace the binary ones; a negative one's factor counts the
+    input's zero, taken from a cell before it.
     """
     cells: list[tuple[str, int]] = []
     reads = []
     weights = weights or {stream: 1 << k for k, stream in enumerate(reversed(used))}
     for stream in range(first, n):
         constants: list[tuple[str, int]] = []
-        if weight := weights.get(stream):
+        weight = weights.get(stream, 0)
+        if weight < 0:
+            scale = (1 << -weight) - 1
+            cells += [("g" if scale == 1 else "t", 49 * scale + 1), ("x", 0)]
+            cells += [("m", scale)] * (scale > 1)
+            reads.append("eh" + "e" * (scale > 1))
+            continue
+        if weight:
             scale = (1 << weight) - 1
             constants = [("s", 48 * scale - 1)]
             if weight > 1:
@@ -121,12 +143,90 @@ def _tail_cells(
     return cells, "".join(reads)
 
 
+def _crossed(truth_table: str, n: int) -> str | None:
+    """Drop a leaf for each one of a class and shift the next by the other's.
+
+    A leaf is the answers at one count of the first class, by the second's
+    count from the top bit, over a 1 that keeps it nonzero.  The first
+    count, just ahead of the leaves, runs down to zero, dropping one a lap;
+    the rest go once the leaf it stops at is past them, beside the second
+    class's factor.  None unless two classes stand one after the other.  Two
+    classes of six at n=12: 919 -> 155 chars.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    weights, table = counted
+    classes = [weight for weight, _ in groupby(filter(None, weights))]
+    if len(classes) != 2:
+        return None
+    low, high = sorted(classes)
+    rows = [table[i : i + high] for i in range(0, len(table), high)]
+    columns = ["".join(column) for column in zip(*rows, strict=True)]
+    programs = []
+    for dropped, leaves in ((high, rows), (low, columns)):
+        if len(leaves[0]) > 15:
+            continue
+        store = [("l", int(leaf, 2) << 16 - len(leaf) | 1) for leaf in leaves]
+        store.append(("o", 0))
+        # An input's cell comes from ``h``, so it seeds nothing.
+        cells: list[tuple[str, int | None]] = [("k", 1 << 15), ("k", 48)]
+        reads = "ee"
+        last = max(i for i, weight in enumerate(weights) if weight == dropped)
+        for i, weight in enumerate(weights):
+            if not weight:
+                cells.append(("j", None))
+                reads += "h"
+                continue
+            cells += (
+                [("r", None), ("n", 48)]
+                if weight == dropped
+                else [("x", None), ("s", 47)]
+            )
+            reads += "he"
+            if i == last:
+                cells += store
+                reads += "e" * len(store)
+        parts, tail = [reads], "".join(kind for kind, _ in cells)
+        kept = "l" * len(leaves) + "o"
+        while tail not in (f"kkq{kept}f", f"kkfq{kept}"):
+            commands, tail = _trip(tail)
+            parts.append(commands)
+        ahead = tail[2] == "q"
+        parts += [
+            "ee" if ahead else "eee",
+            "gyjfgyegzeeeegz",
+            "fegyfgzf",
+            "eee" if ahead else "ee",
+            "ceedai",
+        ]
+        seed = (value for _, value in cells if value is not None)
+        programs.append(
+            "".join(chr(v if v == 48 else _ASTRAL + v) for v in seed)
+            + "\n"
+            + "".join(parts)
+        )
+    return min(programs, key=len, default=None)
+
+
 def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
     """Halve to one leaf over all but its last inputs, then shift out its bit.
 
     A wide leaf is eight rows, the most one character may pack, in the top
     half of a 16-bit cell: shifted left, its top bit is the answer.  A
     printable one is four, shifted right, and a loop keeps the low bit.
+    """
+    seed, commands = _passes(used, table, n, wide=wide, held="")
+    return seed + "\n" + commands + ("eedai" if wide else "eeedeegyjjegzfai")
+
+
+def _passes(
+    used: list[int], table: str, n: int, *, wide: bool, held: str
+) -> tuple[str, str]:
+    """Return :func:`_halving`'s seed, and its commands short of the finish.
+
+    ``held`` is a second program's seed, carried among the constants and
+    passed over by every trip.
     """
     within = min(3 if wide else 2, len(used))
     levels = len(used) - within
@@ -162,6 +262,13 @@ def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
     data = "".join(map(spell, stored))
     constants = "".join(spell(value) for kind, value in cells if kind not in "xj")
     tail = "".join(kind for kind, _ in cells)
+    if held:
+        # Between the two constants: the leaf still meets its factors, and
+        # ``0`` still follows the leaf's bit.
+        skip = "e" * len(held)
+        constants = constants[0] + held + constants[1:]
+        tail = tail[0] + "." * len(held) + tail[1:]
+        reads = "e" + skip + reads[1:]
     if levels:
         # Level k takes a zero, and looks two past the leaves' own.
         seed = "0" * levels + data + "\0" * (levels + 2) + constants
@@ -180,27 +287,48 @@ def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
         seed = constants + data
         parts = [reads + "e"]
         tail += "v"
-    done, finish = ("kkv", "eedai") if wide else ("fokv", "eeedeegyjjegzfai")
+    done = "k" + "." * len(held) + "kv" if wide else "fokv"
     while tail != done:
         commands, tail = _trip(tail)
         parts.append(commands)
-    return seed + "\n" + "".join(parts) + finish
+    return seed, "".join(parts)
 
 
-def _counted(truth_table: str, n: int) -> str | None:
-    """Shift one leaf of answers by the sum of weights, or None.
+def _split(truth_table: str, n: int) -> str | None:
+    """Halve a leading table, then another with its bit as the top input.
 
-    :func:`counted_lookup`'s table is the leaf, at most 16 answers in a
-    cell; each set input doubles it its weight in times, and the top bit is
+    The first pass carries the second's seed behind its constants, so it
+    ends on the bit as a character ahead of that seed: where the second's
+    read of its top input would have left it.  None unless each pass reads
+    all its inputs and halves at least once.
+    """
+    programs = []
+    for m, bits, joined in split_tables(truth_table, n):
+        k = n - m + 1
+        halves = ((bits, m), (joined, k))
+        if any(x < 4 or len(essential_inputs(t, x)) < x for t, x in halves):
+            continue
+        second, later = _passes(list(range(k)), joined, k, wide=True, held="")
+        first, early = _passes(list(range(m)), bits, m, wide=True, held=second)
+        skip = "e" * len(second)
+        # The queue is ``k`` seed ``0`` leaf: divide the leaf by ``k``, add
+        # ``0``, and turn until the character follows all but the seed's first.
+        handed = "e" + skip + "ed" + skip + "a" + skip + "ee"
+        programs.append(first + "\n" + early + handed + later[2:] + "eedai")
+    return min(programs, key=len, default=None)
+
+
+def _counted(counted: SignedSum, n: int) -> str:
+    """Shift one leaf of answers by the sum of weights.
+
+    The leaf is the answers, at most 16 in a cell; each set input doubles
+    it its weight in times, a negative one's zero does, and the top bit is
     the answer.
     """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None or len(counted.table) > 16:
-        return None
     weights = {i: weight for i, weight in enumerate(counted.weights) if weight}
     factors, reads = _tail_cells([], 0, n, wide=True, weights=weights)
     cells = [("k", 1 << 15), ("k", 48), *factors]
-    leaf = int(counted.table, 2) << 16 - len(counted.table)
+    leaf = int(counted.outputs, 2) << 16 - len(counted.outputs)
     seed = "".join(
         chr(value if value == 48 else _ASTRAL + value)
         for value in (*(value for kind, value in cells if kind not in "xj"), leaf)
@@ -229,8 +357,12 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     if len(used) == 1:
         return _one_input(used[0], n, inverted=truth_table[0] == "1")
     halving = _halving(used, read_at(truth_table, used, n), n, wide=wide)
-    if wide and (counted := _counted(truth_table, n)) is not None:
-        halving = min(halving, counted, key=len)
+    if wide:
+        summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+        routes = [_counted(s, n) for s in summed if len(s.outputs) <= 16]
+        rest = (_crossed(truth_table, n), _split(truth_table, n))
+        routes += [route for route in rest if route is not None]
+        halving = min([halving, *routes], key=len)
     shared = shared_taglate(truth_table, len(halving))
     return shared if shared is not None and len(shared) < len(halving) else halving
 
@@ -261,16 +393,18 @@ def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[
 
     Each target keeps the next value, or adjacent pair, within ``cap`` above
     it, as a seven-bit cell; the values between and after are dropped.
+    A larger ``cap`` never ends a target later, so never misses more.
     """
     commands: list[str] = []
     kept: list[int] = []
     index = 0
     for target in targets:
+        top = min(target + cap, 127)
         while True:
             if index >= len(values):
                 return "", []
             value = values[index]
-            if target <= value <= min(target + cap, 127):
+            if target <= value <= top:
                 commands.append("e")
                 kept.append(value)
                 index += 1
@@ -279,9 +413,7 @@ def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[
                 pairs = [
                     (result, command)
                     for command, pair in _PAIRS.items()
-                    if target
-                    <= (result := pair(value, values[index + 1]))
-                    <= min(target + cap, 127)
+                    if target <= (result := pair(value, values[index + 1])) <= top
                 ]
                 if pairs:
                     result, command = min(pairs)
@@ -302,6 +434,8 @@ def _seed_commands(seed: str) -> str:
     pair, at most ``cap`` above it, then counted down: one pass a unit of
     ``cap``.  More layers offer more characters but each costs one command,
     so the layer count stops once the characters alone outweigh the best.
+    One selection at the most passes that could still win rules most layers
+    out: 6.6 -> 1.6 s on a 14-input table of 26 states.
     """
     targets = list(map(ord, seed))
     best = ""
@@ -309,8 +443,10 @@ def _seed_commands(seed: str) -> str:
         values = _url_values(layers)
         if best and len(values) >= len(best):
             break
-        low, high = 0, 127
-        if not _select(values, targets, high)[0]:
+        # A selection is at least a command a value, less one a target.
+        room = len(best) - 1 - layers - len(values) + len(targets)
+        low, high = 0, min(127, room // len(targets)) if best else 127
+        if high < 0 or not _select(values, targets, high)[0]:
             continue
         while low < high:
             middle = (low + high) // 2
@@ -320,15 +456,17 @@ def _seed_commands(seed: str) -> str:
                 else (middle + 1, high)
             )
         selection, kept = _select(values, targets, low)
+        passes = max(k - t for k, t in zip(kept, targets, strict=True))
+        if best and layers + len(selection) + passes * len(targets) >= len(best):
+            continue
         parts = ["t" * layers, selection]
         # Each j/e rotates once, so a complete pass restores FIFO order.
-        for _ in range(max(k - t for k, t in zip(kept, targets, strict=True))):
+        for _ in range(passes):
             for index, target in enumerate(targets):
                 decrement = kept[index] > target
                 parts.append("j" if decrement else "e")
                 kept[index] -= decrement
-        if not best or len("".join(parts)) < len(best):
-            best = "".join(parts)
+        best = "".join(parts)
     return best
 
 

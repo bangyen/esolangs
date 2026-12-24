@@ -5,8 +5,10 @@ pointer.  A pointer walk follows each with ``[>]``, as many ``>`` as the
 input weighs, so the pointer stops at cell 3 plus the row's index and a
 leftward walk paints that index's answer onto cell 2
 (:func:`_pointer_walk`).  Inputs the table cannot tell apart share one
-weight, so a symmetric table indexes by its count of ones.  The other
-routes step three cells after a slot.
+weight, so a symmetric table indexes by its count of ones.  Where the
+leading inputs leave only two tables, one walk paints which and a second
+walks on that bit (:func:`_split`).  The other routes step three cells
+after a slot.
 
 For suffix inputs y,z, write f=K xor yA xor zB xor yzC.  Prefix leaves
 XOR K into the result and A/B/C into three spare band-five cells; one
@@ -16,7 +18,7 @@ depth. A word lookup stores one flag per answer between the compacted prefix
 and the suffix inputs, which move past it. Affine tables also race an XOR chain.
 
 Size:
-    O(T) dense; n=10 random 1847: 2,591 chars, n=10 parity: 58 chars,
+    O(T) dense; n=10 random 1847: 2,588 chars, n=10 parity: 58 chars,
     n=10 and: 55 chars. Constants: zero n; one n + 3.
 
 Decisions:
@@ -42,9 +44,11 @@ from esolangs.generation.helpers import (
     move_text,
 )
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookup,
+    SignedSum,
+    SplitLookup,
     input_weights,
+    signed_sums,
+    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest, TruthTable
 from esolangs.generation.shared_block import (
@@ -76,7 +80,13 @@ def smallfuck(truth_table: str, width: int | None = None) -> str:
 def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
     n = table.arity
     lookup = input_weights(table.bits, n)
-    natural = _pointer_walk(counted_lookup(lookup) or lookup)
+    plain = SignedSum(lookup.weights, 0, lookup.table)
+    natural = min(
+        map(_pointer_walk, [plain, *signed_sums(lookup)]),
+        key=lambda layout: len(layout.source),
+    )
+    halves = map(_split, split_lookups(lookup, lambda stage: len(stage.table)))
+    natural = min([natural, *halves], key=lambda layout: len(layout.source))
     if len(natural.source) > len(_INPUT) * n:
         # Every other route spends 4n characters on its input walk.
         natural = min(
@@ -87,16 +97,17 @@ def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
     return _WRAPPER.wrap_template(natural, width)
 
 
-def _pointer_walk(lookup: WeightedLookup) -> TemplateLayout:
+def _pointer_walk(lookup: SignedSum) -> TemplateLayout:
     """Return the layout whose pointer stops at the row's index in ``lookup``.
 
     A set slot's ``[>]`` steps its weight and leaves the flag behind, at
     cell 3 or above; an ignored input's flag is stepped over, or stays on
-    cell 0 before the first weighed one.  Walking left from the stop, the
+    cell 0 before the first weighed one.  A negative weight flips the flag
+    first, so a clear slot steps it.  Walking left from the stop, the
     index's answer is the one painted on cell 2, and running off the left
     end halts.  Majority at n=12: 4,674 -> 70 chars.
     """
-    weights, table = lookup
+    weights, _, table = lookup
     lead = next((i for i, weight in enumerate(weights) if weight), len(weights))
     rest = weights[lead:]
     # A constant leaves no flag, so its one answer is painted in place.
@@ -106,8 +117,57 @@ def _pointer_walk(lookup: WeightedLookup) -> TemplateLayout:
     parts: list[TemplateToken] = [*(_NARROW_INPUT,) * lead]
     parts.append(">" * start if walk else "")
     for weight in rest:
-        parts += [_NARROW_INPUT, "[" + ">" * weight + "]" if weight else ">"]
+        flip = "*" * (weight < 0)
+        step = f"{flip}[{'>' * abs(weight)}]" if weight else ">"
+        parts += [_NARROW_INPUT, step]
     parts.append(walk)
+    return layout_fragments(parts)
+
+
+def _split(split: SplitLookup) -> TemplateLayout:
+    """Return the layout that walks to a bit, then walks on it.
+
+    The first walk steps two cells an entry and paints its bit on the odd
+    cell below itself without running off; the even cells under it are ones,
+    so ``[<<]`` brings the pointer home from any stop.  The bit then jumps
+    ``far``, past all that walk wrote, and the second walk's table holds its
+    two blocks ``far`` apart (:func:`~esolangs.generation.projection.
+    split_lookups`).
+    """
+    first, table = split.first, split.first.table
+    n = len(first.weights)
+    cut = max(i for i, weight in enumerate(first.weights) if weight) + 1
+    lead = next(i for i, weight in enumerate(first.weights) if weight)
+    other = next(i for i in range(cut, n) if split.second.weights[i])
+    steps = first.weights[lead:cut]
+    bit = 2 * table.rfind("1") + 1
+    last = bit + 2 + 2 * (steps.count(0) + len(table) - 1)
+    clear = last - bit + 1
+    low, high = split.blocks()
+    far = max(clear, len(low))
+    marks = "<".join(
+        "*" if entry == "1" else "" for entry in low.ljust(far, "0") + high
+    )
+    # Ignored leading slots land on cell 0, which is cleared for the trail.
+    parts: list[TemplateToken] = [*(_NARROW_INPUT,) * lead, "[*]" if lead else ""]
+    length = len(table)
+    ahead = bit + 2 - 2 * length
+    parts.append(">>*" * length + move_text(0, ahead, ">", "<"))
+    for weight in steps:
+        flip = "*" * (weight < 0)
+        parts += [_NARROW_INPUT, f"{flip}[{'>>' * abs(weight)}]" if weight else ">>"]
+    paint = "<<".join("*" if entry == "1" else "" for entry in table)
+    parts.append(("<<" + "<<" * steps.count(0) + paint).rstrip("<") + ">[<<]")
+    parts += [_NARROW_INPUT] * (other - cut)
+    # Cell 2 is the trail's first one; it holds the answer from here.
+    parts.append(">>*" + move_text(2, bit, ">", "<") + f"[{'>' * far}]" + ">" * clear)
+    rest = split.second.weights[other:]
+    for weight in rest:
+        flip = "*" * (weight < 0)
+        step = f"{flip}[{'>' * abs(weight)}]" if weight else ">"
+        parts += [_NARROW_INPUT, step]
+    offset = bit + clear + rest.count(0) - 2
+    parts.append(("<" * offset + marks).rstrip("<"))
     return layout_fragments(parts)
 
 

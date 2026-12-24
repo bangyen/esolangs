@@ -21,12 +21,19 @@ from esolangs.languages.underload.generator import (
     underload_setters,
 )
 from esolangs.languages.underload.interpreter import run
+from esolangs.languages.underload.walk import walked
 from esolangs.registry import Catalog
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
 from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import measure_run, run_filled, verify_generated
+from tests.support.generator_support import (
+    assert_three_parts,
+    assert_two_halves,
+    measure_run,
+    run_filled,
+    verify_generated,
+)
 from tests.support.witness_tables import witnesses
 
 
@@ -38,14 +45,17 @@ def _check_rows(template: str, table: str, rows: Iterable[int]) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("width", [1, 3, 7, 8, 13, 40, 80])
-def test_wrapped_templates_execute_every_three_input_table(width: int) -> None:
-    for table in witnesses(3):
-        template = underload(table, width)
-        assert max(map(len, template.split("\n"))) <= max(7, width)
-        if width >= 5:
-            assert template.replace("\n", "") == underload(table)
-        _check_rows(template, table, range(8))
+def test_wrapped_templates_execute_every_three_input_table(
+    subtests: pytest.Subtests,
+) -> None:
+    for width in [1, 3, 7, 8, 13, 40, 80]:
+        with subtests.test(width=width):
+            for table in witnesses(3):
+                template = underload(table, width)
+                assert max(map(len, template.split("\n"))) <= max(7, width)
+                if width >= 5:
+                    assert template.replace("\n", "") == underload(table)
+                _check_rows(template, table, range(8))
 
 
 @pytest.mark.medium
@@ -93,7 +103,7 @@ def _tree_source(table: str) -> str:
 def test_setters_are_equal_width_and_embedded_once() -> None:
     # The tree is the narrow route; "0011" takes the drop list at default width.
     assert_analysis_complement("Underload", "SubtreeDiagram", "0" * 31 + "1", width=1)
-    assert_analysis_complement("Underload", "read_at")
+    assert_analysis_complement("Underload", "input_weights")
     assert len(LIST_PAIR[0]) == len(LIST_PAIR[1]) == 4
     for n in range(1, 8):
         for table in ("01" * (1 << (n - 1)), "0" * ((1 << n) - 1) + "1"):
@@ -328,3 +338,36 @@ def test_each_entry_code_leaves_its_four_answers() -> None:
             for k in range(4)
         )
         assert printed == f"{value:04b}", value
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 4,128 chars as one lookup."""
+    assert_two_halves("Underload", 537)
+    # Three tables of four inputs xored: 441 chars as two lookups.
+    assert_three_parts("Underload", 294)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """One step's string is repeated an input; ignored ones split the runs."""
+    for rule, sizes in (
+        (lambda row: row & row >> 1 > 0, (126, 144)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (233, 251)),
+    ):
+        for n, size in zip((8, 12), sizes, strict=True):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            assert len(underload(table)) == size
+        for n, kept in (
+            (6, [0, 1, 2, 3, 4, 5]),
+            (7, [1, 2, 4, 5]),
+            (7, [0, 3, 4, 6]),
+        ):
+            size = len(kept)
+            core = "".join(str(int(rule(row))) for row in range(1 << size))
+            body = walked(core, n, kept)
+            assert body is not None
+            for row in range(1 << n):
+                bits = f"{row:0{n}b}"
+                slots = "".join(LIST_PAIR[int(bit)] for bit in bits)
+                answer = core[int("".join(bits[i] for i in kept), 2)]
+                assert execute("Underload", slots + body).unwrap().output == answer

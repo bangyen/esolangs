@@ -17,6 +17,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_constant_output,
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
 )
 from tests.support.witness_tables import dense, row_bits, witnesses
@@ -123,7 +124,8 @@ class TestTaglate:
     def test_gapped_dependencies_reduce_without_reordering_inputs(self) -> None:
         """Every n=3 function of inputs 0 and 2 uses the small program."""
         # Not symmetric: XOR would take the counted leaf, which reads no rows.
-        assert_analysis_complement("Taglate", "read_at", "0100")
+        with patch.object(boolean, "signed_sums", return_value=[]):
+            assert_analysis_complement("Taglate", "read_at", "0100")
         tables = (
             "00000101",
             "00001010",
@@ -279,7 +281,7 @@ def _check_three_input_bounds() -> None:
             assert io.getvalue() == table[row]
             assert io.reads == 3
             assert io.past_end == 0
-    assert total == 10588
+    assert total == 9988
     # Reversing a leaf's bit order must fail this asymmetric table.
     seed, commands = _taglate_raw("0001").split("\n")
     mutant = seed[:-1] + chr(0x10000 + (0b1000 << 12)) + "\n" + commands
@@ -320,3 +322,8 @@ def _check_resource_layouts() -> None:
             assert io.getvalue() == table[row]
             assert io.reads == n
             assert io.input_char() == ord("!")
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Taglate", 155)

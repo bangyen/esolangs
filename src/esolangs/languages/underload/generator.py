@@ -12,9 +12,15 @@ with the drops appended removes ``r`` entries from under the dummy, and
 
 and prints 1.
 
-Counted list.  A table symmetric in its essential inputs appends their
-selectors undoubled, so the drops count the ones, and the entries are its
-``n + 1`` outputs by count.  Threshold-2 on four inputs is the selectors and
+Counted list.  A table symmetric in its essential inputs appends their selectors
+undoubled, so the drops count the ones, and the entries are its ``n + 1`` outputs by
+count.  Inputs the table cannot tell apart otherwise share a weight, their selectors
+repeated that often, over the outputs by a count a class
+([ablations.class_weights]).  A negative weight's selector is turned over
+first.  Where the leading inputs leave only two tables, a first list's entry
+is a drop for a second list over the later ones.
+A rest that splits again takes another.
+Threshold-2 on four inputs is the selectors and
 
     ~*~*~*((1)::(0):())~*^!S
 
@@ -26,6 +32,10 @@ last two inputs become drops among those, the rest drops among the entries.
 List tree ([ablations.list_tree]).  A decision tree on the same pair: a node
 ``(B)~(!A)~()~^!^`` runs ``A`` or ``B`` by the selector on top; a leaf pushes
 its bit and ends the run, so the drop before a leaf child goes.
+
+State walk (:mod:`.walk`).  A table that a machine of at most 127 states
+answers, reading the inputs from the last, races one step's string repeated an
+input ([ablations.state_machine]).
 
 Every default-width table, constants included, embeds the list pair: one
 pair a mode, never a table's (docs/limitations.md "Parameterized
@@ -66,18 +76,31 @@ Decisions:
 """
 
 import re
+from collections.abc import Sequence
 from functools import cache
 
 from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
     constant_span_test,
+    copy_chain,
 )
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at, reflected_table
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    SplitLookup,
+    WeightedLookup,
+    chained_lookups,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    reflected_table,
+    signed_lookups,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import TokenWrapper
+from esolangs.languages.underload.walk import walked
 
 # A zero duplicates the returned bit, giving both selectors five characters.
 _BIT_PAIR = ("!", "*")
@@ -173,7 +196,12 @@ def _shared(truth_table: str) -> str:
     return "(" + body + ")^S"
 
 
-def _drop_list(truth_table: str, n: int, outputs: str | None = None) -> str:
+#: From a selector, the string that drops an entry where its bit is 0: ``()``
+#: joined to the top dummy on 1, ``!!`` on 0, run, and a new dummy pushed.
+_DROP_CLEAR = "((!!)())~*(*^())*"
+
+
+def _drop_list(truth_table: str, n: int, build: WeightedLookup | None = None) -> str:
     """Return the body after the selectors: drop ``r`` entries, print the top.
 
     Selector ``i`` sits ``n - 1 - i`` strings deep.  Over the essential
@@ -184,25 +212,74 @@ def _drop_list(truth_table: str, n: int, outputs: str | None = None) -> str:
     dummy ``()``; running them with the drops appended leaves entry ``r``
     under the dummy, and ``!S`` prints it.
 
-    Given the ``outputs`` by one-count of a table symmetric in its essential
-    inputs, no selector is doubled: the drops count the ones and the entries
-    are those outputs.
+    Given a ``build`` whose weights a table's interchangeable inputs share,
+    each selector is repeated its weight over instead (``copy_chain``) and
+    the entries are the outputs by a count a class; on a table symmetric in
+    its essential inputs every weight is 1.  A negative weight's selector is
+    turned over first (:data:`_DROP_CLEAR`).
     """
-    kept = essential_inputs(truth_table, n)
-    table = outputs or read_at(truth_table, kept, n)
-    place = {i: 0 if outputs else len(kept) - 1 - k for k, i in enumerate(kept)}
+    weights, table = build or input_weights(truth_table, n)
+    place = {i: weight for i, weight in enumerate(weights) if weight}
     steps, started = [], False
     for i in reversed(range(n)):
         if i not in place:
             steps.append("~!" if started else "!")
-        elif started:
-            steps.append("~" + ":*" * place[i] + "*")
+        else:
+            copies = _weighed(place[i])
+            steps.append(f"~{copies}*" if started else copies)
         started |= i in place
+    return "".join(steps) + _entries(table, "01") + "~*^!S"
+
+
+def _weighed(weight: int) -> str:
+    """Repeat the selector on top its weight over, turned over if negative."""
+    return _DROP_CLEAR * (weight < 0) + copy_chain(abs(weight), "*")
+
+
+def _entries(table: str, texts: Sequence[str]) -> str:
+    """Return the string pushing the entries last-first, then the dummy."""
     entries, previous = [], ""
     for bit in reversed(table):
-        entries.append(":" if bit == previous else f"({bit})")
+        entries.append(":" if bit == previous else f"({texts[int(bit)]})")
         previous = bit
-    return "".join(steps) + "(" + "".join(entries) + "())~*^!S"
+    return "(" + "".join(entries) + "())"
+
+
+def _split_list(splits: Sequence[SplitLookup]) -> str:
+    """Drop to an entry by the leading inputs, itself a drop for a second list.
+
+    The later inputs' drops ``D``, on top, become ``!(D)`` and the second
+    list's code; each leading selector goes in front, so running the first
+    list with that string leaves its entry under ``D``.  With a list between
+    the two, its entry goes in front of the string it runs
+    (:func:`~esolangs.generation.projection.chained_lookups`).
+    """
+    leads = [
+        max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+        for split in splits
+    ]
+    steps, started = [], False
+    for weight in reversed(splits[-1].second.weights[leads[-1] :]):
+        if weight:
+            steps.append(f"~{_weighed(weight)}*" if started else _weighed(weight))
+            started = True
+        else:
+            steps.append("~!" if started else "!")
+    texts, joined, end = ("0", "1"), "*", "~*^!S"
+    for split, start, lead in reversed(
+        list(zip(splits, [0, *leads], leads, strict=False))
+    ):
+        entries = _entries(split.second.table, texts)
+        found = f"~{_weighed(abs(split.state))}{joined}{entries}{end}"
+        steps.append(f"a(!)~*({found})*")
+        steps += [
+            f"~{_weighed(weight)}~*" if weight else "~!"
+            for weight in reversed(split.first.weights[start:lead])
+        ]
+        # An entry holds a drop where the bit counts.
+        texts = ("", "~!") if split.state > 0 else ("~!", "")
+        joined, end = "~*", "~*^"
+    return "".join(steps) + _entries(splits[0].first.table, texts) + end
 
 
 def _coded_list(truth_table: str, n: int) -> str:
@@ -290,9 +367,22 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         kept = essential_inputs(truth_table, n)
         if len(kept) >= 3:
             bodies.append(_coded_list(truth_table, n))
-        if outputs := counted_outputs(read_at(truth_table, kept, n), len(kept)):
+        if (counted := counted_lookup(input_weights(truth_table, n))) is not None:
             # First: on a size tie it drops at most n entries, not 2^n - 1.
-            bodies.insert(0, _drop_list(truth_table, n, outputs))
+            bodies.insert(0, _drop_list(truth_table, n, counted))
+        bodies += [
+            _drop_list(truth_table, n, signed)
+            for signed in signed_lookups(input_weights(truth_table, n))
+        ]
+        bodies += [
+            _split_list(chain)
+            for chain in chained_lookups(
+                input_weights(truth_table, n),
+                lambda lookup: len(_drop_list(truth_table, n, lookup)),
+            )
+        ]
+        if walk := walked(read_at(truth_table, kept, n), n, kept):
+            bodies.append(walk)
         layout = min(
             (layout_fragments((*slots, body)) for body in bodies),
             key=lambda candidate: len(candidate.source),

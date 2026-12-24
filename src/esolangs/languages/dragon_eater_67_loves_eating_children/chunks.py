@@ -7,6 +7,8 @@ the last chunk's levels to its own; X back in front and empty skips the rest.
 Past the caps the first inputs fork into chains, so the steps stay polynomial.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -96,6 +98,46 @@ def _forks(table: str, forks: int, items: int) -> str:
 
 def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
     """Look the row up; needs an essential input."""
+    return layout_fragments((*_select(truth_table, n), _ANSWER))
+
+
+def split_dragon(tables: Sequence[str]) -> TemplateLayout | None:
+    """Look each table up and leave the next one's first marker.
+
+    Only the first may fork.  The marker is ``K``, empty until the scan
+    answers one.
+    """
+    bits, *others = tables
+    parts = _select(bits, len(bits).bit_length() - 1)
+    for table in others:
+        later = len(table).bit_length() - 1
+        forks, chunk, _ = widths(len(essential_inputs(table, later)))
+        if forks or not chunk:
+            return None
+        # The opening makes Q and enters its first marker; the slot fills it.
+        _, _, after, *more = _select(table, later)
+        assert isinstance(after, str)
+        parts += [_scan("!", ".v!^."), "!.v!^." + after.removeprefix("^"), *more]
+    return layout_fragments((*parts, _ANSWER))
+
+
+def _scan(flag: str, one: str) -> str:
+    """Leave ``S = [K]`` from ``S = [Q]``, running ``one`` in S on an answer one.
+
+    ``flag`` enqueues K.  Q's one item gets a non-empty queue past its level,
+    found by dropping the empty ones ahead of it.
+    """
+    scan = ",".join(f"[^^{one}vv,]" * (at % 4 > 1) for at in range(TOP_LEVEL + 1))
+    return flag + "vv!v!^." + "!" * TOP_LEVEL + scan + "^^,"
+
+
+#: ``S = [Q, K]`` with K non-empty.  Where the scan answers one, S takes an empty
+#: queue, which ends up in front of K.
+_ANSWER = _scan("!.v!^.", "!") + "."
+
+
+def _select(truth_table: str, n: int) -> list[str | InputSlot]:
+    """Leave ``S = [Q]`` with Q the row's one item."""
     kept = essential_inputs(truth_table, n)
     forks, chunk, item = widths(len(kept))
     items = 1 << item
@@ -133,9 +175,15 @@ def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
             out += [*marker, f"[,v{'.' * half}^!.],v{'.' * half}{',' * half}^"]
         else:
             out += [*marker, "[,vv!^^!.],"]
-    # S = [Q, K] with K non-empty.  Q's one item gets a non-empty queue past its
-    # level, found by dropping the empty ones ahead of it; where that answers
-    # one, S takes an empty queue, which ends up in front of K.
-    scan = ",".join("[^^!vv,]" * (at % 4 > 1) for at in range(TOP_LEVEL + 1))
-    out.append("!.v!^.vv!v!^." + "!" * TOP_LEVEL + scan + "^^,.")
-    return layout_fragments(tuple(out))
+    return _merged(out)
+
+
+def _merged(parts: list[str | InputSlot]) -> list[str | InputSlot]:
+    """Join neighbouring text."""
+    out: list[str | InputSlot] = []
+    for part in parts:
+        if isinstance(part, str) and out and isinstance(out[-1], str):
+            out[-1] += part
+        else:
+            out.append(part)
+    return out

@@ -3,11 +3,17 @@
 Horner's rule folds the inputs into a row in cell 0; cell 1 holds the table
 as one decimal literal (a digit run is ``cell * 10 + digit``), shifts it by
 the row and takes the low bit.  A constant run of 64 or more rows is shifted
-in (``[``) rather than written, when that is shorter.  The random ``=``
+in (``[``) rather than written, when that is shorter.  Where the leading
+inputs leave only two tables, one lookup's bit heads the next row, and so
+on down a chain (three xored fifths: 471 -> 201 chars).  The random ``=``
 opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
+
+State walk (:mod:`.walk`).  A table that a machine of at most 63 states
+answers races one step in a three-row loop, on area
+([ablations.state_machine]).
 
 Inputs that interchange only within classes count by a weight a class
 (:func:`_class_reads`; two classes of six: 141 chars against 1,334).
@@ -15,11 +21,10 @@ Inputs that interchange only within classes count by a weight a class
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
-    n=2 parity: 16 chars, n=16 and: 133 chars, n=16 parity: 133 chars.
+    n=2 parity: 16 chars, n=16 and: 49 chars, n=16 parity: 49 chars.
     At n=16 a zero half takes 10,035 chars against 19,875 random.
-    Symmetric tables, also on their essential inputs alone, count set
-    bits: n=8 parity: 75 chars,
-    n=8 and: 75 chars.
+    Symmetric tables, also on their essential inputs alone, count set bits.
+    A walk grows by a digit of n: n=8 parity: 47 chars, n=8 and: 47 chars.
 
 Decisions:
     A packed integer has no subtrees to share.  A bounded ANF
@@ -38,14 +43,16 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     background_prefixes,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.super_snusp.walk import area, walked
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
 
@@ -140,9 +147,10 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
         read = ">,%{<+$"
     lookup = _indexed_lookup(projected, weights, read, 0)
     if outputs is None:
-        classes = counted_lookup(input_weights(truth_table, n, essential=used))
-        if classes is not None:
-            classed = _packed(classes.table, _class_reads(classes.weights))
+        for weighed, low, answers in signed_sums(
+            input_weights(truth_table, n, essential=used)
+        ):
+            classed = _packed(answers, _class_reads(weighed, -low))
             lookup = min(lookup, classed, key=lambda plan: len(_emit_lookup(plan)))
     if outputs is None and len(projected) >= 256:
         for mask, _ in background_prefixes(projected):
@@ -172,15 +180,15 @@ def _indexed_lookup(
     return _packed(projected, head)
 
 
-def _class_reads(weights: tuple[int, ...]) -> str:
-    """Leave in cell 0 a count a class of interchangeable inputs, each weighted.
+def _class_reads(weights: tuple[int, ...], start: int = 0) -> str:
+    """Leave in cell 0 ``start`` and the weights of the set inputs.
 
     Cell 1 takes every read.  A weight-1 bit is added to cell 0.  A heavier
     class either adds its bit w times, or counts in a cell of its own (2,
     -1, 3, ...) that is multiplied by w and added once the reads are done:
     whichever is shorter for it.
     """
-    heavy = sorted({weight for weight in weights if weight > 1})
+    heavy = sorted({weight for weight in weights if abs(weight) > 1})
     cells: dict[int, int] = {}
     for weight in heavy:
         # The k-th own cell is 2, -1, 3, -2, ...: out and back from cell 1.
@@ -189,11 +197,11 @@ def _class_reads(weights: tuple[int, ...]) -> str:
         out = (">" if cell > 1 else "<") * abs(cell - 1)
         back = ("<" if cell > 0 else ">") * abs(cell)
         own = weights.count(weight) * len(out + back) + len(
-            f">{weight}{{{out}*${{{back}+$"
+            f">{abs(weight)}{{{out}*${{{back}+$"
         )
-        if own < weights.count(weight) * weight:
+        if own < weights.count(weight) * abs(weight):
             cells[weight] = cell
-    parts = ["0"]
+    parts = [str(start)]
     for weight in weights:
         if weight in cells:
             cell = cells[weight]
@@ -201,13 +209,14 @@ def _class_reads(weights: tuple[int, ...]) -> str:
             back = ("<" if cell > 0 else ">") * abs(cell)
             parts.append(f">,%{{{out}+${back}")
         elif weight:
-            parts.append(">,%{<" + "+" * weight + "$")
+            parts.append(">,%{<" + ("+" if weight > 0 else "-") * abs(weight) + "$")
         else:
             parts.append(">,<")
     for weight, cell in cells.items():
         out = (">" if cell > 1 else "<") * abs(cell - 1)
         back = ("<" if cell > 0 else ">") * abs(cell)
-        parts.append(f">{weight}{{{out}*${{{back}+$")
+        sign = "+" if weight > 0 else "-"
+        parts.append(f">{abs(weight)}{{{out}*${{{back}{sign}$")
     return "".join(parts)
 
 
@@ -226,8 +235,50 @@ def _packed(projected: str, head: str) -> _Lookup:
     )
 
 
+def _split_lookups(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look up a bit and then the next part by it.
+
+    Each lookup but the last stops at ``%``, its bit in the pointed cell: the
+    top digit of the next one's Horner row, so the later reads double it in
+    place (:func:`~esolangs.generation.projection.split_chains`).
+    """
+    programs = []
+    for bit, *tables in split_chains(truth_table, n):
+        stages = [_lookup_plan(bit, len(bit).bit_length() - 1)]
+        for table in tables:
+            # A complemented literal leaves the complemented bit.
+            half = len(table) // 2
+            rest = table[half:] + table[:half] if stages[-1].flip else table
+            weights, projected = input_weights(rest, len(rest).bit_length() - 1)
+            reads = "".join("*>,%{<+$" if weight else ">,<" for weight in weights[1:])
+            stages.append(_packed(projected, reads))
+        # The last's two pushes open the program; every stage shares them.
+        opening = len('"48{2{')
+        body = [_shifted(stage) for stage in stages]
+        programs.append(
+            body[-1][:opening]
+            + "".join(part[opening:] for part in body)
+            + _printed(stages[-1])
+        )
+    return programs
+
+
+def _flat(truth_table: str, n: int) -> str:
+    """Return the shortest single line."""
+    short = _short_program(truth_table, n)
+    if short is not None:
+        return short
+    whole = _emit_lookup(_lookup_plan(truth_table, n))
+    return min([whole, *_split_lookups(truth_table, n)], key=len)
+
+
 def _emit_lookup(lookup: _Lookup, chunk_digits: int = 0) -> str:
     """Shift the table by the input row, optionally storing it in Horner chunks."""
+    return _shifted(lookup, chunk_digits) + _printed(lookup)
+
+
+def _shifted(lookup: _Lookup, chunk_digits: int = 0) -> str:
+    """Leave the row's stored bit in the pointed cell, the 2 still stacked."""
     if chunk_digits and len(lookup.decimal) > chunk_digits:
         # The largest bit count whose chunk, 2**bits - 1, fits the digits.
         bits = (10**chunk_digits).bit_length() - 1
@@ -237,8 +288,12 @@ def _emit_lookup(lookup: _Lookup, chunk_digits: int = 0) -> str:
         folded = _folded(lookup.value, lookup.rows)
         if folded is not None and len(folded) < len(literal):
             literal = folded
-    suffix = "<{>]$%$^." if lookup.flip else "<{>]$%$+."
-    return lookup.prefix + ">>" + literal + suffix
+    return lookup.prefix + ">>" + literal + "<{>]$%"
+
+
+def _printed(lookup: _Lookup) -> str:
+    """Print the digit of the bit left by :func:`_shifted`."""
+    return "$^." if lookup.flip else "$+."
 
 
 def _short_program(truth_table: str, n: int) -> str | None:
@@ -322,7 +377,14 @@ def super_snusp(truth_table: str, width: int | None = None) -> str:
     n = _validate_truth_table(truth_table)
     flat = _short_program(truth_table, n)
     if flat is None:
-        flat = _emit_lookup(_lookup_plan(truth_table, n))
+        flat = _flat(truth_table, n)
+        walk = _walk(truth_table)
+        if (
+            walk is not None
+            and area(walk) < len(flat)
+            and (width is None or max(map(len, walk.split("\n"))) <= width)
+        ):
+            return walk
     if width is None or len(flat) <= width:
         return flat
     return _FoldPlan(flat).layout(width)
@@ -383,18 +445,13 @@ def _balance(table: str) -> str:
     and 1/8 of the side are tried against the plain layout.
     """
     n = _validate_truth_table(table)
-    lookup = None
-    default = _short_program(table, n)
-    if default is None:
-        lookup = _lookup_plan(table, n)
-        default = _emit_lookup(lookup)
+    default = _flat(table, n)
     plan = _FoldPlan(default)
     balanced = balance_super_snusp(default, plan=plan)
     if plan.floor <= 6:
         return balanced
-    # lookup is set here: it is None only when _short_program supplied the
-    # default, whose longest token is the two-digit "48", so its floor is 4.
-    assert lookup is not None
+    # A short form's longest token is the two-digit "48", so its floor is 4.
+    lookup = _lookup_plan(table, n)
     side = isqrt(CELL_ASPECT * len(default) - 1) + 1
     widths = dict.fromkeys(max(2, side // divisor) for divisor in (2, 4, 8))
     programs = dict.fromkeys(_emit_lookup(lookup, width) for width in widths)
@@ -411,8 +468,16 @@ def _balance(table: str) -> str:
     )
 
 
+def _walk(table: str) -> str | None:
+    n = _validate_truth_table(table)
+    kept = essential_inputs(table, n)
+    return walked(table, kept, n) if kept else None
+
+
 def super_snusp_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     if request.balance:
-        return _balance(request.table)
+        flat = _balance(request.table)
+        walk = _walk(request.table)
+        return flat if walk is None else min(flat, walk, key=balance_score)
     return super_snusp(request.table, request.width)

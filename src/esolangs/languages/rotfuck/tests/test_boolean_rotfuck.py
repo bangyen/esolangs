@@ -25,7 +25,9 @@ from tests.generators.boolean_runners import _runner
 from tests.interpreters.runner import run_program
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_shared_program
+from tests.support.generator_support import (
+    assert_shared_program,
+)
 from tests.support.witness_tables import row_bits
 
 
@@ -34,13 +36,16 @@ class TestRotfuck:
 
     def test_program_round_trips_every_table_at_n_2(self) -> None:
         """Every two-input table produces the right result."""
-        assert_analysis_complement("ROTfuck", "read_at", "00100010")
-        assert_analysis_complement(
-            "ROTfuck",
-            "symmetric_outputs",
-            "".join(str(row.bit_count() % 2) for row in range(256)),
-            rows=(0, 1, 255),
-        )
+        # These pin the lookup routes; parity's two states would walk instead.
+        with patch.object(boolean, "walks", return_value=[]):
+            with patch.object(boolean, "signed_sums", return_value=[]):
+                assert_analysis_complement("ROTfuck", "read_at", "00100010")
+            assert_analysis_complement(
+                "ROTfuck",
+                "symmetric_outputs",
+                "".join(str(row.bit_count() % 2) for row in range(256)),
+                rows=(0, 1, 255),
+            )
         for table_int in range(2 ** (2**2)):
             table = format(table_int, "04b")
             program = boolean.rotfuck(table)
@@ -238,7 +243,7 @@ class TestRotfuck:
             ("10", 103),
             ("0001", 173),
             ("0110", 173),
-            ("11110000", 132),
+            ("11110000", 109),
             ("01101001", 244),
         ],
     )
@@ -253,8 +258,8 @@ class TestRotfuck:
             ("10", 119),
             ("0001", 189),
             ("0110", 189),
-            ("11110000", 148),
-            ("01101001", 260),
+            ("11110000", 125),
+            ("01101001", 221),
         ],
     )
     def test_the_forward_length_is_exact(self, table: str, length: int) -> None:
@@ -269,7 +274,7 @@ class TestRotfuck:
         """
         table = "0" * 52 + "1" + "0" * 11
         program = boolean.rotfuck(table)
-        assert len(program) == 490
+        assert len(program) == 475
         for row in range(64):
             assert run_rotfuck(program, list(f"{row:06b}")) == table[row]
 
@@ -415,7 +420,7 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 64955
+        == 61440
     )
 
 

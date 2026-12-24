@@ -13,7 +13,7 @@ widely: some finite-state ones are the hardest.
 | Circuit Diagram, without functions | P-complete | the same | the same | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
 | Circuit Diagram, with functions | EXP-complete | the same | the same | [nested calls compute widths](circuit-diagram-halting.md#with-functions) as long as a tape, which parsing checks |
 | Minsky Swap | L-complete | the same | the same | one large counter |
-| Clockwise | L-complete | NL-complete | NL-hard; whether it is decidable is open | one counter; `?` joins two ways |
+| Clockwise | L-complete | NL-complete | NL-complete | one counter; `?` joins two ways |
 | IEBEL | L-complete | NL-complete | NL-complete | 256 registers of a byte; jumps follow a path |
 | Befunge-93 | [LOGDCFL-complete](#befunge-93) | constant time | constant time | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same | the same | the same, without a stack |
@@ -54,8 +54,8 @@ flags, and lets that flag write the bit and the next state.
 
 ## Flipscript
 
-There are at most as many [variables](weaker-classes.md#flipscript) as names in the source times a constant, if a
-name has one value after it. Each takes a constant amount of memory, or points into the source. So
+There are at most as many [variables](weaker-classes.md#flipscript) as names in the source times a constant, as a
+name has at most one number after it. Each takes a constant amount of memory, or points into the source. So
 halting is in PSPACE.
 
 A ring machine compiles to `m` lines that set `C(0)`, `C(1)`, ... to 0 and five for each state. `H` is
@@ -147,7 +147,7 @@ logarithmic number of bits, so halting is in L.
 ## COD
 
 **Halting is in P.** Let the program have `n` open cells and `S = 4n` states (cell and
-heading), and let `B = S + 1`. A cod's *class* is its value if that lies in `-B..B`, and
+heading), and let `B = (S + 1)^2`. A cod's *class* is its value if that lies in `-B..B`, and
 else its sign. Moves and commands only ask whether a value is 0, so the next state and
 class follow from the state and class: a graph `X` of `S (2B + 3)` nodes. It is exact until
 a cod of a signed class reaches 0, a *crossing*. An *event* is a failure, a read or a
@@ -163,21 +163,40 @@ meeting ([the decidability proof](cod-halting-decidable.md)). [`decide`](../../s
    `(V + |X|) |X|` ticks, for `V` the largest value, so there are polynomially many levels.
 3. With neither, the run halts iff no cod is left.
 
-Each loop ends at a read, at the end, or at a crossing. A crossing ends a *fall*: the cod
-spent more than `S` ticks among the `S` signed states, so it falls round a cycle. The
-copies that cycle makes repeat one walk, so they die within `S` ticks, or two would meet.
-They cross only once the cod's value is at most `S`, and the next loop then gives the cod
-an exact class. A value climbs past `B` only round a rising cycle, which it never leaves.
-So a fall starts at a read, or as a copy made in another fall's first `S` ticks, which it
-lives alongside, and at most `n` cods are alive at once. That gives polynomially many
-loops between reads. Values grow by at most a factor of `|X| + 1` a loop, so they keep
-polynomially many digits. ∎
+Values grow by at most a factor of `|X| + 1` a loop, so with polynomially many loops they keep polynomially many
+digits. A loop with no crossing ends at a read or ends the run. So it remains to bound those with one.
+
+**Between two reads at most `S + n` loops have a crossing.** The start of the run counts as a read here. In such a loop some
+cod's value goes from above `B` in size to 0. Two loops share no tick. Let `K = S^2 + S`, so `B = K + S + 1`, and call a cod *high*
+while its value is above `K` in size. A high cod is not at 0, so its next state depends on its state alone, but for the choice at a `+`.
+
+*Leaving a cycle.* Let a cod be high and go round a simple cycle of `p <= S` states, and let a copy leave it at a
+`+` while high, at tick `t`. **Then the copy never gets to 0 before the next read.** Say it does. That takes more than `K` ticks, so
+its states at ticks `t` to `t + S` repeat one: it is in `u` at ticks `t + i` and `t + i + q`, with `q >= 1` and `i + q <= S`. The first cod goes on
+round its cycle, and a copy leaves in the same way every `p` ticks. Let the copy of tick `t` go round from `u` to `u` for `p` times, and
+that of tick `t + pq` go to `u` once. Both are in `u` at tick `t + i + pq`, and two cods that meet end the run. No value on
+the way is 0, as each has changed by at most `i + pq <= K` since tick `t`. So the run is over by tick `t + K`.
+
+*The loops.* Take a crossing cod, with its past as the cod it was split from, at a tick of the loop at which it is above `B`. It has been high
+since some tick, and is until some later tick `c` of the loop.
+
+- *It was not high at some tick since the read.* Let `z` be the last. From at most `K` to above `B` it takes at least `S + 2` ticks, so it repeats
+  a state in the `S + 1` ticks after `z`, and goes round a simple cycle. It does not leave that while high. When it has
+  gone round once its value has never been above `K + S + 1 = B`. If a round does not make it smaller in size, it is high forever and
+  there is no `c`. If a round does, it is never above `B`. So this does not happen.
+- *It was high since the read, and `c` is at most `S` ticks after that.* At most `S` loops have one of these ticks.
+- *It was high since the read, and `c` is later.* Then it repeats a state in the first `S + 1` ticks, goes round a simple cycle, and is on it
+  until `c`. So the cod it was `S` ticks after the read fixes `c`. There are at most `n` such cods, and only one loop has the tick `c`. ∎
+
+`B = S + 1` is not enough for counter machines in general. One that circles `p` states at a constant value of `S + 2`, and sheds a copy
+into a cycle of `q` states where it falls by 1 a tick, has a crossing each round forever if `p` and `q` are coprime and `pq > S + 2`. With `p = 3` and `q = 4` that
+is 444 in 4,000 ticks. With the larger bound the copies meet. No COD program that does this is known.
 
 The test checks `decide` against runs of 140 random programs and 5 compiled ones, with
-inputs up to 8,000, well past `B`. The control jumps past crossings and gets 5 wrong. Five
+inputs up to 8,000, also mostly with `S + 1` for `B`, as the answer is right for any `B`. The control jumps past crossings and gets 5 wrong. Five
 compiled programs take 18 loops at every input size from 10^10 to 10^300. Programs whose
-value cycles 0, 1, 2 take a loop per lap with `B = 1`. The loop count is argued above, not
-proved line by line.
+value cycles 0, 1, 2 take a loop per lap with `B = 1`. The loop count is also checked on
+random counter machines, with the two cycles above as the control.
 
 **Halting is P-hard.** Whether a monotone circuit of ANDs and ORs outputs 1 is
 P-complete (Goldschlager 1977). [`circuit`](../../src/esolangs/languages/cod/tests/cod_circuit.py)
@@ -270,9 +289,23 @@ The other way, take a graph without cycles, two ways out of each node, and a goa
 each way out of the graph past the end and the goal's line `0 1 g`, which jumps to itself. Every other path halts. Whether a graph without
 cycles has a path is NL-complete too.
 
-**Clockwise: NL-hard.** The same graph in the [program for paths](#one-counter), with a node `t` that leads to itself and the goal
-past all others, runs forever iff some input picks a path to `t`. An upper bound is open. The input comes round again, so the run is one on
-an endless periodic word, and a long one can raise the accumulator a little each round. The argument for reading each bit once does not carry over.
+**Clockwise: NL-complete.** The same graph in the [program for paths](#one-counter), with a node `t` that leads to itself and the goal
+past all others, runs forever iff some input picks a path to `t`. The input comes round again, so the run is one on an endless periodic
+word, and a long one can raise the accumulator a little each round. The argument for reading each bit once does not carry over.
+
+A run that ends away from 0 is decided. A turn depends only on whether the accumulator is 0, so while it is not the places do not depend
+on the input, and they go round one cycle. Every step is monotone in the accumulator and the bit read. So on the cycle the run that reads 1s
+above 0, or 0s below, stays furthest from 0, and some bits keep it from 0 iff these do; they are periodic. Its parity is fixed after one lap.
+If it gains from there, bits that reach the cycle, then many of these, run forever: the first bits cost a bounded amount each time they come
+round in it. If not, a bit that comes round must leave the run as it is, which fixes the bits each read of the cycle allows, and bits that
+reach the cycle using only those are found as for [some input](#some-input).
+
+Otherwise no run ends away from 0, and the accumulator stays under a bound polynomial in the program. A stretch away from 0 starts at 1 or
+-1 in one of the program's places, and its run on the furthest bits either reaches 0, loses each lap and so reaches 0, or repeats; every
+other run stays between it and 0. The program is then a finite machine on what it reads. If bits `w` run it forever, the reads they lead
+to from the first come round with some period `p` after `a` rounds, so `w` repeated `j` times, for `p` dividing `j` and `j >= a`, takes the
+first read to some read `r` and `r` to itself. Bits that do both are a path in the machine's pairs of reads, from (first, `r`) to (`r`, `r`).
+Both searches use logarithmic space, with an accumulator past the bound counted as a halt.
 
 **COD: undecidable.** [The listing](cod-emptiness-undecidable.md#running-forever) can be made to run forever on a halting run instead.
 
@@ -286,7 +319,7 @@ an endless periodic word, and a long one can raise the accumulator a little each
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
 | Circuit Diagram | 150 circuits; 26 sweepers with functions |
 | BFStack, Bifunge | 60 circuits each |
-| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs; 60 graphs without cycles |
+| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs; 60 graphs without cycles; ending away from 0 for 112 small programs against every input of up to 6 bits, and 2 whose parity changes in the first lap; running forever for the same 112, 5 that need a first bit that never comes round, and rings that need period 3 and 9 |
 | IEBEL | 200 graphs of 3 to 9 nodes with two ways out of each; 200 without cycles |
 | Flipscript, short strings | 400 programs that read, copy and compare |
 | Befunge-93 | 80 one-stack machines, all on one program |
@@ -294,4 +327,5 @@ an endless periodic word, and a long one can raise the accumulator a little each
 
 Each ring machine ends with the cells that a [simulator](../../tests/support/ring_machine.py) gives,
 and an endless one runs on. Each [circuit](../../tests/support/gate_circuit.py) halts iff its value is 0,
-and both values come up. The upper bounds are not executed, but for Circuit Diagram's.
+and both values come up. Of the upper bounds, Circuit Diagram's and COD's are executed. No halting run of 38,791 random programs for Minsky Swap and
+15,662 for Clockwise passed the bounds for [one counter](#one-counter), in a script not kept here, but none came near them. The others are not executed.

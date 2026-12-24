@@ -150,9 +150,10 @@ _CASES = [
 ]
 
 
-@pytest.mark.parametrize(("targets", "stdin", "coin", "expected"), _CASES)
-def test_output(targets: str, stdin: str, coin: int | None, expected: str) -> None:
-    assert run_program(targets, stdin, coin) == expected
+def test_output(subtests: pytest.Subtests) -> None:
+    for targets, stdin, coin, expected in _CASES:
+        with subtests.test(targets=targets, stdin=stdin, coin=coin, expected=expected):
+            assert run_program(targets, stdin, coin) == expected
 
 
 def test_a_repeated_v_conditioning_a_repeat_halts() -> None:
@@ -401,30 +402,27 @@ class TestRepeatCollapsing:
                 tape = _set(tape, ptr, tape[ptr] * tape[ptr])
         return tape, ptr, origin
 
-    @pytest.mark.parametrize("op", "psrlzwqdhk")
-    @pytest.mark.parametrize("rep", [13])
-    # ``[2]`` is the cell just above the squaring fast path's bound.  The
-    # bound is ``-1 <= x <= 1``, and every other value here is either well
-    # inside it or well outside: widening it by one admits exactly 2 and
-    # nothing else (-2 still fails the *lower* bound, so ``[-2, 6]`` cannot
-    # see it), which collapses 2 to 4 where repeating squares it to 16.
-    @pytest.mark.parametrize("cells", [[2], [-2, 6]])
     def test_a_collapsed_op_equals_repeating_it(
-        self, op: str, rep: int, cells: list[int]
+        self, subtests: pytest.Subtests
     ) -> None:
-        for ptr in range(len(cells)):
-            tape = tuple(cells)
-            if op == "k" and abs(tape[ptr]) > 1 and rep > 5:
-                continue  # squaring explodes by design; nothing to collapse
-            origin = len(cells) - 1  # ``d``'s target, off the pointer
-            state = (tape, (), ptr, 0, rep, origin)
-            (got_tape, _loop, got_ptr, _ind, _r, got_origin), _fx = _advance(
-                state, op, 1, (), ()
-            )
-            got = (got_tape, got_ptr, got_origin)
-            assert got == self._iterate(op, tape, ptr, origin, rep), (
-                f"{op!r} at ptr={ptr} rep={rep}"
-            )
+        for cells in [[2], [-2, 6]]:
+            for rep in [13]:
+                for op in "psrlzwqdhk":
+                    with subtests.test(cells=cells, rep=rep, op=op):
+                        for ptr in range(len(cells)):
+                            tape = tuple(cells)
+                            if op == "k" and abs(tape[ptr]) > 1 and rep > 5:
+                                # Squaring explodes by design; nothing to collapse.
+                                continue
+                            origin = len(cells) - 1  # ``d``'s target, off the pointer
+                            state = (tape, (), ptr, 0, rep, origin)
+                            (got_tape, _loop, got_ptr, _ind, _r, got_origin), _fx = (
+                                _advance(state, op, 1, (), ())
+                            )
+                            got = (got_tape, got_ptr, got_origin)
+                            assert got == self._iterate(op, tape, ptr, origin, rep), (
+                                f"{op!r} at ptr={ptr} rep={rep}"
+                            )
 
     def test_a_repeated_loop_command_decides_once(self) -> None:
         """``a``/``b`` are jumps, so repeating one changes nothing."""

@@ -67,6 +67,10 @@ def _decoder(
     return "".join(rules), names[0]
 
 
+#: ``v`` takes the first argument for the bit 0 a node returns.
+GIVEN = "v:0,x,_=x:1,_,x=x;"
+
+
 def packed_size(n: int) -> int:
     """Price the lookup over ``n`` essential inputs, the same for every table."""
     prefix = n - block_bits(n)
@@ -78,13 +82,14 @@ def packed_size(n: int) -> int:
     return fixed + heads + len(_decoder(n, [0] * n, 0)[0])
 
 
-def packed(table: str, n: int, bits: int | None = None) -> str:
+def packed(table: str, n: int, bits: int | None = None, given: str = "") -> str:
     """Select a literal by the leading inputs, halve it, then spell a nibble.
 
     A stage forces the text chosen so far, so the inputs are read in order,
     and keeps it or what follows its first half.  ``bits`` (2 up to
     :func:`block_bits`) sets the inputs a literal spans; balance races
-    shorter literals, since a literal cannot wrap.
+    shorter literals, since a literal cannot wrap.  ``given`` is an
+    expression for the first input's bit, taken by ``v`` in place of a read.
     """
     kept = essential_inputs(table, n)
     count = len(kept)
@@ -100,12 +105,22 @@ def packed(table: str, n: int, bits: int | None = None) -> str:
         heads.append('"' + "".join(chr(64 + v) for v in nibbles) + '"')
     for level, size in reversed(_groups(0, prefix, gaps)):
         step = 1 << size
+        if given and not level:
+            heads = [_dispatch(given, heads)]
+            continue
         heads = [
             _choose(level, gaps, heads[i : i + step])
             for i in range(0, len(heads), step)
         ]
     rules, first = _decoder(count, gaps, n - 1 - kept[-1], bits)
     return assemble(f"{rules}main:={first} {heads[0]};")
+
+
+def _dispatch(given: str, items: list[str]) -> str:
+    """Select among two or four items, ``given`` choosing the half."""
+    if len(items) == 4:
+        items = [f"s({items[0]},{items[1]})", f"s({items[2]},{items[3]})"]
+    return f"v({given},{items[0]},{items[1]})"
 
 
 def assemble(rules: str) -> str:

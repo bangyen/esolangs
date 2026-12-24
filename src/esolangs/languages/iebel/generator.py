@@ -12,12 +12,18 @@ bank of 2 to 16 registers is loaded, one is copied out by counting it down,
 and halving it once per step of the last three inputs leaves the answer as
 its low bit, in some 6,200 more commands at most.
 
-A table symmetric in its essential inputs instead counts the set ones in
+A table whose inputs interchange, in classes, instead sums them by weight in
 register 9 and decrements down to the answer (:func:`_counted`): majority at
 n=12 738 -> 340 chars.
 
+Where the leading inputs leave only two tables, a chain finds which and a word
+lookup reads that bit first (:func:`_split`).
+
+Where few states read the inputs one at a time, a block of lines a state
+walks them (:func:`_walked`): n=12 two adjacent ones 430 -> 150 chars.
+
 Size:
-    O(T) characters for shared chains or banks; n=4 parity: 130 chars.
+    O(T) characters for shared chains or banks; n=4 parity: 119 chars.
     n=10 random 1847: 1,785 chars.
     Constants: 8n+6 chars through n=7, 7n+13 thereafter; n+1/n+2 commands.
 
@@ -33,13 +39,28 @@ Decisions:
     -> 76 chars.
 """
 
+from itertools import count
+
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import machine, ranked
+from esolangs.generation.projection import (
+    SignedSum,
+    WeightedLookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+    split_tables,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.iebel._banks import bank_layout, bank_lookup, suffix_bits
-from esolangs.languages.iebel._registers import WORD, register_lookup
+from esolangs.languages.iebel._registers import (
+    WORD,
+    first_read,
+    register_lookup,
+    scratch_end,
+)
 from esolangs.runtime._program import Program
 
 #: Register 1 holds '1' (49), register 3 holds '0' (48).
@@ -73,39 +94,156 @@ def iebel(truth_table: str) -> str:
         routes.append(register_lookup(read_at(truth_table, inputs, n), n, inputs))
     if n >= 7 and len(routes[0]) >= 6 * (len(truth_table) >> suffix_bits(n)):
         routes.append(bank_lookup(truth_table, bank_layout(n, suffix_bits(n))))
-    if (counted := _counted(truth_table, n, inputs)) is not None:
-        routes.append(counted)
-    return min(routes, key=len)
+    routes += _split(truth_table, n)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    routes += [_counted(lookup) for lookup in summed if len(lookup.outputs) <= 246]
+    best = min(routes, key=len)
+    if walked := _walked(truth_table, n):
+        best = min(best, walked, key=len)
+    return best
 
 
-def _counted(truth_table: str, n: int, inputs: list[int]) -> str | None:
-    """Count the set inputs in register 9, then scan down to the answer.
+def _walked(truth_table: str, n: int) -> str | None:
+    """Run a state machine over the inputs, a block of lines a state, or None.
 
-    A table symmetric in ``inputs``, or None.  Each one jumps over an
-    increment on ``'0'``.  The scan decrements once a count below the last
-    change of answer: ``0 9 -4`` where the count answers unlike the last run,
-    which loads 9 into register 0 when register 9 is 0, and ``1 9 -4``
-    elsewhere.  Register 9 then wraps, so no later line loads again, and
-    register 0 is nonzero just where the answer is not the last run's.
-    Register 9 never meets register 1's 49 under 49 inputs.
+    The state is the block that runs, so only the count of inputs left is
+    held: in register ``count``, down to register 4's value.  A block leaves
+    for its answer at that value and else reads, counts and jumps on the
+    bit, falling into a next state where it can.  Leading ignored inputs are
+    read first.  Two adjacent ones at n=12: 430 -> 150 chars.
     """
-    answers = symmetric_outputs(read_at(truth_table, inputs, n), len(inputs))
-    if answers is None or n >= 49:
+    used = essential_inputs(truth_table, n)
+    skip = used[0]
+    left = n - skip
+    found = machine(read_at(truth_table, list(range(skip, n)), n), states=64)
+    if found is None:
         return None
+    moves, answers, start = ranked(found, lambda state: state)
+    # From five inputs the count's own register serves, ending at 0.
+    count, floor = (left, 0) if left >= 5 else (left + 4, 4)
+    lines: list[str] = [*["0 0 -3"] * skip, *_SETUP, f"{count} {count} 0"]
+    if floor:
+        lines.append("4 4 0")
+    order: list[int] = []
+    todo = [start]
+    while todo:
+        state: int | None = todo.pop()
+        while state is not None and state not in order:
+            order.append(state)
+            zero, one = moves[0][state], moves[1][state]
+            todo += [zero, one]
+            state = one if one not in order else zero if zero not in order else None
+    jumps: list[tuple[int, int]] = []  # line, state (-1 and -2: the leaves)
+    at: dict[int, int] = {}
+
+    def jump(test: str, to: int) -> None:
+        jumps.append((len(lines), to))
+        lines.append(test)
+
+    for i, state in enumerate(order):
+        at[state] = len(lines)
+        zero, one = moves[0][state], moves[1][state]
+        after = order[i + 1] if i + 1 < len(order) else None
+        lines.append(f"{count} 4 {len(lines) + 2}")
+        jump("1 3", -1 - answers[state])
+        lines += ["2 2 -3", f"1 {count} -4"]
+        if zero == one:
+            if zero != after:
+                jump("1 3", zero)
+        elif after == zero:
+            jump("2 3", one)
+        else:
+            jump("2 1", zero)
+            if one != after:
+                jump("1 3", one)
+    for bit in sorted({*answers}):
+        at[-1 - bit] = len(lines)
+        lines += ["1 3 -2" if bit else "3 1 -2", "0 0 -1"]
+    for line, to in jumps:
+        lines[line] += f" {at[to]}"
+    return "\n".join(lines[:-1])
+
+
+def _counted(lookup: SignedSum) -> str:
+    """Sum the set inputs' weights in register 9, then scan down to the answer.
+
+    None unless inputs interchange.  Each set input steps its class's
+    register, 9 or one from 6; a loop then moves each of those into register
+    9, its weight a unit.  Register 5 is only compared, so a load is lost.
+    The scan decrements once a sum below the last change of answer:
+    ``0 9 -4`` where the sum answers unlike the last run, which loads 9 into
+    register 0 when register 9 is 0, and ``5 9 -4`` elsewhere.  Register 9
+    then wraps, so no later line loads again within 246, and register 0 is
+    nonzero just where the answer is not the last run's.  Two classes of six
+    at n=12: 1,114 -> 655 chars.
+    """
+    weights, _, answers = lookup
+    sizes = sorted(set(map(abs, weights)) - {0, 1})
+    names = (at for at in count(6) if at != 9)
+    register = {1: 9, **dict(zip(sizes, names, strict=False))}
     lines = list(_SETUP)
-    for slot in range(n):
+    for weight in weights:
         lines.append("2 2 -3")
-        if slot in inputs:
-            lines += [f"2 1 {len(lines) + 2}", "1 9 -5"]
+        if weight:
+            counts = 1 if weight > 0 else 3
+            lines.append(f"2 {counts} {len(lines) + 2}")
+            lines.append(f"5 {register[abs(weight)]} -5")
+    for i, size in reversed([*enumerate(sizes)]):
+        left, steps = size, []
+        for part in [*reversed(sizes[:i]), 1]:
+            steps += [f"5 {register[part]} -5"] * (left // part)
+            left %= part
+        # Enter at the test, which leaves once the class's register is 0.
+        lines.append(_GOTO.format(len(lines) + len(steps) + 2))
+        body = len(lines)
+        lines += [*steps, f"5 {register[size]} -4", f"{register[size]} 4 {body}"]
     last = answers[-1]
     scan = len(answers.rstrip(last))
-    lines += ["0 9 -4" if bit != last else "1 9 -4" for bit in answers[:scan]]
+    lines += ["0 9 -4" if bit != last else "5 9 -4" for bit in answers[:scan]]
     ahead, behind = ("1 3 -2", "3 1 -2") if last == "1" else ("3 1 -2", "1 3 -2")
     lines += [f"0 4 {len(lines) + 3}", ahead, "0 0 -1", behind]
     return "\n".join(lines)
 
 
-def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs whose diagram hands its bit to a word lookup.
+
+    The diagram works in registers the lookup never touches, and each leaf
+    stores '0' or '1' where the lookup reads first.
+    """
+    programs = []
+    for m, bits, rest in split_tables(truth_table, n):
+        total = n - m + 1
+        inputs = essential_inputs(rest, total)
+        if len(inputs) < 6:
+            continue
+        free = scratch_end(len(inputs))
+        leaves = {bit: f"{first_read(len(inputs))} {48 + bit} 0" for bit in (0, 1)}
+        diagram = _chains(bits, m, registers=(free, free + 1, free + 2), leaves=leaves)
+        lookup = register_lookup(
+            read_at(rest, inputs, total),
+            total,
+            inputs,
+            offset=diagram.count("\n") + 1,
+            dirty=(free, free + 1, free + 2),
+        )
+        programs.append(f"{diagram}\n{lookup}")
+    return programs
+
+
+def _chains(
+    truth_table: str,
+    n: int,
+    *,
+    drain: bool = False,
+    registers: tuple[int, int, int] = (1, 2, 3),
+    leaves: dict[int, str] | None = None,
+) -> str:
+    """Return the diagram's lines; with ``leaves``, each runs its line and leaves.
+
+    ``registers`` hold '1', the input read and '0'.
+    """
+    one_, read_, zero_ = registers
     by_level, kids = _graph(truth_table, n, drain=drain)
     # Greedy path cover: a block falls into a child no other block falls into.
     fall: dict[_Node, _Node] = {}
@@ -117,7 +255,10 @@ def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
                     claimed.add(child)
                     fall[node] = child
                     break
-    lines: list[str | tuple[str, _Node]] = list(_SETUP)
+    lines: list[str | tuple[str, _Node]] = [f"{one_} 49 0", f"{zero_} 48 0"]
+    goto = f"{one_} {zero_} {{}}"
+    #: Past the diagram, where a leaf that does not print goes.
+    end: _Node = (n + 1, 0)
     at: dict[_Node, int] = {}
     falls_into = set(fall.values())
     for head in [v for level in by_level for v in level if v not in falls_into]:
@@ -125,26 +266,30 @@ def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
         while cur is not None:
             at[cur] = len(lines)
             if cur[0] == n:
+                if leaves:
+                    lines.extend([leaves[cur[1]], (goto, end)])
+                    break
                 leaf = {_DRAIN: "2 4 -2", 1: "1 3 -2", 0: "3 1 -2"}[cur[1]]
                 lines.extend([leaf, "0 0 -1"])
                 break
             nxt = fall.get(cur)
-            lines.append("0 0 -3" if cur[1] == _DRAIN else "2 2 -3")
+            lines.append("0 0 -3" if cur[1] == _DRAIN else f"{read_} {read_} -3")
             if len(kids[cur]) == 2:
                 zero, one = kids[cur]
                 if nxt == one:
-                    lines.append(("2 1 {}", zero))
+                    lines.append((f"{read_} {one_} {{}}", zero))
                 elif nxt == zero:
-                    lines.append(("2 3 {}", one))
+                    lines.append((f"{read_} {zero_} {{}}", one))
                 else:
-                    lines.extend([("2 1 {}", zero), (_GOTO, one)])
+                    lines.extend([(f"{read_} {one_} {{}}", zero), (goto, one)])
             elif nxt is None:
                 # Drains share their chain: a second entry jumps into it.
-                lines.append((_GOTO, kids[cur][0]))
+                lines.append((goto, kids[cur][0]))
             cur = nxt
     # A final leaf can halt by falling off the program; no jump targets its halt.
-    if lines[-1] == "0 0 -1":
+    if lines[-1] in ("0 0 -1", (goto, end)):
         lines.pop()
+    at[end] = len(lines)
     return "\n".join(
         line if isinstance(line, str) else line[0].format(at[line[1]]) for line in lines
     )
@@ -184,6 +329,17 @@ def _graph(
     return by_level, kids
 
 
+def _aligned(program: str) -> str:
+    """Right-align the three fields of every line."""
+    rows = [line.split() for line in program.split("\n")]
+    widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
+    return "\n".join(
+        " ".join(field.rjust(width) for field, width in zip(row, widths, strict=True))
+        for row in rows
+    )
+
+
 def iebel_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return iebel(request.table)
+    """Emit source; balanced output lines its fields up in columns."""
+    text = iebel(request.table)
+    return _aligned(text) if request.balance else text

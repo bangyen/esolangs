@@ -37,10 +37,10 @@ def test_empty_decoded_program(code: str) -> None:
     assert run_program(run, code) == ""
 
 
-@pytest.mark.parametrize("code", ["1", "O", "0x00", "0☃", "00", "0" * 16])
-def test_invalid_encoding(code: str) -> None:
-    with pytest.raises(ValueError, match="Unary"):
-        _Machine(code, ScriptedIO())
+def test_invalid_encoding(subtests: pytest.Subtests) -> None:
+    for code in ["1", "O", "0x00", "0☃", "00", "0" * 16]:
+        with subtests.test(code=code), pytest.raises(ValueError, match="Unary"):
+            _Machine(code, ScriptedIO())
 
 
 @pytest.mark.parametrize("command", ["[", "]"])

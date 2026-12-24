@@ -1,6 +1,6 @@
 """Blindfolded Arithmetic Boolean program generator: shift the table by the row.
 
-Straight-line code, run once.  ``b`` is built as the integer whose bit ``r``
+Straight-line code, run once, or a walk.  ``b`` is built as the integer whose bit ``r``
 is row ``r``'s answer in the table read at the essential inputs, from the top
 down: ``b`` shifts left by one (``b=b+b``) or by a register holding a power of
 two, and registers are added or subtracted between shifts.  They hold 1, 2, 4
@@ -12,10 +12,21 @@ The ignored bits below the first essential one go at once, by d and e's
 leftover powers of two (n=8 x1 149 -> 125 chars).
 Neighbouring inputs the table cannot tell apart share one Q, so a run of g
 is a digit of g + 1 rows and a symmetric table has n + 1 (n=10 parity 3,257
--> 407 chars).
+-> 407 chars).  Such inputs apart, or in small runs, instead divide by
+``1 + bit`` squared up to their weight, a count a class
+([ablations.class_weights]).  A negative weight divides on a 0.
+Where the trailing inputs, the row's low bits, leave two tables, a first
+lookup finds which and its counter is left holding the leading bits: twice
+that plus the bit found plus one is the second lookup's ``i``.
+A rest that splits again takes another.
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
+
+A table few states answer may instead rerun the program once an input, each run
+taking the state to a remainder of one integer
+(:mod:`esolangs.languages.blindfolded_arithmetic.walk`; n=10 parity 407 -> 227
+chars, [ablations.state_machine]).
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
@@ -24,7 +35,7 @@ Size:
     Theta(T) text, 8 or 9 instructions an essential input (5 to 7 inside
     a run) and one an ignored one; constants use 11 chars and two commands
     (workspace <= n+8 bits).
-    n=4 parity: 197 chars, n=10 parity: 407 chars.  A leading constant
+    n=4 parity: 197 chars, n=10 parity: 227 chars.  A leading constant
     half or quarter is free (the mirror puts it on top); a middle one quarter
     at n=16 takes 134,609 chars and a dense table 179,099.
 
@@ -48,24 +59,25 @@ Decisions:
     copies disappear ([ablations.alternating_counter_rounds_trick]).
 """
 
-from functools import cache
+from collections.abc import Callable, Sequence
+from functools import cache, partial
 from typing import Literal, NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     background_prefixes,
+    counted_lookup,
     essential_inputs,
+    input_weights,
     interchangeable_runs,
     read_at,
+    signed_lookups,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.wrap import wrap_tokens
+from esolangs.languages.blindfolded_arithmetic.walk import walked
 from esolangs.runtime._program import Program
-
-#: One instruction and its separator; a break after ``;`` is whitespace.
-_INSTRUCTION = r"[^;]*;?"
-
 
 type _Name = Literal["octal", "mixed"]
 
@@ -92,6 +104,7 @@ _OCTAL = _Base(
 )
 #: log2 of the d and e each base leaves, free until the lookup's ``e=a*a``.
 _POWERS = {"octal": (2, 3), "mixed": (6, 4)}
+_NAMES: tuple[_Name, ...] = ("octal", "mixed")
 #: Of the 12,936 register sets a seven-instruction setup reaches below 131,
 #: the one building random tables in the fewest instructions at n=7..12
 #: ([ablations.free_shifts]).
@@ -115,22 +128,61 @@ class _Windows(NamedTuple):
     moves: dict[int, dict[int, list[tuple[int, int]]]]
 
 
+def _terms(count: int, register: str) -> list[str]:
+    """Return ``count`` signed copies of ``register``."""
+    return [f"b=b{'+' if count > 0 else '-'}{register}"] * abs(count)
+
+
+def _octal_sum(value: int) -> tuple[str, ...]:
+    """Spell ``value`` in 8s, then a rest of -2..5 in at most two of 1, 2, 4.
+
+    As few terms as any signed sum of 1, 2, 4 and 8 for ``|value| <= 16``.
+    """
+    sign = 1 if value >= 0 else -1
+    eights = (abs(value) + 2) // 8
+    rest = {
+        -2: (0, -1, 0),
+        -1: (-1, 0, 0),
+        0: (0, 0, 0),
+        1: (1, 0, 0),
+        2: (0, 1, 0),
+        3: (-1, 0, 1),
+        4: (0, 0, 1),
+        5: (1, 0, 1),
+    }
+    ones, twos, fours = rest[abs(value) - 8 * eights]
+    return tuple(
+        _terms(sign * eights, "e")
+        + _terms(sign * fours, "d")
+        + _terms(sign * twos, "c")
+        + _terms(sign * ones, "a")
+    )
+
+
+def _mixed_sum(value: int) -> tuple[str, ...]:
+    """Spell ``value`` as 16s, 25s and 5s: 16 is 1 mod 5, so -2..2 16s leave 5s.
+
+    The 5s go as the nearest 25s and the rest; 64 is unused.  Up to 8
+    terms more than the fewest (random tables 0.5-3.7% longer at n = 8, 10).
+    """
+    sixteens = (value + 2) % 5 - 2
+    fives = (value - 16 * sixteens) // 5
+    sign = 1 if fives >= 0 else -1
+    twentyfives = sign * ((abs(fives) + 2) // 5)
+    return tuple(
+        _terms(twentyfives, "c")
+        + _terms(sixteens, "e")
+        + _terms(fives - 5 * twentyfives, "a")
+    )
+
+
 @cache
 def _windows(name: _Name) -> _Windows:
-    """Tabulate the base ``name``'s windows, breadth first: O(1) for a base."""
+    """Tabulate the base ``name``'s windows: O(1) for a base."""
     base = {"octal": _OCTAL, "mixed": _MIXED}[name]
     limit = (base.carry + 1) * max(base.registers)
-    sums: dict[int, tuple[str, ...]] = {0: ()}
-    queue = [0]
-    for value in queue:
-        for size, register in base.registers.items():
-            for total, term in (
-                (value + size, f"b=b+{register}"),
-                (value - size, f"b=b-{register}"),
-            ):
-                if abs(total) <= limit and total not in sums:
-                    sums[total] = (*sums[value], term)
-                    queue.append(total)
+    spell = {"octal": _octal_sum, "mixed": _mixed_sum}[name]
+    sums = {value: spell(value) for value in range(-limit, limit + 1)}
     shifts = {1: "b=b+b"} | {
         size.bit_length() - 1: f"b=b*{register}"
         for size, register in base.registers.items()
@@ -149,6 +201,24 @@ def _windows(name: _Name) -> _Windows:
         for width in shifts
     }
     return _Windows(sums, shifts, moves)
+
+
+@cache
+def _choices(name: _Name) -> list[list[list[tuple[int, int, int, int]]]]:
+    """List each window's moves by carry: width, carry's place, price, carry."""
+    base = {"octal": _OCTAL, "mixed": _MIXED}[name]
+    _, shifts, moves = _windows(name)
+    return [
+        [
+            [
+                (width, out + base.carry, price, out)
+                for width in shifts
+                for out, price in moves[width][(window & ((1 << width) - 1)) + carry]
+            ]
+            for carry in range(-base.carry, base.carry + 1)
+        ]
+        for window in range(1 << max(shifts))
+    ]
 
 
 #: Shortest constant run tried as a power of the largest register.
@@ -176,7 +246,8 @@ def _table_integer(truth_table: str, name: _Name) -> list[str]:
     the high end keeps the cheapest cut for each carry into a position.
     """
     base = {"octal": _OCTAL, "mixed": _MIXED}[name]
-    sums, shifts, moves = _windows(name)
+    sums, shifts, _ = _windows(name)
+    choices = _choices(name)
     widest = max(shifts)
     rows = truth_table.rstrip("0")
     size = len(rows)
@@ -200,17 +271,15 @@ def _table_integer(truth_table: str, name: _Name) -> list[str]:
     cost = [[far] * len(carries) for _ in range(size + widest)]
     back: list[list[tuple[int, int] | None]] = [[None] * len(carries) for _ in cost]
     for at in range(size + widest - 1, -1, -1):
-        options = [
-            (cost[at + width], moves[width], width, windows[at] & ((1 << width) - 1))
-            for width in (shifts if at < size else ())
-        ]
         for carry in carries:
             best, choice = far, None
             if size - at <= widest and (rest := windows[at] + carry) in sums:
                 best = len(sums[rest])
-            for above, table, width, value in options:
-                for out, price in table[value + carry]:
-                    if (total := above[out + base.carry] + price) < best:
+            if at < size:
+                for width, place, price, out in choices[windows[at]][
+                    carry + base.carry
+                ]:
+                    if (total := cost[at + width][place] + price) < best:
                         best, choice = total, (width, out)
             bit, digits = runs.get(at, (far, 0))
             if bit == carry:
@@ -299,8 +368,10 @@ def _lookup(
     flips: int = 0,
     powers: tuple[int, int] = (0, 0),
     runs: tuple[int, ...] = (),
-) -> list[str]:
+) -> tuple[list[str], str]:
     """Return the code shifting ``b`` right by the essential bits of ``i - 1``.
+
+    With it comes the register left holding the bits above those.
 
     ``c`` must start at 2 and stays there; ``e`` holds Q-1 and squares by (Q-1)(Q+1).
     The counter alternates with its quotient scratch, removing copies.
@@ -358,14 +429,43 @@ def _lookup(
         counter, scratch = scratch, counter
     # A retained divisor Q means b was divided by Q already; otherwise it
     # is only 1. Its overlap with the even table copy stays within 2T bits.
-    return [
-        *code,
-        "e=b/c",
-        "e=e*c",
-        "i=b-e",
-        "e=e-e",
-        "e=e/e",
-    ]
+    return code, counter
+
+
+def _weighted(
+    weights: Sequence[int], *, flip: bool, powers: tuple[int, int]
+) -> tuple[list[str], str]:
+    """Return the code shifting ``b`` right by each input bit's weight.
+
+    With it comes the register left holding the bits above those.
+
+    A bit's divisor starts at ``1 + bit`` and squares to ``1`` or ``2^(2^j)``,
+    so a weight costs a square a place and a division a set place, whatever
+    order the classes come in.  A negative weight's bit counts
+    clear; ``flip`` turns every bit over.
+    """
+    low = next(k for k, weight in enumerate(reversed(weights)) if weight)
+    code = ["i=i-a", *_drop(low, powers)]
+    counter, scratch = "i", "d"
+    first = next(k for k, weight in enumerate(weights) if weight)
+    for weight in reversed(weights[first : len(weights) - low]):
+        if not weight:
+            code.append(f"{counter}={counter}/c")
+            continue
+        clear = flip != (weight < 0)
+        code += [
+            f"{scratch}={counter}/c",
+            f"{counter}={counter}-{scratch}",
+            f"{counter}={counter}-{scratch}",
+            f"{counter}=c-{counter}" if clear else f"{counter}={counter}+a",
+        ]
+        for place, bit in enumerate(f"{abs(weight):b}"[::-1]):
+            if place:
+                code.append(f"{counter}={counter}*{counter}")
+            if bit == "1":
+                code.append(f"b=b/{counter}")
+        counter, scratch = scratch, counter
+    return code, counter
 
 
 def _counted(projected: str, runs: tuple[int, ...]) -> str:
@@ -392,10 +492,77 @@ def blindfolded_arithmetic(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return "i=i-i;i=i/a" if bit == "0" else "i=i/i;i=i/a"
+    best = _shortest(truth_table, n)
+    # The counter gives up the low bits first: split the inputs last to first.
+    order = _reversed(truth_table, n)
+    for tables in split_chains(order, n):
+        best = min(best, _split(tables), key=len)
+    code = ";".join(best)
+    walk = walked(
+        truth_table,
+        n,
+        {_POWERS[name]: partial(_table_integer, name=name) for name in _NAMES},
+    )
+    return code if walk is None else min(code, walk, key=len)
+
+
+def _reversed(table: str, n: int) -> str:
+    """Return ``table`` with its inputs in the opposite order."""
+    rows = [0]
+    for k in range(n):
+        rows += [row | 1 << (n - 1 - k) for row in rows]
+    return "".join(table[row] for row in rows)
+
+
+def _split(tables: Sequence[str]) -> list[str]:
+    """Look up each table in turn, their inputs all running from the last back."""
+    sizes = [len(table).bit_length() - 1 for table in tables]
+    code: list[str] = []
+    for at, (table, m) in enumerate(zip(tables, sizes, strict=True), 1):
+        held = sum(sizes[at:]) - len(sizes[at:])
+        code += _shortest(_reversed(table, m), m, held=held)
+    return code
+
+
+def _finish(code: list[str], counter: str, *, flip: bool, held: bool) -> list[str]:
+    """Print ``b``'s low bit, or its complement; ``held`` makes it a row's last."""
+    if not held:
+        tail = ["i=a-i"] if flip else []
+        return [*code, "e=b/c", "e=e*c", "i=b-e", *tail, "e=e-e", "e=e/e"]
+    tail = ["b=a-b"] if flip else []
+    return [
+        *code,
+        "e=b/c",
+        "e=e*c",
+        "b=b-e",
+        *tail,
+        f"i={counter}+{counter}",
+        "i=i+b",
+        "i=i+a",
+        "b=b-b",
+    ]
+
+
+def _shortest(truth_table: str, n: int, *, held: int = 0) -> list[str]:
+    """Return the shortest single lookup of a table that varies.
+
+    ``held`` inputs come before the table's own: the row they make is doubled
+    and the answer added to it.
+    """
     essential = essential_inputs(truth_table, n)
     projected = read_at(truth_table, essential, n)
     # A set bit costs an instruction: the complement or reversal may be shorter.
     candidates: list[list[str]] = []
+    integer = cache(_table_integer)  # Lookups share tables.
+
+    def add(table: str, lookup: Callable[..., tuple[list[str], str]]) -> None:
+        for flip in (False, True):
+            bits = table.translate(str.maketrans("01", "10")) if flip else table
+            for base in _NAMES:
+                shift, counter = lookup(powers=_POWERS[base])
+                code = integer(bits, base) + shift
+                candidates.append(_finish(code, counter, flip=flip, held=held > 0))
+
     prefix = background_prefixes(projected) if len(projected) >= 256 else ()
     masks = dict.fromkeys((0, len(projected) - 1, *(mask for mask, _ in prefix)))
     for mask in masks:
@@ -405,36 +572,21 @@ def blindfolded_arithmetic(truth_table: str) -> str:
             for i, k in enumerate(reversed(essential))
             if mask & (1 << i)
         )
-        for flip in (False, True):
-            bits = table.translate(str.maketrans("01", "10")) if flip else table
-            for base in ("octal", "mixed"):
-                lookup = _lookup(n, essential, flips=flips, powers=_POWERS[base])
-                code = _table_integer(bits, base) + lookup
-                if flip:
-                    code.insert(-2, "i=a-i")
-                candidates.append(code)
+        add(table, partial(_lookup, n, essential, flips=flips))
     runs = interchangeable_runs(projected)
     if max(runs) > 1:
         counts = _counted(projected, runs)
         every = sum(1 << (n - 1 - k) for k in essential)
-        names: tuple[_Name, ...] = ("octal", "mixed")
         for read, flips in ((counts, 0), (counts[::-1], every)):
-            for flip in (False, True):
-                bits = read.translate(str.maketrans("01", "10")) if flip else read
-                for name in names:
-                    code = _table_integer(bits, name) + _lookup(
-                        n, essential, flips=flips, powers=_POWERS[name], runs=runs
-                    )
-                    if flip:
-                        code.insert(-2, "i=a-i")
-                    candidates.append(code)
-    # Every instruction is five characters and a separator.
-    best = min(candidates, key=len)
-    return ";".join(best)
-
-
-def _wrap(program: str, width: int) -> str:
-    return wrap_tokens(program, width, _INSTRUCTION)
+            add(read, partial(_lookup, n, essential, flips=flips, runs=runs))
+    weighted = input_weights(truth_table, n)
+    lookups = signed_lookups(weighted)
+    if (classed := counted_lookup(weighted)) is not None:
+        lookups.append(classed)
+    for summed in lookups:
+        for read, mirror in ((summed.table, False), (summed.table[::-1], True)):
+            add(read, partial(_weighted, summed.weights, flip=mirror))
+    return min(candidates, key=len)
 
 
 def blindfolded_arithmetic_request(request: GenerationRequest) -> Program:

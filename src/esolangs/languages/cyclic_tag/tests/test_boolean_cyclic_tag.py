@@ -10,7 +10,10 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.proofs._locality import worst_commands
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import assert_saved_rows, constant_artifacts
+from tests.support.generator_support import (
+    assert_saved_rows,
+    constant_artifacts,
+)
 
 
 @pytest.mark.medium
@@ -101,7 +104,7 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
         )
         for n in (2, 3)
     ]
-    assert totals == [197, 5946]
+    assert totals == [197, 5726]
     from esolangs.languages.cyclic_tag import generator
 
     assert not hasattr(generator, "_program")

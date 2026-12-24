@@ -8,6 +8,7 @@ from esolangs.languages.slow_acv_mammalian._quarter import QuarterFold, quarter_
 from esolangs.languages.slow_acv_mammalian._sums import (
     _aim,
     _crossing_pair,
+    _discard,
     _leaf,
     _print_chunk_seeds,
     _read_seeds,
@@ -23,6 +24,8 @@ class _State:
     rest: list[int] = field(default_factory=lambda: [0] * _ARRAYS)
     acc: int = 0
     ptr: int = 0
+    #: Array 0's length, which a merge evens only where a discard follows.
+    size0: int = field(default=1, compare=False)
 
     def clone(self) -> "_State":
         return replace(self, rest=self.rest.copy())
@@ -66,6 +69,7 @@ class _Chain:
 
     def clear(self, state: _State) -> list[str]:
         state.rest[state.ptr] += state.acc % self.io_modulus
+        state.size0 += not state.ptr
         state.acc = 0
         return ["EXCRETE"]
 
@@ -217,6 +221,8 @@ class _Chain:
         zero, one = state.clone(), state.clone()
         zero.acc, one.acc = first, first + 1
         one.rest[0] += 1
+        zero.size0 += 1
+        one.size0 += 1
         return tokens, zero, one
 
     def bank_arm(
@@ -257,15 +263,29 @@ class _Chain:
         return arm
 
     def level(
-        self, state: _State, weight: int, pos: int, pool: int | None
+        self,
+        state: _State,
+        weight: int,
+        pos: int,
+        pool: int | None,
+        *,
+        even: bool = False,
     ) -> tuple[list[str], _State]:
+        """Emit one read node, its branches merged; ``even`` in array 0's length too."""
         prefix_size, arm_size = self.regions(state, weight, pos, pool)
         landing = pos + prefix_size
         cont = landing + arm_size
         tokens, zero, one = self.read_node(state, landing)
         jump, hop = self.jump(zero, cont)
-        tokens += jump
         arm = self.bank_arm(one, zero, weight, pool, cont, hop)
+        if even:
+            # Both branches open with an EXCRETE on array 0; zeros after it
+            # leave every sum alone.
+            size = max(zero.size0, one.size0)
+            jump[1:1] = ["EXCRETE"] * (size - zero.size0)
+            arm[1:1] = ["EXCRETE"] * (size - one.size0)
+            zero.size0 = size
+        tokens += jump
         if len(tokens) > prefix_size or len(arm) > arm_size:  # pragma: no cover
             raise AssertionError("chain node exceeds its reserved regions")
         pad = prefix_size - len(tokens)
@@ -451,6 +471,7 @@ class _Chain:
         :meth:`reserve`, so its base is known before array 16 is raised to it.
         """
         state = _State()
+        ignored = any(not weight for weight, _ in plan)
         append, raise_base, slope = self.costs()
         maximum = self.io_modulus - 1
         # A jump is a clear, a raise, the hop's append and DIGEST LEAPFROG.
@@ -473,8 +494,15 @@ class _Chain:
         if quarter is not None:
             guard, state = self.quarter_guard(state, len(tokens), len(plan), quarter)
             tokens += guard
+        late = 0
         for weight, pool in plan:
-            level, state = self.level(state, weight, len(tokens), pool)
+            if not weight:
+                late += 1
+                continue
+            if late:
+                tokens += [*self.clear(state), *_discard(state.size0, late)]
+                state.size0, late = 2 * state.size0, 0
+            level, state = self.level(state, weight, len(tokens), pool, even=ignored)
             tokens += level
         base_len = len(tokens)
 
@@ -500,7 +528,9 @@ class _Chain:
         tokens += tail_tokens
         assert len(tokens) < target
         tokens += ["SEED"] * (target - 1 - len(tokens))
-        return [*tokens, "SPRINT", "CONSUME", "PRONOUNCE"], base
+        # Trailing ignored inputs: ACCEPT appends to array 0, read no more.
+        tail = ["SPRINT", "CONSUME", "PRONOUNCE", *["ACCEPT"] * late]
+        return [*tokens, *tail], base
 
     def build(
         self,
@@ -517,8 +547,7 @@ class _Chain:
         plan, free, stride, unit = self.plan(inputs)
         if inputs < original_inputs:
             kept = dict(zip(used, plan, strict=True))
-            # Keep every read in place; zero weights merge both digit paths
-            # without allocating another leaf coordinate.
+            # Keep every read in place; an input of zero weight is discarded.
             plan = [kept.get(i, (0, None)) for i in range(original_inputs)]
             table = read_at(table, used, original_inputs)
         groups = 1 << (inputs - free)

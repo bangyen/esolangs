@@ -1,5 +1,6 @@
 """Popcount classification agrees with invariance under input permutations."""
 
+import random
 from bisect import bisect_right
 from itertools import pairwise, permutations, product
 
@@ -11,6 +12,17 @@ from esolangs.generation.lookup import (
     packed_cells,
     prefix_counts,
     symmetric_outputs,
+)
+from esolangs.generation.projection import (
+    counted_lookup,
+    counted_lookups,
+    essential_inputs,
+    input_weights,
+    signed_lookups,
+    signed_sum,
+    split_chains,
+    split_lookups,
+    weighted_sum,
 )
 from tests.support.witness_tables import parity
 
@@ -127,3 +139,164 @@ def _check_permutations(n):
             assert all(
                 outputs[sum(values)] == table[row] for row, values in enumerate(rows)
             )
+
+
+def test_weighted_sum_reads_every_input_once_at_its_weight() -> None:
+    """Random weights, zeros included, evaluated on a stack of random inputs."""
+    rng = random.Random(3)
+    for _ in range(400):
+        weights = [
+            rng.choice((0, 1, 1, 3, 5, 7, 35, 40, -1, -3, -35)[: rng.choice((8, 11))])
+            for _ in range(9)
+        ]
+        if not any(weights):
+            continue
+        code = weighted_sum(weights, lambda f: f" {f} *", read=" i", skip=" i ~")
+        inputs = [rng.randrange(100) for _ in weights]
+        stack: list[int] = []
+        waiting = iter(inputs)
+        for token in code.replace("+", " + ").split():
+            if token in "+*":
+                b, a = stack.pop(), stack.pop()
+                stack.append(a + b if token == "+" else a * b)
+            elif token == "~":
+                stack.pop()
+            else:
+                stack.append(next(waiting) if token == "i" else int(token))
+        assert next(waiting, None) is None
+        assert stack == [sum(w * x for w, x in zip(weights, inputs, strict=True))]
+
+
+def test_weighted_sum_multiplies_a_run_once() -> None:
+    """Two neighbours at 7 share it; the light run after them is only added."""
+    code = weighted_sum((7, 7, 1, 1), lambda f: f"{f}*", read="i", skip="i~")
+    assert code == "ii+7*i+i+"
+
+
+def test_signed_sums_answer_every_row_and_find_named_weights():
+    """The sum decides the row, and known relations get their least weights."""
+
+    def table(answer, n):
+        return "".join(str(int(answer(row))) for row in range(1 << n))
+
+    for n, total in ((2, 10), (3, 218)):
+        reading = found = 0
+        for encoded in range(1 << (1 << n)):
+            rows = f"{encoded:0{1 << n}b}"
+            if len(essential_inputs(rows, n)) < n:
+                continue
+            reading += 1
+            if (sums := signed_sum(rows, n)) is None:
+                continue
+            found += 1
+            assert len(sums.outputs) == 1 + sum(map(abs, sums.weights)) < len(rows)
+            for row in range(1 << n):
+                bits = [row >> (n - 1 - i) & 1 for i in range(n)]
+                at = sum(w * bit for w, bit in zip(sums.weights, bits, strict=True))
+                assert sums.outputs[at - sums.low] == rows[row]
+        assert reading == total
+        assert found > total // 2
+
+    less = signed_sum(table(lambda row: row >> 4 < row & 15, 8), 8)
+    assert less is not None
+    assert [abs(w) for w in less.weights] == [8, 4, 2, 1] * 2
+    assert all(a == -b for a, b in pairwise(less.weights[::4]))
+    fifth = signed_sum(table(lambda row: row % 5 == 0, 8), 8)
+    assert fifth is not None
+    assert {abs(w) for w in fifth.weights} == {1, 2}
+
+
+def test_counted_lookups_add_the_least_positive_weights():
+    """Every lookup indexes every row; a carry's inputs weigh their place values."""
+    rng = random.Random(29)
+    tables = [f"{value:08b}" for value in range(1, 255)]
+    tables += ["".join(rng.choice("01") for _ in range(16)) for _ in range(200)]
+    for table in tables:
+        n = len(table).bit_length() - 1
+        projected = input_weights(table, n)
+        lookups = counted_lookups(projected)
+        classes = counted_lookup(projected)
+        assert classes is None or lookups[0] == classes
+        assert len(set(lookups)) == len(lookups)
+        for weights, answers in lookups:
+            assert all(
+                (w > 0) == (p > 0)
+                for w, p in zip(weights, projected.weights, strict=True)
+            )
+            assert len(answers) == sum(weights) + 1 or (weights, answers) == classes
+            for row in range(1 << n):
+                at = sum(w for i, w in enumerate(weights) if row >> (n - 1 - i) & 1)
+                assert answers[at] == table[row]
+    carry = "".join("01"[(row >> 4) + (row & 15) > 15] for row in range(256))
+    classes, sums = counted_lookups(input_weights(carry, 8))
+    assert len(classes.table) == 81
+    assert sums == ((8, 4, 2, 1) * 2, "0" * 16 + "1" * 15)
+    # Symmetric: the two agree, and one is listed.
+    assert len(counted_lookups(input_weights("00010111", 3))) == 1
+
+
+def test_signed_lookups_index_by_a_set_or_a_clear_input() -> None:
+    """Both turns answer, and every index is 0 or more before a sum starts."""
+    rows = [f"{row:06b}" for row in range(64)]
+    # Input 2 is ignored.
+    table = "".join(str(int(2 * int(r[0]) + int(r[1]) < int(r[3:], 2))) for r in rows)
+    lookups = signed_lookups(input_weights(table, 6))
+    assert len(lookups) == 2
+    assert lookups[0].weights == tuple(-w for w in lookups[1].weights)
+    for weights, outputs in lookups:
+        assert weights[2] == 0
+        assert min(weights) < 0 < max(weights)
+        assert len(outputs) == 1 + sum(map(abs, weights)) < 64
+        for row, bit in zip(rows, table, strict=True):
+            at = sum(
+                abs(w)
+                for w, x in zip(weights, row, strict=True)
+                if (x == "1") == (w > 0)
+            )
+            assert outputs[at] == bit
+    assert signed_lookups(input_weights("01", 1)) == []
+
+
+def test_split_lookups_answer_through_a_bit_of_the_leading_inputs() -> None:
+    """A split answers whichever sign the bit's own weight has."""
+    rows = [f"{row:07b}" for row in range(128)]
+    # Input 1 is ignored; inputs 4 to 6 are read by how many are 1.
+    leading = {"001", "110", "111"}
+    table = "".join(
+        str(int((r[4:].count("1") > 1) ^ (r[0] + r[2:4] in leading))) for r in rows
+    )
+
+    def total(weights: tuple[int, ...], row: str) -> int:
+        pairs = zip(weights, row, strict=True)
+        return sum(abs(w) for w, x in pairs if (x == "1") == (w > 0))
+
+    for sign in (1, -1):
+        (split,) = split_lookups(
+            input_weights(table, 7),
+            lambda lookup, sign=sign: -sign * lookup.weights[0],
+        )
+        assert split.state * sign > 0
+        for row, bit in zip(rows, table, strict=True):
+            found = int(split.first.table[total(split.first.weights, row)])
+            assert split.blocks()[found][total(split.second.weights, row)] == bit
+    # Three tables are left after two inputs, and after three.
+    assert not list(split_lookups(input_weights("0001011001111011", 4), len))
+
+
+def test_split_chains_answer_through_a_bit_a_table() -> None:
+    """Each table reads the bit before it, then its own inputs."""
+    lengths = set()
+    for parts in ("0110 0001 1101", "0110 0001 1101 0111", "01101001 01 0111 0001"):
+        table = "0"
+        for part in parts.split():
+            table = "".join(str(int(a) ^ int(b)) for a in table for b in part)
+        n = len(table).bit_length() - 1
+        for tables in split_chains(table, n):
+            lengths.add(len(tables))
+            for row, answer in enumerate(table):
+                bit, left = "", f"{row:0{n}b}"
+                for stage in tables:
+                    own = len(stage).bit_length() - 1 - len(bit)
+                    bit, left = stage[int(bit + left[:own], 2)], left[own:]
+                assert (bit, left) == (answer, "")
+    assert lengths == {2, 3, 4}

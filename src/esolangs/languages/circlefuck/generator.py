@@ -13,7 +13,13 @@ constant half or quarter under the leading inputs is left out of the table,
 and a match with it skips the looked-up bit ([ablations.packed_entries]).  A
 symmetric table counts its set bits over m + 1 entries for m essential inputs;
 inputs that interchange only within classes count by a weight a class
-(:func:`_classed`; two classes of six: 139 chars against 842).
+(:func:`_classed`; two classes of six: 113 chars against 842).
+Where the leading inputs leave only two tables, one lookup finds which and a
+second takes that bit for its first input, and so on down a chain
+(:func:`_split`; XOR of three random 5-input tables: 1,487 -> 370 chars).
+A table that at most 127 states answer also races a walk: one loop reads every
+input and looks the next state up (:func:`_walk`; two adjacent ones at n=12:
+771 -> 106 chars).
 
 Size:
     T/6 chars plus a few per digit: n=10 random 1847: 315 chars, n=10 parity:
@@ -30,13 +36,23 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import (
+    cancelled,
+    walk_answer,
+    walk_loop,
+    walk_passes,
+    walks,
+)
 from esolangs.runtime._program import Program
 
 #: From a counter: bank the parity of one byte left of it.  Each pass drops two
@@ -65,7 +81,9 @@ _UNIT = "{<<}[>]}[{]{<{>-[->+<[->->+<]<]}<[>]}>>-"
 
 
 def _byte(value: int) -> str:
-    """Return the escape for a control character."""
+    """Return the character, or the escape for one that is not printed bare."""
+    if 32 < value < 127 and value != 92:
+        return chr(value)
     return f"\\{value:X}" if value < 16 else f"\\{value:03d}"
 
 
@@ -99,7 +117,42 @@ def circlefuck(truth_table: str) -> str:
             if best is None or length < size:
                 best, size = choice, length
     assert best is not None
-    return _packed(best) if isinstance(best, _Plan) else best
+    program = _packed(best) if isinstance(best, _Plan) else best
+    programs = [program, *_split(truth_table, n)]
+    programs += [_walk(found, used, n) for found, used in walks(truth_table, n)]
+    return min(programs, key=len)
+
+
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look each table up by the one before's answer.
+
+    One entry a character, each table left of a zero and the one before it
+    (:func:`~esolangs.generation.projection.split_chains`).  An answer's cell
+    stays, the rest of its table is deleted back to and including the zero,
+    and the answer is the next table's first digit before any read.  A digit
+    is a cell, so no index may pass 256.
+    """
+    programs = []
+    for bit, *later in split_chains(truth_table, n):
+        widths = [len(table).bit_length() - 1 for table in (bit, *later)]
+        if max(widths) > 8:
+            continue
+        code = f"<{_HORNER}<[-<}}]"
+        for width in widths[1:]:
+            code += f"<<[}}<]}}{_LESS_ZERO}>{'+' * (width - 1)}{_HORNER}<[-<}}]"
+        # Three digits: a bare \\0 would take a following entry as its own.
+        tail = "".join(f"{table[::-1]}\\000" for table in reversed(later))
+        programs.append(f"{code}<.@{tail}{bit[::-1]}\\0{_byte(widths[0])}")
+    return programs
+
+
+def _walk(found: Machine, used: set[int], n: int) -> str:
+    """Run :func:`~esolangs.generation.tape_walk.walk_loop`; "0" and n are literal."""
+    # Loops between ignored inputs set their counts in code; one loop's is data.
+    whole = len(used) == n
+    passes = walk_loop(found) if whole else walk_passes(found, used, n)
+    code = cancelled(f"<{passes}{walk_answer(found)}.@")
+    return f"{code}0\\0\\0\\0{_byte(n * whole)}"
 
 
 def _kept(essential: list[int]) -> Iterator[list[int]]:
@@ -156,32 +209,35 @@ def _short(n: int, essential: list[int], entries: str, body: str) -> str:
 
 
 def _classed(truth_table: str, n: int, essential: list[int]) -> str | None:
-    """Count by a weight a class of interchangeable inputs, or None.
+    """Sum the inputs by weight, one a class of interchangeable ones, or None.
 
-    A run of adjacent inputs of one class has a counter, and its bit moves
-    into the digit as that class's weight in units.  The digit is a byte, so
-    the entries stop at 256.
+    One loop reads every input: its weight is a cell of the tail, and each
+    unit of its byte moves the weight over a cell and adds it to the digit.
+    The digit starts 48 times the weights short, modulo 256, so the bytes
+    need no reduction and the entries stop at 256.  Where an input is
+    ignored every cell holds one more, for a zero would end the loop.
+    A negative weight is 250-odd units, so there only the byte's low bit adds
+    it: 14 to 17 chars for 0.005 s a row at n = 12, not 0.3 s.
     """
-    classes = counted_lookup(input_weights(truth_table, n, essential=essential))
-    if classes is None or len(classes.table) > 256:
-        return None
-    weights = classes.weights
-    runs: list[tuple[int, int]] = []
-    for place in essential:
-        if runs and runs[-1][1] == place - 1 and weights[place - 1] == weights[place]:
-            runs[-1] = (runs[-1][0], place)
+    weighed = input_weights(truth_table, n, essential=essential)
+    programs = []
+    for weights, low, entries in [
+        *signed_sums(weighed),
+        SignedSum(weighed.weights, 0, weighed.table),
+    ]:
+        if len(entries) > 256:
+            continue
+        spare = next(k for k in range(256) if all((w + k) % 256 for w in weights))
+        less = "-" * spare
+        if low:
+            add = f"{_PARITY}<[->>{less}[->+<]<<]}}"
         else:
-            runs.append((place, place))
-    code = _skip(runs[0][0]) + "<" * len(runs)
-    last = runs[0][0] - 1
-    for at, (first, end) in enumerate(runs):
-        # The spent counter takes the ignored bytes and is deleted.
-        code += "," * (first - last - 1) + "}" * bool(at)
-        code += f"[{_PARITY}<[-<{'+' * weights[first]}>]}}}}-]"
-        last = end
-    code += "," * (n - 1 - last)
-    counters = "".join(_byte(end - first + 1) for first, end in runs)
-    return f"{code}<[-<}}]<.@{classes.table[::-1]}\\0{counters}"
+            add = f"{less}{{,[->{{>[-<+>>+<]}}<<]"
+        digit = _byte((-low if low else -48 * sum(weights)) % 256)
+        cells = "".join(_byte((w + spare) % 256) for w in reversed(weights))
+        code = f"<<[{add}}}}}<]}}[-<}}]<.@"
+        programs.append(f"{code}{entries[::-1]}\\0{cells}{digit}")
+    return min(programs, key=len, default=None)
 
 
 class _Plan(NamedTuple):

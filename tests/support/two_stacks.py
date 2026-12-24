@@ -187,21 +187,68 @@ def extra_steps(
     name: str,
     *,
     final: bool = False,
+    count: Callable[[Any], int] | None = None,
 ) -> tuple[int, int]:
     """Return how many more steps two moves take with 2 bits more, and with 4 more.
 
     A constant cost a step makes the second twice the first: docs/proofs/efficiency.md.
     The run with one move is taken off, so the setup cancels.  ``final`` is as for
-    ``check_stacks``.
+    ``check_stacks``; ``count`` gives the steps of what the compiler returns, if
+    that is not a program for ``name``.
     """
     reports: Machine = [("out", 0, 0)] * REPORTING if final else []
 
     def steps(height: int, moves: int) -> int:
         code = compiler([*_moving(height, moves), *reports], (0, 0))
-        result = Language(name).run(code, limits=ExecutionLimits(max_steps=10**6))
+        if count is not None:
+            return count(code)
+        result = Language(name).run(code, limits=ExecutionLimits(max_steps=10**7))
         assert result.error is None
         assert result.observation.steps is not None
         return result.observation.steps
 
     low, middle, high = (steps(height, 3) - steps(height, 1) for height in _HEIGHTS)
     return middle - low, high - middle
+
+
+#: How many bits ``long_steps`` counts in.
+_DIGITS = (4, 5, 6)
+
+
+def _counting(digits: int) -> Machine:
+    """Return a machine that counts to ``2 ** digits``, lowest bit on top.
+
+    Only where one state goes next depends on ``digits``, so all have the same size.
+    """
+    loop = _DIGITS[-1]
+    return [
+        *(("push", 0, at + 1 if at + 1 != digits else loop, 0) for at in range(loop)),
+        # The 1s on top go over as 0s, a 0 becomes a 1, and the 0s come back.
+        ("pop", 0, loop + 1, loop + 2, loop + 5),
+        ("push", 1, loop, 0),
+        ("push", 0, loop + 3, 1),
+        ("pop", 1, loop + 4, loop + 4, loop),
+        ("push", 0, loop + 3, 0),
+    ]
+
+
+def long_steps(
+    compiler: Callable[[Machine, tuple[int, int]], Any], name: str
+) -> tuple[float, float]:
+    """Return the steps for each one of the machine, in the 2nd and 3rd part of a run.
+
+    Each part is as long as all before it.  So these differ if the cost grows with
+    the time, which ``extra_steps`` is too short to show.
+    """
+    runs = []
+    for digits in _DIGITS:
+        machine = _counting(digits)
+        length = next(t for t in range(10**4) if simulate(machine, t))
+        result = Language(name).run(
+            compiler(machine, (0, 0)), limits=ExecutionLimits(max_steps=10**7)
+        )
+        assert result.error is None
+        assert result.observation.steps is not None
+        runs.append((length, result.observation.steps))
+    (t0, low), (t1, middle), (t2, high) = runs
+    return (middle - low) / (t1 - t0), (high - middle) / (t2 - t1)

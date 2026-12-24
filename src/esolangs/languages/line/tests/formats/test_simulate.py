@@ -440,9 +440,10 @@ def test_mid_leg_entry_uses_the_original_instruction_coordinates() -> None:
     assert machine.io.getvalue() == "1"
 
 
-@pytest.mark.parametrize(
-    ("y", "x", "direction", "expected"),
-    [
+def test_band_probe_preserves_edges_and_all_three_rays(
+    subtests: pytest.Subtests,
+) -> None:
+    for y, x, direction, expected in [
         (1, 0, 0, True),
         (1, 1, 0, True),
         (1, 2, 0, True),
@@ -452,15 +453,12 @@ def test_mid_leg_entry_uses_the_original_instruction_coordinates() -> None:
         (3, 1, 0, False),
         (1, -2, 0, False),
         (1, 4, 0, False),
-    ],
-)
-def test_band_probe_preserves_edges_and_all_three_rays(
-    y, x, direction, expected
-) -> None:
-    mask = Mask(3, 3, [0, 2, 0])
-    dy, dx = lattice._DIRS[direction]
-    lit = lattice.star(mask, y - dy, x - dx, length=1)
-    assert (direction in lit) is expected
+    ]:
+        with subtests.test(y=y, x=x, direction=direction, expected=expected):
+            mask = Mask(3, 3, [0, 2, 0])
+            dy, dx = lattice._DIRS[direction]
+            lit = lattice.star(mask, y - dy, x - dx, length=1)
+            assert (direction in lit) is expected
 
 
 def test_lattice_preserves_an_unsnappable_start_and_stops_a_zero_length_stroke() -> (

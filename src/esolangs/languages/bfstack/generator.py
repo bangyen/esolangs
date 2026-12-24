@@ -7,10 +7,17 @@ that the last one or two inputs pick from: its place in a sequence holding
 every such pattern, so those inputs add their own place to it and one
 shared lookup answers (:func:`_bfstack_coded`).  Wider tables branch on the
 leading inputs into blocks, which rejoin before the last inputs are read.
+Inputs the table cannot tell apart may share a weight, one byte then indexing
+the answers by a count a class ([ablations.class_weights]).  A negative weight
+is taken off an index that starts at their sum.  Where the leading inputs leave
+only two tables, one build finds which and a second reads that bit first.
+A rest that splits again takes another.
+A table that few states answer races one loop that reads each input, the
+state in the cell on top (:mod:`.walk`; n=12 two adjacent ones 5,243 -> 179).
 
 Size:
-    O(T) chars; parity and and are linear in n. n=10 parity: 664 chars,
-    n=10 and: 637 chars, n=10 random 1847: 3,189 chars.
+    O(T) chars; parity and and are linear in n. n=10 parity: 163 chars,
+    n=10 and: 161 chars, n=10 random 1847: 3,189 chars.
     Constants use L=n+50+b chars/commands;
     written workspace 6+6n+bl(L)+bl(n) bits: the reads stay, 6 bits each.
     A projected identity of input k (from 0) retains its raw input byte
@@ -27,12 +34,19 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
+    essential_inputs,
     input_weights,
+    read_at,
+    signed_lookups,
+    split_chains,
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.bfstack.walk import walks
 from esolangs.runtime._program import Program
 
 #: Reads one input as the 0 or 1 on top.
@@ -42,7 +56,8 @@ _READ = "," + "-" * _ASCII_ZERO
 def _bfstack_index(weights: Sequence[int]) -> str:
     """Add each input's weight to the cell on top; a weight of 0 only reads."""
     return "".join(
-        f"{_READ}[<{'+' * weight}>]<" if weight else ",<" for weight in weights
+        f"{_READ}[<{('-' if weight < 0 else '+') * abs(weight)}>]<" if weight else ",<"
+        for weight in weights
     )
 
 
@@ -83,8 +98,10 @@ def _bfstack_small(
         # ones push/pop above it.  Printing after the drain preserves order.
         selected = weights.index(1)
         return "," * (selected + 1) + ",<" * (n - selected - 1) + "."
+    # The most the negative weights take off the index.
+    taken = -sum(weight for weight in weights if weight < 0)
     return (
-        f">{'+' * (_ASCII_ZERO + int(projected[0]))}>"
+        f">{'+' * (_ASCII_ZERO + int(projected[0]))}>{'+' * taken}"
         f"{_bfstack_index(weights)}{_bfstack_decoder([*map(int, projected)])}<."
     )
 
@@ -224,11 +241,48 @@ def bfstack(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _constant_leaf(n, bit)[:-1]
+    split = map(_split, split_chains(truth_table, n))
+    kept = essential_inputs(truth_table, n)
+    found = machine(read_at(truth_table, kept, n))
+    walked = walks(found, n, kept, _bfstack_decoder) if found else []
+    return min([_indexed(truth_table), *split, *walked], key=len)
+
+
+def _split(tables: Sequence[str]) -> str:
+    """Push each table's answer where the next one reads its first input.
+
+    All print the cell on top, so all but the last drop their ``.`` and their
+    ASCII zero (:func:`~esolangs.generation.projection.split_chains`).
+    """
+    opening = ">" + "+" * _ASCII_ZERO
+    found, *others = map(_indexed, tables)
+    for second in others:
+        assert found.startswith(opening)
+        pushed = ">" + found[len(opening) : -1]
+        if _READ in second[: second.index(",") + len(_READ)]:
+            found = second.replace(_READ, pushed, 1)
+        else:
+            # A raw block takes the character itself.
+            found = second.replace(",", pushed + "+" * _ASCII_ZERO, 1)
+    return found
+
+
+def _indexed(truth_table: str) -> str:
+    """Return the shortest build that indexes the whole table."""
+    n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
     symmetric = symmetric_lookup(projected)
-    if symmetric is None or len(symmetric.table) > (1 << _BLOCK_INPUTS):
-        return _bfstack_plain(truth_table, projected=projected)
-    return _bfstack_small(truth_table, n, symmetric)
+    if symmetric is not None and len(symmetric.table) <= (1 << _BLOCK_INPUTS):
+        return _bfstack_small(truth_table, n, symmetric)
+    plain = _bfstack_plain(truth_table, projected=projected)
+    classed = counted_lookup(projected)
+    # Interchangeable inputs share a weight ([ablations.class_weights]).
+    small = [
+        _bfstack_small(truth_table, n, lookup)
+        for lookup in (classed, *signed_lookups(projected))
+        if lookup is not None and len(lookup.table) <= (1 << _BLOCK_INPUTS)
+    ]
+    return min([plain, *small], key=len)
 
 
 def _bfstack_plain(truth_table: str, *, projected: WeightedLookup | None = None) -> str:

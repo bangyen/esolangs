@@ -122,6 +122,7 @@ Languages that use registers to store and manipulate data.
 - [Jumpless Language](https://esolangs.org/wiki/Jumpless_Language) ([code](../src/esolangs/languages/jumpless_language/interpreter.py))
 - [Minsky Swap](https://esolangs.org/wiki/Minsky_Swap) ([code](../src/esolangs/languages/minsky_swap/interpreter.py))
 - [REFRACTRAN](https://esolangs.org/wiki/REFRACTRAN) ([code](../src/esolangs/languages/refractran/interpreter.py))
+- [cheeseburger](https://esolangs.org/wiki/cheeseburger) ([code](../src/esolangs/languages/cheeseburger/interpreter.py))
 
 ### Self-modifying languages
 

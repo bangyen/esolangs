@@ -4,7 +4,12 @@ import pytest
 
 import esolangs
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_every_row, constant_programs
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_three_parts,
+    assert_two_halves,
+    constant_programs,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -98,13 +103,16 @@ def _check_shared_terms() -> None:
 
 def _check_shared_at_n16() -> None:
     """The shared levels ship on a narrow table, far under the tree."""
-    from esolangs.languages.kiss.generator import _unshared
+    from esolangs.languages.kiss.generator import _shared, _unshared
     from tests.support.witness_tables import mod3_narrow
 
     n = 16
     table = mod3_narrow(n)
-    source = esolangs.generate("Kiss", table).source
+    source = _shared(table, n, 1 << 30)
+    assert source is not None
     assert len(source) == 2202
+    # Three states decide it whatever the level, so one term, repeated, ships.
+    assert len(esolangs.generate("Kiss", table).source) == 262
     assert len(_unshared(table, n)) == 458_747
     for row, (answer, _steps, _bits) in zip(
         (0, 21_845, 43_690, 65_535),
@@ -112,3 +120,28 @@ def _check_shared_at_n16() -> None:
         strict=True,
     ):
         assert answer == table[row]
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 4,403 chars as one lookup."""
+    assert_two_halves("Kiss", 777)
+    # Three tables of five inputs xored: 1,706 chars as two lookups.
+    assert_three_parts("Kiss", 1_038, 5)
+
+
+def test_one_term_repeats_for_every_input() -> None:
+    """Two adjacent ones: 1,700 chars at n=12; ignored inputs keep the state."""
+    from esolangs.generation.machine import machine
+    from esolangs.languages.kiss.generator import _walk
+    from tests.support.evaluation import _evaluate
+
+    adjacent = "".join(str(int("11" in f"{row:012b}")) for row in range(1 << 12))
+    assert len(esolangs.generate("Kiss", adjacent).source) == 248
+    for kept in ([0, 1, 2, 3], [1, 2, 4], [0, 3, 5]):
+        rows = "".join(
+            str(int("11" in f"{row:0{len(kept)}b}")) for row in range(1 << len(kept))
+        )
+        table = "".join(
+            rows[int("".join(f"{row:06b}"[i] for i in kept), 2)] for row in range(64)
+        )
+        assert _evaluate("Kiss", _walk(machine(rows), 6, kept), inputs=6) == table

@@ -21,6 +21,7 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.iebel.generator", "iebel_request"
         ),
         layout_width=False,
+        layout_balance=True,
         no_wrap="each line is one instruction; a break splits its fields",
     )
 

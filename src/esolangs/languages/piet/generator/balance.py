@@ -1,5 +1,7 @@
 """Raster row-fit regimes with stack-neutral turns and bounded push blocks."""
 
+from bisect import bisect_right
+from itertools import accumulate, chain
 from math import isqrt
 from typing import NamedTuple
 
@@ -15,6 +17,7 @@ from esolangs.languages.piet.generator.operations import (
     _next_colour,
     _Operation,
     _push,
+    _splits,
 )
 from esolangs.languages.piet.generator.packing import _raster_score, _shape_score, pack
 from esolangs.raster import Raster
@@ -51,22 +54,26 @@ def _improves(candidate: tuple[int, int, int], ceiling: tuple[int, int, int]) ->
 
 
 def _bounded_families(table: str) -> list[list[_Operation]]:
-    """Return each family's fewest codels, its blocks at most three, least first.
+    """Return each product and count and the best lookup and pair of them.
 
-    A left lane of the narrowest fold has room for three, so a pushed 4 is
-    ``2 dup add``, the same four codels.
+    Fewest codels come first.
+
+    Blocks take at most three: a left lane of the narrowest fold has room for
+    no more, so a pushed 4 is ``2 dup add``, the same four codels.
     """
     four = [_push(2), _Operation(_DUPLICATE), _Operation(_ADD)]
-    families = _families(table, _validate_truth_table(table), literal=4)
+    n = _validate_truth_table(table)
+    *linear, lookups = _families(table, n, literal=4)
+    halves = sorted(_splits(table, n, literal=4), key=_area)[:1]
     bounded = [
         [
             piece
-            for operation in min(options, key=_area)
+            for operation in option
             for piece in (four if operation.size == 4 else [operation])
         ]
         # Keep the halt block away from the preceding vertical turn.
         + [_push(2), _Operation(_POP)]
-        for options in families
+        for option in [*chain.from_iterable(linear), min(lookups, key=_area), *halves]
     ]
     return sorted(bounded, key=_area)
 
@@ -89,26 +96,38 @@ def _plan(
     dense: bool = False,
 ) -> _Plan:
     """Return the folded shape and first future greedy-fit change."""
+    return _fold(_ends(operations), columns, stop, compact=compact, dense=dense)
+
+
+def _ends(operations: list[_Operation]) -> list[int]:
+    """The codels before each operation, and before the end."""
+    return [0, *accumulate(operation.size for operation in operations)]
+
+
+def _fold(
+    ends: list[int], columns: int, stop: int, *, compact: bool, dense: bool = False
+) -> _Plan:
+    """:func:`_plan` from running totals: a search a row, not a sum a block."""
+    count = len(ends) - 1
 
     def needed(at: int) -> int:
         # The penultimate block is charged 3 codels so the halt column fits.
-        return 3 if at == len(operations) - 2 else operations[at].size
+        return 3 if at == count - 2 else ends[at + 1] - ends[at]
 
     rows = []
     at, x, y, direction = 0, 2, 1, 1
     widest = 1
-    while at < len(operations):
-        first, used = at, 0
+    while at < count:
+        first = at
         room = columns - x - 4 if direction == 1 else x - (7 if dense else 5)
-        while at < len(operations):
-            if used + needed(at) > room:
-                break
-            used += operations[at].size
-            at += 1
+        at = max(first, bisect_right(ends, room + ends[first]) - 1)
+        if first <= count - 2 < at and ends[count - 2] - ends[first] + 3 > room:
+            at = count - 2
+        used = ends[at] - ends[first]
         if at == first:
             raise AssertionError("Raster row has no room for a bounded block")
         rows.append(_Row(first, at, x, y, direction))
-        if at == len(operations):
+        if at == count:
             widest = max(widest, x + direction * used)
             break
         if direction == 1:
@@ -220,8 +239,10 @@ def _balanced_plan(
     pitch = 3 if compact else 4
     target = max(_MIN_COLUMNS, isqrt(pitch * cells - 1) + 7)
 
+    ends = _ends(operations)
+
     def fit(columns: int, stop: int) -> _Plan:
-        return _plan(operations, columns, stop, compact=compact)
+        return _fold(ends, columns, stop, compact=compact)
 
     # One row is narrower than its columns, so the strip is its own choice.
     strip = 4 * cells + 64

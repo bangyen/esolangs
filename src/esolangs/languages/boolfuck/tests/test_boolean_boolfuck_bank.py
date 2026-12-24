@@ -74,24 +74,33 @@ def test_banked_residuals_execute_and_match_command_price(kind, table) -> None:
     assert served > 0
 
 
-@pytest.mark.parametrize(
-    ("blocks", "levels", "result"),
-    [
+def test_bank_requires_distinct_unused_descendant_flags(
+    subtests: pytest.Subtests,
+) -> None:
+    for blocks, levels, result in [
         (((1, 0), (1, 4)), (1,), 6),
         (((1, 0), (1, 4)), (1, 1), 6),
         (((1, 0), (1, 4)), (0, 2), 6),
         (((1, 0), (1, 4)), (1, 3), 6),
         (((1, 0), (1, 4)), (1, 2), 5),
-    ],
-)
-def test_bank_requires_distinct_unused_descendant_flags(blocks, levels, result) -> None:
-    # A block at depth d may use any distinct unused flag at level >= d.  A
-    # shallower flag would be rewritten by the ancestor that owns it before
-    # the deferred dispatch runs, so that stays rejected; mixed depths do not.
-    with pytest.raises(ValueError, match="bank needs distinct unused descendant flags"):
-        flag_tree_body(
-            "00010110", (0, 1, 2), 4, result, shared_blocks=blocks, flag_levels=levels
-        )
+    ]:
+        # A block at depth d may use any distinct unused flag at level >= d.  A
+        # shallower flag would be rewritten by the ancestor that owns it before
+        # the deferred dispatch runs, so that stays rejected; mixed depths do not.
+        with (
+            subtests.test(blocks=blocks, levels=levels, result=result),
+            pytest.raises(
+                ValueError, match="bank needs distinct unused descendant flags"
+            ),
+        ):
+            flag_tree_body(
+                "00010110",
+                (0, 1, 2),
+                4,
+                result,
+                shared_blocks=blocks,
+                flag_levels=levels,
+            )
 
 
 def test_duplicate_residual_definitions_abort() -> None:

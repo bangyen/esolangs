@@ -226,6 +226,8 @@ def _without_diagram() -> contextlib.AbstractContextManager[object]:
         "esolangs.languages.minsky_swap.generator",
         _diagram=lambda *_: never,
         _held_cascade=lambda *_: never,
+        signed_lookups=lambda _: [],
+        _split=lambda *_: [],
     )
 
 

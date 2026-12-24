@@ -107,24 +107,26 @@ def _cases() -> list[str]:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("table", _cases())
-def test_ordered_fold_matches_oracle(table: str) -> None:
+def test_ordered_fold_matches_oracle(subtests: pytest.Subtests) -> None:
     """Refusal matches the oracle, and every admitted fold is a bijection."""
-    joins, states = _oracle(table)
-    built = streaming_canvas(table, 10**9)
-    assert (built is not None) == (joins > 0)
-    if built is not None:
-        assert set(_walk_states(built[0], table)) == states
+    for table in _cases():
+        with subtests.test(table=table):
+            joins, states = _oracle(table)
+            built = streaming_canvas(table, 10**9)
+            assert (built is not None) == (joins > 0)
+            if built is not None:
+                assert set(_walk_states(built[0], table)) == states
 
 
-@pytest.mark.parametrize(
-    "table", ["00", "01", "10", "11", "0000", "1111", "00000000", "11111111"]
-)
-def test_tables_without_a_repeated_residual_offer_no_fold(table: str) -> None:
+def test_tables_without_a_repeated_residual_offer_no_fold(
+    subtests: pytest.Subtests,
+) -> None:
     """Constants and one-input tables have no residual to share."""
-    joins, _ = _oracle(table)
-    assert joins == 0
-    assert streaming_canvas(table, 10**9) is None
+    for table in ["00", "01", "10", "11", "0000", "1111", "00000000", "11111111"]:
+        with subtests.test(table=table):
+            joins, _ = _oracle(table)
+            assert joins == 0
+            assert streaming_canvas(table, 10**9) is None
 
 
 @pytest.mark.medium

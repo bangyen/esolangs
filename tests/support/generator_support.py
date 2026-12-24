@@ -7,14 +7,16 @@ from math import isqrt
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.generation.projection import counted_lookup, input_weights
 from esolangs.registry import resolve
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
+from scripts.source_units import source_units
 from tests.support.evaluation import _DEFAULT, _Default, _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.execution import run_observed
-from tests.support.witness_tables import parity, row_bits
+from tests.support.witness_tables import narrow_automaton, parity, row_bits
 
 
 def generator_for(language: str):
@@ -101,6 +103,29 @@ def assert_interior_prefix_lookup(name: str, characters: int) -> None:
     artifact = language.generate(table)
     assert len(artifact.source) == characters
     assert_saved_rows(language, artifact, table, (0, 383, 384, 385, 511, 512, 1023))
+
+
+def assert_a_heavy_class(name: str) -> None:
+    """Assert four rows of a table where two alike inputs of 14 weigh 4,096."""
+    table = narrow_automaton(14, 12, 5)
+    weighted = counted_lookup(input_weights(table, 14))
+    assert weighted is not None
+    assert max(weighted.weights) == 4096
+    artifact = esolangs.generate(name, table)
+    for row in (0, 5000, 12287, 16383):
+        assert artifact.evaluate(row_bits(row, 14)).answer == table[row]
+
+
+def assert_two_classes_of_six(name: str, size: int) -> None:
+    """Assert the characters and 16 rows of a table counting inputs in two halves."""
+    table = "".join(
+        str(int((3 * (row >> 6).bit_count() + (row & 63).bit_count() ** 2) % 5 < 2))
+        for row in range(4096)
+    )
+    artifact = esolangs.generate(name, table)
+    assert len(str(artifact.source)) == size
+    for row in (0, 4095, *random.Random(12).sample(range(4096), 14)):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
 
 
 def assert_native_rows(
@@ -429,3 +454,26 @@ def constant_artifacts(language, arities):
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate(language, bit * (1 << n), **options)
                 yield n, bit, options, program
+
+
+def assert_two_halves(language: str, size: int) -> None:
+    """A random table of six inputs xor another has the size and answers."""
+    _assert_parts(language, size, 2, 6)
+
+
+def assert_three_parts(language: str, size: int, inputs: int = 4) -> None:
+    """Three random tables of ``inputs`` each, xored, have the size and answers."""
+    _assert_parts(language, size, 3, inputs)
+
+
+def _assert_parts(language: str, size: int, parts: int, inputs: int) -> None:
+    draw = random.Random(3)
+    table = "0"
+    for _ in range(parts):
+        part = [draw.randrange(2) for _ in range(1 << inputs)]
+        table = "".join(str(int(a) ^ b) for a in table for b in part)
+    artifact = esolangs.generate(language, table)
+    assert source_units(artifact.source) == size
+    n = parts * inputs
+    for row in (0, len(table) - 1, *draw.sample(range(len(table)), 30)):
+        assert artifact.evaluate(row_bits(row, n)).answer == table[row]

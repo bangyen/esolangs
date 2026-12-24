@@ -12,8 +12,8 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
+    from esolangs.generation.wrap import TokenWrapper
     from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
-    from esolangs.registry._functions import FunctionRef
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -23,11 +23,8 @@ def _backend() -> BackendDefinition:
             "blindfolded_arithmetic_request",
         ),
         layout=SourceLayout(
-            wrap=FunctionRef(
-                "esolangs.languages.blindfolded_arithmetic.generator",
-                "_wrap",
-                ("program", "width"),
-            ),
+            # An instruction and its separator: a break after ``;`` is whitespace.
+            wrap=TokenWrapper(r"[^;]+;?"),
         ),
         # No flow control: the table is data, indexed by arithmetic, not a tree.
         shape=Shape.LOOKUP,

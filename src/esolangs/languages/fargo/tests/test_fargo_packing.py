@@ -26,16 +26,15 @@ def _scalar_coefficients(table: str) -> list[int]:
     return values
 
 
-@pytest.mark.parametrize("n", [0, 1, 2, 3, 4, 7, 8, 9, 15, 16, 17])
-def test_packed_coefficients_match_elementwise_transform(n: int) -> None:
-    rng = random.Random(20260929 + n)
-    table = format(rng.getrandbits(1 << n), f"0{1 << n}b")
-    assert anf_coefficients(table) == tuple(_scalar_coefficients(table))
-
-
-@pytest.mark.parametrize("table", ["0", "1"])
-def test_reduced_constants_keep_their_coefficient(table: str) -> None:
-    assert anf_coefficients(table) == (int(table),)
+def test_packed_coefficients_match_elementwise_transform() -> None:
+    """Every table to three inputs, then one either side of each word width."""
+    tables = [f"{v:0{1 << n}b}" for n in range(4) for v in range(1 << (1 << n))]
+    for n in (4, 7, 8, 9, 15, 16, 17):
+        rng = random.Random(20260929 + n)
+        tables.append(f"{rng.getrandbits(1 << n):0{1 << n}b}")
+    for table in tables:
+        same = anf_coefficients(table) == tuple(_scalar_coefficients(table))
+        assert same, table[:300]
 
 
 @pytest.mark.medium

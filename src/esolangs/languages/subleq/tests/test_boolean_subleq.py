@@ -54,7 +54,10 @@ def test_public_candidate_computes_every_small_table(n) -> None:
 @pytest.mark.medium
 def test_shared_parity_uses_direct_jumps_at_sixteen_inputs() -> None:
     """Parity ships the summed read; this pins the tree beneath it."""
-    with patch.object(subleq_module, "subleq_summed", return_value=None):
+    with (
+        patch.object(subleq_module, "subleq_summed", return_value=None),
+        patch.object(subleq_module, "_walks", return_value=[]),
+    ):
         _shared_parity_tree()
 
 
@@ -133,3 +136,27 @@ def test_square_popcount_bit_lookup(n: int) -> None:
     for row, bit in enumerate(table):
         output, reads, _steps = _execute_count(program, f"{row:0{n}b}")
         assert (output, reads) == (bit, n)
+
+
+@pytest.mark.parametrize(
+    ("name", "chars"),
+    # Weighed against each other, before two ignored inputs, a state walk; the
+    # last is a state walk too.
+    [("less", 180), ("ones", 127), ("trailing", 113), ("fifth", 148), ("classes", 157)],
+)
+def test_inputs_weigh_against_each_other(name: str, chars: int) -> None:
+    answer = {
+        "less": lambda row: row >> 3 < row & 7,
+        "ones": lambda row: (row >> 3).bit_count() > (row & 7).bit_count(),
+        "trailing": lambda row: (row >> 4).bit_count() > (row >> 2 & 3).bit_count(),
+        "fifth": lambda row: row % 5 == 0,
+        "classes": lambda row: (
+            (row >> 3).bit_count() % 2 == 0 and (row & 7).bit_count() % 2 == 0
+        ),
+    }[name]
+    table = "".join(str(int(answer(row))) for row in range(64))
+    program = subleq(table)
+    assert len(program) == chars
+    for row, bit in enumerate(table):
+        output, reads, _ = _execute_count(program, f"{row:06b}")
+        assert (output, reads) == (bit, 6)

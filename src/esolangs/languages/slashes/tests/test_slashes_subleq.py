@@ -139,9 +139,12 @@ def test_slashes_literal_dollar_and_serialized_template() -> None:
             api.from_json(json.dumps({**value, "spans": spans}))
 
 
-@pytest.mark.parametrize("tail", ["$", ">qAqB", "x>qAqB", "$>qAq", "$>qAqZ", "$>qA"])
-def test_slashes_template_recognition_rejects_noncanonical_tails(tail: str) -> None:
-    assert not _is_unfilled_template(_UNARY + _DECODE + tail)
+def test_slashes_template_recognition_rejects_noncanonical_tails(
+    subtests: pytest.Subtests,
+) -> None:
+    for tail in ["$", ">qAqB", "x>qAqB", "$>qAq", "$>qAqZ", "$>qA"]:
+        with subtests.test(tail=tail):
+            assert not _is_unfilled_template(_UNARY + _DECODE + tail)
 
 
 def test_slashes_template_recognition_rejects_changed_prefix() -> None:

@@ -44,7 +44,8 @@ Errors:
 Decisions:
     * A relative value used as an address adds the pointer, at every ``|``
       as for Cell p: the page states it only for one level.  Generated
-      programs never move the pointer, so both readings agree.
+      programs read a relative value through an inner ``|`` only while the
+      pointer is at 0, so both readings agree.
     * A relative ``Argument`` adds to an argument written as a plain number;
       one holding ``|`` or ``r`` is a notation, which the page bars from
       the addition ("no raws or memory accesses").

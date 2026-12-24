@@ -109,11 +109,34 @@ character is build work. The input text must have:
 - one embed with no padded spaces;
 - one uniform `(zero, one)` pair.
 
+A balanced layout may break the last two with whitespace alone: Bitdeque splits
+a pair over a row end so that every row holds equal commands.
+
 The template constructor enforces the shape. `tests/proofs/test_conventions.py`
 checks filled programs at n=2, 3, 5.
 
 Add a relaxed-width option only if it produces a smaller, executed build.
 A space option has no remaining use.
+
+### Balanced layouts
+
+A program's side is max(columns, 2 x rows). Two rules bound it:
+
+- **Width:** the side is within 5% of the best that default output or any
+  `width=` gives (`test_balance_remaining.py`). Markont and Turing Code ignore
+  `width=`, so only their default output is compared.
+- **Readability:** a layout may cost size to be read if no line break splits a
+  statement (an order, a rule, an assignment; long lists may wrap) and the
+  median program's side grows at most 10% over the plain wrap. The median,
+  since one added row is 11% of the smallest program.
+
+The second was set 2026-12-23, after measuring the block layouts of Markont
+(median 6.2%, worst 18.8%, 83 tables at n=1..9) and Turing Code (7.7%, 21.4%, 86
+tables at n=1..10), which pass. Forbin's (18.8%, 45.8%, 92 tables at n=2..9) does
+not, so its balanced output stays a plain wrap. SendStuff's lines broken between
+statements pass (9.1%, 58.3%, 92 tables at n=1..12) but fail the width rule (20
+against 18 on XOR), and one block a line costs 28.6%, so it stays plain too. No test checks it: measure a new
+layout before shipping it.
 
 ### Optimizations not shipped
 
@@ -207,15 +230,12 @@ n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
 the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
 right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
 at n = 7/8/10/12, every row checked: declining, under 20%.
-A symmetric table could count on the pointer's overflow: with 30 cells a
-`^` append is `(16p + d) % 30`, and 16 = 1 mod 15, so appending each input as
-0 or E (one `<` leaf) lands on the even cell at -count mod 15.  Rows
-checked for up to 14 inputs, majority 8,187 -> 566 chars at n = 12
-(`notes/vines-count/price.py`).  Not shipped: the page (rev. 203360) says
-"Going too far along the memory plane will cause it to wrap around" only
-beside the `b`/`d` buds, its one nudge example stays inside the plane, and
-its interpreter is unpublished, so the wrap on `^` is this interpreter's
-reading (2026-12-22).
+Counting on the pointer's overflow (with 30 cells `^` appends mod 15)
+answers a symmetric table of up to 14 inputs, majority in 566 characters at
+n = 12 (`notes/vines-count/price.py`), but the page (rev. 203360) says "Going
+too far along the memory plane will cause it to wrap around" only beside the
+`b`/`d` buds, so the wrap on `^` is this interpreter's reading.  The shipped
+walk needs no such wrap and takes 695 (2026-12-23).
 Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
 most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46.  Its
@@ -241,6 +261,14 @@ n = 8) has no reader; its complement half ships as the negated pick
 against OR's 615) are OR plus the 758-char climb: on the all-ones row
 every read leaves 49, and a cell reaches 48 only through 48 increments
 guarded by 0..47, so any table answering 0 there pays it.
+Nybbleist's weights mod 16 come from trying up to 225 for the second and
+third class, not from a rule.  Mixed radix (each weight the product of the
+classes before) always works when the classes have at most 16 combinations,
+but makes every sum distinct, and `_counted` spells a label a sum: the search
+finds weights whose sums collide only where the answers agree.  Radix lost on
+27 of 280 random two- and three-class tables at n = 4..10 (+0.42% in all,
+up to +46.3%), 22 of them where radix fits, and on 2 of 204 named and random
+tables (2026-12-24, notes/nybbleist-radix/).
 Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
 the last input's seven padding bits: skipping them saves about 7 characters
 a program but leaves an input byte half-consumed (ruled 2026-12-22).
@@ -484,7 +512,7 @@ program/tape/grid state or string/term/queue rewriting (`///`, `1-866-025-4037`,
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 109 languages.
+The collection has 110 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -594,12 +622,12 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 
 | Ground | Languages |
 |---|---|
-| route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
+| route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
 | scaling | Vandevelo, %^2^-1, WII2D |
-| no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
+| no generator | Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.
 With a zero tape and an empty queue that reads as zero, the downward tracer
@@ -612,14 +640,16 @@ at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
 ZTOALC L left on 2026-09-17, when its lookup was a table placed by search,
-and returned on 2026-12-21 with an `O(T)` build: a sweep of prefix rows
-names one of the subfunctions of the last m bits, and 2^m ~ n entries share
-each row literal.  The page leaves a new array's cells unstated, so a loop
-at lines 7..88 writes every cell read, and a ladder of `jump if 1` lines on
-2 mod 4 triples back up past the powers of two; placed among the sweeps,
-that loop had cost about `T**2/n**2` steps.
+and returned on 2026-12-21 with an `O(T)` build, two sweeps of `jump if`
+corridors.  Its table is on a dense walk again since 2026-12-23, by
+[a rule](proofs/ztoalc-l-walk.md): evenly spaced slots on a log scale, visited
+in steps of p mod q, p/q just over log2(3/2), repeat no line and take `O(L)`
+lines for L commands.
 Polynomial, Piet++ and Tiangou had outside implementations predating
-admission. The archive gives those implementations and dates.
+admission. HuePrism's page has linked its author's implementation since its
+first revision (122623, 2024-01-29; the repository is gone by 2026-12-24),
+and it has 1 backlink. It was recorded as having no input, which is not a
+ground. The archive gives those implementations and dates.
 
 Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
@@ -875,9 +905,11 @@ is silent or contradictory.
   2**T truth tables therefore requires L >= 2**T - 1 somewhere; writing
   those zeros has the same generation-time lower bound.
 
-  The generator reads bytes 0/255 in input order. Halt answers zero; a fixed
-  empty loop answers one. Complemented reads feed a folded decision tree;
-  constants, projections and conjunctions use direct guards. Encoding m
+  Halt answers zero; a fixed cycle answers one. Reads less 48 feed a folded
+  decision tree; constants and single inputs use direct loops. No table that
+  depends on two inputs fits the caps: of all two-input programs through
+  twelve commands the shortest are OR's ten, `,>,[[++]<]`, and AND's twelve,
+  `,>,[<[++>]<]`. Encoding m
   commands needs between 8**m and 2*8**m - 1 zeros. Cap raw export at 32 Mi
   characters, expanded generation work at 256 Mi characters, and gzip files
   at 256 KiB. This unrolled construction accepts at most nine inputs; most
@@ -887,42 +919,20 @@ is silent or contradictory.
   inputs using an independent byte counter; all-zero, all-255 and alternating
   streams halt after 1,277 commands and preserve the following byte.
 
-  On admitted tables, the longest command word gives the greatest zero
-  count. Ties compare octal digits in `><+-.,[]` order. The AND guard costs
-  `5n-2` commands, so only its two-input form fits. Every other table
-  with at least two essential inputs uses the decision scaffold. Its read
-  prefix costs `4n-2` commands and even at two inputs the scaffold takes
-  the total past nine. Constants cost n or n+3
-  commands. A last-input projection costs n+2, an earlier one n+4;
-  negation adds one. Of equal-length earlier projections, delaying the
-  move to the penultimate input gives the largest encoding (comma exceeds
-  right). At n=1 and n=6 constant one beats last-input negation (minus
-  exceeds plus). The maxima by input count are:
+  Adding 2 to a digit until it is zero halts on `0`, code 48, and cycles on
+  `1`, code 49. Constants cost n or n+2 commands, the last input n+4, an
+  earlier one n+6; negation adds one. So six of the 16 two-input tables fit,
+  the constants, both inputs and their negations, and a search of every
+  program of nine commands finds no other. Bytes 0/255, read until
+  2026-12-23, fit AND in eight.
 
-  | Inputs | Maximizing table | Expanded characters |
-  | ---: | --- | ---: |
-  | 1 | Constant one | 6,903 |
-  | 2 | AND | 27,452,351 |
-  | 3 | Negated penultimate input | 28,594,871 |
-  | 4 | Negated penultimate input | 229,921,463 |
-  | 5 | Penultimate input | 230,066,807 |
-  | 6 | Constant one | 230,087,415 |
-  | 7 | Last input | 230,087,543 |
-  | 8 | Constant zero | 28,760,941 |
-  | 9 | Constant zero | 230,087,533 |
-
-  The eight-command AND guard `,>,[<[]]` emits 27,452,351 zeros. All four
-  rows execute: three halt, 11 cycles, and each consumes two inputs. The
-  committed AND example stores gzip text; program size counts expanded characters.
-  Compression is streamed in 64 KiB chunks; the interpreter counts decompressed
-  zeros without retaining expanded source. The default unwrapped AND occupies
-  26,712 gzip bytes. `str(program)` exports plain text; `to_gzip()` and `to_file()`
-  export files. The CLI writes gzip by default and `--plain` exports text.
-  Decoded Brainfuck uses wrapping bytes, a tape growing in both directions
-  and zero at EOF.
-
-  Constant true decrements the last 0/255 read, then loops on the nonzero
-  cell: six reads fit the cap at 230,087,415 zeros.
+  The committed example copies the second input and is stored as gzip text;
+  program size counts expanded characters. Compression is streamed in 64 KiB
+  chunks; the interpreter counts decompressed zeros without retaining
+  expanded source. `str(program)` exports plain text; `to_gzip()` and
+  `to_file()` export files. The CLI writes gzip by default and `--plain`
+  exports text. Decoded Brainfuck uses wrapping bytes, a tape growing in both
+  directions and zero at EOF.
 
   Nine-input constant false emits 230,087,533 zeros and 223,664 gzip bytes.
   Generation took 0.658 s; all-zero/all-one rows halted after nine reads in

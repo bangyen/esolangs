@@ -52,24 +52,29 @@ def _rows(table: str, rows: Sequence[int] | None = None) -> list[str]:
 
 
 @pytest.mark.medium
-# Wrapping depends on the width and the program length, not the table: the
-# one-char floor, a stride, and one wider than most lines.
-@pytest.mark.parametrize("width", [1, 13, 200])
-@pytest.mark.parametrize("table", ["0110", dense(5)])
-def test_wrapping_preserves_loaded_addresses_and_output(table: str, width: int) -> None:
-    plain = boolean.malbolge(table)
-    wrapped = esolangs.generate("Malbolge", table, width=width).source
-    assert max(map(len, wrapped.splitlines())) <= width
-    assert wrapped.replace("\n", "") == plain
-    assert len(wrapped) == len(plain) + (len(plain) - 1) // width
-    assert _initial_memory(wrapped) == _initial_memory(plain)
-    n = len(table).bit_length() - 1
-    rows = range(len(table)) if n <= 3 else (0, 1, len(table) // 2, len(table) - 1)
-    for row in rows:
-        io = ScriptedIO(f"{row:0{n}b}")
-        run(wrapped, io)
-        assert io.getvalue() == table[row]
-        assert io.reads == n
+def test_wrapping_preserves_loaded_addresses_and_output(
+    subtests: pytest.Subtests,
+) -> None:
+    for table in ["0110", dense(5)]:
+        for width in [1, 13, 200]:
+            with subtests.test(table=table, width=width):
+                plain = boolean.malbolge(table)
+                wrapped = esolangs.generate("Malbolge", table, width=width).source
+                assert max(map(len, wrapped.splitlines())) <= width
+                assert wrapped.replace("\n", "") == plain
+                assert len(wrapped) == len(plain) + (len(plain) - 1) // width
+                assert _initial_memory(wrapped) == _initial_memory(plain)
+                n = len(table).bit_length() - 1
+                rows = (
+                    range(len(table))
+                    if n <= 3
+                    else (0, 1, len(table) // 2, len(table) - 1)
+                )
+                for row in rows:
+                    io = ScriptedIO(f"{row:0{n}b}")
+                    run(wrapped, io)
+                    assert io.getvalue() == table[row]
+                    assert io.reads == n
 
 
 @pytest.mark.slow
@@ -89,29 +94,32 @@ def test_program_size_from_twelve_inputs(n: int, size: int) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [1, 4, 13, 14, 15])
-def test_short_builds_execute(n: int) -> None:
+def test_short_builds_execute(subtests: pytest.Subtests) -> None:
     """The short layout answers the first, last and middle rows of a random table."""
-    table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
-    rows = sorted(
-        {0, 1, 2, (1 << n) // 2, (1 << n) - 2, (1 << n) - 1} & set(range(1 << n))
-    )
-    assert _rows(table, rows) == [table[row] for row in rows]
+    for n in [1, 4, 13, 14, 15]:
+        with subtests.test(n=n):
+            table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
+            rows = sorted(
+                {0, 1, 2, (1 << n) // 2, (1 << n) - 2, (1 << n) - 1}
+                & set(range(1 << n))
+            )
+            assert _rows(table, rows) == [table[row] for row in rows]
 
 
-@pytest.mark.parametrize("n", [1, 5, 13, 14, 15])
-def test_short_builds_end_at_their_highest_live_cell(n: int) -> None:
+def test_short_builds_end_at_their_highest_live_cell(subtests: pytest.Subtests) -> None:
     """Up to fifteen inputs the source ends at its highest live cell.
 
     Compact builds end two cells past their tables, so the recurrence that
     fills memory past the source starts from fixed glyphs.
     """
-    build = _digits._digits(n)
-    live = max(*build.code, *build.data, *build.tables)
-    if _digits._compact(n):
-        live = max(live, max(build.tables) + 2)
-    assert build.words == live + 1 < 3**10
-    assert len(boolean.malbolge("01" * 2 ** (n - 1))) == build.words
+    for n in [1, 5, 13, 14, 15]:
+        with subtests.test(n=n):
+            build = _digits._digits(n)
+            live = max(*build.code, *build.data, *build.tables)
+            if _digits._compact(n):
+                live = max(live, max(build.tables) + 2)
+            assert build.words == live + 1 < 3**10
+            assert len(boolean.malbolge("01" * 2 ** (n - 1))) == build.words
 
 
 @pytest.mark.parametrize("n", [14, 15])
@@ -154,16 +162,17 @@ def test_digit_readouts_are_distinct_and_clear_of_the_code() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", range(1, 16))
-def test_lower_arities_reuse_sixteens_cells(n: int) -> None:
+def test_lower_arities_reuse_sixteens_cells(subtests: pytest.Subtests) -> None:
     """Held reads make each arity's cells a subset of sixteen's.
 
     Seven to nine inputs hold the second group from the top at 1, still a subset.
     """
-    cells = set(_digits._digits(n)[2])
-    assert len(cells) == 2 ** (n - 1)
-    assert _digits._choice(n)[0] == (7 <= n <= 9)
-    assert cells <= set(_digits._readouts_cells())
+    for n in range(1, 16):
+        with subtests.test(n=n):
+            cells = set(_digits._digits(n)[2])
+            assert len(cells) == 2 ** (n - 1)
+            assert _digits._choice(n)[0] == (7 <= n <= 9)
+            assert cells <= set(_digits._readouts_cells())
 
 
 @pytest.mark.medium

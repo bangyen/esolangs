@@ -1,6 +1,7 @@
 """Program wrapping and width handling."""
 
 import gzip
+import random
 import re
 from dataclasses import replace
 from functools import cache
@@ -28,7 +29,7 @@ from tests.support.divergence import diverges, terminates
 from tests.support.execution import run_observed
 from tests.support.generator_support import CHECK
 from tests.support.reference import REFERENCE
-from tests.support.witness_tables import asymmetric, parity
+from tests.support.witness_tables import parity
 
 # Every boolean generator can build two-input XOR.
 TABLE = "0110"
@@ -368,6 +369,10 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 assert set(expected.split()) <= {"0", "1"}
                 expected = esolangs.read_answer(language.name, expected)
                 assert expected == table[combo]
+            if name == "befunge":
+                # ``.`` prints a space after the digit and ``,`` a bare cell.
+                assert expected in (table[combo], table[combo] + " ")
+                expected = table[combo]
             for width in widths:
                 folded = _laid_out(example, emitted[width], bits, width)
                 relaid += folded != compact
@@ -377,6 +382,8 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                     assert len(actual.split()) == arity + 1
                     assert set(actual.split()) <= {"0", "1"}
                     actual = esolangs.read_answer(language.name, actual)
+                if name == "befunge":
+                    actual = actual.removesuffix(" ")
                 assert actual == expected, (
                     f"{name}: laying {label} out to width {width} changed the "
                     f"answer for inputs {bits}"
@@ -454,9 +461,9 @@ def _check_text_balancer_accepts_compressed_source(tmp_path: Path) -> None:
     declaration = LANGUAGES["Thue"]
     stock = esolangs.Language(declaration.name)
     backend = declaration.backend
-    # Below six inputs the default is already balanced; this reads all six
-    # and, unlike parity, does not count set bits.
-    table = asymmetric(6)[0]
+    # Below six inputs the default is already balanced, as is a table that
+    # counts any class of its inputs.
+    table = f"{random.Random(1847).getrandbits(64):064b}"
     original = stock.generate(table).source
     balanced = stock.generate(table, balance=True).source
     assert isinstance(original, str)

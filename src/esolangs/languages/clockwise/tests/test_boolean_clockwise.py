@@ -19,7 +19,11 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import assert_saved_rows
+from tests.support.generator_support import (
+    assert_saved_rows,
+    assert_three_parts,
+    assert_two_halves,
+)
 from tests.support.witness_tables import parity, row_bits, witnesses
 
 
@@ -47,19 +51,22 @@ def test_constant_ring_reads_and_prints_without_a_lookup(
         assert run_clockwise(boolean.clockwise(table), [0] * n) == other
 
 
-@pytest.mark.parametrize(
-    ("table", "size"),
-    [("00", 35), ("11", 39), ("01", 39), ("0011", 59), ("00001111", 97)],
-)
 def test_balanced_ring_for_at_most_one_input_has_the_square_size(
-    table: str, size: int
+    subtests: pytest.Subtests,
 ) -> None:
-
-    program = str(esolangs.generate("clockwise", table, balance=True).source)
-    assert len(program) == size
-    n = len(table).bit_length() - 1
-    for row in range(1 << n):
-        assert run_clockwise(program, row_bits(row, n)) == table[row]
+    for table, size in [
+        ("00", 35),
+        ("11", 39),
+        ("01", 39),
+        ("0011", 59),
+        ("00001111", 97),
+    ]:
+        with subtests.test(table=table, size=size):
+            program = str(esolangs.generate("clockwise", table, balance=True).source)
+            assert len(program) == size
+            n = len(table).bit_length() - 1
+            for row in range(1 << n):
+                assert run_clockwise(program, row_bits(row, n)) == table[row]
 
 
 @pytest.mark.parametrize("width", [None, 1, 20])
@@ -143,8 +150,11 @@ class TestClockwise:
 
     def test_size_is_linear_in_the_table(self) -> None:
         """The folded lookup grows linearly above the layout cutoff."""
-        # Flipping row 1 breaks the symmetry, so the positional lookup builds.
-        with patch.object(boolean, "_diagram", return_value=None):
+        with (
+            patch.object(boolean, "_diagram", return_value=None),
+            patch.object(boolean, "counted_lookup", return_value=None),
+            patch.object(boolean, "signed_lookups", return_value=[]),
+        ):
             sizes = [len(boolean.clockwise(_skewed(parity(n)))) for n in (8, 10, 12)]
         rise = (sizes[2] - sizes[1]) / (sizes[1] - sizes[0])
         assert 3.5 < rise < 4.4, sizes
@@ -176,7 +186,7 @@ def test_four_lane_cutoff() -> None:
         artifact = language.generate(table)
         assert isinstance(artifact.source, str)
         assert len(artifact.source.splitlines()) == (5 if n == 3 else 11)
-        assert _area(artifact.source) == (200 if n == 3 else 484)
+        assert _area(artifact.source) == (330 if n == 3 else 484)
         assert_saved_rows(language, artifact, table, range(len(table)))
     # Four-lane layout skips ignored middle (input 3) and trailing (input 6) inputs.
     base = format(random.Random(1847).getrandbits(32), "032b")
@@ -198,11 +208,14 @@ def test_four_lane_cutoff() -> None:
 
 @pytest.mark.medium
 def test_counted_lookup_and_diagram_preserve_each_input() -> None:
-    """n=8 counting takes 1,370 cells; two subtables a level 805, 1,200 in 60 wide."""
+    """n=8 counting takes 1,125 cells; two subtables a level 805, 1,200 in 60 wide."""
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
-        with patch.object(boolean, "_diagram", return_value=None):
+        with (
+            patch.object(boolean, "_diagram", return_value=None),
+            patch.object(boolean, "split_chains", return_value=[]),
+        ):
             assert _area(boolean.clockwise(table)) == (
-                1370 if table != _narrow(8) else 2992
+                1125 if table != _narrow(8) else 2992
             )
         program = boolean.clockwise(table)
         assert _area(program) == 805
@@ -214,26 +227,28 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     assert _area(wrapped) == 1200
     for row, expected in enumerate(_narrow(8)):
         assert run_clockwise(wrapped, row_bits(row, 8)) == expected
-    assert_analysis_complement("Clockwise", "subtree_ids", _narrow(4))
+    assert_analysis_complement("Clockwise", "subtree_ids", _narrow(5))
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("width", [1, 3, 9, 10, 11, 20, 27, 80])
-def test_width_rotates_the_lookup_without_changing_answers(width: int) -> None:
+def test_width_rotates_the_lookup_without_changing_answers(
+    subtests: pytest.Subtests,
+) -> None:
     """Both lookup orientations execute every row, including floor widths."""
-
-    for n in range(1, 7):
-        table = ("01101001" * 8)[: 1 << n]
-        plain = boolean.clockwise(table)
-        program = esolangs.generate("Clockwise", table, width=width).source
-        plain_width = max(map(len, plain.splitlines()))
-        assert max(map(len, program.splitlines())) <= max(
-            width, min(plain_width, 2 if n <= 2 else 2 * n + 5)
-        )
-        if plain_width <= width:
-            assert program == plain
-        for combo in range(1 << n):
-            assert run_clockwise(program, row_bits(combo, n)) == table[combo]
+    for width in [1, 3, 9, 10, 11, 20, 27, 80]:
+        with subtests.test(width=width):
+            for n in range(1, 7):
+                table = ("01101001" * 8)[: 1 << n]
+                plain = boolean.clockwise(table)
+                program = esolangs.generate("Clockwise", table, width=width).source
+                plain_width = max(map(len, plain.splitlines()))
+                assert max(map(len, program.splitlines())) <= max(
+                    width, min(plain_width, 2 if n <= 2 else 2 * n + 5)
+                )
+                if plain_width <= width:
+                    assert program == plain
+                for combo in range(1 << n):
+                    assert run_clockwise(program, row_bits(combo, n)) == table[combo]
 
 
 def test_rotated_lookup_size_is_linear() -> None:
@@ -327,3 +342,10 @@ def test_balance_split_rule_matches_the_split_search() -> None:
         )
         rule = _balance(table, clockwise(table))
         assert balance_score(rule)[0] <= balance_score(searched)[0]
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 9,813 chars as one lookup."""
+    assert_two_halves("Clockwise", 4_997)
+    # Three tables of four inputs xored: 3,730 chars as two lookups.
+    assert_three_parts("Clockwise", 2_156)

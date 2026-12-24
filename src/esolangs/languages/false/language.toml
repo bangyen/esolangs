@@ -12,17 +12,17 @@ backlinks = 90
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared trees and formulas split in input order; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index"
+qualification = "shared trees split in input order, formulas in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table"
 
 # Formula xor uses a literal mask, costing one character and one command.
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 8 }
-"00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 19 }
-"00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 26 }
+"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 15 }
+"00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 20 }
 "0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 6 }
 "01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 8 }
 "0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 10 }
-"1101001101101101" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 42 }
+"1101001101101101" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33, "8" = 33, "9" = 33, "10" = 33, "11" = 33, "12" = 33, "13" = 33, "14" = 33, "15" = 33 }, source_units = 34 }
 "11111110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 9 }
 
 [ablations]
@@ -43,6 +43,17 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.named_orders_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 458, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.false.generator:false_request"
+notes = "Inputs are held in variables, so the formula splits in the given order or in any named one whose diagram has a tenth fewer nodes (decision.folding_orders). chars at n = 8 / 10 / 12: a < b 168 -> 128, 318 -> 174, 679 -> 220; a == b 170 -> 136, 319 -> 185, 680 -> 233; a and b share a bit 176 -> 110, 434 -> 146, 890 -> 182; parity of a & b 176 -> 116, 445 -> 154, 1037 -> 192. Random tables keep their source, as this witness does."
 
 [audits]
 trick_prototype = 2026-11-02

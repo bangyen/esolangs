@@ -154,8 +154,11 @@ def _step(
     return best
 
 
-def _route(root: int, levels: list[_Level], mode: str) -> str:
-    """One stride policy: ``k`` strides, doubling, or the cheaper per level."""
+def _route(root: int, levels: list[_Level], mode: str, *, printed: bool = True) -> str:
+    """One stride policy: ``k`` strides, doubling, or the cheaper per level.
+
+    Unless ``printed``, line one is left with the answer's bit on top.
+    """
     value = {root: 0}
     body: list[str] = []
     for depth, level in enumerate(levels):
@@ -181,6 +184,8 @@ def _route(root: int, levels: list[_Level], mode: str) -> str:
     zero, one = value[0], value[1]
     if one != zero + 1:
         body.append(_move(one, zero + 1))
+    if not printed:
+        return "".join(body) + _add(-zero)
     body.append(_add(48 - zero) + ".")
     return "".join(body) + "\n0{0}"
 
@@ -191,6 +196,16 @@ def shared_pilas(truth_table: str) -> str | None:
     if root < 2:
         return None
     routes = (_route(root, levels, mode) for mode in ("stride", "double", "both"))
+    return min(routes, key=len)
+
+
+def shared_bit(table: str) -> str:
+    """The shortest code leaving a nonconstant ``table``'s bit on top."""
+    root, levels = _levels(table)
+    routes = (
+        _route(root, levels, mode, printed=False)
+        for mode in ("stride", "double", "both")
+    )
     return min(routes, key=len)
 
 

@@ -141,10 +141,13 @@ def test_programs_outside_the_rules_are_rejected(program: str) -> None:
         run(program, ScriptedIO())
 
 
-def test_mixed_input_reaches_peak_workspace() -> None:
+def test_mixed_input_reaches_peak_workspace(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs import Language
+    from esolangs.languages.stackflow import generator
     from scripts.benchmark import WrittenState
 
+    # The peaks are the diagram's; this table also has a shorter walk.
+    monkeypatch.setattr(generator, "machine", lambda _: None)
     language = Language("StackFlow")
     template = language.generate("00100010011001011011000111110101")
     peaks = []

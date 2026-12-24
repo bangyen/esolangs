@@ -37,6 +37,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_constant_output,
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
 )
 from tests.support.witness_tables import dense as _dense
@@ -356,7 +357,9 @@ class TestSixFive:
         # from 219: its and/or-shaped wins now tie the stream build; 198
         # once the copy node retired; 200 after native constants lose one move.
         # 200 once both drop a closing halt: four wins were that ``0``.
-        assert improved == 200
+        # 214 once two classes of interchangeable inputs step a pointer.
+        # 236 once a weighted sum of the inputs does.
+        assert improved == 236
 
     def test_the_guarded_walk_has_linear_source(self) -> None:
         for n in range(1, 13):
@@ -695,12 +698,13 @@ def test_short_shared_tree_size() -> None:
 
 
 def test_a_symmetric_table_counts_its_ones_with_the_pointer() -> None:
-    """Majority of 12 is 133 chars, and a count over inputs 0, 2, 3 of 4 is right."""
+    """Majority of 12 is 107 chars, and a count over inputs 0, 2, 3 of 4 is right."""
     majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
-    assert len(boolean.six_five(majority)) == 133
+    assert len(boolean.six_five(majority)) == 107
     for profile in range(16):
         answers = format(profile, "04b")
         table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
         program = boolean.six_five(table)
         for row in range(16):
             assert run_six_five(program, list(format(row, "04b"))) == table[row]
+    assert_two_classes_of_six("6-5", 339)

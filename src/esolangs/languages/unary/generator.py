@@ -3,19 +3,19 @@
 A Unary program is N zeros.  N in binary is a 1, then three bits per
 Brainfuck command in ``><+-.,[]`` order, so the generator writes Brainfuck
 and counts.  Halting answers 0; ``[]`` on a nonzero cell loops forever and
-answers 1.  The identity is ``,[]``: binary ``1 101 110 111``, 887 zeros,
-which halt on input 0 and loop on 255.
+answers 1.  The identity is ``,[++]``, 56,471 zeros: adding 2 brings ``0``,
+code 48, to zero and never ``1``, code 49.
 
-Inputs are bytes 0 and 255. Complementing a read with + gives 1 and 0
-without an ASCII prelude. This construction unrolls all n reads, so its
-source has at least n commands and ``8**n`` zeros; it accepts at most nine
-inputs.
+A table of two or more inputs turns each read into a bit by taking 48 off,
+and every such table is over the cap.  This construction unrolls all n
+reads, so its source has at least n commands and ``8**n`` zeros; it accepts
+at most nine inputs.
 
 Size:
     Each command multiplies the count by eight, so growth is exponential
-    in the command count.  n=1 parity: 887 chars, n=2 and: 27,452,351
-    chars (n=2's ``0001``), n=2 random 1847: 109 chars.
-    n=1 one: 6,903 chars.
+    in the command count.  n=1 parity: 56,471 chars, n=2 random 1847: 109
+    chars.
+    n=1 one: 887 chars.
 
 Raises:
     GeneratorCapError: the zero count passes 256 Mi (n=2's ``0110``).
@@ -35,6 +35,8 @@ from esolangs.languages.unary import COMMANDS
 from esolangs.languages.unary.descriptor import check_arity
 from esolangs.runtime._program import Program
 
+#: Take 48 off the current cell, counting in the zero cell to its right.
+_MINUS_48 = ">++++++[<-------->-]<"
 _MAX_SOURCE = 256 * 1024 * 1024
 _LIMITS = TextLimits(
     plain_chars=32 * 1024 * 1024,
@@ -96,24 +98,20 @@ def _emit(truth_table: str, n: int, emit: Callable[[str], None]) -> None:
     """Emit ordered reads followed by a conditional fixed loop."""
     kept = essential_inputs(truth_table, n)
     if not kept:
-        # Decrement maps both input bytes, 0 and 255, to a nonzero cell.
-        emit("," * n + ("-[]" if truth_table[0] == "1" else ""))
+        # Either digit's code is nonzero.
+        emit("," * n + ("[]" if truth_table[0] == "1" else ""))
         return
     if len(kept) == 1:
-        # One input decides: loop on its cell, after + if the table negates it.
+        # One input decides: an odd code never reaches zero by twos, and a
+        # + first swaps the parities if the table negates it.
         index = kept[0]
         reads = "," * (index + 1)
         if index < n - 1:
             reads += ">" + "," * (n - index - 1) + "<"
-        emit(reads + ("+" if truth_table[0] == "1" else "") + "[]")
+        emit(reads + ("+" if truth_table[0] == "1" else "") + "[++]")
         return
-    if truth_table == "0" * (len(truth_table) - 1) + "1":
-        # Each nonzero read enters the next guard; a zero exits to halt.
-        emit("," + ">," * (n - 1) + "[<" * (n - 1) + "[]" + "]" * (n - 1))
-        return
-    # Complemented bytes are bits; reversing the table complements every input.
-    emit(">>".join(",+" for _ in range(n)))
-    pos = _decision_body(truth_table[::-1], n, emit)
+    emit(">>".join("," + _MINUS_48 for _ in range(n)))
+    pos = _decision_body(truth_table, n, emit)
     emit(move_text(pos, 2 * n, ">", "<") + "[]")
 
 
@@ -132,7 +130,7 @@ def unary(truth_table: str) -> CompressedText:
                     "Unary source exceeds the 256 Mi-character generation-work cap: "
                     "its length is 8 to the power of this table's Brainfuck "
                     "program length, so only tables with a very short one fit "
-                    "(7 of the 16 two-input tables)"
+                    "(6 of the 16 two-input tables)"
                 )
 
     _emit(truth_table, n, encode)

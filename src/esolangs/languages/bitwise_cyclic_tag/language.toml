@@ -9,14 +9,14 @@ labels = ["parameterized lookup"]
 qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; below three inputs, and by the count of set inputs on symmetric tables, zeros carry the program pointer to a seven-bit cell of two rows; the Cyclic tag round-per-level diagram, compiled, ships where shorter"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 17, "1" = 22, "2" = 22, "3" = 27, "4" = 22, "5" = 27, "6" = 27, "7" = 32 }, source_units = 57 }
+"00000001" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 22, "3" = 23, "4" = 22, "5" = 23, "6" = 23, "7" = 23 }, source_units = 41 }
 "00001100" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 17, "3" = 17, "4" = 18, "5" = 18, "6" = 24, "7" = 24 }, source_units = 35 }
 "00110110" = { commands_by_row = { "0" = 31, "1" = 32, "2" = 34, "3" = 35, "4" = 31, "5" = 33, "6" = 34, "7" = 34 }, source_units = 60 }
 "0110" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 17, "3" = 23 }, source_units = 33 }
-"01101001" = { commands_by_row = { "0" = 17, "1" = 22, "2" = 22, "3" = 27, "4" = 22, "5" = 27, "6" = 27, "7" = 32 }, source_units = 57 }
-"0110100110010110" = { commands_by_row = { "0" = 21, "1" = 26, "2" = 26, "3" = 31, "4" = 26, "5" = 31, "6" = 31, "7" = 36, "8" = 26, "9" = 31, "10" = 31, "11" = 36, "12" = 31, "13" = 36, "14" = 36, "15" = 41 }, source_units = 72 }
+"01101001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 25, "4" = 21, "5" = 25, "6" = 21, "7" = 21 }, source_units = 41 }
+"0110100110010110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 26, "4" = 23, "5" = 26, "6" = 26, "7" = 26, "8" = 23, "9" = 26, "10" = 26, "11" = 26, "12" = 23, "13" = 23, "14" = 23, "15" = 26 }, source_units = 46 }
 "1101001101101101" = { commands_by_row = { "0" = 54, "1" = 55, "2" = 55, "3" = 57, "4" = 53, "5" = 54, "6" = 56, "7" = 57, "8" = 53, "9" = 55, "10" = 56, "11" = 56, "12" = 54, "13" = 55, "14" = 55, "15" = 57 }, source_units = 102 }
-"11111110" = { commands_by_row = { "0" = 17, "1" = 22, "2" = 22, "3" = 27, "4" = 22, "5" = 27, "6" = 27, "7" = 32 }, source_units = 57 }
+"11111110" = { commands_by_row = { "0" = 19, "1" = 20, "2" = 19, "3" = 20, "4" = 19, "5" = 20, "6" = 20, "7" = 24 }, source_units = 39 }
 
 [schemes]
 folds_without_tree = true
@@ -82,7 +82,7 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 132
+size = 70
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
@@ -90,7 +90,7 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 132
+size = 76
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"

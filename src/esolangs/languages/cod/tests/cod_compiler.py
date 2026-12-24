@@ -296,3 +296,39 @@ def accepts(states: Automaton, tokens: Sequence[int]) -> bool:
     for token in tokens:
         at = states[at][token]
     return states[at][2]
+
+
+def echo() -> str:
+    """Return a program that prints the three numbers it reads, with -1 between."""
+    wide = 40
+    cells: Cells = {}
+    for col, start in ((8, 9), (14, 13), (20, 19)):
+        down(cells, 0, col, "...")
+        cells[2, start] = ">"
+    right(cells, 2, 0, "---".ljust(8))
+    down(cells, 2, 15, " " * 5)
+    for row, col, code in ((2, 21, ""), (6, 15, ""), (8, 25, ">("), (10, 14, ">(")):
+        right(cells, row, col, code + "---".rjust(wide - col - len(code)))
+    return draw(cells)
+
+
+def shed(*, again: bool) -> str:
+    """Return a program that sheds a copy each time its loop passes a ``+``.
+
+    The copy prints, or goes into a second loop.
+    """
+    wide = 21
+    cells: Cells = {(2, 1): ">"}
+    down(cells, 0, 2, "...")
+    right(cells, 2, 3, "  ")
+    down(cells, 3, 4, ")  ")
+    shuttle(cells, 6, 4, "<(", 8)
+    cells[10, 6] = "+"
+    row, col = (12, 12) if again else (10, 7)
+    if again:
+        right(cells, 10, 7, "   ")
+        down(cells, 11, 9, " ")
+        shuttle(cells, 12, 9, "(<", 6)
+    for top, left in ((6, 7), (row, col)):
+        right(cells, top, left, "---".rjust(wide - left))
+    return draw(cells)

@@ -2,6 +2,7 @@
 
 import random
 from itertools import product
+from unittest.mock import patch
 
 import pytest
 
@@ -16,6 +17,7 @@ from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
+    assert_two_classes_of_six,
     constant_programs,
     measure_run,
 )
@@ -63,12 +65,14 @@ class TestCirclefuck:
     def test_the_index_survives_more_than_one_digit(self) -> None:
         """Past 256 rows the index needs a second digit, and it is spent right."""
         n = 9
-        table = "".join("1" if row % 3 == 0 else "0" for row in range(2**n))
+        table = "".join("1" if row * row % 11 < 5 else "0" for row in range(2**n))
         # Five bits delete blocks of 16 rows, three characters each.
-        assert "[-{+++[-<}]}]" in boolean.circlefuck(table)
+        with patch.object(boolean, "signed_sums", return_value=[]):
+            program = boolean.circlefuck(table)
+        assert "[-{+++[-<}]}]" in program
         for row in (0, 127, 128, 129, 255, 256, 257, 383, 384, 511):
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
-            assert run_circlefuck(boolean.circlefuck(table), bits) == table[row], row
+            assert run_circlefuck(program, bits) == table[row], row
 
     @pytest.mark.parametrize("fed", ["", "1\n", "x\ny\nz\n", "9\n9\n9\n"])
     def test_a_byte_outside_the_alphabet_still_lands_in_the_table(
@@ -95,8 +99,11 @@ class TestCirclefuck:
     def test_a_filled_gap_is_cheaper_than_its_loop(self) -> None:
         """An ignored input between used ones is indexed while the table is short."""
         table = "".join("0111000110110100"[row & 1 | row >> 1 & 6] for row in range(16))
-        assert len(boolean.circlefuck(table)) == 66
-        _rows(boolean.circlefuck(table), table, 4)
+        with patch.object(boolean, "_classed", return_value=None):
+            program = boolean.circlefuck(table)
+        assert len(program) == 66
+        _rows(program, table, 4)
+        assert len(boolean.circlefuck(table)) == 57
 
     def test_an_inessential_input_is_read_but_not_tabulated(self) -> None:
         """A degenerate table is the smaller table it really is."""
@@ -164,7 +171,7 @@ def test_entries_and_readers_change_where_they_are_shorter() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("7")
-    assert total == 14442
+    assert total == 13494
 
     from esolangs.languages.circlefuck.interpreter import _Machine
 
@@ -204,3 +211,8 @@ def test_packed_entries_answer_every_row() -> None:
         table = "".join(rng.choice("01") for _ in range(1 << n))
         assert boolean._UNIT in boolean.circlefuck(table)
         assert _evaluate("Circlefuck", boolean.circlefuck(table), inputs=n) == table
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Circlefuck", 113)

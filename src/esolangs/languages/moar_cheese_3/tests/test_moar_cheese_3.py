@@ -11,6 +11,7 @@ from esolangs.languages.moar_cheese_3.generator import _lookup
 from esolangs.languages.moar_cheese_3.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.support.generator_support import assert_two_halves
 
 
 def _out(code: str) -> str:
@@ -177,4 +178,30 @@ def test_a_constant_quarter_ships_from_eleven_inputs() -> None:
         assert "(X))" in str(artifact.source)
         for row in [*range(0, 2048, 73), 2047]:
             inputs = [row >> k & 1 for k in reversed(range(11))]
+            assert artifact.evaluate(inputs).answer == table[row]
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 2,145 chars as one lookup."""
+    assert_two_halves("moar cheese :3", 660)
+
+
+def test_a_few_states_are_named_calls() -> None:
+    """Two adjacent ones: 1,601 chars from a queued table."""
+    adjacent = "".join(str(int(row & (row >> 1) != 0)) for row in range(4096))
+    # The third input is ignored between two that count, so it waits.
+    waits = "00001010"
+    # The walk of the last six inputs takes the first four's answer.
+    fed = "0111111110011000100000000110011101111111100110000111111110011000"
+    for table, size, part in (
+        (adjacent, 65, "$ o"),
+        (waits, 52, "n() y() ()"),
+        (fed, 205, " 0(n) 1(y) "),
+    ):
+        artifact = esolangs.generate("moar cheese :3", table)
+        assert part in artifact.source
+        assert len(artifact.source) == size
+        n = len(table).bit_length() - 1
+        for row in range(0, len(table), max(1, len(table) // 64 - 1)):
+            inputs = [row >> k & 1 for k in reversed(range(n))]
             assert artifact.evaluate(inputs).answer == table[row]

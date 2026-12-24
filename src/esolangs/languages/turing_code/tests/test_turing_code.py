@@ -59,9 +59,8 @@ def test_comments_and_escapes() -> None:
     assert _output(code) == '["a\\"b#"]'
 
 
-@pytest.mark.parametrize(
-    "code",
-    [
+def test_malformed_programs_raise(subtests: pytest.Subtests) -> None:
+    for code in [
         "",
         "set state A",
         "!!NDTM\nset state A",
@@ -80,19 +79,20 @@ def test_comments_and_escapes() -> None:
         '!!DTM\nset tape ["a]\nset state A',
         "!!DTM\n(* open\nset state A",
         "!!DTM\nset state A\nA{0,1,R,A",
-    ],
-)
-def test_malformed_programs_raise(code: str) -> None:
-    with pytest.raises(ProgramError):
-        run(code, ScriptedIO())
+    ]:
+        with subtests.test(code=code), pytest.raises(ProgramError):
+            run(code, ScriptedIO())
 
 
-def test_decode_widens_the_live_tape() -> None:
+def test_decode_widens_the_live_tape(monkeypatch: pytest.MonkeyPatch) -> None:
     from random import Random
 
     from esolangs import Language
+    from esolangs.languages.turing_code import generator
     from scripts.benchmark import WrittenState
 
+    # A walk answers this table in fewer characters; the decode is the subject.
+    monkeypatch.setattr(generator, "_walks", lambda *_, **__: iter(()))
     language = Language("Turing Code")
     table = f"{Random(5).getrandbits(128):0128b}"
     template = language.generate(table)
@@ -108,8 +108,14 @@ def test_decode_widens_the_live_tape() -> None:
     _check_large_projected_layout()
 
 
-def test_four_row_blocks_can_win_after_a_pair_tie() -> None:
+def test_four_row_blocks_can_win_after_a_pair_tie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from esolangs import Language
+    from esolangs.languages.turing_code import generator
+
+    # A six-state walk answers this table in 234 chars; the blocks are the subject.
+    monkeypatch.setattr(generator, "_walks", lambda *_, **__: iter(()))
 
     # All four pair types make the first packing tie at 441 chars.
     # Two four-row masks still save sixteen characters at the next depth.
@@ -147,3 +153,28 @@ def _check_large_projected_layout() -> None:
                 esolangs.read_answer("Turing Code", _output(native.source))
                 == table[row]
             )
+
+
+def test_balanced_states_show_their_blocks() -> None:
+    """Rules stay whole and indented; a ``}`` opens a line or stands inside one."""
+    import re
+    from random import Random
+
+    import esolangs
+
+    for bits in (2, 4, 6):
+        table = f"{Random(bits).getrandbits(1 << bits):0{1 << bits}b}"
+        source = esolangs.generate("Turing Code", table, balance=True).source
+        assert isinstance(source, str)
+        lines = source.split("\n")
+        assert lines[-1] == "}"
+        assert not any(line.endswith((" ", "}")) for line in lines[:-1])
+        inside = False
+        for line in lines:
+            assert line.startswith(" ") == (inside and line[0] != "}")
+            if "{" in line or "}" in line:
+                inside = line.rfind("{") > line.rfind("}")
+        rule = r"[^,|{}]+,[^,|{}]+,[RLZ],\w+"
+        for body in re.findall(r"\{([^}]*)\}", source):
+            for unit in body.split("|"):
+                assert re.fullmatch(rule, unit.strip())

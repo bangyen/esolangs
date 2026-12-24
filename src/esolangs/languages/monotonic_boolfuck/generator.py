@@ -18,17 +18,24 @@ loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
 From five essential inputs such a tree over the first of them instead writes
 one word of rows, which one shared reader indexes ([ablations.word_tree]).
+Inputs the table cannot tell apart may share a jump over a flat tape of the
+outputs by a count a class ([ablations.class_weights]).  A negative weight
+jumps on a 0, each such input ``_SHIFT`` entries further on both.  Where the
+leading inputs leave only two tables, a flat tape finds which and stands for the
+first read of a tree over two words.
+A rest that splits again takes another.
 
 Size:
     Ceiling in T = 2^n: 5T + 13n + 10 - Z chars at n=2..4 (stride-2 tape
-    blocks), then 3T + O(sqrt T) (words); n=4 parity: 132 chars,
+    blocks), then 3T + O(sqrt T) (words); n=4 parity: 82 chars,
     n=12 random 1847: 11,151 chars.
-    Shared route: n=16 parity: 1,488 chars.
+    Class weights: n=16 parity: 292 chars.
     Shared tape bands:
     mod3_narrow n=16 uses 3,212 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
 """
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import (
@@ -36,8 +43,16 @@ from esolangs.generation.helpers import (
     subtable_levels,
     subtree_ids,
 )
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_lookups,
+    split_chains,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -83,19 +98,26 @@ def monotonic_boolfuck(truth_table: str) -> str:
 
     # Opposite adjacent moves touch no cell on the infinite zero tape.
     built = ("1>" + tree(0, 0, 0)).replace("><", "")
-    counted = essential_inputs(truth_table, n)
-    outputs = counted_outputs(read_at(truth_table, counted, n), len(counted))
-    if outputs is not None:
-        built = min(built, _counted(outputs, n, counted), key=len)
+    projected = input_weights(truth_table, n)
     # Stride-2 flat tape beats tree/shared on dense tables
     # ([ablations.flat_tape]); at n=5 random 219 chars to 664.
     built = min(
         built,
-        _flat_tape(truth_table, n, essential_inputs(truth_table, n)),
+        *(
+            _flat_tape(*lookup)
+            for lookup in (
+                projected,
+                counted_lookup(projected),
+                *signed_lookups(projected),
+            )
+            if lookup is not None
+        ),
         key=len,
     )
     if len(used := essential_inputs(truth_table, n)) >= 5:
         built = min(built, _words(truth_table, n, used), key=len)
+    split = map(_split, split_chains(truth_table, n))
+    built = min([built, *split], key=len)
     levels, answers = subtable_levels(truth_table)
     return _shared(levels, answers, len(built)) or built
 
@@ -109,10 +131,50 @@ _FLAT_PRINT = ">;<;;;<1;;>;;"
 _WORD_PRINT = "<;>;;;>1;;<;;"
 
 
-def _flat_tape(truth_table: str, total: int, used: list[int]) -> str:
-    """Lay out stride-2 blocks (0, bit) and index by power-of-two forward jumps."""
-    indexed = read_at(truth_table, used, total)
-    m = len(used)
+#: Blocks a negative weight's read moves at a 1.
+_SHIFT = 3
+
+
+def _split(tables: Sequence[str]) -> str:
+    """Let a flat tape stand for the first read of words, and those for the next's.
+
+    The found bit, beside an unknown block, sets a 1 past the tape and steps
+    back a cell; a 0 stays, so the same moves end on the 1 or on the 0 right
+    of it (:func:`~esolangs.generation.projection.split_chains`).
+    """
+
+    def carried(blocks: int) -> str:
+        over = 2 * blocks + 2
+        return f"[{'>' * over}1{'<' * (over + 1)}]{'>' * (over + 1)}>1<"
+
+    def flat(lookup: WeightedLookup) -> str:
+        weights, entries = lookup
+        blocks = _SHIFT * sum(weight < 0 for weight in weights) + len(entries)
+        tape = _flat_tape(weights, entries).removesuffix(_FLAT_PRINT)
+        return f"{tape}>{carried(blocks)}"
+
+    bits, *others = tables
+    projected = input_weights(bits, _validate_truth_table(bits))
+    lookups = projected, counted_lookup(projected), *signed_lookups(projected)
+    found = min((flat(lookup) for lookup in lookups if lookup is not None), key=len)
+    for table in others:
+        n = _validate_truth_table(table)
+        used = essential_inputs(table, n)
+        words = _words(table, n, used, found)
+        found = words.removesuffix(_WORD_PRINT) + "<" + carried(1 << (len(used) - 1))
+    return words
+
+
+def _flat_tape(weights: Sequence[int], indexed: str) -> str:
+    """Lay out stride-2 blocks (0, bit) and jump each set input's weight in blocks.
+
+    A negative weight jumps at a 0.  No bit clears, so the next block's zero is
+    set first: a 1 steps over it onto zeros and a 0 meets it and jumps.  Either
+    way the read goes three blocks further, which as many blank ones precede.
+    """
+    total = len(weights)
+    indexed = "0" * (_SHIFT * sum(weight < 0 for weight in weights)) + indexed
+    used = [i for i, weight in enumerate(weights) if weight]
     top = 2 * indexed.rfind("1") + 1
     setup = "".join(
         "1<" if cell % 2 == 1 and indexed[cell // 2] == "1" else "<"
@@ -120,10 +182,14 @@ def _flat_tape(truth_table: str, total: int, used: list[int]) -> str:
     )
     parts = [setup]
     prev = -1
-    for i, pos in enumerate(used):
+    for pos in used:
         if gap := pos - prev - 1:
             parts.append("<1" + "," * (8 * gap) + ">")
-        parts.append(",<1,,,,,,,>[" + ">" * (1 << (m - i)) + "]")
+        if (weight := weights[pos]) > 0:
+            parts.append(",<1,,,,,,,>[" + ">" * (2 * weight) + "]")
+        else:
+            jump = ">>" * (_SHIFT - 1 - weight)
+            parts.append(f">>1<<,<1,,,,,,,>[>>]>>[{jump}]")
         prev = pos
     if trailing := total - used[-1] - 1:
         parts.append("<1" + "," * (8 * trailing) + ">")
@@ -136,18 +202,21 @@ def suffix_bits(inputs: int) -> int:
     return (inputs + 4) // 2
 
 
-def _words(truth_table: str, total: int, used: list[int]) -> str:
+def _words(
+    truth_table: str, total: int, used: list[int], found: str | None = None
+) -> str:
     """Let a tree over the first inputs write one word of rows, read once.
 
     A word runs left to right, its last row first, as (bit, 0) pairs; the
     pointer stops on row 0's zero.  Either arm of a node stops one cell
     right of its child, so h levels on every path is h past row 0 and one
-    reader, jumping left by powers of two, serves all words.
+    reader, jumping left by powers of two, serves all words.  ``found`` replaces
+    the first input's read, the only one the tree then tests.
     """
     indexed = read_at(truth_table, used, total)
     gaps = [b - a - 1 for a, b in pairwise([-1, *used, total])]
     ids = subtree_ids(indexed)
-    k = suffix_bits(len(used))
+    k = suffix_bits(len(used)) if found is None else len(used) - 1
     high = len(used) - k
 
     def arm(depth: int, index: int, pending: int) -> str:
@@ -162,7 +231,7 @@ def _words(truth_table: str, total: int, used: list[int]) -> str:
         if ids[depth + 1][zero] == ids[depth + 1][one]:
             return arm(depth + 1, zero, pending + 1) + ">"
         return (
-            f"{_consume(pending)}{_READ}[>>{arm(depth + 1, one, 0)}]"
+            f"{_consume(pending)}{found or _READ}[>>{arm(depth + 1, one, 0)}]"
             f">[>{arm(depth + 1, zero, 0)}>]"
         )
 
@@ -176,41 +245,6 @@ def _words(truth_table: str, total: int, used: list[int]) -> str:
     # Only inputs ignored before the root read left of its entry cell.
     built = "1>" * (gaps[0] > 0) + arm(0, 0, 0) + "".join(reader) + _WORD_PRINT
     return built.replace("><", "")
-
-
-def _counted(outputs: str, inputs: int, used: list[int]) -> str:
-    """Lay out one block per set count; each set input moves one block right.
-
-    Block k holds output k at offset 0, a 0 and a 1 at offsets 1 and 2, and
-    per input i a read cell (0) at 3 + 2i and a set consume cell beside it.
-    Input i reads in the current block; on a 1, ``[`` walks a block right
-    to the next block's unread cell, where ``]`` falls through.  After n
-    inputs the pointer is in block[set count], which prints its byte.  Blocks
-    hold the ``used`` inputs only: an ignored byte is read onto the set cell
-    beside the pointer, which no bit can change.
-    """
-    n = len(outputs) - 1
-    width = 3 + 2 * n
-    ones = set()
-    for k, bit in enumerate(outputs):
-        base = k * width
-        ones.update({base + 2, *(base + 4 + 2 * i for i in range(n))})
-        if bit == "1":
-            ones.add(base)
-    # Set the cells right to left, ending on block 0's first read cell.
-    code = [
-        "1" * (cell in ones) + "<" * (cell > 0) for cell in range(max(ones), -1, -1)
-    ]
-    code.append(">>>")
-    for i in range(inputs):
-        if i not in used:
-            # Before the first read the set cell is left (offset 2), after it
-            # the read's consume cell is right.
-            code.append("<,,,,,,,,>" if i < used[0] else ">,,,,,,,,<")
-        else:
-            code.append(">>" * (i > used[0]) + ",>,,,,,,,<[" + ">" * width + "]")
-    code.append("<" * (3 + 2 * (n - 1)) + _PRINT_BLOCK)
-    return "".join(code)
 
 
 def monotonic_boolfuck_request(request: GenerationRequest) -> Program:

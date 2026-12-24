@@ -2,6 +2,7 @@
 
 import itertools
 import random
+from unittest.mock import patch
 
 import pytest
 
@@ -58,9 +59,10 @@ def test_size_is_table_content_only() -> None:
 
     Both read every input: an ignored one is a bare ``x`` and drops the table
     to the rest's.  A symmetric table (parity) takes the count route instead,
-    and so does one with two interchangeable inputs (01110001).
+    and so does one a weighted sum of the inputs decides.
     """
-    assert len(tools.egl("01011001")) == len(tools.egl("00101101"))
+    with patch.object(tools, "signed_sums", return_value=[]):
+        assert len(tools.egl("01011001")) == len(tools.egl("00101101"))
 
 
 def test_wrapped_programs_still_compute_the_table() -> None:
@@ -75,8 +77,9 @@ def test_wrapped_programs_still_compute_the_table() -> None:
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """A bare ``x``."""
-    assert_an_ignored_input_costs("EGL", 6, 1)
+    """A bare ``x``, in the lookup: the walk would take the one-hot table."""
+    with patch.object(tools, "walks", return_value=[]):
+        assert_an_ignored_input_costs("EGL", 6, 1)
 
 
 def _check_constants() -> None:

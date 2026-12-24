@@ -1,4 +1,3 @@
-S(S(KK)
-(KK))(S
-(KK)
-(SK))
+S(S(KK)(
+KK))(S(K
+K)(SK))

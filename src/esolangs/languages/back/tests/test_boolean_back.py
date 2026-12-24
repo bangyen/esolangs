@@ -21,7 +21,11 @@ from scripts.docs.evidence import construction_boundaries
 from tests.proofs.deep.execution import run_to_answer
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import count_steps
-from tests.support.generator_support import constant_artifacts, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_two_classes_of_six,
+    constant_artifacts,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import _drawing, row_bits, witnesses
 
 
@@ -223,7 +227,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 30772
+        assert three_input_corpus_size("Back") == 18438
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -252,7 +256,7 @@ class TestParameterizedBack:
         from esolangs.languages.back import generator as generators
 
         # The comb under test; the counted route would ship these.
-        monkeypatch.setattr(generators, "_counted", lambda *_: None)
+        monkeypatch.setattr(generators, "_summed", lambda *_: [])
         # One answer per popcount, the comb still shipping.
         for n, counts in ((2, 1), (3, 2), (3, 9), (6, 3), (7, 5)):
             table = "".join(str(counts >> r.bit_count() & 1) for r in range(1 << n))
@@ -283,7 +287,7 @@ class TestParameterizedBack:
         from esolangs.languages.back import generator as generators
 
         # The comb under test; the counted route would ship three of these.
-        monkeypatch.setattr(generators, "_counted", lambda *_: None)
+        monkeypatch.setattr(generators, "_summed", lambda *_: [])
         walked = 0
         for table in ("11110000", "10101010", "01101001", "00111100"):
             template = generators.back(table)
@@ -683,3 +687,21 @@ def test_packed_back_rejects_chunk_wider_than_essential_inputs() -> None:
     from esolangs.languages.back.generator import _packed_back
 
     assert _packed_back("0110", [1, 1], 2) is None
+
+
+def test_balance_is_near_the_best_width() -> None:
+    """The packed layout is raced too; without it the side was 26, not 18."""
+    from esolangs.generation.wrap import balance_score
+
+    def side(**options) -> int:
+        source = esolangs.generate("Back", "0010", **options).source
+        assert isinstance(source, str)
+        return balance_score(source)[0]
+
+    best = min([side(), *(side(width=width) for width in range(1, 40))])
+    assert side(balance=True) <= 1.05 * best
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Back", 787)

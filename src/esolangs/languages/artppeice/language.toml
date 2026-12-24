@@ -47,6 +47,18 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 version = 1
 archive_context = {}
 
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 653, after = 605, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.artppeice.generator:artppeice_request"
+notes = "The counter's words a 1 sends were binary places, or 1 each on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 1,161 -> 884, 1,755 -> 1,056, 2,507 -> 1,353, 4,345 -> 1,549; the even inputs' above the odd ones' 1,161 -> 884, 1,755 -> 1,056, 2,507 -> 1,353, 4,345 -> 1,549; row divisible by 3 1,161 -> 884, 1,755 -> 1,056, 2,409 -> 1,353, 4,247 -> 1,549. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 43.8% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right."
+
 [ablations.counter_lookup_20261117]
 kind = "measurement"
 witness = { arity = 6, rule = "random", seed = 1847 }
@@ -93,11 +105,11 @@ unit = "characters"
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 40, "1" = 63, "2" = 63, "3" = 86, "4" = 63, "5" = 86, "6" = 86, "7" = 109 }, source_units = 522 }
 "00001100" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 57, "3" = 57, "4" = 78, "5" = 78, "6" = 99, "7" = 99 }, source_units = 490 }
-"00110110" = { commands_by_row = { "0" = 40, "1" = 63, "2" = 86, "3" = 109, "4" = 132, "5" = 155, "6" = 178, "7" = 201 }, source_units = 546 }
+"00110110" = { commands_by_row = { "0" = 40, "1" = 86, "2" = 63, "3" = 109, "4" = 86, "5" = 132, "6" = 109, "7" = 155 }, source_units = 534 }
 "0110" = { commands_by_row = { "0" = 34, "1" = 54, "2" = 54, "3" = 74 }, source_units = 457 }
 "01101001" = { commands_by_row = { "0" = 40, "1" = 63, "2" = 63, "3" = 86, "4" = 63, "5" = 86, "6" = 86, "7" = 109 }, source_units = 522 }
 "0110100110010110" = { commands_by_row = { "0" = 46, "1" = 72, "2" = 72, "3" = 98, "4" = 72, "5" = 98, "6" = 98, "7" = 124, "8" = 72, "9" = 98, "10" = 98, "11" = 124, "12" = 98, "13" = 124, "14" = 124, "15" = 150 }, source_units = 587 }
-"1101001101101101" = { commands_by_row = { "0" = 46, "1" = 72, "2" = 98, "3" = 124, "4" = 150, "5" = 176, "6" = 202, "7" = 228, "8" = 254, "9" = 280, "10" = 306, "11" = 332, "12" = 358, "13" = 384, "14" = 410, "15" = 436 }, source_units = 653 }
+"1101001101101101" = { commands_by_row = { "0" = 46, "1" = 72, "2" = 150, "3" = 176, "4" = 98, "5" = 124, "6" = 202, "7" = 228, "8" = 150, "9" = 176, "10" = 254, "11" = 280, "12" = 202, "13" = 228, "14" = 306, "15" = 332 }, source_units = 629 }
 "11111110" = { commands_by_row = { "0" = 40, "1" = 63, "2" = 63, "3" = 86, "4" = 63, "5" = 86, "6" = 86, "7" = 109 }, source_units = 522 }
 
 [audits]

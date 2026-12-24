@@ -7,7 +7,7 @@ admitted = 2026-10-15T12:02:36-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail; from seven inputs one number may carry all of them, each digit turned into a factor of a power, and the table is one constant divided by it"
+qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail; from seven inputs one number may carry all of them, each digit turned into a factor of a power, and the table is one constant divided by it; a range of its remainders is tested by one division"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 10, "7" = 10 }, source_units = 151 }
@@ -38,6 +38,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.one_remainder_20261223]
+kind = "replay"
+witness = { arity = 12, rule = "and" }
+source = { before = 358, after = 56, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
+baseline_revision = "574d3cb54a8bfb7c73723fc2763c4a8574b17ab7"
+notes = "InputNumber modulo 10^k + 1 is b - a for halves a and b, modulo 10^k - 1 the digit-wise a + b, modulo 9 the count of ones; where the 1 rows are one circular range of a remainder, a shift and Divide or DivideBy test it. n = 12: a < b 2,246 to 82, a <= b 2,266 to 80, a > b 69, a == b 70, a != b 96, a + b >= 64 68, a range of rows 595 to 100; n = 8 majority 111 to 58. From seven inputs only: InputNumber reads past its last digit, and shorter programs read one input at a time."
 
 [ablations.one_constant_20261220]
 kind = "replay"

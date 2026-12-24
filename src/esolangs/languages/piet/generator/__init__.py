@@ -2,8 +2,11 @@
 
 The pairs go down last first, the row number rolls one up, and the last input
 picks its bit (:func:`~.operations._lookup`).  One-hot and one-cold tables use
-literal products; inputs the table cannot tell apart are counted, a digit a
-class (:func:`~.operations._counts`).
+literal products; where few sums of signed input weights decide the table,
+the sum is tested or picks the answer (:func:`~.operations._counts`).
+Where the leading inputs leave two tables, one lookup's answer is the first
+input of a second (:func:`~.operations._splits`).
+A rest that splits again takes another.
 
 Size:
     O(T) codels; n=10 random 1847: 1,492 codels, n=10 parity: 46 codels,

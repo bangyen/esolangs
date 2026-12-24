@@ -133,8 +133,66 @@ one side of it, and the child nearest to it on that side that has the token infi
 
 So run the program, and at the same time try every table with every number of steps. One of the two ends. ∎
 
-The number of steps before that has no bound here. A start of any length is covered, so no program with
-two stacks is universal.
+A start of any length is covered, so no program with two stacks is universal.
 
 The test decides 1,200 random programs this way, with tables guessed from runs. A plain simulation agrees on each that halts, and runs 3,000 steps
 of each that is certified. The control lets a child that halts go without a wall. It certifies programs that halt.
+
+### How long a run can be
+
+**Claim.** The longest halting run grows like Ackermann's function in the number of symbols. So no primitive recursive
+function bounds it. For each number of symbols, one does in the lengths of the start and of the words pushed.
+
+**A long run.** Write `s: u | v, L` for the rule of `s` that pushes `u` on the left stack and `v` on the right one, and then pops the left one. For
+`i = 1, ..., n`, with `C0 = D`:
+
+| Symbol | Popped from the left | Popped from the right |
+| --- | --- | --- |
+| `Z` | `Z \|  , R` | |
+| `D` | `  \| D, L` | `  \| E, L` |
+| `E` | | `D \|  , R` |
+| `Ci` | `C(i-1) \| Ci, L` | `Ci \|  , R` |
+| `h` | | `  \|  , L` |
+| `stop` | | halt |
+
+The left stack starts as `Z`, `Cn` and the right one as `m` times `h` above `stop`, popped first. Let `G_i(m)` be how often the token
+has left a `Ci` to the left when it has left it to the right `m` times.
+
+- `G_0(m) = 2m`: `D` is left to the left twice, then to the right, and is `D` again.
+- `Ci` puts a new `C(i-1)` to its left each time that it is entered from the right. The token goes left through all of them, and
+  then back to `Ci` and out. The newest is entered once, and each other one as often as the one to its right is left to the left, and once in the round that made it. So
+  `G_i(1) = G_(i-1)(1)` and `G_i(m + 1) = G_(i-1)(1 + G_i(m))`.
+
+With `H = G + 1` and `H_i(0) = 1` this is `H_i(m + 1) = H_(i-1)(H_i(m))`, the recursion of Ackermann's `A`. By induction
+`H_i(m + 2) >= A(i, m) + 2`. The run halts, after more than `G_n(m)` steps. It has `n + 5` symbols, and no rule pushes more
+than one on a stack. With 7 symbols and `m = 3` it takes 262,175 steps, for `G_2(3) = 65,534`. With one more it takes more than a tower of 65,000 2s.
+
+**A bound.** Let there be `k` symbols and at most `w` pushed by a rule. A box's *kind* is its symbol and stack, `K = 2k` in all. What a box does depends on its kind alone.
+
+1. *A box that dies* has only children that die. None in it has its own kind, as that one would take fewer steps. So it takes at most `d = (w + 1)^K` steps.
+2. *A box inside one of its own kind* has left to the left less often, at each time that the outer one leaves to the left. Else it would have left as often in fewer steps.
+3. *Children.* Let a box leave to the left for the `l`th time, and let `c_1, c_2, ...` be its children from the left. After each time that `c_i` is left to the
+   left, the box is left too, or the token comes back to the right through one of the children before `c_i`. So `c_i` was left to the left at most `l` times and as often as those were left to the
+   right. If `c_i` was entered and has not died, the token left it to the left last, so all its steps came before one of these times.
+
+Let `T(j, s, l)` bound the steps of a box until it leaves to the left for the `l`th time, if that happens, where all but `j` kinds
+have a *cap*, a number that boxes of that kind in it stay below, and the caps add up to `s`. By 2 a child has a cap of `l` on the box's
+own kind. If it had a cap before, that was more. So with 1 and 3
+
+```text
+g(x) = d + max(T(j, s - 1, x), T(j - 1, s + l, x))      x_0 = l,  x_i = x_(i-1) + g(x_(i-1))      T(j, s, l) = 1 + x_w
+```
+
+where a term with `j - 1` or `s - 1` below 0 is left out. For each `j` this only repeats the function for `j - 1`, a number of times
+that is primitive recursive in `s`, `l`, `w` and `d`. So it is primitive recursive for each `j`.
+
+*A run that halts.* The box that halts is in boxes of different kinds, as one of its own kind in it would halt sooner. So there are at most `K` levels.
+In each, take the child that halts or holds it. The others on its right were left to the left last. As in 3 each was left so at most once more than those between it and that
+child, with that child, were left to the right. So `T(K, 0, ...)` bounds their steps, one after the other, and its mirror image those on the left. The start is one more level, where a pop from an empty stack counts as a halt. ∎
+
+So to decide halting it is enough to run the program for that long. The certificates above are usually found much sooner. Whether there is a
+primitive recursive way to decide it is not known here.
+
+The test runs the program for `n <= 3` on a simulator, as the interpreter keeps to the page's rule, and compares the steps with the recursion. On random programs it checks 2 and 3 at each time that a box is left, and that the boxes
+around a halt differ in kind. The control
+for 3 leaves out the ways back.

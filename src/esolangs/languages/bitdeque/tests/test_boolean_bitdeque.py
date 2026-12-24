@@ -107,16 +107,18 @@ class TestParameterizedBitdeque:
         assert f"{template} ".count("GOTO 1 ") == 4
 
 
-@pytest.mark.parametrize("width", [1, 7, 9, 10, 11, 40, 80])
-def test_bitdeque_short_load_witness_tables(width: int) -> None:
-
-    for n in range(1, 4):
-        for table in witnesses(n):
-            template = esolangs.generate("Bitdeque", table, width=width)
-            for row, expected in enumerate(table):
-                bits = list(map(int, format(row, f"0{n}b")))
-                program = esolangs.Language("Bitdeque").instantiate(template, bits)
-                assert execute("Bitdeque", program).unwrap().output == expected
+def test_bitdeque_short_load_witness_tables(subtests: pytest.Subtests) -> None:
+    for width in [1, 7, 9, 10, 11, 40, 80]:
+        with subtests.test(width=width):
+            for n in range(1, 4):
+                for table in witnesses(n):
+                    template = esolangs.generate("Bitdeque", table, width=width)
+                    for row, expected in enumerate(table):
+                        bits = list(map(int, format(row, f"0{n}b")))
+                        program = esolangs.Language("Bitdeque").instantiate(
+                            template, bits
+                        )
+                        assert execute("Bitdeque", program).unwrap().output == expected
 
 
 def test_bitdeque_short_load_floor_and_rendered_total() -> None:
@@ -205,7 +207,10 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                 table = bit * (1 << n)
                 template = esolangs.generate("Bitdeque", table, **options)
                 short = options == {"width": 1} and n <= 4
-                assert template.source.count(TEMPLATE_CHAR) == n * (5 if short else 11)
+                sizes = [len(zero) for zero, _one in template.bindings.setters]
+                if options != {"balance": True}:
+                    assert sizes == [5 if short else 11] * n
+                assert template.source.count(TEMPLATE_CHAR) == sum(sizes)
                 assert len(bitdeque_setters(template.source, n)) == n
                 if not options:
                     assert len(template.source) == 16 * n + 8 + 7 * int(bit)
@@ -237,28 +242,31 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
     assert three_input_corpus_size("Bitdeque") == 54_650
 
 
-@pytest.mark.parametrize("n", [4, 5, 6, 11, 12, 13])
-def test_pointer_witness_attains_command_count(n: int) -> None:
-    from esolangs.generation.template import layout_tokens
-    from esolangs.languages.bitdeque.generator import _bitdeque_ordered
-    from esolangs.languages.bitdeque.interpreter import _Machine
-    from esolangs.languages.bitdeque.tests.resource_witnesses import _pointer_table
+def test_pointer_witness_attains_command_count(subtests: pytest.Subtests) -> None:
+    for n in [4, 5, 6, 11, 12, 13]:
+        with subtests.test(n=n):
+            from esolangs.generation.template import layout_tokens
+            from esolangs.languages.bitdeque.generator import _bitdeque_ordered
+            from esolangs.languages.bitdeque.interpreter import _Machine
+            from esolangs.languages.bitdeque.tests.resource_witnesses import (
+                _pointer_table,
+            )
 
-    table = _pointer_table(n)
-    language = esolangs.Language("Bitdeque")
-    tree = layout_tokens(_bitdeque_ordered(table))
-    template = esolangs.TemplateArtifact(
-        tree.source,
-        "Bitdeque",
-        esolangs.TemplateBindings(setters=tree.setters),
-        spans=tree.spans,
-    )
-    program = language.instantiate(template, [0] * n)
-    machine = _Machine(program.source, ScriptedIO())
-    while not machine.halted:
-        machine.step()
-    assert machine.ind == machine.size
-    assert machine.deq == (int(table[0]),)
+            table = _pointer_table(n)
+            language = esolangs.Language("Bitdeque")
+            tree = layout_tokens(_bitdeque_ordered(table))
+            template = esolangs.TemplateArtifact(
+                tree.source,
+                "Bitdeque",
+                esolangs.TemplateBindings(setters=tree.setters),
+                spans=tree.spans,
+            )
+            program = language.instantiate(template, [0] * n)
+            machine = _Machine(program.source, ScriptedIO())
+            while not machine.halted:
+                machine.step()
+            assert machine.ind == machine.size
+            assert machine.deq == (int(table[0]),)
 
 
 def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:
@@ -273,3 +281,35 @@ def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+
+
+def test_balanced_rows_hold_equal_commands() -> None:
+    """A GOTO target is a row and a column: only the last row may be short."""
+    from esolangs.languages.bitdeque.generator import bitdeque_setters
+    from esolangs.languages.bitdeque.interpreter import _prepare_source
+
+    language = esolangs.Language("Bitdeque")
+    split = 0
+    for n in range(1, 7):
+        for table in witnesses(n):
+            plain = language.generate(table)
+            grid = language.generate(table, balance=True)
+            assert bitdeque_setters(grid.source, n) == grid.bindings.setters
+            split += sum("\n" in zero for zero, _one in grid.bindings.setters)
+            for row in {0, 2**n // 3, 2**n - 1}:
+                bits = list(map(int, f"{row:0{n}b}"))
+                program = language.instantiate(grid, bits).source
+                assert _prepare_source(program) == _prepare_source(
+                    language.instantiate(plain, bits).source
+                )
+                *rows, last = [len(_prepare_source(x)) for x in program.split("\n")]
+                assert len({*rows, max([last, *rows])}) == 1, (table, rows, last)
+                assert execute("Bitdeque", program).unwrap().output == table[row]
+    assert split  # a pair met a row end
+
+
+def test_width_moves_a_pair_down_whole() -> None:
+    """Under a requested width every run fits its line, so a row may be short."""
+    source = esolangs.generate("Bitdeque", "0001", width=23).source
+    pair = TEMPLATE_CHAR * 11
+    assert source.split("\n")[1:4] == ["GOTO 24 INVERT", pair, pair + "     EJECT"]

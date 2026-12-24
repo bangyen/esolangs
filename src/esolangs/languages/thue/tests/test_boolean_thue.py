@@ -25,8 +25,12 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.reader_support import _TABLES
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_saved_rows, constant_programs
-from tests.support.witness_tables import asymmetric, dense, witnesses
+from tests.support.generator_support import (
+    assert_saved_rows,
+    assert_two_halves,
+    constant_programs,
+)
+from tests.support.witness_tables import asymmetric, dense, parity, witnesses
 from tests.support.witness_tables import row_bits as _bits
 
 
@@ -43,10 +47,15 @@ def _execute_rows(table: str, width: int | None, rows: Iterable[int]) -> None:
     for row in rows:
         io = ScriptedIO("\n".join(f"{row:0{n}b}"))
         machine = _Machine(program, io, Seeded(row))
+        rules = [(rule, frozenset(rule[0])) for rule in machine.rules]
         for _ in range(5 * len(table) + 4 * n + 10):
             if machine.halted:
                 break
-            assert len(_matches(machine.state, machine.rules)) == 1
+            # A rule needs all its characters present: 8 of 70 at n=13, where
+            # searching for every rule was over half the row's 9 s.
+            present = set(machine.state)
+            live = tuple(rule for rule, needs in rules if needs <= present)
+            assert len(_matches(machine.state, live)) == 1
             machine.step()
         assert machine.halted
         assert io.getvalue() == table[row]
@@ -117,13 +126,20 @@ def test_expansion_crosses_name_widths_without_rewrite_collisions() -> None:
 def test_chunk_bounds_stay_narrower_across_marker_digit_boundaries() -> None:
     """Expansion needs T>=8; its bound max(width,9,3d+3) is below T+3."""
     for n, floor in ((3, 7), (6, 9), (13, 12)):
-        parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-        table = parity if n < 7 else dense(n)
+        table = parity(n) if n < 6 else dense(n)
         natural = max(map(len, thue(table).splitlines()))
         assert max(map(len, thue(table, 1).splitlines())) == floor
         for width in (1, natural - 1):
             assert max(map(len, thue(table, width).splitlines())) < natural
-        _execute_rows(table, 1 if n < 13 else 80, (0, len(table) - 1))
+        if n < 13:
+            _execute_rows(table, 1, (0, len(table) - 1))
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("row", [0, (1 << 13) - 1])
+def test_a_chunked_row_executes_at_thirteen_inputs(row: int) -> None:
+    """A test each: a row takes 4 s of CPU."""
+    _execute_rows(dense(13), 80, (row,))
 
 
 @pytest.mark.medium
@@ -140,14 +156,23 @@ def test_short_tree_executes_one_and_two_input_tables() -> None:
 def test_thue_counts_the_emitted_rules() -> None:
     """The plain layout emits 19 rules, 23 with pairs."""
     for table, count in (("0010" * 4, 19), (dense(7), 23)):
-        lines = boolean.thue(table).splitlines()
+        with (
+            patch.object(boolean, "signed_lookups", return_value=[]),
+            patch.object(boolean, "walked", return_value=None),
+        ):
+            lines = boolean.thue(table).splitlines()
         assert len(lines[: lines.index("::=")]) == count, table
 
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
     """From four inputs, the table plus a constant: ``T + 187`` characters."""
-    # Parity with row 1 flipped is asymmetric, so it keeps the lookup.
-    sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (4, 5, 6)]
+    # Row 1 flipped leaves two classes; without their count, the lookup.
+    with (
+        patch.object(boolean, "counted_lookup", return_value=None),
+        patch.object(boolean, "signed_lookups", return_value=[]),
+        patch.object(boolean, "walked", return_value=None),
+    ):
+        sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (4, 5, 6)]
     assert sizes == [2**n + 187 for n in (4, 5, 6)]
 
 
@@ -167,27 +192,33 @@ def test_one_rule_a_row_through_three_inputs() -> None:
             plain = (
                 n == 1 or counted_outputs(read_at(table, used, n), len(used)) is None
             )
-            (rows if plain else counted).add(len(boolean.thue(table)))
+            with (
+                patch.object(boolean, "counted_lookup", return_value=None),
+                patch.object(boolean, "signed_lookups", return_value=[]),
+                patch.object(boolean, "walked", return_value=None),
+            ):
+                (rows if plain else counted).add(len(boolean.thue(table)))
         assert rows == {(n + 7) * width + 18 * n - 4}
         assert all(size <= (n + 7) * width + 18 * n - 4 for size in counted)
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 31838
+    assert total == 25632
 
 
-@pytest.mark.parametrize("table", _TABLES)
-def test_thue_answers_the_same_under_every_draw(table: str) -> None:
+def test_thue_answers_the_same_under_every_draw(subtests: pytest.Subtests) -> None:
     """Three seeds and the unseeded ``secrets`` draw agree, row by row."""
-    n = len(table).bit_length() - 1
-    program = boolean.thue(table)
-    _execute_rows(table, None, range(1 << n))
-    for row in range(1 << n):
-        stdin = "".join(f"{bit}\n" for bit in _bits(row, n))
-        answers = set()
-        for rng in (Seeded(0), Seeded(1), Seeded(9), None):
-            io = ScriptedIO(stdin)
-            run_thue(program, io, rng)
-            answers.add(io.getvalue())
-        assert answers == {table[row]}, (table, row, answers)
+    for table in _TABLES:
+        with subtests.test(table=table):
+            n = len(table).bit_length() - 1
+            program = boolean.thue(table)
+            _execute_rows(table, None, range(1 << n))
+            for row in range(1 << n):
+                stdin = "".join(f"{bit}\n" for bit in _bits(row, n))
+                answers = set()
+                for rng in (Seeded(0), Seeded(1), Seeded(9), None):
+                    io = ScriptedIO(stdin)
+                    run_thue(program, io, rng)
+                    answers.add(io.getvalue())
+                assert answers == {table[row]}, (table, row, answers)
 
 
 @pytest.mark.medium
@@ -196,9 +227,14 @@ def test_an_ignored_input_reads_without_halving() -> None:
     inner = "".join(str((row * 73 + row // 3) & 1) for row in range(64))
     # Seven inputs, the third ignored: 64 entries, not 128.
     table = "".join(inner[row >> 5 << 4 | row & 15] for row in range(128))
-    program = boolean.thue(table)
-    assert "SR::=MR" in program
-    assert len(program) < len(boolean.thue(inner)) + 50
+    with (
+        patch.object(boolean, "counted_lookup", return_value=None),
+        patch.object(boolean, "signed_lookups", return_value=[]),
+        patch.object(boolean, "walked", return_value=None),
+    ):
+        program = boolean.thue(table)
+        assert "SR::=MR" in program
+        assert len(program) < len(boolean.thue(inner)) + 50
     for row in range(0, 128, 5):
         io = ScriptedIO("".join(f"{bit}\n" for bit in _bits(row, 7)))
         machine = _Machine(program, io, Seeded(row))
@@ -234,7 +270,8 @@ def test_thue_fixed_width_chunk_names_expand_before_reading() -> None:
         table = "".join(
             str((row * 17 + row // 3).bit_count() % 2) for row in range(1 << n)
         )
-        program = boolean.thue(table, 1)
+        with patch.object(boolean, "walked", return_value=None):
+            program = boolean.thue(table, 1)
         assert max(map(len, program.splitlines())) == 9
         for row, expected in enumerate(table):
             stdin = "".join(f"{bit}\n" for bit in _bits(row, n))
@@ -345,7 +382,7 @@ def test_balanced_fold_tables_keep_their_square(
 
 @pytest.mark.parametrize(
     ("table", "width", "size"),
-    [("00", 11, 36), ("00", 9, 36), ("00111011", 10, 130)],
+    [("00", 11, 36), ("00", 9, 36), ("00111011", 10, 119)],
 )
 def test_width_requests_keep_their_exact_size(
     table: str, width: int, size: int
@@ -509,3 +546,30 @@ def test_constant_analysis_reaches_native_answers() -> None:
         io = ScriptedIO("\n".join(f"{row:0{n}b}"))
         run_thue(program, io, Seeded(row))
         assert (io.getvalue(), io.reads) == (str(1 - int(table[row])), n)
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 665 chars as one lookup."""
+    assert_two_halves("Thue", 429)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """Walks answer every row, ignored inputs among them."""
+    from esolangs.languages.thue.walk import walked
+
+    for rule, size in (
+        (lambda row: row & row >> 1 > 0, 103),
+        (lambda row: row & 5 == 5, None),
+        (lambda row: (row & 0b110110).bit_count() % 3 == 1, None),
+    ):
+        table = "".join(str(int(rule(row))) for row in range(1 << 12))
+        if size is not None:
+            assert len(esolangs.generate("Thue", table).source) == size
+        for n in (1, 3, 6):
+            code = walked(table[: 1 << n], n, essential_inputs(table[: 1 << n], n))
+            assert code is not None
+            for row in range(1 << n):
+                stdin = esolangs.encode_inputs("Thue", _bits(row, n))
+                output = esolangs.run("Thue", code, stdin=stdin).unwrap().output
+                assert esolangs.read_answer("Thue", output) == table[row], (n, row)

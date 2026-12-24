@@ -16,6 +16,12 @@ squaring it, which leaves ``2**count``, under a number of its ``m + 1``
 answers by count: majority at n=12, 7,719 -> 1,270 chars.  Inputs that
 interchange only within classes share a weight w, each class one digit of
 the row, and multiply by ``1 + (2**w - 1) x`` (:func:`counted_lookup`).
+A table that few states answer (:mod:`esolangs.generation.machine`) walks them,
+one scene for every input (``walk.py``): two adjacent ones at n=12
+6,813 -> 612 chars.
+Where the leading inputs leave only two tables, one number finds which and a
+second takes that bit for its first read, and so on (:func:`_split`; ``f ^ g ^
+h`` over thirds at n=12: 2,268 chars, 2,983 as two).
 
 No space follows a full stop, and the cast take the shortest names.
 
@@ -37,14 +43,18 @@ from pathlib import Path
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import power, stored_play
+from esolangs.languages.shakespeare.walk import walk_plays
 from esolangs.runtime._program import Program
 
 _HEAD = "T.Ajax,a.Ford,a.Act I:a.Scene I:a.[Enter Ajax and Ford]"
@@ -151,13 +161,15 @@ def _packed(
     invert: bool,
     reverse: bool = False,
     weights: tuple[int, ...] | None = None,
+    given: bool = False,
 ) -> str | None:
     """Return the play dividing one number by ``2**row``.
 
     With ``reverse`` the number stores the table upside down and is
     multiplied by ``2**row`` and divided by ``2**(T-1)`` instead.  With
     ``weights``, one an input, the row is the set inputs' summed weights:
-    an input of weight w multiplies by ``1 + (2**w - 1) x``.
+    an input of weight w multiplies by ``1 + (2**w - 1) x``.  With
+    ``given``, the play goes on: Ford already holds the first input.
     """
     stored = table.translate(str.maketrans("01", "10")) if invert else table
     if reverse:
@@ -165,16 +177,27 @@ def _packed(
     number = _number(stored)
     if number is None:
         return None
-    play = _HEAD + "Ajax:You are joy."
+    play = "" if given else _HEAD + "Ajax:You are joy."
     listener = "you" if weights else "the square of you"
-    for kept, weight in zip(used, weights or used, strict=True):
-        play += f"Ford:{_LISTEN}"
+    for at, (kept, weight) in enumerate(zip(used, weights or used, strict=True)):
+        first = given and not at
+        if not first:
+            play += f"Ford:{_LISTEN}"
         if kept:
-            factor = "the sum of I and joy"
+            # A given bit is in Ford, and the number it multiplies is 1.
+            name = "you" if first else "I"
+            factor = f"the sum of {name} and joy"
             if weights and weight > 1:
                 step = f"the difference between {power(weight)} and joy"
-                factor = f"the sum of joy and the product of I and {step}"
-            play += f"Ajax:You are the product of {listener} and {factor}."
+                factor = f"the sum of joy and the product of {name} and {step}"
+            if weights and weight < 0:
+                # Doubles on a zero: 2**w less 2**w - 1 times the bit.
+                step = f"the difference between {power(-weight)} and joy"
+                part = name if weight == -1 else f"the product of {name} and {step}"
+                factor = f"the difference between {power(-weight)} and {part}"
+            if not first:
+                factor = f"the product of {listener} and {factor}"
+            play += f"Ajax:You are {factor}."
     if reverse:
         top = power(len(table) - 1)
         bit = _LOW_BIT.format(
@@ -187,12 +210,12 @@ def _packed(
     return f"{play}Ajax:You are {bit}.{_OPEN}"
 
 
-def _parity(used: list[bool], *, invert: bool) -> str:
+def _parity(used: list[bool], *, invert: bool, given: bool = False) -> str:
     """Sum the retained input bits, then print the sum modulo two."""
-    play = _HEAD
+    play = "" if given else _HEAD
     if invert:
-        play += "Ajax:You are joy."
-    for kept in used:
+        play += "Ajax:You are the sum of joy and you." if given else "Ajax:You are joy."
+    for kept in used[given:]:
         play += f"Ford:{_LISTEN}"
         if kept:
             play += "Ajax:You are the sum of I and you."
@@ -211,28 +234,59 @@ def shakespeare(truth_table: str) -> str:
         return f"{_HEAD}Ajax:{_LISTEN * n}You are {noun}.{_OPEN}"
     table = read_at(truth_table, essential, n)
     used = [position in essential for position in range(n)]
+    found = machine(table)
+    walks = walk_plays(found, n, essential, _HEAD) if found else []
     bias = parity_bias(table)
     if bias is not None:
-        return _parity(used, invert=bool(bias))
-    plays = [
-        _packed(table, used, invert=invert, reverse=reverse)
+        return min(_parity(used, invert=bool(bias)), *walks, key=len)
+    plays = _numbers(truth_table, n)
+    plays.append(stored_play(table, used, _cast_pool()))
+    plays += map(_split, split_chains(truth_table, n))
+    return min(filter(None, plays + walks), key=len)
+
+
+def _split(chain: tuple[str, ...]) -> str | None:
+    """Leave each table's answer in Ford, where the next takes its first read."""
+    plays = []
+    for at, table in enumerate(chain):
+        k = len(table).bit_length() - 1
+        found = [play for play in _numbers(table, k, given=at > 0) if play]
+        if not found:
+            return None
+        if at < len(chain) - 1:
+            found = [play.removesuffix(_OPEN) for play in found]
+        plays.append(min(found, key=len))
+    return "".join(plays)
+
+
+def _numbers(truth_table: str, n: int, *, given: bool = False) -> list[str | None]:
+    """Return the plays that compute the answer without a stack."""
+    essential = essential_inputs(truth_table, n)
+    table = read_at(truth_table, essential, n)
+    used = [position in essential for position in range(n)]
+    bias = parity_bias(table)
+    if bias is not None:
+        return [_parity(used, invert=bool(bias), given=given)]
+    counts = symmetric_outputs(table, len(essential))
+    summed = (
+        signed_sums(input_weights(truth_table, n, essential=essential))
+        if counts is None
+        else [SignedSum(tuple(map(int, used)), 0, counts)]
+    )
+    plain = SignedSum((), 0, table)
+    return [
+        _packed(
+            lookup.outputs,
+            used,
+            invert=invert,
+            reverse=reverse,
+            weights=lookup.weights or None,
+            given=given,
+        )
+        for lookup in [plain, *summed]
         for invert in (False, True)
         for reverse in (False, True)
     ]
-    plays.append(stored_play(table, used, _cast_pool()))
-    counts = symmetric_outputs(table, len(essential))
-    weights = tuple(map(int, used))
-    if counts is None:
-        classes = counted_lookup(input_weights(truth_table, n, essential=essential))
-        if classes is not None:
-            weights, counts = classes
-    if counts is not None:
-        plays += [
-            _packed(counts, used, invert=invert, reverse=reverse, weights=weights)
-            for invert in (False, True)
-            for reverse in (False, True)
-        ]
-    return min(filter(None, plays), key=len)
 
 
 def shakespeare_request(request: GenerationRequest) -> Program:

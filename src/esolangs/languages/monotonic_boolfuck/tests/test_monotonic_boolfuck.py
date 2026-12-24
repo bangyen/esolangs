@@ -15,9 +15,8 @@ from tests.support.witness_tables import witnesses
 out = native_runner(run)
 
 
-@pytest.mark.parametrize(
-    ("code", "stdin", "expected"),
-    [
+def test_conventions(subtests: pytest.Subtests) -> None:
+    for code, stdin, expected in [
         ("1;", "", "\x01"),
         ("11;", "", "\x01"),
         (";", "", "\x00"),
@@ -31,10 +30,9 @@ out = native_runner(run)
         ("[;]1;", "", "\x01"),
         ("1>;<;", "", "\x02"),
         ("ignored text", "", ""),
-    ],
-)
-def test_conventions(code: str, stdin: str, expected: str) -> None:
-    assert out(code, stdin) == expected
+    ]:
+        with subtests.test(code=code, stdin=stdin, expected=expected):
+            assert out(code, stdin) == expected
 
 
 @pytest.mark.medium
@@ -64,12 +62,9 @@ def test_all_tables_up_to_three_inputs(n: int) -> None:
 
 def test_nodes_diverge_by_pointer_not_by_flag() -> None:
     """A tested input is one read and a pair of loops; an ignored one tests nothing."""
-    # The flat tape and the count win these tables; withdraw them to see the tree.
+    # The flat tape wins these tables; withdraw it to see the tree.
     long = "1" * 10**3
-    with (
-        mock.patch.object(generator, "_flat_tape", return_value=long),
-        mock.patch.object(generator, "_counted", return_value=long),
-    ):
+    with mock.patch.object(generator, "_flat_tape", return_value=long):
         _check_tree_nodes()
 
 

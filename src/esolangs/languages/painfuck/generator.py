@@ -16,26 +16,42 @@ once.  Repeated residuals share through level flags or banks, admitted under a
 command bound; inline text stays a candidate; the tree is also built for the
 complement, with the result preset to 1 and cleared at each leaf, and the
 shorter kept.  An affine table sums its bits and prints the sum mod 2
-([ablations.parity_sum]); a symmetric table sums them the same way and
+([ablations.parity_sum]); a symmetric table, or one with inputs it cannot
+tell apart, a weight a class, sums them too and
 steps a preset answer through nested loops by count (:func:`_counted`),
-shorter on 503 of 510 symmetric tables at n=8.  From five inputs
-:mod:`.lookup` packs four answers a cell ([ablations.word_lookup]).
+shorter on 503 of 510 symmetric tables at n=8.  A negative weight is taken off
+a sum that starts at all of them.  From five inputs
+:mod:`.lookup` packs four answers a cell ([ablations.word_lookup]).  Where the
+leading inputs leave only two tables, one lookup finds which and a second
+reads that bit first (:func:`_split`).
+A rest that splits again takes another.
+Where few states read the inputs one at a time, a loop walks them
+(:mod:`.walk`): n=12 two adjacent ones 631 -> 74 chars.
 
 Size:
     Worst 7T/2 - 4 chars at n = 2..4, then at most T + 5n + 30.
-    n=10 parity: 132 chars, n=10 random 1847: 922 chars.
+    n=10 parity: 61 chars, n=10 random 1847: 922 chars.
     The OR/NOR chain costs 13n+4 / 13n chars from n=2 (unary: 2 / 4)
     ([ablations.zero_guarded_single_branch_trick]).
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
+    First half's count above the second's, twelve inputs: 2,111 -> 138 chars.
 """
+
+from collections.abc import Sequence
+from itertools import pairwise
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _validate_truth_table,
     subtree_ids,
 )
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    signed_lookups,
+    split_chains,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import (
     FoldedTree,
@@ -46,6 +62,7 @@ from esolangs.generation.shared_block import (
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
 from esolangs.languages.painfuck.interpreter import _CYCLES
 from esolangs.languages.painfuck.lookup import word_lookup
+from esolangs.languages.painfuck.walk import walk_programs
 from esolangs.runtime._program import Program
 
 __all__ = ["painfuck"]
@@ -93,23 +110,60 @@ def painfuck(truth_table: str) -> str:
     if n <= 4:
         # All 65,536 four-input tables and all smaller tables kept the stream.
         return _stream_tree(truth_table, subtree_ids(truth_table))
+    walked = [_encode(code) for code in walk_programs(truth_table, n)]
     if count == 1:
         stream = _stream_tree(truth_table, subtree_ids(truth_table))
-        return min(stream, _zero_chain(n, disjunction=first == "0"), key=len)
+        chain = _zero_chain(n, disjunction=first == "0")
+        return min(stream, chain, *walked, key=len)
     analysis = FoldedTree.build(truth_table)
     stream = _stream_tree(truth_table, analysis.ids)
     tree = _painfuck_ordered(truth_table, tuple(range(n)), analysis)
-    candidates = [stream, tree]
+    candidates = [stream, tree, *walked]
     if (form := affine_form(truth_table, n)) is not None:
         candidates.append(_parity_sum(form.bias, form.coefficients))
-    used = essential_inputs(truth_table, n)
-    if (
-        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
-    ) is not None:
-        candidates.append(_counted(outputs, [int(i in used) for i in range(n)]))
-    if len(used) >= 2:
-        candidates.append(_encode(word_lookup(truth_table, n)))
+    candidates += map(_encode, _indexed(truth_table, n))
+    candidates += map(_encode, map(_split, split_chains(truth_table, n)))
     return min(candidates, key=len)
+
+
+def _indexed(truth_table: str, n: int) -> list[str]:
+    """Return the programs that index stored answers, the packed words last."""
+    used = essential_inputs(truth_table, n)
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(used) == 1 else counted_lookup(projected)
+    lookups = [counted, *signed_lookups(projected)]
+    forms = [_counted(found.table, found.weights) for found in lookups if found]
+    if len(used) >= 2:
+        forms.append(word_lookup(truth_table, n))
+    return forms
+
+
+def _split(tables: Sequence[str]) -> str:
+    """Leave each table's answer in cell 0, which the next one reads first.
+
+    What came before runs right of cell 0: ``r`` and its repeats step over its
+    word after each ``d``, and a loop carries its answer home from an unknown
+    cell (:func:`~esolangs.generation.projection.split_chains`).
+    """
+    found = min(_indexed(tables[0], _validate_truth_table(tables[0])), key=len)
+    for before, table in pairwise(tables):
+        over = "r"
+        # ``t`` runs repeat to 3^k - 1 cells; four answers fill a word's cell.
+        cells = len(before) // 4 + _MARGIN
+        while 3 ** len(over) - 1 < cells:
+            over += "t"
+        *counts, words = _indexed(table, _validate_truth_table(table))
+        # A count reads two right of its sum.
+        forms = ["ll" + form for form in counts] + [words]
+        second = min((form.replace("i", "", 1) for form in forms), key=len)
+        first = found.removesuffix("o").replace("d", "d" + over)
+        found = over + first + "adpsrlbd" + second
+    return found
+
+
+#: Cells :func:`_split` keeps clear of its first word, for its own frame.
+_MARGIN = 6
 
 
 def _last_pair(pair: str) -> str:
@@ -201,27 +255,34 @@ def _parity_sum(bias: int, coefficients: tuple[int, ...]) -> str:
     return _encode("".join(code))
 
 
-def _counted(outputs: str, counted: list[int]) -> str:
-    """Sum the bits as :func:`_parity_sum` does, then step the answer by count.
+def _counted(outputs: str, weights: Sequence[int]) -> str:
+    """Sum the weighted bits, then step the answer by the sum.
+
+    Each read lands two right of the sum, and a counted one's loop drains it
+    into the sum, its weight a step.
 
     The answer sits right of the sum, preset to ``outputs[0]``.  Level k of
     nested ``a s ... b`` runs only while the sum is at least k, takes one
     off and adds the profile's step at k; the deepest changing level zeroes
-    the sum, so every loop exits after one pass.  An ignored read is zeroed
-    before it is added, as :func:`_parity_sum` does.
+    the sum, so every loop exits after one pass.
     """
     n = len(outputs) - 1
     steps = [int(outputs[k]) - int(outputs[k - 1]) for k in range(1, n + 1)]
     depth = max(k for k in range(1, n + 1) if steps[k - 1])
-    code = [
-        ("i" if k == 0 else "ri") + ("" if bit else "z") + ("llasrpsllbr" if k else "")
-        for k, bit in enumerate(counted)
-    ]
+
+    # ``p`` adds two and ``s`` takes one off.
+    def add(amount: int) -> str:
+        return "p" * -(-amount // 2) + "s" * (amount % 2 if amount > 0 else -amount)
+
+    # A negative weight is taken off a sum that starts at all of them.
+    code = [add(-sum(weight for weight in weights if weight < 0)), "r"]
+    code += ("i" + (f"asll{add(weight)}rb" if weight else "") for weight in weights)
+    code.append("ll")
     if outputs[0] == "1":
         code.append("rlpsl")
     code += ("as" + _STEP[step] for step in steps[:depth])
     code += ["z", "b" * depth + "rlo"]
-    return _encode("".join(code))
+    return "".join(code)
 
 
 #: Add a profile step to the answer cell right of the sum, and return.

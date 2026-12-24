@@ -25,8 +25,10 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.support.generator_support import (
     assert_saved_rows,
+    assert_three_parts,
     constant_layouts,
     constant_runs,
+    evaluate_generated,
 )
 from tests.support.witness_tables import row_bits
 
@@ -80,6 +82,7 @@ def test_befunge_default_uses_a_single_nibble_data_row() -> None:
         assert_saved_rows(language, artifact, table, range(len(table)))
 
     _check_one_row_nibbles()
+    _check_walks()
     # Eight inputs use sixty-four four-bit cells below a straight header.
     rows = befunge(_seeded(8)).splitlines()
     assert len(rows) == 2
@@ -169,8 +172,12 @@ def test_width_one_and_balance_cross_the_packing_cutoff() -> None:
         language = esolangs.Language("Befunge")
         for options in ({"width": 1}, {"balance": True}):
             artifact = language.generate(table, **options)
-            # Parity can use a one-column sum through ten inputs only.
-            assert (max(map(len, artifact.source.splitlines())) == 1) == (n == 10)
+            widest = max(map(len, artifact.source.splitlines()))
+            if "width" in options:
+                # Parity can use a one-column sum through ten inputs only.
+                assert (widest == 1) == (n == 10)
+            else:
+                assert artifact.source == "&" + "&+" * (n - 1) + "2%.@"
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
             for row in (0, 5, 6, 479, 480, len(table) - 1):
@@ -228,7 +235,7 @@ def _shape(program: str) -> tuple[int, int, int]:
     [
         (1, 11, (5, 1, 5)),  # this seed is constant; no lookup header
         (4, 20, (79, 4, 20)),
-        (7, 1, (170, 21, 8)),  # the packed row floor of the narrowest request
+        (7, 1, (168, 19, 8)),  # the packed row floor of the narrowest request
         (11, 1, (500, 21, 23)),  # the packed count's ceiling sets 23 columns
         (13, 1, (1522, 23, 67)),  # the packed lookup's row floor
     ],
@@ -244,9 +251,9 @@ def test_requested_width_builds_the_exact_grid(
     ("table", "shape"),
     [
         ("1" * 16, (20, 3, 6)),
-        ("0010001010001001", (78, 7, 14)),  # the crossing's side + 2 wins
-        (_seeded(6), (130, 8, 16)),
-        (_seeded(7), (143, 8, 19)),
+        ("0010001010001001", (73, 6, 13)),  # the crossing's side + 2 wins
+        (_seeded(6), (135, 8, 16)),  # ties the packed grid's area
+        (_seeded(7), (149, 9, 17)),
         (_seeded(11), (484, 15, 32)),
     ],
 )
@@ -258,11 +265,16 @@ def test_balanced_grid_is_the_smallest_square(
 
 
 def test_the_plain_build_never_exceeds_the_torus_width() -> None:
-    # The _seeded(9) header is 81 cells: the fit check's cap at the
-    # torus width sends it to the folded build (592 cells) instead of
+    # The _seeded(10) header is 82 cells: the fit check's cap at the
+    # torus width sends it to the folded build (1,111 cells) instead of
     # emitting a row the 80-wide playfield would refuse.
-    program = _plain_befunge(_seeded(9), "&\\2*+" * 9, 81)
-    assert _shape(program) == (592, 8, 80)
+    program = _plain_befunge(_seeded(10), "&\\2*+" * 10, 81)
+    assert _shape(program) == (1111, 14, 80)
+
+
+def test_the_packed_grid_wins_wherever_it_fits_the_request() -> None:
+    # The plain grid is 17 rows of 77, so a width of 80 takes 4 packed rows of 80.
+    assert _shape(befunge(_seeded(9), 80))[1:] == (4, 80)
 
 
 def test_a_header_exactly_as_wide_as_the_request_stays_plain() -> None:
@@ -342,9 +354,14 @@ def _check_one_row_nibbles() -> None:
     for value in range(256):
         table = f"{value:08b}"
         program = befunge(table)
-        # The ablation replays the lookup; a symmetric table ships its fold.
-        if not boolean._symmetric(table, 3):
-            assert ablate(table, "default") == program
+        # The ablation replays the lookup, without the sums and walks that beat it.
+        with patch.multiple(
+            boolean,
+            _symmetric=lambda *_: [],
+            _walked=lambda *_: [],
+            _split=lambda *_: [],
+        ):
+            assert ablate(table, "default") == befunge(table)
         baseline = ablate(table, "one_row_nibbles")
         totals[0] += len(baseline.splitlines()) * max(map(len, baseline.splitlines()))
         totals[1] += len(program.splitlines()) * max(map(len, program.splitlines()))
@@ -364,9 +381,12 @@ def _check_one_row_nibbles() -> None:
             assert io.past_end == 0
             assert io.input_num() == 7
             totals[2] += steps
-    assert totals == [21514, 9966, 41520]
+    assert totals == [19482, 5208, 30880]
     # A reversed selector exponent fails this asymmetric two-input function.
-    program = befunge("0010")
+    with patch.multiple(
+        boolean, _symmetric=lambda *_: [], _walked=lambda *_: [], _split=lambda *_: []
+    ):
+        program = befunge("0010")
     header, _data = program.split("\n")
     io = ScriptedIO("1 0")
     machine = _Machine([header, "$"], io)
@@ -406,3 +426,43 @@ def test_quarter_folds_steer_every_constant_quarter() -> None:
     rng = random.Random(9)
     live = "".join(rng.choice("01") for _ in range(384))
     assert "0&2*&+" in befunge("1" * 128 + live)
+
+
+def test_balance_races_the_counted_grids() -> None:
+    """XOR's one-row parity beats every lookup grid: side 7 against 12."""
+    source = esolangs.generate("Befunge", "0110", balance=True).source
+    assert source == "&&+2%.@"
+
+
+def test_a_folded_header_leaves_no_empty_row() -> None:
+    """The row count in the header is the count it folds to, not a bound.
+
+    A bound left n=4 and 5 balanced with an empty row, 12-14% of the area.
+    """
+    for n in range(2, 9):
+        table = _seeded(n)
+        for options in ({"balance": True}, *({"width": w} for w in (1, 8, 10, 16))):
+            artifact = esolangs.generate("Befunge", table, **options)
+            assert all(artifact.source.split("\n")), (n, options)
+            for row in (0, len(table) // 3, len(table) - 1):
+                assert artifact.evaluate(row_bits(row, n)).answer == table[row]
+
+
+def _check_walks() -> None:
+    """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
+    for rule, size in (
+        (lambda row: row & row >> 1 > 0, 50),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 59),
+    ):
+        table = "".join(str(int(rule(row))) for row in range(256))
+        assert len(esolangs.generate("Befunge", table).source) == size
+        assert evaluate_generated("Befunge", table) == table
+    # The third of eight inputs is ignored; the rest have two adjacent ones.
+    kept = [row >> 6 << 5 | row & 31 for row in range(256)]
+    table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
+    assert evaluate_generated("Befunge", table) == table
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """Three tables of four inputs xored."""
+    assert_three_parts("Befunge", 108)

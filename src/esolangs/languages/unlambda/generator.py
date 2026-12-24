@@ -19,7 +19,15 @@ selector applied to one element per row pair, one char per row.
 An ignored input is read past for four chars, so the list indexes only
 the essential inputs.  A table symmetric in them races a counted list
 (:func:`_counted_list`): each read is ``k`` or ``i`` applied to the rest, so
-the ones drop that many of its ``n + 1`` outputs by count.
+the ones drop that many of its ``n + 1`` outputs by count.  Inputs the table
+cannot tell apart otherwise share a weight, each read repeated that often by
+a numeral over the outputs by a count a class ([ablations.class_weights]).  A
+negative weight's read drops on a 0.  Where the leading inputs leave only two
+tables, ``c`` escapes a first list with the ``k`` or ``i`` a second drops by.
+A rest that splits again takes another.
+A table that few states answer (:mod:`esolangs.generation.machine`) races one
+step repeated by a numeral (:func:`_walk`): two adjacent ones at n=12
+3,043 -> 158 chars.
 
 Size:
     At most T+35n-2 from n=3, the list's length; a counted list over m
@@ -38,13 +46,23 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from functools import cache
+from itertools import groupby
 
 from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
 )
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import Machine, machine, ranked
+from esolangs.generation.projection import (
+    SplitLookup,
+    WeightedLookup,
+    chained_lookups,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_lookups,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -92,6 +110,8 @@ _TWICE = "``s``s`kski"
 _READ_K = "``@i```c`?1`sc`skk"
 #: Read and ignore one character, returning the value of what follows.
 _READ_PAST = "``@i"
+#: ``s -> s``, after reading and ignoring one character.
+_PASS = "``s``s`k@`kii"
 #: ``e -> `kv (.0 (e (`?1 s) (`?0 i e) (s P e)))``, P printing 1 and exiting on
 #: any argument: else ``.0`` prints 0 and ``kv`` absorbs every later element.
 #: Both ``?`` tests settle while the selector is built, on the last bit.
@@ -100,19 +120,22 @@ _PAIR_SELECT = "``s`k`kv``s`k.0``s``s``si`k`?1s`?0i`s``s`ke.1"
 _PAIR_ELEMENT = {"00": "k", "01": "i", "10": "c", "11": "s"}
 
 
-def _pair_list(rows: str, n: int, essential: Sequence[int]) -> str:
+def _pair_list(
+    rows: str, n: int, essential: Sequence[int], first: str = _READ_K
+) -> str:
     """Apply ``K^j`` of a pair selector to one element per row pair.
 
     j is the row with its last input dropped, doubled at each earlier bit:
     ``j -> 2j + b`` is ``f -> f . f . K^b``.  ``K x y = x``, so each element
     peels one K until the selector meets element j.  Every element runs:
     O(T) steps.  ``rows`` indexes the ``essential`` inputs; every other one
-    is read past, a trailing one in front of the first element.
+    is read past, a trailing one in front of the first element.  ``first``
+    reads the first input.
     """
     gaps = [b - a - 1 for a, b in zip([-1, *essential], [*essential, n], strict=True)]
     index = ""
-    for gap in gaps[:-2]:
-        step = _READ_PAST * gap + _READ_K
+    for rank, gap in enumerate(gaps[:-2]):
+        step = _READ_PAST * gap + (_READ_K if rank else first)
         index = f"``s`k`{_TWICE}{index}{step}" if index else step
     select = _READ_PAST * (gaps[-2] + 1) + _PAIR_SELECT
     elements = [_PAIR_ELEMENT[rows[r : r + 2]] for r in range(0, len(rows), 2)]
@@ -125,16 +148,134 @@ def _pair_list(rows: str, n: int, essential: Sequence[int]) -> str:
     )
 
 
-def _counted_list(outputs: str, n: int, essential: Sequence[int]) -> str:
-    """Apply ``K^ones`` of a printer to the outputs by one-count.
+def _numerals(limit: int) -> list[str]:
+    """Return the shortest ``f -> f . f . ...`` for each count to ``limit``.
 
-    Each essential read is ``k`` on a 1 and ``i`` on a 0, applied to the
-    rest, so every one drops an element and the printer meets ``outputs``
-    at the count; ``v`` absorbs the elements after it.
+    ``S (S (K S) K)`` composes one more ``f``; ``S (K a) b`` multiplies.
+    Counts ascend: a weight can be a quarter of the table.
     """
-    reads = "".join("`" + _READ_K if i in essential else _READ_PAST for i in range(n))
+    forms = ["", "i"] + [""] * (limit - 1)
+    for count in range(1, limit + 1):
+        if count > 1:
+            successor = "``s``s`ksk" + forms[count - 1]
+            product = forms[count]
+            forms[count] = min(filter(None, (successor, product)), key=len)
+        for low in range(2, min(count, limit // count) + 1):
+            product = "``s`k" + forms[low] + forms[count]
+            known = forms[low * count]
+            if not known or len(product) <= len(known):
+                forms[low * count] = product
+    return forms
+
+
+def _counted_list(outputs: str, weights: Sequence[int]) -> str:
+    """Apply ``K^count`` of a printer to the outputs by count.
+
+    Each weighted read is ``k`` on a 1 and ``i`` on a 0, repeated its weight
+    over and applied to the rest, so every one drops that many elements and
+    the printer meets ``outputs`` at the sum; ``v`` absorbs the elements after
+    it.
+    """
+    return _dropping(outputs, _readers(weights))
+
+
+def _dropping(outputs: str, readers: Sequence[str]) -> str:
+    """Return :func:`_counted_list` from its reads, ``""`` an ignored one."""
+    reads = "".join("`" + read if read else _READ_PAST for read in readers)
     elements = "".join("." + bit for bit in outputs)
     return "`" * len(outputs) + reads + _PRINT + elements
+
+
+def _readers(weights: Sequence[int]) -> list[str]:
+    """Return a read that is ``K`` its weight over where the input counts."""
+    numerals = _numerals(max(map(abs, weights)))
+
+    def weighed(weight: int) -> str:
+        # A negative weight drops at a 0.
+        read = _READ_K.replace("?1", "?0") if weight < 0 else _READ_K
+        return read if abs(weight) == 1 else "`" + numerals[abs(weight)] + read
+
+    return [weighed(weight) if weight else "" for weight in weights]
+
+
+def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
+    """Repeat one step over ``found``'s states, one input in ``kept`` each.
+
+    ``s -> READ (s a_0 a_1 ..) (s c_0 c_1 ..)``: the state ``s`` selects among
+    the states that follow each on a 0 and on a 1, and the bit read selects
+    between the two.  State j drops j entries.  Up to three states it drops
+    the rest too; past them ``c`` leaves the rest behind, 11% shorter at five
+    and 31% at ten.  An ignored input before the walk or after it is read past
+    where it comes up; between runs a level reads and keeps the state, and the
+    step is bound once.
+    """
+    width = len(found.answers)
+    escapes = width > 3
+
+    def state(j: int) -> str:
+        if escapes:
+            return "``s`kk" * (j - 1) + "k" if j else "i"
+        rest = width - 1 - j
+        return "`k" * j + ("``s`kk" * (rest - 1) + "k" if rest else "i")
+
+    moves, answers, start = ranked(found, lambda j: len(state(j)))
+    step = "``s``s``s`k@`k" + _READ_SEL.removeprefix("`@")
+    for half in moves:
+        step += "``s`kc`s`k" * escapes + "``s" * width + "i"
+        step += "".join("`k" + state(j) for j in half)
+    lead, late = kept[0], n - 1 - kept[-1]
+    flags = [i in kept for i in range(lead, n - late)]
+    runs = [(on, len(list(run))) for on, run in groupby(flags)]
+    numerals = _numerals(max(count for on, count in runs if on))
+    # The chain maps the step to the walk, the first run innermost.
+    chain = numerals[runs[0][1]]
+    for on, count in runs[1:]:
+        if on:
+            chain = "``s``s`ks``s`kk" + numerals[count] + chain
+        else:
+            chain = ("``s`k`s`k" + _PASS) * count + chain
+    walk = f"``{chain}{step}{_READ_PAST * lead}{state(start)}"
+    entries = _READ_PAST * late + "".join(f".{int(answer)}" for answer in answers)
+    if escapes:
+        return "`" * width + f"`{walk}{_PRINT}{entries}"
+    return "`" + "`" * width + walk + entries + "v"
+
+
+def _chosen(outputs: str, readers: list[str], *, clear: bool) -> str:
+    """Read the leading inputs and return ``k`` where their bit counts, else ``i``.
+
+    ``c`` applied to ``x -> K^sum x e_0 e_1 ..``: the continuation meets the
+    entry and leaves the rest behind.  ``clear`` counts a 0.
+    """
+    composed = readers.pop()
+    for read in reversed(readers):
+        composed = f"``s`k{read}{composed}" if read else _READ_PAST + composed
+    entries = "".join("`k" + "ik"[(bit == "1") != clear] for bit in outputs)
+    return "`c" + "``s" * len(outputs) + composed + entries
+
+
+def _split_lists(splits: Sequence[SplitLookup]) -> list[str]:
+    """Drop the last list's entries by the leading inputs' bit, then the rest.
+
+    :func:`~esolangs.generation.projection.chained_lookups`' indexes.
+    """
+    lead = 0
+    held: list[str] = []
+    for first, state, _ in splits:
+        start, lead = lead, max(i for i, w in enumerate(first.weights) if w) + 1
+        readers = held + _readers(first.weights[start:lead])
+        chosen = _chosen(first.table, readers, clear=state < 0)
+        numeral = _numerals(abs(state))[abs(state)]
+        weighed = chosen if abs(state) == 1 else "`" + numeral + chosen
+        held = [weighed]
+    weights, outputs = splits[-1].second
+    routes = [_dropping(outputs, [weighed, *_readers(weights[lead:])])]
+    later = [i - lead + 1 for i in range(lead, len(weights)) if weights[i]]
+    if len(outputs) == 2 << len(later) and state == 1 << len(later):
+        # A row index: two rows an element.
+        total = len(weights) - lead + 1
+        routes.append(_pair_list(outputs, total, [0, *later], chosen))
+    return routes
 
 
 def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
@@ -232,9 +373,26 @@ def unlambda(truth_table: str) -> str:
     used = essential_inputs(truth_table, n)
     rows = read_at(truth_table, used, n)
     routes = [best, _pair_tree(diagram, n), _pair_list(rows, n, used)]
-    if outputs := counted_outputs(rows, len(used)):
-        routes.append(_counted_list(outputs, n, used))
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(used) == 1 else counted_lookup(projected)
+    # An output costs three characters.
+    if counted and 3 * len(counted.table) < min(map(len, routes)):
+        routes.append(_counted_list(counted.table, counted.weights))
+    for signed in signed_lookups(projected):
+        if 3 * len(signed.table) < min(map(len, routes)):
+            routes.append(_counted_list(signed.table, signed.weights))
+    for chain in chained_lookups(projected, _entries_length):
+        routes += _split_lists(chain)
+    if found := machine(rows):
+        routes.append(_walk(found, n, used))
     return min(routes, key=len)
+
+
+def _entries_length(lookup: WeightedLookup) -> int:
+    """Price an index by its entries; one a row pairs them."""
+    kept = sum(map(bool, lookup.weights))
+    return len(lookup.table) * (2 if len(lookup.table) == 1 << kept else 3)
 
 
 def unlambda_request(request: GenerationRequest) -> Program:

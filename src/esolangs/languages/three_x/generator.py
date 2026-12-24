@@ -5,6 +5,12 @@ weight from the stack using one ``v`` per pair.  From about seven inputs a
 lookup storing two rows an entry is shorter: zeros end its blocks, so a loop
 discards a whole one (:func:`_pair_lookup`).  Interchangeable inputs
 share a weight, so a symmetric table pushes its answers by count.
+Where the leading inputs leave only two tables, one lookup finds which and
+stores the bit a second reads first, and so on (:func:`_split`; ``f ^ g ^ h``
+over thirds at n=15: 518 chars, 1,476 as two).  A table that
+few states answer (:mod:`esolangs.generation.machine`) stores their moves as
+variables and walks them, five characters an input (:func:`_walk`; n=12 two
+adjacent ones: 177 chars against 2,731).
 
 In the tree each ``?`` reads one bit, scaled to 3 or 0 and stored under a key from
 ``_constants``; the result variable carries the same encoding and the closing
@@ -15,8 +21,8 @@ complement; a constant subtree, or one equal to a bit under it, is one write.
 sets a flag in the tree and is written once after it, guarded by that flag.
 
 Size:
-    Worst 2T+11n+11 chars through six inputs, then about 5T/4; n=10 parity: 127 chars,
-    n=10 and: 123 chars, n=10 random 1847: 1,471 chars.
+    Worst 2T+11n+11 chars through six inputs, then about 5T/4; n=10 parity: 113 chars,
+    n=10 and: 104 chars, n=10 random 1847: 1,471 chars.
     Constants: n + 3 chars and n + 1 commands.
 
 Decisions:
@@ -30,6 +36,8 @@ Decisions:
 from collections import Counter
 from dataclasses import dataclass
 from enum import Enum, auto
+from fractions import Fraction
+from itertools import count
 
 from esolangs.generation.helpers import (
     _validate_truth_table,
@@ -37,12 +45,16 @@ from esolangs.generation.helpers import (
     in_input_order,
     subtree_ids,
 )
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     InputProjection,
+    SignedSum,
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
+    input_weights,
     read_at,
+    signed_sums,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -147,7 +159,112 @@ def three_x(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
         return "?" * n + f"[{truth_table[0]}]"
-    return in_input_order(truth_table, _three_x_ordered)
+    split = map(_split, split_chains(truth_table, n))
+    found = machine(truth_table)
+    walk = [] if found is None else [_walk(found, n)]
+    best = in_input_order(truth_table, _three_x_ordered)
+    return min([best, *split, *walk], key=len)
+
+
+def _value(code: str) -> Fraction:
+    """Return what a constant program pushes."""
+    stack: list[Fraction] = []
+    for command in code:
+        if command == "3":
+            stack.append(Fraction(3))
+        else:
+            a, b, c = stack[-3:]
+            stack[-3:] = [(c - b) / a]
+    return stack[0]
+
+
+def _codes(states: int) -> list[str]:
+    """Return a constant a state, its answer's key and two move keys apart.
+
+    State ``s`` keeps its move on bit ``x`` under ``(x - s) / 3`` and its
+    answer under ``s``; a constant whose keys another state holds is passed.
+    """
+    codes: list[str] = []
+    taken: set[Fraction] = set()
+    for code in map(_constant, count()):
+        value = _value(code)
+        keys = {value, -value / 3, (1 - value) / 3}
+        if len(keys) == 3 and not keys & taken:
+            codes.append(code)
+            taken |= keys
+        if len(codes) == states:
+            break
+    return codes
+
+
+def _walk(found: Machine, n: int) -> str:
+    """Return the program walking a state machine, five characters an input.
+
+    The state on top and the bit read make the next state's key.  An unset key
+    reads 3, the first constant, which the likeliest target takes unwritten.
+    """
+    states = len(found.answers)
+    moves = [to for row in found.moves for to in row]
+    ranked = sorted(range(states), key=lambda state: -moves.count(state))
+    code = dict(zip(ranked, _codes(states), strict=True))
+    parts = [
+        "3" + code[state] + bit + "x" + code[to] + "v"
+        for bit, row in zip((_ZERO, _ONE), found.moves, strict=True)
+        for state, to in enumerate(row)
+        if to is not None and code[to] != "3"
+    ]
+    parts += [
+        code[state] + (_ONE if answer else _ZERO) + "v"
+        for state, answer in enumerate(found.answers)
+        if answer is not None
+    ]
+    return "".join(parts) + code[found.start] + "3#?x^" * n + "^!"
+
+
+#: A key no lookup's pops or pair tests name: -4/3.
+_KEPT = _constant(4)
+#: Make keys 0 and 3, which a stack lookup's pops write, read as unset.
+_UNBIND = _ZERO + "3v" + "33v"
+
+
+def _split(chain: tuple[str, ...]) -> str:
+    """Store each table's answer where the next one's lookup takes its first read.
+
+    A lookup's leftovers stay under the next one's entries, which it never
+    pops past.  A pair lookup needs unset keys, so only the first or the last
+    is one, and the last then unbinds what a stack lookup wrote.
+    """
+    stages = [_staged(table) for table in chain]
+    (stacks, pairs), (later, wide) = stages[0], stages[-1]
+    # A middle one reads the bit, then stores its own over it.
+    middle = "".join(
+        min(lookups, key=len).replace("?", _KEPT + "^", 1) + _KEPT + "#v"
+        for lookups, _ in stages[1:-1]
+    )
+    firsts = [(min(stacks, key=len), [*later, *(_UNBIND + p for p in wide)])]
+    firsts += [(first, later) for first in pairs]
+    return min(
+        (
+            first
+            + _KEPT
+            + "#v"
+            + middle
+            + min(seconds, key=len).replace("?", _KEPT + "^", 1)
+            + "!"
+            for first, seconds in firsts
+        ),
+        key=len,
+    )
+
+
+def _staged(table: str) -> tuple[list[str], list[str]]:
+    """Return the stack and pair lookups with the answer left unprinted."""
+    projected = input_weights(table, len(table).bit_length() - 1)
+    plain = SignedSum(projected.weights, 0, projected.table)
+    stacks = [_stack_lookup(s) for s in [plain, *signed_sums(projected)]]
+    used = sum(map(bool, projected.weights))
+    pairs = [_pair_lookup(projected)] if used > 2 else []
+    return [p.removesuffix("!") for p in stacks], [p.removesuffix("!") for p in pairs]
 
 
 def _three_x_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
@@ -168,19 +285,22 @@ def _three_x_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
 
     tree = _three_x_build(table, perm, essential, n)
     projected = InputProjection(n, tuple(perm[i] for i in essential), table).weighted()
-    candidates = [tree, _stack_lookup(projected)]
+    plain = SignedSum(projected.weights, 0, projected.table)
+    candidates = [tree, _stack_lookup(plain)]
     if len(essential) > 2:
         candidates.append(_pair_lookup(projected))
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 3,895 -> 150 chars.
-    if counted := counted_lookup(projected):
-        candidates.append(_stack_lookup(counted))
+    candidates += map(_stack_lookup, signed_sums(projected))
     return min(candidates, key=len)
 
 
-def _stack_lookup(projected: WeightedLookup) -> str:
-    """Push the answers, then discard each set input's weight of stack entries."""
-    weights, table = projected
+def _stack_lookup(lookup: SignedSum) -> str:
+    """Push the answers, then discard each set input's weight of stack entries.
+
+    A negative weight's go on a 0: the guard is ``(bit - 1) / 3``.
+    """
+    weights, _, table = lookup
     ones = table.count("1")
     # The complemented decoder costs four fewer characters. See
     # [ablations.stack_lookup] for the measured crossover against the tree.
@@ -193,8 +313,10 @@ def _stack_lookup(projected: WeightedLookup) -> str:
         if weight:
             # v drops two values. At an odd weight the first pair includes the
             # test bit. Even weights discard it first. Both guard exits leave zero.
-            drop = ("3v" if weight % 2 == 0 else "") + "v" * ((weight + 1) // 2)
-            parts.append("?(" + drop + _ZERO + ")3v")
+            size = abs(weight)
+            drop = ("3v" if size % 2 == 0 else "") + "v" * ((size + 1) // 2)
+            test = "?" if weight > 0 else f"33{_ZERO}3x?x"
+            parts.append(test + "(" + drop + _ZERO + ")3v")
         else:
             parts.append("?3v")
     parts.append("3#3x!" if flipped else "3#" + _ZERO + "#x!")

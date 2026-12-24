@@ -59,6 +59,18 @@ audited = 2026-12-22
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "The counted lattice is 2n+1 rows, but its reader ran along row 0, 15 cells an input, and each of its n+1 leaves carried a 17-cell print tail: (2n+1)(16n+18) cells, so it lost the area race until n=12. The reader now folds into full-height columns, its last one stopping on the lattice's entry row; each leaf pushes its answer, falls down one channel column, and one tail folds up beside it: 2u+1 rows by about 15u/(2u-1) + u + 3 columns. It also takes a table symmetric on its u essential inputs, ignored reads folded to zero as elsewhere. cells/chars at n=4 / 8 / 10 / 12: parity 221/669 -> 171/677, 910/3289 -> 340/1393, 1188/4483 -> 462/1857, 1404/5347 -> 600/2385; majority 221/677 -> 171/677, 910/3289 -> 340/1393, 2288/7695 -> 462/1857, 5250/20233 -> 600/2385; majority of the first n-1 inputs 187/473 -> 147/601, 561/1669 -> 315/1245, 1456/5207 -> 418/1693, 3956/13739 -> 552/2205. The race is by area: corpus (notes/bifunge-lattice/changed_check.py, step 7) 10,749 tables, 611 programs changed, their 47,432 rows right, 611 smaller by area (best 79.8%), none larger; by characters 461 shorter and 130 longer (worst +27.4%), small tables whose narrower grid has more rows. Controls (control.py): 154 tables symmetric on a random subset at n=2..9, 21,984 rows right; leaves placed in reversed row order read 0001 row 0 wrong."
 
+[ablations.folded_diagram]
+kind = "replay"
+baseline_revision = "e297f42564f766416f935446d7f9954108ff8c11"
+witness = { arity = 12, rule = "and" }
+source = { before = 2400, after = 2112, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "The reduced diagram ran its reader along row 0, 15 cells an input, and gave each answer its own 17-cell tail. The reader now folds into full-height columns that end on the root's row, and the answers share one folded tail, as in the counted lattice. The root takes the row that folds the reader into the fewest columns, one fewer than the top row's in 48 of 105 cases (2..8 subtables a level, n=2..16). cells (chars) at n=10 / 12: two adjacent ones 7,416 -> 2,340 (6,937 -> 2,333) / 8,784 -> 2,772 (8,305 -> 2,765); divisible by 5 9,152 -> 4,020 (7,695 -> 4,005) / 15,660 -> 4,860 (14,681 -> 4,845); a < b in step 7,272 -> 2,196 (6,793 -> 2,189) / 8,604 -> 2,592 (8,125 -> 2,585). The race is by area, so sparse and small tables can grow in characters: two ones 2,652 -> 2,088 (1,825 -> 2,081) / 3,128 -> 2,448 (2,315 -> 2,441); the three-input tables 122,284 -> 130,228 chars in all, 50 changed; worst 748 -> 744 cells with 481 -> 751 chars at n=4."
+
 [ablations.alternating_tree]
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"

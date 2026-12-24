@@ -1,8 +1,11 @@
 """Tests for the Stisp Boolean generator."""
 
+from unittest.mock import patch
+
 import pytest
 
 import esolangs
+from esolangs.languages.stisp import generator as boolean
 from esolangs.languages.stisp.generator import stisp
 from esolangs.languages.stisp.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -20,7 +23,9 @@ from tests.support.generator_support import (
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
-def test_every_row_results_in_its_answer() -> None:
+def test_every_row_results_in_its_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The state walk is shorter on some tables; this covers the other routes.
+    monkeypatch.setattr(boolean, "_walk", lambda *_: None)
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
@@ -54,8 +59,13 @@ def test_every_row_results_in_its_answer() -> None:
 
 
 @pytest.mark.parametrize("n", [2, 3, 8, 10, 15])
-def test_workspace_witness_fills_the_selected_layout(n: int) -> None:
+def test_workspace_witness_fills_the_selected_layout(
+    n: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from esolangs.languages.stisp.tests.resource_witnesses import workspace_witness
+
+    # The diagram's workspace bound; the state walk is shorter on this witness.
+    monkeypatch.setattr(boolean, "_walk", lambda *_: None)
 
     table = workspace_witness(n)
     lang = esolangs.Language("Stisp")
@@ -90,7 +100,10 @@ def test_the_and_template_is_the_documented_one() -> None:
 
 def test_an_ignored_input_still_selects_one_of_two_identical_children() -> None:
     # Five inputs take the diagram; three of them are ignored.
-    assert esolangs.generate("Stisp", "00110011" * 4).source == (
+    # Their weighted sum is shorter, so it is switched off here.
+    with patch.object(boolean, "signed_sums", return_value=[]):
+        source = esolangs.generate("Stisp", "00110011" * 4).source
+    assert source == (
         "(l h)->s[0]=l;(l h)->s[1]=h;4->s[x]=((0 1) (0 1));c->s[x]=c;"
         "(4 4)->s[$]->s[$]->s[$]->s[$]->s[$]"
     )

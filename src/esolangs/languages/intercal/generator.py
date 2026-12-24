@@ -8,7 +8,12 @@ NAND 310 to 233 characters at n=8.
 
 A table symmetric in its essential inputs, through 15 of them, instead
 packs the set ones with a select and reads its answer off their count
-(:func:`_counted`): majority at n=12 1,287 -> 110 chars.
+(:func:`_counted`): majority at n=12 1,287 -> 110 chars.  Two classes of
+interchangeable inputs cross their counts (:func:`_crossed`).  Where the
+leading inputs leave only two tables, one program finds which and a second
+reads that bit first (:func:`_split`).  Where few states read the inputs one
+at a time, an array holds the moves (:func:`_walked`): n=12 two adjacent
+ones 715 -> 403 chars.
 
 Size:
     O(T) for dense tables;
@@ -24,6 +29,7 @@ Decisions:
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from itertools import count
 from math import isqrt
 from typing import NamedTuple
 
@@ -33,8 +39,17 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.machine import Machine, ranked
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    split_tables,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.tape_walk import walks
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -100,7 +115,49 @@ def intercal(truth_table: str, width: int | None = None) -> str:
     Inputs are tested in input order.  A ``width`` breaks over-wide
     statements between tokens.
     """
-    return _layout(truth_table, width).source
+    return _raced(truth_table, width).source
+
+
+def _raced(truth_table: str, width: int | None) -> TemplateLayout:
+    """Return the shorter of :func:`_layout` and the walks of a state machine.
+
+    Raced outside it, whose pieces :func:`_split` reads statement by statement.
+    """
+    best = _layout(truth_table, None)
+    n = _validate_truth_table(truth_table)
+    if truth_table.count(truth_table[0]) < len(truth_table):
+        for found, used in walks(truth_table, n, states=64):
+            walked = _walked(found, used, n)
+            if len(walked.source) < len(best.source):
+                best = walked
+    return best if width is None else _wrap_layout(best, width)
+
+
+def _walked(found: Machine, used: set[int], n: int) -> TemplateLayout:
+    """Return a statement an input that looks the next state up in an array.
+
+    A state's code is odd exactly where it answers 1, and ``,1`` is indexed
+    by the code mingled with the bit.  An ignored input is set aside in ``.2``.
+    Two adjacent ones at n=12: 715 -> 403 chars.
+    """
+    moves, answers, start = ranked(found, lambda state: state)
+    codes = [0] * len(answers)
+    free = {True: count(1, 2), False: count(2, 2)}
+    for state, answer in enumerate(answers):
+        codes[state] = next(free[answer])
+    entries = [
+        (int(f"{code:b}", 4) << 1 | bit, codes[moves[bit][state]])
+        for state, code in enumerate(codes)
+        for bit in (0, 1)
+    ]
+    statements: list[_Statement] = [f",1<-#{max(index for index, _ in entries)}"]
+    statements += [f",1SUB#{index}<-#{code}" for index, code in entries]
+    statements.append(f".1<-#{codes[start]}")
+    for i in range(n):
+        step = ('.1<-,1SUB".1$', _INPUT, '"')
+        statements.append(step if i in used else (".2<-", _INPUT))
+    statements += ['READ OUT ".1~#1"', "GIVE UP"]
+    return _polite(statements)
 
 
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
@@ -135,10 +192,123 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             natural = shortest_words(truth_table, n, _VARIABLE_MAX)
             if shared is not None and len(shared.source) <= len(natural.source):
                 natural = shared
-        counted = _counted(truth_table, n)
-        if counted is not None and len(counted.source) < len(natural.source):
-            natural = counted
+        for counted in (_counted(truth_table, n), _crossed(truth_table, n)):
+            if counted is not None and len(counted.source) < len(natural.source):
+                natural = counted
+        split = [
+            _split(_layout(bit, None), _layout(rest, None))
+            for _, bit, rest in split_tables(truth_table, n)
+        ]
+        natural = min([natural, *split], key=lambda form: len(form.source))
     return natural if width is None else _wrap_layout(natural, width)
+
+
+def _split(first: TemplateLayout, second: TemplateLayout) -> TemplateLayout:
+    """Name one table's bit and put it where another reads its first input.
+
+    The statement with that input may reuse the name, as it reads it first
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    *leading, printed, _ = _statements(first)
+    answer = "".join(map(str, printed)).removeprefix("READ OUT ")
+    if not re.fullmatch(r"\.[0-9]+", answer):
+        leading.append((".1 <- ", answer))
+        answer = ".1"
+    (*opening,), *later = _statements(second)
+    slot = next(i for i, part in enumerate(opening) if isinstance(part, InputSlot))
+    opening[slot] = answer
+    return _polite([*leading, tuple(opening), *later])
+
+
+def _statements(program: TemplateLayout) -> list[tuple[TemplateToken, ...]]:
+    """Return each line's tokens without its ``PLEASE`` or ``DO``."""
+    lines = []
+    for line in program.lines():
+        opening, *parts = line.fragments()
+        assert isinstance(opening, str)
+        lines.append((opening.split(" ", 1)[1], *parts))
+    return lines
+
+
+def _mingled(
+    leaves: Sequence[tuple[list[TemplateToken], int]],
+) -> tuple[list[TemplateToken], list[int], list[TemplateToken]]:
+    """Mingle ``(tokens, height)`` leaves in a balanced tree.
+
+    Returns the tokens, each leaf's bit in the value, and the tokens quoted
+    as an operand.
+    """
+    # A node: its tokens, each leaf's bit in its value, and its height.
+    nodes: list[tuple[list[TemplateToken], list[int], int]] = [
+        (tokens, [0], height) for tokens, height in leaves
+    ]
+
+    def group(node: tuple[list[TemplateToken], list[int], int]) -> list[TemplateToken]:
+        tokens, _, height = node
+        quote = "'" if height % 2 else '"'
+        return [quote, *tokens, quote] if height else tokens
+
+    while len(nodes) > 1:
+        paired = []
+        for left, right in zip(nodes[::2], nodes[1::2], strict=False):
+            bits = [2 * bit + 1 for bit in left[1]] + [2 * bit for bit in right[1]]
+            height = max(left[2], right[2]) + 1
+            paired.append(([*group(left), "$", *group(right)], bits, height))
+        nodes = paired + nodes[len(nodes) & ~1 :]
+    return nodes[0][0], nodes[0][1], group(nodes[0])
+
+
+def _crossed(truth_table: str, n: int) -> TemplateLayout | None:
+    """Look the answer up by the counts of two classes of inputs, or None.
+
+    One word mingles the inputs and a constant ``#1``.  A select by a
+    class's bits and that one, packed and XORed as in :func:`_counted`,
+    leaves bit c set at the class's count c.  The second class's selects its
+    bit from a constant a count of the first; those bits, mingled and packed
+    in order, are selected by the first's.  Two classes of six at n=12:
+    1,629 -> 263 chars.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None or n > 15:
+        return None
+    weights, table = counted
+    classes = sorted(set(weights) - {0})
+    if len(classes) != 2:
+        return None
+    inputs: list[tuple[list[TemplateToken], int]] = [([_INPUT], 0) for _ in range(n)]
+    word, bits, _ = _mingled([*inputs, (["#1"], 0)])
+    low, high = (
+        1 << bits[n] | sum(1 << bits[i] for i, w in enumerate(weights) if w == weight)
+        for weight in classes
+    )
+    rows = [table[i : i + classes[1]] for i in range(0, len(table), classes[1])]
+    forms = []
+    for first, second, by_first in (
+        (high, low, rows),
+        (low, high, ["".join(column) for column in zip(*rows, strict=True)]),
+    ):
+        _, order, _ = _mingled([([], 0)] * len(by_first))
+        leaves: list[tuple[list[TemplateToken], int]] = []
+        for bit in order:
+            answers = by_first[sorted(order).index(bit)]
+            constant = int(answers[::-1], 2)
+            leaves.append(([f"#{constant}~.3"], 1) if constant else (["#0"], 0))
+        picked, _, _ = _mingled(leaves)
+        forms.append(
+            _polite(
+                [
+                    (".1 <- ", *word),
+                    f".2 <- .1~#{first}",
+                    f".3 <- .1~#{second}",
+                    ".3 <- '?\".3~.3\"'",
+                    (".1 <- ", *picked),
+                    f".1 <- .1~#{sum(1 << bit for bit in order)}",
+                    'READ OUT ".1~\'?".2~.2"\'"',
+                    "GIVE UP",
+                ]
+            )
+        )
+    return min(forms, key=lambda form: len(form.source))
 
 
 def _counted(truth_table: str, n: int) -> TemplateLayout | None:
@@ -160,27 +330,10 @@ def _counted(truth_table: str, n: int) -> TemplateLayout | None:
     leaves: list[TemplateToken] = [_INPUT] * n + ["#1"] * lift
     if len(leaves) > 16 or len(used) + lift > 15:
         return None
-    # A node: its tokens, each leaf's bit in its value, and its height.
-    nodes: list[tuple[list[TemplateToken], list[int], int]] = [
-        ([leaf], [0], 0) for leaf in leaves
-    ]
-
-    def group(node: tuple[list[TemplateToken], list[int], int]) -> list[TemplateToken]:
-        tokens, _, height = node
-        quote = "'" if height % 2 else '"'
-        return [quote, *tokens, quote] if height else tokens
-
-    while len(nodes) > 1:
-        paired = []
-        for left, right in zip(nodes[::2], nodes[1::2], strict=False):
-            bits = [2 * bit + 1 for bit in left[1]] + [2 * bit for bit in right[1]]
-            height = max(left[2], right[2]) + 1
-            paired.append(([*group(left), "$", *group(right)], bits, height))
-        nodes = paired + nodes[len(nodes) & ~1 :]
-    word, bits, _ = nodes[0]
+    word, bits, grouped = _mingled([([leaf], 0) for leaf in leaves])
     kept = [bits[slot] for slot in used] + bits[n:]
     if kept != bits:
-        word = [*group(nodes[0]), f"~#{sum(1 << bit for bit in kept)}"]
+        word = [*grouped, f"~#{sum(1 << bit for bit in kept)}"]
     constant = int(answers[::-1], 2) if lift else int(answers[:0:-1], 2)
     return _polite(
         [
@@ -549,7 +702,7 @@ def _same_layout(template: str, plain: str, _layout: object) -> bool:
 
 def intercal_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
-    return _layout(request.table, request.width)
+    return _raced(request.table, request.width)
 
 
 def intercal_balance_request(request: BalanceRequest) -> TemplateLayout:

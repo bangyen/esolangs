@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from esolangs.languages.forbin.interpreter import run
+from typing import Any
+
+import pytest
+
+from esolangs.languages.forbin.interpreter import _step, run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 #: ``cell flag rest`` is a function that gives the rest for 1 and the flag for 0.
 #: A counter is a chain of them, as long as its value, then one whose flag is 0.
@@ -75,3 +79,26 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run)
+
+
+def test_a_bit_costs_the_same_on_a_higher_stack(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Counts calls: a ``for`` in a function runs its whole body as one step."""
+    calls = 0
+    enter = _step._enter
+
+    def counted(*args: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        return enter(*args)
+
+    def count(code: str) -> int:
+        nonlocal calls
+        calls = 0
+        _run(code)
+        return calls
+
+    monkeypatch.setattr(_step, "_enter", counted)
+    first, second = extra_steps(compile_machine, "Forbin", count=count)
+    assert second == 2 * first > 0

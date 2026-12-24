@@ -15,6 +15,12 @@ complement, decoded through swapped '0'/'1' landings, races it: OR 284 to
 226 characters at n=8.
 A table symmetric in its essential inputs paints its answers by count; the
 index then steps by each bit read and never doubles.
+Where the leading inputs leave only two tables, one lookup finds which and a
+second moves along that bit as its first read, and so on down a chain
+(:func:`_split`; three xored fifths: 970 -> 602 chars).
+A table that few states answer (:mod:`esolangs.generation.machine`) paints
+their moves and stands on the state's dimension (:func:`_walk`; n=12 two
+adjacent ones: 355 chars against 981).
 
 A painted slot's key costs about n workspace bits, so from eleven inputs a
 lookup sets at most T/n slots; past that, coordinate guards select the
@@ -43,9 +49,13 @@ from math import isqrt
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import change_points, constant_output
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
+    signed_sums,
+    split_chains,
     symmetric_lookup,
 )
 from esolangs.generation.reflow import wrap_program
@@ -60,6 +70,8 @@ _INDEX, _PLANE = 1, 3
 # Double on the return pass: 9 steps per unit instead of 13.
 _DOUBLE = "{1<1>2}{2<2>1>1}"
 _COUNTER = 4
+# The plane of answers above two dimensions a class (:func:`_grid_lookup`).
+_GRID_PLANE = 9
 _READ = "d>!0"
 _FLIP = str.maketrans("01", "10")
 # Move the painted bit c onto a fresh cell as -c; 49 more then prints 1 - c.
@@ -74,6 +86,12 @@ _HALVE = "[-[->9+<9<8]>8]"
 # swapped, the same decode prints the complement of the stored bit.
 _LANDINGS = ">5:0>8:1<8<5"
 _SWAPPED = ">5:1>8:0<8<5"
+# A split paints its second table in the space where coordinate 10 is one, and
+# carries the first's bit through the space where coordinate 11 is.
+_LATER, _CARRY = 10, 11
+# Swap landings for 0 and 1 themselves.
+_BITS = ">5:\u0100>8:\u0101<8<5"
+_SWAPPED_BITS = ">5:\u0101>8:\u0100<8<5"
 # The 3-pointer's origin holds the chain's tape and its next place the index's.
 _TO_CHAIN, _FROM_CHAIN = "$3<0$2", "$3>0$2"
 
@@ -114,18 +132,70 @@ def _program(truth_table: str, width: int | None = None) -> str:
     if counted := symmetric_lookup(WeightedLookup(weights, truth_table)):
         reads = "".join(_READ if weight else "d" for weight in counted.weights)
         candidates.append(_painted_lookup(counted.table, reads))
+    elif (counted := counted_lookup(WeightedLookup(weights, truth_table))) and (
+        grid := _grid_lookup(counted)
+    ):
+        candidates.append(grid)
+    if not symmetric_lookup(WeightedLookup(weights, truth_table)):
+        for signs, low, answers in signed_sums(WeightedLookup(weights, truth_table)):
+            # A read moves one cell either way, so only weights of 1 and -1 fit.
+            if set(map(abs, signs)) <= {0, 1}:
+                reads = ">1" * -low + "".join(
+                    ("d" + "<>"[weight > 0] + "!0") if weight else "d"
+                    for weight in signs
+                )
+                candidates.append(_painted_lookup(answers, reads))
+    for tables in split_chains(original, n):
+        candidates += _split(tables)
+    walk = [] if (found := machine(original)) is None else [_walk(found, n)]
     if n >= 11:
         # A painted slot's key costs about n workspace bits, so from eleven
         # inputs a lookup sets at most T/n slots: '+' runs or ':' bytes.
         limit = len(original) // n
-        candidates = [c for c in candidates if c.count("+") + c.count(":") <= limit]
-        if not candidates:
-            return wrap_program(
-                _drop_opening_shift(_guarded_lookup(original, n)), "dimensional", width
-            )
+        candidates, walk = (
+            [c for c in found if c.count("+") + c.count(":") <= limit]
+            for found in (candidates, walk)
+        )
+        candidates = candidates or [_guarded_lookup(original, n)]
     return wrap_program(
-        _drop_opening_shift(min(candidates, key=len)), "dimensional", width
+        _drop_opening_shift(min(candidates + walk, key=len)), "dimensional", width
     )
+
+
+def _walk(found: Machine, n: int) -> str:
+    """Return the program whose pointer stands on the state's dimension.
+
+    States take dimensions from 2, one set for even steps and another for odd,
+    as a move is added before the old one is cleared.  The read goes to a
+    scratch cell, a bare ``>`` steps along the bit, and the cell there names the
+    next dimension, which another bare ``>`` takes.
+    """
+    states = len(found.answers)
+    sets = [range(2 + p * states, 2 + (p + 1) * states) for p in (0, 1)]
+    scratch = 2 + 2 * states
+
+    def byte(value: int) -> str:
+        return min("+" * value, f"={value:02X}", key=len)
+
+    paint = []
+    for parity, dims in enumerate(sets):
+        for state, dim in enumerate(dims):
+            zero, one = (row[state] for row in found.moves)
+            cells = [
+                "" if to is None else byte(sets[1 - parity][to]) for to in (zero, one)
+            ]
+            paint.append(
+                f">{dim}>{scratch}>0{cells[0]}<0>1{cells[1]}<1<{scratch}<{dim}"
+            )
+    paint += [
+        f">{dim}:{int(bool(answer))}<{dim}"
+        for dim, answer in zip(sets[n % 2], found.answers, strict=True)
+    ]
+    steps = [
+        f">{scratch}d>>!0!1!{scratch}" + "".join(f"!{dim}" for dim in sets[i % 2])
+        for i in range(n)
+    ]
+    return "".join(paint) + f">{sets[0][found.start]}" + "".join(steps) + "."
 
 
 def _drop_opening_shift(program: str) -> str:
@@ -142,6 +212,88 @@ def _drop_opening_shift(program: str) -> str:
     return program[move.end() :]
 
 
+def _split(tables: tuple[str, ...]) -> list[str]:
+    """Return the program looking each table up behind the bit of the one before.
+
+    The later tables are painted first, each off to one side.  A bit is carried
+    down the index's coordinate and moved along there, as a read's ``>``
+    would, and the pointer then stands where the next table's first read
+    leaves it.
+    """
+    bit, *middle, rest = tables
+    first = min(
+        _bit_stages(bit, len(bit).bit_length() - 1),
+        key=lambda s: len("".join(s)),
+        default=None,
+    )
+    stages = []
+    for table in middle:
+        found = [
+            (paint, tail.removeprefix(_READ))
+            for paint, tail in _bit_stages(table, len(table).bit_length() - 1)
+            # A byte's decoder takes the last three kept reads itself.
+            if tail.startswith(_READ)
+        ]
+        if not found:
+            return []
+        stages.append(min(found, key=lambda s: len("".join(s))))
+    later = []
+    for paint, tail in _later_stages(rest, len(rest).bit_length() - 1):
+        later.append((paint, tail.removeprefix(_READ)))
+    if first is None or not later:
+        return []
+    stages.append(min(later, key=lambda s: len("".join(s))))
+    shift = f">{_LATER}"
+    paint = "".join(shift + paint for paint, _ in stages)
+    body = "".join(shift + tail for _, tail in stages)
+    return [paint + f"<{_LATER}" * len(stages) + "".join(first) + body]
+
+
+def _bit_stages(table: str, n: int) -> list[tuple[str, str]]:
+    """Return each lookup's paint and its reads, ending in the carry of its bit.
+
+    The carry ends at the origin, or one step along coordinate 1.
+    """
+    weights, reduced = input_weights(table, n)
+    reads = _index_reads(weights)
+    clear = f"<{_CARRY}"
+    carry = f"[->{_CARRY}+<{_CARRY}]>{_CARRY}{{1[-<1+>1]<1}}>!0"
+    found = []
+    points = [0, *change_points(reduced), len(reduced)]
+    for flip in (False, True):
+        stored = reduced.translate(_FLIP) if flip else reduced
+        negate = _NEGATE + "+" if flip else ""
+        dims = f"!{_PLANE}" + (f"!{_COUNTER}" if flip else "")
+        tail = f"{reads}>{_PLANE}{negate}{carry}{dims}{clear}"
+        found.append((_paint(stored, points), tail))
+        if sum(map(bool, weights)) >= 3:
+            kept = [i for i, weight in enumerate(weights) if weight]
+            decode = _byte_decode(
+                weights[kept[-3] :], landings=_SWAPPED_BITS if flip else _BITS
+            )
+            head = _index_reads(weights[: kept[-3]]) + f">{_PLANE}"
+            tail = f"{head}{decode}{carry}!{_PLANE}!5!8{clear}"
+            found.append((_byte_paint(stored), tail))
+    return found
+
+
+def _later_stages(table: str, n: int) -> list[tuple[str, str]]:
+    """Return each lookup's paint and its reads, where the first comes first."""
+    weights, reduced = input_weights(table, n)
+    reads = _index_reads(weights)
+    points = [0, *change_points(reduced), len(reduced)]
+    found = []
+    for flip in (False, True):
+        stored = reduced.translate(_FLIP) if flip else reduced
+        tail = _NEGATE + "+" * (_ASCII_ZERO + 1) if flip else "+" * _ASCII_ZERO
+        found.append((_paint(stored, points), f"{reads}>{_PLANE}{tail}."))
+        kept = [i for i, weight in enumerate(weights) if weight]
+        # With three kept inputs the decoder takes the first read itself.
+        if len(kept) > 3:
+            found.append((_byte_paint(stored), _byte_read(weights, flip=flip)))
+    return found
+
+
 def _painted_lookup(table: str, reads: str) -> str:
     """Return the program painting ``table`` and printing the cell ``reads`` index."""
     # Complementing changes the bits, not their run boundaries.
@@ -155,6 +307,41 @@ def _painted_lookup(table: str, reads: str) -> str:
     else:
         tail = "+" * _ASCII_ZERO
     return painted + reads + f">{_PLANE}" + tail + "."
+
+
+def _grid_lookup(counted: WeightedLookup) -> str | None:
+    """Return the program counting each class of inputs along its own axis.
+
+    A read of a 1 moves along the dimension it holds, so ``+`` twice more a
+    class sends class c's ones along dimension 2c + 1; its zeros move
+    along 2c, which the read clears.  The answers stand at the counts, on
+    plane 9.  None past the four classes nine dimensions hold.  Two classes
+    of six at n=12: 1,903 -> 206 chars.
+    """
+    weights, table = counted
+    classes = sorted(set(weights) - {0})
+    if len(classes) > (_GRID_PLANE - 1) // 2:
+        return None
+    painted, at = [f">{_GRID_PLANE}"], [0] * len(classes)
+    for index in (i for i, bit in enumerate(table) if bit == "1"):
+        left = index
+        to: list[int] = []
+        for weight in reversed(classes):
+            to.insert(0, left // weight)
+            left %= weight
+        for c, (old, new) in enumerate(zip(at, to, strict=True)):
+            axis = 2 * c + 1
+            painted.append(f"!{axis}" if new < old else "")
+            painted.append(f">{axis}" * (new if new < old else new - old))
+        painted.append("+")
+        at = to
+    painted += [f"!{2 * c + 1}" for c, old in enumerate(at) if old]
+    reads = [
+        "d" + "++" * (c := classes.index(w)) + f">!{2 * c}" if w else "d"
+        for w in weights
+    ]
+    ends = [f"<{_GRID_PLANE}", *reads, f">{_GRID_PLANE}", "+" * _ASCII_ZERO, "."]
+    return "".join(painted + ends)
 
 
 def _guarded_lookup(table: str, n: int) -> str:
@@ -221,7 +408,7 @@ def _chain_read(table: str, weights: Sequence[int], *, flip: bool) -> str:
         + follow
         + f">{_PLANE}"
         + fetch
-        + _byte_decode(weights[-3:], flip=flip)
+        + _byte_decode(weights[-3:], landings=_SWAPPED if flip else _LANDINGS)
     )
 
 
@@ -274,14 +461,14 @@ def _byte_read(weights: Sequence[int], *, flip: bool) -> str:
     return (
         _index_reads(weights[: kept[-3]])
         + f">{_PLANE}"
-        + _byte_decode(weights[kept[-3] :], flip=flip)
+        + _byte_decode(weights[kept[-3] :], landings=_SWAPPED if flip else _LANDINGS)
     )
 
 
-def _byte_decode(weights: Sequence[int], *, flip: bool) -> str:
+def _byte_decode(weights: Sequence[int], *, landings: str) -> str:
     """Print the bit of the byte here that the last three kept inputs pick.
 
-    ``flip`` prints its complement.
+    ``landings`` are what the last halving's two cells print.
     """
     low, reads = 0, []
     for weight in weights:
@@ -291,7 +478,6 @@ def _byte_decode(weights: Sequence[int], *, flip: bool) -> str:
             # S at P+(7:1) takes a; b and c are added twice and four times.
             reads.append(">7d" if low == 0 else f">9d[-<9{'+' * (1 << low)}>9]<9")
             low += 1
-    landings = _SWAPPED if flip else _LANDINGS
     return f"{landings}{''.join(reads)}[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5."
 
 

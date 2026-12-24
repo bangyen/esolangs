@@ -10,7 +10,7 @@ admitted = 2026-08-30T07:59:49-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "factored expressions race a fixed-length mask lookup from eight inputs"
+qualification = "factored expressions, their inputs in the best of four named orders, race a fixed-length mask lookup from eight inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
@@ -71,6 +71,17 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.fargo.generator:fargo_request"
 notes = "Eight-row masks are named U+0100..U+01FF instead of two Latin-1 characters: two characters a mask with its space, not three, and one fewer a definition. 9,785 -> 7,522 chars here. The size depends on the arity alone: 26.4% at n=15, 28.5% n=16, 30.5% n=18, 31.0% n=20; below n=14 the four-row masks still win."
+
+[ablations.named_orders_20261223]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1100, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.fargo.generator:fargo_request"
+notes = "``@ i`` reads any bit, so an expression may split on the inputs in any order: the halves in step, or either order from the last input, race the given one where their diagram has a tenth fewer nodes.  chars at n = 8 / 10 / 12: a < b 326 -> 112, 636 -> 146, 1304 -> 180; a == b 297 -> 102, 606 -> 132, 1258 -> 162; a + b >= 2^(n/2) 197 -> 106, 297 -> 140, 461 -> 174; top bit of a + b 134 -> 91, 256 -> 124, 461 -> 158; a and b share a bit 238 -> 94, 472 -> 120, 930 -> 146.  Random tables ship the mask lookup, unchanged at this witness.  Taking any smaller diagram moved random balanced sides up to 7% either way from n = 8 and doubled n = 16's build."
 
 [audits]
 trick_prototype = 2026-11-02

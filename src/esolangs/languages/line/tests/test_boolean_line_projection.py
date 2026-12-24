@@ -184,23 +184,24 @@ def test_multiple_returns_reduce_mixed_residual_area() -> None:
     assert width * height == 2985 * 2713
 
 
-@pytest.mark.parametrize("n", [1, 3, 6, 12])
-@pytest.mark.parametrize("bit", "01")
-def test_constants_read_every_input_before_printing(n: int, bit: str) -> None:
-    image = line(bit * (1 << n))
-    if n == 8:
-        assert len(image.rows) * len(image.rows[0]) == (
-            97_600 if bit == "0" else 132_000
-        )
-    image = Raster.from_png(image.to_png())
-    for row in sorted({0, (1 << n) // 3, (1 << n) - 1}):
-        io = ScriptedIO(" ".join(f"{row:0{n}b}") + " 9")
-        machine = _Machine(image, io)
-        commands = 0
-        while not machine.halted and commands < 5 * n:
-            machine.step()
-            commands += 1
-        assert machine.halted
-        assert io.getvalue() == bit
-        assert io.input_token() == "9"
-        assert commands == n + 3 + int(bit)
+def test_constants_read_every_input_before_printing(subtests: pytest.Subtests) -> None:
+    for bit in "01":
+        for n in [1, 3, 6, 12]:
+            with subtests.test(bit=bit, n=n):
+                image = line(bit * (1 << n))
+                if n == 8:
+                    assert len(image.rows) * len(image.rows[0]) == (
+                        97_600 if bit == "0" else 132_000
+                    )
+                image = Raster.from_png(image.to_png())
+                for row in sorted({0, (1 << n) // 3, (1 << n) - 1}):
+                    io = ScriptedIO(" ".join(f"{row:0{n}b}") + " 9")
+                    machine = _Machine(image, io)
+                    commands = 0
+                    while not machine.halted and commands < 5 * n:
+                        machine.step()
+                        commands += 1
+                    assert machine.halted
+                    assert io.getvalue() == bit
+                    assert io.input_token() == "9"
+                    assert commands == n + 3 + int(bit)

@@ -7,7 +7,10 @@ input's, which overwrite the bit they leave; inputs past the last essential
 one are read on the return rail after printing.  :func:`_diagram` races
 it on area with each distinct subtable's two entries laid once a level:
 narrow n=8 6,740 -> 1,134 cells, n=8 parity 1,370 -> 805; wrapped into bands
-under a ``width`` (60: 12,348 -> 1,200) and raced in ``balance``.  Constants read
+under a ``width`` (60: 12,348 -> 1,200) and raced in ``balance``.  Where the
+leading inputs leave two tables, a strip finds which, merges its entries onto
+two lanes and looks the rest up (:func:`_halves`), which may split again.
+Constants read
 a full input rotation, clear the accumulator and emit the seven answer
 bits on a closed two-column ring.  A ``width`` exceeded rotates the
 program counterclockwise (two columns for n <= 2; otherwise the rail
@@ -27,21 +30,33 @@ across two bands and shares four westbound tail lanes (``00``, ``01``, ``10``,
 Size:
     O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,886 chars,
     n=10 random 1847: 10,982 chars, n=12 random 1847: 43,270 chars.
-    Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells.
+    Symmetric tables from two inputs count set bits in 10n² + 55n + 45 cells,
+    and interchangeable inputs count by class (:func:`_count_rails`,
+    [ablations.class_weights]) or by signed weight (:func:`_sum_rails`).
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
     n=8 parity: 793 chars, n=8 and: 795 chars.
 """
 
+from collections.abc import Iterator, Sequence
 from functools import cached_property
-from itertools import pairwise
+from itertools import chain, pairwise
 from math import ceil
+from operator import mul
 from typing import NamedTuple
 
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_lookups,
+    split_chains,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -79,20 +94,25 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
         # A projection's ring beats counting; every one-input table is symmetric.
         return _coordinate_ring(total, used[0], truth_table[0])
     best = None
-    if (
-        outputs := counted_outputs(read_at(truth_table, used, total), len(used))
-    ) is not None:
-        # Counted over the essential inputs; the others read as the lookup's do.
-        indexed = "".join(a + b for a, b in pairwise(outputs))
-        trailing = total - 1 - used[-1]
-        reads = _head_widths(total, used)
-        counted = _clockwise_flat(indexed, reads, trailing, count_ones=True)
+    weighted = input_weights(truth_table, total)
+    indexes = [_sum_rails(signed) for signed in signed_lookups(weighted)]
+    if (classed := counted_lookup(weighted)) is not None:
+        indexes.append(_count_rails(classed))
+    # Counted over the essential inputs; the others read as the lookup's do.
+    trailing = total - 1 - used[-1]
+    reads = _head_widths(total, used)
+    # The least span of rails: a sheet costs its area to draw.
+    for indexed, rails in sorted(indexes, key=_span)[:1]:
+        counted = _clockwise_flat(indexed, reads, trailing, rails)
         if width is None or grid_width(counted) <= width:
             best = counted
     if best is None or width is None:
         # Counting loses to the lanes at n=5 alone, 650 cells to 616.
         lookup = _Lookup(truth_table, total, used).render(width)
         best = min(best or lookup, lookup, key=lambda p: (grid_area(p), len(p)))
+    for halves in _halves(read_at(truth_table, used, total), reads, trailing):
+        if width is None or grid_width(halves) <= width:
+            best = min(best, halves, key=lambda p: (grid_area(p), len(p)))
     shared = _diagram(truth_table, total, used, width, beat=grid_area(best))
     if shared is None or (width is not None and grid_width(shared) > width):
         return best
@@ -232,37 +252,112 @@ class _Lookup:
         return min(candidates, key=lambda p: (grid_area(p), len(p)))
 
 
+def _span(indexed: tuple[str, list[list[int]]]) -> int:
+    """The entries' count and the rails' span."""
+    entries, rails = indexed
+    return len(entries) + sum(map(_rail_span, rails))
+
+
+def _sum_rails(signed: WeightedLookup) -> tuple[str, list[list[int]]]:
+    """:func:`_count_rails` with a state a partial sum of signed weights."""
+    states, rails, entries = [0], [], [0]
+    for weight in filter(None, signed.weights):
+        moves = (0, weight) if weight > 0 else (-weight, 0)
+        entries = [state + move for state in states for move in moves]
+        states = sorted({*entries})
+        number = {state: at for at, state in enumerate(states)}
+        rails.append(
+            [2 * number[entry] + 1 - at % 2 for at, entry in enumerate(entries)]
+        )
+    del rails[-1]
+    return "".join(signed.table[at] for at in entries), rails
+
+
+def _count_rails(classed: WeightedLookup) -> tuple[str, list[list[int]]]:
+    """Return the entries by last state and input, and each gadget's rail values.
+
+    A state is a count a class, numbered in the order of its counts.  A read
+    of b in state s leaves 2s + b, which the gadget turns into 2t + 1 for a
+    next state t reached by a 0 and 2t reached by a 1.  The next read clears
+    that low bit, so t's two arrivals merge, though no two entries leave one
+    value on the rail.  Of the orders tried, one with each class counted
+    slowest, the shortest rails win.
+    """
+    weights = [weight for weight in classed.weights if weight]
+    classes = sorted({*weights}, reverse=True)
+    found: list[tuple[int, str, list[list[int]]]] = []
+    for slowest in classes:
+        axes = [slowest, *(weight for weight in classes if weight != slowest)]
+        states = [(0,) * len(axes)]
+        rails: list[list[int]] = []
+        for weight in weights:
+            axis = axes.index(weight)
+            pairs = [
+                (state, (*state[:axis], state[axis] + 1, *state[axis + 1 :]))
+                for state in states
+            ]
+            entries = [
+                sum(map(mul, arrival, axes)) for pair in pairs for arrival in pair
+            ]
+            states = sorted({arrival for pair in pairs for arrival in pair})
+            number = {state: at for at, state in enumerate(states)}
+            rails.append(
+                [
+                    2 * number[arrival] + 1 - bit
+                    for pair in pairs
+                    for bit, arrival in enumerate(pair)
+                ]
+            )
+        # The last read is answered by the table, not by a gadget.
+        del rails[-1]
+        indexed = "".join(classed.table[at] for at in entries)
+        found.append((sum(map(_rail_span, rails)), indexed, rails))
+    _, indexed, rails = min(found, key=lambda layout: layout[0])
+    return indexed, rails
+
+
+def _rail_span(values: Sequence[int]) -> int:
+    """Columns of a gadget's entries and the steps between their rail values."""
+    steps = sum(max(1, abs(b - a)) for a, b in pairwise(values))
+    return len(values) + steps + max(0, values[0] - 1)
+
+
 def _place_gadget(
     grid: _Grid,
     corner: int,
     top: int,
     count: int,
-    groups: int,
+    values: Sequence[int],
     *,
-    count_ones: bool = False,
     compact: bool = False,
 ) -> int:
-    """Lay one head and its doubling (or counting) gadget; return the next corner.
+    """Lay one head and its counting gadget; return the next corner.
+
+    Entry ``i``, where the accumulator runs out, leaves ``values[i]``: the
+    rail under the entries runs west over the steps between them, nonzero at
+    every entry it passes because no two values agree.
 
     ``compact`` turns the climb into the next head on the return row, east of
     the last group, instead of on a row of its own below the gadget.
     """
     grid.lay_head(corner, top, count)
     base = corner + count + 3
+    # The first value past 1 is added under the entry's approach.
+    for x in range(1, values[0]):
+        grid.place(base + x - 1, top + 1, "+")
+    east = base + max(0, values[0] - 1)
     grid.place(base - 1, top + 1, "R")
-    for group in range(groups):
-        grid.place(base + 3 * group, top, "!")
-        grid.place(base + 3 * group, top + 1, "!")
-        if group + 1 < groups:
-            grid.place(base + 3 * group + 1, top, "-")
-            grid.place(base + 3 * group + 1, top + 1, "+")
-            if not count_ones:
-                grid.place(base + 3 * group + 2, top + 1, "+")
-    if count_ones:
-        # Restore index + 1. The next read clears its low bit and
-        # inserts the next input, leaving 2*count + input.
+    for at, value in enumerate(values):
+        if at:
+            step = value - values[at - 1]
+            grid.place(east + 1, top, "-")
+            for x in range(abs(step)):
+                grid.place(east + 1 + x, top + 1, "+" if step > 0 else "-")
+            east += 1 + max(1, abs(step))
+        grid.place(east, top, "!")
+        grid.place(east, top + 1, "!")
+    if values[0]:
         grid.place(base, top - 1, "+")
-    east = base + 3 * (groups - 1)
     for x, y in ((base - 1, top - 1), (east + 2, top - 1)):
         grid.place(x, y, "R")
     u_row = top + 1 if compact else top + 2
@@ -271,12 +366,36 @@ def _place_gadget(
     return east + 1
 
 
+def _doubling(inputs: int) -> list[list[int]]:
+    """The rails that double each gadget's index."""
+    return [[*range(0, 4 << level, 2)] for level in range(inputs - 1)]
+
+
+def _halves(indexed: str, reads: list[int], trailing: int) -> Iterator[str]:
+    """Yield a strip that finds which of two tables the leading inputs leave.
+
+    One a chain of splits, over the narrowest rails for each table.
+    """
+
+    def narrowest(table: str) -> tuple[str, list[list[int]]]:
+        n = len(table).bit_length() - 1
+        weighted = input_weights(table, n)
+        found = [(table, _doubling(n)), *map(_sum_rails, signed_lookups(weighted))]
+        if (classed := counted_lookup(weighted)) is not None:
+            found.append(_count_rails(classed))
+        return min(found, key=_span)
+
+    for tables in split_chains(indexed, len(reads)):
+        *leads, (entries, rails) = map(narrowest, tables)
+        yield _clockwise_flat(entries, reads, trailing, rails, leads)
+
+
 def _clockwise_flat(
     indexed: str,
     reads: list[int],
     trailing: int,
-    *,
-    count_ones: bool = False,
+    rails: Sequence[Sequence[int]] | None = None,
+    leads: Sequence[tuple[str, list[list[int]]]] = (),
 ) -> str:
     """Lay the gadgets in one two-row band, each east of the last: O(T) area.
 
@@ -287,18 +406,30 @@ def _clockwise_flat(
     The digit run opens row 0.  Rows: 0 start and wire, 1-2 gadgets, 3 wire
     dip, 1-4 table.  Trailing inputs are read on the return row west of the
     table, or down a left rail when that stretch is too short.
+
+    ``leads`` are the answers and rails of tables over the leading inputs.  The
+    entries of each end on two lanes (:func:`_merge`), so its answer enters the
+    next gadget as the state the first of the next rails gives that bit.
     """
-    group_counts = [
-        2 * (level + 1) if count_ones else 1 << (level + 1)
-        for level in range(len(reads) - 1)
-    ]
+    # A gadget doubles its entry's index by default.
+    rails = rails or _doubling(len(reads))
+    # Each table's gadgets, the reads of its last input, and the lanes it ends on.
+    stages: list[tuple[list[tuple[int, Sequence[int]]], int, list[int]]] = []
+    at = 0
+    following = [*(found for _, found in leads[1:]), rails]
+    for (answers, own), after in zip(leads, following, strict=False):
+        found = own[at > 0 :]
+        last = at + len(found)
+        lanes = [after[0][int(bit)] // 2 for bit in answers]
+        stages.append(([*zip(reads[at:last], found, strict=True)], reads[last], lanes))
+        at = last + 1
+    gadgets = list(zip(reads[at:-1], rails[at > 0 :], strict=True))
     # The table starts east of the digit run, every head and every gadget.
     corner = len(_DIGIT) - 1
-    start = corner + sum(
-        read + 1 + 3 * groups
-        for read, groups in zip(reads[:-1], group_counts, strict=True)
-    )
-    start += reads[-1] + 3
+    start = corner + reads[-1] + 3
+    every = [*chain.from_iterable(found for found, _, _ in stages), *gadgets]
+    start += sum(read + 3 + _rail_span(rail) for read, rail in every)
+    start += sum(last + 5 + 2 * len(lanes) for _, last, lanes in stages)
     on_return = _READS * trailing < start
     top = 1 if on_return or not trailing else _READS * trailing - 1
     grid = _Grid()
@@ -309,8 +440,15 @@ def _clockwise_flat(
     grid.place(corner + 1, top + 2, "R")
     grid.place(corner, top + 2, "R")
 
-    for count, groups in zip(reads[:-1], group_counts, strict=True):
-        corner = _place_gadget(grid, corner, top, count, groups, count_ones=count_ones)
+    for before, reading, lanes in stages:
+        for count, values in before:
+            corner = _place_gadget(grid, corner, top, count, values)
+        grid.place(corner, top, "R")
+        corner = _merge(grid, corner + 2, top, reading, lanes) - 2
+        # The next head turns the pointer where the merge does.
+        del grid.cells[corner, top]
+    for count, values in gadgets:
+        corner = _place_gadget(grid, corner, top, count, values)
 
     grid.lay_head(corner, top, reads[-1])
     for entry, bit in enumerate(indexed):
@@ -361,7 +499,7 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
     grid.place(corner, top + 1, "R")
     for level in range(m - 3):
         corner = _place_gadget(
-            grid, corner, top, reads[level], 1 << (level + 1), compact=True
+            grid, corner, top, reads[level], range(0, 4 << level, 2), compact=True
         )
     # The last gadget's rail runs on east to the descent instead of
     # turning into a head: the next head is the bottom band's.
@@ -379,7 +517,7 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
     # The last gadget, laid east from corner 0 on rows rail 0, head 1,
     # return 2, then turned half a turn into the rows under the lanes.
     band = _Grid()
-    east = _place_gadget(band, 0, 1, reads[m - 3], 1 << (m - 2))
+    east = _place_gadget(band, 0, 1, reads[m - 3], range(0, 1 << (m - 1), 2))
     for cell in ((east + 1, 0), (east + 1, 3), (east, 3)):
         del band.cells[cell]
     descent = max(
@@ -573,21 +711,26 @@ def _diagram_level(
     d: int,
 ) -> int:
     """Lay level ``d``'s block from column ``p``; return the next block's column."""
-    below = len(order[d + 1])
+    chunks = [first[d][node] for node in order[d]]
+    lanes = [rank[d + 1][ids[d + 1][2 * k + bit]] for k in chunks for bit in (0, 1)]
+    return _merge(grid, p, top, reads, lanes)
+
+
+def _merge(grid: _Grid, p: int, top: int, reads: int, lanes: list[int]) -> int:
+    """Send entry ``i`` out with twice ``lanes[i]``; return the next column."""
+    below = max(lanes) + 1
     climbs = [p + 3 * (below - 1 - c) for c in range(below)]
     x = p + 3 * below - 2
     for i in range(reads):
         grid.place(x + i, top, ".")
     start = x + reads
-    entries = 2 * len(order[d])
+    entries = len(lanes)
     joins: list[list[int]] = [[] for _ in range(below)]
-    for j in range(entries):
+    for j, child in enumerate(lanes):
         col = start + 2 * j
         grid.place(col, top, "!")
         if j + 1 < entries:
             grid.place(col + 1, top, "-")
-        chunk = first[d][order[d][j // 2]]
-        child = rank[d + 1][ids[d + 1][2 * chunk + j % 2]]
         grid.place(col, top + 1 + child, "!")
         joins[child].append(col)
     for c, cols in enumerate(joins):
@@ -920,6 +1063,8 @@ def _balance(table: str, default: str | None = None) -> str:
         *(_clockwise_banded(table, s, lookup=lookup) for s in sorted(splits)),
         key=balance_score,
     )
+    halves = _halves(lookup.indexed, lookup.reads, lookup.trailing)
+    best = min([best, *halves], key=balance_score)
     # Wrapping only adds rows, so a diagram twice the area cannot square up.
     whole = _diagram(table, inputs, used, beat=2 * grid_area(best))
     if whole is None:

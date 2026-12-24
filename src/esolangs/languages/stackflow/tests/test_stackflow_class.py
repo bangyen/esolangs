@@ -425,6 +425,108 @@ def test_two_stacks_with_free_pushes_have_decidable_halting() -> None:
     assert fooled > 20
 
 
+def _ackermann(levels: int, start: int) -> tuple[_Free, tuple[str, str]]:
+    """Return a program whose level ``i`` symbol, the digit, repeats level ``i - 1``."""
+    rules: _Free = {(0, "Z"): ("Z", "", 1), (1, "h"): ("", "", 0), (1, "s"): None}
+    rules[0, "b"] = ("", "", 1)
+    rules |= {(0, "0"): ("", "0", 0), (1, "0"): ("", "E", 0), (1, "E"): ("0", "", 1)}
+    for level in range(1, levels + 1):
+        rules[0, str(level)] = (str(level - 1), str(level), 0)
+        rules[1, str(level)] = (str(level), "", 1)
+    return rules, (f"Z{levels}b", "s" + "h" * start)
+
+
+def _leaves(level: int, times: int) -> tuple[int, int]:
+    """Return how often a box is left to the left, and its steps."""
+    if not level:
+        return 2 * times, 3 * times
+    out, steps = 0, 2 * times
+    for _ in range(times):
+        out, more = _leaves(level - 1, 1 + out)
+        steps += more
+    return out, steps
+
+
+def test_a_run_that_halts_can_be_as_long_as_ackermanns_function() -> None:
+    out = 0
+    for levels, start in ((0, 5), (1, 8), (2, 2), (2, 3), (3, 2)):
+        rules, words = _ackermann(levels, start)
+        out, inside = _leaves(levels, start)
+        steps = 2 + start + out + inside
+        assert _free_run(rules, words, steps)
+        assert not _free_run(rules, words, steps - 1)
+    assert out == 65534
+
+
+class _Box:
+    """A symbol, all that comes from it, and how often each side was left by."""
+
+    def __init__(self, kind: tuple[int, str], within: _Box | None) -> None:
+        self.kind, self.within = kind, within
+        self.out, self.last = [0, 0], -1
+        self.kids: list[_Box] = []
+        self.live, self.used = 1, False
+
+    def around(self) -> list[_Box]:
+        """Return the box and those that it is in."""
+        return [self, *(self.within.around() if self.within else ())]
+
+    def inner(self) -> list[_Box]:
+        """Return the boxes in it."""
+        return [box for kid in self.kids for box in (kid, *kid.inner())]
+
+
+def _check_left(box: _Box, side: int, seen: list[int]) -> None:
+    """Check the box, just left by a side, against the steps of the bound."""
+    for inner in box.inner():
+        fewer = inner.out[side] < box.out[side]
+        assert fewer or inner.kind != box.kind
+        seen[0] += inner.kind == box.kind
+        seen[1] += not fewer
+    back = 0
+    for kid in box.kids[:: 1 - 2 * side]:
+        assert kid.out[side] <= box.out[side] + back
+        seen[2] += kid.out[side] > box.out[side]
+        assert kid.last == side or not (kid.used and kid.live)
+        back += kid.out[1 - side]
+
+
+def test_a_box_in_one_of_its_kind_is_left_less_often() -> None:
+    """The controls are boxes of other kinds, and children without the ways back."""
+    rng = random.Random(0)
+    seen, halted = [0, 0, 0], 0
+    for nth in range(1500):
+        rules, pop = _free_rules(rng, 1 + nth % 3), 0
+        stacks = [
+            [_Box((n, s), None) for s in "e" + "".join(rng.choices("abcd", k=4))]
+            for n in (0, 1)
+        ]
+        at: list[_Box] = []
+        for _ in range(40):
+            box = stacks[pop].pop()
+            around = box.around()
+            left = [one for one in at if one not in around]
+            for one in left:
+                one.out[pop] += 1
+                one.last = pop
+            for one in left:
+                _check_left(one, pop, seen)
+            box.used, at = True, around
+            rule = rules[box.kind]
+            if rule is None:
+                assert len({one.kind for one in around}) == len(around)
+                halted += len(around) > 2
+                break
+            kids = [[_Box((n, s), box) for s in rule[n]] for n in (0, 1)]
+            stacks = [old + new for old, new in zip(stacks, kids, strict=True)]
+            box.kids = kids[0] + kids[1][::-1]
+            for one in around:
+                one.live += len(box.kids) - 1
+            pop = rule[2]
+    assert min(seen) > 30, seen
+    assert halted > 50
+
+
 def test_two_stacks_never_hold_more_symbols() -> None:
     """So a state comes back.  The control is three stacks, which do hold more."""
     rng = random.Random(0)

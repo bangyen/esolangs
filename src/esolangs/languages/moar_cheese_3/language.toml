@@ -21,7 +21,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the queue holds pairs of answers, written as calls that re-enqueue themselves, with a name for each run of three used three times; doubling calls count dequeues while each input keeps one half, then the last bit decodes the remaining byte; a symmetric table drops one popcount entry per 1"
+qualification = "the queue holds pairs of answers, written as calls that re-enqueue themselves, with a name for each run of three used three times; doubling calls count dequeues while each input keeps one half, then the last bit decodes the remaining byte; interchangeable inputs drop entries of a count a class; a small state machine's states are named calls that redefine the inputs' own"
 
 [evidence]
 version = 1
@@ -29,7 +29,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 163
+size = 51
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -46,6 +46,18 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 [ablations]
 version = 1
 archive_context = {}
+
+[ablations.named_states]
+kind = "replay"
+baseline_revision = "053e747804bffba1942b9d890e9e249259d397f7"
+witness = { arity = 12, rule = "and" }
+source = { before = 275, after = 62, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "An input is a call of n or y, and a state's call redefines both and o, the answer (generation.machine, up to 127 states). A state leaves out what every state before it set alike, and one entered from a single place is written there. chars at n=8 / 12: two adjacent ones 426 -> 57 / 1,601 -> 65, contains 101 450 -> 65 / 1,831 -> 73, majority 219 -> 93 / 275 -> 127, a < b in step 390 -> 85 / 1,293 -> 93, a < b 423 -> 237 / 1,013 -> 775. Random tables: 42,214 -> 15,108 over n=3, 17,393 -> 14,984 over sixty at n=6, none from n=7. The shortcut for symmetric tables went: the walk won all 58 random ones at n=6..17, and the count by class writes the same program. An unfolded diagram for the machine wins at n=1 alone."
 
 [ablations.queued_lookup_20261117]
 kind = "replay"
@@ -81,7 +93,7 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 # run takes 7*2^m/2+13m+1 plus at most seven commands per ignored input, one
 # per named run and one per use: D runs, each used three times or more, U uses.
 # The symmetric route takes at most 2m^2+11m+17 plus four commands per
-# ignored input.
+# ignored input.  A walk takes O(n) commands.
 growth = "linear"
 unit = "commands"
 
@@ -98,14 +110,14 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 66, "3" = 66, "4" = 64, "5" = 64, "6" = 62, "7" = 62 }, source_units = 149 }
-"00001100" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44 }, source_units = 150 }
-"00110110" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 68, "3" = 68, "4" = 68, "5" = 68, "6" = 68, "7" = 68 }, source_units = 174 }
-"0110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 45, "3" = 45 }, source_units = 135 }
-"01101001" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 66, "3" = 66, "4" = 64, "5" = 64, "6" = 62, "7" = 62 }, source_units = 149 }
-"0110100110010110" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 91, "3" = 91, "4" = 89, "5" = 89, "6" = 87, "7" = 87, "8" = 87, "9" = 87, "10" = 85, "11" = 85, "12" = 83, "13" = 83, "14" = 81, "15" = 81 }, source_units = 163 }
-"1101001101101101" = { commands_by_row = { "0" = 109, "1" = 109, "2" = 109, "3" = 109, "4" = 109, "5" = 109, "6" = 109, "7" = 109, "8" = 109, "9" = 109, "10" = 109, "11" = 109, "12" = 109, "13" = 109, "14" = 109, "15" = 109 }, source_units = 202 }
-"11111110" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 66, "3" = 66, "4" = 64, "5" = 64, "6" = 62, "7" = 62 }, source_units = 149 }
+"00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 22, "5" = 22, "6" = 23, "7" = 24 }, source_units = 44 }
+"00001100" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 19, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 23 }, source_units = 39 }
+"00110110" = { commands_by_row = { "0" = 24, "1" = 22, "2" = 22, "3" = 20, "4" = 22, "5" = 22, "6" = 20, "7" = 20 }, source_units = 67 }
+"0110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19 }, source_units = 47 }
+"01101001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
+"0110100110010110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 51 }
+"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 27, "2" = 27, "3" = 27, "4" = 25, "5" = 25, "6" = 27, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 27, "13" = 25, "14" = 25, "15" = 25 }, source_units = 75 }
+"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 22, "5" = 22, "6" = 23, "7" = 24 }, source_units = 44 }
 
 [audits]
 trick_prototype = 2026-11-27

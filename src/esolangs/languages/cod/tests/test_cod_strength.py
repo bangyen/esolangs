@@ -7,7 +7,7 @@ from itertools import product
 
 import pytest
 
-from esolangs.exceptions import HaltError, InputExhaustedError
+from esolangs.exceptions import HaltError, InputExhaustedError, ProgramError
 from esolangs.languages.cod.interpreter import _Machine, run
 from esolangs.languages.cod.tests.cod_circuit import circuit
 from esolangs.languages.cod.tests.cod_compiler import (
@@ -16,8 +16,10 @@ from esolangs.languages.cod.tests.cod_compiler import (
     automaton,
     classify,
     compare,
+    echo,
     gap,
     parity,
+    shed,
     total,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -46,6 +48,21 @@ def test_two_numbers_are_compared(one: int, other: int, more: int) -> None:
     for x, y in product(range(9), repeat=2):
         less = one * x <= other * y + more
         assert _answer(code, x, y) == ("12" if less else "21"), (x, y)
+
+
+def test_a_program_with_any_number_of_outputs_shows_all_that_it_reads() -> None:
+    """So to tell a relation is to do it with finitely many."""
+    code = echo()
+    assert _answer(code, 12, 3, 456) == "12-1456-13"
+    assert len({_answer(code, *read) for read in product(range(13), repeat=3)}) == 13**3
+    # A copy leaves the loop on each way back, and prints or meets the one before.
+    counts, loops = shed(again=False), shed(again=True)
+    assert _answer(counts, 10) == "10108866442200"
+    for v in range(2, 40, 2):
+        assert _answer(counts, v) == "".join(f"{n}{n}" for n in range(v, -1, -2))
+        with pytest.raises(ProgramError, match="two cods meet"):
+            _answer(loops, v)
+    assert _answer(loops, 1) == ""
 
 
 def _wrong_totals(code: str) -> int:

@@ -13,7 +13,9 @@ shorter (:func:`drop_plan`), about the cube root of the rows it drops.
 A table symmetric on its essential inputs races their outputs by set count
 instead: each input drops one end, and a staged copy of its bit undoes the
 reversal, so the last entry is the count's (:func:`_counted`); it ships
-from n=5.
+from n=5.  Inputs the table cannot tell apart otherwise share a weight, each
+dropping that many of the outputs by a count a class.  A negative weight drops
+them on a 0.
 
 Shared subtables race too (:func:`_diagram`): the quasi-reduced diagram
 (:func:`subtree_ids`), read in groups of levels.  A group pushes a list
@@ -29,9 +31,11 @@ Size:
     (15n+2 counted).  All drops together take about T^(1/3).
     A diagram group of r reads and w-bit ids costs 2^r w + 5r chars and drops.
     Constants: 2n + 2 chars, 2n + 3 commands including frame completion.
+    A random table by count over two interleaved classes of six:
+    1,569 -> 254 chars.
 """
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from functools import cache
 from operator import attrgetter
 from typing import NamedTuple
@@ -41,8 +45,14 @@ from esolangs.generation.helpers import (
     permute_truth_table,
     subtree_ids,
 )
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_lookups,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -81,26 +91,42 @@ def _layout(truth_table: str) -> TemplateLayout:
         if other is not None and len(other.source) < len(built.source):
             built = other
     # The staged bits pop last input first, so ``used`` is the reversed table's.
-    if (outputs := counted_outputs(read_at(table, used, n), len(used))) is None:
-        return built
-    counted = _counted(outputs, n, used)
-    return min(built, counted, key=lambda layout: len(layout.source))
+    projected = input_weights(table, n)
+    # A lone essential input is its own count.
+    lookup = projected if len(used) == 1 else counted_lookup(projected)
+    weighted = [lookup] if lookup is not None else []
+    # Weighed in input order: a comparison's place values start at its last bits.
+    weighted += [
+        WeightedLookup(signed.weights[::-1], signed.table)
+        for signed in signed_lookups(input_weights(truth_table, n))
+    ]
+    counted = (_counted(lookup.table, lookup.weights) for lookup in weighted)
+    return min([built, *counted], key=lambda layout: len(layout.source))
 
 
 #: Copy the input bit, reverse on 1, drop the top, reverse back on the copy.
-_COUNT_STEP = "~^=~?*;~=~?*"
+_COUNT_STEP = "~^=~?*{}~=~?*"
+#: The same with a reversal on 0: a second one follows each.
+_CLEAR_STEP = "~^=~?**{}~=~?**"
 
 
-def _counted(outputs: str, n: int, used: list[int]) -> TemplateLayout:
-    """Drop one end of the outputs per read input: the top on 0, the bottom on 1.
+def _counted(outputs: str, weights: Sequence[int]) -> TemplateLayout:
+    """Drop a weight's entries per read input: the top on 0, the bottom on 1.
 
     The copy staged by ``^`` restores the orientation, so whatever the order
-    the last entry left is ``outputs[set count]``.  An ignored input is
-    drained.
+    the last entry left is ``outputs[sum of set weights]``.  An ignored input is
+    drained; a negative weight's bottom drop is on 0.
     """
     values = "".join("`" if bit == "1" else "0" for bit in outputs)
-    steps = "".join(_COUNT_STEP if i in used else "~;~" for i in range(n))
-    return layout_fragments((*(_EVAL_INPUT,) * n, values, steps.replace("~~", ""), "."))
+    steps = "".join(
+        (_CLEAR_STEP if weight < 0 else _COUNT_STEP).format(drop_plan(abs(weight)).text)
+        if weight
+        else "~;~"
+        for weight in weights
+    )
+    return layout_fragments(
+        (*(_EVAL_INPUT,) * len(weights), values, steps.replace("~~", ""), ".")
+    )
 
 
 def _gray_order(table: str) -> str:

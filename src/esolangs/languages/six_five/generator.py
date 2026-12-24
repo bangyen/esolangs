@@ -10,10 +10,15 @@ plain walk (:func:`_six_five_walk`) takes over, and past 35 one with
 conditional strides (:func:`_six_five_guarded`), so it is total.
 Every route ends at an explicit halt.  A table symmetric in its essential
 inputs races a pointer that counts their ones (:func:`_six_five_counted`).
+Where the leading inputs leave only two tables, a walk finds which and a
+second takes that bit for its first input (:func:`_six_five_split`).
+A table a few states answer also races one loop over the inputs
+(:mod:`.walk`; two adjacent ones at n=12: 233 -> 85 chars, majority
+133 -> 107).
 
 Size:
-    O(T) worst case, small for structured tables; n=10 parity: 113 chars,
-    n=10 and: 105 chars (NAND 114), n=10 random 1847: 1,139 chars.
+    O(T) worst case, small for structured tables; n=10 parity: 79 chars,
+    n=10 and: 70 chars (NAND 70), n=10 random 1847: 1,139 chars.
     About 7T/8 chars at most from six inputs.
     Constants: n + 11/12 chars and commands.
 
@@ -36,9 +41,17 @@ from esolangs.generation.helpers import (
     subtree_ids,
     subtree_slot,
 )
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, input_weights, read_at
+from esolangs.generation.projection import (
+    SignedSum,
+    WeightedLookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+    split_lookups,
+)
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.six_five.walk import walked
 from esolangs.runtime._program import Program
 
 __all__ = ["six_five"]
@@ -107,21 +120,88 @@ def _drop_final_halt(program: str) -> str:
 def _six_five(truth_table: str) -> str:
     plain = _six_five_plain(truth_table)
     n = _validate_truth_table(truth_table)
-    essential = essential_inputs(truth_table, n)
-    counts = symmetric_outputs(read_at(truth_table, essential, n), len(essential))
-    if counts is None or len(essential) < 2:
-        return plain
-    return min(plain, _six_five_counted(counts, essential, n), key=len)
+    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
+    counted = map(_six_five_counted, summed)
+    looped = []
+    if len(set(truth_table)) > 1:
+        labels = "".join(map(_six_five_label, range(_SIX_FIVE_MAX_LABEL + 1)))
+        walk = walked(truth_table, n, _SIX_FIVE_MAX_LABEL, labels)
+        looped = [walk] if walk else []
+    split = _six_five_split(truth_table, n)
+    return min([plain, *counted, *split, *looped], key=len)
 
 
-def _six_five_counted(counts: str, essential: Sequence[int], n: int) -> str:
+def _six_five_split(truth_table: str, n: int) -> list[str]:
+    """Return the walks that look two halves up in turn.
+
+    The first :func:`_six_five_walk` ends on its answer.  Each value of it
+    walks home to the 5 and steps to the second walk's start, one the bit's
+    weight further on (:func:`~esolangs.generation.projection.split_lookups`).
+    Both tables stand right of both walks' starts, the first nearer home.
+    Positions count two-cell strides; both walks start past the 5.
+    """
+    programs = []
+    # Strides only go right: a negative weight is priced past every index.
+    for split in split_lookups(
+        input_weights(truth_table, n),
+        lambda lookup: 1 << n if min(lookup.weights) < 0 else len(lookup.table),
+    ):
+        first, state = split.first, split.state
+        m = max(i for i, weight in enumerate(first.weights) if weight) + 1
+        weights = (first.weights[:m], split.second.weights[m:])
+        labels = 5 + sum(bool(weight) for half in weights for weight in half)
+        if labels > _SIX_FIVE_MAX_LABEL:
+            continue
+        base = max(1 + m + len(first.table), 1 + n - m)
+        out = "5" + "1" * (1 + m) + "1".join(_six_five_marks(first.table))
+        out += "1" * (base - m - len(first.table))
+        out += "1".join(_six_five_marks(split.second.table))
+        out += _SIX_FIVE_RETURN + "1"
+        steps, label = _six_five_steps(weights[0], 1)
+        # A one runs on, and a zero jumps to the second way home.
+        zero = label + 2
+        out += steps + "718" + _six_five_label(zero)
+        start = "1" * (base - (n - m))
+        out += "43758" + _six_five_label(label + 1) + start + "1" * state
+        out += "8" + _six_five_label(label + 4)
+        out += "4" + "43758" + _six_five_label(label + 3) + start + "4"
+        steps, _ = _six_five_steps(weights[1], label + 4)
+        programs.append(out + steps + _six_five_const(48) + "A0")
+    return programs
+
+
+def _six_five_marks(table: str) -> list[str]:
+    """Return each row's write into a blank cell."""
+    return ["62" if bit == "1" else "" for bit in table]
+
+
+def _six_five_steps(weights: Sequence[int], label: int) -> tuple[str, int]:
+    """Return reads striding the inputs' weights and one more a read.
+
+    The labels used so far go in, and those used after come out.
+    """
+    out = ""
+    for weight in weights:
+        if not weight:
+            out += "B1"
+            continue
+        label += 1
+        out += "B" + _SIX_FIVE_NORMALIZE + "79" + "8" + _six_five_label(label)
+        out += "1" * weight + "4" + "1"
+    return out, label
+
+
+def _six_five_counted(counted: SignedSum) -> str:
     """Return the program whose pointer counts the essential inputs' ones.
 
     The answers by count stand in every other cell left of the origin, the
     count of all ones nearest it; a read in the cells between steps right
     on a 1, and the last step lands one cell right, on the count's answer.
-    Majority at n=12: 3,431 -> 125 chars.
+    A class of interchangeable inputs steps its weight: past the first, each
+    test finds a blank cell, never a held 0, and steps again.
+    At n=12 majority is 3,431 -> 125 chars and two classes of six 3,862 -> 339.
     """
+    weights, _, counts = counted
     # Ones as 1 over blank zeros, or every answer as 5 or 6: the shorter.
     marks, lift = min(
         (["62" if bit == "1" else "" for bit in counts], 48),
@@ -130,8 +210,10 @@ def _six_five_counted(counts: str, essential: Sequence[int], n: int) -> str:
     )
     paint = "3" + "33".join(reversed(marks)) + "3"
     reads = "".join(
-        "B" + _SIX_FIVE_TREE_NORMALIZE + "7V1" if k in essential else "B"
-        for k in range(n)
+        "B" + _SIX_FIVE_TREE_NORMALIZE + ("7V1" if weight > 0 else "7W1") * abs(weight)
+        if weight
+        else "B"
+        for weight in weights
     )
     return paint + reads + "13" + _six_five_const(lift) + "A0"
 
@@ -249,14 +331,8 @@ def _six_five_walk(truth_table: str) -> str:
         # A sentinel at cell 0 and a leftward loop replace the 3s home.
         out = "5" + out.removesuffix("3" * back) + _SIX_FIVE_RETURN
         label = 1
-    for weight in weights:
-        if not weight:
-            out += "B1"
-            continue
-        label += 1
-        out += "B" + _SIX_FIVE_NORMALIZE + "79" + "8" + _six_five_label(label)
-        out += "1" * weight + "4" + "1"
-    return out + _six_five_const(48) + "A0"
+    steps, _ = _six_five_steps(weights, label)
+    return out + steps + _six_five_const(48) + "A0"
 
 
 #: The packed walk's four stored values, most frequent pair first, and

@@ -10,6 +10,7 @@ import pytest
 import esolangs
 from esolangs import run as execute
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import WeightedLookup
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._banking import (
@@ -46,6 +47,34 @@ def _check_table(source: str, table: str, **settings: object) -> None:
         run(source, io, **settings)
         assert io.getvalue() == expected
         assert io.reads == n
+
+
+@pytest.mark.parametrize("io_modulus", [255, 256])
+@pytest.mark.parametrize("resume", ["at", "after"])
+def test_classes_share_the_count_pool(io_modulus: int, resume: str) -> None:
+    """The chain by class wins from about nine inputs, so its text runs here."""
+    # Weights of one are spread past the hop the count pool holds, three slots.
+    for weights in (
+        (3, 1, 3, 1),
+        (1, 3, 0, 1, 3),
+        (4, 4, 1, 4),
+        (1, 1),
+        (3, -1, -3, 1),
+        (-1, 1, -1, 1),
+    ):
+        size = sum(map(abs, weights)) + 1
+        low = sum(weight for weight in weights if weight < 0)
+        outputs = f"{random.Random(size).getrandbits(size):0{size}b}"
+        source = boolean._classed_toggles(
+            WeightedLookup(weights, outputs), io_modulus, resume
+        )
+        assert source is not None
+        n = len(weights)
+        table = "".join(
+            outputs[sum(w * bit for w, bit in zip(weights, bits, strict=True)) - low]
+            for bits in (row_bits(row, n) for row in range(1 << n))
+        )
+        _check_table(source, table, io_modulus=io_modulus, leapfrog_resume=resume)
 
 
 @pytest.mark.medium
@@ -254,13 +283,11 @@ class TestSlowAcvMammalian:
     @pytest.mark.medium
     def test_the_dispatch_lands_every_row_on_its_own_slot(self) -> None:
         """Each run starts the toggle table at its own row's slot."""
-        from esolangs.languages.slow_acv_mammalian.generator import (
-            _TOGGLE_ROOM,
-            _weights,
-        )
+        from esolangs.languages.slow_acv_mammalian._tail import _TOGGLE_ROOM
+        from esolangs.languages.slow_acv_mammalian.generator import _weights
 
         table = "00101001"
-        program = boolean._toggle_or_counted(table, 3, 255, "after")
+        program = boolean._toggles(table, 3, 255, [0, 1, 2], "after")
         # The packed table wins at n=3: one-token slots, weights 1, 2, 4.
         weights = _weights(3, stride=3 * 255, unit=1, free=3)
         # The table leads, behind the jump from the empty machine.
@@ -286,11 +313,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [8_358, 3_220, 3_227]
+        assert sizes == [3_171, 3_220, 3_227]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [8_378, 3_220, 3_227]
+        assert sizes == [3_171, 3_220, 3_227]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -1123,7 +1150,7 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
-        counted = boolean._toggle_or_counted(table, 8, io_modulus, leapfrog_resume)
+        counted = boolean._toggle_or_counted(table, 8, io_modulus, leapfrog_resume, [])
         assert len(counted) == 33405
         # The Horner arm, its inputs one undoubled run, beats it.
         program = language.generate(table, settings=settings)

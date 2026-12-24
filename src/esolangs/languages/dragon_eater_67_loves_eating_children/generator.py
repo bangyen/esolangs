@@ -13,11 +13,16 @@ Equal halves skip the tests.  Generation and source are O(T).
 
 A symmetric table races a count: ``S = [W_1, P]`` holds output k as
 ``P``'s k-th entry, and each input drops ``P``'s front on 1 or its back
-on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
+on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.  Inputs the
+table cannot tell apart share a weight, the entries each drops from the
+outputs by a count a class.  A negative weight swaps the ends.
 
 From four inputs the first pick a chunk, a queue of items holding two answers
 each as a count, rewritten in place from chunk to chunk; the next drop half the
-items each, and the last adds to the one left (:mod:`.chunks`).
+items each, and the last adds to the one left (:mod:`.chunks`).  Where the
+leading inputs leave only two tables, one such lookup leaves the marker that a
+second reads first.
+A rest that splits again takes another.
 
 Size:
     11T + 19n - 18 chars at most for n=2, 3, 25 at n=1, about 1.8T on random
@@ -25,21 +30,31 @@ Size:
     n=10 random 1847: 2,283 chars; n=12 random 1847: 8,018 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces both:
     mod3_narrow n=16 2,041 chars against 655,650.
+    A random table by count over two interleaved classes of six:
+    8,793 -> 2,038 chars.
 
 Decisions:
     The page leaves ``:`` copy-or-share open; no program here emits ``:``
     or ``;``, moves above S or dequeues an empty queue.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import subtree_ids
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    signed_lookups,
+    split_chains,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import TemplateLayout, layout_fragments
 from esolangs.languages.dragon_eater_67_loves_eating_children.chunks import (
     cancel,
     chunk_dragon,
     load_chain,
+    split_dragon,
 )
 from esolangs.languages.dragon_eater_67_loves_eating_children.shared import (
     shared_dragon,
@@ -71,8 +86,20 @@ def _layout(truth_table: str) -> TemplateLayout:
     used = essential_inputs(truth_table, n)
     if used and n >= CHUNKED_FROM:  # [ablations.rewritten_chunks]
         layouts.append(chunk_dragon(truth_table, n))
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        layouts.append(_counted(outputs))
+        layouts += [
+            layout
+            for tables in split_chains(truth_table, n)
+            if (layout := split_dragon(tables)) is not None
+        ]
+    if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
+        layouts.append(_counted(classed.weights, classed.table))
+    beat = min(len(layout.source) for layout in layouts)
+    # Entry k is built past k others: quadratic text, not worth drawing.
+    layouts += [
+        _counted(signed.weights, signed.table)
+        for signed in signed_lookups(input_weights(truth_table, n))
+        if sum(k for k, bit in enumerate(signed.table) if bit == "0") < beat
+    ]
     beat = min(len(layout.source) for layout in layouts)
     if (shared := shared_dragon(truth_table, beat)) is not None:
         layouts.append(shared)
@@ -80,23 +107,30 @@ def _layout(truth_table: str) -> TemplateLayout:
     return min(layouts, key=lambda layout: len(layout.source))
 
 
-def _counted(outputs: str) -> TemplateLayout:
-    """Keep the outputs by set count in ``P`` beside the chain; drop one per input.
+def _counted(weights: Sequence[int], outputs: str) -> TemplateLayout:
+    """Keep the outputs by count in ``P`` beside the chain; drop a weight an input.
 
-    ``S = [W_1, P]`` with ``P = [Q_0 .. Q_n]``, ``Q_k`` empty iff output k is 1.
-    Input i climbs to S, rotates P ahead, and drops P's front on a 1 or, after
-    rotating the other entries past, its back on a 0, then descends again.
+    ``S = [W_1, P]`` with ``P = [Q_0 .. Q_m]``, ``Q_k`` empty iff output k is 1.
+    Input i climbs to S, rotates P ahead, and drops its weight from P's front
+    on a 1 or, after rotating the other entries past, from its back on a 0
+    (a negative weight the other way round),
+    then descends again.  An ignored one drops its M and F.
     The last entry decides the dump: ``[[]]`` when empty, else ``[[[]]]``.
     """
-    n = len(outputs) - 1
+    n, left = len(weights), len(outputs)
     build = ["^!.v"]
     for k, bit in enumerate(outputs):
         build.append("!" + ("." * k + "v!^." if bit == "0" else ""))
     build.append("^.v")
-    for i in range(1, n + 1):
+    for i, weight in enumerate(weights, start=1):
+        if not weight:
+            build.append(",," + "v" * (i < n))
+            continue
+        left -= abs(weight)
         climb, descend = "^" * (i + 1) + ".v", "^." + "v" * (i + 1)
-        one = climb + "," + descend
-        zero = climb + "." * (n + 1 - i) + "," + descend
+        front = climb + "," * abs(weight) + descend
+        back = climb + "." * left + "," * abs(weight) + descend
+        one, zero = (front, back) if weight > 0 else (back, front)
         build.append("[,,v" + one + "^!!.],[,v" + zero + "^!.]," + "v" * (i < n))
     build.append("^" * n + ",v[,!!],")
     return layout_fragments((*load_chain(n), "".join(build)))

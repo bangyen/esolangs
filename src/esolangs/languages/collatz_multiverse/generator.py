@@ -17,7 +17,16 @@ five it races cells of plain bits (quotients.py), spelled as ``a q + b``
 from any constants (n=16 random: 187,263 -> 115,939 chars).  A table
 symmetric in its essential inputs chains them into a count that indexes
 its answers by count (:func:`_cm_counted`); inputs that interchange only
-within classes share a weight, each class one digit of the count.
+within classes share a weight, each class one digit of the count.  Where the
+leading inputs leave only two tables, one cell table finds which and a second
+reads that bit as its first input, and so on (:func:`_cm_split`; ``f ^ g ^ h``
+over thirds at n=15: 5,198 chars, 9,187 as two).  A last table in
+quotient cells encloses the earlier ones, as its loop jumps to absolute lines
+(:func:`_cm_split_quotients`; n=12 xor of halves: 4,187 chars against 5,833).
+A table that few states answer
+(:mod:`esolangs.generation.machine`) keeps their moves in ``A``, three lines
+an input (:func:`_cm_walk`; n=12 two adjacent ones:
+1,182 chars against 6,236).
 
 Size:
     O(T) for packed tables, O(n) for affine ones; the shared route is
@@ -50,11 +59,14 @@ from esolangs.generation.lookup import (
     packed_cells,
     symmetric_outputs,
 )
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -147,6 +159,54 @@ def _cm_narrow_cells(
         lines.append("r=k1 x+k2,NOT PRINT.")
 
 
+class _CmTable:
+    """One table's cells, their codes and the constants a program needs."""
+
+    def __init__(
+        self,
+        truth_table: str,
+        n: int,
+        order: list[int],
+        *,
+        invert: bool,
+        chunk: int,
+        numbered: bool = True,
+        address_scale: int = 1,
+        projected: str | None = None,
+    ) -> None:
+        table = read_at(truth_table, order, n) if projected is None else projected
+        if invert:
+            table = table.translate(_CM_FLIP)
+        self.chunk = chunk
+        self.chunks = (
+            list(map(ord, packed_cells(table, chunk)))
+            if chunk <= 8
+            else [
+                int(table[i : i + chunk][::-1], 2) for i in range(0, len(table), chunk)
+            ]
+        )
+        uses = Counter(self.chunks)
+        self.codes = (
+            _cm_codes(uses) if numbered else {value: value for value in self.chunks}
+        )
+        self.high = max(len(order) - (chunk.bit_length() - 1), 0)
+        weights = {address_scale * 2 ** (self.high - 1 - k) for k in range(self.high)}
+        self.stored = sorted(
+            (code, value) for value, code in self.codes.items() if code
+        )
+        self.needed = {
+            _ASCII_ZERO + invert,
+            *weights,
+            *(address_scale * chunk * code for code, _ in self.stored),
+        }
+        self.needed.update(
+            address_scale * (1 << j) for j in range(len(order) - self.high)
+        )
+        self.names = {
+            value: f"k{address_scale * chunk * code}" for code, value in self.stored
+        }
+
+
 def _cm_build(
     truth_table: str,
     n: int,
@@ -171,31 +231,22 @@ def _cm_build(
     line, so the sparser polarity costs less -- and prints ``49 - bit``.
     """
     address_scale = 2 if narrow else 1
-    table = read_at(truth_table, order, n) if projected is None else projected
-    if invert:
-        table = table.translate(_CM_FLIP)
-    chunks = (
-        list(map(ord, packed_cells(table, chunk)))
-        if chunk <= 8
-        else [int(table[i : i + chunk][::-1], 2) for i in range(0, len(table), chunk)]
+    built = _CmTable(
+        truth_table,
+        n,
+        order,
+        invert=invert,
+        chunk=chunk,
+        numbered=numbered,
+        address_scale=address_scale,
+        projected=projected,
     )
-    uses = Counter(chunks)
-    codes = _cm_codes(uses) if numbered else {value: value for value in chunks}
-
-    high = max(len(order) - (chunk.bit_length() - 1), 0)
-    weights = {address_scale * 2 ** (high - 1 - k) for k in range(high)}
-    stored = sorted((code, value) for value, code in codes.items() if code)
-    needed = {
-        _ASCII_ZERO + invert,
-        *weights,
-        *(address_scale * chunk * code for code, _ in stored),
-    }
-    needed.update(address_scale * (1 << j) for j in range(len(order) - high))
+    chunks, codes, names = built.chunks, built.codes, built.names
+    high, needed, stored = built.high, built.needed, built.stored
     # Decoder/cell pads can capture constants before their first use. Keep the
     # odd-index narrow reader for its column floor ([ablations.pad_constants]).
     pending = set(_cm_chain(needed)) if not narrow else set()
     lines = _cm_narrow_constants(needed) if narrow else _cm_constants(())
-    names = {value: f"k{address_scale * chunk * code}" for code, value in stored}
     start = len(lines)
     _cm_emit_decoder(lines, codes, narrow=narrow, chunk=chunk)
     if not narrow:
@@ -298,6 +349,137 @@ def _cm_emit_address(
         lines.append(f"o=negativeOne x+k{_ASCII_ZERO + 1},DO PRINT.")
     else:
         lines.append(f"o=k1 x+k{_ASCII_ZERO},DO PRINT.")
+
+
+#: Every register and array a cell table spells but its constants and ``z``.
+_CM_OWN = re.compile(r"\b(A|D|s|t|o|r|w\d+)\b")
+
+
+def _cm_stage(lines: list[str], table: str, n: int, *, invert: bool) -> list[str]:
+    """Return ``lines`` and a lookup of ``table`` after them, its print line last.
+
+    Only the constants ``lines`` did not make are built, and by arithmetic:
+    the new line numbers are no longer the values they name.
+    """
+    order = essential_inputs(table, n)
+    built = _CmTable(table, n, order, invert=invert, chunk=_cm_chunk(table))
+    made = {line.partition("=")[0] for line in lines}
+    pending = {v for v in _cm_chain(built.needed) if f"k{v}" not in made}
+    lines = lines + _cm_constants(built.needed, pending=pending)
+    _cm_emit_decoder(lines, built.codes, narrow=False, chunk=built.chunk)
+    _cm_emit_cells(lines, built.chunks, built.names, narrow=False)
+    _cm_emit_address(lines, n, order, built.high, 1, invert=invert)
+    return lines
+
+
+def _cm_split(chain: tuple[str, ...]) -> str:
+    """Return the program looking each table up with the bit before it read first.
+
+    A table but the last stops at ``o``, its bit.  The next goes on below it
+    under its own register names, as an assignment cannot clear a register.
+    """
+    bit, *middle, rest = chain
+    m = len(bit).bit_length() - 1
+    first = _cm_build(bit, m, essential_inputs(bit, m), chunk=_cm_chunk(bit))
+    head = first.split("\n")[:-1]
+
+    def onward(
+        head: list[str], table: str, tag: str, held: str, *, invert: bool
+    ) -> list[str]:
+        """Return ``head`` and ``table``'s lookup, ``held`` its first input."""
+        k = len(table).bit_length() - 1
+        lines = _cm_stage(head, table, k, invert=invert)
+        own = [_CM_OWN.sub(rf"\1{tag}", line) for line in lines[len(head) :]]
+        read = f"w0{tag}=z x+input,NOT PRINT."
+        own[own.index(read)] = f"w0{tag}=z x+{held},NOT PRINT."
+        return head + own
+
+    held = "o"
+    for at, table in enumerate(middle):
+        head = onward(head, table, f"q{at}", held, invert=False)[:-1]
+        held = f"oq{at}"
+    return min(
+        (
+            "\n".join(onward(head, rest, "q", held, invert=invert))
+            for invert in (False, True)
+        ),
+        key=len,
+    )
+
+
+def _cm_walk(found: Machine, n: int) -> str:
+    """Walk a state machine's moves in ``A``, an input at a time.
+
+    State ``s`` is the number ``2 s``, and ``A[2 s + bit]`` its move; adding a
+    state to an input read, 0 or 1, takes one line.  State 0 is what an unset
+    cell or register reads, so the start and moves to it take no line.
+    """
+    from esolangs.languages.collatz_multiverse.horner import named
+
+    cells = {
+        2 * state + bit: 2 * to
+        for bit, row in enumerate(found.moves)
+        for state, to in enumerate(row)
+        if to
+    }
+    ones = [2 * state for state, answer in enumerate(found.answers) if answer]
+    values = {*cells, *cells.values(), *ones, 1, _ASCII_ZERO} - {0}
+    lines = [line.removesuffix(",NOT PRINT.") for line in _cm_constants(values)]
+    # ``z`` is never set: address 0.
+    lines += [f"A[{f'k{at}' if at else 'z'}]=z x+k{to}" for at, to in cells.items()]
+    lines += [f"B[{f'k{code}' if code else 'z'}]=z x+k1" for code in ones]
+    state = "z"
+    for i in range(n):
+        lines.append(f"w{i}=z x+input")
+        if i:
+            lines.append(f"w{i}=k1 x+{state}")
+        state = f"u{i}"
+        lines.append(f"{state}=z x+A[w{i}]")
+    lines.append(f"o=z x+B[{state}]")
+    text = "".join(f"{line},NOT PRINT.\n" for line in lines)
+    return named(f"{text}o=k1 x+k{_ASCII_ZERO},DO PRINT.", _WALK_TAKEN)
+
+
+#: Names the walk spells itself.
+_WALK_TAKEN = frozenset("ABoz")
+
+
+def _cm_split_quotients(chain: tuple[str, ...]) -> str | None:
+    """Return :func:`_cm_split` with its last table in quotient cells, if it fits.
+
+    The quotient program encloses the earlier lookups: their registers take
+    names the renaming gives free letters (``b9..``).
+    """
+    from esolangs.languages.collatz_multiverse.quotients import quotient_cells
+
+    *earlier, rest = chain
+    k = len(rest).bit_length() - 1
+    inputs = essential_inputs(rest, k)
+    # Under five inputs the lookup wins every table.
+    if len(inputs) < 5 or inputs[0]:
+        return None
+    registers: dict[tuple[int, str], str] = {}
+
+    def first(lines: list[str]) -> str:
+        held = ""
+        for at, table in enumerate(earlier):
+
+            def renamed(match: re.Match[str], at: int = at) -> str:
+                name = f"b{900 + len(registers)}"
+                return registers.setdefault((at, match.group()), name)
+
+            # The second stage's own constants are bare assignments, without flags.
+            head = len(lines)
+            m = len(table).bit_length() - 1
+            for line in _cm_stage(lines, table, m, invert=False)[head:-1]:
+                own = _CM_OWN.sub(renamed, line.removesuffix(",NOT PRINT."))
+                if held and own == f"{registers.get((at, 'w0'))}=z x+input":
+                    own = f"{registers[at, 'w0']}=z x+{held}"
+                lines.append(re.sub(r"\bzero\b", "z", own))
+            held = registers[at, "o"]
+        return held
+
+    return quotient_cells(read_at(rest, inputs, k), k, inputs, first)
 
 
 def _cm_layout(program: str, width: int) -> str:
@@ -420,7 +602,7 @@ def _cm_affine_program(table: str, n: int) -> str | None:
     return "\n".join(lines)
 
 
-def _cm_counted(table: str, n: int, essential: list[int]) -> str | None:
+def _cm_counted(lookup: SignedSum, n: int, essential: list[int]) -> str:
     """Return the program indexing ``A`` by the essential inputs' sum, if symmetric.
 
     Each essential input has its own register, 0 or 1, so ``w = k1 x + v``
@@ -430,33 +612,32 @@ def _cm_counted(table: str, n: int, essential: list[int]) -> str | None:
     line turns the cell into its character (middle band at n=12:
     7,366 -> 1,050 chars).  Inputs that interchange only within classes
     share a weight ``k``, so ``w = k x + v`` adds it and ``count`` is one
-    digit a class (:func:`counted_lookup`).
+    digit a class (:func:`signed_sums`).  A negative sum's line is above
+    ``L``, and its weight ``k x + z`` of -1.
     """
-    counts = symmetric_outputs(read_at(table, essential, n), len(essential))
-    weight = dict.fromkeys(essential, 1)
-    if counts is None:
-        classes = counted_lookup(input_weights(table, n, essential=essential))
-        if classes is None:
-            return None
-        counts = classes.table
-        weight = {k: w for k, w in enumerate(classes.weights) if w}
-    low = counts[0]
-    heavy = {w for w in weight.values() if w > 1}
-    lines = _cm_constants({_ASCII_ZERO + int(low), *heavy})
-    lines.append("b=z x+lineNumber,NOT PRINT.")
+    weight, least, counts = lookup
+    low = counts[-least]
+    names = {w: f"k{w}" if w > 0 else f"n{-w}" for w in weight}
+    names[-1] = "negativeOne"
+    lines = _cm_constants({_ASCII_ZERO + int(low), *(abs(w) for w in weight if w)})
+    for w in sorted({w for w in weight if w < -1}):
+        lines.append(f"n{-w}=z x+negativeOne,NOT PRINT.")
+        lines.append(f"n{-w}=k{-w} x+z,NOT PRINT.")
     reads = [
         f"w{k}=z x+input,NOT PRINT." if k in essential else "r=z x+input,NOT PRINT."
         for k in range(n)
     ]
-    for answer in counts[1:]:
-        if answer != low:
+    for total, answer in enumerate(counts, least):
+        if not total:
+            lines.append("b=z x+lineNumber,NOT PRINT.")
+        elif answer != low:
             lines.append("A[lineNumber]=z x+k1,NOT PRINT.")
         else:
             lines.append(reads.pop(0) if reads else "z=z x+z,NOT PRINT.")
     lines += reads
-    lines.append(f"w{essential[0]}=k{weight[essential[0]]} x+b,NOT PRINT.")
+    lines.append(f"w{essential[0]}={names[weight[essential[0]]]} x+b,NOT PRINT.")
     lines += [
-        f"w{later}=k{weight[later]} x+w{earlier},NOT PRINT."
+        f"w{later}={names[weight[later]]} x+w{earlier},NOT PRINT."
         for earlier, later in pairwise(essential)
     ]
     tail = f"negativeOne x+k{_ASCII_ZERO + 1}" if low == "1" else f"k1 x+k{_ASCII_ZERO}"
@@ -487,8 +668,14 @@ class _CandidatePlan:
 
     @cached_property
     def counted(self) -> list[str]:
-        program = _cm_counted(self.table, self.n, self.essential)
-        return [] if program is None else [program]
+        lookup = input_weights(self.table, self.n, essential=self.essential)
+        symmetric = symmetric_outputs(lookup.table, len(self.essential))
+        lookups = (
+            signed_sums(lookup)
+            if symmetric is None
+            else [SignedSum(tuple(min(w, 1) for w in lookup.weights), 0, symmetric)]
+        )
+        return [_cm_counted(lookup, self.n, self.essential) for lookup in lookups]
 
     @cached_property
     def chunk(self) -> int:
@@ -559,6 +746,8 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         _cm_candidates(table, n, narrow=False, expanded=width is not None, plan=plan),
         key=len,
     )
+    if plan.constant is None and (found := machine(table)) is not None:
+        program = min(program, _cm_walk(found, n), key=len)
     if width is None:
         # At eight inputs the lookup wins all ten families tried.
         if len(plan.essential) >= 9 and plan.constant is None and plan.affine is None:
@@ -578,7 +767,14 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         )
 
         shared = shared_collatz_multiverse(table)
-        return shared if shared and len(shared) < len(program) else program
+        program = shared if shared and len(shared) < len(program) else program
+        splits = []
+        for chain in split_chains(table, n):
+            splits.append(_cm_split(chain))
+            quotients = _cm_split_quotients(chain)
+            if quotients is not None:
+                splits.append(quotients)
+        return min([program, *splits], key=len)
     fitted = _cm_layout(program, width)
     if grid_width(fitted) <= width:
         return fitted

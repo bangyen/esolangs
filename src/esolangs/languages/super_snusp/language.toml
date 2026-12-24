@@ -11,7 +11,7 @@ admitted = 2026-09-03T18:39:07-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "all reads precede a finite literal/shift lookup; persistent stack operands survive the read and chunk phases Incrementing a read before its remainder complements that input."
+qualification = "all reads precede a finite literal/shift lookup; persistent stack operands survive the read and chunk phases; incrementing a read before its remainder complements that input; a table few states answer walks them in a loop, one remainder a step"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38 }, source_units = 38 }
@@ -39,6 +39,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "76c2a8bba91505b83c1599a193af45654fd57d48"
+witness = { arity = 8, rule = "parity" }
+source = { before = 75, after = 45, unit = "cells" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
+notes = "A table at most 15 states answer walks them in a three-row loop: a state is an odd code d, the next N % (character + 2d), one N by the Chinese remainder theorem. Chars at n=6 / 8 / 10 / 12: two adjacent ones 76 -> 47, 131 -> 47, 268 -> 49, 595 -> 49; contains 101 82 -> 54, 156 -> 54, 403 -> 54, 1,177 -> 54; runs of ones by threes 82 -> 54, 156 -> 68, 403 -> 68, 1,344 -> 68; row % 5 82 -> 64, 135 -> 64, 171 -> 64, 225 -> 64; parity and AND 133 -> 49 at n=16. The codes are a fixed sequence a count of states and accepting states. A capped search for small codes with modulus character + d took 50, 60, 75 and 75 at n=12 and 65 on majority, which the fixed ones leave at 103. Ignored inputs outside the first and last essential ones are read around the loop; 168 tables with some at n=5..10 16,806 -> 10,920. Random tables are unchanged and none of 2,542 tables grew in chars or area; the 277 changed ones answer every row checked and miss each flipped one (notes/machine-screen/sscheck.py)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -68,7 +81,7 @@ construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 133
+size = 49
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
@@ -76,7 +89,7 @@ construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 133
+size = 49
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
@@ -84,7 +97,7 @@ construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 75
+size = 47
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
@@ -92,7 +105,7 @@ construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 75
+size = 47
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"

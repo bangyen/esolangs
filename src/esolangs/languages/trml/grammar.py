@@ -20,7 +20,10 @@ class Variable:
 
 type Pattern = tuple[str | Variable, ...]
 type Rule = tuple[Pattern, Pattern]
-type Chart = list[set[int]]
+
+#: Nested terms followed by recursion, five frames each, before the text is
+#: gone through from its end instead.
+_DEPTH = 50
 
 
 def _pattern(source: str) -> Pattern:
@@ -95,17 +98,50 @@ def matches(
         )
 
 
-def term_chart(terms: tuple[Pattern, ...], text: str) -> Chart:
-    """Find all finite, nonempty term spans, including left-recursive ones."""
-    chart: Chart = [set() for _ in range(len(text) + 1)]
-    for position in range(len(text) - 1, -1, -1):
-        ends = chart[position]
-        # Later starts are settled. Only declarations that begin with a
-        # variable can depend on a new endpoint at this same start.
+class Chart:
+    """The ends of the nonempty terms from each start, found when asked for.
+
+    They depend on later starts alone, and on left recursion at the start.
+    """
+
+    def __init__(self, terms: tuple[Pattern, ...], text: str) -> None:
+        """Hold the text; no term is looked for yet."""
+        self._terms = terms
+        self._text = text
+        self._ends: dict[int, set[int]] = {len(text): set()}
+        self._depth = 0
+
+    def __getitem__(self, position: int) -> set[int]:
+        """Return the ends of the terms that start here."""
+        if (ends := self._ends.get(position)) is not None:
+            return ends
+        if self._depth == _DEPTH:
+            # Terms nest past the recursion limit: settle the later starts first.
+            for later in range(len(self._text) - 1, position, -1):
+                if later not in self._ends:
+                    self._settle(later)
+        return self._settle(position)
+
+    def _settle(self, position: int) -> set[int]:
+        ends = self._ends[position] = set()
+        self._depth += 1
+        # Only declarations that begin with a variable can depend on a new
+        # endpoint at this same start.
         while True:
             old_size = len(ends)
-            for term in terms:
-                ends.update(end for end, _ in matches(term, text, position, chart))
+            for term in self._terms:
+                ends.update(end for end, _ in matches(term, self._text, position, self))
             if len(ends) == old_size:
                 break
-    return chart
+        self._depth -= 1
+        return ends
+
+
+def starts(rules: tuple[Rule, ...]) -> re.Pattern[str]:
+    """Match wherever some rule can start: at its leading text, if it has any."""
+    heads = [before[0] for before, _ in rules]
+    return re.compile(
+        "|".join(re.escape(head) if isinstance(head, str) else "." for head in heads)
+        or r"(?!)",
+        re.DOTALL,
+    )

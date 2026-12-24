@@ -10,12 +10,19 @@ lookup selects a 32-bit chunk, sixteen of them side by side under one
 A table symmetric in its essential inputs stores nothing: it folds the raw
 bytes on the stack (:func:`_symmetric`).  Inputs that interchange only
 within classes share a weight and pick among one answer a tuple of class
-counts.
+counts.  Where the leading inputs leave only two tables, one formula finds
+which and a second stores that bit for its first read, and so on
+(:func:`_split`; ``f ^ g ^ h`` over thirds at n=12: 133 chars, 174 as two).
+A table that few states answer
+(:mod:`esolangs.generation.machine`) leaves their moves on the stack and picks
+one an input (:func:`_walk`; n=12 two adjacent ones: 83 chars against 280).
 
-Formulas split in input order. Shared residuals retain ordered input
-positions, and a command budget preserves the execution cap. Existing
-diagram/formula routes protect structured classes, including linear parity;
-the alphabet bounds both stored-input routes. See the 2026-11-02 ablations.
+Formulas hold their inputs in variables, so they split in the best of up to
+four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
+residuals retain ordered input positions, and a command budget preserves the
+execution cap. Existing diagram/formula routes protect structured classes,
+including linear parity; the alphabet bounds both stored-input routes. See the
+2026-11-02 ablations.
 
 Size:
     O(n) for symmetric tables, O(T) for random ones; n=10 parity: 22 chars,
@@ -29,18 +36,21 @@ from collections.abc import Callable, Sequence
 from string import ascii_lowercase
 from typing import NamedTuple
 
-from esolangs.generation.decision import decision_layers
+from esolangs.generation.decision import decision_layers, folding_orders
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
-    counted_lookup,
+    SignedSum,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sums,
+    split_chains,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -83,15 +93,26 @@ def false(truth_table: str, width: int | None = None) -> str:
         projected = read_at(truth_table, ess, n)
         # The complement build trades 1 char (``~`` on the body) for the
         # cheap polarity of the combines, which favour a clear cofactor.
-        for flip_out in (False, True):
-            expression = _expression(projected, n, ess, flip_out=flip_out)
-            if len(expression) < len(program):
-                program = expression
+        for order in folding_orders(projected):
+            split = read_at(projected, order, len(ess))
+            tested = [ess[i] for i in order]
+            for flip_out in (False, True):
+                expression = _expression(split, n, tested, flip_out=flip_out)
+                if len(expression) < len(program):
+                    program = expression
         # [ablations.literal_lookup_build_trick_20261102]; existing routes
         # protect their structured classes, including linear parity.
         literal = _lookup(projected, n, ess)
         if len(literal) < len(program):
             program = literal
+    for chain in split_chains(truth_table, n):
+        staged = _split(chain)
+        if staged is not None and len(staged) < len(program):
+            program = staged
+    if (found := machine(truth_table)) is not None:
+        walk = _walk(found, n)
+        if len(walk) < len(program):
+            program = walk
     folded = _symmetric(truth_table, n, ess) if ess else None
     if folded is None or len(folded) >= len(program):
         return program if width is None else wrap_program(program, "false", width)
@@ -102,6 +123,53 @@ def false(truth_table: str, width: int | None = None) -> str:
     if max(map(len, wrapped.splitlines())) <= width:
         return wrapped
     return wrap_program(program, "false", width)
+
+
+def _walk(found: Machine, n: int) -> str:
+    """Walk a state machine's table left on the stack, five characters an input.
+
+    A state is the depth of its three entries, its moves on 0 and on 1 and its
+    answer, so adding the bit read picks the move.
+    """
+    entries = [
+        entry
+        for zero, one, answer in zip(*found.moves, found.answers, strict=True)
+        for entry in (3 * (zero or 0), 3 * (one or 0), int(bool(answer)))
+    ]
+    table = " ".join(map(str, reversed(entries)))
+    return f"{table} {3 * found.start}" + "^1&+O" * n + "2+O."
+
+
+def _split(chain: tuple[str, ...]) -> str | None:
+    """Leave each table's answer on the stack, where the next reads first.
+
+    Only a build that stores every input before its formula can take the bit,
+    so a later table has no diagram or fold, and none passes the alphabet.
+    """
+    parts: list[str] = []
+    for at, table in enumerate(chain):
+        n = len(table).bit_length() - 1
+        found, ess = _stored(table, n)
+        if not at and (folded := _symmetric(table, n, ess)):
+            found.append(folded)
+        if not found:
+            return None
+        best = min(found, key=len)
+        if at < len(chain) - 1:
+            best = best.removesuffix(".")
+        # A later table always reads the bit: ``^1&a:`` leaves ``a:``.
+        parts.append(best[3:] if at else best)
+    return "".join(parts)
+
+
+def _stored(table: str, n: int) -> tuple[list[str], list[int]]:
+    """Return the formula and lookup builds, and the essential inputs."""
+    ess = essential_inputs(table, n)
+    if not ess or ess[-1] >= len(ascii_lowercase):
+        return [], ess
+    projected = read_at(table, ess, n)
+    built = [_expression(projected, n, ess, flip_out=flip) for flip in (False, True)]
+    return [*built, _lookup(projected, n, ess)], ess
 
 
 def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:
@@ -116,18 +184,8 @@ def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:
     m = len(ess)
     profile = symmetric_outputs(read_at(truth_table, ess, n), m)
     if profile is None:
-        classes = counted_lookup(input_weights(truth_table, n, essential=ess))
-        if classes is None:
-            return None
-        # Interchangeable inputs share a weight: a class is one digit of
-        # the pick, and the bytes' 48s leave with the weights' sum.
-        reads, seen = [], False
-        for weight in classes.weights:
-            scale = f"{weight}*" if weight > 1 else ""
-            reads.append(f"^{scale}{'+' * seen}" if weight else _SKIP)
-            seen = seen or bool(weight)
-        base = _ASCII_ZERO * sum(classes.weights)
-        return " ".join(reversed(classes.table)) + "".join(reads) + f"{base}-O."
+        lookups = signed_sums(input_weights(truth_table, n, essential=ess))
+        return min(map(_picked, lookups), key=len, default=None)
 
     def fold(op: str) -> str:
         reads = ("^" + op * (i != ess[0]) if i in ess else _SKIP for i in range(n))
@@ -147,6 +205,19 @@ def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:
     if profile == ((low + profile[1]) * m)[: m + 1]:
         return fold("+") + ("1&." if low == "0" else "~1&.")
     return " ".join(reversed(profile)) + fold("+") + f"{base}-O."
+
+
+def _picked(lookup: SignedSum) -> str:
+    """Pick an answer by the weighted sum; the bytes' 48s leave with the weights'."""
+    reads, seen = [], False
+    for weight in lookup.weights:
+        scale = f"{abs(weight)}*" if abs(weight) > 1 else ""
+        add = "+" * seen if weight > 0 else "-" if seen else "_"
+        reads.append(f"^{scale}{add}" if weight else _SKIP)
+        seen = seen or bool(weight)
+    base = _ASCII_ZERO * sum(lookup.weights) + lookup.low
+    shift = f"{abs(base)}{'-' if base > 0 else '+'}" if base else ""
+    return " ".join(reversed(lookup.outputs)) + "".join(reads) + f"{shift}O."
 
 
 #: A node around its two halves, whether written ``[...]`` or fetched ``x;``.
@@ -310,12 +381,12 @@ def _expression(
     Each essential input is read, bit-extracted and stored
     (``^1&x:``, 5 chars); each remaining input is drained (``^%``,
     2 chars).  The body is a Boolean formula over the stored bits,
-    split in physical order over the table projected onto its essential
-    inputs. Equal halves drop the input. A constant half gives a literal,
-    AND or OR, and complementary nonconstant halves use xor (``+1&``).
-    Other pairs take ``A x;[%B]?``. Variable letters are
-    the inputs' own positions. The xor masks with a literal so it also works
-    when variable references are string keys.
+    split in the order of ``ess``, the inputs ``projected`` is read in. Equal
+    halves drop the input. A constant half gives a literal, AND or OR, and
+    complementary nonconstant halves use xor (``+1&``). Other pairs take
+    ``A x;[%B]?``. Variable letters are the inputs' own positions. The xor
+    masks with a literal so it also works when variable references are string
+    keys.
 
     Each combine leaves a bit because reads store bits, and the conditional
     selects between two bit-valued bodies. ``flip_out`` builds the complement

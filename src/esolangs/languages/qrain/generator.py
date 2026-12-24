@@ -23,6 +23,13 @@ Inputs the table cannot tell apart share a weight in a counted walk
 of its weight on a 1, so the position is a count a class and the output for
 it is a fixed step away ([ablations.class_weights]).
 
+Where the leading inputs leave only two tables, a tree finds which and a
+second takes that bit for its first input (:func:`_split`).
+
+A table a few states answer also races one loop over the inputs
+(:mod:`.walk`; two adjacent ones at n=12: 626 -> 217 chars, contains 01011
+1,699 -> 345, longest-run parity 7,675 -> 1,595).
+
 Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.
 
@@ -45,14 +52,16 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookup,
+    SignedSum,
     input_weights,
+    signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import repeated_block, repeated_blocks
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
 from esolangs.languages.qrain.lookup import shorter_lookup
+from esolangs.languages.qrain.walk import walked
 from esolangs.runtime._program import Program
 
 
@@ -71,13 +80,9 @@ _DIALECT = FlagDialect(
 )
 
 
-def _qrain_ordered(table: str, perm: tuple[int, ...], *, inverted: bool) -> str:
-    """Emit the reads, the first byte's split, R, the tree and the print.
-
-    ``inverted`` starts R at ``1`` (``+``), so the tree prints ``table``'s complement.
-    """
-    n = _validate_truth_table(table)
-    result, z, g = 2 * n, 2 * n + 1, 2 * n + 2
+def _reads(n: int) -> tuple[str, int]:
+    """Read input ``k`` into cell ``2k`` and split the first byte's low bit off."""
+    z, g = 2 * n + 1, 2 * n + 2
     parts = [_move(0, z), ","]
     pos = z
     for k in range(1, n):
@@ -93,41 +98,85 @@ def _qrain_ordered(table: str, perm: tuple[int, ...], *, inverted: bool) -> str:
         (g, "[-"),
         (z, "-"),
         (g, "]"),
-        (result, "+" if inverted else "++-"),
     ):
         parts.append(_move(pos, cell) + code)
         pos = cell
-    header = "".join(parts)
-    tail = _move(result, z) + "."
-    budget = _command_budget(n) - len(header) - len(tail) - 1
+    return "".join(parts), pos
+
+
+def _tree(
+    table: str, perm: tuple[int, ...], start: int, result: int, budget: int
+) -> tuple[str, int]:
+    """Return the shortest tree within ``budget``, and its worst command count."""
     shared = repeated_block(table)
     forms = []
     if shared is not None:
         forms.append(
-            flag_tree_body(table, perm, pos, result, shared=shared, dialect=_DIALECT)
+            flag_tree_body(table, perm, start, result, shared=shared, dialect=_DIALECT)
         )
         blocks = repeated_blocks(table)
         if len(blocks) > 1:
             forms.append(
                 flag_tree_body(
-                    table, perm, pos, result, shared_blocks=blocks, dialect=_DIALECT
+                    table, perm, start, result, shared_blocks=blocks, dialect=_DIALECT
                 )
             )
     # No shared form lost to the plain tree in 65,536 n=4 tables or
     # 920 random n=4..8 tables; an over-budget form still falls back below.
-    fits = [(body, c) for body, c in forms if c <= budget]
+    fits = [form for form in forms if form[1] <= budget]
     if fits:
-        best = min(fits, key=lambda form: len(form[0]))[0]
-    else:
-        best, cost = flag_tree_body(
-            table, perm, pos, result, dialect=_DIALECT, fold_zero=True
-        )
-        if cost > budget:  # pragma: no cover - the plain tree stays under the ceiling
-            raise AssertionError("plain tree exceeds the execution ceiling")
+        return min(fits, key=lambda form: len(form[0]))
+    return flag_tree_body(table, perm, start, result, dialect=_DIALECT, fold_zero=True)
+
+
+def _qrain_ordered(table: str, perm: tuple[int, ...], *, inverted: bool) -> str:
+    """Emit the reads, R, the tree and the print.
+
+    ``inverted`` starts R at ``1`` (``+``), so the tree prints ``table``'s complement.
+    """
+    n = _validate_truth_table(table)
+    result, z = 2 * n, 2 * n + 1
+    header, pos = _reads(n)
+    header += _move(pos, result) + ("+" if inverted else "++-")
+    tail = _move(result, z) + "."
+    budget = _command_budget(n) - len(header) - len(tail) - 1
+    best, cost = _tree(table, perm, result, result, budget)
+    if cost > budget:  # pragma: no cover - the plain tree stays under the ceiling
+        raise AssertionError("plain tree exceeds the execution ceiling")
     return header + best + "." + tail
 
 
-def _counted(lookup: WeightedLookup) -> str:
+def _split(table: str, n: int) -> list[str]:
+    """Return the programs that look two halves up in turn.
+
+    One tree leaves its answer in a cell past the reads' and a second tests
+    that cell as it does an input's (:func:`~esolangs.generation.projection.
+    split_tables`).  One over the execution ceiling is dropped.
+    """
+    result, z, bit = 2 * n, 2 * n + 1, 2 * n + 4
+    tail = _move(result, z) + "."
+    programs = []
+    for m, first, rest in split_tables(table, n):
+        program, pos = _reads(n)
+        budget = _command_budget(n) - len(program) - len(tail) - 1
+        for stage, perm, cell in (
+            (first, tuple(range(m)), bit),
+            (rest, (bit // 2, *range(m, n)), result),
+        ):
+            flipped = stage.translate(str.maketrans("01", "10"))
+            forms = []
+            for bits, init in ((stage, "++-"), (flipped, "+")):
+                head = _move(pos, cell) + init
+                body, cost = _tree(bits, perm, cell, cell, budget - len(head))
+                forms.append((head + body, cost + len(head)))
+            code, cost = min(forms, key=lambda form: len(form[0]))
+            program, pos, budget = program + code, cell, budget - cost
+        if budget >= 0:
+            programs.append(program + "." + tail)
+    return programs
+
+
+def _counted(lookup: SignedSum) -> str:
     """Walk left 3 cells an essential read and 3 more a unit of a 1's weight.
 
     Three tracks: each read takes a fresh queue on the first, so the walk
@@ -141,12 +190,21 @@ def _counted(lookup: WeightedLookup) -> str:
     and prints the answer its weight's walk past p - 2; a 0 leaves the flag
     to drop the byte's low bit and print the answer at p - 2.  The byte's
     seven-bit tail follows.
+
+    A negative weight walks on a 0: a flag, cleared by a 1, walks instead.
     """
-    weights, table = lookup
+    weights, _, table = lookup
     *before, last = (i for i, weight in enumerate(weights) if weight)
+    if weights[last] < 0:
+        weights, table = tuple(-weight for weight in weights), table[::-1]
     sets = ">>>".join("+" if bit == "1" else "++-" for bit in reversed(table))
     body = "".join(
-        f",[-{'<' * 3 * weights[i]}]<<<" if weights[i] else ">>,<<" for i in range(last)
+        f",[-{'<' * 3 * weight}]<<<"
+        if weight > 0
+        else f",<+>[-<->]<[-{'<' * (-3 * weight)}]<<"
+        if weight
+        else ">>,<<"
+        for weight in weights[:last]
     )
     body += "," + ">>,<<" * (len(weights) - 1 - last)
     walk = 3 * weights[last]
@@ -172,12 +230,15 @@ def qrain(truth_table: str) -> str:
         key=len,
     ).lstrip("<>")
     best = (shorter_lookup(truth_table, n, tree) if n >= 2 else tree).lstrip("<>")
+    best = min([best, *(p.lstrip("<>") for p in _split(truth_table, n))], key=len)
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
-    counted = projected if len(projected.table) == 2 else counted_lookup(projected)
-    if counted is not None:
+    lone = len(projected.table) == 2
+    plain = SignedSum(projected.weights, 0, projected.table)
+    for counted in [plain] if lone else signed_sums(projected):
         best = min(best, _counted(counted), key=len)
-    return best
+    loop = walked(truth_table)
+    return best if loop is None else min(best, loop, key=len)
 
 
 def qrain_request(request: GenerationRequest) -> Program:

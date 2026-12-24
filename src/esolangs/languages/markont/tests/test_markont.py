@@ -1,6 +1,7 @@
 """Tests for the Markont interpreter: the page example and one test per rule."""
 
 import re
+from itertools import pairwise
 from random import Random
 
 import pytest
@@ -206,3 +207,24 @@ def test_line_breaks_keep_the_answer() -> None:
         # A break replaces the space before it.
         assert "".join(source.split()) == "".join(whole.split())
         assert _out(source) == _out(whole)
+
+
+def test_balanced_lines_show_their_blocks() -> None:
+    """Orders are indented, counts share a column, a ``when`` line takes the ``}``."""
+    parts = _shortest(_random(4))
+    for width in range(16, 60):
+        lines = _wrap(parts, width).source.split("\n")
+        orders = [line for line in lines if not line.startswith(("}", "when"))]
+        assert orders
+        assert all(re.match(r" (BUY  |SELL )[^ ]", line) for line in orders)
+        assert not any(
+            above.endswith("}") and below.lstrip().startswith("when")
+            for above, below in pairwise(lines)
+        )
+        assert lines[0].startswith("when")
+        assert lines[-1] == "}"
+        source = "\n".join(lines)
+        assert len(re.findall(r"(?:^|\} )when \(\w [<>] \d+\) \{", source)) == (
+            source.count("when")
+        )
+        assert all(lines)

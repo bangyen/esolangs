@@ -49,7 +49,13 @@ from string import ascii_letters
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    SignedSum,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -160,8 +166,12 @@ def smu(truth_table: str) -> str:
         )
     shared = _drop_unused(_shared_tree(truth_table, n))
     counted = _counted(truth_table, n)
-    if counted is not None and len(counted) < len(shared):
-        shared = counted
+    summed = [
+        _summed(lookup, group)
+        for lookup in signed_sums(input_weights(truth_table, n))
+        for group in (1, 8)
+    ]
+    shared = min([shared, *([counted] if counted else []), *summed], key=len)
     if n >= 10 and packed_size(n) < len(shared):
         return _packed(truth_table, n)
     return shared
@@ -197,6 +207,42 @@ def _counted(truth_table: str, n: int) -> str | None:
     first = "(||)+()" if 0 in used else "(())=(|)(||)+()"
     stored = answers.translate(str.maketrans("01", "|+"))
     return f"{head}({_TAIL})(+)=k(|)=({schedule})(||)=({stored})(=)={first}"
+
+
+def _summed(lookup: SignedSum, group: int) -> str:
+    """Drop each input's weight in answers from a list, as :func:`_counted`.
+
+    A stage binds its bit's program: :data:`_TAIL` once a unit of weight, to
+    ``+``, or under a negative weight to ``|``.  A binding that already
+    stands is not repeated.  ``u`` is ``group`` units, if that is over one.
+    """
+    weights, _, answers = lookup
+    bound = {"+": "", "|": ""}
+
+    def bind(weight: int) -> str:
+        units, rest = divmod(abs(weight), group)
+        drop = "(" + ("u" * units + "t" * rest if group > 1 else "t" * units) + ")"
+        wanted = {"+": "k", "|": drop} if weight < 0 else {"+": drop, "|": "k"}
+        text = "".join(
+            f"{program}({name})="
+            for name, program in wanted.items()
+            if bound[name] != program
+        )
+        bound.update(wanted)
+        return text
+
+    if weights[0]:
+        opening, first = bind(weights[0]), "(||)+()"
+    else:
+        opening, first = "k(|)=", "(())=(|)(||)+()"
+        bound["|"] = "k"
+    stages = [f"({bind(w)}()+())j" if w else "jkk" for w in weights[1:]]
+    head = f"{_SKIP}t{_TAIL}tjkkkkkkj"
+    if group > 1:
+        head += "u" + "t" * group + "u"
+    schedule = f"(())=({_ANSWER})kkkkk{''.join(reversed(stages))}()"
+    stored = answers.translate(str.maketrans("01", "|+"))
+    return f"{head}{opening}({schedule})(||)=({stored})(=)={first}"
 
 
 #: A macro name: digits, then one ASCII letter.

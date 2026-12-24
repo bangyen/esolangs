@@ -1,7 +1,8 @@
 """COD halting decided in polynomial time, for docs/proofs/halting-cost.md#cod.
 
-A cod's class is its value if that is at most ``bound`` = S + 1 in size (S = 4
-open cells, the states), and else its sign.  Moves see only whether a value is 0,
+A cod's class is its value if that is at most ``bound`` = (S + 1)^2 in size (S = 4
+open cells, the states), and else its sign.  Any bound gives the right answer; the
+proof that the loops are few needs this one.  Moves see only whether a value is 0,
 so (state, class) is a finite graph X, exact until a cod of a signed class reaches
 0: a *crossing*.  Each loop finds X's first event (a failure, read or meeting):
 one comes within |X|^2 ticks or never.  If one comes, run exactly to it.  If none,
@@ -38,7 +39,7 @@ class _Graph:
     def __init__(self, code: str, bound: int | None) -> None:
         self.image = _parse(code)
         cells = sum(ch != "~" for row in self.image.grid for ch in row)
-        self.bound = 4 * cells + 1 if bound is None else bound
+        self.bound = (4 * cells + 1) ** 2 if bound is None else bound
         self.steps: dict[Node, Step] = {}
         self.table: dict[tuple[Node, int], list[Leap]] = {}
 

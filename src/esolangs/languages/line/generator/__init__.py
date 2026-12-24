@@ -4,7 +4,9 @@ Line's ``i`` reads a number and ``o`` prints one.  From three inputs the tape
 lookup (:mod:`.tape`) mostly wins: the inputs move the pointer, one strand
 writes the table, a row or from eight inputs two a cell, and a loop scans back
 to the marked cell.  A table symmetric in its essential inputs moves one
-cell an input instead and draws only its outputs by one-count.
+cell an input instead and draws only its outputs by one-count; inputs the
+table cannot tell apart move a weight a class, over a count a class
+([ablations.class_weights]).
 
 The inline tree reads every essential input into one cell on its test stem;
 ignored reads land there first and are overwritten, and trailing ignores
@@ -25,13 +27,14 @@ Size:
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from functools import lru_cache, partial
+from functools import cache, lru_cache, partial
 from typing import NamedTuple, cast
 
 from esolangs.generation.helpers import _validate_truth_table, permute_truth_table
 from esolangs.generation.projection import (
     InputProjection,
     ResidualDiagram,
+    WeightedLookup,
     _residual_ids,
 )
 from esolangs.generation.requests import GenerationRequest, TruthTable, project_inputs
@@ -51,6 +54,8 @@ from esolangs.languages.line.generator.shared import CanvasPlan
 from esolangs.languages.line.generator.small_tree import small_tree_plan
 from esolangs.languages.line.generator.tape import (
     is_counted,
+    split_graph,
+    split_plans,
     tally_plans,
     tape_graph,
     tape_plans,
@@ -124,12 +129,14 @@ def _inline_boolean(
     Drains sit on each leaf, or with ``stem_drains`` once per last test stem.
     With ``merge`` a last test whose residual is the bit itself is not drawn:
     the cell already holds the answer, so both branches would print it.
+    Equal subtrees are one object, which each layout then measures once.
     """
     n, kept, reduced = projection
     if not kept:
         return chain(*("i" * n + ">" + "+" * int(reduced[0]) + "o"))
     levels, children, _ = _residual_ids(reduced, len(kept))
 
+    @cache
     def fork(state: int, depth: int, known: int | None) -> Node:
         if depth == len(kept):
             tail = 0 if stem_drains else n - kept[-1] - 1
@@ -224,8 +231,10 @@ def _lookup_graph(
     return tape_graph(core, n, kept, counted=counted, flip=flip)
 
 
-def _tally_graph(projection: InputProjection, outputs: str) -> Node:
-    return tape_graph(outputs, projection.arity, projection.kept, tally=True)
+def _tally_graph(projection: InputProjection, classed: WeightedLookup) -> Node:
+    return tape_graph(
+        classed.table, projection.arity, projection.kept, tally=classed.weights
+    )
 
 
 def _raster(node: Node, plan: CanvasPlan) -> Raster:
@@ -294,9 +303,12 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
         if lookup.area < best.area:
             counted = is_counted(projection.kept)
             tree, best = _lookup_graph(projection, counted=counted, flip=flip), lookup
-    for lookup, outputs in tally_plans(projection, unit):
+    for lookup, classed in tally_plans(projection, unit):
         if lookup.area < best.area:
-            tree, best = _tally_graph(projection, outputs), lookup
+            tree, best = _tally_graph(projection, classed), lookup
+    for lookup, split in split_plans(projection, unit):
+        if lookup.area < best.area:
+            tree, best = split_graph(split, *projection[:2]), lookup
     return _raster(tree, best)
 
 
@@ -408,10 +420,14 @@ def _balanced(table: TruthTable, unit: int, *, merge: bool) -> _Choice:
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:
             choice = _Choice(score, _lookup_graph(projection, flip=flip), lookup)
-    for lookup, outputs in tally_plans(projection, unit, square=True):
+    for lookup, classed in tally_plans(projection, unit, square=True):
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:
-            choice = _Choice(score, _tally_graph(projection, outputs), lookup)
+            choice = _Choice(score, _tally_graph(projection, classed), lookup)
+    for lookup, split in split_plans(projection, unit, square=True):
+        score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
+        if score[:2] < choice.score[:2]:
+            choice = _Choice(score, split_graph(split, *projection[:2]), lookup)
     return choice
 
 

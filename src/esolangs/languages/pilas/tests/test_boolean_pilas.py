@@ -5,6 +5,7 @@ import random
 import pytest
 
 import esolangs
+from esolangs.languages.pilas import generator
 from esolangs.languages.pilas.interpreter import _Machine, run
 from esolangs.languages.pilas.lookup import _entries, _program
 from esolangs.runtime.io import ScriptedIO
@@ -12,7 +13,9 @@ from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.execution import run_observed
-from tests.support.generator_support import three_input_corpus_size
+from tests.support.generator_support import (
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -91,7 +94,11 @@ def _check_shared_route() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     table = mod3_narrow(16)
-    program = esolangs.generate("Pilas", table).source
+    # Its signed sum is shorter.
+    assert len(esolangs.generate("Pilas", table).source) < 547
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(generator, "signed_lookups", lambda _: [])
+        program = esolangs.generate("Pilas", table).source
     assert program == shared_pilas(table)
     assert len(program) == 547
     for row in range(0, 1 << 16, 1021):

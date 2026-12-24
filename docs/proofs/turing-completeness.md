@@ -7,7 +7,8 @@ SendStuff, Shakespeare, SLOW ACV MAMMALIAN, Vertical bar and Very logical esolan
 later name, as unknown. Combientièm is "probably Turing-complete or something",
 and whether 2D-Reverse is, is disputed on its talk page. Qrain is known to
 be Turing complete, and its page asks how few cells that takes. kxgxyo's
-page says its instructions are "not established to be Turing-complete".
+page says its instructions are "not established to be Turing-complete". The page for
+cheeseburger has its class as unknown too (revision 208150).
 
 [The other languages](#the-other-languages) are the rest of the registry, apart from
 Globe and Lorry, whose own proofs ([1](globe-turing.md), [2](lorry-turing.md)) run Turing machines, and the
@@ -512,6 +513,7 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Language | Counters | Test and jump |
 | --- | --- | --- |
 | 1 + i | under the state on the stack, which rolls | `(` `)` hold a value at the bottom while `?` picks one of two functions by it |
+| 3x | under the keys 5 and 6, with the state under 4 | `(` `)` run once on a value that is not 0, and a state runs if a flag is still 1 |
 | 6-5 | cells 0 and 1 | `70` skips a jump if the cell is 0. Markers past `Z` go on through the character codes, without the small letters, as `a` means `A` |
 | Algebraic Programming Language | a function's arguments | `(a & s(a - 1, b)) \| t(a, b)`, as `s` never returns 0 |
 | Blindfolded Arithmetic | `a` and `b`, with the state in `e` | `1 / x` is 1 for `x = 1` and 0 above, so each state's work is multiplied by whether it is the state |
@@ -638,10 +640,11 @@ a 1 and the bit two cells on, and a counter is a stack of 1s. A stack ends at it
 either end ([`bit_tape.py`](../../tests/support/bit_tape.py)). The program is one loop around a
 loop on each flag.
 
-- **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants**, **Painfuck** and **Dimensional**
-  spell this directly. Dimensional only uses one dimension.
-- **3x** has the cells as variables, and the head's place as one more.
-- **Circlefuck**'s tape is its own source, which is a circle. Moving right at the end puts two cells in.
+- **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants** and **Painfuck**
+  spell this directly.
+- **Dimensional** has a tape for each stack and one for the flags, which its third pointer picks.
+- **Circlefuck**'s tape is its own source, which is a circle. It can put cells in, so the flags lie between the tops of
+  the two stacks, which have a cell for each item.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
   character is always read at the same turn of the eight. Both directions work. In the forward one
   eight moves and changes never add up to a single one, so a bracket that does not jump is one of them.
@@ -669,7 +672,8 @@ rest. A counter is a stack of 1s, or in the last two a function that picks one o
 call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
 
 - **Bruijndejx** writes the term as it is. **Kiss**, **Hot** and **1-866-025-4037** have
-  it in `S`, `K` and `I`, which the last makes from its own combinators.
+  it in `S`, `K` and `I`, which the last makes from its own combinators. In these three the states come from a
+  [chain of copies](efficiency.md#copies-that-are-not-shared) instead of the table.
 - **Unlambda** evaluates arguments first. So an endless state or a print must wait for
   an argument, and the translation keeps them waiting.
 - **Yayimhere-like esolang II** has no combinator that drops an argument. What is not used goes into a
@@ -713,6 +717,36 @@ both places together. Moving the simulated head means turning a shift by one cel
 whole block, which a row of fixed bits does
 ([`displacement.py`](../../tests/support/displacement.py)). A halted machine's pass changes nothing.
 The first is tested by whether the ant ends where it began, the second by swapping cells.
+
+#### cheeseburger
+
+Nothing branches, so a halt line runs in the first pass or not at all, and whether a program halts
+is decidable. What is undecidable is whether it ever prints a given character, here `.`: each
+pass is one step of a machine with [two stacks](efficiency.md), prints one character, and prints
+`.` iff the machine has halted.
+
+- *Constants.* Each pass runs every `+n` again, so what it counts up has to be cleared. Cell 0 is never
+  written and stays 0, so `~0 b` clears the cell that cell `b` names. A pointer `p` that is 0 counts up to an address
+  `A <= p`, is used, counts on to `p`, and then `~0 p` clears `p` itself. So any
+  cell below the pointers can be cleared, set to a constant, or copied to another, and `+` adds a constant. A
+  cell with a computed address is read by `~a p` and written by `~p b`.
+- *The table.* A walking pointer clears and rewrites it on each pass. The state is the distance of its row,
+  0 for the first, and the row is copied to fixed cells.
+- *A stack* is a linked list, as nothing decrements. The top `t` is a distance, and the node there holds the
+  distance of the one below and a mark, 1 for a 0 and 2 for a 1. At `t = 0` both are cells never written, so the bottom
+  has the mark 0 and is below itself. The two stacks' nodes alternate, past the table.
+- *Choosing.* The row names the cell with the mark to look at, and its copy has the three next states side
+  by side, so the mark plus a constant is the address of the right one. For each stack
+  the pass writes the node above the top, which is free, and works out the top after a push and after a pop. The
+  row names the cell to take the new top from: one of these two, or the top as it is.
+
+All variables start at 0, which is state 0 with two empty stacks. ∎
+
+The halting state goes to itself and keeps both tops, so from its second pass on, a pass changes nothing. If the
+machine never repeats a configuration, the program's state repeats iff it halts, so that is undecidable too.
+
+[The test](../../src/esolangs/languages/cheeseburger/tests/test_cheeseburger_class.py) reads the
+output up to the first `.`.
 
 ### B-tapemark
 

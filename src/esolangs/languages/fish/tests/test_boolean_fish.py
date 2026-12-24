@@ -28,6 +28,7 @@ from tests.support.generator_support import (
     assert_saved_rows,
     constant_layouts,
     constant_runs,
+    evaluate_generated,
     run_lines,
 )
 from tests.support.witness_tables import witnesses
@@ -129,6 +130,7 @@ def test_packed_programs_execute_seeded_random_tables(monkeypatch) -> None:
             table = "".join(rng.choice("01") for _ in range(1 << n))
             assert _evaluate("Fish", fish(table), inputs=n) == table
     _check_precision_guards(monkeypatch)
+    _check_walks()
 
 
 def test_a_width_that_exactly_fits_the_header_returns_the_plain_program() -> None:
@@ -260,7 +262,9 @@ def _check_precision_guards(monkeypatch) -> None:
         assert machine.stack == [row % columns]
 
 
-def test_quarter_folds_steer_every_constant_quarter() -> None:
+def test_quarter_folds_steer_every_constant_quarter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for n in (3, 4, 5):
         quarter = 1 << (n - 2)
         # Parity keeps every other quarter, and so both halves, live.
@@ -274,6 +278,7 @@ def test_quarter_folds_steer_every_constant_quarter() -> None:
     # The race picks it at n=10: 255 cells against a 267-cell default.  No two
     # inputs of this table interchange, so it is not counted by class.
     live = "".join(str((i * 5 // 3).bit_count() & 1) for i in range(768))
+    monkeypatch.setattr("esolangs.languages.fish.generator.machine", lambda *_: None)
     assert fish("1" * 256 + live).startswith("i68*-2*i")
 
 
@@ -283,3 +288,18 @@ def test_a_lone_input_behind_many_ignored_ones_moves_its_column_right() -> None:
     assert program.index(";") > 48
     for bit in "01":
         assert execute("Fish", program, stdin=bit + "0" * 30).unwrap().output == bit
+
+
+def _check_walks() -> None:
+    """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
+    for rule, size in (
+        (lambda row: row & row >> 1 > 0, 92),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 101),
+    ):
+        table = "".join(str(int(rule(row))) for row in range(256))
+        assert len(esolangs.generate("Fish", table).source) == size
+        assert evaluate_generated("Fish", table) == table
+    # The third of eight inputs is ignored; the rest have two adjacent ones.
+    kept = [row >> 6 << 5 | row & 31 for row in range(256)]
+    table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
+    assert evaluate_generated("Fish", table) == table

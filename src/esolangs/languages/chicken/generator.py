@@ -21,19 +21,26 @@ costs a fixed 1,933+8n characters against about 300 a position unrolled,
 but aligns the base to ``2**m`` rather than ``2**(m-1)``; the shorter
 program ships ([ablations.input_loop_20261217]).
 
-Inputs the table cannot tell apart add their bits without doubling
-(:func:`_classed`): the row is a count of ones a class, multiplied by a
-class's size plus one before its first read, and the rows are the answers
-by those counts, ``m + 1`` when symmetric.  The base is also pushed as a
-product, by a factor near what the multipliers leave of its square root
-([ablations.class_counts]).
+Where few weighted sums of the inputs decide the table, the rows are the
+answers by that sum (:func:`_summed`).  The weights count the ones of each
+class of inputs the table cannot tell apart, ``m + 1`` rows when symmetric, or
+are the least that serve, above 0 or of either sign; a negative one subtracts
+its bit.  Inputs are read from the largest weight down, multiplying the sum so
+far or a group's own (:func:`_reads`).  The base is also pushed as a product,
+by a factor near what the multipliers leave of its square root
+([ablations.class_counts], [ablations.signed_weights]).
+Where the leading inputs leave only two tables, the program looks up which
+and indexes a second table with that bit first (:func:`_split`).
+A table that at most 127 states answer races one loop moving the state
+through a table it jumps over (:func:`_walked`; two adjacent ones at n=12:
+12,932 -> 2,809 chars).
 
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per
     stored one-line, one per blank, plus fewer than T/2 alignment lines
     unrolled or T looped.  n=4 parity: 1,406 chars; n=8 parity: 2,102
-    chars; n=16 zero half: 170,352 chars against 219,408 unfolded; n=16
-    zero quarter: 261,748 against 276,955.
+    chars; n=12 a < b: 4,954 chars; n=16 zero half: 170,352 chars against
+    219,408 unfolded; n=16 zero quarter: 261,748 against 276,955.
     Constants: 1/24 chars, 1/2 commands and
     8n+5/8n+9 written bits for zero/one, including the halt latch.
 
@@ -43,15 +50,18 @@ Decisions:
 """
 
 from collections.abc import Sequence
-from itertools import pairwise
-from math import isqrt, prod
+from functools import cache
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     read_at,
+    signed_sum,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -168,37 +178,39 @@ def _program(
     prefix: Sequence[str] = (),
     flips: frozenset[int] | set[int] = frozenset(),
     *,
-    radices: Sequence[int] | None = None,
+    weights: Sequence[int] | None = None,
+    low: int = 0,
 ) -> str:
     """Return the program reading ``positions`` and answering ``rows[index]``.
 
     ``rows`` has one character a row; its chosen polarity is stored as
     ``chicken`` lines, inverted only when that repays the extra instructions.
-    The index is multiplied by ``radices[step]`` before each read: 2 after
-    the first by default, 1 where an input joins the count before it.
+    The index adds ``weights[step]`` for each input that is 1, by default the
+    row number's place values, and ``rows`` starts at the least sum, ``low``.
     """
-    if radices is None:
-        radices = [1] + [2] * (len(positions) - 1)
-    stride = prod(radices)
-    double = stride == 1 << (len(positions) - 1)
-    count = stride == 1 and not double
+    if weights is None:
+        weights = [1 << k for k in reversed(range(len(positions)))]
+        double, count = True, False
+        bodies = [_reads(positions, weights, flips, weights[0])]
+    else:
+        double, count = False, set(weights) == {1}
+        firsts = {abs(weight) for weight in weights} | {1}
+        bodies = [
+            _reads(positions, weights, flips, first)
+            for first in sorted(firsts)
+            if max(map(abs, weights)) % first == 0
+        ]
     ones = rows.count("1")
     invert = 2 * ones - len(rows) > _INVERT_MARGIN
     cells = [_push(1)] if invert else []
     tail = [_line(_LOAD), "\n"] + ([_line(_SUB)] if invert else []) + ["\n"]
     stored = "1" if not invert else "0"
     data = [_line(1) if row == stored else "\n" for row in rows]
-    unrolled: list[str] = []
-    for step, position in enumerate(positions):
-        if radices[step] > 1:
-            unrolled += [_push(radices[step]), _line(_MUL)]
-        bit = _away(position, 1) if position in flips else _bit(position)
-        unrolled += [*bit, _line(_ADD)]
     # A layout is its body, its setup, what the body multiplies the base by,
     # and whether the base is pushed as a product.
     splits = [False] * (not count) + [True] * (not double)
     layouts: list[tuple[list[str], list[str], int, bool]] = [
-        (unrolled, [], stride, split) for split in splits
+        (body, [], grown, split) for body, grown in bodies for split in splits
     ]
     start = positions[0]
     if (
@@ -222,26 +234,90 @@ def _program(
             extra = max(1, isqrt(used // grown))
             factor = grown * extra
             scale = [_push(extra), _line(_MUL)]
-        base = -(-used // factor)
+        base = -((low - used) // factor)
         program = [*head, _push(base), *scale, *body, *tail]
-        program.append("\n" * (base * factor - used))
+        program.append("\n" * (base * factor + low - used))
         programs.append("".join(program + data))
     return min(programs, key=len)
 
 
-def _classed(rows: str, essential: list[int]) -> str | None:
-    """Index by a count per class of interchangeable inputs, read class by class.
+def _reads(
+    positions: Sequence[int],
+    weights: Sequence[int],
+    flips: frozenset[int] | set[int],
+    first: int,
+) -> tuple[list[str], int]:
+    """Return reads adding each input's weight, and what they multiply the base by.
 
-    The index is multiplied by a class's size plus one before its first
-    read.  None when no two inputs interchange.
+    Inputs of one size of weight are read together, the largest first.  The
+    sum so far is a multiple of a unit, ``first`` to begin with, and is
+    multiplied where the unit falls to a divisor; a group whose weight is
+    more than the unit is added up on its own and multiplied before it joins.
     """
-    counted = counted_lookup(WeightedLookup((1,) * len(essential), rows))
-    if counted is None:
-        return None
-    order = sorted(range(len(essential)), key=lambda i: -counted.weights[i])
-    weights = [counted.weights[i] for i in order]
-    radices = [1] + [before // after for before, after in pairwise(weights)]
-    return _program(counted.table, [essential[i] for i in order], radices=radices)
+    groups: dict[int, list[tuple[int, int]]] = {}
+    for weight, position in sorted(
+        zip(weights, positions, strict=True), key=lambda pair: -abs(pair[0])
+    ):
+        groups.setdefault(abs(weight), []).append(
+            (position, _SUB if weight < 0 else _ADD)
+        )
+    sizes = list(groups)
+    units = {*sizes, 1}
+
+    def times(factor: int) -> list[str]:
+        return [_push(factor), _line(_MUL)] if factor > 1 else []
+
+    def bit(position: int) -> list[str]:
+        return _away(position, 1) if position in flips else _bit(position)
+
+    def group(size: int, unit: int) -> list[str]:
+        reads = groups[size]
+        if size == unit:
+            return [
+                line
+                for position, join in reads
+                for line in (*bit(position), _line(join))
+            ]
+        # An added input leads, if there is one; otherwise all are subtracted.
+        (head, last), *rest = sorted(reads, key=lambda read: read[1])
+        lines = bit(head)
+        for position, join in rest:
+            lines += [*bit(position), _line(_ADD if join == last else _SUB)]
+        return [*lines, *times(size // unit), _line(last)]
+
+    @cache
+    def after(at: int, unit: int) -> tuple[str, ...]:
+        """Return the shortest lines from group ``at``, with the sum in ``unit``."""
+        if at == len(sizes):
+            return tuple(times(unit))
+        return min(
+            (
+                (*times(unit // new), *group(sizes[at], new), *after(at + 1, new))
+                for new in sorted(units, reverse=True)
+                if unit % new == 0 and sizes[at] % new == 0
+            ),
+            key=lambda lines: sum(map(len, lines)),
+        )
+
+    return list(after(0, first)), first
+
+
+def _summed(rows: str, essential: list[int]) -> list[str]:
+    """Index by a weighted sum of the inputs, where few sums decide the table.
+
+    The weights count a class of interchangeable inputs, or are the least,
+    above 0 or of either sign.
+    """
+    lookups = [
+        (lookup.weights, 0, lookup.table)
+        for lookup in counted_lookups(WeightedLookup((1,) * len(essential), rows))
+    ]
+    if (signed := signed_sum(rows, len(essential))) is not None:
+        lookups.append(signed)
+    return [
+        _program(outputs, essential, weights=weights, low=low)
+        for weights, low, outputs in lookups
+    ]
 
 
 def _loop(start: int, stop: int, *, double: bool = True) -> tuple[list[str], list[str]]:
@@ -277,6 +353,120 @@ def _loop(start: int, stop: int, *, double: bool = True) -> tuple[list[str], lis
     return body, [_push(start), _push(2), _line(7)]
 
 
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look up a bit, then read it as an input.
+
+    The bit is left on the stack, so a pushed table address added to it is
+    where the second read's Horner starts.  Its rows follow the bit's.
+    """
+    programs = []
+    for m, bits, rest in split_tables(truth_table, n):
+        # A complemented bit indexes the other half of the second table.
+        flipped = bits.translate(str.maketrans("01", "10"))
+        swapped = rest[len(rest) // 2 :] + rest[: len(rest) // 2]
+        programs.append(_chained(n, m, bits, rest))
+        programs.append(_chained(n, m, flipped, swapped))
+    return programs
+
+
+def _chained(n: int, m: int, bits: str, rest: str) -> str:
+    """Return the program looking up ``bits`` over ``m`` inputs, then ``rest``."""
+    first = essential_inputs(bits, m)
+    second = essential_inputs(rest, n - m + 1)
+    assert second[0] == 0
+    found = read_at(bits, first, m)
+    rows = read_at(rest, second, n - m + 1)
+    half = len(rows) // 2
+    high, _ = _reads(
+        first, [1 << k for k in reversed(range(len(first)))], set(), len(found) // 2
+    )
+    low, _ = _reads(
+        [m + e - 1 for e in second[1:]],
+        [1 << k for k in reversed(range(len(second) - 1))],
+        set(),
+        half,
+    )
+    invert = 2 * rows.count("1") - len(rows) > _INVERT_MARGIN
+    cells = [_push(1)] if invert else []
+    tail = [_line(_LOAD), "\n"] + ([_line(_SUB)] if invert else []) + ["\n"]
+    load = [_line(_LOAD), "\n"]
+    # Cells before the first rows: two registers and every line, the pushed
+    # base and address among them.
+    used = 2 + len(cells) + 1 + len(high) + len(load) + 2 + len(low) + len(tail)
+    base = -(-used // (len(found) // 2))
+    start = base * (len(found) // 2)
+    address = -(-(start + len(found)) // half)
+    program = [*cells, _push(base), *high, *load, _push(address), _line(_ADD)]
+    program += [*low, *tail, "\n" * (start - used)]
+    program += [_line(1) if row == "1" else "\n" for row in found]
+    program.append("\n" * (address * half - start - len(found)))
+    stored = "0" if invert else "1"
+    program += [_line(1) if row == stored else "\n" for row in rows]
+    return "".join(program)
+
+
+#: The first line after the jump over a state machine's table.
+_TABLE = 5
+
+
+def _walked(found: Machine, n: int) -> str:
+    """Return one loop moving a state machine whose table is lines it jumps over.
+
+    A state is the address of its two lines, each holding its move's address;
+    its answer is the line two rows a state further on.  The stack holds the
+    address, and cell 2 the inputs read, as in :func:`_loop`.
+    """
+    states = len(found.answers)
+    table = [0] * (4 * states - 1)
+    for state, (zero, one, answer) in enumerate(
+        zip(*found.moves, found.answers, strict=True)
+    ):
+        for bit, to in enumerate((zero, one)):
+            table[2 * state + bit] = 0 if to is None else _TABLE + 2 * to
+        table[2 * (states + state)] = int(bool(answer))
+    counter = [_push(2), _line(_LOAD), "\n"]
+    body = [
+        *counter,
+        _line(_LOAD),
+        _line(1),
+        _line(_CHICKEN),
+        _line(_CHICKEN),
+        _line(_CMP),
+        _line(_CMP),
+        _line(_ADD),
+        _line(_LOAD),
+        "\n",
+        *counter,
+        _push(1),
+        _line(_ADD),
+        _push(2),
+        _line(7),
+        *counter,
+        _push(n),
+        _line(_SUB),
+    ]
+    back = len(body) + 4
+    body += [_push(0), _push(back), _line(_SUB), _line(_JUMP)]
+    program = [
+        _push(1),
+        _push(len(table)),
+        _line(_JUMP),
+        *(_line(value) if value else "\n" for value in table),
+        _push(0),
+        _push(2),
+        _line(7),
+        _push(_TABLE + 2 * found.start),
+        *body,
+        _push(2 * states),
+        _line(_ADD),
+        _line(_LOAD),
+        "\n",
+        # The exit a last empty line stands for: the load's operand stays.
+        "\n",
+    ]
+    return "".join(program)
+
+
 def chicken(truth_table: str) -> str:
     """Build a Chicken program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -287,7 +477,10 @@ def chicken(truth_table: str) -> str:
     rows = read_at(truth_table, essential, n)
     shipped = _program(rows, essential)
     folds = [_folded(truth_table, n, quarter=q) for q in (False, True)]
-    folds.append(_classed(rows, essential))
+    folds += _summed(rows, essential)
+    folds += _split(truth_table, n)
+    if (found := machine(truth_table)) is not None:
+        folds.append(_walked(found, n))
     best = min([shipped, *(f for f in folds if f is not None)], key=len)
     # The loader pads the code with one EXIT, so a closing empty line (an
     # explicit EXIT) is the same cell: drop it.

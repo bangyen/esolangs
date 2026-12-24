@@ -7,6 +7,7 @@ import pytest
 
 import esolangs
 from esolangs import run as execute
+from esolangs.languages.false import generator as boolean
 from esolangs.languages.false.generator import _shared, false
 from esolangs.languages.false.interpreter import run
 from esolangs.languages.false.tests.resource_witnesses import packed_size_witness
@@ -33,7 +34,7 @@ def test_false_tests_the_low_bit_and_splits_every_node() -> None:
     assert _shared("0001", 2) == "^1&$[^1&$[1.]?0=[0.]?]?0=[^%0.]?"
     total = sum(len(false_plain(f"{value:08b}", 3)) for value in range(256))
     assert total == 18528
-    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 6354
+    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 5034
 
 
 def test_false_xor_uses_a_literal_mask() -> None:
@@ -77,6 +78,7 @@ def test_false_runs_out_of_variables_and_writes_the_rest_inline(monkeypatch) -> 
     assert all(f"]{name}:" in program for name in "abcdefghijklmnopqrstuvwxyz")
     assert verify_generated("FALSE", table)
 
+    monkeypatch.setattr("esolangs.languages.false.generator.machine", lambda *_: None)
     # Simulate a high input position without constructing a 2**27-entry table.
     monkeypatch.setattr(
         "esolangs.languages.false.generator.essential_inputs", lambda *_: [26]
@@ -236,7 +238,9 @@ def _check_lookup_and_cached_formula() -> None:
 @pytest.mark.parametrize("n", list(range(5, 16)))
 def test_packed_size_witness_runs(n: int) -> None:
     table = packed_size_witness(n)
-    program = esolangs.generate("FALSE", table)
+    # At n = 5 a weighted sum's answers are 5 shorter.
+    with patch.object(boolean, "signed_sums", return_value=[]):
+        program = esolangs.generate("FALSE", table)
     picked = min(n - 5, 4)
     branches = (1 << (n - 5 - picked)) - 1
     size = 5 * n + 48 + 11 * (1 << (n - 5)) + (5 * picked - 2) * (n > 5) + 5 * branches
@@ -249,3 +253,21 @@ def test_packed_size_witness_runs(n: int) -> None:
             execute("FALSE", program.source, stdin=f"{row:0{n}b}").unwrap().output
             == table[row]
         )
+
+
+def test_two_numbers_are_tested_in_step() -> None:
+    """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
+    rules = (
+        (lambda a, b: a & b == 0, 187),
+        (lambda a, b: (a & b).bit_count() & 1, 194),
+    )
+    for rule, size in rules:
+        table = "".join(
+            "01"[bool(rule(row >> 7 & 63, row & 63))] for row in range(1 << 14)
+        )
+        artifact = esolangs.generate("FALSE", table)
+        assert len(artifact.source) == size
+        # 1,021 is odd, so the rows meet both values of every input.
+        for row in range(0, 1 << 14, 1021):
+            bits = [row >> (13 - i) & 1 for i in range(14)]
+            assert artifact.evaluate(bits).answer == table[row]

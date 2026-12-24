@@ -13,7 +13,11 @@ the withdrawn units.  Each change adjusts the answer in depot 2 by
 (unless the chain reached the last index) and the answer moved there.
 Inputs the table cannot tell apart share a weight: a group of g is one
 digit of g + 1 values, so a symmetric table's index is its count of ones
-(n=8 parity 2,770 to 320 chars).
+(n=8 parity 2,770 to 320 chars).  Where the leading inputs leave only two
+tables, one lookup finds which and a second reads that bit first
+(:func:`_split`).
+
+Small machines run as one loop over the input depots (:func:`_walk`).
 
 Size:
     O(n^2) prefix plus at most 12 chars per row below e = 11, or chunks
@@ -31,13 +35,17 @@ Decisions:
     decision tree refuelling at a staged hub was about 20 times larger.
 """
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import machine, ranked
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
+    read_at,
+    signed_sums,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -67,6 +75,8 @@ def _test(k: int) -> str:
 
 def _add(k: int, w: int) -> str:
     """Add ``w`` times input ``k`` to depot 1 (``k == 1`` drains it first)."""
+    if w < 0:
+        return _test(k) + "[-->" + "-" * -w + "<" + "+" * -w + "]"
     return _test(k) + "[" + "-" * (w + 2) + ">" + "+" * w + "<" + "]"
 
 
@@ -201,6 +211,58 @@ def _flip(k: int, s: int) -> str:
     return _test(k) + mark + add + _test(s) + take
 
 
+def _walk(truth_table: str, n: int) -> str | None:
+    """Run a state machine in one loop over the input depots, or return None.
+
+    Depot 1 holds the state and depot 2 the next one.  Each pass adds the
+    states' count to the index if depot 3 holds a 1, looks the next state up
+    and moves every later input down a depot, so one step's text reads every
+    input: n=12 two adjacent ones, 4,970 -> 1,057 chars (1,597 unrolled).
+    Ignored inputs after the last essential one stay in their depots.
+    """
+    used = essential_inputs(truth_table, n)
+    if not used or used[-1] < 2:
+        return None
+    stop = used[-1] + 1
+    found = machine(read_at(truth_table, list(range(stop)), n))
+    if found is None:
+        return None
+    moves, answers, start = ranked(found, lambda state: state)
+    # Depot n + 1 counts the passes: its test leaves one unit of fuel while
+    # any are left, which is the loop's condition.
+    passes = stop - 2
+    test = _test(n + 1)
+    first = [moves[b][moves[a][start]] for a in (0, 1) for b in (0, 1)]
+    body = _add(3, len(answers)) + _looked_up(moves[0] + moves[1], n)
+    body += "".join(f"{_test(k)}[{_inc(k - 1)}]" for k in range(4, stop + 1))
+    count = "-" * (2 * n + 2 + passes) + ">" * (n + 1) + "+" * passes + "<" * (n + 1)
+    return (
+        f"{count}{_add(1, 2)}{_add(2, 1)}{_looked_up(first, n)}"
+        f"{test}[{body}{test}]{_looked_up([int(bit) for bit in answers], n)}"
+    )
+
+
+def _looked_up(values: Sequence[int], n: int) -> str:
+    """Replace the index in depot 1 by ``values[index]``, depot 2 left empty."""
+    limit = 2 * n + 3
+    out = [_trip_deltas([values[0]])]
+    previous = 0
+    for index in range(1, len(values)):
+        if values[index] == values[index - 1]:
+            continue
+        groups, tail = divmod(index - previous, limit)
+        out.append(_guard_run(limit) * groups)
+        if tail:
+            out.append(_guard_run(tail))
+        out.append(_trip_deltas([values[index] - values[previous]]))
+        previous = index
+    out.append("]" * previous)
+    if previous != len(values) - 1:
+        out.append(_DRAIN)
+    out.append(f"{_test(2)}[{_INC1}{_test(2)}]")
+    return "".join(out)
+
+
 def lorry(truth_table: str) -> str:
     """Build a Lorry program leaving ``truth_table[row]`` in depot 1.
 
@@ -221,10 +283,58 @@ def lorry(truth_table: str) -> str:
         candidates.append(head + _body(table, n, essential))
     if 0 < len(essential) < 11:
         candidates.append(_body(truth_table, n, essential, reverse=True))
-    counted = _counted(_project(truth_table, n, essential), n, essential)
-    if counted is not None:
-        candidates.append(counted)
+    candidates += _counted(_project(truth_table, n, essential), n, essential)
+    candidates += _split(truth_table, n)
+    if (walked := _walk(truth_table, n)) is not None:
+        candidates.append(walked)
     return min(map(_last_move, candidates), key=len)
+
+
+def _split(truth_table: str, n: int) -> list[str]:
+    """Return the programs that look two halves up in turn.
+
+    A lookup ends with its answer in depot 1, the index's own depot, so the
+    second is an ordinary one whose first input is depot 1.  The first half's
+    inputs are spent by then
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    programs = []
+    for m, bit, rest in split_tables(truth_table, n):
+        first = [k + 1 for k in essential_inputs(bit, m)]
+        # ``rest``'s input 0 is the bit, its input j is depot ``m + j``.
+        later = essential_inputs(rest, n - m + 1)
+        second = [m + j if j else 1 for j in later]
+        programs.append(
+            _stage(_project(bit, m, first), n, first)
+            + _stage(_project(rest, n - m + 1, [j + 1 for j in later]), n, second)
+        )
+    return programs
+
+
+def _stage(t: list[int], n: int, essential: list[int]) -> str:
+    """Return the shortest lookup that leaves later inputs' depots alone.
+
+    The chunked body keeps digits in them, so it is not raced.
+    """
+    e = len(essential)
+    programs = []
+    for mask in range(1 << min(2, e)):
+        flips = [i for i in range(2) if mask >> i & 1]
+        flipped = sum(1 << (e - 1 - i) for i in flips)
+        table = [t[index ^ flipped] for index in range(len(t))]
+        head = "".join(_flip(essential[i], n + 1) for i in flips)
+        programs.append(head + _chain(table, n, _prefix(n, essential)))
+    programs.append(_chain(t[::-1], n, _shortest_reversed(n, essential)))
+    programs += _counted(t, n, essential)
+    return min(programs, key=len)
+
+
+def _shortest_reversed(n: int, essential: list[int]) -> str:
+    """Return the shortest of the inverted index's prefixes."""
+    return min(
+        (_reversed_prefix(n, essential, m) for m in (0, *range(2, len(essential)))),
+        key=len,
+    )
 
 
 #: A final one-unit move to depot 1 need not come home: nothing runs after
@@ -252,27 +362,32 @@ def _project(truth_table: str, n: int, essential: list[int]) -> list[int]:
     return t
 
 
-def _counted(t: list[int], n: int, essential: list[int]) -> str | None:
+def _counted(t: list[int], n: int, essential: list[int]) -> list[str]:
     """Index the table by how many of each interchangeable group are 1.
 
     Inputs the table cannot tell apart share one unary weight, so a group
     of g is a digit of g + 1 values, not 2^g rows: a symmetric table has
-    e + 1.  None when no two inputs interchange.
+    e + 1.  Another program indexes by the least weights whose sum decides
+    the table (:func:`counted_lookups`).
     """
-    counted = counted_lookup(
-        WeightedLookup((1,) * len(essential), "".join(map(str, t)))
-    )
-    if counted is None:
-        return None
-    weights = counted.weights
-    table = list(map(int, counted.table))
-    prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
-    prefix += "".join(
-        _add(k, weights[i])
-        for i, k in enumerate(essential)
-        if (k, weights[i]) != (1, 1)
-    )
-    return _chain(table, n, prefix)
+    drain = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
+    programs = []
+    projected = WeightedLookup((1,) * len(essential), "".join(map(str, t)))
+    for lookup in signed_sums(projected):
+        weights, low, answers = lookup
+        if essential[0] == 1 and weights[0] < 0:
+            # Depot 1 is drained before the start is added, so it cannot subtract.
+            low = 1 - len(answers) - low
+            weights, answers = tuple(-weight for weight in weights), answers[::-1]
+        adds = [
+            _add(k, weights[i]) if (k, weights[i]) != (1, 1) else ""
+            for i, k in enumerate(essential)
+        ]
+        if low:
+            adds.insert(essential[0] == 1, "-" * (2 - low) + ">" + "+" * -low + "<")
+        prefix = drain + "".join(adds)
+        programs.append(_chain(list(map(int, answers)), n, prefix))
+    return programs
 
 
 def _guard(count: int, delta: int | None = None) -> str:
@@ -468,11 +583,7 @@ def _body(
     t = _project(truth_table, n, essential)
     if reverse:
         t.reverse()
-        prefix = min(
-            (_reversed_prefix(n, essential, m) for m in (0, *range(2, len(essential)))),
-            key=len,
-        )
-        return _chain(t, n, prefix)
+        return _chain(t, n, _shortest_reversed(n, essential))
     if len(essential) >= 11:
         return _body_chunked(t, n, essential)
     # Below e = 9 the chunks never won ([ablations.chunks_from_nine_20261217]).

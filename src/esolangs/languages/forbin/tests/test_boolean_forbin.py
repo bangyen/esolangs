@@ -6,6 +6,7 @@ import random
 import re
 import sys
 from collections.abc import Callable
+from unittest.mock import patch
 
 import pytest
 
@@ -88,8 +89,9 @@ class TestForbinBoolean:
 
     def test_the_block_is_painted_as_a_literal_argument_list(self) -> None:
         """A table inside one block is emitted verbatim, two characters an entry."""
-        # Not symmetric: a symmetric table passes its answers by count.
-        program = boolean.forbin("01001011")
+        # A symmetric table or a weighted sum passes its answers by count.
+        with patch.object(boolean, "signed_sums", return_value=[]):
+            program = boolean.forbin("01001011")
         assert "0,1,0,0,1,0,1,1)" in program
 
     def test_compact_variables_skip_keywords_without_duplicates(self) -> None:
@@ -120,6 +122,7 @@ class TestForbinBoolean:
         monkeypatch.setattr(
             boolean, "constant_span_test", lambda _table: lambda _left, _right: True
         )
+        monkeypatch.setattr(boolean, "signed_sums", lambda _lookup: [])
         assert evaluate_generated("Forbin", "0010") == "0000"
 
     def test_block_width_is_raced_and_never_grows(self) -> None:
@@ -133,7 +136,7 @@ class TestForbinBoolean:
         )
         program = boolean.forbin(parity)
         sizes = {b: len(_build(parity, None, b)) for b in _BLOCK_WIDTHS}
-        assert len(program) == 585 < min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
+        assert len(program) == 527 < min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
         for row in (0, 1, 100, 255):
             assert run_forbin_boolean(program, list(format(row, "08b"))) == parity[row]
 
@@ -307,7 +310,7 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
             assert io.getvalue() == bit
             assert steps == (3 if options else 2)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 44962
+    assert three_input_corpus_size("Forbin") == 43159
 
     from esolangs.languages.forbin.tests.forbin_support import (
         check_constructor_error_observations,
@@ -320,3 +323,21 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
     )
 
     check_accounting_forbin()
+
+
+def test_two_numbers_are_tested_in_step() -> None:
+    """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
+    rules = (
+        (lambda a, b: a & b == 0, 798),
+        (lambda a, b: (a & b).bit_count() & 1, 1121),
+    )
+    for rule, size in rules:
+        table = "".join(
+            "01"[bool(rule(row >> 7 & 63, row & 63))] for row in range(1 << 14)
+        )
+        artifact = esolangs.generate("Forbin", table)
+        assert len(artifact.source) == size
+        # 1,021 is odd, so the rows meet both values of every input.
+        for row in range(0, 1 << 14, 1021):
+            bits = [row >> (13 - i) & 1 for i in range(14)]
+            assert artifact.evaluate(bits).answer == table[row]

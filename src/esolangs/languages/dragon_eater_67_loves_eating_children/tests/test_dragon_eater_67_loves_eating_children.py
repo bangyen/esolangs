@@ -14,6 +14,7 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import
     run,
 )
 from esolangs.runtime.io import ScriptedIO
+from tests.support.generator_support import assert_three_parts, assert_two_halves
 
 NAME = "!dragon!eater!67!loves!eating!children!"
 
@@ -189,6 +190,8 @@ def _check_shared_route() -> None:
     # The chunk lookup beats the shared route here; check the shared one.
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(generator, "CHUNKED_FROM", 99)
+        patch.setattr(generator, "counted_lookup", lambda _: None)
+        patch.setattr(generator, "signed_lookups", lambda _: [])
         for table in (mod3_narrow(6), mod3_narrow(7)):
             template = language.generate(table)
             layout = shared_dragon(table)
@@ -199,7 +202,7 @@ def _check_shared_route() -> None:
                 output = esolangs.run(NAME, language.instantiate(template, bits))
                 assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
         assert shared_bounds(template.source) == measure(NAME, table, written=True)
-    assert len(language.generate(mod3_narrow(16)).source) == 2041
+    assert len(language.generate(mod3_narrow(16)).source) == 1653
     # Positive control: the last level's 1 bodies build a zero's queue instead.
     cut = template.source[: template.source.rindex("!.v")]
     tail = template.source[len(cut) :].replace("[,!^!..v]", "[,!^!.v!v!^^.v]")
@@ -210,3 +213,10 @@ def _check_shared_route() -> None:
             source = source.replace("$", ",."[bit], 1)
         answers += esolangs.read_answer(NAME, _dump(source))
     assert answers != table
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 3,881 chars as one lookup."""
+    assert_two_halves("!dragon!eater!67!loves!eating!children!", 817)
+    # Three tables of four inputs xored: 1,113 chars as two lookups.
+    assert_three_parts("!dragon!eater!67!loves!eating!children!", 686)

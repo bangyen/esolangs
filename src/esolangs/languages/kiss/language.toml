@@ -61,7 +61,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 293
+size = 198
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"

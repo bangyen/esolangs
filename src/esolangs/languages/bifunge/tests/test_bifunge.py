@@ -11,6 +11,7 @@ from esolangs.languages.bifunge._commands import Command
 from esolangs.languages.bifunge.interpreter import _Machine, _parse, run
 from esolangs.runtime.io import ScriptedIO
 from tests.proofs._locality import worst_commands
+from tests.support.generator_support import assert_three_parts, assert_two_halves
 from tests.support.prepared_support import check_split_factory_rejections
 from tests.support.witness_tables import SMALL_TABLES, row_bits, witnesses
 
@@ -141,3 +142,25 @@ def test_interleaved_combs_answer_every_row(m: int) -> None:
             for row in range(1 << n)
         ]
         assert "".join(answers) == table
+
+
+def test_the_diagram_folds_its_reader() -> None:
+    """Two adjacent ones: 6,937 chars at n=10 with the reader on one row."""
+    tables = {
+        n: "".join(str(int(row & (row >> 1) != 0)) for row in range(1 << n))
+        for n in (6, 10)
+    }
+    assert len(esolangs.generate("Bifunge", tables[10]).source) == 2_333
+    # At six inputs the root leaves the top row to spare a reader column.
+    for n, rows in ((6, range(64)), (10, range(0, 1024, 31))):
+        program = esolangs.prepare("Bifunge", esolangs.generate("Bifunge", tables[n]))
+        for row in rows:
+            stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
+            assert program.run(stdin=stdin).unwrap().output == tables[n][row]
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 22,865 chars as one lookup."""
+    assert_two_halves("Bifunge", 3_491)
+    # Three tables of four inputs xored: 3,909 chars as two lookups.
+    assert_three_parts("Bifunge", 2_265)
