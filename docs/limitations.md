@@ -614,12 +614,12 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 
 | Ground | Languages |
 |---|---|
-| route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou |
+| route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
 | scaling | Vandevelo, %^2^-1, WII2D |
-| no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
+| no generator | Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.
 With a zero tape and an empty queue that reads as zero, the downward tracer
@@ -638,7 +638,10 @@ corridors.  Its table is on a dense walk again since 2026-12-23, by
 in steps of p mod q, p/q just over log2(3/2), repeat no line and take `O(L)`
 lines for L commands.
 Polynomial, Piet++ and Tiangou had outside implementations predating
-admission. The archive gives those implementations and dates.
+admission. HuePrism's page has linked its author's implementation since its
+first revision (122623, 2024-01-29; the repository is gone by 2026-12-24),
+and it has 1 backlink. It was recorded as having no input, which is not a
+ground. The archive gives those implementations and dates.
 
 Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
