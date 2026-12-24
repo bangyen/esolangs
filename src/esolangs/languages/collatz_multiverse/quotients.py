@@ -2,8 +2,7 @@
 
 A cell is the number ``N`` whose bits are its rows.  ``t = a x + b`` run on an odd
 ``t`` spells ``a t + b``, so ``N`` is spelled backwards from any constants ``a`` and
-``b`` that leave an odd quotient.  Both names then carry bits: some nine rows in 19
-characters, where a digit in a fixed base (horner.py) carries four.
+``b`` that leave an odd quotient.  Both names then carry bits.
 
 An assignment halves an even value and cannot clear it, so each step of the
 reading loop takes fresh cells.  Of ``t`` and ``t - 1`` one is odd: assigning zero
@@ -11,9 +10,8 @@ clears that one and halves the other, and their sum is ``t // 2``.
 """
 
 from collections import Counter
-from collections.abc import Callable
 
-from esolangs.languages.collatz_multiverse.horner import _PAD, named
+from esolangs.languages.collatz_multiverse._constants import _PAD, named
 
 #: Names the program spells itself.
 _TAKEN = frozenset("AEPQijpstxz")
@@ -63,11 +61,6 @@ def cell_bits(n: int) -> int:
     return min(n, max(9, (n + 6) // 2))
 
 
-def loop_steps(low: int) -> int:
-    """Steps the loop takes on a cell's first row, the slowest."""
-    return len(_LOOP) * ((1 << low) + 1)
-
-
 class _Constants:
     """Constants and the lines that build them, two each."""
 
@@ -97,23 +90,6 @@ class _Constants:
         base = (value - rest) // 2
         self.need(base)
         self._add(value, 2, base, rest)
-
-    def near(self, value: int) -> None:
-        """Build the first constant from ``value`` up that two others give."""
-        while value not in self.values and not self._from_two(value):
-            value += 1
-
-
-def _spread(bits: int) -> list[int]:
-    """Factors to spell ``bits`` of cells with, in even ratios.
-
-    ``k`` of them leave a remainder that is a constant for one factor near
-    ``k^2``; more cost two lines each (notes: swept at n = 5..16).
-    """
-    count = round(bits**0.7 / 8) if bits >= 256 else 0
-    return [
-        round(9 * count * 9 ** (at / max(1, count - 1))) | at % 2 for at in range(count)
-    ]
 
 
 class _Speller:
@@ -146,18 +122,10 @@ class _Speller:
         return [f"{target}=z x+k{number}", *reversed(steps)]
 
 
-def quotient_cells(
-    table: str,
-    total: int,
-    inputs: list[int],
-    first: Callable[[list[str]], str] | None = None,
-) -> str:
+def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
     """Return the program for ``table``, read at ``inputs`` of the ``total``.
 
     It needs three inputs: a cell of four rows can begin with the loop's last index.
-    ``first`` appends straight-line code ahead of the reads and names the
-    register that stands for input 0: the loop's jumps are line numbers, so a
-    second program goes inside this one rather than around it.
     """
     low = cell_bits(len(inputs))
     high = len(inputs) - low
@@ -176,8 +144,6 @@ def quotient_cells(
     constants = _Constants()
     for value in sorted({48, last, *weights}):
         constants.need(value)
-    for value in _spread(len(uses) * rows):
-        constants.near(value)
     speller = _Speller(constants.values)
     lines = [*_FRAME, *constants.lines, f"E[k{last}]=z x+k1"]
 
@@ -192,12 +158,8 @@ def quotient_cells(
             lines += ["s=k1 x+k2"] * (at > 0) + [f"A[s]=z x+{names[cell]}"]
 
     rank = {position: at for at, position in enumerate(inputs)}
-    sources = ["input"] * total
-    if first is not None:
-        sources[0] = first(lines)
     lines += [
-        f"w{rank[at]}=z x+{source}" if at in rank else f"p=z x+{source}"
-        for at, source in enumerate(sources)
+        f"w{rank[at]}=z x+input" if at in rank else "p=z x+input" for at in range(total)
     ]
     if high:
         lines.append("s=z x+k1")

@@ -1,31 +1,43 @@
-"""The simplest Collatz Multiverse generator: a line an entry, stored at its number.
-
-``v`` starts at -1 and doubles plus ``2 * input + 1`` stay odd, so no step
-halves: it ends at ``2 * row - 1``.  Adding twice the line before the table and
-three makes it even, and halving gives the entry's line.
-"""
+"""The simplest Collatz Multiverse generator found: a line a row, at its number."""
 
 
 def plain(table: str) -> str:
+    """Mark the lines of the rows that answer 1, then index by the row read."""
     n = len(table).bit_length() - 1
-    read = ["p=z x+input", "p=two x+one", "v=two x+p"]
-    lines = ["one=z x+lineNumber", "two=z x+lineNumber", "three=z x+lineNumber"]
-    lines += ["v=z x+negativeOne", "c=z x+lineNumber"]
-    lines += ["c=two x+one", "c=two x+one", "c=two x+two"]
-    lines += read * n
-    # An odd ``t`` would make ``v`` even one step early.
-    lines += ["v=one x+z"] * (n % 2 == 0) + ["t=z x+lineNumber"]
-    lines += [f"A[lineNumber]=z x+{('z', 'one')[int(answer)]}" for answer in table]
-    lines += ["v=one x+t", "v=one x+t", "v=one x+three", "v=z x+z"]
-    return ",NOT PRINT.\n".join([*lines, "A[v]=one x+c,DO PRINT."])
+    weights = [1 << at for at in reversed(range(n))]
+    plan = {}
+    todo = [48, *weights]
+    while todo:
+        value = todo.pop()
+        if value > 2 and value not in plan:
+            rest = (value - 2) % 4
+            plan[value] = (value - rest) // 2, rest
+            todo += plan[value]
+    lines = ["k1=z x+lineNumber", "k2=z x+lineNumber"]
+    for value, (half, rest) in sorted(plan.items()):
+        # An odd number doubles; an even one would halve.
+        lines += [f"k{value}=z x+k{half}"]
+        lines += [f"k{value}=k2 x+{f'k{rest}' if rest else 'zero'}"]
+    lines.append("b=z x+lineNumber")
+    # A row that answers 0 leaves its line for a read.
+    reads = [f"w{at}=z x+input" for at in range(n)]
+    for answer in table[1:]:
+        spare = reads.pop(0) if answer == "0" and reads else "z=z x+z"
+        lines.append("A[lineNumber]=z x+k1" if answer == "1" else spare)
+    lines += reads
+    if table[0] == "1":
+        lines.append("A[b]=z x+k1")
+    before = "b"
+    for at, weight in enumerate(weights):
+        lines.append(f"w{at}=k{weight} x+{before}")
+        before = f"w{at}"
+    return ",NOT PRINT.\n".join([*lines, f"A[w{n - 1}]=k1 x+k48,DO PRINT."])
 
 
 ROUTES = {
-    "packed lookup": ("_cm_build", None),
-    "affine": ("_cm_affine_program", None),
-    "signed weights": ("signed_sums", ()),
-    "horner cells": ("horner.horner_cells", None),
-    "quotient cells": ("quotients.quotient_cells", None),
-    "split": ("split_chains", ()),
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
+    "weights": ("signed_sums", ()),
     "state walk": ("machine", None),
+    "quotient cells": ("quotient_cells", ...),
 }

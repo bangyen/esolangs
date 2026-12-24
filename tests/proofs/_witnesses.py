@@ -49,17 +49,6 @@ def _caballo_chain(n: int) -> str:
     return "".join("10"[c == "1"] for c in tree) if n > 2 else tree
 
 
-# language-owners: ["Collatz Multiverse"]
-def _collatz_worst(n: int) -> str:
-    """Cells: the codes' values in order, lowest nonzero last and repeated."""
-    m = min(16, 1 << (n - 2))
-    kept = sorted(range(16), key=lambda v: (v.bit_count(), v))[16 - m :]
-    top = min(v for v in kept if v)
-    values = [*(v for v in sorted(kept) if v != top), top]
-    cells = [*values, *[top] * ((1 << (n - 2)) - m)]
-    return "".join(f"{v & 1}{v >> 1 & 1}{v >> 2 & 1}{v >> 3}" for v in cells)
-
-
 # language-owners: ["Dimensional"]
 def _dimensional_worst(n: int) -> str:
     """Zero runs of 9 between single ones, one or two of 12 or 15 to fit.

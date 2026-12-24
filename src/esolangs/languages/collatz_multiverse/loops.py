@@ -1,4 +1,4 @@
-"""Collatz Multiverse programs that read their inputs in a loop.
+"""Collatz Multiverse walk that reads its inputs in a loop.
 
 An unset cell of ``T`` is 0, so ``lineNumber=T[j] x+z`` restarts the program
 until a cell of ``T`` is 1, which multiplies the line it is on and falls
@@ -11,16 +11,14 @@ the cheapest constant, so a state's code is a line and its cell another.
 """
 
 import re
-from collections.abc import Iterator
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.machine import Machine
-from esolangs.languages.collatz_multiverse.horner import named
+from esolangs.languages.collatz_multiverse._constants import _PAD, named
 
 #: Names the programs spell themselves.
-_TAKEN = frozenset("ABDTjlqrz")
-_PAD = "z=z x+z"
+_TAKEN = frozenset("ABTjlqrz")
 
 
 class _Line(NamedTuple):
@@ -114,42 +112,27 @@ class _Setup:
         return found
 
 
-def _looped(
-    setup: _Setup, start: int, body: list[str], n: int, *, inverted: bool
-) -> Iterator[str]:
-    """Yield the program running ``body`` ``n`` times from state ``start``.
+def _looped(setup: _Setup, start: int, body: list[str], n: int) -> str:
+    """Return the program running ``body`` ``n`` times from state ``start``.
 
-    ``B`` at the state left marks an answer unlike the others.  The cell that
-    ends the loop is written on its own line, or by a constant for its index.
+    ``B`` is 1 at the states that answer 1.
     """
-    codes = [at for at, line in setup.pins.items() if at % 2 and line.gives == f"k{at}"]
-    after = [at for at in codes if at + 2 * n not in setup.pins]
-    for own in (True, False) if after else (False,):
-        laid = _Setup()
-        laid.pins, laid.rest = dict(setup.pins), list(setup.rest)
-        first = codes[0]
-        if own:
-            first = after[0]
-            laid.pins[first + 2 * n] = _Line("T[lineNumber]=z x+k1")
-        else:
-            laid.constant(first + 2 * n)
-            laid.rest.append(_Line(f"T[k{first + 2 * n}]=z x+k1"))
-        laid.rest.append(_Line(f"j=z x+k{first}"))
-        laid.constant(_ASCII_ZERO + inverted)
-        lines = ["lineNumber=lineNumber x+l", *laid.lines()]
-        # A jump halves an even line's number.
-        if (len(lines) + len(body)) % 2 == 0:
-            lines.append(_PAD)
-        lines += ["l=z x+lineNumber", f"r=z x+k{start}", *body]
-        lines += ["j=k1 x+k2", "lineNumber=T[j] x+z"]
-        text = "".join(f"{line},NOT PRINT.\n" for line in lines)
-        sign = "negativeOne" if inverted else "k1"
-        text += f"B[r]={sign} x+k{_ASCII_ZERO + inverted},DO PRINT."
-        yield named(text, _TAKEN)
+    last = start + 2 * n
+    setup.constant(last)
+    setup.rest += [_Line(f"T[k{last}]=z x+k1"), _Line(f"j=z x+k{start}")]
+    setup.constant(_ASCII_ZERO)
+    lines = ["lineNumber=lineNumber x+l", *setup.lines()]
+    # A jump halves an even line's number.
+    if (len(lines) + len(body)) % 2 == 0:
+        lines.append(_PAD)
+    lines += ["l=z x+lineNumber", f"r=z x+k{start}", *body]
+    lines += ["j=k1 x+k2", "lineNumber=T[j] x+z"]
+    text = "".join(f"{line},NOT PRINT.\n" for line in lines)
+    return named(f"{text}B[r]=k1 x+k{_ASCII_ZERO},DO PRINT.", _TAKEN)
 
 
-def looped_walk(found: Machine, n: int) -> Iterator[str]:
-    """Yield the programs walking a machine over the inputs in order.
+def looped_walk(found: Machine, n: int) -> str:
+    """Return the program walking a machine over the inputs in order.
 
     State ``s`` of ``m`` is the line ``2 s + 3``, its move on 0 in ``A`` there
     and on 1 in ``A`` ``2 m`` lines later.
@@ -165,32 +148,10 @@ def looped_walk(found: Machine, n: int) -> Iterator[str]:
             setup.pins[code + size] = _Line(f"A[lineNumber]=z x+k{codes[one]}")
         if zero is not None:
             setup.rest.append(_Line(f"A[k{code}]=z x+k{codes[zero]}"))
-    inverted = found.answers.count(True) > found.answers.count(False)
     setup.rest += [
         _Line(f"B[k{code}]=z x+k1")
         for code, answer in zip(codes, found.answers, strict=True)
-        if answer is not None and answer is not inverted
+        if answer
     ]
     body = ["q=z x+input", f"q=k{size} x+r", "r=z x+A[q]"]
-    yield from _looped(setup, codes[found.start], body, n, inverted=inverted)
-
-
-def looped_count(counts: str) -> Iterator[str]:
-    """Yield the programs adding 2 to the state a set input; ``counts`` answers."""
-    # The lines before it finish k1, which every cell's line reads.
-    start = 5
-    body = ["q=z x+input", "r=k1 x+D[q]"]
-    # Cells for the low counts may end sooner than fewer for the high ones.
-    for inverted in (False, True):
-        setup = _Setup()
-        setup.capture(start)
-        setup.pins |= dict(zip((3, 4), setup.rest, strict=True))
-        setup.rest = [_Line("D[k1]=z x+k2")]
-        for count, answer in enumerate(counts):
-            if (answer == "1") is inverted:
-                continue
-            if count:
-                setup.pins[start + 2 * count] = _Line("B[lineNumber]=z x+k1")
-            else:
-                setup.rest.append(_Line(f"B[k{start}]=z x+k1"))
-        yield from _looped(setup, start, body, len(counts) - 1, inverted=inverted)
+    return _looped(setup, codes[found.start], body, n)

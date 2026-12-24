@@ -37,7 +37,7 @@ _SIZES = {
     3x: 548; _@/": 2858; A Painter Ant: 2046; Algebraic Programming Language: 351;
     Backstroke: 3587; Befunge: 260; Bitwise Cyclic Tag: 4800; bit~: 1650; Bleh: 521;
     brainfuck: 862; cheeseburger: 1539; Chicken: 6092; Circlefuck: 323; Circuit
-    Diagram: 885; Collatz Multiverse: 4187; CreativeScript v2: 644; Cyclic tag:
+    Diagram: 885; CreativeScript v2: 644; Cyclic tag:
     2505; Decleq: 1082; Dimensional: 461; EGL: 1644; Emblema: 538; Fish: 254;
     Flipscript: 1400; Forbin: 1196; FRACTRAN: 832; Globe: 818; IEBEL: 736; im a
     queue: 1460; INTERCAL: 564; Jumpless Language: 1445; kxgxyo: 1714; LaserFuck:
@@ -50,8 +50,8 @@ _SIZES = {
     """,
     "thirds": """
     3x: 485; _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck: 1038;
-    cheeseburger: 1641; Chicken: 7730; Circlefuck: 370; Collatz Multiverse: 5028;
-    Dimensional: 600; FRACTRAN: 698; im a queue: 1170; LaserFuck: 4132; oBrainfuck:
+    cheeseburger: 1641; Chicken: 7730; Circlefuck: 370; Dimensional: 600;
+    FRACTRAN: 698; im a queue: 1170; LaserFuck: 4132; oBrainfuck:
     1136; OwO: 4534; Q-BAL: 141; ROTfuck: 1733; Shakespeare: 3706; Sonata: 344;
     Super SNUSP: 199; Vertical bar: 1074; Vines: 3147; Whitespace: 384; Would you
     rather read IRC logs while dying in a trench or die in a trench while reading

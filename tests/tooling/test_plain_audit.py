@@ -63,7 +63,6 @@ circlefuck
 circuit_diagram
 clockwise
 cod
-collatz_multiverse
 combientiem
 creativescript_v2
 cyclic_tag

@@ -1,10 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-width_rotation_order_cutoff = { tables = [{ arity = 2, rule = "and" }, { arity = 3, rule = "and" }], benchmark = false, test = "test_boolean_collatz_multiverse.py::TestCollatzMultiverse::test_numbered_constants_narrow_complete_statements" }
-endpoint_chunk_width = { tables = [{ arity = 6, rule = "and" }, { arity = 7, rule = "and" }, { arity = 7, rule = "majority" }], benchmark = false, test = "test_boolean_collatz_multiverse.py::test_named_routes_improve_the_four_row_lookup" }
-
 [deep_arities]
 # Dense written bits jump to 144,442 at n=9 and hold (149,515 at 12).
 workspace = 12
@@ -15,17 +11,17 @@ admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; from five a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; a table symmetric in its essential inputs reads each into its own register, 0 or 1, so w = w * 1 + v always multiplies and the last register is a captured line number plus the count, which indexes the answers by count; inputs that interchange only within classes share a weight, each class one digit of the index; a loop reads an input and steps a small machine's state or a count, and leaves by a cell that its counter reaches"
+qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; each input keeps its register, 0 or 1, so w = w * k + v always multiplies and the last register is a captured line number plus the inputs' weighted sum, which indexes the answers by row, or by sum where inputs interchange; from five essential inputs a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; a loop reads an input and steps a small machine's state, and leaves by a cell that its counter reaches"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 502 }
-"00001100" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 488 }
+"00001100" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 479 }
 "00110110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 534 }
 "0110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19 }, source_units = 456 }
-"01101001" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25 }, source_units = 524 }
+"01101001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 534 }
 "0110100110010110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24, "8" = 24, "9" = 24, "10" = 24, "11" = 24, "12" = 24, "13" = 24, "14" = 24, "15" = 24 }, source_units = 580 }
-"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28, "8" = 28, "9" = 28, "10" = 28, "11" = 28, "12" = 28, "13" = 28, "14" = 28, "15" = 28 }, source_units = 691 }
-"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 511 }
+"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28, "8" = 28, "9" = 28, "10" = 28, "11" = 28, "12" = 28, "13" = 28, "14" = 28, "15" = 28 }, source_units = 686 }
+"11111110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 557 }
 
 [schemes]
 folds_without_tree = true
@@ -56,7 +52,7 @@ archive_context = { audited = "2026-10-19" }
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 3, rule = "parity" }
-source = { value = 524, unit = "chars" }
+source = { value = 534, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -105,7 +101,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 10
 rule = "random"
 seed = 1847
-size = 5412
+size = 5894
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -122,7 +118,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 16
 rule = "random"
 seed = 1847
-size = 115939
+size = 238910
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -130,36 +126,22 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [ablations.quotient_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 23611, after = 13137, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1365, 2730, 4095]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
-baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
-notes = "A digit line t=B x+d named four rows and B never changed. A cell is now a plain binary number spelled backwards as a q + b with both names free, some nine rows a line, and read by a loop of nine lines a row. Random 1847: 47.1% n=8, 45.6% n=10, 44.4% n=12, 38.1% n=16. Factors grow as the distinct cells' bits to the 0.7, two lines each. The loop's fresh cells hold O(T) bits. Tables with long repeats stay with the digit cells."
-
-[ablations.horner_cells_20261220]
-kind = "replay"
-witness = { arity = 12, rule = "majority" }
-source = { before = 11231, after = 838, unit = "chars" }
+source = { before = 23611, after = 17510, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "A cell of 2^((n+2)//2) rows is built a digit a line, t=B x+d in 19 characters, where a four-row cell took A[lineNumber]=z x+d in 31. A row is 01 or 10 and four rows end in a 1, so the halvings that drop a row do not depend on it, and a computed jump enters a run of them eight times over. Repeated blocks become constants. Random tables: 0.9% n=9, 12.5% n=10, 22.8% n=11, 34.1% n=12, 31.3% n=13, 31.6% n=14, 33.9% n=16. It also beat the eight-bit chunk decoder, raced from n=13, on all ten table families at n=10..16, so that route is gone. Majority now counts in a loop (838 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 AND majority of the other 11 is 6,919."
+baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
+notes = "A cell is a plain binary number spelled backwards as a q + b with both names free, and read by a loop of nine lines a row. Without it the 12 benchmark tables are 1.41 times as long, 4 of them shorter with it. The loop's fresh cells hold O(T) bits."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 
 [resource_evidence.execution]
-# Every line runs once; a cell program adds eight passes over its runs and a
-# quotient loop runs over one cell: O(T).
+# Every line of a table runs once; a quotient loop runs over one cell: O(T).
 growth = "linear"
 unit = "lines"
 
@@ -180,18 +162,6 @@ tests = [
     "src/esolangs/languages/collatz_multiverse/tests/oracle_checks.py::check_raw_collatz_multiverse",
 ]
 
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 5412, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 341, 682, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
-notes = "Each input keeps its register, so the walk may take them in any named order with no line more. Chars at n=8 / 10 / 12: a & b not 0 2,553 -> 1,027 / 4,682 -> 1,155 / 8,962 -> 1,283, a < b 1,561 -> 1,169 / 2,575 -> 1,297 / 4,414 -> 1,425. 711 tables: 156 changed, none grew, 1,868 of their rows right, 19 of 19 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
-
 [ablations.looped_reads_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "parity" }
@@ -202,4 +172,4 @@ rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
-notes = "A walk took three lines an input. A loop takes them once: an unset cell of T sends the pointer to line 0, line 1 jumps past the setup, and the one cell of T set lets the jump fall through. Lines go to the numbers they name. A walk may also pair the first input with the last. Chars at n=8 / 10 / 12: parity 828 -> 649 / 952 -> 631 / 1,082 -> 631, majority 828 -> 691 / 952 -> 766 / 1,082 -> 838, palindromes 1,917 -> 1,049 / 3,177 -> 1,177 / 5,470 -> 1,305, brackets 1,276 -> 1,069 / 1,524 -> 1,055 / 1,775 -> 1,155. The fixed 12-table benchmark scores 0.778, 7 tables shorter and none longer. 1,525 random tables: 149 shorter, none longer, 1,740 of their rows right, 17 of 17 flipped controls caught."
+notes = "A walk took three lines an input. A loop takes them once: an unset cell of T sends the pointer to line 0, line 1 jumps past the setup, and the one cell of T set lets the jump fall through. Lines go to the numbers they name. Without it the 12 benchmark tables are 1.49 times as long, 6 of them shorter with it."
