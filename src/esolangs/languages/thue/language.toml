@@ -159,9 +159,9 @@ tests = [
 
 [ablations.single_entry_chunk_sweep_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 219 }
+source = { unit = "chars", value = 216 }
 scale = 1
 budget = 10
 band = "fast"

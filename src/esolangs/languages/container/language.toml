@@ -130,9 +130,9 @@ tests = [
 
 [ablations.held_reads_20261218]
 kind = "measurement"
-audited = 2026-12-18
+audited = 2026-12-24
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1038 }
+source = { unit = "chars", value = 1009 }
 scale = 1
 budget = 10
 band = "fast"
@@ -141,9 +141,9 @@ notes = "Each packed input sits in IN for as many ticks as it counts (block weig
 
 [ablations.packed_words_20261203]
 kind = "measurement"
-audited = 2026-12-03
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2557 }
+source = { unit = "chars", value = 2110 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10

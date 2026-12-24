@@ -62,11 +62,11 @@ notes = "The counter's words a 1 sends were binary places, or 1 each on a symmet
 [ablations.counter_lookup_20261117]
 kind = "measurement"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { value = 1172, unit = "chars" }
+source = { value = 1161, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-11-17
+audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 notes = "Shipped (skip counter beside the table, ceil(n/4) entries a pass): 1,172 chars; the screening probe's loop-free gate tree emits 153,124 (32 sampled rows correct each under this interpreter; notes/ablations/art_probe_compare.py)."
 

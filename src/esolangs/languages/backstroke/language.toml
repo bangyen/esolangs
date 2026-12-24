@@ -24,11 +24,11 @@ notes = "A 1 dropped half the entries left, or one on a symmetric table. Inputs 
 [ablations.halving_20261202]
 kind = "measurement"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { value = 1011, unit = "chars" }
+source = { value = 972, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-02
+audited = 2026-12-24
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
 notes = "routers halving the table: 1011 chars against 27836 for a multiplexer whose gates pull operands out of an n + 2^n storage block (n=6 random 1847); 318 against 2154 at n=4"
 
@@ -118,9 +118,9 @@ notes = "Canonical repeated-subtree rule: instructions move but never copy, so e
 
 [ablations.permutation_blocks_20261218]
 kind = "measurement"
-audited = 2026-12-18
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 7427 }
+source = { unit = "chars", value = 5030 }
 scale = 1
 budget = 30
 band = "fast"

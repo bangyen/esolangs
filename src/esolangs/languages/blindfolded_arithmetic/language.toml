@@ -109,9 +109,9 @@ notes = "Only neighbouring interchangeable inputs shared a divisor. A bit's 1 + 
 
 [ablations.redundant_divisor_setup_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 161 }
+source = { unit = "chars", value = 131 }
 scale = 1
 budget = 10
 band = "fast"
@@ -132,9 +132,9 @@ notes = "Each essential input divided b by its own Q = 2^2^m, so every table pai
 
 [ablations.free_shifts]
 kind = "measurement"
-audited = 2026-12-20
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3371 }
+source = { unit = "chars", value = 3443 }
 scale = 1
 budget = 30
 band = "fast"

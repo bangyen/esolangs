@@ -41,10 +41,10 @@ blind_reimplementation = 2026-11-01
 
 [ablations.marked_path_20261203]
 kind = "measurement"
-audited = 2026-12-03
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 7409 }
-balanced = { unit = "cells", value = 7626 }
+source = { unit = "chars", value = 1676 }
+balanced = { unit = "cells", value = 1922 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10

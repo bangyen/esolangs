@@ -12,11 +12,11 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 769, unit = "chars" }
+source = { value = 764, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-02
+audited = 2026-12-24
 construction = "esolangs.languages.globe.generator:globe_request"
 notes = "compact four-row decoder: 769 chars, previously 797 against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
 

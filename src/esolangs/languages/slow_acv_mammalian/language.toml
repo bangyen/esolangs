@@ -140,9 +140,9 @@ tests = [
 
 [ablations.leaf_carry_deltas_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 30895 }
+source = { unit = "chars", value = 3220 }
 scale = 1
 budget = 10
 band = "fast"

@@ -62,12 +62,12 @@ notes = "A stored lookup races the tree and its bindings. The basis has no K, so
 [ablations.root_bindings]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 391, unit = "chars" }
+source = { value = 348, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-05
+audited = 2026-12-24
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
 notes = "Binding every repeated subtree at the root, not its immediate dominator, gave random n=8 tables about 30,000 chars against the plain tree's 1,023. Dominator lets with a size cap give mod3_narrow 2,521 chars at n=16 against 262,143."
 

@@ -128,9 +128,9 @@ notes = "From eight essential inputs a fraction holds n-7 words, two at least, a
 
 [ablations.packed_exponents_20261203]
 kind = "measurement"
-audited = 2026-12-03
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1736 }
+source = { unit = "chars", value = 1491 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10

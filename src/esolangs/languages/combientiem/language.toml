@@ -12,44 +12,44 @@ archive_context = {}
 [ablations.macros_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 715, unit = "chars" }
+source = { value = 355, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-02
+audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 notes = "macros u, v for Na, Nb once there are more than five definitions (before the closer): 861 chars against 1003 spelling Na, Nb out (n=8 random 1847); 2623 against 3085 at n=10; 13.4/14.2/14.7% over 40/40/10 random tables at n=7/8/9"
 
 [ablations.closer_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 715, unit = "chars" }
+source = { value = 355, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 notes = "closer e (Comp entry z, R's Interp entry z) for each inner LD: 715 chars against 861 (n=8 random 1847); 2157 against 2623 at n=10; 16.3/17.0/18.0% mean over 200 random tables at n=7/8/12, never worse; +3 steps per closer run"
 
 [ablations.opener_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 639, unit = "chars" }
+source = { value = 355, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 notes = "opener o (Comp entry Na, the R queued after it left in a's binding) for each closer-Na pair: 639 chars against 715 (n=8 random 1847); 1921 against 2157 at n=10; 10.4/10.6/11.1% over 300/300/20 random tables at n=7/8/12, never worse over 300 tables at each n=1..8; +2 steps per a input on the path"
 
 [ablations.comp_bindings_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 555, unit = "chars" }
+source = { value = 355, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-18
+audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 notes = "bindings in the inputs' Comp entries (Mb, opener Ma) with R's Comp entry 0, so inputs fire in Comp mode and a node needs no closer: 555 chars against 639 (n=8 random 1847); 1677 against 1921 at n=10.  Leaves bind both inputs to their bit (the pointer rests on a's entry), and a constant table is R<bit>D.  Never larger over all 66,706 tables at n=1..4 and 200 random tables at n=5..8 (40 at n=9, 10): 13.6% n=7, 13.1% n=8, 12.7% n=10, toward 1/8.  Every row checked at n<=8 one-line and at width 17 (notes/cb/check.py).  Leaving R's Interp entry no-op instead let a's binding gain one R per level, quadratic steps; with the Comp entry each level is 14 steps."
 

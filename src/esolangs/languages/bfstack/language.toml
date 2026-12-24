@@ -82,9 +82,9 @@ notes = "The cell under the index held an answer, and every block read its own l
 
 [ablations.nearest_places_20261220]
 kind = "measurement"
-audited = 2026-12-20
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3191 }
+source = { unit = "chars", value = 3189 }
 scale = 1
 budget = 30
 band = "fast"

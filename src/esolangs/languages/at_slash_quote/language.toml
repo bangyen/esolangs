@@ -43,12 +43,12 @@ archive_context = {}
 [ablations.symmetric_walk]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 432, unit = "cells" }
+source = { value = 266, unit = "cells" }
 seed = 0
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-10
+audited = 2026-12-24
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
 notes = "The symmetric walk covers 432 cells at n=8 against the generic lookup's 1,328; both cover 208 at n=4."
 

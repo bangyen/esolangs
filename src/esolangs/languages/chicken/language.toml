@@ -55,11 +55,11 @@ notes = "The rows are the answers by a weighted sum: counts by class, the least 
 [ablations.input_loop_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3375, unit = "chars" }
+source = { value = 3374, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.chicken.generator:chicken_request"
 notes = "One loop reads inputs start..stop-1 with the counter stored in cell 2, which has already run: 1,933+8n chars of code against 36+p chickens a position unrolled, but rows align to T rather than T/2, up to T more padding lines; raced by characters.  n=8 parity 4,438 to 3,368, n=7 3,448 to 2,656.  Over 200 random tables a size (parent cc0cad020): 14.4/23.0/24.2% at n=6..8, 22.3/16.9/10.0/3.5% over 20 at n=9..12, never larger.  It reads input[i] == true, so a missing character stays 0 (trick_prototype_20261101_input_coercion rejected subtraction for that); 24 commands a trip against 9 unrolled."
 

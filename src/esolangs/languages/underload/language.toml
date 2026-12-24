@@ -165,9 +165,9 @@ tests = [
 
 [ablations.narrow_selector_contract_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 44 }
+source = { unit = "chars", value = 36 }
 scale = 1
 budget = 10
 band = "fast"

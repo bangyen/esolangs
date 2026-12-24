@@ -139,9 +139,9 @@ tests = [
 
 [ablations.symmetric_readout_guard_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 13340 }
+source = { unit = "chars", value = 9503 }
 scale = 1
 budget = 10
 band = "fast"
@@ -150,9 +150,9 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 
 [ablations.low_hubs_walked_cells_20261218]
 kind = "measurement"
-audited = 2026-12-18
+audited = 2026-12-24
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 9955 }
+source = { unit = "chars", value = 8497 }
 scale = 1
 budget = 10
 band = "fast"

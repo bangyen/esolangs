@@ -15,33 +15,33 @@ archive_context = {}
 [ablations.change_rides_guard_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 2310, unit = "chars" }
+source = { value = 2308, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-18
+audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "each answer change rides the first guard past its row: the guard carries the change's fuel to depot 2 and back home burns the unwithdrawn units with + into depot 0, so one [ tests the run and one ] closes it (the change was its own trip after count [ and count ]). Seed 1847 at n=8 fell from 3055 to 2310 chars. Random tables against main (200 at n=3..8): 9.2% n=3, 15.1% n=4, 18.2% n=5, 20.4% n=6, 22.1% n=7, 24.5% n=8, 1.3% n=9 (chunks win above), none larger. Every row correct on every table through n=3 and on random, ignored-input, constant-half and sparse tables at n=4..10. Applying a change on the trip testing its own row is wrong when a later guard of the gap fails (01111110 row 1)."
 
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4868, unit = "chars" }
+source = { value = 4866, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "the 16-row chunked lookup races the unary chain from e = 9 (it was alone from e = 11): low inputs are tested, emptying their depots, before digits are written, and ignored depots are drained. Seed 1847 at ten inputs fell from 11201 to 7297 chars. Random tables against main (200 at n=8, 40 at n=9/10): 0% n=8, 6.8% n=9, 33.9% n=10; forced at n=8 it never won on 40 tables. Every row correct on 10 tables at n=9..11 (ignored inputs at the front, middle and back); chunk digits laid for the reversed table get 534/1024 rows wrong."
 
 [ablations.split_prefix_20261208]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3055, unit = "chars" }
+source = { value = 2308, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-08
+audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point. The current run guards, doubling through the emptied depot 2, use 3055 chars at n=8 (3227 through depot n+1). Before grouping, 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
 

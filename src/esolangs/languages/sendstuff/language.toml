@@ -68,11 +68,11 @@ notes = "InputNumber reads all the bits as one decimal number V, and seven sends
 [ablations.ranked_wide_names_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3319, unit = "chars" }
+source = { value = 1153, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 notes = "node names from all 64 name characters, the most-referenced first, and no space before !z (a macro argument ends at !): 4,091 -> 3,319 here.  Never larger on 200 random tables each: 11.7% n=5, 15.1% n=6, 17.6% n=7, 16.9% n=8, 18.8% n=10, 20.6% n=12; the names alone 12.6% n=7, 11.4% n=8 (notes/bar-audit/ss_size.py).  Decimal names ranked the same way saved only 1.1% (dense_ranked_decimal_names_prototype)."
 

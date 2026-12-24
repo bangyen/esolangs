@@ -121,12 +121,12 @@ notes = "The lookup stored D or C a row. C, B, 0 and D now hold two rows each an
 [ablations.native_reader]
 kind = "measurement"
 witness = { arity = 8, rule = "majority" }
-source = { value = 228, unit = "chars" }
+source = { value = 80, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 10
 band = "fast"
 scale = 1
-audited = 2026-12-04
+audited = 2026-12-24
 construction = "esolangs.languages.hot.generator:hot_request"
 notes = "The marker in AA0 lets the input bit choose the branch. Eight-input majority uses the set-count list and fell from 1999 to 228 characters. Three-input programs total 13524 characters, down from 98234."
 

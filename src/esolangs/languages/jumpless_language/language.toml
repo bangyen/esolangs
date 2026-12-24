@@ -55,11 +55,11 @@ notes = "A table instruction answered one entry: a newline for the majority, Mov
 [ablations.instruction_table]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4583, unit = "chars" }
+source = { value = 2218, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-22
+audited = 2026-12-24
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
 notes = "The instruction table past Halt costs a newline a majority entry and 7 chars a minority one; the cell table writing minority entries as Set k 1 took 5,590 chars on n=10 parity and 290 at n=4 (279 with the instruction table). Parity now counts, so the witness is random 1847, the same 4,583 chars."
 

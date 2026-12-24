@@ -55,9 +55,9 @@ archive_context = { audited = "2026-10-29" }
 
 [ablations.windowed_pow_pack]
 kind = "measurement"
-audited = 2026-12-13
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 12390 }
+source = { unit = "chars", value = 5106 }
 scale = 1
 rows = [0, 1, 341, 1023]
 budget = 30

@@ -45,18 +45,18 @@ archive_context = { audited = "2026-10-19" }
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
 rows = [0, 85, 170, 255]
-source = { value = 178, unit = "chars" }
+source = { value = 142, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-02
+audited = 2026-12-24
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
 notes = "A positive decimal or base-40 mask lets a lazy guard select one chunk per row. Against the shared diagram on eight dense tables per arity (seeds 1847..1854), source savings at n=17 and 18 were 82.04% and 82.96%."
 
 [ablations.named_orders_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 472, unit = "chars" }
+source = { value = 386, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1

@@ -66,22 +66,22 @@ notes = "The lookup raced binary place values against weight 1 each on a symmetr
 [ablations.memory_lookup_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1962, unit = "cells" }
+source = { value = 1746, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-11-17
+audited = 2026-12-24
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "Row lookup (memory row walked by weighted double lines, since replaced by the plane at 1,962 cells): 3 rows by 1,537, 4,611 cells; the screening probe's decision tree draws 512 by 512, 262,144 cells (32 sampled rows correct each; notes/ablations/tubes_probe_compare.py)."
 
 [ablations.plane_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1962, unit = "cells" }
+source = { value = 1746, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "Plane: the table in an R x C memory block written by a snake, high inputs moving down and low inputs right on a 0 bit: 1,962 cells against the row lookup's 4,611 (n=10 random 1847).  Mean area saving over 200 random tables: 0% n=5, 14.1% n=6, 34.8% n=7, 45.7% n=8, 52.5% n=9, 56.6% n=10, 61.0% n=12 (notes/bar-audit/tubes2d_price.py)."
 

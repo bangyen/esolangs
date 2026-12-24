@@ -37,22 +37,22 @@ notes = "The counted walk took one stride a matching input, on a symmetric or on
 [ablations.interleaved_scratch_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2033, unit = "chars" }
+source = { value = 1656, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-11-17
+audited = 2026-12-24
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 chars. A zero scratch beside each table bit (stride 2) costs 4T + ones + 52n + 47 chars, 5,175 here: its layout and head moves sum to 4(T - 1) where the zero block's sum to 3T. Both executed on every row n <= 6 and 40 sampled rows per table n = 7..10."
 
 [ablations.packed_pairs]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2033, unit = "chars" }
+source = { value = 1656, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 notes = "Two rows a cell halve the layout, strides and step back; the last input picks the row for 51 fixed characters more. Random tables, one row a cell to the shorter: 0.1% at n=5, 8.1%, 16.8%, 24.7% at n=6 to 8 (200 each), 36.0% at n=10, 40.8% at n=12, 42.2% at n=14; none grew (notes/five-20261219/walks_measure.py). Runs shorten from n=8, 4,126 to 2,692 commands at n=10; a code below zero holds 8 bits, so the worst tape rises from 2T to 9T/2 bits."
 

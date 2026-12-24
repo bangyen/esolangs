@@ -47,22 +47,22 @@ archive_context = { audited = "2026-10-19" }
 [ablations.shared_tree_race_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 565, unit = "chars" }
+source = { value = 101, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-03
+audited = 2026-12-24
 construction = "esolangs.languages.inject.generator:inject_request"
 notes = "From n=5 race the existing shared tree against the halving lookup by characters, with no added runtime state; both build in O(T). At n=8 the tree cuts parity and AND from 917 to 565 and 376 chars, and wins 299 of 526 structured and symmetric probe tables at n=8. Random tables keep the halving, which retains the exact witnesses."
 
 [ablations.input_loop_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 281, unit = "chars" }
+source = { value = 101, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.inject.generator:inject_request"
 notes = "One loop reads each input into c, rewrites it into inject t=^.{bit}/ and runs it, then keeps every other character of the bit-reversed table, until the read past the last input empties c: T+92 chars. n=8 parity and AND 565 and 376 to 348; random 1847 262 to 108 at n=4, 1851 to 1116 at n=10. Over 200 random tables a size, 19.4/47.2/64.4/72.1/72.2/68.8/62.1% at n=2..8 and 17.8% over 20 at n=12, never larger; +8 commands a read against the halving"
 

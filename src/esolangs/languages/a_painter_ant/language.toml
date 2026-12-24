@@ -47,11 +47,11 @@ archive_context = { audited = "2026-11-02" }
 [ablations.unit_pitch_scan_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 3219, unit = "chars" }
+source = { value = 98, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 notes = "the scan at one column per row instead of two: the input marks move off the lane (a one climbs onto its mark, a zero walks the lane), and the parking fixture loses (0,-1), so no letter before arrival moves the ant.  3T+11n+37 against 5T+10n+50 for every full-support table: 31.4% n=6, 34.5% n=7, 36.7% n=8, 38.9% n=10, 39.7% n=12 (200 random tables each, notes/bar-audit/pa_size.py); racing from n=5 wins 192 of 200 tables there.  5,270 -> 3,219 here."
 

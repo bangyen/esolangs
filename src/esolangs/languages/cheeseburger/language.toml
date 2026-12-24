@@ -19,11 +19,11 @@ archive_context = {}
 [ablations.layouts]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 10467, unit = "chars" }
+source = { value = 10464, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
 notes = "Up to six layouts race: b = 0, 1, 2 (a cell answers 2^b rows) with and without an array of chunks. Mean chars on random tables, 200 at n=6, 8 and 20 at n=10, 12. No chunks: b=0 1037 / 3191 / 11681 / 45515; b=1 836 / 2030 / 6680 / 25154; b=2 894 / 1512 / 3858 / 13116. Chunks named by (n - b - 1) // 2 inputs: b=0 956 / 2638 / 9032 / 34066; b=1 827 / 1813 / 5471 / 19657; b=2 905 / 1431 / 3305 / 10467. At n=4 plain b=0 is least, 467. Chunks save 20.2% at n=12 because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. b=3 needs 256 windows of its own, about 4,900 chars, against about 1 char a row saved: past n=12, by price. The counted table takes n=12 parity from 2,444 to 602. Signed weights race last, over a plain table of answers by sum: a < b 1,431 to 716 at n=8, 3,305 to 1,110 at n=10 and 10,467 to 1,856 at n=12; first half's count above the second's 650 to 474, 813 to 538, 998 to 602; random tables keep their size. They add no state: a negative weight swaps two cells."
 

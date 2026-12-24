@@ -64,7 +64,7 @@ notes = "The tally strand held the outputs by count of ones on a symmetric table
 [ablations.longer_sums]
 kind = "measurement"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { value = 114802, unit = "codels" }
+source = { value = 107604, unit = "codels" }
 budget = 30
 band = "fast"
 scale = 1

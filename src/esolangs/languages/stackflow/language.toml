@@ -20,33 +20,33 @@ archive_context = {}
 [ablations.reduced_diagram_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 5069, unit = "chars" }
+source = { value = 2072, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-02
+audited = 2026-12-24
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "rules only on the stacks a node is pushed onto, constant subtables as leaves at any depth: 5069 chars against 8039 for a quasi-reduced diagram with every rule on both continuation stacks (n=8 random 1847); 13724 against 24278 at n=10"
 
 [ablations.frequency_names_20261202]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 12054, unit = "chars" }
+source = { value = 3407, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-02
+audited = 2026-12-24
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "Current size includes stack-local spelling. Original shared-name measurement: count occurrences when names span widths and assign shortest names first by frequency. Exchanging an inverted pair never increases size; 13444 chars against 13724 in diagram order. Both spellings total 202526 chars and 13440 row commands at n=3."
 
 [ablations.stack_local_names_20261203]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 12054, unit = "chars" }
+source = { value = 3407, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-03
+audited = 2026-12-24
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "Stack-local counts include definitions, pushes and the initial root. Assigning shortest names first on each stack saves 116 chars against the shared frequency order. Diagrams fitting the one-letter alphabet keep their existing spelling. All three-input tables total 202526 chars and 13440 row commands before and after."
 
