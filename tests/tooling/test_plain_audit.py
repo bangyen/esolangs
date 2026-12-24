@@ -184,14 +184,10 @@ def test_every_optimization_is_listed(name) -> None:
 @pytest.mark.cost_evidence("an optimization that later work made worthless")
 @pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_clears_the_bar(name) -> None:
-    """Each route alone saves 10% on the benchmark, on two tables or more.
-
-    ``KEPT`` in ``tests/plain.py`` names a route the user kept knowing it fails.
-    """
+    """Each route alone saves 10% on the benchmark, on two tables or more."""
     if _package(name) in PENDING:
         pytest.skip("not listed yet")
     sizes = plain_audit.price([name], 2)[name]
     on = sizes.pop("")
     under = [route for route, off in sizes.items() if not plain_audit.clears(on, off)]
-    kept = getattr(plain_audit.package(name, "tests.plain"), "KEPT", ())
-    assert set(under) - set(kept) - plain_audit.CANONICAL == set()
+    assert set(under) - plain_audit.CANONICAL == set()
