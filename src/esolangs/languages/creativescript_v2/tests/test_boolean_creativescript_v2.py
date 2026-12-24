@@ -77,9 +77,14 @@ def test_balance_splits_the_table_literal() -> None:
 
 
 def test_split_literals_keep_zero_pieces() -> None:
-    """A piece of zeros is ``0`` and a leading zero is dropped."""
+    """A piece of zeros is ``0`` and a leading zero is dropped.
+
+    Pieces once lost a minus sign: 21 of 24 rows of a 12-state walk at n=13
+    were wrong when balanced.
+    """
     from esolangs.languages.creativescript_v2.generator import _split_literals
 
-    text = _split_literals("set! N 1200034\nout! N", 2)
-    assert "set! piece 0\n" in text
-    assert esolangs.run("CreativeScript v2", text).unwrap().output == "1200034"
+    for literal in ("1200034", "-1200034", "-12"):
+        text = _split_literals(f"set! N {literal}\nout! N", 2)
+        assert ("set! piece 0\n" in text) == (len(literal) > 3)
+        assert esolangs.run("CreativeScript v2", text).unwrap().output == literal

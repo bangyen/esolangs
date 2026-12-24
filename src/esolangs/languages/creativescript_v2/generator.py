@@ -301,7 +301,8 @@ def _split_literals(text: str, digits: int) -> str:
     """Build each ``set!`` literal over ``digits`` digits from pieces that long.
 
     A command cannot break over lines, so a wide integer is read by Horner's
-    rule in base ``10**digits``: three lines a piece, over fresh names.
+    rule in base ``10**digits``: three lines a piece, over fresh names.  Every
+    piece of a negative integer is negative.
     """
     lines: list[str] = []
     scaled = False
@@ -314,13 +315,15 @@ def _split_literals(text: str, digits: int) -> str:
         if not scaled:
             lines.append(f"set! base 1{'0' * digits}")
             scaled = True
+        sign = "-" if literal[0] == "-" else ""
+        literal = literal.removeprefix("-")
         first = len(literal) % digits or digits
-        lines.append(f"set! {name} {literal[:first]}")
+        lines.append(f"set! {name} {sign}{literal[:first]}")
         for at in range(first, len(literal), digits):
-            piece = literal[at : at + digits].lstrip("0") or "0"
+            piece = literal[at : at + digits].lstrip("0")
             lines += [
                 f"mul! {name} base {name}",
-                f"set! piece {piece}",
+                f"set! piece {sign + piece if piece else '0'}",
                 f"add! {name} piece {name}",
             ]
     return "\n".join(lines)
