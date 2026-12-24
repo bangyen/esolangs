@@ -123,6 +123,24 @@ def test_a_tally_answers_by_count_past_ignored_inputs(
                         assert _answer(frames, bits) == expected, (kept, bits)
 
 
+def test_a_tally_past_128_sums_holds_an_answer_a_cell() -> None:
+    """7 bits less than 7 others take 255 sums: 18,676,800 pixels as rows."""
+    less = "".join(str(int(r >> 7 < r & 127)) for r in range(1 << 14))
+    # Inputs weighing 1 to 10 past half: least signed weights take 942 sums.
+    weighed = "".join(
+        str(int(2 * sum(i + 1 for i in range(10) if r >> i & 1) > 55))
+        for r in range(1 << 10)
+    )
+    for table, area in ((less, 805576), (weighed, 298412)):
+        artifact = esolangs.generate("Line", table)
+        width, height = artifact.source.dimensions
+        assert width * height == area
+        n = len(table).bit_length() - 1
+        for row in random.Random(n).sample(range(1 << n), 30):
+            bits = [row >> (n - 1 - i) & 1 for i in range(n)]
+            assert artifact.evaluate(bits).answer == table[row], row
+
+
 @pytest.mark.parametrize("unit", [8, 20])
 @pytest.mark.parametrize("seed", range(4))
 def test_two_lookups_answer_past_ignored_inputs(seed: int, unit: int) -> None:

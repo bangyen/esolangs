@@ -314,10 +314,10 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
         if lookup.area < best.area:
             counted = is_counted(projection.kept)
             tree, best = _lookup_graph(projection, counted=counted, flip=flip), lookup
-    for lookup, classed in tally_plans(projection, unit):
+    for lookup, classed in tally_plans(projection, unit, beat=best.area):
         if lookup.area < best.area:
             tree, best = _tally_graph(projection, classed), lookup
-    for lookup, split in split_plans(projection, unit):
+    for lookup, split in split_plans(projection, unit, beat=best.area):
         if lookup.area < best.area:
             tree, best = split_graph(split, *projection[:2]), lookup
     return _raster(tree, best)

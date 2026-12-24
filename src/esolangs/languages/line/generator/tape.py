@@ -44,7 +44,7 @@ from esolangs.generation.projection import (
     InputProjection,
     SplitLookup,
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     signed_lookups,
     split_lookups,
 )
@@ -452,9 +452,9 @@ def _reads(kept: tuple[int, ...]) -> Iterator[int]:
         yield at - before
 
 
-def _table(core: str, *, flip: bool = False) -> list[Token]:
-    """The table's cells, an entry of 0 as a bare move."""
-    size = 1 if len(core) <= 1 << _BIT_INPUTS else 2
+def _table(core: str, *, bit: bool = True, flip: bool = False) -> list[Token]:
+    """The table's cells, of one row if ``bit`` or two, a 0 as a bare move."""
+    size = 1 if bit else 2
     tokens = []
     for at in range(0, len(core), size):
         tokens.append(_LEFT)
@@ -507,9 +507,14 @@ def tape_plan(
     band.mark([*last, ("+", 2 if bit else 4), _RIGHT])
     # Cell 0 has done its work, so the trailing ignored inputs land there.
     trailing = [("i", 1)] * (n - 1 - kept[-1])
-    band.flow([*trailing, *_table(core, flip=flip)], down=False, end_down=True)
+    band.flow([*trailing, *_table(core, bit=bit, flip=flip)], down=False, end_down=True)
     band.scan(bit=bit, flip=flip)
     return band.plan()
+
+
+def _room(core: str) -> int:
+    """The most one-row cells worth drawing: ``core`` two rows a cell takes T/2."""
+    return max(1 << _BIT_INPUTS, len(core) // 2)
 
 
 def split_plan(
@@ -578,13 +583,17 @@ def _lead(split: SplitLookup) -> int:
 
 
 def split_plans(
-    projection: InputProjection, unit: int, *, square: int | None = None
+    projection: InputProjection,
+    unit: int,
+    *,
+    square: int | None = None,
+    beat: int = _FAR,
 ) -> Iterator[tuple[CanvasPlan, SplitLookup]]:
     """Plan each split of the table into two one-row-a-cell lookups."""
     n, kept, core = projection
     places = tuple(1 << k for k in reversed(range(len(kept))))
     for found, state, second in split_lookups(WeightedLookup(places, core), _cells):
-        if max(len(found.table), len(second.table)) > 1 << _BIT_INPUTS:
+        if max(len(found.table), len(second.table)) > _room(core):
             continue
         first = found
         if state < 0:
@@ -592,8 +601,13 @@ def split_plans(
             first = found._replace(table=found.table.translate(_FLIPPED))
         split = SplitLookup(first, abs(state), second)
         for plan in _heights(
-            partial(split_plan, split, n, kept, unit=unit), unit, square=square
+            partial(split_plan, split, n, kept, unit=unit),
+            unit,
+            cells=len(found.table) + len(second.table),
+            square=square,
+            beat=beat,
         ):
+            beat = min(beat, plan.area)
             yield plan, split
 
 
@@ -672,7 +686,7 @@ def tape_graph(
             "-", next=Node("?", zero=chain(*zero), nonzero=Node("-", next=test))
         )
     test = _scan(test, 2 if bit else 4)
-    cells = _text(_table(core, flip=flip))
+    cells = _text(_table(core, bit=bit, flip=flip))
     home = _home(_follow("i" * (n - 1 - kept[-1]) + cells, test))
     reads = list(_reads(kept))
     last = 0 if bit else reads.pop()
@@ -695,40 +709,63 @@ def _taken(tally: Sequence[int]) -> int:
 
 
 def tally_plans(
-    projection: InputProjection, unit: int, *, square: int | None = None
+    projection: InputProjection,
+    unit: int,
+    *,
+    square: int | None = None,
+    beat: int = _FAR,
 ) -> Iterator[tuple[CanvasPlan, WeightedLookup]]:
     """Plan the tally of a table with interchangeable kept inputs, with its lookup.
 
     The heights are the one-row-a-cell lookup's (:func:`tape_plans`).
     """
     n, kept, core = projection
+    if len(kept) < 2:
+        return
     places = tuple(1 << k for k in reversed(range(len(kept))))
     projected = WeightedLookup(places, core)
-    classed = counted_lookup(projected)
-    lookups = [classed] if classed is not None else []
-    # A cell holds one output, as :func:`_table` spells them through 2^7.
-    lookups = [
-        lookup
-        for lookup in [*lookups, *signed_lookups(projected)]
-        if len(lookup.table) <= 1 << _BIT_INPUTS
-    ]
-    for lookup in lookups:
+    found = dict.fromkeys((*counted_lookups(projected), *signed_lookups(projected)))
+    lookups = [lookup for lookup in found if len(lookup.table) <= _room(core)]
+    for lookup in sorted(lookups, key=_cells):
         for plan in _heights(
             partial(tape_plan, lookup.table, n, kept, unit=unit, tally=lookup.weights),
             unit,
+            cells=len(lookup.table),
             square=square,
+            beat=beat,
         ):
+            beat = min(beat, plan.area)
             yield plan, lookup
 
 
 def _heights(
-    plan_at: Callable[..., CanvasPlan], unit: int, *, square: int | None
+    plan_at: Callable[..., CanvasPlan],
+    unit: int,
+    *,
+    cells: int,
+    square: int | None,
+    beat: int = _FAR,
 ) -> Iterator[CanvasPlan]:
-    """Plan a one-row-a-cell lookup at a few heights, or as :func:`_squarer`."""
+    """Plan a one-row-a-cell lookup at a few heights, or as :func:`_squarer`.
+
+    Past 128 ``cells`` the best is near ``sqrt(cells) / 5`` units over the
+    least: 3 at 255, 5 to 8 at 1,000, 12 at 3,000 and 10 to 24 at 8,000.  One
+    too wide to be under ``beat`` in area is given up part drawn.
+    """
     least = least_height(2, unit)
-    if square is None:
-        return (plan_at(least + extra * unit) for extra in range(5))
-    return _squarer(plan_at, least, square)
+    if square is not None:
+        yield from _squarer(plan_at, least, square)
+        return
+    tall = isqrt(cells) // 5
+    near = (tall, tall + 1 + tall // 4, tall - 1)
+    for extra in range(5) if cells <= 1 << _BIT_INPUTS else near:
+        height = least + extra * unit
+        try:
+            plan = plan_at(height, limit=beat // height)
+        except _TooWideError:
+            continue
+        beat = min(beat, plan.area)
+        yield plan
 
 
 def _squarer(

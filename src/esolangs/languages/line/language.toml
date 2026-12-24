@@ -23,7 +23,7 @@ evidence = "docs/proofs/line-sharing.md"
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 34, "1" = 38, "2" = 38, "3" = 42, "4" = 38, "5" = 42, "6" = 42, "7" = 43 }, source_units = 84490 }
 "00001100" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 31, "3" = 31, "4" = 31, "5" = 31, "6" = 35, "7" = 35 }, source_units = 76738 }
-"00110110" = { commands_by_row = { "0" = 45, "1" = 49, "2" = 44, "3" = 51, "4" = 49, "5" = 53, "6" = 51, "7" = 58 }, source_units = 95526 }
+"00110110" = { commands_by_row = { "0" = 42, "1" = 46, "2" = 44, "3" = 45, "4" = 46, "5" = 47, "6" = 45, "7" = 49 }, source_units = 92842 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 7, "3" = 7 }, source_units = 36573 }
 "01101001" = { commands_by_row = { "0" = 38, "1" = 39, "2" = 39, "3" = 43, "4" = 39, "5" = 43, "6" = 43, "7" = 44 }, source_units = 86762 }
 "0110100110010110" = { commands_by_row = { "0" = 44, "1" = 45, "2" = 45, "3" = 49, "4" = 45, "5" = 49, "6" = 49, "7" = 50, "8" = 45, "9" = 49, "10" = 49, "11" = 50, "12" = 49, "13" = 50, "14" = 50, "15" = 54 }, source_units = 97980 }
@@ -60,6 +60,17 @@ scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.line.generator:line_request"
 notes = "The tally strand held the outputs by count of ones on a symmetric table alone. A read now moves its class's weight in cells (generation.projection.counted_lookup) over the outputs by a count a class. Pixels at n=6, 8, 10: the first half's count above the second's 296,946 -> 150,426, 714,900 -> 208,030, 1,720,800 -> 254,180; the even inputs' above the odd ones' 296,622 -> 152,134, 761,100 -> 207,036, 1,814,100 -> 250,062; row divisible by 3 285,120 -> 154,208, 680,100 -> 208,598, 1,485,120 -> 250,772. Of 132 tables over random classes at n=2..7 76 shrank and none grew; 2,128 rows of those and the named ones ran right."
+
+[ablations.longer_sums]
+kind = "measurement"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { value = 114802, unit = "codels" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.line.generator:line_request"
+notes = "A tally stopped at 128 sums, where the table's cells turn to two rows each; the cell size is now the reader's, so a tally or a lookup in turn holds up to T/2 cells of one row. The least positive weights race too: they were tried only beside signs, where inputs weighing 1 to 12 take 3,823 sums, not 79. Pixels at n=8 / 10 / 12 / 14: first half < second 219,600, 324,210, 506,414 as before, 18,676,800 -> 805,576; weights 1 to n past half 723,000 -> 235,720, 1,727,100 -> 298,412, 5,264,100 -> 380,396, 18,945,900 -> 477,404. Past 128 cells the best height is near sqrt(cells) / 5 units over the least (3 at 255, 24 at 6,000), where the first five lose up to 17%. The witness table is one no longer tally reaches (notes/longer-sums/cmp.py)."
 
 [ablations.short_inline_runs]
 kind = "replay"
