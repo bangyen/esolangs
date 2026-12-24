@@ -74,7 +74,6 @@ iebel
 im_a_queue
 intercal
 irc_trench
-jumpless_language
 kxgxyo
 laserfuck
 line
