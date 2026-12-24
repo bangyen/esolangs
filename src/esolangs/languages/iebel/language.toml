@@ -14,14 +14,14 @@ qualification = "shared chains race register banks from six inputs, eight rows a
 evidence = "docs/proofs/iebel-size.md"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 9 }, source_units = 82 }
-"00001100" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 9, "5" = 9, "6" = 8, "7" = 8 }, source_units = 82 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 10, "5" = 10, "6" = 9, "7" = 10 }, source_units = 118 }
+"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 76 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 9, "7" = 9 }, source_units = 67 }
+"00110110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 11, "7" = 10 }, source_units = 96 }
 "0110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 8 }, source_units = 74 }
 "01101001" = { commands_by_row = { "0" = 9, "1" = 10, "2" = 10, "3" = 9, "4" = 10, "5" = 9, "6" = 9, "7" = 10 }, source_units = 102 }
 "0110100110010110" = { commands_by_row = { "0" = 24, "1" = 23, "2" = 23, "3" = 25, "4" = 23, "5" = 25, "6" = 25, "7" = 24, "8" = 23, "9" = 25, "10" = 25, "11" = 24, "12" = 25, "13" = 24, "14" = 24, "15" = 26 }, source_units = 119 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 12, "12" = 10, "13" = 10, "14" = 11, "15" = 11 }, source_units = 164 }
-"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 90 }
+"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 12, "3" = 12, "4" = 11, "5" = 11, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 13, "12" = 11, "13" = 11, "14" = 12, "15" = 12 }, source_units = 137 }
+"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 76 }
 
 [ablations]
 archive_refs = [
@@ -113,3 +113,14 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/iebel/tests/oracle_checks.py::check_raw_iebel",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1785, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.iebel.generator:iebel_request"
+notes = "Every input is read into its own register, then a reduced diagram in one of the four named orders branches on them; it ships off two numbers too (random n=6 402 -> 279). Chars at n=10 / 12 / 14: a < b 617 -> 243 / 925 -> 291 / 1,456 -> 339, a = b 617 -> 257 / 925 -> 305 / 1,456 -> 353, a & b not 0 1,276 -> 180 / 2,881 -> 214 / 5,769 -> 248. 284 corpus tables: 188 changed, none grew, 105,803 -> 70,668, 1,086 of their rows right; random machines forced onto the walk, 34,012 programs, 262,128 rows, n from 2 to 10 and an ignored input in half right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."

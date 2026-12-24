@@ -40,7 +40,7 @@ _SIZES = {
     Circlefuck: 323; Circuit Diagram: 885; Collatz Multiverse: 4187; Container:
     1526; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082; Dimensional: 461;
     EGL: 1644; Emblema: 538; FALSE: 228; Fish: 254; Flipscript: 1510; Forbin: 1196;
-    FRACTRAN: 832; Globe: 818; IEBEL: 1061; im a queue: 1460; Inject: 362; INTERCAL:
+    FRACTRAN: 832; Globe: 818; IEBEL: 736; im a queue: 1460; Inject: 362; INTERCAL:
     564; Jumpless Language: 1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024;
     Markont: 2062; Minsky Swap: 628; Nandypants: 766; oBrainfuck: 937; OwO: 2939;
     Pilas: 586; Qrain: 2569; Quassaunt: 2042; REFRACTRAN: 990; Retrograde: 713;

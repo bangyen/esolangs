@@ -21,6 +21,8 @@ lookup reads that bit first (:func:`_split`).
 
 Where few states read the inputs one at a time, a block of lines a state
 walks them (:func:`_walked`): n=12 two adjacent ones 430 -> 150 chars.
+Where few nodes test the inputs in another order, all are read first
+(:func:`_held`): n=12 a < b 925 -> 291 chars.
 
 Size:
     O(T) characters for shared chains or banks; n=4 parity: 119 chars.
@@ -39,16 +41,19 @@ Decisions:
     -> 76 chars.
 """
 
+from collections import Counter
+from collections.abc import Sequence
 from itertools import count
 
 from esolangs.generation.decision import decision_layers
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import SubtreeDiagram, _validate_truth_table
 from esolangs.generation.machine import machine, ranked
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_sums,
     split_tables,
@@ -100,7 +105,68 @@ def iebel(truth_table: str) -> str:
     best = min(routes, key=len)
     if walked := _walked(truth_table, n):
         best = min(best, walked, key=len)
+    for order in named_orders(inputs):
+        diagram = SubtreeDiagram(read_at(truth_table, order, n))
+        # A node takes six characters and a newline.
+        if 7 * len(diagram.halves) < len(best):
+            best = min(best, _held(diagram, order, n), key=len)
     return best
+
+
+def _held(diagram: SubtreeDiagram, order: Sequence[int], n: int) -> str:
+    """Read every input into its own register, then branch on them in ``order``.
+
+    So two numbers' bits are tested in step: a & b = 0 at n=12 2,881 -> 214
+    chars.  A node jumps on one bit, on the other falls into a node not yet
+    written, and spends its register, which no later node tests.
+    """
+
+    def below(key: int) -> int:
+        while key > 1 and len({*diagram.halves[key]}) == 1:
+            key = diagram.halves[key][0]
+        return key
+
+    lines: list[str] = []
+    jumps: list[tuple[int, int, int, int]] = []  # line, input or -1, register, node
+    at: dict[int, int] = {}
+    todo = [below(diagram.root)]
+    while todo:
+        key = todo.pop()
+        while key not in at:
+            at[key] = len(lines)
+            if key < 2:
+                lines += ["1 3 -2" if key else "3 1 -2", "0 0 -1"]
+                break
+            zero, one = map(below, diagram.halves[key])
+            place = order[diagram.level[key]]
+            fresh = [child for child in (one, zero) if child not in at]
+            if not fresh:
+                jumps += [(len(lines), place, 1, zero), (len(lines) + 1, -1, 3, one)]
+                lines += ["", ""]
+                break
+            near = max(fresh, key=lambda child: child > 1)
+            far, other = (zero, 1) if near == one else (one, 3)
+            jumps.append((len(lines), place, other, far))
+            lines.append("")
+            todo.append(far)
+            key = near
+    # The inputs tested most take the shortest registers, clear of 1 and 3.
+    uses = Counter(place for _, place, _, _ in jumps if place >= 0)
+    free = (register for register in count() if register not in (1, 3))
+    register = {place: next(free) for place, _ in uses.most_common()}
+    # An ignored input goes where a later one will, or to a register of its own.
+    spare = next(free)
+    reads = []
+    for place in reversed(range(n)):
+        spare = register.get(place, spare)
+        reads.append(f"{spare} {spare} -3")
+    head = [*_SETUP, *reversed(reads)]
+    for line, place, value, node in jumps:
+        test = 1 if place < 0 else register[place]
+        lines[line] = f"{test} {value} {at[node] + len(head)}"
+    if lines[-1] == "0 0 -1":
+        lines.pop()
+    return "\n".join(head + lines)
 
 
 def _walked(truth_table: str, n: int) -> str | None:

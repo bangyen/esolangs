@@ -15,6 +15,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
+    assert_halves_in_step,
     assert_saved_rows,
     assert_two_classes_of_six,
     three_input_corpus_size,
@@ -31,7 +32,7 @@ def test_every_row_prints_its_answer() -> None:
 
 
 def _check_constants() -> None:
-    assert_analysis_complement("IEBEL", "decision_layers")
+    assert_analysis_complement("IEBEL", "SubtreeDiagram", "00000001")
     from esolangs.languages.iebel.interpreter import _Machine
 
     language = esolangs.Language("IEBEL")
@@ -66,7 +67,7 @@ def _check_constants() -> None:
                     peak = max(peak, written.bits)
                     assert written.bits == 266 + commands.bit_length() + n.bit_length()
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("IEBEL") == 26037
+    assert three_input_corpus_size("IEBEL") == 21720
 
 
 @pytest.mark.parametrize("n", [5, 6, 10, 15])
@@ -123,8 +124,16 @@ def test_chain_workspace_uses_the_actual_halt_address(n: int, peak: int) -> None
         assert written.bits == peak
 
 
-def test_a_symmetric_table_counts_then_scans_down() -> None:
+def _unheld(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Leave out the diagrams over held inputs, shorter here than older routes."""
+    monkeypatch.setattr(boolean, "named_orders", lambda _: ())
+
+
+def test_a_symmetric_table_counts_then_scans_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Majority of 12 is 340 chars; a middle band flags two runs' counts."""
+    _unheld(monkeypatch)
     majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
     with pytest.MonkeyPatch.context() as patch:  # The walk is 298.
         patch.setattr(boolean, "_walked", lambda *_: None)
@@ -140,7 +149,7 @@ def test_a_symmetric_table_counts_then_scans_down() -> None:
     assert_two_classes_of_six("IEBEL", 655)
 
 
-def test_a_scan_answers_up_to_256_sums() -> None:
+def test_a_scan_answers_up_to_256_sums(monkeypatch: pytest.MonkeyPatch) -> None:
     """Register 9 is 0 again after 256 lines, so a 257th sum reads as the first."""
     for weights, right in (
         ((127, 64, 32, 16, 8, 4, 2, 1, 1), True),
@@ -155,6 +164,7 @@ def test_a_scan_answers_up_to_256_sums() -> None:
             got += str(int(output == answers[total]))
         assert (got == "111") == right
     # Seven bits less than seven others take 255 sums; 6,610 chars without.
+    _unheld(monkeypatch)
     less = "".join(str(int(r >> 7 < r & 127)) for r in range(1 << 14))
     artifact = esolangs.generate("IEBEL", less)
     assert len(artifact.source) == 1456
@@ -175,3 +185,7 @@ def test_balanced_lines_share_columns(n: int) -> None:
         for line in source.split("\n")
     }
     assert len(ends) == 1
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("IEBEL", 291)
