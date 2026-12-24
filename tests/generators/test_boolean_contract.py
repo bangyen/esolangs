@@ -350,7 +350,7 @@ _LINEAR_SCALING = sorted(
     ],
 )
 def test_generators_scale_linearly(name: str) -> None:
-    """Three same-parity rungs grow by four, whatever the prologue."""
+    """Three same-parity rungs grow by at most four, whatever the prologue."""
     lang = LANGUAGES[name]
     fn = generator_for(lang.name)
     assert fn is not None
@@ -368,8 +368,9 @@ def test_generators_scale_linearly(name: str) -> None:
     # The bound is ``linearity.MAX_DIFF_RATIO``.  That module imports the
     # table shapes from this one, so the constant cannot travel the other
     # way without a cycle; it is restated here rather than shared.
-    assert sizes[1] > sizes[0]
-    assert (sizes[2] - sizes[1]) / (sizes[1] - sizes[0]) <= 4.4
+    # A walk that reads to the end of input is one program at every arity.
+    assert sizes[1] >= sizes[0]
+    assert sizes[2] - sizes[1] <= 4.4 * (sizes[1] - sizes[0])
 
 
 @pytest.mark.slow
