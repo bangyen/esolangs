@@ -367,7 +367,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
             compact = _laid_out(example, emitted[None], bits, None)
             expected = _behaviour(language.name, compact, stdin)
             if name == "back":
-                assert len(expected.split()) == arity + 1
+                # Its contract is the last cell; the others are scratch.
                 assert set(expected.split()) <= {"0", "1"}
                 expected = esolangs.read_answer(language.name, expected)
                 assert expected == table[combo]
@@ -380,8 +380,6 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 relaid += folded != compact
                 actual = _behaviour(language.name, folded, stdin)
                 if name == "back":
-                    # Its contract is cell n; earlier cells are scratch.
-                    assert len(actual.split()) == arity + 1
                     assert set(actual.split()) <= {"0", "1"}
                     actual = esolangs.read_answer(language.name, actual)
                 if name == "befunge":

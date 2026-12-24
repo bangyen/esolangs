@@ -106,3 +106,6 @@ tests = [
     "src/esolangs/languages/false/tests/test_false.py::test_a_finished_loop_has_consumed_its_flag",
     "src/esolangs/languages/false/tests/test_false.py::test_advancing_a_finished_state_is_a_no_op",
 ]
+
+[catalogue]
+folding_constant = "there is no tree to fold; a constant table is one answer (10 chars at n=8), and a constant half is one digit and duplicates: 143 or 256 chars against 239 for random"
