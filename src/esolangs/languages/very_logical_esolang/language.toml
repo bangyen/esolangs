@@ -21,7 +21,7 @@ folding_ignored_read = "the lookup makes a real input cheap before it can fold a
 
 [proof_status]
 labels = ["tree"]
-qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows. A table symmetric in a run of inputs keeps a window of its outputs by one-count, a read dropping one end"
+qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows. A table symmetric in a run of inputs keeps a window of its outputs by one-count, a read dropping one end. A walk keeps the state as a selector that puts its next state ahead of the entries it passed over; the answer prints and one read at the end of input erases what is left"
 
 [evidence]
 version = 1
@@ -29,7 +29,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 391
+size = 348
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -37,7 +37,7 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 724
+size = 334
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"

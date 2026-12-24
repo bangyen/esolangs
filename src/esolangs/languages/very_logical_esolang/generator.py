@@ -14,7 +14,9 @@ An ignored last input is read after the leaf instead, by a trailing
 ``? I I`` that every leaf ``O b`` runs before printing.
 
 A dense table instead stores its entries once (:func:`lookup`), and a
-symmetric one its outputs by one-count (:func:`counted`).
+symmetric one its outputs by one-count (:func:`counted`).  A state machine
+is walked where shorter (:func:`walk`): two adjacent ones at n=12, 1,329 ->
+467 chars.
 
 Size:
     Linear in T = 2^n: the plain tree is 4T - 1 chars and races every
@@ -23,7 +25,7 @@ Size:
     a window by two runs of six 1,236 chars against 4,415 (:func:`classed`).  A
     read of any signed weight costs about 100 chars and two numerals over 522
     (:func:`signed`).
-    n=8 parity: 391 chars; n=16 parity: 724 chars.
+    n=8 parity: 348 chars; n=16 parity: 334 chars.
 
 Decisions:
     Unlambda syntax, 2 chars an atom less one; CC syntax's parentheses cost
@@ -33,10 +35,13 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import cache
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.machine import STATES, machine, ranked
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
@@ -274,6 +279,7 @@ def very_logical_esolang(truth_table: str) -> str:
         if (window := classed(truth_table)) is not None:
             best = min(best, window, key=len)
         best = min([best, *signed(truth_table)], key=len)
+        best = min(best, walk(truth_table, len(best)) or best, key=len)
     return best
 
 
@@ -566,6 +572,62 @@ def signed(truth_table: str) -> list[str]:
                 f"{'?II' * kept[0]}{head}{args}{outputs}{'(?II)' * (n - 1 - kept[-1])}"
             )
     return built
+
+
+def _close(build: Callable[[Callable[..., _Term]], _Term], names: int) -> str:
+    """Return ``build(app)`` over variables ``0..names - 1`` abstracted, as CC."""
+    ab = _Abstraction()
+
+    def app(*terms: _Term) -> _Term:
+        term = terms[0]
+        for arg in terms[1:]:
+            term = ab.join(term, arg)
+        return term
+
+    term = build(app)
+    for name in reversed(range(names)):
+        term = ab.abstract(name, term)
+    return _cc(term)
+
+
+@cache
+def _selector(skipped: int) -> str:
+    """``s e_0 .. = e_skipped ..``, the ``skipped`` entries before it kept after it.
+
+    ``C`` swaps the first two; ``B (B s) C`` skips one more than ``s``.
+    """
+    if skipped < 2:
+        return "IC"[skipped]
+    counted = _app(_app(_numeral(skipped), _close(_skip_more, 1)), "I")
+    nested = _app(_app(_CC_B, _app(_CC_B, _selector(skipped - 1))), "C")
+    return min(nested, counted, key=len)
+
+
+def _skip_more(app: Callable[..., _Term]) -> _Term:
+    return app(_CC_B, app(_CC_B, 0), "C")
+
+
+def walk(truth_table: str, beat: int) -> str | None:
+    """Walk a state machine: ``N STEP BASE start``, a state a selector of entries.
+
+    CC syntax.  ``STEP r s = ? (s r one..) (s r zero..)`` reads a bit, and the
+    state ``s`` puts its next state behind ``r``, with the entries it passed over.
+    The basis has no K, so these pile up as arguments.  ``BASE s`` has the answer
+    state pick ``C`` or ``I``, which prints, and a last ``? s s`` at the end of
+    input is ``I``.  None past ``beat`` characters or with more states than fit.
+    """
+    n = len(truth_table).bit_length() - 1
+    # Two moves a state, each a selector: about 11 k^2 characters.
+    found = machine(truth_table, min(STATES, isqrt(beat // 11) + 1))
+    if found is None:
+        return None
+    moves, answers, start = ranked(found, lambda state: len(_selector(state)))
+    one, zero = ([_selector(to) for to in moves[bit]] for bit in (1, 0))
+    step = _close(lambda app: app("?", app(1, 0, *one), app(1, 0, *zero)), 2)
+    erase = _close(lambda app: app(0, app("?", 1, 1)), 2)
+    last = _close(lambda app: app(0, erase, "1", "0"), 1)
+    base = _close(lambda app: app(0, last, *["CI"[a] for a in answers]), 1)
+    return _app(_app(_app(_numeral(n), step), base), _selector(start))
 
 
 def very_logical_esolang_request(request: GenerationRequest) -> Program:

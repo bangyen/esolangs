@@ -4,7 +4,9 @@ import dataclasses
 import random
 
 import esolangs
-from esolangs.languages.very_logical_esolang.generator import classed, counted
+from esolangs.languages.very_logical_esolang.generator import classed, counted, walk
+from esolangs.languages.very_logical_esolang.interpreter import run as interpret
+from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
 
 LANGUAGE = "Very logical esolang"
@@ -78,3 +80,16 @@ def test_a_window_by_runs_drops_a_weight_at_one_end() -> None:
     assert classed(_by_runs((3, 1, 2), 3)) is None  # a run of one
     table = _by_runs((5, 5), 1)
     assert esolangs.generate(LANGUAGE, table).source == classed(table)
+
+
+def test_a_walk_reads_once_past_the_input() -> None:
+    """The walk's leftovers go to one read at the end of input, on every row."""
+    for n in (2, 5):
+        table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << n))
+        source = walk(table, 10**4)
+        assert source is not None
+        assert _answers(table, source) == table
+        for row in range(1 << n):
+            io = ScriptedIO(f"{row:0{n}b}")
+            interpret(source, io)
+            assert (io.position(), io.past_end) == (n, 1)
