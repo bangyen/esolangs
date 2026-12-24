@@ -63,17 +63,16 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2) before shared output: 7129 chars against 11683 doubling from 1 (n=5 random 1847; 61599 against 101109 at n=8); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373). The pair tree (1341 chars), whose output arms use the same numerals, now ships for this witness."
 
 [ablations.shared_output_numerals]
-kind = "replay"
-baseline_revision = "40076a5a6bbee5a1483ef3dce08510ecf8adeaa0"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 61599, after = 1889, unit = "chars" }
+source = { value = 1889, unit = "chars" }
 scale = 1
 rows = [0, 85, 255]
 budget = 25
 band = "fast"
-audited = 2026-12-06
+audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Retain one selector tree and choose between plain output leaves and a shared continuation. The continuation stays below selector arguments and is emitted once. The n=12 audit table drops from 995875 to 289723 chars. The new end-to-end path adds 104 steps for zero and 118 for one. The selector measured 18161 here; the pair tree (2693) now ships. The baseline reads raw 0 and 1 bytes, so it runs only on its own revision."
+notes = "Retain one selector tree and choose between plain output leaves and a shared continuation. The continuation stays below selector arguments and is emitted once. The n=12 audit table drops from 995875 to 289723 chars. The new end-to-end path adds 104 steps for zero and 118 for one. The selector measured 18161 here; the pair tree (2693) now ships. Was a comparison, 61,599 -> 1,889 chars, against 40076a5a6: that program reads raw 0 and 1 bytes, so it runs only on its own revision."
 
 [ablations.pair_tree]
 kind = "measurement"
@@ -88,17 +87,16 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+987 chars, raced against the tree by length. Random 1847: 2,693 against 18,161 at n=8, 25,783 against 288,285 at n=12, 394,399 against 4,646,773 at n=16, before coded leaves; 96 of 256 three-input and 65,166 of 65,536 four-input tables take it. Worst steps rise from 15275+467n to 15149+553n+24bl(n)+80bit_count(n) (24,197 at n=16), still poly n. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
 
 [ablations.coded_leaves]
-kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 25783, after = 8967, unit = "chars" }
+source = { value = 8967, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 2 or 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. r a m i code the four pairs of rows, and sixteen terms of 2.375 characters on average the groups of four; every code leaves the same number of arguments over, since no combinator discards. Random tables save 1.9, 13.6, 21.1, 38.3, 52.3, 59.9, 64.1, 66.6% at n=6..13. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Worst steps at n=12 rise from 22,041 to 22,966. The baseline reads raw 0 and 1 bytes, so it runs only on its own revision."
+notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 2 or 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. r a m i code the four pairs of rows, and sixteen terms of 2.375 characters on average the groups of four; every code leaves the same number of arguments over, since no combinator discards. Random tables save 1.9, 13.6, 21.1, 38.3, 52.3, 59.9, 64.1, 66.6% at n=6..13. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Worst steps at n=12 rise from 22,041 to 22,966. Was a comparison, 25,783 -> 8,967 chars, against 620dfd511: that program reads raw 0 and 1 bytes, so it runs only on its own revision."
 
 [semantic_evidence]
 version = 1

@@ -21,17 +21,16 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired.  From 2026-12-04 the shared route takes n=10 random 1847 (7,667 chars), and from 2026-12-20 the stored lookup takes random tables from n=5, so the witness pins the shipped lookup.  Since 2026-12-23 inputs are the characters 0 and 1, which adds 48 to each read: the node is a g y z r, and the lookup is 500 against the tree's 1,441; the figures before are on bytes 0 and 1."
 
 [ablations.stored_lookup]
-kind = "replay"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 24327, after = 5138, unit = "chars" }
+source = { value = 5138, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
-notes = "The table is pushed first. A group of entries over a closing number sums to -1, so adding a whole group to the counter drops the group and counts one down. An entry is where its bits start in a de Bruijn string, so the last inputs add to it. Random tables: 31.6, 51.1, 66.8, 72.5, 79.2, 79.3 and 78.8% shorter at n=5, 6, 7, 8, 10, 12 and 14. The baseline reads raw 0 and 1 bytes, so it runs only on its own revision."
+notes = "The table is pushed first. A group of entries over a closing number sums to -1, so adding a whole group to the counter drops the group and counts one down. An entry is where its bits start in a de Bruijn string, so the last inputs add to it. Random tables: 31.6, 51.1, 66.8, 72.5, 79.2, 79.3 and 78.8% shorter at n=5, 6, 7, 8, 10, 12 and 14. Was a comparison, 24,327 -> 5,138 chars, against 60e884d4f: that program reads raw 0 and 1 bytes, so it runs only on its own revision."
 
 [audits]
 blind_reimplementation = 2026-12-02
