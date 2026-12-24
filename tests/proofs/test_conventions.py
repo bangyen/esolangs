@@ -99,6 +99,7 @@ def _pair_tables(n: int) -> tuple[str, ...]:
     )
 
 
+@pytest.mark.slow  # ~1,000 generations an arity over every embedding generator
 def test_one_pair_a_mode_whatever_the_table() -> None:
     """At one width and arity the (zero, one) pair never depends on the table.
 
