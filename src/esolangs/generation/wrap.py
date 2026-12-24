@@ -226,10 +226,11 @@ _DIMENSIONAL_COMMAND = r"[<>$?!{]~?\d*|=[\s\S]{0,2}|:[\s\S]?|[\s\S]"
 _SIX_FIVE_COMMAND = r"7[\s\S](?:[78][\s\S]|[\s\S])|8[\s\S]|[\s\S]"
 
 
-# A newline inside a bracketed literal prints; Eval also keeps each ``?x``
-# conditional whole.
+# A newline inside a bracketed literal prints.  Eval keeps each ``?x``
+# conditional whole; its generator only runs its strings, where a newline is
+# no command.
 _BRACKET_LITERAL = r"\[[^\]]*\]|."
-_EVAL_UNIT = r'"[^"]*"|\?.|.'
+_EVAL_UNIT = r"\?.|."
 
 # FALSE ``'`` pushes the *next* character, so ``'0`` is one token and a
 # newline between the two pushes 10 instead of 48. Decimal integers must
@@ -314,7 +315,7 @@ _six_five = TokenWrapper(_SIX_FIVE_COMMAND)
 _false = TokenWrapper(_FALSE_COMMAND)
 _unlambda = TokenWrapper(_UNLAMBDA_COMMAND)
 _bracket_literal = TokenWrapper(_BRACKET_LITERAL)
-_quote_literal = TokenWrapper(_EVAL_UNIT)
+_eval = TokenWrapper(_EVAL_UNIT)
 
 
 def balance_width(program: str) -> int:

@@ -13,7 +13,7 @@ from esolangs.runtime._definition import RuntimeSpec
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.template import TemplateLayout
-    from esolangs.generation.wrap import _quote_literal
+    from esolangs.generation.wrap import _eval
     from esolangs.registry._backend import BooleanBackend, SourceLayout, TemplateSpec
     from esolangs.registry._operations import OperationRef
 
@@ -22,9 +22,8 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.eval.generator", "eval_request"
         ),
         layout=SourceLayout(
-            wrap=_quote_literal,
+            wrap=_eval,
         ),
-        # Print through a literal that must not be broken.
         template=TemplateSpec(pair=("0=", "`=")),
     )
 

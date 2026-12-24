@@ -29,9 +29,13 @@ _X = TEMPLATE_CHAR * len(PAIR[0])
 
 @contextlib.contextmanager
 def _without_diagram() -> Iterator[None]:
-    """Pin the lookup builds: the shared-subtable diagram never wins."""
+    """Pin the lookup builds: neither the diagram nor the walk wins."""
     never = boolean.layout_fragments(("~" * 10**5,))
-    with patch.object(boolean, "_diagram", return_value=never), _without_counts():
+    with (
+        patch.object(boolean, "_diagram", return_value=never),
+        patch.object(boolean, "_walk", return_value=None),
+        _without_counts(),
+    ):
         yield
 
 

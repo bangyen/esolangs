@@ -26,8 +26,13 @@ entry by the id bits the last group staged, then the group's inputs, and
 is the lookup; a dynamic program over each group's characters picks them.
 All race on characters, the earlier build winning ties.
 
+A state machine walks too (:func:`_walk`): one step held in a string and run
+after each input, O(k 2^w) commands a run for k states of w bits.  At n=12
+two adjacent ones take 129 chars against 408, contains 01011 214 against 630
+and longest run parity 710 against 1,198.
+
 Size:
-    At most about 3T/4 chars: n=10 random 1847: 924 chars, n=16 and: 242 chars
+    At most about 3T/4 chars: n=10 random 1847: 924 chars, n=16 and: 103 chars
     (15n+2 counted).  All drops together take about T^(1/3).
     A diagram group of r reads and w-bit ids costs 2^r w + 5r chars and drops.
     Constants: 2n + 2 chars, 2n + 3 commands including frame completion.
@@ -45,6 +50,7 @@ from esolangs.generation.helpers import (
     permute_truth_table,
     subtree_ids,
 )
+from esolangs.generation.machine import STATES, machine, numberings
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
@@ -101,7 +107,11 @@ def _layout(truth_table: str) -> TemplateLayout:
         for signed in signed_lookups(input_weights(truth_table, n))
     ]
     counted = (_counted(lookup.table, lookup.weights) for lookup in weighted)
-    return min([built, *counted], key=lambda layout: len(layout.source))
+    best = min([built, *counted], key=lambda layout: len(layout.source))
+    walk = _walk(truth_table, n, len(best.source))
+    if walk is not None and len(walk.source) < len(best.source):
+        return walk
+    return best
 
 
 #: Copy the input bit, reverse on 1, drop the top, reverse back on the copy.
@@ -309,6 +319,80 @@ def _diagram(table: str, n: int) -> TemplateLayout:
         a = b
     tokens.append(".")
     return layout_fragments(tokens)
+
+
+def _cells(entries: Sequence[Sequence[int]], reads: int) -> str:
+    """Push ``entries`` of ``w`` bits and keep the one ``reads`` staged bits name.
+
+    This runs inside a string, where a backquote is the quote: a 1 is ``0+``
+    or a copy, and a drop uses one string at most.
+    """
+    cells: list[int] = []
+    for g in range(1 << reads):
+        entry = entries[g ^ (g >> 1)]
+        cells += entry[::-1] if g & 1 else entry
+    pushes = "".join(map(_push, cells, (None, *cells))).replace("`", "0+")
+    halvings = []
+    for k in range(reads):
+        rows = len(cells) >> k + 1
+        plans = [DropPlan(rows, 1, 0)]
+        plans += [
+            DropPlan(rows >> j, 1 << j, 1)
+            for j in range(1, (rows & -rows).bit_length())
+        ]
+        halvings.append("~=~?*" + min((plan.text for plan in plans), key=len))
+    return pushes + "".join(halvings).replace('"', "`")
+
+
+def _walk(table: str, n: int, limit: int) -> TemplateLayout | None:
+    """Return the shortest walk of a state machine, one step's string run per input.
+
+    The step is a string on one stack and the state's bits lie on the other.
+    After each input, ``^!`` runs it: it moves the state and the input across,
+    pushes each state and bit's next state, halves down to one and leaves it
+    there.  An ignored input is drained instead, 3 chars.
+    """
+    used = essential_inputs(table, n)
+    # A state takes at least two cells.
+    states = min(STATES, limit // 2)
+    found = machine(read_at(table, used, n), states)
+    if found is None:
+        return None
+    best = None
+    for numbered in numberings(found):
+        k = len(numbered.answers)
+        bits = max(1, (k - 1).bit_length())
+        codes = [[s >> bits - 1 - i & 1 for i in range(bits)] for s in range(k)]
+        # Unused states and moves no row makes are zeros.
+        entries = [
+            codes[(numbered.moves[b][s] or 0) if s < k else 0]
+            for s in range(1 << bits)
+            for b in (0, 1)
+        ]
+        step = "~" + "=" * (bits + 1) + _cells(entries, bits + 1) + "~"
+        literal = f'"{step.replace("~~", "")}"'
+        answers = [
+            [int(bool(numbered.answers[s])) if s < k else 0] for s in range(1 << bits)
+        ]
+        # The last input ran the string, so ``^`` had no copy left to make.
+        calls: list[TemplateToken] = []
+        for i in range(n):
+            calls += [_EVAL_INPUT, "^!" if i in used else "~;~"]
+        last = 2 * used[-1] + 1
+        calls[last] = "!"
+        # Pushed on the second stack, where a backquote is 0.
+        start = "".join("0+" if bit else "0" for bit in codes[numbered.start])
+        tail = "~" + "=" * bits + _cells(answers, bits).replace("`", '"') + "."
+        layout = layout_fragments(
+            (
+                f"{literal}~{start}~",
+                *calls,
+                tail.replace("~~", ""),
+            )
+        )
+        if best is None or len(layout.source) < len(best.source):
+            best = layout
+    return best
 
 
 def eval_request(request: GenerationRequest) -> TemplateLayout:
