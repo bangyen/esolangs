@@ -71,10 +71,11 @@ _SIZES = {
     Emblema: 405; Eval: 129; FALSE: 30; Fargo: 130; Flipscript: 169; Forbin: 191;
     FRACTRAN: 298; Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL:
     403; LaserFuck: 1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic
-    Boolfuck: 306; Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74; Qrain:
-    217; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214; SendStuff: 328; SLOW ACV
-    MAMMALIAN: 5893; Smallfuck: 204; Smu: 169; Sonata: 130; StackFlow: 758; Stisp:
-    136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48; Tubes: 119; Unsquare:
+    Boolfuck: 306; Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74;
+    Pilas: 104; Qrain: 217; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214;
+    SendStuff: 328; SLOW ACV MAMMALIAN: 5893; Smallfuck: 204; Smu: 169; Sonata: 130;
+    StackFlow: 758; Stisp: 136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48;
+    Tubes: 119; Unsquare:
     160; Vertical bar: 167; Very logical esolang: 467; Would you rather read IRC
     logs while dying in a trench or die in a trench while reading IRC logs?: 99;
     ZTOALC L: 289

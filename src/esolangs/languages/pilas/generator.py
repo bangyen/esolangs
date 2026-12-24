@@ -16,14 +16,16 @@ class.  A negative weight is subtracted.
 The shared route (shared.py) holds the subtable id on line one's stack and merges points
 with equal children.  The lookup (lookup.py) stores the table as digits on
 line one's stack and counts on line two; it ships random tables from n=5.
-All four race, the first of equal lengths kept.  Where the leading inputs
+A table few states answer folds the bytes waiting on the stack into a state in
+a loop (walk.py; n=12 two adjacent ones: 411 -> 104 chars).
+All five race, the first of equal lengths kept.  Where the leading inputs
 leave only two tables, a shared route finds which and a lookup reads that bit
 first.
 
 Size:
     At worst 20 and 53 chars at n=1, 2, then the lookup's length, 3T/8 +
     O(sqrt T), the same for every table that reads all its inputs;
-    n=4 parity: 101 chars, n=12 random 1847: 2,547 chars.
+    n=4 parity: 74 chars, n=12 random 1847: 2,547 chars.
     A shared merge is ``:c-{w+1}`` or ``g-:{w+1}`` plus two literals, ``2m - m'`` a
     level of ``m`` subtables with ``m'`` children: poly n on narrow
     tables (mod3_narrow n=16: 547 chars against the tree's 1,157,788)
@@ -57,6 +59,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.pilas.lookup import lookup_pilas, split_pilas
 from esolangs.languages.pilas.shared import shared_pilas
+from esolangs.languages.pilas.walk import walk_pilas
 from esolangs.runtime._program import Program
 
 #: Pushes 48, the byte ``'0'``.
@@ -95,7 +98,9 @@ def pilas(truth_table: str) -> str:
     if (lookup := lookup_pilas(truth_table)) is not None:
         candidates.append(lookup)
     candidates += split_pilas(truth_table)
-    # min keeps the first of equal lengths: tree, counted, shared, then lookup.
+    if (walk := walk_pilas(truth_table, n)) is not None:
+        candidates.append(walk)
+    # min keeps the first of equal lengths, so the walk only where shorter.
     return _keep_leading_reads(min(candidates, key=len))
 
 

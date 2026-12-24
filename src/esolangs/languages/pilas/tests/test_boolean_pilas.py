@@ -1,13 +1,16 @@
 """Tests for the Pilas Boolean generator."""
 
 import random
+from collections.abc import Callable, Iterable
 
 import pytest
 
 import esolangs
+from esolangs.generation.machine import machine, numberings
 from esolangs.languages.pilas import generator
 from esolangs.languages.pilas.interpreter import _Machine, run
 from esolangs.languages.pilas.lookup import _entries, _program
+from esolangs.languages.pilas.walk import looped, walk_pilas
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -17,6 +20,7 @@ from tests.support.generator_support import (
     three_input_corpus_size,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
+from tests.support.witness_tables import row_bits
 
 
 @pytest.mark.medium
@@ -28,7 +32,7 @@ def test_every_row_prints_its_answer() -> None:
             _check_shared_route()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 19240
+            assert three_input_corpus_size("Pilas") == 19205
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -94,10 +98,11 @@ def _check_shared_route() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     table = mod3_narrow(16)
-    # Its signed sum is shorter.
+    # Its signed sum and its walk are shorter.
     assert len(esolangs.generate("Pilas", table).source) < 547
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(generator, "signed_lookups", lambda _: [])
+        patch.setattr(generator, "walk_pilas", lambda *_: None)
         program = esolangs.generate("Pilas", table).source
     assert program == shared_pilas(table)
     assert len(program) == 547
@@ -146,3 +151,54 @@ def test_lookup_answers_at_every_block_width(m: int) -> None:
                 io = ScriptedIO(esolangs.encode_inputs("Pilas", bits))
                 run(program, io)
                 assert io.getvalue() == core[row], (ignored, q, row)
+
+
+def _answers(program: str, n: int, rows: Iterable[int]) -> str:
+    out = ""
+    for row in rows:
+        io = ScriptedIO(esolangs.encode_inputs("Pilas", row_bits(row, n)))
+        run(program, io)
+        out += io.getvalue()
+    return out
+
+
+def test_walks_answer_under_every_numbering_and_offset() -> None:
+    """Machines from two states to the most a number below 48 allows."""
+    rng = random.Random(20261224)
+    sizes = set()
+    for n, states in ((1, 2), (2, 3), (3, 4), (5, 8), (7, 14), (8, 24)):
+        moves = [[rng.randrange(states) for _ in range(states)] for _ in "01"]
+        reached = [0]
+        for _ in range(n):
+            reached = [moves[bit][at] for at in reached for bit in (0, 1)]
+        table = "0" + "".join("01"[at & 1] for at in reached)[1:-1] + "1"
+        backwards = "".join(
+            table[int(f"{row:0{n}b}"[::-1], 2)] for row in range(1 << n)
+        )
+        found = machine(backwards, 24)
+        if found is None:
+            assert walk_pilas(table, n) is None
+            continue
+        sizes.add(len(found.answers))
+        rows = rng.sample(range(1 << n), min(8, 1 << n))
+        for numbered in numberings(found):
+            for program in looped(numbered, n):
+                assert _answers(program, n, rows) == "".join(table[row] for row in rows)
+    assert min(sizes) == 2
+    assert max(sizes) > 8
+
+
+@pytest.mark.parametrize(
+    ("rule", "size"),
+    [
+        (lambda bits: bits.count("1") % 2 == 1, 82),
+        (lambda bits: "11" in bits, 104),
+        (lambda bits: bits.count("1") > 6, 164),
+    ],
+)
+def test_twelve_inputs_are_walked(rule: Callable[[str], bool], size: int) -> None:
+    table = "".join(str(int(rule(f"{row:012b}"))) for row in range(1 << 12))
+    program = esolangs.generate("Pilas", table).source
+    assert len(program) == size
+    rows = (0, 1, 1365, 2048, 2049, 3315, 4095)
+    assert _answers(program, 12, rows) == "".join(table[row] for row in rows)
