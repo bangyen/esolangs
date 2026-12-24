@@ -14,24 +14,25 @@ pointer rests on a's entry, printed at exit, and a later input runs the
 bit, a no-op.  A constant table is ``R<bit>D`` and the inputs.  Each node
 is defined once, so equal subtables share by name.
 
-A table symmetric in all its inputs instead takes one node a count of set
-inputs (:func:`_counted`): majority at n=12 335 -> 149 chars.
+A table that few states answer (:mod:`esolangs.generation.machine`) takes a
+node a state, which the inputs revisit (:func:`_walked`): divisibility by 5 at
+n=12 377 -> 77 chars.
 
-The diagram races the stored table of lookup.py, which balanced tables ship
-from six inputs.
+These race the stored table of lookup.py, which balanced tables ship from six
+inputs.
 
 Size:
     Diagram: 7 chars per internal node and 7 per leaf bit used, plus 5 for
     the macro v, 9 for the opener and R, and n + 1 (8 without the macro).
     Table: T/4 + 19n + 203 at most, T/8 + 19n + 2,923 from n=15.
-    n=4 parity: 69 chars; n=10 random 1847: 649 chars.
+    n=4 parity: 39 chars; n=10 random 1847: 649 chars.
 """
 
 import unicodedata
 from math import isqrt
 
 from esolangs.generation.helpers import subtree_ids
-from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import STATES, machine
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
@@ -98,8 +99,11 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
         if k < n
     ]
     stored = min(tables, key=_size, default=None)
+    walked = _walked(truth_table, n)
     if stored is not None and 7 * len(nodes) > _size(stored):
         # The diagram is longer whatever its names, and may run out of them.
+        if walked is not None and _size(walked) < _size(stored):
+            return walked, False
         return stored, True
     # A macro v for ``Mb`` costs 5 chars and saves 1 a definition.
     macro = len(nodes) + len(bits) > 5
@@ -125,29 +129,34 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
     # appended to a's entry and reach the answer: they share the last line.
     diagram: list[Unit] = [[d] for d in defs]
     diagram.append([ref(0, ids[0][0]), *[_INPUT] * n])
-    counted = _counted(truth_table, n)
-    if counted is not None and _size(counted) < _size(diagram):
-        diagram = counted
+    if walked is not None and _size(walked) < _size(diagram):
+        diagram = walked
     if stored is not None and _size(stored) < _size(diagram):
         return stored, True
     return diagram, False
 
 
-def _counted(truth_table: str, n: int) -> list[Unit] | None:
-    """One node a count of set inputs, or None: a table symmetric in all n.
+def _walked(truth_table: str, n: int) -> list[Unit] | None:
+    """One node a state of a machine that answers the table, or None.
 
-    A node binds ``b`` to the next count and ``a`` to itself, then points at
-    a third entry and writes its answer there, the one printed at exit.
+    A node binds ``b`` and ``a`` to the next states, then points at a third
+    entry and writes its answer there, the one printed at exit.  Every
+    symmetric table has a machine of a state a count.
     """
-    answers = symmetric_outputs(truth_table, n)
-    if answers is None:
+    found = machine(truth_table, max(STATES, n + 1))
+    if found is None:
         return None
-    v, o, p, at, *name = _names(len(answers) + 4)
-    defs = [f"N{v}MbD"]
-    defs += [
-        f"N{name[k]}{v}{name[min(k + 1, n)]}{o}{name[k]}{p}{bit}D"
-        for k, bit in enumerate(answers)
-    ]
+    states = range(len(found.answers))
+    o, p, at, macro, *name = _names(len(states) + 4)
+    v = macro if len(states) > 5 else "Mb"
+    defs = [f"N{v}MbD"] if v == macro else []
+    for state, (*moves, answer) in enumerate(
+        zip(*found.moves, found.answers, strict=True)
+    ):
+        # A move no row makes binds any name.
+        zero, one = (name[state if to is None else to] for to in moves)
+        write = "" if answer is None else f"{p}{int(answer)}"
+        defs.append(f"N{name[state]}{v}{one}{o}{zero}{write}D")
     defs += [f"M{o}MaD", f"M{p}M{at}D", "MR0D"]
     units: list[Unit] = [[d] for d in defs]
     units.append([name[0], *[_INPUT] * n])

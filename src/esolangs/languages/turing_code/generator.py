@@ -14,8 +14,9 @@ the first d inputs decode it, ``K`` keeping the half where that input is
 erasing the others, so cells run in bit-reversed row order.  An
 inessential input is erased unread behind a ``3`` cell.
 
-A table symmetric in its essential inputs keeps no table: the state is the
-count of ones (:func:`_counted`), majority at n=12 1,243 -> 280 chars.
+A table that few states answer (:mod:`esolangs.generation.machine`) is not on
+the tape: the head walks the inputs in either direction and the state is the
+answer (:func:`_walks`), divisibility by 5 at n=12 1,197 -> 196 chars.
 
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks; d
@@ -38,7 +39,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import STATES, machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -208,7 +210,6 @@ def _layout(truth_table: str) -> TemplateLayout:
         return layout_fragments(tokens, char=TEMPLATE_CHAR)
     rows = read_at(truth_table, used, n)
     m = len(used)
-    counted = _counted(rows, m, skips=skips)
     blocks = _Blocks()
     cells = [int(row) for row in rows]
     depth = min(m, (n // 2).bit_length() - 1) if n >= 16 else 0
@@ -232,8 +233,19 @@ def _layout(truth_table: str) -> TemplateLayout:
             break
         depth, cells, previous = depth + 1, deeper, encounter_size
     tail = f"{_MARK},{best_table}{_END}]\nset state R\n{best_rules}"
-    if counted is not None and len(counted) < len(tail):
-        tail = counted
+    # A state can step over an ignored input as one more read, or past a skip
+    # cell's own rules, so both spellings of the tape race.
+    marks = 2 * (n - m)
+    walks = [(len(walk), walk, False) for walk in _walks(truth_table, n)]
+    if skips:
+        walks += [
+            (len(walk) + marks, walk, True) for walk in _walks(rows, m, skips=True)
+        ]
+    length, walk, marked = min(walks, default=(0, "", False))
+    if walk and length < len(tail) + marks:
+        tail = walk
+        if not marked:
+            tokens = [token for token in tokens if token != f"{_SKIP},"]
     tokens.append(tail)
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
@@ -246,53 +258,46 @@ def _names() -> Iterator[str]:
             yield "".join(name)
 
 
-def _counted(rows: str, m: int, *, skips: bool) -> str | None:
-    """Return the tape's end and a machine whose state is the count of ones.
+def _walks(rows: str, m: int, *, skips: bool = False) -> Iterator[str]:
+    """Yield the tape's end and a machine for each direction it can walk.
 
-    A table symmetric in its m essential inputs needs no table on the tape:
-    a state erases an input and steps to the next count on a ``2``, and at
-    the marker writes its answer.  Counts no later input can tell apart
-    share a state, the full count's unused step free to match any: parity
-    has two, a threshold k + 1.  A skip cell sends each state through its
-    own two-rule detour.
+    A state erases an input and moves on; past the inputs it writes its answer,
+    on the marker or on the 0 left of the tape.  Every symmetric table has a
+    machine of a state a count.  A skip cell, met only on the way right, sends
+    each state through its own two-rule detour.
     """
-    answers = symmetric_outputs(rows, m)
-    if answers is None:
-        return None
-    best: list[int] = []
-    for top in range(m + 1):
-        step = [*range(1, m + 1), top]
-        part = [int(a) for a in answers]
-        while True:
-            keys = [(part[c], part[step[c]]) for c in range(m + 1)]
-            order = {key: i for i, key in enumerate(dict.fromkeys(keys))}
-            refined = [order[key] for key in keys]
-            if refined == part:
-                break
-            part = refined
-        if not best or max(part) < max(best):
-            best, chosen = part, step
-    names = dict(zip(dict.fromkeys(best), _names(), strict=False))
-    skip_names = _names()
-    for _ in names:
-        next(skip_names)
-    rules = []
-    for count, block in enumerate(best):
-        if block not in best[:count]:
-            name = names[block]
+    limit = max(STATES, m + 1)
+    for move, order in (("R", range(m)), ("L", range(m)[::-1])):
+        if skips and move == "L":
+            continue
+        found = machine(read_at(rows, list(order), m), limit)
+        if found is None:
+            continue
+        states = range(len(found.answers))
+        names = _names()
+        rules = []
+        begin = name = next(names)
+        if move == "L":
+            name = next(names)
+            turn = [_rule(1, 1, "R", begin), _rule(2, 2, "R", begin)]
+            rules.append(_state(begin, [*turn, _rule(_MARK, 0, "L", name)]))
+        # The machine starts in its state 0.
+        named = [name, *itertools.islice(names, len(states) - 1)]
+        for state, detour in zip(states, names, strict=False):
             body = [
-                _rule(1, 0, "R", name),
-                _rule(2, 0, "R", names[best[chosen[count]]]),
-                _rule(_MARK, answers[count], "Z", "H"),
+                _rule(bit + 1, 0, move, named[to])
+                for bit, to in enumerate(moves[state] for moves in found.moves)
+                if to is not None
             ]
+            if (answer := found.answers[state]) is not None:
+                end = _MARK if move == "R" else 0
+                body.append(_rule(end, int(answer), "Z", "H"))
             if skips:
-                detour = next(skip_names)
                 body.append(_rule(_SKIP, 0, "R", detour))
-                rules.append(
-                    _state(detour, [_rule(1, 0, "R", name), _rule(2, 0, "R", name)])
-                )
-            rules.append(_state(name, body))
-    return f"{_MARK}]\nset state {names[best[0]]}\n{''.join(rules)}"
+                back = [_rule(bit, 0, "R", named[state]) for bit in (1, 2)]
+                rules.append(_state(detour, back))
+            rules.append(_state(named[state], body))
+        yield f"{_MARK}]\nset state {begin}\n{''.join(rules)}"
 
 
 def _pack(blocks: _Blocks, cells: list[int]) -> list[int]:

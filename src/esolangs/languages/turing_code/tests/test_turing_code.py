@@ -108,8 +108,14 @@ def test_decode_widens_the_live_tape() -> None:
     _check_large_projected_layout()
 
 
-def test_four_row_blocks_can_win_after_a_pair_tie() -> None:
+def test_four_row_blocks_can_win_after_a_pair_tie(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from esolangs import Language
+    from esolangs.languages.turing_code import generator
+
+    # A six-state walk answers this table in 234 chars; the blocks are the subject.
+    monkeypatch.setattr(generator, "_walks", lambda *_, **__: iter(()))
 
     # All four pair types make the first packing tie at 441 chars.
     # Two four-row masks still save sixteen characters at the next depth.

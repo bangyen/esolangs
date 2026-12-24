@@ -32,7 +32,7 @@ class Machine(NamedTuple):
 type _Levels = list[list[tuple[int, int]]]
 
 
-def _levels(table: str) -> tuple[_Levels, list[bool]] | None:
+def _levels(table: str, states: int) -> tuple[_Levels, list[bool]] | None:
     """Return the levels and the leaves' answers, or None where one is too wide.
 
     Residuals that differ after equally many inputs need different states.
@@ -48,7 +48,7 @@ def _levels(table: str) -> tuple[_Levels, list[bool]] | None:
                 for t in level
             ]
         )
-        if len(ids) > STATES:
+        if len(ids) > states:
             return None
         level = list(ids)
     return levels, [text == "1" for text in level]
@@ -99,13 +99,13 @@ class _Draft:
         return True
 
 
-def machine(table: str) -> Machine | None:
-    """Return a machine reading the inputs first to last, or None past the states.
+def machine(table: str, states: int = STATES) -> Machine | None:
+    """Return a machine reading the inputs first to last, or None past ``states``.
 
     States are met breadth first; each move goes to the first state where no
     two rows with different futures meet, a new one if need be.
     """
-    if (found := _levels(table)) is None:
+    if (found := _levels(table, states)) is None:
         return None
     levels, leaves = found
     draft = _Draft(levels)
@@ -116,7 +116,7 @@ def machine(table: str) -> Machine | None:
             for bit in (0, 1):
                 if any(draft.link(at, bit, to) for to in range(len(draft.moves))):
                     continue
-                if len(draft.moves) == STATES:
+                if len(draft.moves) == states:
                     return None
                 draft.link(at, bit, draft.add())
         at += 1
