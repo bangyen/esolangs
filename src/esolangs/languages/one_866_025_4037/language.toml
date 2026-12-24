@@ -111,3 +111,14 @@ tests = [
 
 [audits]
 blind_reimplementation = 2026-12-03
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1651, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+notes = "Reading a bit of the first number picks the step that will read the second's. Chars at n=8 / 10 / 12: a & b not 0 409 -> 89 / 1,233 -> 91 / 3,553 -> 93, a < b 429 -> 183 / 793 -> 185 / 1,465 -> 187. 4,190 tables: 231 changed, none grew, 2,772 of their rows right, 28 of 28 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

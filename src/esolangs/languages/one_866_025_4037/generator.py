@@ -21,7 +21,8 @@ that ends in a selector stands for the first ``?`` of the rest's
 (:func:`_split`).
 A rest that splits again takes another.
 A state machine walked one step's text an input
-(:mod:`~esolangs.languages.one_866_025_4037.walk`) races them all.
+(:mod:`~esolangs.languages.one_866_025_4037.walk`) races them all; two numbers'
+bits are also walked in step (``a < b`` at n=12: 1,465 -> 187 chars).
 
 Size:
     Worst 4T-3 chars through n=2, then 2T+11. n=4 parity: 43 chars, n=10
@@ -49,7 +50,14 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.one_866_025_4037.walk import _I, _K, _SKIP, _select, walked
+from esolangs.languages.one_866_025_4037.walk import (
+    _I,
+    _K,
+    _SKIP,
+    _select,
+    paired,
+    walked,
+)
 from esolangs.runtime._program import Program
 
 _FIRST = "``rkr"  # r k r x y = x
@@ -109,6 +117,7 @@ def one_866_025_4037(truth_table: str) -> str:
         best = min(best, _split(tables), key=len)
     if len(set(truth_table)) > 1:
         best = min(best, walked(truth_table, n, len(best)) or best, key=len)
+        best = min([best, *paired(truth_table, n)], key=len)
     return best
 
 

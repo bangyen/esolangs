@@ -7,6 +7,8 @@ take off their list.  A step is ``q P``: ``X`` becomes ``s -> X (P s)``, and
 entries are the next states, the last ones the answers.  Either ``P`` reads
 and then picks the entries, so the machine walks the inputs from the last, or
 the entries each read, after the state's own reads, and it walks them as given.
+Two numbers' bits are walked in step where ``? (q P_1) (q P_0)`` reads the
+first's to pick the step that will read the second's (:func:`paired`).
 
 Size:
     O(k^2) for k states, plus 2 chars an input.  n=12: two adjacent ones 123
@@ -15,10 +17,12 @@ Size:
     shared route's 877.
 """
 
+from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
+from itertools import chain
 from math import isqrt
 
-from esolangs.generation.machine import STATES, Machine, machine, ranked
+from esolangs.generation.machine import STATES, Machine, machine, pair_moves, ranked
 from esolangs.generation.projection import essential_inputs, read_at
 
 _I = "`kk"  # k k x = x
@@ -81,6 +85,13 @@ _ENCODINGS: tuple[_Encoding, ...] = (
 )
 
 
+def _reading(zero: Sequence[str], one: Sequence[str], *, select: bool) -> str:
+    """Return the ``P`` that reads after the state's reads, by the encoding."""
+    if select:
+        return _thrush([f"``?{b}{a}" for a, b in zip(zero, one, strict=True)])
+    return _thrush((f"``?{_list(one)}{_list(zero)}", _FIRST))
+
+
 def _walks(found: Machine, *, forward: bool) -> Iterator[tuple[str, str, str]]:
     """Yield the step ``P``, the answers and the start under each encoding."""
     k = len(found.answers)
@@ -91,10 +102,8 @@ def _walks(found: Machine, *, forward: bool) -> Iterator[tuple[str, str, str]]:
         zero, one = ([codes[to] for to in half] for half in moves)
         if not forward:
             step = f"``?{_thrush(hold(one))}{_thrush(hold(zero))}"
-        elif encode is _select:
-            step = _thrush([f"``?{b}{a}" for a, b in zip(zero, one, strict=True)])
         else:
-            step = _thrush((f"``?{_list(one)}{_list(zero)}", _FIRST))
+            step = _reading(zero, one, select=encode is _select)
         base = _thrush(hold(["01"[answer] for answer in answers]))
         yield step, base, codes[start]
 
@@ -142,3 +151,37 @@ def walked(table: str, n: int, limit: int) -> str | None:
         key=len,
         default=None,
     )
+
+
+def paired(table: str, n: int) -> Iterator[str]:
+    """Yield the walks of ``table`` that take two numbers' bits in step.
+
+    The steps wait on the state, which only the answers force, so the first
+    number is read before any of them runs and reads its bit of the second.
+    """
+    if (found := pair_moves(table, n)) is None:
+        return
+    rows, answers = found
+    k, half = len(answers), n // 2
+    uses = Counter(to for to in chain([0], *rows) if to is not None)
+    for encode, hold in _ENCODINGS:
+        codes = [encode(k, state) for state in range(k)]
+        cheap = sorted(range(k), key=lambda state: len(codes[state]))
+        used = sorted(range(k), key=lambda state: -uses[state])
+        code: dict[int | None, int] = dict(zip(used, cheap, strict=True))
+        # A move no row makes takes the state spelled shortest.
+        code[None] = cheap[0]
+        old = sorted(range(k), key=code.__getitem__)
+        zero, one = (
+            _reading(
+                [codes[code[rows[state][first]]] for state in old],
+                [codes[code[rows[state][first + 1]]] for state in old],
+                select=encode is _select,
+            )
+            for first in (0, 2)
+        )
+        step = f"``?`q{one}`q{zero}"
+        base = _thrush(hold(["01"[answers[state]] for state in old]))
+        spelled = f"`{step}" * half + base
+        repeated = f"`{'`o' * half}`{_K}{base}{step}"
+        yield f"`{min(spelled, repeated, key=len)}{codes[code[0]]}"

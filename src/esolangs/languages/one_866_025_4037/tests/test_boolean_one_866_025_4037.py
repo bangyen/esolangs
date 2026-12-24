@@ -2,10 +2,12 @@
 
 import pytest
 
+from esolangs.languages.one_866_025_4037.walk import paired
 from tests.support.generator_support import (
     assert_every_row,
     assert_three_parts,
     assert_two_halves,
+    assert_two_numbers,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
@@ -144,3 +146,8 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("1-866-025-4037", 377)
     # Three tables of four inputs xored: 363 chars as two lookups.
     assert_three_parts("1-866-025-4037", 203)
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
+    assert_two_numbers("1-866-025-4037", 93, paired)
