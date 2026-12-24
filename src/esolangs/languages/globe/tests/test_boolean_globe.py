@@ -4,9 +4,9 @@ import esolangs
 
 
 def test_a_symmetric_table_halves_its_count_and_answers() -> None:
-    """Majority of 12 is 185 chars; ``C`` brackets the ignored inputs."""
+    """Majority of 12 is 179 chars; ``C`` brackets the ignored inputs."""
     majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Globe", majority).source) == 185
+    assert len(esolangs.generate("Globe", majority).source) == 179
     # One, two or five of inputs 0, 1, 3, 4, 5, 6 and 8 of 9: every row.
     table = "".join("01100100"[(r & 0b110111101).bit_count()] for r in range(512))
     artifact = esolangs.generate("Globe", table)

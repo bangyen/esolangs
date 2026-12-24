@@ -28,9 +28,9 @@ one SELL a run of equal outputs by one-count.  Where some count down, bids and
 sales cancel first (:func:`_netted`).
 
 Size:
-    n=4 parity: 373 chars; n=10 random 1847: 2,575 chars,
+    n=4 parity: 341 chars; n=10 random 1847: 2,575 chars,
     n=12 random 1847: 7,054 chars.  A counted book is at most 17 chars an
-    essential input and 80 a run of equal outputs.
+    essential input and 64 a run of equal outputs.
 """
 
 import re
@@ -208,8 +208,9 @@ def _placed(classed: WeightedLookup) -> tuple[list[tuple[str, int]], list[int]] 
     return runs, [zeros[weight] for weight in classed.weights]
 
 
-#: Trade O at 1, then halt: the second BUY rests for the SELL to cross.
-_ONE = _order("SELL", "O", 1) + "BUY2O MARKET SELL1O MARKET"
+#: Trade O at 1, then halt: the second BUY rests, and the block, still active,
+#: starts over with a SELL that crosses it.
+_ONE = _order("SELL", "O", 1) + "BUY2O MARKET"
 
 
 def _sided(

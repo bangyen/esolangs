@@ -24,7 +24,7 @@ Four things shorten that.
 
 Size:
     O(T): 8 chars a row, or 9 a cell of 4 rows, and O(sqrt(T)) around them;
-    n=4 parity: 346 chars, n=12 a < b: 1,856, n=12 random 1847: 10,467 chars.
+    n=4 parity: 343 chars, n=12 a < b: 1,853, n=12 random 1847: 10,464 chars.
 """
 
 from collections import Counter
@@ -119,6 +119,7 @@ def _lookup(
             lines += [f"~{_TO_D} {_X}", f"+{_X}"]
         for at in range(0, size, width):
             lines += [f"~{source[chunk[at : at + width]]} {_D}", f"+{_D}"]
+    lines.pop()  # nothing follows the last cell
     lines += [f"~{_TO_ONE} {_TO_S}", f"+{_S}"]
     follow = f"~{_S} {_TO_S}"
     window = len(kept) - b

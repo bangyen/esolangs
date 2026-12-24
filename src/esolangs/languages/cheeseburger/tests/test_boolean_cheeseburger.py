@@ -48,4 +48,4 @@ def test_signed_weights_answer_every_row() -> None:
     ):
         table = "".join(str(int(answer)) for answer in answers)
         assert_every_row("cheeseburger", table * 2)
-        assert len(cheeseburger(table)) == 368  # 0s add for the negative weights
+        assert len(cheeseburger(table)) == 365  # 0s add for the negative weights

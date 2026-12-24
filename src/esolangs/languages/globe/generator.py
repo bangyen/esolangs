@@ -20,7 +20,7 @@ is raced as three live blocks: ``L`` keeps an outer row or turns the middle
 block's ``Z``/``W`` row into the constant.
 
 A table symmetric in its essential inputs instead halves their count and
-one answer a count together (:func:`_counted`): majority at n=12 742 -> 185
+one answer a count together (:func:`_counted`): majority at n=12 737 -> 179
 chars.
 
 Size:
@@ -28,7 +28,7 @@ Size:
     while that shrinks the program: O(T);
     from sixteen inputs the first candidate packs a power of two near n/2
     rows per cell, keeping the live symbol string linear in bits;
-    n=4 parity: 155 chars, n=10 random 1847: 769 chars; n=16 random 1847: 12,280 chars
+    n=4 parity: 149 chars, n=10 random 1847: 764 chars; n=16 random 1847: 12,275 chars
 
 Decisions:
     One state per level filters in one step: the screen's read, then
@@ -196,6 +196,7 @@ def _counted(truth_table: str, n: int) -> TemplateLayout | None:
         rules += ["I0C:@1", "I1C:@1", "I1B:A"]
     for state, after in pairwise(states):
         rules += [f"{state}0:{after}", f"{state}1:{after}"]
+    rules.remove(f"{states[-2]}0:F")  # As in :func:`_body`.
     rules += ["F0Y:Y@1", "F0:$!", "F1:$+!"]
     tail = f"{rows} I\n" + "\n".join(rules) + "\n"
     return layout_fragments((*head, tail), char=TEMPLATE_CHAR)
@@ -390,6 +391,10 @@ def _body(
             f"{here}0:{after}",
             f"{here}1:{after}",
         )
+    if states[0] == "S":
+        # Two rows enter S.  An even total there means a 0 input, which keeps
+        # the first: a second step in S keeps it again, on an odd total.
+        rules.remove("S0:F")
     rules += ("F0Y:Y@1", "F0:$!", "F1:$+!")
     return header + "\n".join(rules) + "\n"
 
