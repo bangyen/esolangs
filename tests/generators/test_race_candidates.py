@@ -34,7 +34,6 @@ _GUARDS = {
     ("languages/nandypants/generator.py", "_chain_order"),
     # More weights than pools: the build declines, and forced past it aborts.
     ("languages/slow_acv_mammalian/generator.py", "_classed_toggles"),
-    ("languages/stackflow/generator.py", "_stack_names"),
 }
 
 #: Races whose every candidate a cheaper test runs exhaustively, each named.

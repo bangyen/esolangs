@@ -124,7 +124,6 @@ slow_acv_mammalian
 smallfuck
 smu
 sonata
-stackflow
 stisp
 suffolk
 super_snusp

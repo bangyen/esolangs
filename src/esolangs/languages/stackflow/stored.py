@@ -1,7 +1,7 @@
 """StackFlow's table as a stack's initial contents, popped down to the row.
 
 A symbol costs 4 characters in a stack's contents and about 45 as a rule, so a
-block of 2, 4 or 8 rows is one symbol of the table stack and a rule a kind.
+block of four rows is one symbol of the table stack and a rule a kind.
 
     high inputs   the read inputs above the low ones, on stacks 1 and 2,
                   read in turn; a read adds its bit to one pair of
@@ -29,16 +29,15 @@ from esolangs.generation.projection import (
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.stackflow._text import (
     INPUT,
-    collapse,
     define,
     input_runs,
     symbols,
 )
 
 
-def stored_table(truth_table: str, n: int, used: list[int], low: int) -> TemplateLayout:
-    """Store ``2**low`` rows a symbol; ``used`` lists the essential inputs."""
-    essential = used[:-low]
+def stored_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
+    """Store four rows a symbol; ``used`` lists the essential inputs."""
+    essential = used[:-2]
     high = len(essential)
     first = (high + 1) // 2
     # Two chains of stacks hold every input above the low ones in order, a
@@ -46,8 +45,8 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
     # run is read first, so a chain is popped at its last stack.
     chains = [_gaps(essential[:first]), _gaps(essential[first:])]
     feed = len(chains[0]), len(chains[0]) + len(chains[1])
-    runs = input_runs(used[-low:])
-    lows = range(feed[1] + 1, feed[1] + 1 + low)
+    runs = input_runs(used[-2:])
+    lows = (feed[1] + 1, feed[1] + 2)
     x1, x2, y1, y2, flag, store, zero, one, out = range(lows[-1] + 1, lows[-1] + 10)
     # Read k (from 0) comes from the first chain when k is even and adds its bit
     # to Y when high - k is odd, so the last read lands on Y.
@@ -56,15 +55,14 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
     order = [
         first - 1 - k // 2 if k % 2 == 0 else high - 1 - k // 2 for k in range(high)
     ]
-    full = read_at(truth_table, [*essential, *used[-low:]], n)
-    size = 1 << low
+    full = read_at(truth_table, used, n)
     blocks = []
     for count in range(1 << high):
         row = sum(
             (count >> (high - 1 - k) & 1) << (high - 1 - at)
             for k, at in enumerate(order)
         )
-        blocks.append(full[row * size : (row + 1) * size])
+        blocks.append(full[4 * row : 4 * row + 4])
     names = symbols()
     # The most frequent kinds take the one-letter names.
     symbol = {kind: next(names) for kind, _ in Counter(blocks).most_common()}
@@ -97,7 +95,7 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
             add(number, contents, rules)
             before = run[-1] + 1
     # A leaf halts on the ``h`` right under the highest low input.
-    skipped = used[-low] - before
+    skipped = used[-2] - before
     parked: list[str | InputSlot] = ["h", *[INPUT] * skipped] if skipped else []
     for number, run in zip(lows, runs, strict=True):
         reads = ["`h`: halt", f"`0`: pop {zero}", f"`1`: pop {one}"]
@@ -121,39 +119,31 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
     ]
     add(flag, ["c"], rules)
 
-    nodes = {"0": "0", "1": "1"}
-    spare = symbols()
-    frontier: list[tuple[int, str]] = []
-
-    def split(block: str, read: int) -> str:
-        pushes = ""
-        middle = len(block) // 2
-        for number, half in ((zero, block[:middle]), (one, block[middle:])):
-            node = collapse(half)
-            if node not in nodes:
-                nodes[node] = next(spare)
-            frontier.append((number, node))
-            pushes += f"push `{nodes[node]}` on {number}; "
-        return f"{pushes}pop {read}"
-
-    kinds = [f"`{name}`: {split(kind, y1)}" for kind, name in symbol.items()]
+    # A half is a leaf's bit, or reads the lowest input, whose bit is the leaf.
+    half = {"00": "0", "11": "1", "01": "!", "10": '"'}
+    kinds = [
+        f"`{name}`: push `{half[kind[:2]]}` on {zero}; "
+        f"push `{half[kind[2:]]}` on {one}; pop {y1}"
+        for kind, name in symbol.items()
+    ]
     contents = ["h", *(symbol[b] for b in reversed(blocks))]
     contents.append(gate)
     add(store, contents, ["`h`: halt", f"`{gate}`: pop {flag}", *kinds])
-    halves: dict[int, dict[str, str]] = {zero: {}, one: {}}
-    while frontier:
-        number, node = frontier.pop(0)
-        if node in halves[number]:
-            continue
-        if len(node) == 1:
-            # The highest low input's stack holds it alone: read, it halts.
-            body = f"push `{node}` on {out}; pop {lows[0]}"
-        else:
-            # A half of 2^k rows reads the k-th lowest input.
-            body = split(node, lows[-(len(node).bit_length() - 1)])
-        halves[number][node] = f"`{nodes[node]}`: {body}"
-    for number in (zero, one):
-        add(number, ["h"], ["`h`: halt", *halves[number].values()])
+    landed = [{kind[at : at + 2] for kind in symbol} for at in (0, 2)]
+    read = sorted({pair for pairs in landed for pair in pairs if pair in ("01", "10")})
+    for at, number in enumerate((zero, one)):
+        # The highest low input's stack holds it alone: read, it halts.
+        leaves = {pair[0] for pair in landed[at] if pair[0] == pair[1]}
+        leaves |= {pair[at] for pair in read}
+        rules = [f"`{bit}`: push `{bit}` on {out}; pop {lows[0]}" for bit in "01"]
+        rules = ["`h`: halt", *(rules[int(bit)] for bit in sorted(leaves))]
+        rules += [
+            f"`{half[pair]}`: push `{pair[0]}` on {zero}; "
+            f"push `{pair[1]}` on {one}; pop {lows[1]}"
+            for pair in read
+            if pair in landed[at]
+        ]
+        add(number, ["h"], rules)
     trail = n - used[-1] - 1
     add(out, [INPUT] * trail or ["0"], ["`0`: halt", "`1`: halt"])
     return layout_fragments(tuple(parts))

@@ -39,15 +39,14 @@ def test_stored_table_answers_every_row() -> None:
         table = "".join(
             sub[int("".join(str(bits[i]) for i in used), 2)] for bits in rows
         )
-        for low in (1, 2, 3):
-            layout = stored_table(table, n, used, low)
-            assert len(layout.spans) == n
-            # One pair for every input, read or ignored.
-            assert set(layout.setters) <= {("0", "1")}
-            for row, bits in enumerate(rows):
-                io = ScriptedIO()
-                run(fill_spans(layout.source, layout.setters, bits, layout.spans), io)
-                assert io.getvalue() == table[row] + "\n"
+        layout = stored_table(table, n, used)
+        assert len(layout.spans) == n
+        # One pair for every input, read or ignored.
+        assert set(layout.setters) <= {("0", "1")}
+        for row, bits in enumerate(rows):
+            io = ScriptedIO()
+            run(fill_spans(layout.source, layout.setters, bits, layout.spans), io)
+            assert io.getvalue() == table[row] + "\n"
 
 
 def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -55,7 +54,6 @@ def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs._bindings import TEMPLATE_CHAR
 
     monkeypatch.setattr(_text, "POOL", ["!"])
-    monkeypatch.setattr(generator, "POOL", ["!"])
     table = cyclic(10)
     layout = generator._layout(table)
     assert "`" + "!" * 64 + "`" in layout.source

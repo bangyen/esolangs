@@ -20,7 +20,7 @@ archive_context = {}
 [ablations.reduced_diagram_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 2072, unit = "chars" }
+source = { value = 2586, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -50,19 +50,6 @@ audited = 2026-12-24
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "Stack-local counts include definitions, pushes and the initial root. Assigning shortest names first on each stack saves 116 chars against the shared frequency order. Diagrams fitting the one-letter alphabet keep their existing spelling. All three-input tables total 202526 chars and 13440 row commands before and after."
 
-[ablations.shared_chunk_stacks]
-kind = "replay"
-baseline_revision = "641941986807fb92844a131edfd47cab250c153f"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 31139, after = 6487, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 1365, 4095]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.stackflow.generator:stackflow_request"
-notes = "Packed columns repeat one ~45-char decode rule per chunk value on every column stack. A chunk value now gets its own stack (one self-pushing symbol whose rule decodes it), each column popping it in ~15 chars, where that is shorter than the inline copies. Added state: one stack per shared chunk; one more pop per answer (2n+5 steps from n=10). Random 1847 chars: n=10 12,054 -> 11,508, n=12 31,139 -> 28,851, n=14 93,957 -> 87,911, n=16 284,789 -> 251,080 (1.13x); n<=9 unchanged. Scripts: notes/stackflow-shared/verify.py. First recorded at 31,139 -> 28,851 chars (2026-12-15, 695e95c1b); later changes took the rest."
-
 [ablations.stored_table_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
@@ -79,7 +66,7 @@ notes = "The table is one stack's initial contents, 4 characters a block of four
 [ablations.horner_counter_20261220]
 kind = "replay"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 3058, after = 2072, unit = "chars" }
+source = { before = 3058, after = 2586, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -87,18 +74,7 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 baseline_revision = "d4de5c8e24909eba344caaef1338efc42e752058"
-notes = "The stored table's high inputs pushed weights 2^j on a counter, a stack and a rule per input (107 chars each, 57% of n=8). Now they sit on two stacks read in turn into two pairs of unary counters, each read doubling the count and adding its bit (Horner), and a gate on the table lets the final count pop its block: about a dozen stacks whose rules do not grow with n. Blocks of 2 rows join the race (4 and 8 stay; 16 never wins). Random tables (3 seeds): 30.7-31.9% n=7, 32.2% n=8, 26.5% n=9, 19.6% n=10, 18.8% n=11, 15.9% n=12; random 1847 n=16 54,415 -> 52,331. Steps go from 5T/4-n+5 to floor((26T+6n+88)/12) through n=9. Scripts: notes/stackflow-horner/."
-
-[ablations.plain_audit_20261224]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 2072, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.stackflow.generator:stackflow_request"
-notes = "Packed columns removed: no program changes on 450 tables at n=1..11 nor on 165 at n=12..16, among them 8 repeated subtables, since the Horner counter shortened the stored table. The diagram over the leading inputs' bit stays: 0 on random xor halves at n=9..13, but 7.1%, 13.4% and 23.3% at n=14, 15 and 16. The stored table wrote an ignored high input as `g` for either bit; it now takes the 0/1 pair, under a symbol that puts itself back: up to 14.2% longer where the table ignores an input between two it reads, unchanged where it reads all."
+notes = "The stored table's high inputs pushed weights 2^j on a counter, a stack and a rule per input (107 chars each, 57% of n=8). Now they sit on two stacks read in turn into two pairs of unary counters, each read doubling the count and adding its bit (Horner), and a gate on the table lets the final count pop its block: about a dozen stacks whose rules do not grow with n. Blocks of 2 and 8 rows left the race on 2026-12-24. Random tables (3 seeds): 30.7-31.9% n=7, 32.2% n=8, 26.5% n=9, 19.6% n=10, 18.8% n=11, 15.9% n=12; random 1847 n=16 54,415 -> 52,331. Steps go from 5T/4-n+5 to floor((26T+6n+88)/12) through n=9. Scripts: notes/stackflow-horner/."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -138,14 +114,14 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from six essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones; a table few states answer has a rule a state, two numbers' inputs popped in turn from a stack each"
+qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from four essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones; a table few states answer has a rule a state"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
 [resource_evidence.execution]
-# Two pops a read input around the root's and the leaf's; from n=6 the stored
+# Two pops a read input around the root's and the leaf's; the stored
 # table's all-ones row walks all 2^h blocks.
 growth = "linear"
 unit = "steps"

@@ -32,7 +32,7 @@ _SIZES = {
     _@/": 911; Befunge: 112; Boolfuck: 304; brainfuck: 191; BrainIf: 914; Caballo:
     100; Circlefuck: 245; Container: 443; Inject: 194; Monotonic
     Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387; Smallfuck: 346;
-    StackFlow: 1063; Suffolk: 686; Whitespace: 221
+    Suffolk: 686; Whitespace: 221
     """,
     "halves": """
     3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2046; Algebraic Programming
@@ -46,7 +46,7 @@ _SIZES = {
     Markont: 2062; Minsky Swap: 628; Nandypants: 766; oBrainfuck: 937; OwO: 2939;
     Pilas: 586; Qrain: 2569; Quassaunt: 2042; REFRACTRAN: 990; Retrograde: 713;
     ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707;
-    Smallfuck: 1414; Sonata: 339; StackFlow: 4026; Subleq: 704; Super SNUSP: 177;
+    Smallfuck: 1414; Sonata: 339; Subleq: 704; Super SNUSP: 177;
     Taglate: 478; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines: 3164;
     Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
     in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
