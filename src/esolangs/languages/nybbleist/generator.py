@@ -17,6 +17,10 @@ taken mod 16.  Where the leading inputs leave only two tables, a bracketed
 lookup finds which, for a second to read first.
 A rest that splits again takes another.
 
+State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+answers races a block a state, a token an input in the deque
+([ablations.state_machine]).
+
 Size:
     O(T) characters, n=4 parity: 32 chars, n=8 and: 81 chars,
     n=10 random 1847: 454 chars.
@@ -39,6 +43,7 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.nybbleist.walk import walked
 from esolangs.runtime._program import Program
 
 
@@ -147,7 +152,8 @@ def _program(table: str) -> str:
 
     lookup = _lookup(reduced, essential, arity)
     counts = [_counted(sums, weights) for weights, sums in _sums(table, arity)]
-    return min([lookup, *counts], key=len)
+    walk = walked(reduced, essential, arity)
+    return min([lookup, *counts, *([walk] if walk else [])], key=len)
 
 
 def _sums(table: str, arity: int) -> list[tuple[list[int], dict[int, str]]]:
