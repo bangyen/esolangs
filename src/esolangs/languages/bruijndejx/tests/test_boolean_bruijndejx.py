@@ -1,6 +1,7 @@
 """Bruijndejx's counted list: sizes and every row."""
 
 import esolangs
+from tests.support.generator_support import assert_halves_in_step
 
 # Two interchangeable pairs over a triple: the pairs drop four answers.
 _CLASSES = "0000000000010111" + "0001011101111111"
@@ -18,3 +19,7 @@ def test_interchangeable_inputs_drop_answers_from_a_list() -> None:
         for r in range(1 << n):
             bits = [r >> (n - 1 - j) & 1 for j in range(n)]
             assert artifact.evaluate(bits).answer == table[r]
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Bruijndejx", 144)

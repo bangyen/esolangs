@@ -14,6 +14,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
+    assert_halves_in_step,
     assert_interior_prefix_lookup,
     assert_saved_rows,
 )
@@ -187,3 +188,7 @@ def test_one_scene_walks_every_input() -> None:
                 assert _wrong_rows(table, play) == 0
     # A wrong row in the table is seen.
     assert _wrong_rows("1" + table[1:], play) != _wrong_rows("0" + table[1:], play)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Shakespeare", 1058)

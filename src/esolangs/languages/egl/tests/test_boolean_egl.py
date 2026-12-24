@@ -16,6 +16,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_an_ignored_input_costs,
     assert_constant_output,
+    assert_halves_in_step,
     constant_programs,
 )
 
@@ -140,3 +141,7 @@ def test_paired_cells_decode_under_folds_and_idle_inputs() -> None:
                 run(program, io)
                 got += io.getvalue()
             assert got == table
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("EGL", 293)

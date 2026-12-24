@@ -114,3 +114,14 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.bleh.generator:bleh_request"
 notes = "A shared selector s(a,b) reads an input and returns one lazy argument, so nodes and literals nest without a name and a call each; q reads two inputs. On random tables source falls from 291, 636, 767, 1426, 3093, 7984, 24019 and 80630 to 138, 265, 326, 567, 1384, 4552, 17224 and 66906 characters at 4, 7, 8, 10, 12, 14, 16 and 18 inputs. No table through three inputs grew. Parity falls from 235 to 137 at four inputs and from 499 to 284 at ten. The cost is workspace: pending arguments hold the unread literals, so it grows from 7201 bits to 720446 at twelve inputs, linear in T instead of polynomial in n. Steps stay O(n)."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 567, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bleh.generator:bleh_request"
+notes = "The first half is held as the characters' bits, and a round takes the last bit of the first character with the input it reads. Chars at n=10 / 12 / 14: a < b 567 -> 218 / 1,384 -> 228 / 3,302 -> 238, a = b 567 -> 204 / 1,384 -> 214 / 3,308 -> 224, a & b not 0 567 -> 195 / 1,307 -> 205 / 2,584 -> 215. 527 corpus tables: 20 changed, none grew, 96,295 -> 81,532, 80 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."

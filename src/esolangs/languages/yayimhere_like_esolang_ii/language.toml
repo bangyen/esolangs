@@ -152,6 +152,17 @@ audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
 notes = "Bracket abstraction spelled x. f x a as C f a, ^^^^rrr f a. r a f x = f x a too, four characters shorter a use: every program shrinks, random tables 152 characters from n=8 (7.4% at n=8, 4.4% at n=10, 1.7% at n=12) and 70 at n=5..7 (5.2% at n=5). A tree node takes 47 characters from 67 and 40 steps less; a crossed pair 473 from 467, with two nodes or more below it."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 3249, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "The input is a lazy list: the program holds two places in it, and each step reads at one and trades them. Chars at n=10 / 12 / 14: a < b 3,429 -> 1,583 / 9,607 -> 1,583 / 19,545 -> 1,683, a = b 3,413 -> 1,395 / 9,575 -> 1,395 / 19,545 -> 1,495, a & b not 0 3,391 -> 1,395 / 9,477 -> 1,395 / 33,729 -> 1,495. 527 corpus tables: 21 changed, none grew, 735,993 -> 618,999, 84 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"

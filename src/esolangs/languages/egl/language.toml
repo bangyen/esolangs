@@ -61,6 +61,17 @@ construction = "esolangs.languages.egl.generator:egl_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "two rows a cell, as 0, 1, -1 or 2, against one: a step and one change on average for two rows, where one row took a step and half a change.  The last input adds 1 to the cell, whose two answers are neighbours in a de Bruijn word that four guards walk, 23 or 26 chars.  Random tables: 9.3% n=6, 13.5% n=7, 20.2% n=8, 29.2% n=10, 31.8% n=12; a 93% dense table 66.3% at n=12."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1367, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.egl.generator:egl_request"
+notes = "Every input is read into a column under the byte's cell, the halves in step, and a pass shifts it up a row; a loop's end tests the cell where it began, so the machine cannot move down the column instead. The reflection of a row takes the pointer from the first half's last input to the second's first. Chars at n=10 / 12 / 14: a < b 449 -> 271 / 692 -> 293 / 1,126 -> 315, a = b 419 -> 250 / 630 -> 272 / 1,000 -> 294, a & b not 0 610 -> 236 / 1,140 -> 258 / 4,852 -> 280. 527 corpus tables: 17 changed, none grew, 109,915 -> 99,972, 68 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [schemes]
 folds_without_tree = true
 

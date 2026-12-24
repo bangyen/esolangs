@@ -71,6 +71,17 @@ audited = 2026-12-05
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
 notes = "Binding every repeated subtree at the root, not its immediate dominator, gave random n=8 tables about 30,000 chars against the plain tree's 1,023. Dominator lets with a size cap give mod3_narrow 2,521 chars at n=16 against 262,143."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1460, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
+notes = "A read of the first half composes one of two steps, so the held inputs are a function of the state the second half runs. Chars at n=10 / 12 / 14: a < b 1,460 -> 868 / 4,005 -> 882 / 4,758 -> 930, a = b 1,460 -> 701 / 4,005 -> 715 / 4,758 -> 763, a & b not 0 1,460 -> 701 / 4,532 -> 715 / 12,159 -> 763. 527 corpus tables: 12 changed, none grew, 204,643 -> 165,580, 48 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"

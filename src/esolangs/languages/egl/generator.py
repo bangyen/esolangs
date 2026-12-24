@@ -9,7 +9,8 @@ count a class ([ablations.class_weights]).
 Where the leading inputs leave only two tables, a walk finds which and a
 second takes that bit for its first input (:func:`_split`).  A table that at
 most 127 states answer races one loop over the inputs (:func:`_walked`; two
-adjacent ones at n=12: 2,965 -> 115 chars).
+adjacent ones at n=12: 2,965 -> 115 chars), or a column of two numbers' bits in
+step (:func:`_walked_halves`; a & b nonzero on six bits each, 1,140 -> 258).
 A constant reads into a scratch cell and prints a literal cell; a constant
 half of the first input is raced as a guard over the other half's grid.  A
 constant quarter's own fold stopped winning once cells held two rows.
@@ -34,7 +35,7 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, halves_machine
 from esolangs.generation.projection import (
     SplitLookup,
     input_weights,
@@ -43,7 +44,13 @@ from esolangs.generation.projection import (
     symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
-from esolangs.generation.tape_walk import cancelled, walk_answer, walk_passes, walks
+from esolangs.generation.tape_walk import (
+    cancelled,
+    walk_answer,
+    walk_loop,
+    walk_passes,
+    walks,
+)
 from esolangs.generation.wrap import balance_score, balance_width
 from esolangs.runtime._program import Program
 
@@ -88,6 +95,8 @@ def egl(truth_table: str, width: int | None = None) -> str:
     programs += [
         _wrap(_walked(found, used, n), width) for found, used in walks(truth_table, n)
     ]
+    if (stepped := halves_machine(truth_table, n)) is not None:
+        programs.append(_wrap(_walked_halves(stepped, n), width))
     return min(programs, key=len)
 
 
@@ -104,6 +113,20 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
     """
     body = ">>>>" + walk_passes(found, used, n) + walk_answer(found) + "."
     return "5,1:" + cancelled(body).translate(_FROM_BRAINFUCK)
+
+
+def _walked_halves(found: Machine, n: int) -> str:
+    """Run :func:`_walked` on two halves in step, all read into a column first.
+
+    The column is the byte's, under it: row ``1 + 2 i`` takes input i of the
+    first half and the next row the second's.  A pass shifts it up a row.  ``_``
+    sends row r to ``n + 1 - r``: row n - 1 to 2, and row n to 1.
+    """
+    down = "vvx" * (n // 2 - 1)
+    shift = "v(-^+v)" * n + "_^"
+    body = cancelled(walk_loop(found) + walk_answer(found) + ".")
+    walked = body.translate(_FROM_BRAINFUCK).replace("x", shift)
+    return f"5,{n + 1}:>vx{down}_x{down}_^>>>{'+' * n}{walked}"
 
 
 def _guard(weight: int, columns: int) -> str:

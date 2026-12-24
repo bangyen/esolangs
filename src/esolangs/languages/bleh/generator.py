@@ -18,7 +18,8 @@ Where the leading inputs leave only two tables, one diagram's bit stands for
 the first read of another (:func:`_split`).  A table that few states
 answer (:mod:`esolangs.generation.machine`) passes a state through one
 transition an input (:func:`_walk`; n=12 two adjacent ones: 144 chars against
-356).
+356).  Two numbers' bits go in step, the first one's held in a bitstring
+(:func:`_walk_halves`): a < b on six bits each, 1,384 -> 228 chars.
 
 Size:
     O(T) text: the packed lookup caps the diagram;
@@ -26,12 +27,12 @@ Size:
 """
 
 from collections import Counter
-from itertools import count
+from collections.abc import Sequence
 from string import ascii_letters
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, halves_machine, machine, pairs
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -62,6 +63,16 @@ def _constant(n: int, bit: str) -> str:
     return f'{header}main:={{{"2();" * n}a::print"{bit}"}};'
 
 
+def _codes(answers: Sequence[bool | None]) -> list[str]:
+    """Return a short bitstring a state, ending in its answer."""
+    held = [0, 0]
+    codes = []
+    for answer in map(bool, answers):
+        held[answer] += 1
+        codes.append(f"{held[answer]:b}"[1:] + "01"[answer])
+    return codes
+
+
 def _walk(found: Machine, n: int) -> str:
     """Return the program passing a state through one transition an input.
 
@@ -69,15 +80,7 @@ def _walk(found: Machine, n: int) -> str:
     forces the reads before it, and matching the bit, ``[..]`` where both go
     one way, forces its own.
     """
-    prefixes = (f"{k:b}"[1:] for k in count(1))
-    seen = [next(prefixes), next(prefixes), next(prefixes)]
-    held = [0, 0]
-    codes = []
-    for answer in map(bool, found.answers):
-        while held[answer] >= len(seen):
-            seen.append(next(prefixes))
-        codes.append(seen[held[answer]] + "01"[answer])
-        held[answer] += 1
+    codes = _codes(found.answers)
     branches = []
     for state, (zero, one) in enumerate(zip(*found.moves, strict=True)):
         if zero == one or None in (zero, one):
@@ -94,6 +97,31 @@ def _walk(found: Machine, n: int) -> str:
     return (
         f"^:std::io=z;t{''.join(branches)};r:s=t(s,z::next());"
         f"w:[..,a]=a;main:=z::debug w({call});"
+    )
+
+
+def _walk_halves(found: Machine, n: int) -> str:
+    """Return :func:`_walk` over two halves in step, the first one read whole.
+
+    ``r`` takes the last bit of each character held and leaves the rest to the
+    next round.  The transitions nest, so matching the last forces the first.
+    """
+    paired = pairs(found)
+    codes = _codes(paired.answers)
+    branches = ""
+    for state, code in enumerate(codes):
+        to = [[codes[half[state]] for half in first] for first in paired.moves]
+        held = (("_", to[0]),) if to[0] == to[1] else (("0", to[0]), ("1", to[1]))
+        for bit, (low, high) in held:
+            if low == high:
+                branches += f":{code},{bit},[..]={low}"
+            else:
+                branches += f':{code},{bit},"0"={low}:{code},{bit},"1"={high}'
+    reads = ",".join(["z::next()"] * (n // 2))
+    return (
+        f"^:std::io=z;t{branches};w:[..,a]=a;"
+        "r:s,[_,_,_,_,_,_,_,a,b..]=r(t(s,a,z::next()),b):s,_=z::debug w s;"
+        f"main:=r({codes[0]},[{reads}]);"
     )
 
 
@@ -119,6 +147,8 @@ def bleh(truth_table: str) -> str:
     ]
     if (found := machine(truth_table)) is not None:
         split.append(_walk(found, n))
+    if (found := halves_machine(truth_table, n)) is not None:
+        split.append(_walk_halves(found, n))
     return min([best, *split], key=len)
 
 

@@ -16,7 +16,8 @@ An ignored last input is read after the leaf instead, by a trailing
 A dense table instead stores its entries once (:func:`lookup`), and a
 symmetric one its outputs by one-count (:func:`counted`).  A state machine
 is walked where shorter (:func:`walk`): two adjacent ones at n=12, 1,329 ->
-467 chars.
+467 chars.  Two numbers' bits go in step, the first one's held as composed
+steps (:func:`walk_halves`): a < b on six bits each, 4,005 -> 882 chars.
 
 Size:
     Linear in T = 2^n: the plain tree is 4T - 1 chars and races every
@@ -35,13 +36,14 @@ Decisions:
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from functools import cache
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.machine import STATES, machine, ranked
+from esolangs.generation.machine import STATES, halves_machine, machine, pairs, ranked
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
@@ -280,6 +282,7 @@ def very_logical_esolang(truth_table: str) -> str:
             best = min(best, window, key=len)
         best = min([best, *signed(truth_table)], key=len)
         best = min(best, walk(truth_table, len(best)) or best, key=len)
+        best = min(best, walk_halves(truth_table, len(best)) or best, key=len)
     return best
 
 
@@ -646,6 +649,41 @@ def walk(truth_table: str, beat: int) -> str | None:
     last = _close(lambda app: app(0, _erase(), "1", "0"), 1)
     base = _close(lambda app: app(0, last, *["CI"[a] for a in answers]), 1)
     return _app(_app(_app(_numeral(n), step), base), _selector(start))
+
+
+def walk_halves(truth_table: str, beat: int) -> str | None:
+    """Walk two halves in step: ``N HOLD END I``, the first one's inputs held.
+
+    ``HOLD next f = ? (next (f . P_1)) (next (f . P_0))`` composes a step for each
+    input of the first half: ``P_a`` is :func:`walk`'s ``STEP`` over the states
+    ``a`` and the input it reads lead to.  ``END f = f BASE start``.
+    """
+    n = len(truth_table).bit_length() - 1
+    found = halves_machine(truth_table, n, min(STATES, isqrt(beat // 11) + 1))
+    if found is None:
+        return None
+    paired = pairs(found)
+    uses = Counter(to for first in paired.moves for half in first for to in half)
+    order = sorted(range(len(paired.answers)), key=lambda state: -uses[state])
+    codes = [_selector(order.index(state)) for state in range(len(order))]
+
+    def step(first: int) -> str:
+        zero, one = ([codes[half[s]] for s in order] for half in paired.moves[first])
+        return _close(lambda app: app("?", app(1, 0, *one), app(1, 0, *zero)), 2)
+
+    hold = _close(
+        lambda app: app(
+            "?",
+            app(0, app(_CC_B, 1, step(1))),
+            app(0, app(_CC_B, 1, step(0))),
+        ),
+        2,
+    )
+    last = _close(lambda app: app(0, _erase(), "1", "0"), 1)
+    answers = ["CI"[bool(paired.answers[state])] for state in order]
+    base = _close(lambda app: app(0, last, *answers), 1)
+    end = _close(lambda app: app(0, base, codes[0]), 1)
+    return _app(_app(_app(_numeral(n // 2), hold), end), "I")
 
 
 def very_logical_esolang_request(request: GenerationRequest) -> Program:

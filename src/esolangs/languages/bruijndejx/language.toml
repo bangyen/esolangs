@@ -38,6 +38,17 @@ audited = 2026-12-19
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 notes = "The shared tree spends about a character a row. Missing dots are added at the end, so a bare sequence of names applies the last item to every one: the list names each distinct residual of the last one to three inputs and one STEP term, two characters a level, reads a bit and drops half the entries left on 1. Transitions rise from at most 11n+1 to about 5T/2 (about 100 to 2,653 at n=10)."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 744, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
+notes = "A step reads an input of the first half and applies what it holds, at first the start state, to a token that picks one of the next state's two reads. Chars at n=10 / 12 / 14: a < b 445 -> 142 / 792 -> 144 / 1,459 -> 146, a = b 445 -> 117 / 792 -> 119 / 1,459 -> 121, a & b not 0 452 -> 117 / 1,015 -> 119 / 2,175 -> 121. 527 corpus tables: 19 changed, none grew, 68,111 -> 58,010, 76 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [evidence]
 version = 1
 

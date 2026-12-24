@@ -89,6 +89,17 @@ audited = 2026-12-24
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 notes = "A table at most 15 states answer walks them in one scene repeated an input: the next states are pushed on Ajax and popped down to the state's entry, and Ford stacks the inputs left. Chars at n=6 / 8 / 10 / 12: two adjacent ones 985 -> 606, 1,354 -> 589, 2,464 -> 610, 6,813 -> 612; contains 101 1,012 -> 668, 1,436 -> 651, 2,635 -> 672, 7,233 -> 674; row % 5 861 -> 715, 1,270 -> 698, 1,498 -> 719, 1,780 -> 721; majority 741 -> 674, 919 -> 699, 1,097 -> 800, 1,270 -> 886; parity 498 -> 498, 618 -> 490, 738 -> 511, 858 -> 513. Of 1,662 tables 775 change, 657,125 -> 537,162, none longer, every row checked right. The next states as one number took 763 at n=12 where these take 612, and a state as a power of two 730. The numbering is within 1.2% of the best of 200 random ones on twelve functions (notes/shakewalk/)."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 5106, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+notes = "Ajax stacks the first half and hands it to Ford, which leaves the first input on top and a 2 below the last to end the walk, so no count is kept. Chars at n=10 / 12 / 14: a < b 2,044 -> 994 / 2,418 -> 1,058 / 2,940 -> 1,122, a = b 1,988 -> 880 / 2,337 -> 944 / 2,859 -> 1,008, a & b not 0 2,884 -> 878 / 4,733 -> 942 / 8,322 -> 1,006. 527 corpus tables: 20 changed, none grew, 456,747 -> 428,631, 80 of their rows right; 200 random machines forced onto the route, 6,400 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [interpreter_ablations]
 archive_refs = [
     "speedup_prototype_20261103",

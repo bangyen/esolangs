@@ -14,6 +14,7 @@ from esolangs.runtime.io import ScriptedIO
 from tests.support.fixtures import text
 from tests.support.generator_support import (
     assert_a_heavy_class,
+    assert_halves_in_step,
 )
 
 
@@ -360,3 +361,7 @@ def _check_walks() -> None:
                 assert run(code, io) == 0
                 assert io.getvalue() == small[int("".join(bits[i] for i in kept), 2)]
                 assert io.progress() == n
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Yayimhere-like esolang II", 1583)

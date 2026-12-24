@@ -14,6 +14,7 @@ from esolangs.languages.very_logical_esolang.generator import (
 from esolangs.languages.very_logical_esolang.interpreter import run as interpret
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
+from tests.support.generator_support import assert_halves_in_step
 
 LANGUAGE = "Very logical esolang"
 
@@ -125,3 +126,7 @@ class _LateIO(ScriptedIO):
     def _write(self, value: str) -> None:
         assert self.position() == 6
         super()._write(value)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Very logical esolang", 882)

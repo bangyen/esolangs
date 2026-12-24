@@ -358,6 +358,14 @@ class Pairs(NamedTuple):
     answers: tuple[bool | None, ...]
 
 
+def halves_machine(table: str, n: int, states: int = STATES) -> Machine | None:
+    """Return ``table``'s machine over two halves' inputs in step, if any."""
+    if n % 2 or n < 4:
+        return None
+    _, order, *_ = named_orders(range(n))
+    return machine(read_at(table, order, n), states)
+
+
 def pairs(found: Machine) -> Pairs:
     """Return ``found`` as a machine that takes two inputs a step."""
     goes = [

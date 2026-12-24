@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import itertools
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import cache
 
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, pairs
 from esolangs.languages.shakespeare.stored import power
 
 _LISTEN = "Listen to your heart."
@@ -35,12 +35,11 @@ def _noun(value: int) -> str:
     return min(spellings, key=len)
 
 
-def _codes(found: Machine, parts: list[int]) -> list[int]:
+def _codes(uses: Counter[int | None], parts: list[int]) -> list[int]:
     """Number the states by ``parts``, which says what part of the range each takes.
 
     Of each part the state most moves reach takes the shortest number.
     """
-    uses = Counter(to for half in found.moves for to in half)
     codes = [0] * len(parts)
     taken = 0
     for part in sorted(set(parts)):
@@ -82,24 +81,71 @@ def _skips(kept: Sequence[int]) -> str:
     return "".join(asks)
 
 
+def _numbered(
+    answers: Sequence[bool | None], uses: Counter[int | None]
+) -> Iterator[tuple[list[int], str]]:
+    """Yield numberings with each answer's states last, and what prints them.
+
+    States that no run ends in join those or follow them.
+    """
+    for last, spare in itertools.product((True, False), (1, 2)):
+        parts = [spare if a is None else int(a == last) for a in answers]
+        ended = len(parts) - parts.count(2)
+        yield _codes(uses, parts), _answer(parts.count(0), ended, last=last)
+
+
+def halves_plays(found: Machine, n: int, head: str) -> list[str]:
+    """Return the walk over two halves in step, the first one read whole.
+
+    Ajax stacks its inputs and hands them to Ford, whose stack then has the
+    first on top and a 2 under the last, which ends the walk.  A round recalls
+    one, reads one, and takes entry ``4 s + 2 a + b``.
+    """
+    paired = pairs(found)
+    held = "Ajax:Remember old joy.Ford:" + f"{_LISTEN}Remember you." * (n // 2 - 1)
+    held += (
+        _LISTEN + "Ajax:Remember I." + "Ford:Recall I.Ajax:Remember I." * (n // 2 - 1)
+    )
+    plays = []
+    uses: Counter[int | None] = Counter(
+        to for first in paired.moves for half in first for to in half
+    )
+    for codes, answer in _numbered(paired.answers, uses):
+        order = sorted(range(len(codes)), key=codes.__getitem__)
+        entries = [
+            _noun(codes[half[state]])
+            for state in order
+            for first in paired.moves
+            for half in first
+        ]
+        plays.append(
+            f"{head}{held}Ford:You are {_noun(codes[0])}."
+            + "Scene II:a.Ajax:Recall I.Are you better than joy?"
+            + "If so,let us proceed to scene IV."
+            + "Ford:You are the sum of I and twice you."
+            + f"Ajax:{_LISTEN}You are the sum of you and twice I.Ford:"
+            + "".join(f"Remember {entry}." for entry in reversed(entries))
+            + "Scene III:a.Ford:Recall I.Ajax:You are the difference between you"
+            + " and joy.Are you worse than zero?If not,let us return to scene III."
+            + f"Let us return to scene II.Scene IV:a.Ford:{answer}Open your heart."
+        )
+    return plays
+
+
 def walk_plays(found: Machine, n: int, kept: Sequence[int], head: str) -> list[str]:
     """Return the walk with each answer's states numbered last.
 
-    States that no run ends in join those or follow them.
     ``found`` reads the inputs in ``kept`` alone; every input is read in order.
     """
     states = len(found.answers)
     plays = []
-    for last, spare in itertools.product((True, False), (1, 2)):
-        parts = [spare if a is None else int(a == last) for a in found.answers]
-        codes = _codes(found, parts)
+    uses = Counter(to for half in found.moves for to in half)
+    for codes, answer in _numbered(found.answers, uses):
         entries = ["joy"] * (2 * states)
         for bit, moves in enumerate(found.moves):
             for state, to in enumerate(moves):
                 if to is not None:
                     entries[2 * codes[state] + bit] = _noun(codes[to])
-        first = parts.count(0)
-        ended = states - parts.count(2)
         start = codes[found.start]
         plays.append(
             f"{head}Ajax:{_LISTEN * kept[0]}You are {_noun(len(kept))}."
@@ -112,6 +158,6 @@ def walk_plays(found: Machine, n: int, kept: Sequence[int], head: str) -> list[s
             + "Recall I.You are the difference between you and joy."
             + "Are you better than zero?If so,let us return to scene II."
             + _LISTEN * (n - 1 - kept[-1])
-            + f"Ford:{_answer(first, ended, last=last)}Open your heart."
+            + f"Ford:{answer}Open your heart."
         )
     return plays

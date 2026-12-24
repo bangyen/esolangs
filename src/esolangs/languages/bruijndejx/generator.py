@@ -16,7 +16,8 @@ names indexed by the inputs above them (:func:`_list`); generation stays O(T).
 Interchangeable inputs drop answers from a list of leaves instead
 (:func:`_counted`): majority at n=12 375 -> 84 chars.  A state machine
 declares each state once instead (:func:`_walk`): longest-run parity at
-n=12 646 -> 383 chars.
+n=12 646 -> 383 chars.  Two numbers' bits go in step, the first one's held as
+the tokens (:func:`_walk_halves`): a < b on six bits each, 792 -> 144 chars.
 
 Size:
     O(T): at most T + 2n + 106 chars at n=6..8, T/2 + 2n + 240 at n=9..14 and
@@ -36,7 +37,7 @@ import re
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import machine
+from esolangs.generation.machine import halves_machine, machine, pairs
 from esolangs.generation.projection import (
     ResidualDiagram,
     SignedSum,
@@ -194,6 +195,32 @@ def _walk(table: str) -> str | None:
     return f"{go}=[[0]];{stop}=[[1]];{declared}{tokens}"
 
 
+def _walk_halves(table: str, n: int) -> str | None:
+    """Walk two halves in step: the first one's inputs become the tokens.
+
+    ``STEP next k = ? (next (k 0)) (next (k 1)) (next (k 0))`` reads an input and
+    hands ``k``, at first the start state, its token, which picks one of the
+    next state's two reads.  ``_walk``'s last token picks its leaf.
+    """
+    if (found := halves_machine(table, n)) is None:
+        return None
+    paired = pairs(found)
+    k = len(paired.answers)
+    names = [_name(at) for at in range(k + 3)]
+    zero, one, step = names[k:]
+    declared = ""
+    for state, answer in enumerate(paired.answers):
+        reads = ""
+        for zeros, ones in paired.moves:
+            low, high = zeros[state], ones[state]
+            reads += f"{names[low]} {names[high]} {names[low]}?:."
+        declared += f"{names[state]}=[{reads}{_LEAF[bool(answer)]}0];"
+    declared += f"{zero}=[[[0]]];{one}=[[[1]]];"
+    declared += f"{step}=[[{zero} 0.1.{one} 0.1.{zero} 0.1.?:]];"
+    levels = ".".join([step] * (n // 2))
+    return f"{declared}{names[0]}[[[[2]]]0]{levels}"
+
+
 def bruijndejx(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` after reading every input."""
     n = _validate_truth_table(truth_table)
@@ -207,6 +234,8 @@ def bruijndejx(truth_table: str) -> str:
         for counted in signed_sums(input_weights(truth_table, n)):
             shared = min(shared, _implicit_dots(_counted(counted)), key=len)
         if (walked := _walk(truth_table)) is not None:
+            shared = min(shared, walked, key=len)
+        if (walked := _walk_halves(truth_table, n)) is not None:
             shared = min(shared, walked, key=len)
     if root >= 2 and diagram.constants[root] is None:
         listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")

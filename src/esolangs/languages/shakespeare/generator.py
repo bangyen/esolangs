@@ -18,7 +18,8 @@ interchange only within classes share a weight w, each class one digit of
 the row, and multiply by ``1 + (2**w - 1) x`` (:func:`counted_lookup`).
 A table that few states answer (:mod:`esolangs.generation.machine`) walks them,
 one scene for every input (``walk.py``): two adjacent ones at n=12
-6,813 -> 612 chars.
+6,813 -> 612 chars.  Two numbers' bits go in step, the first one's on a stack:
+a < b on six bits each, 2,418 -> 1,058 chars.
 Where the leading inputs leave only two tables, one number finds which and a
 second takes that bit for its first read, and so on (:func:`_split`; ``f ^ g ^
 h`` over thirds at n=12: 2,268 chars, 2,983 as two).
@@ -42,7 +43,7 @@ from pathlib import Path
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
-from esolangs.generation.machine import machine
+from esolangs.generation.machine import halves_machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -53,7 +54,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import power, stored_play
-from esolangs.languages.shakespeare.walk import walk_plays
+from esolangs.languages.shakespeare.walk import halves_plays, walk_plays
 from esolangs.runtime._program import Program
 
 _HEAD = "T.Ajax,a.Ford,a.Act I:a.Scene I:a.[Enter Ajax and Ford]"
@@ -235,6 +236,8 @@ def shakespeare(truth_table: str) -> str:
     used = [position in essential for position in range(n)]
     found = machine(table)
     walks = walk_plays(found, n, essential, _HEAD) if found else []
+    if (found := halves_machine(truth_table, n)) is not None:
+        walks += halves_plays(found, n, _HEAD)
     bias = parity_bias(table)
     if bias is not None:
         return min(_parity(used, invert=bool(bias)), *walks, key=len)

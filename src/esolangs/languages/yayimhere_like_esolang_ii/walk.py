@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from itertools import groupby
 
-from esolangs.generation.machine import machine, ranked
+from esolangs.generation.machine import Machine, halves_machine, machine, ranked
 from esolangs.languages.yayimhere_like_esolang_ii.generator import (
     _B,
     _C,
@@ -76,19 +76,52 @@ def _step(low: Sequence[str], high: Sequence[str]) -> _Term:
     )
 
 
-def walked(table: str, kept: Sequence[int], n: int) -> str | None:
-    """Return the walk of ``table`` over the ``kept`` inputs of ``n``, if any."""
-    if (found := machine(table)) is None:
-        return None
+def _states(found: Machine) -> tuple[list[str], list[str], _Term, str]:
+    """Return where a 0 and a 1 lead each state, their leaves and the start."""
     width = len(found.answers)
     states = [_state(width, j) for j in range(width)]
     moves, answers, start = ranked(found, lambda j: len(states[j]))
     # A state never left on a bit may go anywhere.
     low, high = ([states[to or 0] for to in half] for half in moves)
-    # _LIST_DONE is T of the arms' reader: r reader i.
-    arms = _LIST_DONE[1]
     leaves = _row([_app("r", "r" if answer else "i", "i") for answer in answers])
-    chain: _Term = _app("r", arms, leaves)
+    return low, high, leaves, states[start]
+
+
+#: ``TAIL l = l (C i i)``: a numeral applied to ``i`` is ``i``, which leaves the tail.
+_TAIL = _lambda(_app("list", _app(_C, "i", "i")), "list")
+
+
+def walked_halves(table: str, n: int) -> str | None:
+    """Return the walk over two halves in step, if any.
+
+    The input is a lazy list, so the program holds two places in it, half the
+    inputs apart, and each step reads at the first and trades them::
+
+        STEP f s J x y = x (λch tl. s T_1 .. T_k (ch C G) f J y tl)
+
+    Going to the second place reads the first half.
+    """
+    if (found := halves_machine(table, n)) is None:
+        return None
+    low, high, leaves, start = _states(found)
+    row = _row([_hold(one, zero) for zero, one in zip(low, high, strict=True)])
+    go = _app(row, "state", _app("ch", _C, _GO), "f", "junk", "y", "tail")
+    step = _lambda(_app("x", _lambda(go, "ch", "tail")), "f", "state", "junk", "x", "y")
+    # The first place joins the junk.
+    done = _app("r", _LIST_DONE[1], leaves, "state", _app("junk", "x"), "y")
+    done = _lambda(done, "state", "junk", "x", "y")
+    chain = _app(_app(_church(n), step), done, start, "i")
+    half = _app(_app(_church(n // 2), _TAIL), "list")
+    return _text(_lambda(_app(chain, "list", half), "list"))
+
+
+def walked(table: str, kept: Sequence[int], n: int) -> str | None:
+    """Return the walk of ``table`` over the ``kept`` inputs of ``n``, if any."""
+    if (found := machine(table)) is None:
+        return None
+    low, high, leaves, start = _states(found)
+    # _LIST_DONE is T of the arms' reader: r reader i.
+    chain: _Term = _app("r", _LIST_DONE[1], leaves)
     runs = [(on, len(list(run))) for on, run in groupby(i in kept for i in range(n))]
     step = _step(low, high)
     if sum(on for on, _ in runs) > 1:
@@ -98,4 +131,4 @@ def walked(table: str, kept: Sequence[int], n: int) -> str | None:
         for on, count in reversed(runs):
             once = step if on else _SKIP_TERM
             chain = _app(once if count == 1 else _app(_church(count), once), chain)
-    return _text(_app(chain, states[start], "i"))
+    return _text(_app(chain, start, "i"))

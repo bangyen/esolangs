@@ -23,7 +23,8 @@ that is shorter.  Where the leading inputs leave only two tables, one program
 finds which and a second reads that bit first (:func:`_split`).  A table few
 states answer races one reading term repeated
 (:mod:`esolangs.languages.yayimhere_like_esolang_ii.walk`,
-[ablations.state_machine]).  The shortest ships.
+[ablations.state_machine]), or reading at two places in turn, two numbers' bits
+in step: a < b on six bits each, 9,607 -> 1,583 chars.  The shortest ships.
 
 Size:
     47 chars per node, 30 per skip, 473 per crossed pair, 325 or 283 per
@@ -554,10 +555,12 @@ def _program(truth_table: str, *, share_output: bool = True) -> str:
     for signed in signed_lookups(input_weights(truth_table, n)):
         selector = min(selector, _classed_list(*signed), key=len)
     # walk.py builds on this module's terms.
-    from esolangs.languages.yayimhere_like_esolang_ii.walk import walked
+    from esolangs.languages.yayimhere_like_esolang_ii.walk import walked, walked_halves
 
     kept = essential_inputs(truth_table, n)
     if kept and (walk := walked(read_at(truth_table, kept, n), kept, n)) is not None:
+        selector = min(selector, walk, key=len)
+    if (walk := walked_halves(truth_table, n)) is not None:
         selector = min(selector, walk, key=len)
     pairs = (
         _pairs(truth_table, n, kept, held)
