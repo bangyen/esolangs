@@ -30,8 +30,8 @@ _RULES = {
 _SIZES = {
     "held": """
     _@/": 911; Boolfuck: 304; brainfuck: 191; BrainIf: 914; Caballo: 100;
-    Circlefuck: 245; Container: 443; Inject: 194; Monotonic Boolfuck: 535;
-    oBrainfuck: 221; Painfuck: 114; ROTfuck: 387; Smallfuck: 346; Suffolk: 686;
+    Circlefuck: 245; Container: 443; FALSE: 68; Inject: 194; Monotonic Boolfuck:
+    535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387; Smallfuck: 346; Suffolk: 686;
     Whitespace: 221
     """,
     "halves": """

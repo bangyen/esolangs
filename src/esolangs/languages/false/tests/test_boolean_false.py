@@ -7,6 +7,7 @@ import pytest
 
 import esolangs
 from esolangs import run as execute
+from esolangs.generation.projection import essential_inputs
 from esolangs.languages.false import generator as boolean
 from esolangs.languages.false.generator import _shared, false
 from esolangs.languages.false.interpreter import run
@@ -22,7 +23,8 @@ from tests.support.generator_support import (
     assert_saved_rows,
     verify_generated,
 )
-from tests.support.witness_tables import witnesses
+from tests.support.held_walks import check_walks
+from tests.support.witness_tables import row_bits, witnesses
 
 
 def test_false_tests_the_low_bit_and_splits_every_node() -> None:
@@ -268,7 +270,9 @@ def test_two_numbers_are_tested_in_step() -> None:
         table = "".join(
             "01"[bool(rule(row >> 7 & 63, row & 63))] for row in range(1 << 14)
         )
-        artifact = esolangs.generate("FALSE", table)
+        # A walk is shorter still.
+        with patch.object(boolean, "_stepped", return_value=None):
+            artifact = esolangs.generate("FALSE", table)
         assert len(artifact.source) == size
         # 1,021 is odd, so the rows meet both values of every input.
         for row in range(0, 1 << 14, 1021):
@@ -295,3 +299,23 @@ def test_few_states_are_walked_to_the_end_of_input() -> None:
                 assert io.reads == n
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     assert len(false(adjacent)) == 30
+
+
+def _stepped(table: str, n: int) -> list[str]:
+    program = boolean._stepped(table, n, essential_inputs(table, n))
+    return [] if program is None else [program]
+
+
+@pytest.mark.medium
+def test_two_numbers_are_walked_in_step() -> None:
+    """The second number has to come last: the loop reads to the end of input."""
+    check_walks("FALSE", _stepped, 1, arity=4)
+    check_walks("FALSE", _stepped, 0, arity=7)
+    # Inputs 0 and 2 are one number, 4 and 5 the other; 1 and 3 are ignored.
+    rows = [row_bits(row, 6) for row in range(64)]
+    table = "".join(str(int(bits[0] & bits[4] | bits[2] & bits[5])) for bits in rows)
+    (program,) = _stepped(table, 6)
+    for bits, answer in zip(rows, table, strict=True):
+        io = ScriptedIO("".join(map(str, bits)))
+        run(program, io)
+        assert (io.getvalue(), io.reads) == (answer, 6)

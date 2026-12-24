@@ -15,7 +15,8 @@ which and a second stores that bit for its first read, and so on
 (:func:`_split`; ``f ^ g ^ h`` over thirds at n=12: 133 chars, 174 as two).
 A table that few states answer
 (:mod:`esolangs.generation.machine`) leaves their moves on the stack and a
-loop picks one an input (:func:`_walk`; two adjacent ones: 30 chars from n=4).
+loop picks one an input (:func:`_walk`; two adjacent ones: 30 chars from n=4),
+or one a bit of two numbers (:func:`_stepped`; a shared bit at n=12: 182 -> 68).
 
 Formulas hold their inputs in variables, so they split in the best of up to
 four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
@@ -43,7 +44,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.machine import Machine, machine, numberings
+from esolangs.generation.machine import Machine, machine, numberings, paired
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -113,6 +114,8 @@ def false(truth_table: str, width: int | None = None) -> str:
         walk = _walk(found)
         if len(walk) < len(program):
             program = walk
+    if (stepped := _stepped(truth_table, n, ess)) and len(stepped) < len(program):
+        program = stepped
     folded = _symmetric(truth_table, n, ess) if ess else None
     if folded is None or len(folded) >= len(program):
         return program if width is None else wrap_program(program, "false", width)
@@ -141,6 +144,33 @@ def _walk(found: Machine) -> str:
         ]
         tables.append(_pushes([3 * numbered.start + 1, *entries]))
     return min(tables, key=len) + "[^$~][1&+O]#+O."
+
+
+def _stepped(table: str, n: int, ess: list[int]) -> str | None:
+    """Walk two numbers' bits in step, the first number packed in a variable.
+
+    Its first bit is the highest, and each pass doubles it.  A character's code
+    is its bit and 48, which add up to 48 short of a multiple of the bits'
+    range.  A state is the depth of the first of its four moves (:func:`_walk`).
+    """
+    half = len(ess) // 2
+    # The loop reads to the end, so the second number is the last inputs.
+    if half < 2 or len(ess) % 2 or ess[half:] != list(range(n - half, n)):
+        return None
+    if (found := paired(read_at(table, ess, n), 2 * half)) is None:
+        return None
+    reads = [
+        _SKIP if i not in ess else "^" if i == ess[0] else "$+^+"
+        for i in range(n - half)
+    ]
+    place = f"{1 << half - 2}/" if half > 2 else ""
+    loop = f"[^$~][1&+a;$$+a:{place}2&+O]#+O."
+    entries = [
+        entry
+        for *moves, answer in zip(*found.moves, found.answers, strict=True)
+        for entry in (int(bool(answer)), *(5 * (to or 0) + 1 for to in moves))
+    ]
+    return "".join(reads) + "48+a:" + _pushes([5 * found.start + 1, *entries]) + loop
 
 
 def _pushes(entries: list[int]) -> str:
