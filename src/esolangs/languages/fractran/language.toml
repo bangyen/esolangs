@@ -6,7 +6,7 @@ backlinks = 65
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input exponents select a shared decision diagram or address a word of packed answers; inputs whose signed sum decides the table count on the prime 3"
+qualification = "input exponents select a shared decision diagram, over the best of four named input orders, or address a word of packed answers; inputs whose signed sum decides the table count on the prime 3"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 3, "4" = 2, "5" = 3, "6" = 3, "7" = 2 }, source_units = 21 }
@@ -43,6 +43,17 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-18", benchmark = "interp-audit-2026-10-18/tracediff-n3" }
+
+[ablations.named_orders_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1491, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.fractran.generator:fractran_request"
+notes = "A node tests its input's prime, so the diagram takes the given order or any named one with a tenth fewer nodes (decision.folding_orders). chars at n = 8 / 10 / 12: a and b share a bit 200 -> 182, 370 -> 231, 693 -> 281; a | b all ones 161 -> 161, 323 -> 231, 606 -> 281; parity of a & b 415 -> 257, 1284 -> 345, 2938 -> 443. Comparisons and sums keep their signed sum. Random tables keep their source, as this witness does."
 
 [audits]
 trick_prototype = 2026-11-02

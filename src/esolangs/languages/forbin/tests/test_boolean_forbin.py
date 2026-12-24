@@ -323,3 +323,21 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
     )
 
     check_accounting_forbin()
+
+
+def test_two_numbers_are_tested_in_step() -> None:
+    """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
+    rules = (
+        (lambda a, b: a & b == 0, 798),
+        (lambda a, b: (a & b).bit_count() & 1, 1121),
+    )
+    for rule, size in rules:
+        table = "".join(
+            "01"[bool(rule(row >> 7 & 63, row & 63))] for row in range(1 << 14)
+        )
+        artifact = esolangs.generate("Forbin", table)
+        assert len(artifact.source) == size
+        # 1,021 is odd, so the rows meet both values of every input.
+        for row in range(0, 1 << 14, 1021):
+            bits = [row >> (13 - i) & 1 for i in range(14)]
+            assert artifact.evaluate(bits).answer == table[row]

@@ -90,7 +90,7 @@ def test_fractran_command_bounds() -> None:
     """Check the three-input corpus, bank bounds and constant clears."""
     _check_native_constants()
     tables = [format(i, "08b") for i in range(256)]
-    assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 5_098
+    assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 5_101
     for n in range(1, 8):
         # The machine's count includes the step that finds it halted.
         # One clear per set input, then the halt: 1 + popcount per row.
@@ -223,6 +223,8 @@ def test_balanced_width_bounds_stop_below_the_widest_token(
 ) -> None:
     """The balance regimes cap at the widest token minus one, not above it."""
     monkeypatch.setattr(boolean, "_count_layouts", lambda *_: iter(()))
+    # In step this table is a shorter diagram, which would ship instead.
+    monkeypatch.setattr(boolean, "folding_orders", lambda _: [list(range(6))])
     table = "0100110000110100000110010110110100111010011101100010000011011111"
     program = esolangs.generate("FRACTRAN", table, balance=True)
     rows = program.source.split("\n")
@@ -278,6 +280,8 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
     from scripts.docs.evidence import TableWitness
 
     monkeypatch.setattr(boolean, "_count_layouts", lambda *_: iter(()))
+    # In step this table is a shorter diagram, which would ship instead.
+    monkeypatch.setattr(boolean, "folding_orders", lambda _: [list(range(9))])
     seed = TableWitness(6, "random", 1847).table()
     kept = "0" * 9 + "1" + "0" * 8 + seed[18:63] + "1"
     table = "".join(kept[((i >> 2) & 0b111000) | ((i >> 1) & 7)] for i in range(512))
@@ -326,3 +330,21 @@ def test_a_symmetric_table_counts_its_inputs_on_one_prime() -> None:
         answers = format(profile, "04b")
         table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
         assert evaluate_generated("FRACTRAN", table) == table
+
+
+def test_two_numbers_are_tested_in_step() -> None:
+    """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
+    rules = (
+        (lambda a, b: a & b == 0, 307),
+        (lambda a, b: (a & b).bit_count() & 1, 471),
+    )
+    for rule, size in rules:
+        table = "".join(
+            "01"[bool(rule(row >> 7 & 63, row & 63))] for row in range(1 << 14)
+        )
+        artifact = esolangs.generate("FRACTRAN", table)
+        assert len(artifact.source) == size
+        # 1,021 is odd, so the rows meet both values of every input.
+        for row in range(0, 1 << 14, 1021):
+            bits = [row >> (13 - i) & 1 for i in range(14)]
+            assert artifact.evaluate(bits).answer == table[row]

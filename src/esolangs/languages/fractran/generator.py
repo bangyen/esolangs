@@ -1,5 +1,7 @@
 """FRACTRAN Boolean programs race a reduced decision diagram and packed exponents.
 
+The diagram tests the inputs in the best of up to four orders (:func:`_plain`;
+n=12 parity of a & b: 2,938 -> 443 chars).
 From eight essential inputs the packed exponents are several words a fraction
 ([ablations.chunked_words_20261220]).  A table symmetric in its essential
 inputs puts them all on the prime 3, whose exponent is then their count, and
@@ -13,12 +15,12 @@ Size:
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from itertools import islice
 
 from esolangs.factor_primes import prime_segments
-from esolangs.generation.decision import reduced_diagram
+from esolangs.generation.decision import folding_orders, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
 from esolangs.generation.helpers import (
     _validate_truth_table,
@@ -120,12 +122,29 @@ def _unread(nodes: list[_Leaf | _Node], n: int) -> set[int]:
 
 
 def _plain(truth_table: str, n: int, *, small_root: bool = False) -> TemplateLayout:
-    """Return the table as a decision diagram: every level read.
+    """Return the shortest diagram over the input orders worth testing.
+
+    A node tests its input's prime, whichever it is, so any order serves.
+    """
+    return min(
+        (
+            _diagram(read_at(truth_table, order, n), order, small_root=small_root)
+            for order in folding_orders(truth_table)
+        ),
+        key=lambda layout: len(layout.source),
+    )
+
+
+def _diagram(
+    truth_table: str, order: Sequence[int], *, small_root: bool
+) -> TemplateLayout:
+    """Return the table as a decision diagram: level k reads input ``order[k]``.
 
     Only ``2`` is reserved, so the inputs and states take the smallest primes
     there are, and a run is a step a level and a clear for
     each input a path left unread.
     """
+    n = len(order)
     nodes = _tree(truth_table, n)
     primes = _primes(1 + n + sum(isinstance(entry, _Node) for entry in nodes))
     inputs = primes[1 : 1 + n]
@@ -142,7 +161,8 @@ def _plain(truth_table: str, n: int, *, small_root: bool = False) -> TemplateLay
     fractions = _nodes(nodes, states, inputs)
     unread = _unread(nodes, n)
     fractions += [f"1/{p}" for depth, p in enumerate(inputs) if depth in unread]
-    return fraction_template(inputs, fractions, root=str(states[-1]))
+    factors = [prime for _, prime in sorted(zip(order, inputs, strict=True))]
+    return fraction_template(factors, fractions, root=str(states[-1]))
 
 
 def _widest(program: str) -> int:

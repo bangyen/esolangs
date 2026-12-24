@@ -2,6 +2,9 @@
 
 A single multi-assignment reads the low bit of every input byte. A prefix
 branch selects a block and each middle bit halves the register window.
+Any input may fill any register, so the levels take the best of up to four
+input orders (:func:`folding_orders`; n=12 parity of a & b: 3,327 -> 1,089
+chars).
 From six inputs the last bits can first compute each distinct suffix mask
 once, so one argument supplies several rows.  A table symmetric in its
 essential inputs passes its answers by count to a register that slides
@@ -33,6 +36,7 @@ from collections.abc import Callable, Iterator, Sequence
 from itertools import count, islice
 from string import ascii_letters
 
+from esolangs.generation.decision import folding_orders
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
@@ -45,6 +49,7 @@ from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
+    read_at,
     signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -130,8 +135,13 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     weights, table = input_weights(truth_table, n)
     retained = len(table).bit_length() - 1
     widths = dict.fromkeys(min(retained, bits) for bits in _BLOCK_WIDTHS)
+    splits = [
+        (_reweighted(weights, order), read_at(table, order, retained))
+        for order in folding_orders(table)
+    ]
     literal = min(
-        (_build_projected(weights, table, width, bits) for bits in widths), key=len
+        (_build_projected(*split, width, bits) for split in splits for bits in widths),
+        key=len,
     )
     counts = symmetric_outputs(table, retained)
     if counts is not None:
@@ -145,12 +155,26 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     # Each mask argument needs a token and a delimiter even when every name fits
     # in one letter. Sparse, shared trees can already beat that minimum.
     if n >= 6 and retained >= suffix and 2 * (len(table) >> suffix) < len(literal):
-        packed = _mask_program(weights, table, suffix)
-        if len(packed) < len(literal) and (
-            width is None or grid_width(packed) <= width
-        ):
-            return packed
+        packed = [_mask_program(*split, suffix) for split in splits]
+        fitting = [p for p in packed if width is None or grid_width(p) <= width]
+        return min([literal, *fitting], key=len)
     return literal
+
+
+def _reweighted(weights: Sequence[int], order: Sequence[int]) -> list[int]:
+    """Return the weights that make level k of the tree test input ``order[k]``."""
+    used = [i for i, weight in enumerate(weights) if weight]
+    ordered = [0] * len(weights)
+    for level, rank in enumerate(order):
+        ordered[used[rank]] = 1 << (len(order) - 1 - level)
+    return ordered
+
+
+def _ranked(weights: Sequence[int], junk: str, bits: Sequence[str]) -> list[str]:
+    """Return each input's register: the heaviest takes the first of ``bits``."""
+    heaviest = sorted(filter(None, weights), reverse=True)
+    register = dict(zip(heaviest, bits, strict=True))
+    return [register.get(weight, junk) for weight in weights]
 
 
 def _build_projected(
@@ -170,7 +194,7 @@ def _build_projected(
 
     used: set[str] = set()
     defs, tree = _tree(table, n, high, names, used, narrow=width is not None)
-    lines = ["main{", _reads(weights, names.junk, names.bits)]
+    lines = ["main{", _reads(_ranked(weights, names.junk, names.bits), names.junk)]
     # The projected suffix inputs are essential, so some leaf paints a block.
     # Its register reads main's bits and must be nested for lexical scope.
     lines.append(_register(names.table, names.cells, names.bits[high:n]))
@@ -193,6 +217,7 @@ def _counted(weights: Sequence[int], counts: str, width: int | None) -> str:
     names = _forbin_names()
     junk = next(names)
     bits = list(islice(names, len(kept)))
+    kept_bits = iter(bits)
     table = next(names)
     cells = list(islice(names, len(counts)))
     body = []
@@ -206,7 +231,7 @@ def _counted(weights: Sequence[int], counts: str, width: int | None) -> str:
     body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
     head = [
         "main{",
-        _reads(weights, junk, bits),
+        _reads([next(kept_bits) if weight else junk for weight in weights], junk),
         f"{table} {','.join(cells)}{{{''.join(body)}}}",
     ]
     arguments = _arguments(counts)
@@ -233,20 +258,16 @@ def _wrapped(program: str, width: int) -> str:
     return wrap_space_delimited(" ".join(tokens), width)
 
 
-def _reads(weights: Sequence[int], junk: str, bits: Sequence[str]) -> str:
+def _reads(registers: Sequence[str], junk: str) -> str:
     """Return the one assignment that reads every input's low bit.
 
-    An input of weight 0 is ignored: its low bit goes to the scratch name.
+    An ignored input's register is the scratch name.
     ``in`` reads one bit, most significant first, so each input byte is 8
     reads and only the last (the LSB, which tells ``'0'`` from ``'1'``) is
     kept.  A single right-hand side is re-evaluated once per target, so
     ``a,a,a,a,a,a,a,b=(in 0)`` drops seven bits into a scratch name.
     """
-    targets: list[str] = []
-    retained = iter(bits)
-    for weight in weights:
-        targets.extend([junk] * 7)
-        targets.append(next(retained) if weight else junk)
+    targets = [name for register in registers for name in [junk] * 7 + [register]]
     return f"{','.join(targets)}=(in 0);"
 
 
@@ -436,7 +457,7 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
     cells = list(islice(names, size))
     lines = [
         "main{",
-        _reads(weights, junk, [*prefix, *tail]),
+        _reads(_ranked(weights, junk, [*prefix, *tail]), junk),
         *setup,
         _register(register, cells, prefix[high:]),
     ]

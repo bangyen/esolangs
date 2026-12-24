@@ -10,7 +10,7 @@ admitted = 2026-08-14T11:00:53-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the last inputs compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input; inputs that interchange only within classes share a weight, each class one digit of the index"
+qualification = "inputs fill the registers in the best of four named orders; the last ones compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input; inputs that interchange only within classes share a weight, each class one digit of the index"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 170 }
@@ -46,6 +46,17 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.named_orders_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1330, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.forbin.generator:forbin_request"
+notes = "Each input is read into whichever register its tree level tests, so the tree takes the given order or any named one whose diagram has a tenth fewer nodes (decision.folding_orders). chars at n = 8 / 10 / 12: a < b 585 -> 544, 1244 -> 671, 3287 -> 798; a == b 577 -> 505, 1156 -> 643, 2847 -> 770; a and b share a bit 585 -> 524, 1252 -> 651, 3311 -> 778; parity of a & b 601 -> 585, 1268 -> 867, 3327 -> 1089. Random tables keep their source, as this witness does."
 
 [audits]
 trick_prototype = 2026-11-02
