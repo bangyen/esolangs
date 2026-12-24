@@ -18,7 +18,8 @@ Size:
     3T/2+13*2^b+2^(m+1)+11m+4b-16 (b = max(1, (n-2)//2), m = n-b);
     n=10 random 1847: 1,938 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces the tree:
-    narrow_automaton(16, 4, 1) 1,443 chars against 69,549.
+    narrow_automaton(16, 4, 1) 1,443 chars against 69,549.  It also runs from
+    the last input: an 8-way mux, selector last, n=11: 3,613 -> 2,799 chars.
 
     A table symmetric in its essential inputs walks to one of its outputs
     by one-count (:func:`counted_layout`): n=12 majority 200 chars.
@@ -341,9 +342,11 @@ def _split(table: str) -> Iterator[TemplateLayout]:
 def _routes(table: str) -> TemplateLayout:
     """Return the shortest of the tree, the shared, counted and lookup routes."""
     candidates = [_layout(table)]
-    shared = shared_retrograde(table)
-    if shared is not None:
-        candidates.append(shared)
+    # Last input first, a table may keep fewer subtables a level.
+    for backward in (False, True):
+        shared = shared_retrograde(table, backward=backward)
+        if shared is not None:
+            candidates.append(shared)
     if len(set(table)) > 1:
         candidates.append(lookup_layout(table))
     if (counted := counted_layout(table)) is not None:

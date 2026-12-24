@@ -1,15 +1,16 @@
 """Retrograde shared route: a register of index bits beside each input.
 
 Inputs sit ``k + 1`` cells apart, ``k`` the bits of the widest level's
-indices; the ``k`` cells after input ``d`` hold the index of the
-subtable level ``d + 1`` reaches, written by level ``d``.  The root's
+indices; the ``k`` cells between two inputs hold the index of the subtable
+reached, written by the level testing one and read by the level testing the
+other, so the levels may take the inputs from either end.  The root's
 index is 0 and needs no cells.  A level is a trie of conditionals,
 ``*{{*A}{*B}}``, which runs ``A`` on a one and ``B`` on a zero, both
 forward, and restores the tested bit: first on the input, then on the
 register's bits until one index remains.  That leaf toggles the child's
 index into the next register, which starts zero.  The last level's
 child is the answer, one cell after the last input, where the pointer
-ends.  The tested registers stay on the tape: a reversible machine
+ends either way.  The tested registers stay on the tape: a reversible machine
 cannot forget which subtable it came from, and the dump reads one cell.
 
 Size:
@@ -21,8 +22,11 @@ Size:
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.projection import read_at
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -105,12 +109,20 @@ class _Trie:
         return _move(at, cell) + code + _move(cell, at)
 
 
-def shared_retrograde(truth_table: str) -> TemplateLayout | None:
-    """The shared-route template, or None for a constant table."""
+def shared_retrograde(
+    truth_table: str, *, backward: bool = False
+) -> TemplateLayout | None:
+    """The shared-route template, or None for a constant table.
+
+    ``backward`` has the levels test the inputs last to first;
+    ``truth_table`` stays in input order.
+    """
+    n = len(truth_table).bit_length() - 1
+    if backward:
+        truth_table = read_at(truth_table, list(range(n))[::-1], n)
     root, levels = _levels(truth_table)
     if root < 2:
         return None
-    n = len(levels)
     index = [{root: 0}]
     for level in levels[:-1]:
         below: dict[int, int] = {}
@@ -123,12 +135,17 @@ def shared_retrograde(truth_table: str) -> TemplateLayout | None:
     tokens: list[TemplateToken] = []
     for depth in range(n):
         tokens += [_INPUT, ">" * stride] if depth < n - 1 else [_INPUT]
-    body = [_move(stride * (n - 1), 0)]
+    # A level's register lies between its input and the one before it.
+    at = [stride * i for i in (range(n)[::-1] if backward else range(n))]
+    gap = [min(pair) + 1 for pair in pairwise(at)]
+    # One cell past the last input: no register, and nothing is beyond it.
+    answer = stride * (n - 1) + 1
+    body = [_move(stride * (n - 1), at[0])]
     for depth, level in enumerate(levels):
         last = depth == n - 1
-        here = stride * depth
-        tested = [here - stride + 1 + j for j in range(k)] if depth else []
-        written = [here + 1 + j for j in range(1 if last else k)]
+        here = at[depth]
+        tested = [gap[depth - 1] + j for j in range(k)] if depth else []
+        written = [answer] if last else [gap[depth] + j for j in range(k)]
         points: dict[tuple[int, int], int] = {}
         for node, children in level.items():
             for bit, child in enumerate(children):
@@ -138,8 +155,8 @@ def shared_retrograde(truth_table: str) -> TemplateLayout | None:
         left = sorted(index[depth].values())
         body.append(_branch(trie.trie(here, 1, left, 0), trie.trie(here, 0, left, 0)))
         if not last:
-            body.append(_move(here, here + stride))
-    body.append(">")
+            body.append(_move(here, at[depth + 1]))
+    body.append(_move(at[-1], answer))
     tokens.append(_cancel("".join(body)))
     return layout_fragments(tuple(tokens))
 
