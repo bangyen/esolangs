@@ -4,57 +4,21 @@ The load leaves a 1 before each input on the deque, whose head an empty one
 pops as 0.  A lane pops that: a 0 goes to the lane's answer, and after a 1 it
 pops the input, stored complemented, and goes to the next state's lane.  Every
 lane opens with a pop, so one falls into the lane under it.
-
-Two numbers' bits come in step from a longer load: the first half is loaded
-with its 1s behind the inputs, and each input of the second first turns the
-next of those to the back, and the 1 after it to be its own.
 """
 
 from __future__ import annotations
-
-from collections import Counter
-from collections.abc import Iterator
 
 from esolangs.generation.machine import Machine
 from esolangs.generation.template import InputSlot, TemplateToken
 
 
-def walk(
-    found: Machine, n: int, setter: InputSlot, *, halves: bool = False
-) -> list[TemplateToken]:
-    """Return the shortest program of ``found`` over the state orders tried.
-
-    With ``halves``, ``n`` is even and the machine reads the inputs' halves in
-    step, the first half's input first.
-    """
-    marker: list[TemplateToken] = ["INVERT", "PUSH"]
-    load = [*marker, setter] * n
-    if halves:
-        # The setter finds a 1 in the register and leaves a 0.
-        turn = [*marker, "EJECT", "PUSH", "EJECT", "PUSH", setter]
-        load = ["INVERT", *[setter, *marker] * (n // 2), *(turn * (n // 2))[1:]]
-    # A setter is two commands.
-    at = len(load) + n + 1
-    bodies = (_lanes(found, order, at) for order in _orders(found))
-    return [*load, *min(bodies, key=lambda body: len(" ".join(body)))]
-
-
-def _orders(found: Machine) -> Iterator[list[int]]:
-    """Yield the states by age, by use and chained, the start first.
-
-    A chain goes on to the oldest left that the last one moves to, or of all.
-    """
-    uses = Counter(to for half in found.moves for to in half)
+def walk(found: Machine, n: int, setter: InputSlot) -> list[TemplateToken]:
+    """Return the load, a lane a state, the start first, and the two answers."""
     rest = [state for state in range(len(found.answers)) if state != found.start]
-    by_use = sorted(rest, key=lambda state: -uses[state])
-    for order in (rest, rest[::-1], by_use, by_use[::-1]):
-        yield [found.start, *order]
-        chain, left = [found.start], [*order]
-        while left:
-            ahead = {half[chain[-1]] for half in found.moves}
-            chain.append(next((state for state in left if state in ahead), left[0]))
-            left.remove(chain[-1])
-        yield chain
+    # A setter is two commands.
+    body = _lanes(found, [found.start, *rest], 4 * n + 1)
+    marked: list[TemplateToken] = ["INVERT", "PUSH", setter]
+    return [*(marked * n), *body]
 
 
 def _lanes(found: Machine, order: list[int], at: int) -> list[str]:

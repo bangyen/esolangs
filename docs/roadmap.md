@@ -272,11 +272,7 @@ chicken.  Subtracting each read character (``-`` coerces ``"1"``, so no
 truthiness instead of ``push n, sub`` save 8.0%/6.5% at n=7/8 (21.5% at
 n=3), under the 20% declining bar (notes/chicken/sub_read.diff).  The
 loop's counter is read three times at 18 chickens and its backward jump
-costs ~55; with no dup or swap neither shrinks.  Bitdeque has
-no lever (2026-12-17): n=8's 1,792 chars are 768 of `POP GOTO` leaf
-entries (one 4-row suffix word each, ~3 chars a row), a 494-char suffix
-dictionary, ~430 of selector and fork tree and 95 of input slots; racing
-every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
+costs ~55; with no dup or swap neither shrinks.
 
 ## Scaling-removed languages
 

@@ -50,25 +50,6 @@ def _caballo_chain(n: int) -> str:
     return "".join("10"[c == "1"] for c in tree) if n > 2 else tree
 
 
-# language-owners: ["Bitdeque"]
-def _bitdeque_worst(n: int) -> str:
-    """Every level's zero child an already-placed subtree, read permuted.
-
-    ``Z_k = Z_{k+1} F_{k+1}`` places ``F_{k+1}`` before ``F_k = F_{k+1} W_k``;
-    constants of both kinds keep the last level general, and the tree reads
-    ``table[r ^ mask]``, odd levels complemented.  Three inputs cannot fit
-    both constant kinds: its table is the exhaustive argmax.
-    """
-    if n == 3:
-        return "10110010"
-    z, f = "01", "10"
-    for k in range(n - 2, 0, -1):
-        z, f = z + f, f + str((n - k) % 2) * 2 ** (n - k - 1)
-    seen = z + f
-    mask = sum(1 << (n - 1 - level) for level in range(1, n, 2))
-    return "".join(seen[r ^ mask] for r in range(1 << n))
-
-
 # language-owners: ["Boolfuck"]
 def _boolfuck_flip(n: int) -> str:
     """Parity with row 5 flipped: not affine, not symmetric, 12 under the tree max."""
@@ -140,16 +121,6 @@ def _laserfuck_worst(n: int) -> tuple[str, ...]:
         "1" + "0" * (width - 1),
         "0" * (width - 1) + "1",
     )
-
-
-# language-owners: ["Bitdeque"]
-def _bitdeque_tokens(n: int) -> str:
-    """8-bit blocks (17j + 8) mod 256, distinct pairs from n = 12: most tokens."""
-    if n >= 12:
-        pairs = ((1 + i % 254, 1 + i // 254 % 254) for i in range(2 ** (n - 4)))
-        return "".join(f"{a:08b}{b:08b}" for a, b in pairs)
-    offset = 75 if n == 3 else 8
-    return "".join(f"{(17 * j + offset) % 256:08b}" for j in range(2 ** (n - 3)))
 
 
 # language-owners: ["FRACTRAN", "SendStuff", "Stisp"]

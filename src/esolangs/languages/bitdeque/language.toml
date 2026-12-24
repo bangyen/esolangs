@@ -7,17 +7,17 @@ admitted = 2020-07-13T15:19:36-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; from six inputs the tree competes with unary selectors dispatching to shared suffix words; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them"
+qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 23, "7" = 21 }, source_units = 178 }
-"00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 27, "7" = 27 }, source_units = 198 }
-"00110110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 29, "5" = 27, "6" = 29, "7" = 27 }, source_units = 251 }
-"0110" = { commands_by_row = { "0" = 20, "1" = 18, "2" = 17, "3" = 19 }, source_units = 154 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 20, "7" = 17 }, source_units = 146 }
+"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 15, "5" = 15, "6" = 18, "7" = 18 }, source_units = 133 }
+"00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 20, "5" = 18, "6" = 20, "7" = 18 }, source_units = 199 }
+"0110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 15 }, source_units = 135 }
 "01101001" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 34, "4" = 32, "5" = 34, "6" = 34, "7" = 34 }, source_units = 181 }
 "0110100110010110" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 41, "3" = 43, "4" = 41, "5" = 43, "6" = 43, "7" = 43, "8" = 41, "9" = 43, "10" = 43, "11" = 43, "12" = 43, "13" = 43, "14" = 43, "15" = 45 }, source_units = 205 }
-"1101001101101101" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 44, "10" = 42, "11" = 44, "12" = 42, "13" = 42, "14" = 43, "15" = 43 }, source_units = 332 }
-"11111110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 22, "7" = 24 }, source_units = 185 }
+"1101001101101101" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 25, "4" = 21, "5" = 21, "6" = 21, "7" = 21, "8" = 25, "9" = 27, "10" = 23, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 27 }, source_units = 306 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 20, "7" = 16 }, source_units = 139 }
 
 [ablations]
 archive_refs = [
@@ -70,7 +70,7 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4657
+size = 5420
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -83,31 +83,6 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 
-[ablations.suffix_words]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4657, unit = "chars" }
-scale = 1
-rows = [0, 341, 682, 1023]
-budget = 15
-band = "fast"
-audited = 2026-12-04
-construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "A unary selector uses one POP and one conditional GOTO per bank entry. On the 16-input cycle table the source falls from 209,032 to 132,488 characters."
-
-[ablations.selector_width_20261220]
-kind = "replay"
-witness = { arity = 16, rule = "random", seed = 1847 }
-source = { before = 132167, after = 122980, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 21845, 43690, 65535]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "The selector stayed eight wide at every size. It now takes a third of the inputs above the suffix, up to 64 ways, halving the prefix forks at each step. Random tables: 1.1% n=12, 3.1% n=14, 7.0% n=16, 8.7% n=17, 11.1% n=19, 12.0% n=20."
-
 [ablations.state_machine]
 kind = "replay"
 baseline_revision = "9fa8dab7bb108dcf2c62a0bd33cfeff91daf3197"
@@ -119,16 +94,15 @@ rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "A table few states answer is walked: a 1 is loaded before each input, the 0 of an empty deque ends the inputs, and each state is a lane of at most eight commands that ejects both and jumps to the next state's, falling into the lane under it where it can. Chars at n=6 / 8 / 10 / 12: two adjacent ones 422 / 548 / 677 / 811 -> 288 / 336 / 384 / 432; contains 101 456 / 625 / 801 / 980 -> 330 / 378 / 426 / 474; row divisible by 5 470 / 595 / 706 / 817 -> 365 / 413 / 461 / 509; runs of 1s by threes 497 / 801 / 1,118 / 1,437 -> 407 / 455 / 503 / 551; longest run odd (20 states) 2,487 -> 1,136 at n=12. With a load that turns the first half's inputs back between the second's, two numbers' bits come in step: at n=8 / 10 / 12 / 14 a < b and a + b carries 869 / 1,480 / 2,629 / 4,867 -> 516 / 586 / 662 / 735, a = b 824 / 1,480 / 2,636 / 4,867 -> 474 / 544 / 615 / 692 (521 corpus tables, 15 changed, none grew, 309,661 chars to 287,235, 60 of their rows right; 126 random machines, 696 rows right). Before it, 161 of 545 corpus tables changed and none grew, 247,158 chars to 224,223. The forced walks of 4,429 tables ran 90,338 rows right, and each of 120 machines with its answers flipped missed every row tried. The shortest of eight state orders ships."
+notes = "A table few states answer is walked: a 1 is loaded before each input, the 0 of an empty deque ends the inputs, and each state is a lane of at most eight commands that ejects both and jumps to the next state's, falling into the lane under it where it can. Chars at n=6 / 8 / 10 / 12: two adjacent ones 422 / 548 / 677 / 811 -> 288 / 336 / 384 / 432; contains 101 456 / 625 / 801 / 980 -> 330 / 378 / 426 / 474; row divisible by 5 470 / 595 / 706 / 817 -> 365 / 413 / 461 / 509; runs of 1s by threes 497 / 801 / 1,118 / 1,437 -> 407 / 455 / 503 / 551; longest run odd (20 states) 2,487 -> 1,136 at n=12. Before it, 161 of 545 corpus tables changed and none grew, 247,158 chars to 224,223. The forced walks of 4,429 tables ran 90,338 rows right, and each of 120 machines with its answers flipped missed every row tried. Two numbers read in step and the best of eight state orders were removed 2026-12-24 (one benchmark table shorter; 2.3%)."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 
 [resource_evidence.execution]
-# The load and a tree path are O(n), one pop a level, and a leaf drains n+1;
-# the bank route adds <= 63 flags and <= 64 pop pairs: O(n).  A walk runs at most eight
-# commands an input: O(n).
+# The load and a tree path are O(n), one pop a level, and a leaf drains n; a
+# walk runs at most eight commands an input: O(n).
 growth = "poly n"
 unit = "commands"
 

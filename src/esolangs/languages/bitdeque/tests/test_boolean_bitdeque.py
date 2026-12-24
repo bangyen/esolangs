@@ -19,7 +19,7 @@ from tests.support.witness_tables import witnesses
 
 
 @pytest.mark.parametrize("width", [None, 9])
-def test_exit_jump_lands_on_an_operation(width: int | None) -> None:
+def test_jumps_land_on_an_operation_or_just_past_the_last(width: int | None) -> None:
     from esolangs.languages.bitdeque.interpreter import _Machine
 
     table = "0001"
@@ -28,17 +28,13 @@ def test_exit_jump_lands_on_an_operation(width: int | None) -> None:
     for row, answer in enumerate(table):
         program = language.instantiate(template, list(map(int, f"{row:02b}")))
         machine = _Machine(program.source, ScriptedIO())
-        destinations = []
         while not machine.halted:
             token = machine.tokens[machine.ind]
             if machine.reg and token.startswith("GOTO "):
                 destination = int(token[5:])
-                assert 1 <= destination <= machine.size
-                destinations.append(destination)
+                assert 1 <= destination <= machine.size + 1
             machine.step()
-        assert destinations[-1] == machine.size - 1
         assert machine.deq == (int(answer),)
-        assert machine.reg == 1
 
 
 class TestParameterizedBitdeque:
@@ -86,28 +82,23 @@ class TestParameterizedBitdeque:
         from esolangs.languages.bitdeque.interpreter import run
 
         template = generators.bitdeque("0101")
-        prelude_and_load = " ".join(self.instantiate(template, [0, 1]).split()[:12])
+        load = " ".join(self.instantiate(template, [0, 1]).split()[:4])
         io = ScriptedIO()
-        run(prelude_and_load, io)
+        run(load, io)
         assert io.getvalue() == "0 0"  # input 1's one pushed as a zero
         for bits in ([0, 0], [0, 1], [1, 0], [1, 1]):
             assert self.run_bitdeque(self.instantiate(template, bits)) == str(bits[1])
 
-    def test_constant_leaf_and_shared_halt_trampoline(self) -> None:
-        """Whole constants need no trampoline; branching leaves still share one."""
+    def test_each_answer_is_pushed_by_one_leaf(self) -> None:
+        """Every other leaf is a jump, and the last leaf runs off the end."""
         from esolangs.languages.bitdeque import generator as generators
 
         assert_analysis_complement("Bitdeque", "decision_layers")
-        template = generators.bitdeque("0000")
-        assert "POP" in template
-        assert "GOTO" not in template
-        template = generators.bitdeque("0011")
-        assert template.startswith("GOTO 4 INVERT GOTO 5 GOTO ")
-        assert f"{template} ".count("GOTO 1 ") == 2
-        # No constant above the leaves: each last level halts through it.
+        assert generators.bitdeque("0000").split()[2:] == ["POP", "POP", "POP", "PUSH"]
+        assert generators.bitdeque("0001").endswith(" INVERT PUSH")
         with patch.object(generators, "machine", return_value=None):
-            template = generators.bitdeque("01101001")
-        assert f"{template} ".count("GOTO 1 ") == 4
+            for table in ("0011", "01101001"):
+                assert generators.bitdeque(table).split().count("PUSH") == 2
 
 
 def test_bitdeque_short_load_witness_tables(subtests: pytest.Subtests) -> None:
@@ -138,7 +129,7 @@ def test_bitdeque_short_load_floor_and_rendered_total() -> None:
             len(esolangs.generate("Bitdeque", format(value, "08b"), width=1).source)
             for value in range(256)
         )
-        == 119_283
+        == 107_810
     )
 
 
@@ -149,7 +140,7 @@ def test_bitdeque_width_eleven_is_the_normal_load() -> None:
         len(esolangs.generate("Bitdeque", "0110", width=width).source)
         for width in (10, 11)
     ]
-    assert sizes == [322, 154]
+    assert sizes == [304, 135]
 
 
 @pytest.mark.parametrize("width", [1, 9, 40, 80])
@@ -176,7 +167,7 @@ def test_bitdeque_short_load_rejects_changed_prefix() -> None:
     pair = bitdeque_setters(template, 2)
     assert pair == (("POP  ", "EJECT"),) * 2
     with pytest.raises(ValueError, match="shorter than"):
-        bitdeque_setters(template.replace("GOTO 17", "GOTO 18"), 2)
+        bitdeque_setters(template.replace("GOTO 12", "GOTO 13"), 2)
 
 
 def test_bitdeque_short_load_rejects_wrong_table_provenance() -> None:
@@ -242,14 +233,14 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                         assert steps + 1 == 3 * n + 3 + int(bit)
                         cursor = 3 * n + 2 + int(bit)
                         assert written.bits == n + 2 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 53_816
+    assert three_input_corpus_size("Bitdeque") == 43_214
 
 
 def test_pointer_witness_attains_command_count(subtests: pytest.Subtests) -> None:
     for n in [4, 5, 6, 11, 12, 13]:
         with subtests.test(n=n):
             from esolangs.generation.template import layout_tokens
-            from esolangs.languages.bitdeque.generator import _bitdeque_ordered
+            from esolangs.languages.bitdeque.generator import _tree
             from esolangs.languages.bitdeque.interpreter import _Machine
             from esolangs.languages.bitdeque.tests.resource_witnesses import (
                 _pointer_table,
@@ -257,7 +248,7 @@ def test_pointer_witness_attains_command_count(subtests: pytest.Subtests) -> Non
 
             table = _pointer_table(n)
             language = esolangs.Language("Bitdeque")
-            tree = layout_tokens(_bitdeque_ordered(table))
+            tree = layout_tokens(_tree(table))
             template = esolangs.TemplateArtifact(
                 tree.source,
                 "Bitdeque",
@@ -270,24 +261,6 @@ def test_pointer_witness_attains_command_count(subtests: pytest.Subtests) -> Non
                 machine.step()
             assert machine.ind == machine.size
             assert machine.deq == (int(table[0]),)
-
-
-def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:
-    """Majority of 12 is 679 chars; ignored inputs are ejected or drained."""
-    from esolangs.languages.bitdeque import generator
-
-    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    with patch.object(generator, "machine", return_value=None):
-        assert len(esolangs.generate("Bitdeque", majority).source) == 679
-    # One, two or five of inputs 0, 1, 3, 4, 5 and 6 of 9: every row.
-    table = "".join("0110010"[(r & 0b110111100).bit_count()] for r in range(512))
-    with patch.object(generator, "machine", return_value=None):
-        artifact = esolangs.generate("Bitdeque", table)
-    # Six answers and two trailing inputs may be left, and one pop more.
-    assert "POP " * 9 + "PUSH INVERT GOTO 1" in artifact.source
-    for r in range(512):
-        bits = [r >> (8 - j) & 1 for j in range(9)]
-        assert artifact.evaluate(bits).answer == table[r]
 
 
 def test_few_states_are_walked() -> None:
@@ -314,35 +287,6 @@ def test_few_states_are_walked() -> None:
                         assert artifact.evaluate(bits).answer == answer, (n, row)
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     assert len(esolangs.generate("Bitdeque", adjacent).source) == 432
-
-
-def test_two_numbers_are_walked_in_step() -> None:
-    """Forced walks of a comparison and a carry answer every row, wrapped too."""
-    from esolangs.generation.machine import machine
-    from esolangs.generation.projection import read_at
-    from esolangs.generation.template import layout_tokens
-    from esolangs.languages.bitdeque import generator
-    from esolangs.languages.bitdeque.walk import walk
-
-    for n in (2, 4, 6):
-        half = n // 2
-        order = [at for pair in range(half) for at in (pair, half + pair)]
-        pairs = [divmod(row, 1 << half) for row in range(1 << n)]
-        for table in (
-            "".join(str(int(a < b)) for a, b in pairs),
-            "".join(str(a + b >> half) for a, b in pairs),
-        ):
-            found = machine(read_at(table, order, n))
-            assert found is not None
-            layout = layout_tokens(walk(found, n, generator._SETTER, halves=True))
-            with patch.object(generator, "_raced", return_value=layout):
-                for width in (None, 30):
-                    artifact = esolangs.generate("Bitdeque", table, width=width)
-                    for row, answer in enumerate(table):
-                        bits = [int(bit) for bit in f"{row:0{n}b}"]
-                        assert artifact.evaluate(bits).answer == answer, (n, row)
-    below = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
-    assert len(esolangs.generate("Bitdeque", below).source) == 662
 
 
 def test_balanced_rows_hold_equal_commands() -> None:
@@ -382,4 +326,4 @@ def test_width_moves_a_pair_down_whole() -> None:
     """Under a requested width every run fits its line, so a row may be short."""
     source = esolangs.generate("Bitdeque", "0001", width=23).source
     pair = TEMPLATE_CHAR * 11
-    assert source.split("\n")[1:4] == ["GOTO 24 INVERT", pair, pair + "     EJECT"]
+    assert source.split("\n")[:2] == [pair, pair + "     EJECT"]

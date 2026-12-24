@@ -52,7 +52,6 @@ befunge
 bfstack
 bifunge
 bit_tilde
-bitdeque
 bitwise_cyclic_tag
 bleh
 blindfolded_arithmetic
