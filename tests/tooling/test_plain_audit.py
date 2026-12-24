@@ -83,7 +83,6 @@ globe
 hot
 iebel
 im_a_queue
-inject
 intercal
 irc_trench
 jumpless_language

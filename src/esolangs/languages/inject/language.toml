@@ -1,11 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-tree_to_loop_cutoff = { tables = [{ arity = 1, rule = "dense" }, { arity = 2, rule = "dense" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_halving_lookup_executes_wide_rows" }
-
 [catalogue]
-folding_ignored_read = "the input loop halves the full table, so an ignored input doubles T as a real one does (128 chars against 128 at n=8, dense); the projecting halving drops it but pays about 70 chars a level, 721 against 281 with one ignored input at n=8 random, and ships only from n=14 (2,620 against 2,678)"
+folding_constant = "the loop halves the whole table once an input, whatever the halves hold"
+folding_ignored_read = "the loops run to the end of input, so inputs ignored ahead of the first essential one are read before them and a later one is halved by as a real one is"
 
 [curation]
 backlinks = 4
@@ -13,17 +11,17 @@ admitted = 2026-09-01T10:54:08-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds several rows, expanded first; a table few states answer moves a state letter an input at a time, or by a bit of either half"
+qualification = "one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds five rows, expanded first; a table few states answer moves a state letter an input at a time"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 96 }
+"00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
 "00001100" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
 "00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
-"0110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26 }, source_units = 95 }
-"01101001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 96 }
-"0110100110010110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 97 }
+"0110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28 }, source_units = 96 }
+"01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
+"0110100110010110" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 108 }
 "1101001101101101" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 108 }
-"11111110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 96 }
+"11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
 
 [ablations]
 archive_refs = [
@@ -44,21 +42,10 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.shared_tree_race_20261203]
-kind = "measurement"
-witness = { arity = 8, rule = "parity" }
-source = { value = 101, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.inject.generator:inject_request"
-notes = "From n=5 race the existing shared tree against the halving lookup by characters, with no added runtime state; both build in O(T). At n=8 the tree cuts parity and AND from 917 to 565 and 376 chars, and wins 299 of 526 structured and symmetric probe tables at n=8. Random tables keep the halving, which retains the exact witnesses."
-
 [ablations.input_loop_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 101, unit = "chars" }
+source = { value = 135, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -95,7 +82,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 101
+size = 135
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -103,7 +90,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 101
+size = 132
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -121,7 +108,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 1023
+size = 1092
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -131,8 +118,7 @@ version = 3
 construction = "esolangs.languages.inject.generator:inject_request"
 
 [resource_evidence.execution]
-# The loop runs eight lines a read; a tree's worst row is its line DAG's
-# longest path, each input tested at most once.
+# The loop runs eight lines a read.
 growth = "linear"
 unit = "commands"
 
@@ -168,4 +154,4 @@ band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.inject.generator:inject_request"
-notes = "The loop's table was one 0 or 1 a row. A symbol now stands for r rows: one inject puts r zeros before every symbol, one a row turns its zero into a one when the symbol is in a class, and one drops the symbols. Gray-code numbering halves the ranges a class needs. Symbols are ASCII through r=5. The halving packs its projected table the same way. Random tables save 19.3, 41.1, 68.2, 75.6 and 80.5% at n=8, 9, 11, 12 and 13; none of some 8,900 sampled tables grew. Commands rise by r+2 a run."
+notes = "The loop's table was one 0 or 1 a row. A symbol now stands for five rows: one inject puts five zeros before every symbol, one a row turns its zero into a one when the symbol is in a class, and one drops the symbols. Gray-code numbering halves the ranges a class needs. The 180 characters of expansion pay from n=8. Choosing one to eight rows a symbol by the table's size saves 2.9% more over the benchmark tables, under the bar."
