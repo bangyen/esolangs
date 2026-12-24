@@ -95,52 +95,51 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
         peak = max(peak, written.bits)
 
 
-@pytest.mark.parametrize("commonest", list(permutations(("00", "01", "10", "11"), 2)))
-def test_every_choice_of_cheap_pairs_decodes(commonest: tuple[str, str]) -> None:
+def test_every_choice_of_cheap_pairs_decodes(subtests: pytest.Subtests) -> None:
     """Each two commonest pairs pick their own polarities and lanes."""
-    from esolangs.languages.two_d_reverse.generator import _lookup, _render
+    for commonest in list(permutations(("00", "01", "10", "11"), 2)):
+        with subtests.test(commonest=commonest):
+            from esolangs.languages.two_d_reverse.generator import _lookup, _render
 
-    rows = ["00", "01", "10", "11", commonest[0], commonest[0], commonest[0]]
-    rows = [*rows, commonest[1]]
-    table = "".join(row[k] for k in (0, 1) for row in rows)
-    template = _render(_lookup(table, 4, [0, 1, 2, 3], paired=True))
-    for row in range(16):
-        bits = iter(f"{row:04b}")
-        code = "".join(
-            ("+" if next(bits) == "1" else ".") if ch == TEMPLATE_CHAR else ch
-            for ch in str(template.source)
-        )
-        assert _out(code).startswith(f"{table[row]} 0\n")
+            rows = ["00", "01", "10", "11", commonest[0], commonest[0], commonest[0]]
+            rows = [*rows, commonest[1]]
+            table = "".join(row[k] for k in (0, 1) for row in rows)
+            template = _render(_lookup(table, 4, [0, 1, 2, 3], paired=True))
+            for row in range(16):
+                bits = iter(f"{row:04b}")
+                code = "".join(
+                    ("+" if next(bits) == "1" else ".") if ch == TEMPLATE_CHAR else ch
+                    for ch in str(template.source)
+                )
+                assert _out(code).startswith(f"{table[row]} 0\n")
 
 
-@pytest.mark.parametrize(
-    ("name", "chars"),
-    # Both signs; an ignored input between; two weights by turns; one weight;
-    # the one input itself.
-    [
+def test_a_signed_sum_picks_the_answer(subtests: pytest.Subtests) -> None:
+    for name, chars in [
         ("less", 164),
         ("ones", 42),
         ("ignored", 45),
         ("fifth", 77),
         ("majority", 39),
         ("one", 16),
-    ],
-)
-def test_a_signed_sum_picks_the_answer(name: str, chars: int) -> None:
-    answer = {
-        "less": lambda row: row >> 3 < row & 7,
-        "ones": lambda row: (row >> 3).bit_count() > (row & 7).bit_count(),
-        "ignored": lambda row: (row >> 4).bit_count() > (row & 1) + (row >> 2 & 1),
-        "fifth": lambda row: row % 5 == 0,
-        "majority": lambda row: row.bit_count() > 3,
-        "one": lambda row: not row >> 2 & 1,
-    }[name]
-    table = "".join(str(int(answer(row))) for row in range(64))
-    artifact = esolangs.generate("2D-Reverse", table)
-    assert len(artifact.source) == chars
-    for row, bit in enumerate(table):
-        bits = [row >> (5 - i) & 1 for i in range(6)]
-        assert artifact.evaluate(bits).answer == bit
+    ]:
+        with subtests.test(name=name, chars=chars):
+            answer = {
+                "less": lambda row: row >> 3 < row & 7,
+                "ones": lambda row: (row >> 3).bit_count() > (row & 7).bit_count(),
+                "ignored": lambda row: (
+                    (row >> 4).bit_count() > (row & 1) + (row >> 2 & 1)
+                ),
+                "fifth": lambda row: row % 5 == 0,
+                "majority": lambda row: row.bit_count() > 3,
+                "one": lambda row: not row >> 2 & 1,
+            }[name]
+            table = "".join(str(int(answer(row))) for row in range(64))
+            artifact = esolangs.generate("2D-Reverse", table)
+            assert len(artifact.source) == chars
+            for row, bit in enumerate(table):
+                bits = [row >> (5 - i) & 1 for i in range(6)]
+                assert artifact.evaluate(bits).answer == bit
 
 
 def test_wide_sums_keep_their_steps_linear() -> None:

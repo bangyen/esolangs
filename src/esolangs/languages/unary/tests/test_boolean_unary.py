@@ -33,26 +33,27 @@ def _answer(machine: BFMachine | _Machine) -> tuple[str, int]:
     raise AssertionError("neither halt nor fixed cycle")
 
 
-@pytest.mark.parametrize(
-    "table", ["00", "01", "10", "11", "0101", "1010", "0000", "1111"]
-)
-def test_generated_sources_execute_every_row(table: str) -> None:
-    if table == "01":
-        from esolangs.languages.unary import generator
+def test_generated_sources_execute_every_row(subtests: pytest.Subtests) -> None:
+    for table in ["00", "01", "10", "11", "0101", "1010", "0000", "1111"]:
+        with subtests.test(table=table):
+            if table == "01":
+                from esolangs.languages.unary import generator
 
-        with patch.object(
-            generator, "_emit", side_effect=lambda _t, _n, emit: emit(",+[++]")
-        ):
-            assert evaluate_generated("Unary", table) == "10"
-    source = unary(table)
-    assert decode(source) == _decoded(table)
-    n = len(table).bit_length() - 1
-    for row, expected in enumerate(table):
-        bits = tuple((row >> shift) & 1 for shift in range(n - 1, -1, -1))
-        machine = _Machine(source, ScriptedIO(esolangs.encode_inputs("Unary", bits)))
-        assert _answer(machine) == (expected, n)
-    if table == "0101":
-        assert len(source) == 449_687
+                with patch.object(
+                    generator, "_emit", side_effect=lambda _t, _n, emit: emit(",+[++]")
+                ):
+                    assert evaluate_generated("Unary", table) == "10"
+            source = unary(table)
+            assert decode(source) == _decoded(table)
+            n = len(table).bit_length() - 1
+            for row, expected in enumerate(table):
+                bits = tuple((row >> shift) & 1 for shift in range(n - 1, -1, -1))
+                machine = _Machine(
+                    source, ScriptedIO(esolangs.encode_inputs("Unary", bits))
+                )
+                assert _answer(machine) == (expected, n)
+            if table == "0101":
+                assert len(source) == 449_687
 
 
 @pytest.mark.medium

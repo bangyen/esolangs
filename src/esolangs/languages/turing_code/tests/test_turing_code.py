@@ -59,9 +59,8 @@ def test_comments_and_escapes() -> None:
     assert _output(code) == '["a\\"b#"]'
 
 
-@pytest.mark.parametrize(
-    "code",
-    [
+def test_malformed_programs_raise(subtests: pytest.Subtests) -> None:
+    for code in [
         "",
         "set state A",
         "!!NDTM\nset state A",
@@ -80,11 +79,9 @@ def test_comments_and_escapes() -> None:
         '!!DTM\nset tape ["a]\nset state A',
         "!!DTM\n(* open\nset state A",
         "!!DTM\nset state A\nA{0,1,R,A",
-    ],
-)
-def test_malformed_programs_raise(code: str) -> None:
-    with pytest.raises(ProgramError):
-        run(code, ScriptedIO())
+    ]:
+        with subtests.test(code=code), pytest.raises(ProgramError):
+            run(code, ScriptedIO())
 
 
 def test_decode_widens_the_live_tape() -> None:

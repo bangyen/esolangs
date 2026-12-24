@@ -190,19 +190,25 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [1, 2, 3, 8])
-@pytest.mark.parametrize("bit", "01")
-def test_constant_leaf_preserves_shape_and_input_consumption(n: int, bit: str) -> None:
+def test_constant_leaf_preserves_shape_and_input_consumption(
+    subtests: pytest.Subtests,
+) -> None:
     """A constant needs only input discards and the printed literal."""
-    if n == 1 and bit == "0":
-        _check_constants()
-        _check_identities()
-    program = boolean.bfstack(bit * (1 << n))
-    assert len(program) == n + 50 + int(bit)
-    for row in range(1 << n):
-        assert run_bfstack(program, list(format(row, f"0{n}b"))) == bit
-    stdin = esolangs.encode_inputs("BFStack", [1] * n) + "0"
-    assert run("BFStack", program + ",.", stdin=stdin).unwrap().output == bit + "0"
+    for bit in "01":
+        for n in [1, 2, 3, 8]:
+            with subtests.test(bit=bit, n=n):
+                if n == 1 and bit == "0":
+                    _check_constants()
+                    _check_identities()
+                program = boolean.bfstack(bit * (1 << n))
+                assert len(program) == n + 50 + int(bit)
+                for row in range(1 << n):
+                    assert run_bfstack(program, list(format(row, f"0{n}b"))) == bit
+                stdin = esolangs.encode_inputs("BFStack", [1] * n) + "0"
+                assert (
+                    run("BFStack", program + ",.", stdin=stdin).unwrap().output
+                    == bit + "0"
+                )
 
 
 @pytest.mark.medium

@@ -54,9 +54,8 @@ def test_wiki_expanded_form_is_the_cat_less_one_equals(monkeypatch) -> None:
     )
 
 
-@pytest.mark.parametrize(
-    ("code", "stdin", "expected"),
-    [
+def test_commands(subtests: pytest.Subtests) -> None:
+    for code, stdin, expected in [
         # ``=`` assigns the second string to the top's name; ``+`` reads an
         # unset ``""`` as empty.
         ("(+)(|)=(|)()+", "", "\x01"),
@@ -69,10 +68,9 @@ def test_wiki_expanded_form_is_the_cat_less_one_equals(monkeypatch) -> None:
         ("", "\x02", "\x00"),
         ("1a(+)1a & a comment\n 1a", "", "\x01"),
         ("7(+)", "", "\x01"),  # digits naming no macro are dropped
-    ],
-)
-def test_commands(code: str, stdin: str, expected: str) -> None:
-    assert _run(code, stdin) == expected
+    ]:
+        with subtests.test(code=code, stdin=stdin, expected=expected):
+            assert _run(code, stdin) == expected
 
 
 @pytest.mark.parametrize(
@@ -207,12 +205,13 @@ def _check_output_retry(monkeypatch: pytest.MonkeyPatch) -> None:
             assert calls == list(attempt)
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, 4, 5])
-def test_generated_programs(n: int) -> None:
-    for table in witnesses(n):
-        code = smu(table)
-        for row in range(1 << n):
-            assert _run(code, f"{row:0{n}b}") == table[row], (table, row)
+def test_generated_programs(subtests: pytest.Subtests) -> None:
+    for n in [1, 2, 3, 4, 5]:
+        with subtests.test(n=n):
+            for table in witnesses(n):
+                code = smu(table)
+                for row in range(1 << n):
+                    assert _run(code, f"{row:0{n}b}") == table[row], (table, row)
 
 
 def test_a_repeated_subtree_is_written_once() -> None:

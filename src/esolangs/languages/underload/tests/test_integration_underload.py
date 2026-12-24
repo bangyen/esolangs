@@ -43,15 +43,18 @@ def test_memory_probe_template_reaches_execution() -> None:
     assert _evaluate("Underload", _growing_template(3), inputs=1, isolated=True) == "01"
 
 
-@pytest.mark.parametrize("limit", [0, True, 1.5, "1", 1 << 63])
-def test_invalid_memory_budget_precedes_source_reads(limit: object) -> None:
-    with pytest.raises(esolangs.ArgumentError, match="max_memory"):
-        run(
-            "Underload",
-            Path("missing"),
-            isolated=True,
-            limits=esolangs.ExecutionLimits(max_memory=limit),
-        ).unwrap()
+def test_invalid_memory_budget_precedes_source_reads(subtests: pytest.Subtests) -> None:
+    for limit in [0, True, 1.5, "1", 1 << 63]:
+        with (
+            subtests.test(limit=limit),
+            pytest.raises(esolangs.ArgumentError, match="max_memory"),
+        ):
+            run(
+                "Underload",
+                Path("missing"),
+                isolated=True,
+                limits=esolangs.ExecutionLimits(max_memory=limit),
+            ).unwrap()
 
 
 def test_memory_budget_selects_isolation(monkeypatch) -> None:

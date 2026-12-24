@@ -69,11 +69,12 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [5, 6, 7, 8, 9, 10])
-def test_size_witness_runs(n: int) -> None:
-    table = size_witness(n)
-    program = esolangs.generate("SendStuff", table)
-    assert _evaluate("SendStuff", program, inputs=n, max_rows=1 << n) == table
+def test_size_witness_runs(subtests: pytest.Subtests) -> None:
+    for n in [5, 6, 7, 8, 9, 10]:
+        with subtests.test(n=n):
+            table = size_witness(n)
+            program = esolangs.generate("SendStuff", table)
+            assert _evaluate("SendStuff", program, inputs=n, max_rows=1 << n) == table
 
 
 @pytest.mark.medium

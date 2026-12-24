@@ -51,19 +51,22 @@ def test_constant_ring_reads_and_prints_without_a_lookup(
         assert run_clockwise(boolean.clockwise(table), [0] * n) == other
 
 
-@pytest.mark.parametrize(
-    ("table", "size"),
-    [("00", 35), ("11", 39), ("01", 39), ("0011", 59), ("00001111", 97)],
-)
 def test_balanced_ring_for_at_most_one_input_has_the_square_size(
-    table: str, size: int
+    subtests: pytest.Subtests,
 ) -> None:
-
-    program = str(esolangs.generate("clockwise", table, balance=True).source)
-    assert len(program) == size
-    n = len(table).bit_length() - 1
-    for row in range(1 << n):
-        assert run_clockwise(program, row_bits(row, n)) == table[row]
+    for table, size in [
+        ("00", 35),
+        ("11", 39),
+        ("01", 39),
+        ("0011", 59),
+        ("00001111", 97),
+    ]:
+        with subtests.test(table=table, size=size):
+            program = str(esolangs.generate("clockwise", table, balance=True).source)
+            assert len(program) == size
+            n = len(table).bit_length() - 1
+            for row in range(1 << n):
+                assert run_clockwise(program, row_bits(row, n)) == table[row]
 
 
 @pytest.mark.parametrize("width", [None, 1, 20])
@@ -228,22 +231,24 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("width", [1, 3, 9, 10, 11, 20, 27, 80])
-def test_width_rotates_the_lookup_without_changing_answers(width: int) -> None:
+def test_width_rotates_the_lookup_without_changing_answers(
+    subtests: pytest.Subtests,
+) -> None:
     """Both lookup orientations execute every row, including floor widths."""
-
-    for n in range(1, 7):
-        table = ("01101001" * 8)[: 1 << n]
-        plain = boolean.clockwise(table)
-        program = esolangs.generate("Clockwise", table, width=width).source
-        plain_width = max(map(len, plain.splitlines()))
-        assert max(map(len, program.splitlines())) <= max(
-            width, min(plain_width, 2 if n <= 2 else 2 * n + 5)
-        )
-        if plain_width <= width:
-            assert program == plain
-        for combo in range(1 << n):
-            assert run_clockwise(program, row_bits(combo, n)) == table[combo]
+    for width in [1, 3, 9, 10, 11, 20, 27, 80]:
+        with subtests.test(width=width):
+            for n in range(1, 7):
+                table = ("01101001" * 8)[: 1 << n]
+                plain = boolean.clockwise(table)
+                program = esolangs.generate("Clockwise", table, width=width).source
+                plain_width = max(map(len, plain.splitlines()))
+                assert max(map(len, program.splitlines())) <= max(
+                    width, min(plain_width, 2 if n <= 2 else 2 * n + 5)
+                )
+                if plain_width <= width:
+                    assert program == plain
+                for combo in range(1 << n):
+                    assert run_clockwise(program, row_bits(combo, n)) == table[combo]
 
 
 def test_rotated_lookup_size_is_linear() -> None:

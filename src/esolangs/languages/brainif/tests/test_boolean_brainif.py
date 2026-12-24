@@ -319,22 +319,27 @@ def test_a_narrow_five_input_lookup_has_an_exact_size() -> None:
     assert _evaluate("BrainIf", program, inputs=5) == table
 
 
-@pytest.mark.parametrize("n", [1, 3, 4, 5, 6, 8, 12])
-def test_constants_read_first_and_leave_the_next_record(n) -> None:
-    from esolangs.languages.brainif.interpreter import run
+def test_constants_read_first_and_leave_the_next_record(
+    subtests: pytest.Subtests,
+) -> None:
+    for n in [1, 3, 4, 5, 6, 8, 12]:
+        with subtests.test(n=n):
+            from esolangs.languages.brainif.interpreter import run
 
-    for bit in "01":
-        for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("BrainIf", bit * (1 << n), **options).source
-            if not options:
-                assert len(program) == 28 * n + (770 if bit == "0" else 11)
-            rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
-            for row in rows:
-                io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
-                run(program.splitlines(), io)
-                assert io.getvalue() == bit
-                assert io.reads == n
-                assert io.input_char() == ord("Q")
+            for bit in "01":
+                for options in ({}, {"width": 1}, {"balance": True}):
+                    program = esolangs.generate(
+                        "BrainIf", bit * (1 << n), **options
+                    ).source
+                    if not options:
+                        assert len(program) == 28 * n + (770 if bit == "0" else 11)
+                    rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
+                    for row in rows:
+                        io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
+                        run(program.splitlines(), io)
+                        assert io.getvalue() == bit
+                        assert io.reads == n
+                        assert io.input_char() == ord("Q")
 
 
 def _check_or_zero_entries() -> None:

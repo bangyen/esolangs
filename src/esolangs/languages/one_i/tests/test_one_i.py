@@ -55,9 +55,10 @@ def _value(code: str) -> str:
     return _text(top)  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize(("value", "code"), CONSTANTS)
-def test_wiki_constants(value: str, code: str) -> None:
-    assert _value(code) == value
+def test_wiki_constants(subtests: pytest.Subtests) -> None:
+    for value, code in CONSTANTS:
+        with subtests.test(value=value, code=code):
+            assert _value(code) == value
 
 
 def test_the_wiki_constant_for_22_is_12() -> None:

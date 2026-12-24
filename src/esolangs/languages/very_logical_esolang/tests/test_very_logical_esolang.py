@@ -53,10 +53,13 @@ def test_stuck_head_normalizes_arguments_left_to_right() -> None:
     assert _out("``c`1i`0i") == "10"
 
 
-@pytest.mark.parametrize("code", ["", "(", "I)", "K", "``c", "ii", "Ci", "`I`ii"])
-def test_malformed_programs(code: str) -> None:
-    with pytest.raises(ValueError, match=r"combinator|match|expression|backtick"):
-        run(code, ScriptedIO())
+def test_malformed_programs(subtests: pytest.Subtests) -> None:
+    for code in ["", "(", "I)", "K", "``c", "ii", "Ci", "`I`ii"]:
+        with (
+            subtests.test(code=code),
+            pytest.raises(ValueError, match=r"combinator|match|expression|backtick"),
+        ):
+            run(code, ScriptedIO())
 
 
 def test_non_binary_input() -> None:

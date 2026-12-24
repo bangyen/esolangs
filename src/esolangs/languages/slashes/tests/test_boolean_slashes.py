@@ -32,39 +32,45 @@ def test_run_macros_answer_every_row() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("inputs", [1, 3, 8])
-@pytest.mark.parametrize("bit", ["0", "1"])
-def test_constant_root_parses_inputs_without_selecting_a_table(inputs, bit) -> None:
-    if inputs == 1 and bit == "0":
-        _check_constants()
-    table = bit * (1 << inputs)
-    template = esolangs.generate("///", table)
-    assert len(template.source) == inputs + 4
-    assert template.source.count("$") == inputs
-    assert _evaluate("///", template, inputs=inputs) == table
-    assert _is_unfilled_template(template.source)
-    with pytest.raises(TemplateError, match="fill the template"):
-        esolangs.run("///", template).unwrap()
-    for row in (0, (1 << inputs) - 1):
-        bits = [int(c) for c in format(row, f"0{inputs}b")]
-        program = esolangs.Language("///").instantiate(template, bits)
-        assert not _is_unfilled_template(program.source)
-        vm = make_vm("///", program)
-        state = WrittenState(_capture_workspace(vm))
-        commands = 0
-        while not vm.halted and commands < inputs + 5:
-            vm.step()
-            state.sample(_capture_workspace(vm))
-            commands += 1
-        assert vm.halted
-        assert vm.output == bit
-        assert commands == 3
-        assert state.bits <= 16 * inputs + 32
+def test_constant_root_parses_inputs_without_selecting_a_table(
+    subtests: pytest.Subtests,
+) -> None:
+    for bit in ["0", "1"]:
+        for inputs in [1, 3, 8]:
+            with subtests.test(bit=bit, inputs=inputs):
+                if inputs == 1 and bit == "0":
+                    _check_constants()
+                table = bit * (1 << inputs)
+                template = esolangs.generate("///", table)
+                assert len(template.source) == inputs + 4
+                assert template.source.count("$") == inputs
+                assert _evaluate("///", template, inputs=inputs) == table
+                assert _is_unfilled_template(template.source)
+                with pytest.raises(TemplateError, match="fill the template"):
+                    esolangs.run("///", template).unwrap()
+                for row in (0, (1 << inputs) - 1):
+                    bits = [int(c) for c in format(row, f"0{inputs}b")]
+                    program = esolangs.Language("///").instantiate(template, bits)
+                    assert not _is_unfilled_template(program.source)
+                    vm = make_vm("///", program)
+                    state = WrittenState(_capture_workspace(vm))
+                    commands = 0
+                    while not vm.halted and commands < inputs + 5:
+                        vm.step()
+                        state.sample(_capture_workspace(vm))
+                        commands += 1
+                    assert vm.halted
+                    assert vm.output == bit
+                    assert commands == 3
+                    assert state.bits <= 16 * inputs + 32
 
 
-@pytest.mark.parametrize("suffix", ["", "0", "$", "$2", "$x0", "ab0"])
-def test_constant_recognizer_does_not_reserve_other_literal_dollars(suffix) -> None:
-    assert not _is_unfilled_template("/a///b//" + suffix)
+def test_constant_recognizer_does_not_reserve_other_literal_dollars(
+    subtests: pytest.Subtests,
+) -> None:
+    for suffix in ["", "0", "$", "$2", "$x0", "ab0"]:
+        with subtests.test(suffix=suffix):
+            assert not _is_unfilled_template("/a///b//" + suffix)
 
 
 def test_former_all_ignored_layout_is_not_a_template() -> None:
@@ -260,17 +266,20 @@ def test_unwrappable_source_is_untouched() -> None:
     assert wrap_program("iiiioddo", "slashes", 4) == "iiiioddo"
 
 
-@pytest.mark.parametrize(
-    "table", ["00", "11", "0110", "00001111", "01010101", "0001000100010001"]
-)
-def test_balanced_program_folds_behind_the_newline_rule(table: str) -> None:
+def test_balanced_program_folds_behind_the_newline_rule(
+    subtests: pytest.Subtests,
+) -> None:
     """Constant, ignored-input and full tables all run once folded."""
-    n = len(table).bit_length() - 1
-    plain = esolangs.generate("///", table)
-    balanced = esolangs.generate("///", table, balance=True)
-    assert balance_score(balanced.source) <= balance_score(plain.source)
-    assert _evaluate("///", balanced, inputs=n) == table
-    assert _evaluate("///", balanced, inputs=n) != table[:-1] + str(1 - int(table[-1]))
+    for table in ["00", "11", "0110", "00001111", "01010101", "0001000100010001"]:
+        with subtests.test(table=table):
+            n = len(table).bit_length() - 1
+            plain = esolangs.generate("///", table)
+            balanced = esolangs.generate("///", table, balance=True)
+            assert balance_score(balanced.source) <= balance_score(plain.source)
+            assert _evaluate("///", balanced, inputs=n) == table
+            assert _evaluate("///", balanced, inputs=n) != table[:-1] + str(
+                1 - int(table[-1])
+            )
 
 
 def test_balanced_side_is_square_at_n8(monkeypatch) -> None:

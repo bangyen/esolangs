@@ -194,9 +194,8 @@ def test_public_api_loads_a_png(tmp_path: Path) -> None:
     assert execute_program("Piet", path).unwrap().output == "3"
 
 
-@pytest.mark.parametrize(
-    ("dp", "cc", "expected"),
-    [
+def test_codel_chooser_selects_the_documented_edge(subtests: pytest.Subtests) -> None:
+    for dp, cc, expected in [
         (0, -1, (1, 0)),
         (0, 1, (1, 1)),
         (1, -1, (1, 1)),
@@ -205,15 +204,12 @@ def test_public_api_loads_a_png(tmp_path: Path) -> None:
         (2, 1, (0, 0)),
         (3, -1, (0, 0)),
         (3, 1, (1, 0)),
-    ],
-)
-def test_codel_chooser_selects_the_documented_edge(
-    dp: int, cc: int, expected: tuple[int, int]
-) -> None:
-    from esolangs.runtime.codels import leave
+    ]:
+        with subtests.test(dp=dp, cc=cc, expected=expected):
+            from esolangs.runtime.codels import leave
 
-    block = {(0, 0), (0, 1), (1, 0), (1, 1)}
-    assert leave(block, dp, cc) == expected
+            block = {(0, 0), (0, 1), (1, 0), (1, 1)}
+            assert leave(block, dp, cc) == expected
 
 
 def test_switch_transition_changes_the_run_codel_chooser() -> None:

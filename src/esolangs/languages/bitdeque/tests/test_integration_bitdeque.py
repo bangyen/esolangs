@@ -140,24 +140,22 @@ def test_foreign_language_is_rejected() -> None:
         serialization.from_json("Brainfuck", serialization.to_json("Bitdeque", source))
 
 
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [
+def test_invalid_template_fields(subtests: pytest.Subtests) -> None:
+    for field, value in [
         ("char", 1),
         ("char", "$$"),
         ("setters", None),
         ("setters", [["x"]]),
         ("setters", [["x", "yy"]]),
         ("setters", []),
-    ],
-)
-def test_invalid_template_fields(field, value) -> None:
-    document = json.loads(
-        serialization.to_json("Bitdeque", esolangs.generate("Bitdeque", "0110"))
-    )
-    document[field] = value
-    with pytest.raises(esolangs.ProgramError):
-        serialization.from_json("Bitdeque", json.dumps(document))
+    ]:
+        with subtests.test(field=field, value=value):
+            document = json.loads(
+                serialization.to_json("Bitdeque", esolangs.generate("Bitdeque", "0110"))
+            )
+            document[field] = value
+            with pytest.raises(esolangs.ProgramError):
+                serialization.from_json("Bitdeque", json.dumps(document))
 
 
 @pytest.mark.medium

@@ -83,9 +83,8 @@ def test_the_talk_pages_sub_is_refused_and_subtract_works() -> None:
     assert _run(TALK_HELLO.replace("Sub ", "Subtract ")) == "Hello, World!"
 
 
-@pytest.mark.parametrize(
-    ("command", "value", "expected"),
-    [
+def test_each_command_sends_its_results(subtests: pytest.Subtests) -> None:
+    for command, value, expected in [
         ("Constant 9", 4, "9,"),
         ("Constant", 4, "0,"),  # a missing parameter is 0
         ("Add 3", 4, "7,"),
@@ -107,12 +106,9 @@ def test_the_talk_pages_sub_is_refused_and_subtract_works() -> None:
         ("RightHalf", 121, "13,"),
         ("Output", 65, "A"),
         ("OutputNumber", 65, "65"),
-    ],
-)
-def test_each_command_sends_its_results(
-    command: str, value: int, expected: str
-) -> None:
-    assert _send(command, value) == expected
+    ]:
+        with subtests.test(command=command, value=value, expected=expected):
+            assert _send(command, value) == expected
 
 
 def test_every_result_reaches_every_target_before_the_next_result() -> None:
@@ -182,9 +178,8 @@ def test_macros_fill_their_parameter_and_number_each_call() -> None:
     assert _run(twice) == "8"
 
 
-@pytest.mark.parametrize(
-    ("code", "message"),
-    [
+def test_malformed_programs_are_refused(subtests: pytest.Subtests) -> None:
+    for code, message in [
         (">(Nope)", "no command 'Nope'"),
         (">(Add72)", "no command 'Add72'"),
         (">a(Add) >a(Add)", "'a' is defined twice"),
@@ -202,11 +197,12 @@ def test_macros_fill_their_parameter_and_number_each_call() -> None:
         ("@m(>(Add)", "no closing"),
         ("@m", "needs @name"),
         (">(Add $)", "'\\$' appears outside a macro"),
-    ],
-)
-def test_malformed_programs_are_refused(code: str, message: str) -> None:
-    with pytest.raises(ValueError, match=message):
-        _run(code)
+    ]:
+        with (
+            subtests.test(code=code, message=message),
+            pytest.raises(ValueError, match=message),
+        ):
+            _run(code)
 
 
 def test_a_cycle_through_single_sends_revisits_its_state() -> None:

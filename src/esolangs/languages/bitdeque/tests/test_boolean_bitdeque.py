@@ -107,16 +107,18 @@ class TestParameterizedBitdeque:
         assert f"{template} ".count("GOTO 1 ") == 4
 
 
-@pytest.mark.parametrize("width", [1, 7, 9, 10, 11, 40, 80])
-def test_bitdeque_short_load_witness_tables(width: int) -> None:
-
-    for n in range(1, 4):
-        for table in witnesses(n):
-            template = esolangs.generate("Bitdeque", table, width=width)
-            for row, expected in enumerate(table):
-                bits = list(map(int, format(row, f"0{n}b")))
-                program = esolangs.Language("Bitdeque").instantiate(template, bits)
-                assert execute("Bitdeque", program).unwrap().output == expected
+def test_bitdeque_short_load_witness_tables(subtests: pytest.Subtests) -> None:
+    for width in [1, 7, 9, 10, 11, 40, 80]:
+        with subtests.test(width=width):
+            for n in range(1, 4):
+                for table in witnesses(n):
+                    template = esolangs.generate("Bitdeque", table, width=width)
+                    for row, expected in enumerate(table):
+                        bits = list(map(int, format(row, f"0{n}b")))
+                        program = esolangs.Language("Bitdeque").instantiate(
+                            template, bits
+                        )
+                        assert execute("Bitdeque", program).unwrap().output == expected
 
 
 def test_bitdeque_short_load_floor_and_rendered_total() -> None:
@@ -240,28 +242,31 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
     assert three_input_corpus_size("Bitdeque") == 54_650
 
 
-@pytest.mark.parametrize("n", [4, 5, 6, 11, 12, 13])
-def test_pointer_witness_attains_command_count(n: int) -> None:
-    from esolangs.generation.template import layout_tokens
-    from esolangs.languages.bitdeque.generator import _bitdeque_ordered
-    from esolangs.languages.bitdeque.interpreter import _Machine
-    from esolangs.languages.bitdeque.tests.resource_witnesses import _pointer_table
+def test_pointer_witness_attains_command_count(subtests: pytest.Subtests) -> None:
+    for n in [4, 5, 6, 11, 12, 13]:
+        with subtests.test(n=n):
+            from esolangs.generation.template import layout_tokens
+            from esolangs.languages.bitdeque.generator import _bitdeque_ordered
+            from esolangs.languages.bitdeque.interpreter import _Machine
+            from esolangs.languages.bitdeque.tests.resource_witnesses import (
+                _pointer_table,
+            )
 
-    table = _pointer_table(n)
-    language = esolangs.Language("Bitdeque")
-    tree = layout_tokens(_bitdeque_ordered(table))
-    template = esolangs.TemplateArtifact(
-        tree.source,
-        "Bitdeque",
-        esolangs.TemplateBindings(setters=tree.setters),
-        spans=tree.spans,
-    )
-    program = language.instantiate(template, [0] * n)
-    machine = _Machine(program.source, ScriptedIO())
-    while not machine.halted:
-        machine.step()
-    assert machine.ind == machine.size
-    assert machine.deq == (int(table[0]),)
+            table = _pointer_table(n)
+            language = esolangs.Language("Bitdeque")
+            tree = layout_tokens(_bitdeque_ordered(table))
+            template = esolangs.TemplateArtifact(
+                tree.source,
+                "Bitdeque",
+                esolangs.TemplateBindings(setters=tree.setters),
+                spans=tree.spans,
+            )
+            program = language.instantiate(template, [0] * n)
+            machine = _Machine(program.source, ScriptedIO())
+            while not machine.halted:
+                machine.step()
+            assert machine.ind == machine.size
+            assert machine.deq == (int(table[0]),)
 
 
 def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:

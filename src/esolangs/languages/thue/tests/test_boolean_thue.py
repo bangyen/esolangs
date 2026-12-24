@@ -199,20 +199,21 @@ def test_one_rule_a_row_through_three_inputs() -> None:
     assert total == 29982
 
 
-@pytest.mark.parametrize("table", _TABLES)
-def test_thue_answers_the_same_under_every_draw(table: str) -> None:
+def test_thue_answers_the_same_under_every_draw(subtests: pytest.Subtests) -> None:
     """Three seeds and the unseeded ``secrets`` draw agree, row by row."""
-    n = len(table).bit_length() - 1
-    program = boolean.thue(table)
-    _execute_rows(table, None, range(1 << n))
-    for row in range(1 << n):
-        stdin = "".join(f"{bit}\n" for bit in _bits(row, n))
-        answers = set()
-        for rng in (Seeded(0), Seeded(1), Seeded(9), None):
-            io = ScriptedIO(stdin)
-            run_thue(program, io, rng)
-            answers.add(io.getvalue())
-        assert answers == {table[row]}, (table, row, answers)
+    for table in _TABLES:
+        with subtests.test(table=table):
+            n = len(table).bit_length() - 1
+            program = boolean.thue(table)
+            _execute_rows(table, None, range(1 << n))
+            for row in range(1 << n):
+                stdin = "".join(f"{bit}\n" for bit in _bits(row, n))
+                answers = set()
+                for rng in (Seeded(0), Seeded(1), Seeded(9), None):
+                    io = ScriptedIO(stdin)
+                    run_thue(program, io, rng)
+                    answers.add(io.getvalue())
+                assert answers == {table[row]}, (table, row, answers)
 
 
 @pytest.mark.medium

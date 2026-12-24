@@ -15,9 +15,8 @@ from tests.support.witness_tables import witnesses
 out = native_runner(run)
 
 
-@pytest.mark.parametrize(
-    ("code", "stdin", "expected"),
-    [
+def test_conventions(subtests: pytest.Subtests) -> None:
+    for code, stdin, expected in [
         ("1;", "", "\x01"),
         ("11;", "", "\x01"),
         (";", "", "\x00"),
@@ -31,10 +30,9 @@ out = native_runner(run)
         ("[;]1;", "", "\x01"),
         ("1>;<;", "", "\x02"),
         ("ignored text", "", ""),
-    ],
-)
-def test_conventions(code: str, stdin: str, expected: str) -> None:
-    assert out(code, stdin) == expected
+    ]:
+        with subtests.test(code=code, stdin=stdin, expected=expected):
+            assert out(code, stdin) == expected
 
 
 @pytest.mark.medium

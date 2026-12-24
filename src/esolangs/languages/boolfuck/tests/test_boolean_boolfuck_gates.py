@@ -150,15 +150,20 @@ def test_interchangeable_inputs_walk_to_an_entry_a_count(n: int) -> None:
 
 
 # One code per _normal class: constants 0 and 15, literal 3, xor 6, and-type 11.
-@pytest.mark.parametrize("code", [0, 3, 6, 11, 15])
-def test_every_two_input_function_under_a_parity_prefix(code: int) -> None:
-    # Odd prefixes hold the function, even ones an AND, so every prefix input counts.
-    table = "".join(
-        f"{code:04b}" if prefix.bit_count() & 1 else "0001" for prefix in range(128)
-    )
-    program = normal_gates(table)
-    assert program is not None
-    _execute(table, program, [*range(4), *range(508, 512)])
+def test_every_two_input_function_under_a_parity_prefix(
+    subtests: pytest.Subtests,
+) -> None:
+    for code in [0, 3, 6, 11, 15]:
+        with subtests.test(code=code):
+            # Odd prefixes hold the function, even ones an AND, so every prefix
+            # input counts.
+            table = "".join(
+                f"{code:04b}" if prefix.bit_count() & 1 else "0001"
+                for prefix in range(128)
+            )
+            program = normal_gates(table)
+            assert program is not None
+            _execute(table, program, [*range(4), *range(508, 512)])
 
 
 @pytest.mark.medium

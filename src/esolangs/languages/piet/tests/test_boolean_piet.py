@@ -54,21 +54,25 @@ def test_and_uses_two_reads_multiply_and_output(*, balanced: bool) -> None:
     assert _evaluate("Piet", Raster.from_png(program.to_png()), inputs=2) == "0001"
 
 
-@pytest.mark.parametrize("table", ["0001", "1000", "1110"])
-@pytest.mark.parametrize("width", [None, 13])
-def test_literal_product_keeps_ignored_inputs(table: str, width: int | None) -> None:
-    from esolangs.languages.piet.generator.operations import _literal_product
+def test_literal_product_keeps_ignored_inputs(subtests: pytest.Subtests) -> None:
+    for width in [None, 13]:
+        for table in ["0001", "1000", "1110"]:
+            with subtests.test(width=width, table=table):
+                from esolangs.languages.piet.generator.operations import (
+                    _literal_product,
+                )
 
-    assert _literal_product("1", [], 2, summed=True) is None
-    for expanded in (
-        table + table,
-        "".join(bit * 2 for bit in table),
-        "".join(table[start : start + 2] * 2 for start in (0, 2)),
-    ):
-        program = generate(expanded, width=width)
-        assert (
-            _evaluate("Piet", Raster.from_png(program.to_png()), inputs=3) == expanded
-        )
+                assert _literal_product("1", [], 2, summed=True) is None
+                for expanded in (
+                    table + table,
+                    "".join(bit * 2 for bit in table),
+                    "".join(table[start : start + 2] * 2 for start in (0, 2)),
+                ):
+                    program = generate(expanded, width=width)
+                    assert (
+                        _evaluate("Piet", Raster.from_png(program.to_png()), inputs=3)
+                        == expanded
+                    )
 
 
 @pytest.mark.medium
@@ -231,10 +235,13 @@ def test_constant_half_tables_run() -> None:
         assert _evaluate("Piet", generate(table), inputs=6) == table
 
 
-@pytest.mark.parametrize("truth_table", ["", "0", "1", "010", "0121"])
-def test_invalid_truth_table_is_rejected(truth_table: str) -> None:
-    with pytest.raises(ValueError, match="truth table"):
-        generate(truth_table)
+def test_invalid_truth_table_is_rejected(subtests: pytest.Subtests) -> None:
+    for truth_table in ["", "0", "1", "010", "0121"]:
+        with (
+            subtests.test(truth_table=truth_table),
+            pytest.raises(ValueError, match="truth table"),
+        ):
+            generate(truth_table)
 
 
 def test_balance_raster_retains_layout() -> None:
@@ -269,36 +276,37 @@ def test_balance_request_entrypoint_matches_native_balance() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("table", [*TABLES, "10010110", "00000001", "01011010"])
-def test_piet_balance_matches_rendered_width_oracle(table: str) -> None:
-    operations = _bounded_operations(table)
-    candidates = [esolangs.generate("Piet", table).source]
-    for width in range(13, sum(op.size for op in operations) + 7):
-        image = esolangs.generate("Piet", table, width=width).source
-        assert isinstance(image, Raster)
-        candidates.append(image)
-        assert (
-            run(
-                "Piet",
-                Raster.from_png(image.to_png()),
-                stdin="0\n" * (len(table).bit_length() - 1),
+def test_piet_balance_matches_rendered_width_oracle(subtests: pytest.Subtests) -> None:
+    for table in [*TABLES, "10010110", "00000001", "01011010"]:
+        with subtests.test(table=table):
+            operations = _bounded_operations(table)
+            candidates = [esolangs.generate("Piet", table).source]
+            for width in range(13, sum(op.size for op in operations) + 7):
+                image = esolangs.generate("Piet", table, width=width).source
+                assert isinstance(image, Raster)
+                candidates.append(image)
+                assert (
+                    run(
+                        "Piet",
+                        Raster.from_png(image.to_png()),
+                        stdin="0\n" * (len(table).bit_length() - 1),
+                    )
+                    .unwrap()
+                    .output
+                    == table[0]
+                )
+            balanced = esolangs.generate("Piet", table, balance=True).source
+            assert isinstance(balanced, Raster)
+            old = min(candidates, key=score)
+            assert score(balanced) <= score(old) or score(balanced)[1] < score(old)[1]
+            assert (
+                _evaluate(
+                    "Piet",
+                    Raster.from_png(balanced.to_png()),
+                    inputs=len(table).bit_length() - 1,
+                )
+                == table
             )
-            .unwrap()
-            .output
-            == table[0]
-        )
-    balanced = esolangs.generate("Piet", table, balance=True).source
-    assert isinstance(balanced, Raster)
-    old = min(candidates, key=score)
-    assert score(balanced) <= score(old) or score(balanced)[1] < score(old)[1]
-    assert (
-        _evaluate(
-            "Piet",
-            Raster.from_png(balanced.to_png()),
-            inputs=len(table).bit_length() - 1,
-        )
-        == table
-    )
 
 
 @pytest.mark.medium

@@ -13,9 +13,8 @@ def _out(code: str, stdin: str = "") -> str:
     return io.getvalue()
 
 
-@pytest.mark.parametrize(
-    ("code", "stdin", "out"),
-    [
+def test_commands(subtests: pytest.Subtests) -> None:
+    for code, stdin, out in [
         # Pushes, an empty pop's 0, and leaving the row's end halting.
         ("1~0~", "", "10"),
         ("~", "", "0"),
@@ -40,10 +39,9 @@ def _out(code: str, stdin: str = "") -> str:
         # Other characters do nothing, and ragged lines pad with spaces.
         ("x1~", "", "1"),
         ("`\n\n1\n~", "", "1"),
-    ],
-)
-def test_commands(code: str, stdin: str, out: str) -> None:
-    assert _out(code, stdin) == out
+    ]:
+        with subtests.test(code=code, stdin=stdin, out=out):
+            assert _out(code, stdin) == out
 
 
 def test_bang_runs_the_cell_as_the_upper_layer() -> None:

@@ -42,19 +42,21 @@ def _answer(frames: tuple[_Frame, ...], bits: str) -> str:
     return "".join(map(str, out))
 
 
-@pytest.mark.parametrize("unit", [8, 20])
-@pytest.mark.parametrize("kept", [(0, 1), (1, 4), (0, 2, 5), (3, 4, 5), (1, 2, 3, 4)])
-def test_pixels_and_graph_answer_past_ignored_inputs(
-    kept: tuple[int, ...], unit: int
-) -> None:
-    rng = random.Random(unit)
-    core = format(rng.getrandbits(1 << len(kept)), f"0{1 << len(kept)}b")
-    programs = _pixels(core, 6, kept, unit), _freeze_node(tape_graph(core, 6, kept))
-    for row in range(64):
-        bits = f"{row:06b}"
-        expected = core[int("".join(bits[i] for i in kept), 2)]
-        for frames in programs:
-            assert _answer(frames, bits) == expected, (kept, bits)
+def test_pixels_and_graph_answer_past_ignored_inputs(subtests: pytest.Subtests) -> None:
+    for kept in [(0, 1), (1, 4), (0, 2, 5), (3, 4, 5), (1, 2, 3, 4)]:
+        for unit in [8, 20]:
+            with subtests.test(kept=kept, unit=unit):
+                rng = random.Random(unit)
+                core = format(rng.getrandbits(1 << len(kept)), f"0{1 << len(kept)}b")
+                programs = (
+                    _pixels(core, 6, kept, unit),
+                    _freeze_node(tape_graph(core, 6, kept)),
+                )
+                for row in range(64):
+                    bits = f"{row:06b}"
+                    expected = core[int("".join(bits[i] for i in kept), 2)]
+                    for frames in programs:
+                        assert _answer(frames, bits) == expected, (kept, bits)
 
 
 def test_a_dense_table_answers_every_row() -> None:
@@ -94,26 +96,31 @@ def test_counted_strides_answer_past_ignored_inputs() -> None:
             assert _answer(frames, bits) == expected, bits
 
 
-@pytest.mark.parametrize("unit", [8, 20])
-@pytest.mark.parametrize("kept", [(0, 1), (1, 3, 4), (0, 1, 2, 3, 4, 5, 6, 7, 9)])
 def test_a_tally_answers_by_count_past_ignored_inputs(
-    kept: tuple[int, ...], unit: int
+    subtests: pytest.Subtests,
 ) -> None:
     """Unit moves reach the one-count; the strand holds an output a count."""
-    n, outputs = 10, "0110100110"[: len(kept) + 1]
-    ones = (1,) * len(kept)
-    plan = tape_plan(outputs, n, kept, least_height(2, unit), unit, tally=ones)
-    mask = from_grey(plan().pixels)
-    programs = (
-        _freeze_program(compile_program(extract_mask(mask, scale=1, unit=unit))),
-        _freeze_node(tape_graph(outputs, n, kept, tally=ones)),
-    )
-    rng = random.Random(unit)
-    for row in (0, 1023, *(rng.randrange(1024) for _ in range(40))):
-        bits = f"{row:010b}"
-        expected = outputs[sum(bits[i] == "1" for i in kept)]
-        for frames in programs:
-            assert _answer(frames, bits) == expected, (kept, bits)
+    for kept in [(0, 1), (1, 3, 4), (0, 1, 2, 3, 4, 5, 6, 7, 9)]:
+        for unit in [8, 20]:
+            with subtests.test(kept=kept, unit=unit):
+                n, outputs = 10, "0110100110"[: len(kept) + 1]
+                ones = (1,) * len(kept)
+                plan = tape_plan(
+                    outputs, n, kept, least_height(2, unit), unit, tally=ones
+                )
+                mask = from_grey(plan().pixels)
+                programs = (
+                    _freeze_program(
+                        compile_program(extract_mask(mask, scale=1, unit=unit))
+                    ),
+                    _freeze_node(tape_graph(outputs, n, kept, tally=ones)),
+                )
+                rng = random.Random(unit)
+                for row in (0, 1023, *(rng.randrange(1024) for _ in range(40))):
+                    bits = f"{row:010b}"
+                    expected = outputs[sum(bits[i] == "1" for i in kept)]
+                    for frames in programs:
+                        assert _answer(frames, bits) == expected, (kept, bits)
 
 
 @pytest.mark.parametrize("unit", [8, 20])

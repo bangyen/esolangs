@@ -9,13 +9,14 @@ from tests.support.vm_support import assert_rejected_output_retry
 from tests.support.workspace_oracle import WorkspaceOracle
 
 
-@pytest.mark.parametrize("code", ["", "Nope.", "[,☃\x00"])
-@pytest.mark.parametrize("stdin", ["", "☃\n0 1"])
-def test_constant_output(code: str, stdin: str) -> None:
-    io = ScriptedIO(stdin)
-    run(code, io)
-    assert io.getvalue() == "Nope."
-    assert io.position() == 0
+def test_constant_output(subtests: pytest.Subtests) -> None:
+    for stdin in ["", "☃\n0 1"]:
+        for code in ["", "Nope.", "[,☃\x00"]:
+            with subtests.test(stdin=stdin, code=code):
+                io = ScriptedIO(stdin)
+                run(code, io)
+                assert io.getvalue() == "Nope."
+                assert io.position() == 0
 
 
 def test_empty_source_has_one_output_transition(

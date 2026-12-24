@@ -13,15 +13,16 @@ from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
 from esolangs.runtime.io import ScriptedIO
 
 
-@pytest.mark.parametrize("target", [0, 1, 48])
-@pytest.mark.parametrize(("left", "right"), [(0, 0), (0, 1), (1, 0), (1, 1)])
-def test_nor_cancels_the_targets_old_value(target, left, right) -> None:
-    code = boolean._nor(2, 0, 1)
-    machine = _Machine(code, ScriptedIO(""))
-    machine.state = (0, 0, 0, (left, right, target))
-    for _ in code:
-        machine.step()
-    assert machine.tape[2] == int(not (left or right))
+def test_nor_cancels_the_targets_old_value(subtests: pytest.Subtests) -> None:
+    for left, right in [(0, 0), (0, 1), (1, 0), (1, 1)]:
+        for target in [0, 1, 48]:
+            with subtests.test(left=left, right=right, target=target):
+                code = boolean._nor(2, 0, 1)
+                machine = _Machine(code, ScriptedIO(""))
+                machine.state = (0, 0, 0, (left, right, target))
+                for _ in code:
+                    machine.step()
+                assert machine.tape[2] == int(not (left or right))
 
 
 def _execute(table, program, rows):

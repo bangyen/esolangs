@@ -99,11 +99,12 @@ def _fixture_images(directory: Path) -> list[Path]:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("image", [*_fixture_images(FIXTURES), *SHARED_IMAGES.values()])
-def test_every_wiki_fixture_extracts(image: Path) -> None:
-    from esolangs.languages.line.interpreter.extract import extract
+def test_every_wiki_fixture_extracts(subtests: pytest.Subtests) -> None:
+    for image in [*_fixture_images(FIXTURES), *SHARED_IMAGES.values()]:
+        with subtests.test(image=image):
+            from esolangs.languages.line.interpreter.extract import extract
 
-    extract(str(image))
+            extract(str(image))
 
 
 def test_empty_fixture_sweep_is_rejected(tmp_path: Path) -> None:

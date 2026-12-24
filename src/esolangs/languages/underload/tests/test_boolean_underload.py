@@ -45,14 +45,17 @@ def _check_rows(template: str, table: str, rows: Iterable[int]) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("width", [1, 3, 7, 8, 13, 40, 80])
-def test_wrapped_templates_execute_every_three_input_table(width: int) -> None:
-    for table in witnesses(3):
-        template = underload(table, width)
-        assert max(map(len, template.split("\n"))) <= max(7, width)
-        if width >= 5:
-            assert template.replace("\n", "") == underload(table)
-        _check_rows(template, table, range(8))
+def test_wrapped_templates_execute_every_three_input_table(
+    subtests: pytest.Subtests,
+) -> None:
+    for width in [1, 3, 7, 8, 13, 40, 80]:
+        with subtests.test(width=width):
+            for table in witnesses(3):
+                template = underload(table, width)
+                assert max(map(len, template.split("\n"))) <= max(7, width)
+                if width >= 5:
+                    assert template.replace("\n", "") == underload(table)
+                _check_rows(template, table, range(8))
 
 
 @pytest.mark.medium
