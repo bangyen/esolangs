@@ -10,6 +10,7 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     counted_lookup,
     counted_lookups,
@@ -35,6 +36,7 @@ from esolangs.languages.b_tapemark.in_place import (
 )
 from esolangs.languages.b_tapemark.interpreter import _Machine, run
 from esolangs.languages.b_tapemark.tests.resource_witnesses import full_chain
+from esolangs.languages.b_tapemark.walk import walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
@@ -56,7 +58,7 @@ def execute(program: str, bits: str, swap_marker: str = "new") -> tuple[str, int
 def test_each_dialect_answers_its_own_programs() -> None:
     """A dialect's generated programs run under that dialect's semantics."""
     # Asymmetric: the projection 0011 now counts its one input.
-    assert_analysis_complement("B-tapemark", "input_weights", "0010")
+    assert_analysis_complement("B-tapemark", "input_weights", "00000010")
     tables = [table for n in (1, 2, 3) for table in witnesses(n)]
     tables += ["01101001", "0110100110010110"]
     for swap_marker in ("new", "old"):
@@ -82,7 +84,9 @@ def test_symmetric_tables_count_set_inputs() -> None:
     table = witness.table()
     for dialect in ("new", "old"):
         settings = language.settings(swap_marker=dialect)
-        source = language.generate(table, settings=settings).source
+        # The default dialect's walk beats it here.
+        with patch.object(tools, "walk", return_value=[]):
+            source = language.generate(table, settings=settings).source
         assert len(source) == 604
         for row, expected in enumerate(table):
             assert execute(source, f"{row:08b}", dialect) == (expected, 8)
@@ -151,7 +155,8 @@ def test_size_does_not_depend_on_the_table() -> None:
         if counted_lookup(input_weights(table, 3)) is not None:
             continue  # and so do interchangeable inputs
         count = len(essential_inputs(table, 3))
-        sizes.setdefault(count, set()).add(grid_area(tools.b_tapemark(table)))
+        with patch.object(tools, "walk", return_value=[]):
+            sizes.setdefault(count, set()).add(grid_area(tools.b_tapemark(table)))
     assert sizes == {0: {8}, 1: {270, 280}, 2: {270, 280}, 3: {370}}
 
 
@@ -459,6 +464,49 @@ def test_every_box_walks_its_table(table: str) -> None:
         assert box.width - 3 <= grid_width(program) <= box.width
         for row in rows:
             assert execute(program, f"{row:07b}") == (table[row], 7)
+
+
+@pytest.mark.medium
+def test_walks_answer_every_kind_of_machine() -> None:
+    """Random machines, both widths; the control swaps the end's answer."""
+    rng = random.Random(4)
+    caught = most = 0
+    for _ in range(60):
+        n, states = rng.randint(2, 8), rng.randint(2, 8)
+        moves = [[rng.randrange(states) for _ in "01"] for _ in range(states)]
+        answers, table = rng.choices("01", k=states), ""
+        for bits in product((0, 1), repeat=n):
+            state = 0
+            for bit in bits:
+                state = moves[state][bit]
+            table += answers[state]
+        found = machine(table)
+        if len(set(table)) < 2 or found is None:
+            continue
+        most = max(most, len(found.answers))
+        drawn = walk(found, n, 1 << 40, balance=True)
+        assert len(drawn) == 2
+        for program in drawn:
+            for row in rng.sample(range(1 << n), 4):
+                assert execute(program, f"{row:0{n}b}") == (table[row], n), table
+        # The first line holds the answer most states give.
+        first = drawn[0][:10]
+        broken = drawn[0].replace(first, first.translate(str.maketrans("01", "10")), 1)
+        rows = [execute(broken, f"{row:0{n}b}")[0] for row in range(4)]
+        caught += rows != list(table[:4])
+    assert most > 10
+    assert caught > 20
+
+
+def test_a_walk_is_drawn_only_where_it_may_win() -> None:
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    program = tools.b_tapemark(adjacent)
+    assert (grid_area(program), len(program)) == (430, 386)
+    found = machine(adjacent)
+    assert found is not None
+    # The bound is on the blocks alone, so it passes some that lose.
+    assert walk(found, 12, 190) == []
+    assert walk(found, 12, 191) == [program]
 
 
 def test_balance_folds_a_random_table() -> None:

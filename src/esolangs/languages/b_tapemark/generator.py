@@ -7,6 +7,8 @@ into disposable marks and print a literal answer without that walk.  A
 symmetric table also races a counted layout: unit-weight stages address one of
 n + 1 copied answers.  Inputs the table cannot tell apart otherwise share a
 stage weight, the answers by a count a class ([ablations.class_weights]).
+A table few states answer also races a loop with a block of cells a state
+(:mod:`.walk`): n=12 two adjacent ones 430 cells against 3,744.
 
 The ``swap_marker="old"`` dialect copies the table onto the blank grid, one
 cell per row, rebuilds each stage around its own round-trip landing (see
@@ -16,10 +18,11 @@ folded strips.
 Size:
     Figures are measured on the default dialect (swap_marker='new').
     O(T) source and construction in every layout, O(sqrt(T)) commands in the
-    default one; the narrow XOR2 needs nine columns. n=8 and: 604 chars.
+    default one; the narrow XOR2 needs nine columns. n=8 and: 279 chars.
     Constants: 2n + 2 cells in one row.
-    n=10 random 1847: 2,203 chars, a 28 x 83 grid (2,324 cells). The counted
-    layout wins every symmetric table: n=10 parity: 748 chars.
+    n=10 random 1847: 2,203 chars, a 28 x 83 grid (2,324 cells).
+    n=10 parity: 322 chars (350 cells); the counted layout takes 1,140 cells
+    and still wins where the inputs fall in two classes.
     n=14 random 1847: 9,560 chars (10,106 cells);
     n=16 random 1847: 25,806 chars (25,850 cells).
     ``balance`` picks the layout by the rendered side instead of area:
@@ -31,9 +34,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from math import isqrt
 
-from esolangs.generation.grid import grid_rank, grid_width
+from esolangs.generation.grid import grid_area, grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
     essential_inputs,
@@ -54,6 +58,7 @@ from esolangs.languages.b_tapemark.dialect import (
     validate_swap_marker,
 )
 from esolangs.languages.b_tapemark.in_place import in_place
+from esolangs.languages.b_tapemark.walk import walk
 from esolangs.runtime._program import Program
 
 
@@ -165,6 +170,9 @@ def _program(
         for weights, _, answers in signed_sums(input_weights(truth_table, depth)):
             painted = "0" * (depth + 1 - len(answers)) + answers
             candidates.append(_b_tapemark_narrow(painted, depth, weights, swap_marker))
+    if swap_marker == "new" and (found := machine(truth_table)) is not None:
+        best = min(grid_area(candidate) for candidate in candidates)
+        candidates += walk(found, depth, best, balance=balance)
     # See [ablations.area_default].
     default = min(candidates, key=grid_rank)
     return min(default, *candidates, key=balance_score) if balance else default

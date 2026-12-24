@@ -20,18 +20,18 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell for two rows or, from ten inputs, four; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
+qualification = "the table stays on the program grid, a cell for two rows or, from ten inputs, four; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
 
 [generator_sizes]
-"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 424, "1" = 419, "128" = 419, "255" = 384 }, source_units = 604 }
-"00000001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
+"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 356, "1" = 355, "128" = 355, "255" = 344 }, source_units = 279 }
+"00000001" = { commands_by_row = { "0" = 171, "1" = 170, "2" = 170, "3" = 169, "4" = 170, "5" = 169, "6" = 169, "7" = 164 }, source_units = 191 }
 "00001100" = { commands_by_row = { "0" = 156, "1" = 156, "2" = 152, "3" = 152, "4" = 124, "5" = 124, "6" = 120, "7" = 120 }, source_units = 245 }
 "00110110" = { commands_by_row = { "0" = 187, "1" = 182, "2" = 182, "3" = 177, "4" = 182, "5" = 177, "6" = 177, "7" = 172 }, source_units = 258 }
 "0110" = { commands_by_row = { "0" = 124, "1" = 119, "2" = 119, "3" = 114 }, source_units = 172 }
-"01101001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
-"0110100110010110" = { commands_by_row = { "0" = 224, "1" = 219, "2" = 219, "3" = 214, "4" = 219, "5" = 214, "6" = 214, "7" = 209, "8" = 219, "9" = 214, "10" = 214, "11" = 209, "12" = 214, "13" = 209, "14" = 209, "15" = 204 }, source_units = 316 }
-"1101001101101101" = { commands_by_row = { "0" = 281, "1" = 277, "2" = 277, "3" = 273, "4" = 249, "5" = 245, "6" = 245, "7" = 241, "8" = 243, "9" = 239, "10" = 239, "11" = 235, "12" = 211, "13" = 207, "14" = 207, "15" = 203 }, source_units = 432 }
-"11111110" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
+"01101001" = { commands_by_row = { "0" = 166, "1" = 176, "2" = 180, "3" = 178, "4" = 184, "5" = 182, "6" = 178, "7" = 188 }, source_units = 190 }
+"0110100110010110" = { commands_by_row = { "0" = 206, "1" = 216, "2" = 220, "3" = 218, "4" = 224, "5" = 222, "6" = 218, "7" = 228, "8" = 228, "9" = 226, "10" = 222, "11" = 232, "12" = 218, "13" = 228, "14" = 232, "15" = 230 }, source_units = 212 }
+"1101001101101101" = { commands_by_row = { "0" = 218, "1" = 225, "2" = 246, "3" = 229, "4" = 248, "5" = 252, "6" = 229, "7" = 236, "8" = 254, "9" = 259, "10" = 256, "11" = 261, "12" = 229, "13" = 236, "14" = 257, "15" = 240 }, source_units = 340 }
+"11111110" = { commands_by_row = { "0" = 176, "1" = 175, "2" = 175, "3" = 174, "4" = 171, "5" = 170, "6" = 166, "7" = 154 }, source_units = 192 }
 
 [schemes]
 folds_without_tree = true
@@ -65,16 +65,27 @@ audited = 2026-12-23
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 notes = "The counted layout raced only on a table symmetric in its essential inputs. Inputs the table cannot tell apart now share a stage weight (generation.projection.counted_lookup), the copied answers by a count a class; the witness is 432 -> 358 chars. Chars at n=6, 8, 10, 12: the even inputs' count above the odd ones' 851 -> 598, 1,292 -> 852, 1,959 -> 1,138, 3,586 -> 1,456; the first half's count above the second's 716 -> 598, 1,198 -> 1,198, 1,964 -> 1,138, 3,600 -> 1,456; majority and random 1847+n unchanged. Of 10,749 corpus tables 901 programs changed, their 32,112 rows right: all shorter (best 54.7%), 850 smaller by area and none larger. 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 1 wrong."
 
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 12, rule = "parity" }
+source = { value = 370, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "A block of cells a state reads an input at run time and its exits lead to the next state's (walk.py), raced by area in the default dialect. Cells at n=8 / 12 / 14: two adjacent ones 1,265 -> 370 / 3,744 -> 430 / 7,904 -> 470, contains 101 1,265 -> 430 / 3,744 -> 490 / 7,904 -> 530, contains 0110 1,320 -> 490 / 3,818 -> 550 / 8,432 -> 590, divisible by 7 1,045 -> 741 / 2,030 -> 793 / 2,512 -> 819, majority 770 -> 490 / 1,582 -> 670 / 2,096 -> 770, parity 770 -> 310 / 1,582 -> 370 / 2,096 -> 410; chars at n=12 3,181 -> 386 on two adjacent ones. 497 corpus tables: 308 changed, none in more cells, 483,077 -> 227,131, 1,846 of their rows right; the worst grows 255 -> 323 chars in fewer cells. Walks of random machines of up to 45 states: 40,750 rows right, each input read once. A lane's turn two columns past another exit's skip looped the column search forever until a second skip was added."
+
 [ablations.counted_layout_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "and" }
-source = { value = 770, unit = "cells" }
+source = { value = 310, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "Every symmetric table races the narrow copy and branch stages with unit weights and n + 1 answers by area; no added runtime state. At n=8 AND falls from 6426 to 770 cells and 5185 to 604 chars; n=10 parity from 13741 to 748 chars. Over every symmetric table at n=1..9 it is no larger. It lengthens the longest row to 50n + 24 at n <= 2 and the n=1 workspace to 746 bits. Both dialects passed all rows."
+notes = "Every symmetric table races the narrow copy and branch stages with unit weights and n + 1 answers by area; no added runtime state. At n=8 AND falls from 6426 to 770 cells and 5185 to 604 chars; n=10 parity from 13741 to 748 chars. Over every symmetric table at n=1..9 it is no larger. It lengthens the longest row to 50n + 24 at n <= 2 and the n=1 workspace to 746 bits. Both dialects passed all rows. The walk takes the witness since (770 -> 310 cells); this layout still wins two classes, n=12 the first half's count above the second's 1,582 cells against 3,818."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -96,7 +107,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 604
+size = 279
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -104,7 +115,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 748
+size = 322
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -142,7 +153,8 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 
 [resource_evidence.execution]
 # The longest row over every box the worst case does not beat, at any chain.
-# Symmetric tables race a counted layout of at most 50n + 24 commands.
+# Symmetric tables race a counted layout of at most 50n + 24 commands, and few
+# states a walk that crosses its fixed blocks once an input.
 # A box has R = 2^a rows of C columns, RC <= T, and 4 stack columns at most:
 # area / RC >= 1 + 9/C and the stack's height is at least C/4, against
 # 1 + O(1/sqrt T) at R = 2C, so a shipped box has R, C and its chains in
