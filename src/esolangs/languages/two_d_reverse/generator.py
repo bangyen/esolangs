@@ -1,4 +1,4 @@
-r"""2D-Reverse template: a lookup, a decision diagram or a walk, the shortest.
+r"""2D-Reverse template: a lookup, a decision diagram or a sum, the smallest.
 
 Lookup: row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
 ``.`` for 0, a ``1`` after each, leaving memory pointer 1 on a zero cell.
@@ -22,69 +22,46 @@ on the row's cell.  ``s`` swaps it to memory 1; ``X`` sends nonzero to a
 are embedded and stepped over but never tested; a constant table is the
 input row and its bit.
 
-Paired: a cell holds two rows, as a horizontal 0, 1 or 2 or a vertical 1.  The
-first essential input is reached last on the line and picks one of two lanes,
-each swapping the pair in and testing its own answer out of it
-(:func:`_decode_pair`).
-
 Diagram: the quasi-reduced diagram (:func:`subtree_ids`) flows east, level d
 testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
 sends 0 north and 1 south; a ``1`` per level steps the pointer on.  The
 language is reversible, so two paths meet only on an ``x`` that tells them
 apart by the cell: :func:`_merge` tags the input's spent cell first.
-Edges into a constant halt where they branch.  The mirrored diagram
-([ablations.mirrored_diagram]) tests with ``x``, 1 north: AND's live path
-then stays on one row, as OR's does, instead of stepping south a level.
+Edges into a constant halt where they branch.
 
-Sum: inputs embed on one cell, ``CC`` between two of opposite signs, and
-two-row loops turn the count into a move of pointer 2 along the answers by sum
-(:mod:`.counting`; ``a < b`` on six bits each: 5,529 -> 464 chars).  Where the
-leading inputs leave two tables, one such program's answer joins the sum of a
-second (:func:`~.counting.split_rows`).
-A rest that splits again takes another.
-
-Walk: the inputs end in a marker and one test a state of a small machine
-reads them in a loop, the wrap closing it (:mod:`.walk`; ``11`` adjacent at
-n=12: 452 -> 167, ``01011`` contained: 1,643 -> 625 chars), or two numbers' bits
-in step (a shared 1 at n=12: 1,227 -> 268).
+Sum: each run of inputs of one size of weight is counted on a cell, ``CC``
+between two of opposite signs, and two-row loops turn the counts into a move of
+pointer 2 along the answers by sum (:mod:`.counting`; ``a < b`` on six bits
+each: 1,677 cells).
 
 Size:
-    A paired lookup costs at most 1.5 chars per row of the table read, a ``2``
-    and on average at most two commands per cell; one row a cell, a ``2`` and
-    a ``+s`` per 1.
-    n=4 parity: 33 chars; n=10 random 1847: 2,086 chars (both lookups).
-    n=14 random 1847: 26,284 chars.
-    A diagram costs a few columns a level and three rows a node.
+    The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, its rows
+    as wide as the longest; a diagram a few columns a level and three rows a
+    node.
+    n=4 parity: 47 chars; n=10 random 1847: 2,589 chars, 6,020 cells.
+    n=14 random 1847: 34,869 chars, 88,672 cells.
 
 Decisions:
-    All race on characters, a lookup winning ties.
+    All race on cells, then characters.
 """
 
-from collections import Counter
-from collections.abc import Iterator
-from itertools import pairwise, product
+from itertools import pairwise
 
+from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.projection import (
-    WeightedLookup,
-    chained_lookups,
-    counted_lookup,
-    essential_inputs,
-    input_weights,
-    read_at,
-    signed_sum,
-)
+from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
-from esolangs.languages.two_d_reverse.counting import split_rows, summed_rows
+from esolangs.languages.two_d_reverse.counting import summed_rows
 from esolangs.languages.two_d_reverse.descriptor import PAIR, TEMPLATE_CHAR
-from esolangs.languages.two_d_reverse.walk import walk
 
 type _Canvas = dict[tuple[int, int], str | InputSlot]
 type _Edges = dict[int, list[tuple[int, int | None]]]
 _INPUT = InputSlot(1, PAIR)
 #: Diagram rows start under the input row and the rewind row.
 _TOP = 2
+#: Rows from a diagram's node to the next: its own and its two edges'.
+_PITCH = 3
 
 
 def _table(n: int, used: list[int]) -> tuple[list[int], list[int], list[list[int]]]:
@@ -109,83 +86,9 @@ def _table(n: int, used: list[int]) -> tuple[list[int], list[int], list[list[int
     return vert, horiz, cells
 
 
-#: What writes a cell of no, one or either kind of nonzero value: (0, 0),
-#: (+-1, 0), (0, -1) and (+-2, 0), the sign being the row's heading.
-_CODES = ("", "+s", "+Cs", "++s")
-
-
-def _pairing(pairs: Counter[str]) -> tuple[dict[str, str], dict[str, str], bool]:
-    """Code each pair of answers; return the codes, the six ends and the swap.
-
-    Lane one tells the horizontally zero codes from the rest, lane two each
-    of those in two, so the codes are free up to three polarities and
-    ``swap``, which trades the lanes: the two commonest pairs take the
-    cheapest codes.
-    """
-    choices = []
-    for swap, *polarity in product((False, True), "01", "01", "01"):
-        low, zero, unit = polarity
-        not_low, not_zero, not_unit = ("10"[int(bit)] for bit in polarity)
-        answers = (low + zero, not_low + unit, low + not_zero, not_low + not_unit)
-        ends = dict(
-            zip("ABCDEF", (low, not_low, not_zero, unit, not_unit, zero), strict=True)
-        )
-        codes = {
-            pair[::-1] if swap else pair: code
-            for pair, code in zip(answers, _CODES, strict=True)
-        }
-        choices.append((codes, ends, swap))
-    return min(
-        choices,
-        key=lambda choice: sum(len(choice[0][pair]) * k for pair, k in pairs.items()),
-    )
-
-
-#: The paired decoder, from the row above the index line, left of its blocks.
-#: The last tested input's ``X`` sends 0 down column 3 (lane one) and 1 down
-#: column 1 (lane two); each swaps the pair in on a fresh cell.  Lane two tests
-#: a horizontal value of +-1 by adding 1 eastward, then 2 westward.  A letter
-#: is an end, east onto ``+`` or ``.``; the cell there is (0, 0).
-_DECODER = (
-    " / \\",
-    " 1 X1",
-    " s 1",
-    "   s",
-    "  /x1A@",
-    "  1",
-    "  \\B@",
-    "   /D@",
-    "   x++\\",
-    "  /  +x",
-    "/Xx1  \\D@",
-    "  1\\E@",
-    "  \\C@",
-    "\\F@",
-)
-
-
-def _decode_pair(
-    canvas: _Canvas, line: int, ends: dict[str, str], *, swap: bool
-) -> None:
-    """Draw the paired decoder at the west end of the index line."""
-    for row, text in enumerate(_DECODER, line - 1):
-        for x, ch in enumerate(text):
-            if ch != " ":
-                canvas[(x, row)] = (
-                    ("+" if ends[ch] == "1" else ".") if ch in ends else ch
-                )
-    if swap:  # x turns a zero and a nonzero the opposite ways to X
-        canvas[(3, line)] = "x"
-
-
 def _put(canvas: _Canvas, x: int, y: int, text: str) -> None:
     for k, ch in enumerate(text):
         canvas[(x + k, y)] = ch
-
-
-def _column(canvas: _Canvas, x: int, y: int, text: str, step: int) -> None:
-    for k, ch in enumerate(text):
-        canvas[(x, y + step * k)] = ch
 
 
 def _write(canvas: _Canvas, stored: list[list[str]], width: int) -> int:
@@ -216,10 +119,11 @@ def _write(canvas: _Canvas, stored: list[list[str]], width: int) -> int:
 
 
 def _index(
-    canvas: _Canvas, inputs: range, vert: list[int], horiz: list[int], x: int, line: int
+    canvas: _Canvas, n: int, vert: list[int], horiz: list[int], line: int
 ) -> None:
-    """The blocks of ``inputs`` on the index line, left to right from ``x``."""
-    for i in inputs:
+    """The inputs' blocks on the index line, left to right."""
+    x = 3
+    for i in range(n):
         if i in horiz:
             span = 1 << horiz.index(i)
             _put(canvas, x, line, "x" + " " * span + "X")
@@ -239,62 +143,34 @@ def _index(
 
 
 def _layout(truth_table: str) -> TemplateLayout:
-    _validate_truth_table(truth_table)
-    n = len(truth_table).bit_length() - 1
+    n = _validate_truth_table(truth_table)
     used = essential_inputs(truth_table, n)
-    if not used:
-        tail = "+@" if truth_table[0] == "1" else "@"
-        inputs: list[str | InputSlot] = [_INPUT, "1"] * n
-        return layout_fragments(("$", *inputs, tail), char=TEMPLATE_CHAR)
-    if len(used) == 1:  # the input's cell is the answer, or 1 less it
-        (i,), after = used, n - 1 - used[0]
-        row = "$" + "?" * i + "1" * (i > 0) + "?"
-        row += "s1" + "?" * after + "1s" if after else ""
-        return _render(_drawn([row + ("CC+@" if truth_table[0] == "1" else "@")]))
-    best = _lookup(truth_table, n, used)
-    size = _chars(best)
-    if len(used) >= 3:
-        pairs = _lookup(truth_table, n, used, paired=True)
-        if _chars(pairs) < size:
-            best, size = pairs, _chars(pairs)
-    # Pitch 3 is smaller; 4 leaves a join row where 3 runs out of them.
-    for mirror in (False, True):
-        for pitch in (3, 4):
-            diagram = _diagram(truth_table, n, pitch, mirror=mirror)
-            if diagram is not None and _chars(diagram) < size:
-                best, size = diagram, _chars(diagram)
-    for summed in _summed(truth_table, n, used, size):
-        if _chars(summed) < size:
-            best, size = summed, _chars(summed)
-    if (walked := walk(truth_table, size)) is not None:
-        best = {at: _INPUT if ch == TEMPLATE_CHAR else ch for at, ch in walked.items()}
-    return _render(best)
+    raced = (
+        _constant(truth_table, n),
+        _lookup(truth_table, n, used),
+        _diagram(truth_table, n),
+        _summed(truth_table, n, used),
+    )
+    layouts = (_render(canvas) for canvas in raced if canvas is not None)
+    return min(layouts, key=lambda layout: grid_rank(layout.source))
 
 
-def _summed(truth_table: str, n: int, used: list[int], limit: int) -> Iterator[_Canvas]:
-    """The programs under ``limit`` answering by a sum of the inputs."""
-    reduced = read_at(truth_table, used, n)
-    sums: list[tuple[tuple[int, ...], str]] = []
-    if signed := signed_sum(reduced, len(used)):
-        sums.append((signed.weights, signed.outputs))
-    if counted := counted_lookup(input_weights(reduced, len(used))):
-        sums.append((counted.weights, counted.table))
-    for weights, answers in sums:
-        for sign in (1, -1):
-            placed = [0] * n
-            for i, weight in zip(used, weights, strict=True):
-                placed[i] = sign * weight
-            rows = summed_rows(placed, answers[::sign], limit)
-            if rows is not None:
-                yield _drawn(rows)
-    for chain in chained_lookups(input_weights(truth_table, n), _price):
-        if (rows := split_rows(chain, limit)) is not None:
-            yield _drawn(rows)
+def _constant(truth_table: str, n: int) -> _Canvas | None:
+    """The input row and its bit, for a table of one answer."""
+    if len(set(truth_table)) > 1:
+        return None
+    return _drawn(["$" + "?1" * n + "+" * int(truth_table[0]) + "@"])
 
 
-def _price(lookup: WeightedLookup) -> int:
-    """About what a program by sum costs: its entries, and a ring a weight."""
-    return 2 * len(lookup.table) + 24 * len({*map(abs, lookup.weights)} - {0})
+def _summed(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
+    """The program answering by a sum of the inputs read, if a few sums decide."""
+    summed = used and signed_sum(read_at(truth_table, used, n), len(used))
+    if not summed:
+        return None
+    placed = [0] * n
+    for i, weight in zip(used, summed.weights, strict=True):
+        placed[i] = weight
+    return _drawn(summed_rows(placed, summed.outputs))
 
 
 def _drawn(rows: list[str]) -> _Canvas:
@@ -306,66 +182,40 @@ def _drawn(rows: list[str]) -> _Canvas:
     }
 
 
-def _lookup(
-    truth_table: str, n: int, used: list[int], *, paired: bool = False
-) -> _Canvas:
-    """The table in memory 2 and its index line.
-
-    ``paired`` cells hold the two rows the first essential input picks from;
-    the line reaches that input last.
-    """
-    first = used[0] if paired else 0
-    vert, horiz, cells = _table(n, used[paired:])
-    if paired:
-        half = 1 << (n - 1 - first)
-        answers = [
-            [truth_table[i] + truth_table[i | half] for i in row] for row in cells
-        ]
-        codes, ends, swap = _pairing(Counter(pair for row in answers for pair in row))
-        start, inputs = 5, range(first + 1, n)
-    else:
-        answers = [[truth_table[i] for i in row] for row in cells]
-        codes = {"0": "", "1": "+s"}
-        start, inputs = 3, range(n)
-    stored = [[codes[answer] for answer in row] for row in answers]
+def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
+    """The table in memory 2 and its index line."""
+    vert, horiz, cells = _table(n, used)
+    stored = [["+s" * int(truth_table[i]) for i in row] for row in cells]
     canvas: _Canvas = {}
-    width = start + len(inputs) + 1
-    width += sum(2 if i in vert else (1 << horiz.index(i)) + 2 for i in used[paired:])
-    edge = 1 if paired else 3
-    right = _write(canvas, stored, max(width, 2 * n + 2 + edge))
+    width = 4 + n
+    width += sum(2 if i in vert else (1 << horiz.index(i)) + 2 for i in used)
+    right = _write(canvas, stored, max(width, 2 * n + 5))
     line = 2 * len(stored) + 1
-    # The input row, turning north into the serpentine's first row.
-    _put(canvas, edge, line - 2, "$")
+    # The input row, turning north into the serpentine's first row.  It wraps
+    # onto the / at column 0; the serpentine's top row's exit wraps north from
+    # row 0 to the line.  Exits: nonzero north to a + on a fresh cell, zero
+    # south to @.
+    _put(canvas, 0, line - 2, "/+@$")
     for i in range(n):
-        canvas[(edge + 1 + 2 * i, line - 2)] = _INPUT
-        canvas[(edge + 2 + 2 * i, line - 2)] = "1"
-    # The input row wraps onto the / at column 0, north into the
-    # serpentine; its top row's exit wraps north from row 0 to the line.
-    _put(canvas, start, line, "." * (right - start) + "\\")
-    _index(canvas, inputs, vert, horiz, start, line)
-    canvas[(0, line - 2)] = "/"
-    if paired:
-        _decode_pair(canvas, line, ends, swap=swap)
-    else:
-        _put(canvas, 0, line, "Xs1")
-        # Exits: nonzero north to a + on a fresh cell, zero south to @.
-        canvas[(0, line - 1)] = "1"
-        _put(canvas, 1, line - 2, "+@")
-        canvas[(0, line + 1)] = "@"
+        canvas[(4 + 2 * i, line - 2)] = _INPUT
+        canvas[(5 + 2 * i, line - 2)] = "1"
+    canvas[(0, line - 1)] = "1"
+    _put(canvas, 0, line, "Xs1" + "." * (right - 3) + "\\")
+    canvas[(0, line + 1)] = "@"
+    _index(canvas, n, vert, horiz, line)
     return canvas
 
 
-def _diagram(
-    truth_table: str, n: int, pitch: int, *, mirror: bool = False
-) -> _Canvas | None:
-    """The quasi-reduced diagram flowing east, or None if a join lacks a row.
+def _diagram(truth_table: str, n: int) -> _Canvas | None:
+    """The quasi-reduced diagram flowing east.
 
-    Level d's nodes sit on rows ``pitch`` or more apart, pointer 1 on input
-    d: ``X`` turns 0 north and 1 south onto the edge rows beside the node,
-    or with ``mirror`` ``x``, which reads the horizontal bit alone, turns
-    1 north and 0 south.
+    Level d's nodes sit on rows ``_PITCH`` or more apart, pointer 1 on input
+    d: ``X`` turns 0 north and 1 south onto the edge rows beside the node.
+    None if a join lacks a row, or for a constant, which has no test.
     """
     ids = subtree_ids(truth_table)
+    if ids[0][0] < 2:
+        return None
     levels = []
     for d in range(n):
         level: dict[int, tuple[int, int]] = {}
@@ -387,7 +237,7 @@ def _diagram(
     x = n + 1
     d = 0
     while True:
-        edges, wide = _branch(canvas, levels[d], rows, x, pitch, mirror=mirror)
+        edges, wide = _branch(canvas, levels[d], rows, x)
         if not edges:  # at the last level, if not above it
             return canvas
         joins = _join_rows(edges)
@@ -397,7 +247,7 @@ def _diagram(
         for row in final.values():
             canvas[(x, row)] = "1"
         d += 1
-        x, rows = _spread(canvas, final, levels[d], x + 1, pitch)
+        x, rows = _spread(canvas, final, levels[d], x + 1)
 
 
 def _branch(
@@ -405,16 +255,12 @@ def _branch(
     level: dict[int, tuple[int, int]],
     rows: dict[int, int],
     b: int,
-    pitch: int,
-    *,
-    mirror: bool = False,
 ) -> tuple[_Edges, bool]:
     """Branch column ``b``; return each child's (row, bit) edges.
 
     An edge into a constant halts at once: ``@`` when the input's cell
     already holds the answer, ``s`` zeroing it from untouched memory 2, or
     ``+`` heading east.  ``wide`` is set when a halt needs two more columns.
-    Each edge keeps its true bit, so mirrored halts and merges hold too.
     """
     edges: _Edges = {}
     wide = False
@@ -425,18 +271,13 @@ def _branch(
         if zero == one:  # the input is ignored: no test, bit unknown
             edges.setdefault(zero, []).append((r, None))
             continue
-        canvas[(b, r)] = "x" if mirror else "X"
-        north, south = (1, 0) if mirror else (0, 1)
-        sides = ((r - 1, north, "/"), (r + 1, south, "\\"))
-        for row, bit, turn in sides:
-            child = one if bit else zero
+        canvas[(b, r)] = "X"
+        for row, bit, child, turn in ((r - 1, 0, zero, "/"), (r + 1, 1, one, "\\")):
             if child == bit:
                 canvas[(b, row)] = "@"
             elif child > 1:
                 canvas[(b, row)] = turn
                 edges.setdefault(child, []).append((row, bit))
-            elif bit and pitch > 3 and not mirror:  # room below for the halt
-                _column(canvas, b, row, "s@", 1)
             else:
                 _put(canvas, b, row, turn + ("s" if bit else "+") + "@")
                 wide = True
@@ -505,9 +346,8 @@ def _spread(
     final: dict[int, int],
     level: dict[int, tuple[int, int]],
     x: int,
-    pitch: int,
 ) -> tuple[int, dict[int, int]]:
-    """Move paths onto rows ``pitch`` apart, keeping their order.
+    """Move paths onto rows ``_PITCH`` apart, keeping their order.
 
     Two nodes whose facing edges share a child sit 4 apart, leaving their
     join a row.  A path turns off a row before another turns onto it, so
@@ -515,10 +355,10 @@ def _spread(
     """
     order = sorted(final, key=final.__getitem__)
     dest: dict[int, int] = {}
-    row, above = _TOP + 1 - pitch, None
+    row, above = _TOP + 1 - _PITCH, None
     for node in order:
         zero, one = level[node]
-        gap = pitch
+        gap = _PITCH
         if above is not None and zero != one and zero > 1:
             up_zero, up_one = level[above]
             if up_zero != up_one and up_one == zero:
@@ -546,15 +386,6 @@ def _spread(
         canvas[(x, final[node])] = canvas[(x, dest[node])] = turn
         x += 1
     return x, dest
-
-
-def _chars(canvas: _Canvas) -> int:
-    """Rendered length: each row to its last cell, newlines between."""
-    ends: dict[int, int] = {}
-    for x, y in canvas:
-        ends[y] = max(ends.get(y, -1), x)
-    height = max(ends) + 1
-    return sum(ends.get(y, -1) + 1 for y in range(height)) + height - 1
 
 
 def _render(canvas: _Canvas) -> TemplateLayout:

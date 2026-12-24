@@ -131,7 +131,6 @@ thue
 trml
 tubes
 turing_code
-two_d_reverse
 unary
 underload
 unlambda

@@ -62,7 +62,7 @@ _SIZES = {
     die in a trench while reading IRC logs?: 827
     """,
     "machine": """
-    ///: 106; 1 + i: 86; 1-866-025-4037: 123; 2D-Reverse: 167; 3x: 177; 6-5: 85;
+    ///: 106; 1 + i: 86; 1-866-025-4037: 123; 3x: 177; 6-5: 85;
     _@/": 455; A Painter Ant: 2971; Algebraic Programming Language: 130; artppeice:
     1089; Back: 156; Bifunge: 797; Bitdeque: 432; bit~: 309; Bleh: 144; Boolfuck:
     180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken:
