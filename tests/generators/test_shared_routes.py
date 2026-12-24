@@ -29,8 +29,8 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    Boolfuck: 304; brainfuck: 191; Caballo: 100; Circlefuck: 245; Monotonic
-    Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387
+    Boolfuck: 304; brainfuck: 191; BrainIf: 914; Caballo: 100; Circlefuck: 245;
+    Monotonic Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387
     """,
     "halves": """
     3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2046; Algebraic Programming
@@ -63,7 +63,7 @@ _SIZES = {
     ///: 106; 1 + i: 86; 1-866-025-4037: 123; 2D-Reverse: 167; 3x: 177; 6-5: 85;
     _@/": 455; A Painter Ant: 2971; Algebraic Programming Language: 130; artppeice:
     1089; Back: 156; Bifunge: 797; Bitdeque: 432; bit~: 309; Bleh: 144; Boolfuck:
-    180; brainfuck: 129; BrainIf: 753; Bruijndejx: 94; cheeseburger: 911; Chicken:
+    180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken:
     2809; Circlefuck: 106; Circuit Diagram: 1118; Collatz Multiverse: 1182;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
     Emblema: 405; Eval: 129; FALSE: 30; Fargo: 130; Flipscript: 428; Forbin: 423;

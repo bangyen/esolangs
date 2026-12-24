@@ -15,6 +15,7 @@ from esolangs.languages.brainif.generator import _brainif_tree
 from esolangs.languages.brainif.tests.resource_witnesses import (
     size_witness,
 )
+from esolangs.languages.brainif.walk import walks
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -26,6 +27,7 @@ from tests.support.generator_support import (
     assert_saved_rows,
     evaluate_generated,
 )
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import witnesses
 
 run_brainif = _runner("brainif", lines=True)
@@ -146,7 +148,7 @@ class TestBrainIf:
                 unpruned = _brainif_tree(table, prune=False)
                 assert len(_brainif_tree(table)) <= len(unpruned)
         tables = [format(i, "08b") for i in range(256)]
-        assert sum(len(boolean.brainif(t)) for t in tables) == 195_730
+        assert sum(len(boolean.brainif(t)) for t in tables) == 189_167
         assert sum(len(_brainif_tree(t, prune=False)) for t in tables) == 336_716
 
     def test_spatial_lookup_executes_wide_rows(self) -> None:
@@ -393,3 +395,10 @@ def test_larger_size_witness_runs(n: int) -> None:
     table = size_witness(n)
     program = esolangs.generate("BrainIf", table)
     assert _evaluate("BrainIf", program, inputs=n, max_rows=1 << n) == table
+
+
+@pytest.mark.medium
+def test_walks_answer_in_order_and_in_step() -> None:
+    """An odd input has no pair to walk in step with, unless one is ignored."""
+    for n, count in ((4, 2), (5, 1), (7, 2)):
+        check_walks("BrainIf", walks, count, arity=n)

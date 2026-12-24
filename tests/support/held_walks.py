@@ -30,10 +30,15 @@ def _tables() -> Iterator[tuple[int, str]]:
 
 
 def check_walks(
-    language: str, walks: Callable[[str, int], Iterable[str]], count: int
+    language: str,
+    walks: Callable[[str, int], Iterable[str]],
+    count: int,
+    arity: int | None = None,
 ) -> None:
     """Run each of the ``count`` programs ``walks`` gives a table on every row."""
     for n, table in _tables():
+        if arity not in (None, n):
+            continue
         programs = [*walks(table, n)]
         assert len(programs) == count
         for program in programs:

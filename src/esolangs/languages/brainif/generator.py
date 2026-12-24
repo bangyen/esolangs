@@ -4,7 +4,8 @@ Each input is read and tested with guarded commands; the residual DAG shares
 equal cofactors. From eight inputs, a competing layout stores a selector and
 shares suffix words.  Where few states read the inputs one at a time, a
 block of lines a state walks them (:mod:`.walk`): n=12 two adjacent ones
-1,633 -> 753 chars. Width requests retain the tree or
+1,633 -> 557 chars, or with two numbers' halves in step, a shared bit 8,521 ->
+914. Width requests retain the tree or
 linear spatial lookup, which stores the table one cell an entry and walks
 to the selected one, its widest levels by loop.
 Whole constants use one read chain and only their own output tail.
@@ -14,8 +15,8 @@ the next cell, one chain entered at any depth (AND 1,373 to 806 characters
 at n=8).  A table whose all-ones row answers 0 always climbs.
 
 Size:
-    O(T) lines for the lookup; n=10 parity: 1,407 chars, n=10 random 1847:
-    9,427 chars; n=8 or: 531 chars. Constants: 28n+770 chars for zero,
+    O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:
+    9,427 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
     28n+11 for one;
     n=8 zero: 994 chars.
 
