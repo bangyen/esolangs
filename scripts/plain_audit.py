@@ -54,7 +54,7 @@ class _Unwinnable(str):
 
 
 #: Longer than any program, so a race never picks it.
-UNWINNABLE = _Unwinnable("~" * 10**7)
+UNWINNABLE = _Unwinnable("~" * 10**6)
 type Tables = dict[tuple[str, int], list[str]]
 
 
@@ -118,13 +118,15 @@ def sizes(name: str, tables: Tables, *, balance: bool = False) -> dict[Any, floa
     """Return the mean size a family: cells where the program is drawn or balanced."""
     grid = balance or LANGUAGES[name].runtime.category == "grid_based"
     measure = grid_area if grid else len
-    return {
-        key: mean(
-            measure(str(esolangs.generate(name, table, balance=balance).source))
-            for table in group
-        )
-        for key, group in tables.items()
-    }
+
+    def size(table: str) -> int:
+        shipped = esolangs.generate(name, table, balance=balance)
+        if isinstance(shipped, esolangs.TemplateArtifact):
+            # An input may be spelled over a line's end, which its slot hides.
+            shipped = shipped.bind([0] * (len(table).bit_length() - 1)).program
+        return measure(str(shipped.source))
+
+    return {key: mean(map(size, group)) for key, group in tables.items()}
 
 
 def savings(on: dict[Any, float], off: dict[Any, float]) -> dict[str, float]:
@@ -150,7 +152,8 @@ def answer(
             # An input the shipped program ignores may be written alike for both.
             pair = next(two for two in shipped.bindings.setters if two[0] != two[1])
             for bit in bits:
-                program = program.replace(shipped.bindings.char, pair[bit], 1)
+                slot = shipped.bindings.char * len(pair[bit])
+                program = program.replace(slot, pair[bit], 1)
         stdin = ""
     else:
         stdin = esolangs.encode_inputs(name, bits, truth_table=table)
