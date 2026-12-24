@@ -22,7 +22,6 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "parity": ("parity_bias", None),
-    "counts": ("symmetric_outputs", None),
     "signed weights": ("signed_sums", ()),
     "stored table": ("stored_play", None),
     "split": ("split_chains", ()),

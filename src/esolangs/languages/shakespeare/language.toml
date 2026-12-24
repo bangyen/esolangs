@@ -25,9 +25,21 @@ folds_without_tree = true
 "1101001101101101" = { commands_by_row = { "0" = 123, "1" = 127, "2" = 119, "3" = 123, "4" = 127, "5" = 131, "6" = 123, "7" = 127, "8" = 151, "9" = 155, "10" = 147, "11" = 151, "12" = 123, "13" = 127, "14" = 119, "15" = 123 }, source_units = 688 }
 "11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 468 }
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 3, rule = "parity" }
+source = { value = 318, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+notes = "A separate count route for symmetric tables removed: the signed sums find the same unit weights, and no program changes on some 700 tables at n=1..14, default, balanced and at widths 20 and 60."
+
 [audits]
 trick_prototype = 2026-11-01
-plain_rewrite = 2026-10-29
+plain_rewrite = 2026-12-24
 
 [ablations]
 archive_refs = [

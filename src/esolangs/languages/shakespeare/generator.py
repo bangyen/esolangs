@@ -42,7 +42,6 @@ from pathlib import Path
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
-from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
@@ -267,12 +266,7 @@ def _numbers(truth_table: str, n: int, *, given: bool = False) -> list[str | Non
     bias = parity_bias(table)
     if bias is not None:
         return [_parity(used, invert=bool(bias), given=given)]
-    counts = symmetric_outputs(table, len(essential))
-    summed = (
-        signed_sums(input_weights(truth_table, n, essential=essential))
-        if counts is None
-        else [SignedSum(tuple(map(int, used)), 0, counts)]
-    )
+    summed = signed_sums(input_weights(truth_table, n, essential=essential))
     plain = SignedSum((), 0, table)
     return [
         _packed(
