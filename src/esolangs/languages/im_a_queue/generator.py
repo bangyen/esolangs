@@ -27,9 +27,9 @@ the later inputs are enqueued and leaves their front its share of the second
 lookup's zeros, which may split again (:func:`_halves`): ``f ^ g ^ h`` over
 thirds is 583 chars at n=12, 1,553 as two.
 
-A table few states answer also races a walk, one such lookup an input: the
-state is zeros behind the input, the entries its successor's code
-(:func:`_walk`): n=12 two adjacent ones 1,672 chars against 9,013.
+A table few states answer also races a walk (:mod:`.walk`): the program loops,
+so a pass an input reads one copy of the states: n=12 two adjacent ones 855
+chars against 9,013, and 25 more an input.
 
 Size:
     2T + 4g + 11G + O(n) chars with G = 2^floor((n-1)/2) rows of g = T/G;
@@ -43,7 +43,7 @@ from collections.abc import Iterable, Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
@@ -56,6 +56,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.im_a_queue.descriptor import PAIR
+from esolangs.languages.im_a_queue.walk import looped
 
 _INPUT = InputSlot(1, PAIR)
 _FLIP = str.maketrans("01", "10")
@@ -78,47 +79,10 @@ def _layout(truth_table: str) -> TemplateLayout:
         _halves(chain, n)
         for chain in chained_lookups(input_weights(truth_table, n), _price)
     ]
-    walks = [] if (found := machine(truth_table)) is None else [_walk(found, n)]
+    walks = []
+    if n > 1 and (found := machine(truth_table)) is not None:
+        walks.append(looped(found, n, _INPUT))
     return min((plain, negated, *halves, *walks), key=lambda layout: len(layout.source))
-
-
-def _walk(found: Machine, n: int) -> TemplateLayout:
-    """Look the next state up at every input, ``b`` bits a state's code.
-
-    The queue is the input, then ``2bs`` zeros in state ``s``.  The input
-    adds ``b`` zeros and ``b - 1`` more make the index ``X``, its entry's
-    last bit; :func:`_halves`' run of ``G`` ones and ``G - 1`` removals front
-    bit ``X`` with ``G + 1`` bits left.  The next input is enqueued, each
-    code bit enqueues its value in ``2b`` zeros behind it, and the rest are
-    removed.  The last entries are answers: ``01`` copies a 1 to the end,
-    where removing everything leaves it last, or else a padding 0.
-    """
-    states = len(found.moves[0])
-    bits = max(1, (states - 1).bit_length())
-    size = 2 * bits * states
-    parts: list[str | InputSlot] = ["1", _INPUT]
-    for stage in range(n):
-        last = stage == n - 1
-        table = ["0"] * size
-        for state in range(states):
-            for bit in (0, 1):
-                if (to := found.moves[bit][state]) is None:
-                    continue
-                at = bits * (2 * state + bit) + bits - 1
-                if last:
-                    table[at] = "1" if found.answers[to] else "0"
-                    continue
-                for j in range(bits):
-                    table[at - j] = "01"[to >> j & 1]
-        code = "00" * bits + ";" + "10" * (bits - 1) + "11" * size
-        code += "".join("1" + entry for entry in reversed(table))
-        parts.append(code + "00;" * size + ";" * (size - 1))
-        if last:
-            parts.append("01" + ";" * (size + 3))
-            continue
-        out = "".join("00" * (2 * bits << j) + ";" for j in range(bits))
-        parts += ["1", _INPUT, out + ";" * (size + 1 - bits)]
-    return layout_fragments(tuple(parts))
 
 
 def _price(lookup: WeightedLookup) -> int:

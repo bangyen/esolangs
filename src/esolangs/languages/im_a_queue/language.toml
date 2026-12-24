@@ -9,7 +9,7 @@ admitted = 2026-12-20T16:00:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the table is the program, one cell of conditional enqueues per word of the table; the high inputs put their row in zeros before a marker 1, which is in front in that row's cell alone and so enqueues its word whole; zeros in the cell, or a run of ones ahead of the marker, cancel the row's shift; the low inputs' zeros, enqueued before the word, pick its entry; 0s that start a word are left out, as the queue then runs dry on a 0; the smallest split ships, and symmetric tables enqueue one entry per count outright"
+qualification = "the table is the program, one cell of conditional enqueues per word of the table; the high inputs put their row in zeros before a marker 1, which is in front in that row's cell alone and so enqueues its word whole; zeros in the cell, or a run of ones ahead of the marker, cancel the row's shift; the low inputs' zeros, enqueued before the word, pick its entry; 0s that start a word are left out, as the queue then runs dry on a 0; the smallest split ships, and symmetric tables enqueue one entry per count outright; a table few states answer is a walk whose program loops: each pass a marker 11 finds the next input's cell and the state's marker its row, whose word puts it on the next state's, the zeros and removals of a pass keeping both in step"
 
 [catalogue]
 folding_constant = "a word leaves out the 0s it starts with, so a constant 0 half or quarter costs its cells only; a run of 1s is written out, since the low inputs' zeros index the entries"
@@ -32,6 +32,17 @@ scale = 1
 audited = 2026-12-22
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
 notes = "The outright route already enqueues a weight in zeros an input; only a fully symmetric table passed it shared weights. Interchangeable inputs now share one (generation.projection.counted_lookup) and the word is an entry per count a class, raced against the split by characters, the split kept on a tie. chars at n=6 / 8 / 10 / 12: first half's count above the second's 225 -> 109, 719 -> 166, 2445 -> 235, 8963 -> 316; even inputs' count above the odd ones' 213 -> 115, 673 -> 175, 2163 -> 247, 7949 -> 331; row divisible by 3 234 -> 118, 737 -> 178, 2479 -> 250, 9029 -> 334; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/iaq-classes/changed_check.py, step 7): 10,749 tables, 1,477 programs changed, their 47,040 rows right, 1,477 shorter (best 94.9%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; the weights handed out in reverse read 00010101 row 3 wrong."
+
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 727, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+notes = "The program loops, one pass an input over one copy of a small machine (walk.py), raced; the witness keeps its program. It replaces a walk with a copy an input, which it beat on every one of 240 tables at n=4 to 11 that either would have shipped. Chars at n=10 / 12 / 14: two adjacent ones 1,390 -> 756 / 1,672 -> 855 / 1,954 -> 954, contains 101 and runs of 1s by threes 1,750 -> 820 / 2,104 -> 919 / 2,458 -> 1,018, contains 0110 2,305 -> 868 / 4,324 -> 967 / 5,058 -> 1,066, a < b interleaved 1,645 -> 868 / 4,324 -> 967 / 5,058 -> 1,066; n=8 and divisible by 7 keep their programs. 667 corpus tables: 50 changed, none grew, 261,028 -> 185,427, 600 of their rows right; walks of random machines of up to 9 states, 1,124 rows right, none running 0x on an empty queue. A state's word two items short, where the start needs a cell of its own, read 17 of 372 rows wrong or never halted."
 
 [ablations.marker_words]
 kind = "measurement"
@@ -94,6 +105,8 @@ construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
 
 [resource_evidence.execution]
 # One pass, every instruction at most once: characters and removals, halved.
+# A walk makes O(n) passes of a program that grows by the input, and ships only
+# where it is shorter.
 growth = "linear"
 unit = "commands"
 

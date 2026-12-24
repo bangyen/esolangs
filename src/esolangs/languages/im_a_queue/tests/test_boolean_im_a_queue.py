@@ -6,9 +6,12 @@ import pytest
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.generation.machine import machine as machine_of
+from esolangs.generation.template import InputSlot
 from esolangs.languages.im_a_queue import generator
 from esolangs.languages.im_a_queue.descriptor import PAIR
 from esolangs.languages.im_a_queue.interpreter import _Machine, run
+from esolangs.languages.im_a_queue.walk import looped
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import row_bits
@@ -126,3 +129,56 @@ def test_constants_enqueue_their_answer_last(bit: str) -> None:
     for options in ({}, {"width": 4}, {"balance": True}):
         program = esolangs.generate("im a queue", table, **options)
         assert _evaluate("im a queue", program, inputs=3) == table
+
+
+def _walks(layout_source: str, n: int, row: int) -> str | None:
+    """Return a walk's answer, or None where it has not halted in time."""
+    io = ScriptedIO()
+    source = fill_runs(layout_source, TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n))
+    machine = _Machine(source, io)
+    for _ in range(60_000):
+        if machine.halted:
+            return io.getvalue()
+        # The page leaves 0x on an empty queue open; no walk gets there.
+        assert machine.data or machine.program[machine.position][0] != "0"
+        machine.step()
+    return None
+
+
+@pytest.mark.medium
+def test_walks_answer_and_halt() -> None:
+    """Random machines, some whose start no 0 leads to and so has its own cell."""
+    rng = random.Random(9)
+    own = 0
+    for _ in range(40):
+        n, states = rng.randint(2, 8), rng.randint(2, 6)
+        moves = [[rng.randrange(states) for _ in "01"] for _ in range(states)]
+        answers = rng.choices("01", k=states)
+        table = ""
+        for row in range(1 << n):
+            state = 0
+            for bit in row_bits(row, n):
+                state = moves[state][bit]
+            table += answers[state]
+        found = machine_of(table)
+        if len(set(table)) < 2 or found is None:
+            continue
+        own += found.start not in found.moves[0]
+        source = looped(found, n, InputSlot(1, PAIR)).source
+        for row in rng.sample(range(1 << n), 4):
+            assert _walks(source, n, row) == table[row], (table, row)
+    assert own >= 2
+
+
+def test_a_walk_with_a_state_moved_answers_wrong() -> None:
+    """The control: the last state cell's marker lands two late."""
+    table = "".join(str(int(row & row >> 1 > 0)) for row in range(64))
+    found = machine_of(table)
+    assert found is not None
+    last = len(found.answers) - 1
+    zero, one = found.moves
+    moves = (zero, (*one[:-1], (last + 1) % len(found.answers)))
+    broken = type(found)(moves=moves, answers=found.answers, start=found.start)
+    right, wrong = (looped(m, 6, InputSlot(1, PAIR)).source for m in (found, broken))
+    assert "".join(str(_walks(right, 6, row)) for row in range(64)) == table
+    assert "".join(str(_walks(wrong, 6, row)) for row in range(64)) != table
