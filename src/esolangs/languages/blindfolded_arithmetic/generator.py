@@ -70,12 +70,7 @@ from esolangs.generation.projection import (
     split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.wrap import wrap_tokens
 from esolangs.runtime._program import Program
-
-#: One instruction and its separator; a break after ``;`` is whitespace.
-_INSTRUCTION = r"[^;]*;?"
-
 
 type _Name = Literal["octal", "mixed"]
 
@@ -521,10 +516,6 @@ def _shortest(truth_table: str, n: int, *, held: int = 0) -> list[str]:
         for read, mirror in ((summed.table, False), (summed.table[::-1], True)):
             add(read, partial(_weighted, summed.weights, flip=mirror))
     return min(candidates, key=len)
-
-
-def _wrap(program: str, width: int) -> str:
-    return wrap_tokens(program, width, _INSTRUCTION)
 
 
 def blindfolded_arithmetic_request(request: GenerationRequest) -> Program:
