@@ -1,6 +1,7 @@
 """bitdeque generator tests."""
 
 import itertools
+from unittest.mock import patch
 
 import pytest
 
@@ -103,7 +104,8 @@ class TestParameterizedBitdeque:
         assert template.startswith("GOTO 4 INVERT GOTO 5 GOTO ")
         assert f"{template} ".count("GOTO 1 ") == 2
         # No constant above the leaves: each last level halts through it.
-        template = generators.bitdeque("01101001")
+        with patch.object(generators, "machine", return_value=None):
+            template = generators.bitdeque("01101001")
         assert f"{template} ".count("GOTO 1 ") == 4
 
 
@@ -239,7 +241,7 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                         assert steps + 1 == 3 * n + 3 + int(bit)
                         cursor = 3 * n + 2 + int(bit)
                         assert written.bits == n + 2 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 54_650
+    assert three_input_corpus_size("Bitdeque") == 53_816
 
 
 def test_pointer_witness_attains_command_count(subtests: pytest.Subtests) -> None:
@@ -271,16 +273,46 @@ def test_pointer_witness_attains_command_count(subtests: pytest.Subtests) -> Non
 
 def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:
     """Majority of 12 is 679 chars; ignored inputs are ejected or drained."""
+    from esolangs.languages.bitdeque import generator
+
     majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Bitdeque", majority).source) == 679
+    with patch.object(generator, "machine", return_value=None):
+        assert len(esolangs.generate("Bitdeque", majority).source) == 679
     # One, two or five of inputs 0, 1, 3, 4, 5 and 6 of 9: every row.
     table = "".join("0110010"[(r & 0b110111100).bit_count()] for r in range(512))
-    artifact = esolangs.generate("Bitdeque", table)
+    with patch.object(generator, "machine", return_value=None):
+        artifact = esolangs.generate("Bitdeque", table)
     # Six answers and two trailing inputs may be left, and one pop more.
     assert "POP " * 9 + "PUSH INVERT GOTO 1" in artifact.source
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+
+
+def test_few_states_are_walked() -> None:
+    """Forced walks answer every row, wrapped too."""
+    from esolangs.generation.machine import machine
+    from esolangs.generation.template import layout_tokens
+    from esolangs.languages.bitdeque import generator
+    from esolangs.languages.bitdeque.walk import walk
+
+    for rule in (0b1000, 0b0110, 0b1011):
+        for n in (1, 3, 6):
+            table = "".join(
+                str(rule >> 2 * (row.bit_count() % 2) + (row & row >> 1 & 1) & 1)
+                for row in range(1 << n)
+            )
+            found = machine(table)
+            assert found is not None
+            layout = layout_tokens(walk(found, n, generator._SETTER))
+            with patch.object(generator, "_raced", return_value=layout):
+                for width in (None, 30):
+                    artifact = esolangs.generate("Bitdeque", table, width=width)
+                    for row, answer in enumerate(table):
+                        bits = [int(bit) for bit in f"{row:0{n}b}"]
+                        assert artifact.evaluate(bits).answer == answer, (n, row)
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert len(esolangs.generate("Bitdeque", adjacent).source) == 432
 
 
 def test_balanced_rows_hold_equal_commands() -> None:

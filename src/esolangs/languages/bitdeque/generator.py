@@ -15,11 +15,13 @@ injects its bit at the head and pops the rest once (x1 at n=8: 269 -> 207).
 From six inputs the tree races unary selectors and shared suffix words.
 A table symmetric in its essential inputs instead pops one stored answer
 a set input (:func:`_counted`): majority at n=12 1,206 -> 679 chars.
+A table few states answer races a loop over the inputs (:mod:`.walk`): two
+adjacent ones at n=12 811 -> 432 chars.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
-    n=8 zero: 136 chars; n=10 parity: 594 chars,
-    n=10 and: 455 chars, n=10 random 1847: 4,657 chars.
+    n=8 zero: 136 chars; n=10 parity: 349 chars,
+    n=10 and: 356 chars, n=10 random 1847: 4,657 chars.
 
 Decisions:
     A deque's ``EJECT``/``INJECT`` work the head, so any bit reaches an end at
@@ -38,6 +40,7 @@ from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.decision import DecisionLayers, decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -55,6 +58,7 @@ from esolangs.generation.template import (
 )
 from esolangs.generation.token_balance import CELL_ASPECT, rendered_side
 from esolangs.languages.bitdeque._banks import bank_bits, bank_tokens
+from esolangs.languages.bitdeque.walk import walk
 
 __all__ = ["BITDEQUE_PAIR", "bitdeque", "bitdeque_setters"]
 
@@ -96,7 +100,13 @@ def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
         counted = layout_tokens(tokens)
         if len(counted.source) < len(tree.source):
             tree = counted
-    if n < 6 or truth_table.count(truth_table[0]) == len(truth_table):
+    if truth_table.count(truth_table[0]) == len(truth_table):
+        return tree
+    if not short and (found := machine(truth_table)) is not None:
+        walked = layout_tokens(walk(found, n, _SETTER))
+        if len(walked.source) < len(tree.source):
+            tree = walked
+    if n < 6:
         return tree
     best = tree
     essential = essential_inputs(truth_table, n)

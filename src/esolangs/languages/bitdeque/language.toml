@@ -7,16 +7,16 @@ admitted = 2020-07-13T15:19:36-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; from six inputs the tree competes with unary selectors dispatching to shared suffix words"
+qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; from six inputs the tree competes with unary selectors dispatching to shared suffix words; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 23, "7" = 21 }, source_units = 178 }
 "00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 27, "7" = 27 }, source_units = 198 }
 "00110110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 29, "5" = 27, "6" = 29, "7" = 27 }, source_units = 251 }
 "0110" = { commands_by_row = { "0" = 20, "1" = 18, "2" = 17, "3" = 19 }, source_units = 154 }
-"01101001" = { commands_by_row = { "0" = 23, "1" = 21, "2" = 22, "3" = 24, "4" = 22, "5" = 24, "6" = 25, "7" = 23 }, source_units = 209 }
-"0110100110010110" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 25, "3" = 27, "4" = 25, "5" = 27, "6" = 28, "7" = 26, "8" = 25, "9" = 27, "10" = 28, "11" = 26, "12" = 32, "13" = 30, "14" = 27, "15" = 29 }, source_units = 264 }
-"1101001101101101" = { commands_by_row = { "0" = 52, "1" = 53, "2" = 50, "3" = 51, "4" = 54, "5" = 55, "6" = 52, "7" = 53, "8" = 50, "9" = 51, "10" = 48, "11" = 49, "12" = 52, "13" = 53, "14" = 50, "15" = 51 }, source_units = 356 }
+"01101001" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 34, "4" = 32, "5" = 34, "6" = 34, "7" = 34 }, source_units = 181 }
+"0110100110010110" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 41, "3" = 43, "4" = 41, "5" = 43, "6" = 43, "7" = 43, "8" = 41, "9" = 43, "10" = 43, "11" = 43, "12" = 43, "13" = 43, "14" = 43, "15" = 45 }, source_units = 205 }
+"1101001101101101" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 44, "10" = 42, "11" = 44, "12" = 42, "13" = 42, "14" = 43, "15" = 43 }, source_units = 332 }
 "11111110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 22, "7" = 24 }, source_units = 185 }
 
 [ablations]
@@ -53,7 +53,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 594
+size = 349
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -61,7 +61,7 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 455
+size = 356
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -108,13 +108,27 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "The selector stayed eight wide at every size. It now takes a third of the inputs above the suffix, up to 64 ways, halving the prefix forks at each step. Random tables: 1.1% n=12, 3.1% n=14, 7.0% n=16, 8.7% n=17, 11.1% n=19, 12.0% n=20."
 
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "9fa8dab7bb108dcf2c62a0bd33cfeff91daf3197"
+witness = { arity = 12, rule = "parity" }
+source = { before = 705, after = 397, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
+notes = "A table few states answer is walked: a 1 is loaded before each input, the 0 of an empty deque ends the inputs, and each state is a lane of at most eight commands that ejects both and jumps to the next state's, falling into the lane under it where it can. Chars at n=6 / 8 / 10 / 12: two adjacent ones 422 / 548 / 677 / 811 -> 288 / 336 / 384 / 432; contains 101 456 / 625 / 801 / 980 -> 330 / 378 / 426 / 474; row divisible by 5 470 / 595 / 706 / 817 -> 365 / 413 / 461 / 509; runs of 1s by threes 497 / 801 / 1,118 / 1,437 -> 407 / 455 / 503 / 551; longest run odd (20 states) 2,487 -> 1,136 at n=12. 161 of 545 corpus tables changed and none grew, 247,158 chars to 224,223. The forced walks of 4,429 tables ran 90,338 rows right, and each of 120 machines with its answers flipped missed every row tried. The shortest of eight state orders ships."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 
 [resource_evidence.execution]
 # The load and a tree path are O(n), one pop a level, and a leaf drains n+1;
-# the bank route adds <= 63 flags and <= 64 pop pairs: O(n).
+# the bank route adds <= 63 flags and <= 64 pop pairs: O(n).  A walk runs at most eight
+# commands an input: O(n).
 growth = "poly n"
 unit = "commands"
 
