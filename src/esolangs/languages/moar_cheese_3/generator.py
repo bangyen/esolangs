@@ -16,11 +16,13 @@ the table and reaches the front when that pass ends.
   other quarter on the quarter's side, then ``X``. On that side the
   first pass consumes its bytes and ``X`` dispatches the second bit,
   which on the quarter's side enqueues the constant as above.
-- Symmetric tables: each 1 drops one popcount entry. A marker ends each
-  pass, and the last pass keeps only the front byte.  Inputs the table
-  cannot tell apart may share a weight there, a 1 dropping that many
-  entries of a count a class.  A negative weight drops on a 0, the two bodies
-  trading places.
+- Weighted counts: inputs the table cannot tell apart share a weight, a 1
+  dropping that many entries of a count a class. A marker ends each pass,
+  and the last pass keeps only the front byte.  A negative weight drops on a
+  0, the two bodies trading places.
+- States: an input's call sets what the next one's does, so a small state
+  machine's states are names, or are written where they are entered
+  (:func:`_states`).  Two adjacent ones: 65 chars at n=12, against 1,601.
 - Two tables: where the leading inputs leave only two, one program's answer
   becomes the byte of a second's first input.
 
@@ -29,7 +31,7 @@ rules. The queued bit sets the rules again before any table byte runs.
 
 Size:
     A third of a character per table bit plus O(n) setup and passes, one
-    through n=9: O(T); n=4 parity: 163 chars, n=10 random 1847: 1,084
+    through n=9: O(T); n=4 parity: 51 chars, n=10 random 1847: 1,084
     chars; n=16 constant first quarter: 17,536 chars against 22,850
     unfolded
     First half's count above the second's, twelve inputs: 1,858 -> 299 chars.
@@ -45,13 +47,15 @@ from itertools import pairwise
 from typing import Any
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
+    essential_inputs,
     input_weights,
+    read_at,
     signed_lookups,
     split_tables,
-    symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -75,6 +79,12 @@ _TRIPLES = (
     )
     + _POOL[::-1]
 )
+
+
+#: Names for states: all but the inputs' and the answers' own calls.
+_STATE_NAMES = "".join(c for c in map(chr, range(33, 127)) if c not in "$()nyo01")
+#: The most states tried.  Most are written inline, so more than have names.
+_STATES = 127
 
 
 def _queue(table: str) -> str:
@@ -230,14 +240,106 @@ def _symmetric(lookup: WeightedLookup) -> TemplateLayout:
     return _passes(weights, head, lambda k: f"{spent[sizes[k]]} K ()" + turned(k), tail)
 
 
+def _length(layout: TemplateLayout) -> int:
+    return len(layout.source)
+
+
 def _layout(truth_table: str) -> TemplateLayout:
+    return min([_queued(truth_table), *_walks(truth_table)], key=_length)
+
+
+def _states(found: Machine) -> tuple[str, str] | None:
+    """Return the named states' definitions and the start's code.
+
+    A state sets what the next input does, ``n`` and ``y``, and what ``o``
+    prints if none comes, but for what every state before it has set alike.
+    One reached from a single place is written there and needs no name.
+    """
+    sets = [
+        {
+            name: value
+            for name, value in zip("nyo", state, strict=True)
+            if value is not None
+        }
+        for state in zip(*found.moves, found.answers, strict=True)
+    ]
+    before: list[list[dict[str, int]]] = [[] for _ in sets]
+    before[found.start].append({})
+    for state in sets:
+        for name in "ny":
+            if name in state:
+                before[state[name]].append(state)
+    codes = [
+        {
+            name: value
+            for name, value in state.items()
+            if any(earlier.get(name) != value for earlier in entered)
+        }
+        for state, entered in zip(sets, before, strict=True)
+    ]
+    uses = Counter(code[name] for code in codes for name in "ny" if name in code)
+    uses[found.start] += 1
+    shared = [state for state, count in sorted(uses.items()) if count > 1]
+    if len(shared) > len(_STATE_NAMES):
+        return None
+    names = dict(zip(shared, _STATE_NAMES, strict=False))
+
+    def body(state: int) -> str:
+        return " ".join(
+            f"o(({int(value)}))" if name == "o" else f"{name}({entry(value)})"
+            for name, value in codes[state].items()
+        )
+
+    def entry(state: int) -> str:
+        return names.get(state) or body(state)
+
+    defined = "".join(f"{name}({body(state)}) " for state, name in names.items())
+    return defined, entry(found.start)
+
+
+def _walks(truth_table: str, *, fed: bool = False) -> list[TemplateLayout]:
+    """Run a small state machine over the inputs, each a call (:func:`_states`).
+
+    An ignored input between two that count moves the machine like any other,
+    or waits in the queue until ``n`` and ``y`` do nothing.  ``fed`` takes the
+    first input, which must count, from the queue.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    if not kept:
+        return []
+    span = list(range(kept[0], kept[-1] + 1))
+    layouts = []
+    for moved in [span] if kept == span else [span, kept]:
+        found = machine(read_at(truth_table, moved, n), _STATES)
+        if found is None or (states := _states(found)) is None:
+            continue
+        defined, start = states
+        parts: list[str | InputSlot] = []
+        for _ in range(kept[0]):
+            parts += [_SLOT, " "]
+        parts += [defined, start]
+        for i in span:
+            if fed and i == 0:
+                parts.append(" ()")
+            else:
+                parts += [" ", _SLOT] if i in moved else [" (", _SLOT, ")"]
+        if waiting := len(span) - len(moved):
+            parts.append(" n() y()" + " ()" * waiting)
+        parts.append(" o")
+        # Past the answer a call only sets what no input reads.
+        for _ in range(kept[-1] + 1, n):
+            parts += [" ", _SLOT]
+        layouts.append(layout_fragments(parts))
+    return layouts
+
+
+def _queued(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     weighted = input_weights(truth_table, n)
     if not any(weighted.weights):
         bare: list[str | InputSlot] = [_SLOT, " "]
         return layout_fragments([*bare * n, f"({truth_table[0]})"])
-    if (symmetric := symmetric_lookup(weighted)) is not None:
-        return _symmetric(symmetric)
     table, half = weighted.table, len(weighted.table) // 2
     kept = [i for i, w in enumerate(weighted.weights) if w]
     # Each route with the essential inputs it needs: a constant part takes
@@ -278,31 +380,45 @@ def _layout(truth_table: str) -> TemplateLayout:
     return min(candidates, key=lambda layout: len(layout.source))
 
 
-def _split(bit: str, rest: str) -> TemplateLayout:
+def _joined(
+    first: TemplateLayout, between: str, second: TemplateLayout, opening: int = 0
+) -> TemplateLayout:
+    """Put ``second``, from ``opening`` on, after ``first`` and ``between``."""
+    spans = [span for span in second.spans if span[0] >= opening]
+    offset = len(first.source) + len(between) - opening
+    return TemplateLayout(
+        first.source + between + second.source[opening:],
+        (*first.spans, *((a + offset, b + offset) for a, b in spans)),
+        (*first.setters, *second.setters[len(second.spans) - len(spans) :]),
+    )
+
+
+def _splits(bit: str, rest: str) -> list[TemplateLayout]:
     """Queue the table ``bit``'s answer as ``rest``'s first input.
 
     An answer is the sole byte left, so one more call turns it into the
-    input's byte (:func:`~esolangs.generation.projection.split_tables`).
+    input's byte (:func:`~esolangs.generation.projection.split_tables`), or
+    makes the input's own call where ``rest`` is walked.
     """
-    first, second = _layout(bit), _layout(rest)
+    first, second = _layout(bit), _queued(rest)
     zero, one = PAIR
-    turned = f" 0(({zero})) 1(({one})) () "
     # ``rest`` opens on its first slot, in parentheses.
-    (_, end), *spans = second.spans
-    opening = end + 2
-    offset = len(first.source) + len(turned) - opening
-    return TemplateLayout(
-        first.source + turned + second.source[opening:],
-        (*first.spans, *((a + offset, b + offset) for a, b in spans)),
-        (*first.setters, *second.setters[1:]),
-    )
+    opening = second.spans[0][1] + 2
+    turned = _joined(first, f" 0(({zero})) 1(({one})) () ", second, opening)
+    called = f" 0({zero}) 1({one}) "
+    return [
+        turned,
+        *(_joined(first, called, walk) for walk in _walks(rest, fed=True)),
+    ]
 
 
 def moar_cheese_3_request(request: GenerationRequest) -> TemplateLayout:
     """Emit the template through the declared generation request interface."""
     n = _validate_truth_table(request.table)
-    split = [_split(bit, rest) for _, bit, rest in split_tables(request.table, n)]
-    return min([_layout(request.table), *split], key=lambda form: len(form.source))
+    layouts = [_layout(request.table)]
+    for _, bit, rest in split_tables(request.table, n):
+        layouts += _splits(bit, rest)
+    return min(layouts, key=_length)
 
 
 def _fold(source: str, breaks: list[int], width: int) -> str:
