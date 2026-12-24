@@ -58,7 +58,7 @@ _SIZES = {
     180; brainfuck: 129; BrainIf: 753; Bruijndejx: 94; cheeseburger: 911; Chicken:
     2809; Circlefuck: 106; Circuit Diagram: 1118; Collatz Multiverse: 1182;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
-    Emblema: 405; Eval: 129; FALSE: 83; Fargo: 175; Flipscript: 428; Forbin: 423;
+    Emblema: 405; Eval: 129; FALSE: 30; Fargo: 175; Flipscript: 428; Forbin: 423;
     FRACTRAN: 298; Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL:
     403; LaserFuck: 1562; Lorry: 1057; Markont: 878; Minsky Swap: 175; Monotonic
     Boolfuck: 306; Nandypants: 127; oBrainfuck: 840; OwO: 2605; Painfuck: 74; Qrain:

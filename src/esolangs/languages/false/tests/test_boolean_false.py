@@ -34,7 +34,7 @@ def test_false_tests_the_low_bit_and_splits_every_node() -> None:
     assert _shared("0001", 2) == "^1&$[^1&$[1.]?0=[0.]?]?0=[^%0.]?"
     total = sum(len(false_plain(f"{value:08b}", 3)) for value in range(256))
     assert total == 18528
-    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 5034
+    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 5031
 
 
 def test_false_xor_uses_a_literal_mask() -> None:
@@ -238,8 +238,11 @@ def _check_lookup_and_cached_formula() -> None:
 @pytest.mark.parametrize("n", list(range(5, 16)))
 def test_packed_size_witness_runs(n: int) -> None:
     table = packed_size_witness(n)
-    # At n = 5 a weighted sum's answers are 5 shorter.
-    with patch.object(boolean, "signed_sums", return_value=[]):
+    # At n = 5 a weighted sum's answers are 5 shorter and a walk 10.
+    with (
+        patch.object(boolean, "signed_sums", return_value=[]),
+        patch.object(boolean, "machine", return_value=None),
+    ):
         program = esolangs.generate("FALSE", table)
     picked = min(n - 5, 4)
     branches = (1 << (n - 5 - picked)) - 1
@@ -271,3 +274,24 @@ def test_two_numbers_are_tested_in_step() -> None:
         for row in range(0, 1 << 14, 1021):
             bits = [row >> (13 - i) & 1 for i in range(14)]
             assert artifact.evaluate(bits).answer == table[row]
+
+
+def test_few_states_are_walked_to_the_end_of_input() -> None:
+    """The loop's one size fits any number of inputs, and it reads each once."""
+    from esolangs.generation.machine import machine
+
+    for word, size in (("11", 30), ("101", 38)):
+        for n in (4, 7):
+            rows = [f"{row:0{n}b}" for row in range(1 << n)]
+            table = "".join(str(int(word in row)) for row in rows)
+            found = machine(table)
+            assert found is not None
+            program = boolean._walk(found)
+            assert len(program) == size
+            for row, answer in zip(rows, table, strict=True):
+                io = ScriptedIO(row)
+                run(program, io)
+                assert io.getvalue() == answer
+                assert io.reads == n
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert len(false(adjacent)) == 30

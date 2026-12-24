@@ -14,8 +14,8 @@ counts.  Where the leading inputs leave only two tables, one formula finds
 which and a second stores that bit for its first read, and so on
 (:func:`_split`; ``f ^ g ^ h`` over thirds at n=12: 133 chars, 174 as two).
 A table that few states answer
-(:mod:`esolangs.generation.machine`) leaves their moves on the stack and picks
-one an input (:func:`_walk`; n=12 two adjacent ones: 83 chars against 280).
+(:mod:`esolangs.generation.machine`) leaves their moves on the stack and a
+loop picks one an input (:func:`_walk`; two adjacent ones: 30 chars from n=4).
 
 Formulas hold their inputs in variables, so they split in the best of up to
 four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
@@ -43,7 +43,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, machine, numberings
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -110,7 +110,7 @@ def false(truth_table: str, width: int | None = None) -> str:
         if staged is not None and len(staged) < len(program):
             program = staged
     if (found := machine(truth_table)) is not None:
-        walk = _walk(found, n)
+        walk = _walk(found)
         if len(walk) < len(program):
             program = walk
     folded = _symmetric(truth_table, n, ess) if ess else None
@@ -125,19 +125,33 @@ def false(truth_table: str, width: int | None = None) -> str:
     return wrap_program(program, "false", width)
 
 
-def _walk(found: Machine, n: int) -> str:
-    """Walk a state machine's table left on the stack, five characters an input.
+def _walk(found: Machine) -> str:
+    """Walk a state machine's table left on the stack, one loop to the input's end.
 
-    A state is the depth of its three entries, its moves on 0 and on 1 and its
-    answer, so adding the bit read picks the move.
+    A state is the depth of its move on 0, with its answer above and its move on 1
+    below, so adding the bit read picks the move, and the end of input's ``-1`` the
+    answer.  ``~`` makes that ``-1`` the loop's only false flag.
     """
-    entries = [
-        entry
-        for zero, one, answer in zip(*found.moves, found.answers, strict=True)
-        for entry in (3 * (zero or 0), 3 * (one or 0), int(bool(answer)))
-    ]
-    table = " ".join(map(str, reversed(entries)))
-    return f"{table} {3 * found.start}" + "^1&+O" * n + "2+O."
+    tables = []
+    for numbered in (found, *numberings(found)):
+        entries = [
+            entry
+            for zero, one, answer in zip(*numbered.moves, numbered.answers, strict=True)
+            for entry in (int(bool(answer)), 3 * (zero or 0) + 1, 3 * (one or 0) + 1)
+        ]
+        tables.append(_pushes([3 * numbered.start + 1, *entries]))
+    return min(tables, key=len) + "[^$~][1&+O]#+O."
+
+
+def _pushes(entries: list[int]) -> str:
+    """Push ``entries``, the first on top, a repeated one by ``$``."""
+    text = ""
+    last = None
+    for entry in reversed(entries):
+        space = " " if text and text[-1].isdigit() else ""
+        text += "$" if entry == last else f"{space}{entry}"
+        last = entry
+    return text
 
 
 def _split(chain: tuple[str, ...]) -> str | None:

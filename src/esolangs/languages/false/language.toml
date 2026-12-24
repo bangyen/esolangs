@@ -12,7 +12,7 @@ backlinks = 90
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared trees split in input order, formulas in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table"
+qualification = "shared trees split in input order, formulas in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table; a table few states answer is walked by one loop, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1"
 
 # Formula xor uses a literal mask, costing one character and one command.
 [generator_sizes]
