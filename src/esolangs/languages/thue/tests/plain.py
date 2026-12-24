@@ -19,12 +19,9 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "count of ones": ("counted_outputs", None),
     "class counts": ("counted_lookup", None),
     "signed weights": ("signed_lookups", ()),
     "split lookups": ("split_lookups", ()),
     "xored halves": ("split_tables", ()),
-    "repeated block": ("_shared_layout", None),
     "state walk": ("walked", None),
-    "constant half": ("_fold_projected", None),
 }

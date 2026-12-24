@@ -1,9 +1,7 @@
 """Executed deterministic chunk expansion for narrow Thue sources."""
 
-import itertools
 import random
 from collections.abc import Iterable
-from dataclasses import replace
 from math import isqrt
 from unittest.mock import patch
 
@@ -201,7 +199,7 @@ def test_one_rule_a_row_through_three_inputs() -> None:
         assert rows == {(n + 7) * width + 18 * n - 4}
         assert all(size <= (n + 7) * width + 18 * n - 4 for size in counted)
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 25632
+    assert total == 25760
 
 
 def test_thue_answers_the_same_under_every_draw(subtests: pytest.Subtests) -> None:
@@ -293,31 +291,6 @@ def test_narrow_layouts_drop_ignored_inputs() -> None:
         _execute_rows(table, width, (0, 5, 18, 31))
 
 
-def test_a_constant_half_is_stored_once_and_stays_deterministic() -> None:
-    """The fold's one-entry collapse still reads every line, one rule a step."""
-    half = "01101001"
-    tables = (half + "0" * 8, "1" * 8 + half, half[:4] * 2 + "1" * 8)
-    for table, width in itertools.product(tables, (None, 8)):
-        fold = boolean._fold(table)
-        assert fold is not None
-        program = boolean._thue_layout(*fold, 0, width)
-        n = len(table).bit_length() - 1
-        for row in range(len(table)):
-            io = ScriptedIO("\n".join(f"{row:0{n}b}"))
-            machine = _Machine(program, io, Seeded(row))
-            while not machine.halted:
-                assert len(_matches(machine.state, machine.rules)) == 1
-                machine.step()
-            assert (io.getvalue(), io.reads) == (table[row], n)
-    rng = random.Random(0)
-    half = "".join(rng.choice("01") for _ in range(512))
-    dense = half + "".join(rng.choice("01") for _ in range(512))
-    # Not balanced: the fold's queued rules leave its best side at 76 (596
-    # chars), so balance keeps the unfolded side-64 layout (775 chars).
-    folded = esolangs.generate("Thue", half + "1" * 512).source
-    assert len(folded) < 0.85 * len(esolangs.generate("Thue", dense).source)
-
-
 def test_the_emissions_grow_by_a_line() -> None:
     """A dense table keeps a full positional lookup at each packing level."""
     sizes = [len(thue(dense(n))) for n in (10, 12, 14)]
@@ -332,20 +305,18 @@ def _swept_balance(table: str, default: str) -> str:
     )
     candidates = [default, plain, thue(table, 1)]
     cap = max(grid_width(default), grid_width(plain))
-    for tab, rounds, extra, depth in boolean._tables(table):
+    for tab, rounds, depth in boolean._tables(table):
         size = len(tab)
-        digits = boolean._marker_digits(
-            size, len(boolean._alphabet(rounds, extra, depth))
-        )
+        digits = boolean._marker_digits(size, len(boolean._alphabet(rounds, depth)))
         base = boolean._RULES if rounds is None else boolean._QUEUED_RULES
-        rules = len(base.splitlines()) + len(extra)
+        rules = len(base.splitlines())
         offset = CELL_ASPECT * rules - 2 * digits
         root = (offset + isqrt(offset * offset + 4 * CELL_ASPECT * size)) // 2
         overhead = digits + max(digits, 2) + 3
         maximum = max(digits, cap - 1 - overhead)
         candidates.extend(
             boolean._thue_layout(
-                tab, rounds, extra, depth, min(maximum, max(digits, payload)) + overhead
+                tab, rounds, depth, min(maximum, max(digits, payload)) + overhead
             )
             for payload in range(root - CELL_ASPECT, root + 2 * CELL_ASPECT + 1)
         )
@@ -368,18 +339,6 @@ def test_balance_root_payload_matches_the_swept_side() -> None:
     assert old <= new < 1.01 * old
 
 
-@pytest.mark.parametrize(("n", "score"), [(8, (58, 495, 53)), (11, (84, 1371, 79))])
-def test_balanced_fold_tables_keep_their_square(
-    n: int, score: tuple[int, int, int]
-) -> None:
-    """A table with a constant half balances at a pinned side, length and width."""
-    half = format(random.Random(1).getrandbits(1 << (n - 1)), f"0{1 << (n - 1)}b")
-    program = esolangs.generate(
-        "Thue", half + "1" * (1 << (n - 1)), balance=True
-    ).source
-    assert balance_score(program) == score
-
-
 @pytest.mark.parametrize(
     ("table", "width", "size"),
     [("00", 11, 36), ("00", 9, 36), ("00111011", 10, 119)],
@@ -394,8 +353,6 @@ def test_width_requests_keep_their_exact_size(
 @pytest.mark.medium
 def test_an_exactly_repeated_block_builds_below_the_block_alone() -> None:
     """Four copies of a 2^10-row block at n=12 build near the block's own lookup."""
-    _check_shared_lookup_execution_budget()
-
     rng = random.Random(7)
     block = "".join(rng.choice("01") for _ in range(1 << 10))
     table = block * 4
@@ -407,27 +364,9 @@ def test_an_exactly_repeated_block_builds_below_the_block_alone() -> None:
         assert io.getvalue() == table[row], row
 
 
-def _check_shared_lookup_execution_budget() -> None:
-    language = esolangs.Language("Thue")
-    records = construction_boundaries(language.name)
-    for witness in records["shared_lookup_execution_budget"]:
-        parity = witness.table()
-        assert boolean._shared_layout(parity, None, (), 0, witness.arity) is None
-        table = parity * 2  # One ignored leading input funds the expansion sweep.
-        rounds = "K" * witness.arity + "S"
-        shared = boolean._shared_layout(parity, rounds, (), 0, witness.arity + 1)
-        assert shared is not None
-        rejected = language.generate(parity)
-        assert_saved_rows(language, rejected, parity, (0, 1, len(parity) - 1))
-        admitted = language.generate(table)
-        rows = (0, 1, len(parity), len(table) - 1)
-        assert_saved_rows(language, admitted, table, rows)
-        assert_saved_rows(language, replace(admitted, source=shared), table, rows)
-
-
 @pytest.mark.medium
 def test_packed_layouts_expand_before_reading_and_stay_deterministic() -> None:
-    """Plain, queued, folded and shared layouts pack pairs yet draw nothing."""
+    """Plain and queued layouts pack pairs yet draw nothing."""
 
     rng = random.Random(4)
     plain = "".join(rng.choice("01") for _ in range(128))
@@ -443,13 +382,10 @@ def test_packed_layouts_expand_before_reading_and_stay_deterministic() -> None:
         n = len(table).bit_length() - 1
         programs = []
         for layout in boolean._tables(table):
-            if layout[3]:
-                kinds.add("fold" if layout[2] else layout[1] is not None)
-                kinds.add(f"depth {min(layout[3], 2)}")
+            if layout[2]:
+                kinds.add(layout[1] is not None)
+                kinds.add(f"depth {min(layout[2], 2)}")
                 programs.append(boolean._thue_layout(*layout, None))
-                if (shared := boolean._shared_layout(*layout, n)) is not None:
-                    kinds.add("shared")
-                    programs.append(shared)
         for program in programs:
             for row in rng.sample(range(len(table)), 6):
                 io = ScriptedIO("\n".join(f"{row:0{n}b}"))
@@ -458,7 +394,7 @@ def test_packed_layouts_expand_before_reading_and_stay_deterministic() -> None:
                     assert len(_matches(machine.state, machine.rules)) == 1
                     machine.step()
                 assert (io.getvalue(), io.reads) == (table[row], n)
-    assert kinds == {False, True, "fold", "shared", "depth 1", "depth 2"}
+    assert kinds == {False, True, "depth 1", "depth 2"}
 
 
 def _check_constants() -> None:
@@ -506,7 +442,7 @@ def test_single_entry_chunks_sweep_before_reading() -> None:
         (n, w, b) for n, w in ((1, 1), (3, 7), (12, 13)) for b in "01"
     ):
         for limit in (None, width):
-            program = boolean._thue_layout(bit, "S" * n, (), 0, limit)
+            program = boolean._thue_layout(bit, "S" * n, 0, limit)
             for input_bit in "01":
                 io = ScriptedIO(f"{input_bit}\n" * n + "7\n")
                 machine = _Machine(program, io, Seeded(0))
@@ -523,29 +459,17 @@ def test_constant_analysis_reaches_native_answers() -> None:
     from esolangs.generation.lookup import constant_output
 
     assert boolean.constant_output is constant_output
-    for table, row, folded in (
-        ("0000", 2, False),
-        ("01101001" + "0" * 8, 10, True),
-        ("1" * 8 + "01101001", 2, True),
-    ):
 
-        def broken(table: str) -> str | None:
-            bit = constant_output(table)
-            return None if bit is None else str(1 - int(bit))
+    def broken(table: str) -> str | None:
+        bit = constant_output(table)
+        return None if bit is None else str(1 - int(bit))
 
-        with patch.object(boolean, "constant_output", side_effect=broken) as fault:
-            fold = boolean._fold(table)
-            assert not folded or fold is not None
-            program = (
-                boolean._thue_layout(*fold, 0, None)
-                if fold is not None and folded
-                else thue(table)
-            )
-        assert fault.called
-        n = len(table).bit_length() - 1
-        io = ScriptedIO("\n".join(f"{row:0{n}b}"))
-        run_thue(program, io, Seeded(row))
-        assert (io.getvalue(), io.reads) == (str(1 - int(table[row])), n)
+    with patch.object(boolean, "constant_output", side_effect=broken) as fault:
+        program = thue("0000")
+    assert fault.called
+    io = ScriptedIO("\n".join("10"))
+    run_thue(program, io, Seeded(2))
+    assert (io.getvalue(), io.reads) == ("1", 2)
 
 
 def test_two_halves_are_looked_up_one_after_the_other() -> None:
