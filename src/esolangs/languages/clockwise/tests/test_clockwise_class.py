@@ -497,6 +497,81 @@ def _ends_away_from_0(rows: list[str]) -> tuple[int, ...] | None:
     return None
 
 
+type _Read = tuple[int, int, int, int]
+
+
+def _settle(rows: list[str], config: _Read) -> _Read | str:
+    """Return where the run next reads, or ``halt``, or ``loop`` if it never does."""
+    seen = set()
+    row, col, heading, value = config
+    while (row, col, heading, value) not in seen:
+        if row == col == 0 and heading:
+            return "halt"
+        if 0 <= row < len(rows) and 0 <= col < len(rows[0]) and rows[row][col] == ".":
+            return row, col, heading, value
+        seen.add((row, col, heading, value))
+        try:
+            row, col, heading, cell = move(row, col, heading, rows, value)
+        except ValueError:
+            return "halt"
+        value = _apply(cell, value, 0)
+        assert abs(value) <= 400, "it grows, but ends no run away from 0"
+    return "loop"
+
+
+def _forever_on_some_input(rows: list[str]) -> tuple[int, ...] | None:
+    """Return bits that run the program forever, if there are any.
+
+    If no run ends away from 0, every stretch stays under a bound, so the
+    program is a finite machine, and bits ``w`` run it forever iff the reads
+    that ``w`` takes the first to, again and again, never halt.
+    """
+    bits = _ends_away_from_0(rows)
+    if bits is not None:
+        return bits
+    first = _settle(rows, (0, 0, 0, 0))
+    if isinstance(first, str):
+        return (0,) if first == "loop" else None
+    reads: list[_Read | str] = [first]
+    todo, after = [first], {}
+    while todo:
+        row, col, heading, value = config = todo.pop()
+        for bit in (0, 1):
+            try:
+                row2, col2, heading2, cell = move(row, col, heading, rows, value)
+                then = _settle(rows, (row2, col2, heading2, _apply(cell, value, bit)))
+            except ValueError:
+                then = "halt"
+            after[config, bit] = then
+            if then not in reads:
+                reads.append(then)
+                if not isinstance(then, str):
+                    todo.append(then)
+    number = {config: at for at, config in enumerate(reads)}
+    steps = [
+        tuple(number[c if isinstance(c, str) else after[c, bit]] for c in reads)
+        for bit in (0, 1)
+    ]
+    words: dict[tuple[int, ...], tuple[int, ...]] = {}
+    for bit in (1, 0):
+        words[steps[bit]] = (bit,)
+    queue = deque(words)
+    while queue:
+        did = queue.popleft()
+        at, gone = 0, set()
+        while at not in gone and reads[at] != "halt":
+            gone.add(at)
+            at = did[at]
+        if reads[at] != "halt":
+            return words[did]
+        for bit, step in enumerate(steps):
+            then_did = tuple(step[at] for at in did)
+            if then_did not in words:
+                words[then_did] = (*words[did], bit)
+                queue.append(then_did)
+    return None
+
+
 #: Their accumulator's parity changes in the first lap, so its gain from the start
 #: is 1 but from the first lap 0, and no bits keep them away from 0.  The first two
 #: of 4,000,000 random grids that a gain from the start gets wrong.
@@ -506,16 +581,38 @@ _PARITY_TRAPS = (
 )
 
 
+#: Bits chosen freely keep these running, but each needs a first bit that never
+#: comes round again, as in ``1 0 0 0 ...``, so no input does.
+_NO_INPUT = (
+    [".!.!", "-R?R"],
+    [".!.R", "+R !"],
+    [".!.?", "?!.R"],
+    ["SR!!", "!.?-", "RRR+"],
+    [" R!", "R.R", "R!?"],
+)
+
+
+def _needs(period: int) -> list[str]:
+    """Return a ring that runs forever only on ``0^(period - 1) 1``, again and again."""
+    top = " ?" + "S.?" * (period - 1) + "S.!R"
+    return [top, " +".ljust(len(top)), " R".ljust(len(top) - 1) + "R"]
+
+
 @pytest.mark.medium
-def test_whether_some_input_ends_away_from_0_is_decided() -> None:
+def test_whether_some_input_runs_forever_is_decided() -> None:
     """docs/proofs/halting-cost.md#forever-on-some-input, against every short input.
 
-    The answer's bits run forever away from 0, and if a run on bits of up to 6
-    repeats away from 0 there is an answer.  The other kind runs forever only at
-    0.  Programs are kept if bits of up to 2 run forever.
+    An answer's bits run forever.  If a run on bits of up to 6 repeats away from
+    0 one ends away from 0, and if any repeats there is an answer.  Programs are
+    kept if bits of up to 2 run forever.
     """
     for rows in _PARITY_TRAPS:
         assert _ends_away_from_0(rows) is None
+    for rows in _NO_INPUT:
+        assert _runs_on(rows), rows
+        assert _forever_on_some_input(rows) is None, rows
+    for period in (3, 9):
+        assert _forever_on_some_input(_needs(period)) == (0,) * (period - 1) + (1,)
     rng = random.Random(3)
     count = [0, 0]
     while min(count) < 40:
@@ -530,4 +627,7 @@ def test_whether_some_input_ends_away_from_0_is_decided() -> None:
         assert (bits is not None) >= (ends != {0}), rows
         if bits is not None:
             assert _repeats_at(rows, bits) not in (None, 0), rows
+        some = _forever_on_some_input(rows)
+        assert some is not None, rows
+        assert _repeats_at(rows, some) is not None, rows
         count[bits is not None] += 1

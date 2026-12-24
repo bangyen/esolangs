@@ -13,7 +13,7 @@ widely: some finite-state ones are the hardest.
 | Circuit Diagram, without functions | P-complete | the same | the same | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
 | Circuit Diagram, with functions | EXP-complete | the same | the same | [nested calls compute widths](circuit-diagram-halting.md#with-functions) as long as a tape, which parsing checks |
 | Minsky Swap | L-complete | the same | the same | one large counter |
-| Clockwise | L-complete | NL-complete | NL-hard; whether it is decidable is open | one counter; `?` joins two ways |
+| Clockwise | L-complete | NL-complete | NL-hard, in PSPACE | one counter; `?` joins two ways |
 | IEBEL | L-complete | NL-complete | NL-complete | 256 registers of a byte; jumps follow a path |
 | Befunge-93 | [LOGDCFL-complete](#befunge-93) | constant time | constant time | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same | the same | the same, without a stack |
@@ -270,16 +270,22 @@ The other way, take a graph without cycles, two ways out of each node, and a goa
 each way out of the graph past the end and the goal's line `0 1 g`, which jumps to itself. Every other path halts. Whether a graph without
 cycles has a path is NL-complete too.
 
-**Clockwise: NL-hard.** The same graph in the [program for paths](#one-counter), with a node `t` that leads to itself and the goal
-past all others, runs forever iff some input picks a path to `t`. An upper bound is open. The input comes round again, so the run is one on
-an endless periodic word, and a long one can raise the accumulator a little each round. The argument for reading each bit once does not carry over.
+**Clockwise: NL-hard, in PSPACE.** The same graph in the [program for paths](#one-counter), with a node `t` that leads to itself and the goal
+past all others, runs forever iff some input picks a path to `t`. The input comes round again, so the run is one on an endless periodic
+word, and a long one can raise the accumulator a little each round. The argument for reading each bit once does not carry over.
 
 A run that ends away from 0 is decided. A turn depends only on whether the accumulator is 0, so while it is not the places do not depend
 on the input, and they go round one cycle. Every step is monotone in the accumulator and the bit read. So on the cycle the run that reads 1s
 above 0, or 0s below, stays furthest from 0, and some bits keep it from 0 iff these do; they are periodic. Its parity is fixed after one lap.
 If it gains from there, bits that reach the cycle, then many of these, run forever: the first bits cost a bounded amount each time they come
 round in it. If not, a bit that comes round must leave the run as it is, which fixes the bits each read of the cycle allows, and bits that
-reach the cycle using only those are found as for [some input](#some-input). A run that comes back to 0 again and again is what is open.
+reach the cycle using only those are found as for [some input](#some-input).
+
+Otherwise no run ends away from 0, and the accumulator stays under a bound polynomial in the program. A stretch away from 0 starts at 1 or
+-1 in one of the program's places, and its run on the furthest bits either reaches 0, loses each lap and so reaches 0, or repeats; every
+other run stays between it and 0. The program is then a finite machine on what it reads: bits `w` run it forever iff, from the first read,
+taking the reads `w` leads to again and again never halts. Guessing `w` a bit at a time, with the map it makes on the reads, needs
+polynomial space.
 
 **COD: undecidable.** [The listing](cod-emptiness-undecidable.md#running-forever) can be made to run forever on a halting run instead.
 
@@ -293,7 +299,7 @@ reach the cycle using only those are found as for [some input](#some-input). A r
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
 | Circuit Diagram | 150 circuits; 26 sweepers with functions |
 | BFStack, Bifunge | 60 circuits each |
-| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs; 60 graphs without cycles; ending away from 0 for 112 small programs against every input of up to 6 bits, and 2 whose parity changes in the first lap |
+| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs; 60 graphs without cycles; ending away from 0 for 112 small programs against every input of up to 6 bits, and 2 whose parity changes in the first lap; running forever for the same 112, 5 that need a first bit that never comes round, and rings that need period 3 and 9 |
 | IEBEL | 200 graphs of 3 to 9 nodes with two ways out of each; 200 without cycles |
 | Flipscript, short strings | 400 programs that read, copy and compare |
 | Befunge-93 | 80 one-stack machines, all on one program |
