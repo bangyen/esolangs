@@ -109,15 +109,6 @@ def _packed_block(table: str, bits: int, marks: bytes) -> bytes:
     return words.to_bytes(len(table) // bits, "little")
 
 
-def exceptional_row(table: str) -> tuple[int, bool] | None:
-    """Return the unique one or zero row, preferring a one, and whether inverted."""
-    if table.count("1") == 1:
-        return table.index("1"), False
-    if table.count("0") == 1:
-        return table.index("0"), True
-    return None
-
-
 def near_unanimity(table: str, n: int) -> bool:
     """Whether all but at most one input must be one, or its negation."""
     bit = "1" if table[0] == "0" else "0"
