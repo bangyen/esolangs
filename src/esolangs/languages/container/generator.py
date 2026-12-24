@@ -10,7 +10,8 @@ inputs share a weight there, a symmetric table's steps those of its counts.
 Where the leading inputs leave only two tables, a threshold sum finds which and
 a second takes that bit for its first input (:func:`_split_program`).
 A table that at most 127 states answer also races a container holding the
-state (:func:`_walked`; two adjacent ones at n=12: 2,235 -> 189 chars).
+state (:func:`_walked`; two adjacent ones at n=12: 2,235 -> 189 chars), and
+one that takes a bit of each half a move (a shared bit: 1,334 -> 443).
 The packed lookup selects
 a word by its signed differences, each input held in ``IN`` for the ticks it
 counts, and decodes one bit in ``2S + 2`` more ticks.  The block size ``S`` is
@@ -29,12 +30,13 @@ from string import ascii_letters
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
+    _ASCII_ONE,
     _ASCII_ZERO,
     _validate_truth_table,
     short_name,
 )
 from esolangs.generation.lookup import change_points
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, paired
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
@@ -265,7 +267,7 @@ def _narrow_rules(program: str, width: int) -> str:
     return "\n".join(output)
 
 
-def _walked(found: Machine, used: set[int], n: int) -> str:
+def _walked(found: Machine, used: set[int], n: int, held: int = 0) -> str:
     """Return containers holding a state machine's state, whatever ``n``.
 
     ``P`` alternates 1, 0 and the reader copies it, so input ``k`` sits in
@@ -275,13 +277,21 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
     ``2K`` higher, and ``OUT`` takes the answer of the move it names, so the
     run halts in ``2n + 2`` ticks.  ``J`` is not counted for an ignored
     input, one rule crashing it to 0.
+
+    With ``held``, a move takes two inputs
+    (:func:`~esolangs.generation.machine.paired`), the first read ``held`` reads
+    before the second: a chain of cells passes each on, one a tick.  ``J`` is
+    then ``4S + 2 * first + second + 1``, and the first ``held`` move nothing.
     """
-    states = len(found.answers)
-    crash = 8 * states + 8
+    states, size = len(found.answers), len(found.moves)
+    pairs = list(product(range(states), range(size)))
+    crash = 4 * size * (states + 1)
     lines = ["T:", "1 T>=", "P=1:", "-1 P>=1", "1 P<=0"]
     lines += [":", "1 P>=1", "-1 P<=0", f"-2 T>={2 * n}", "IN:"]
     lines += ["J:", "1 P<=0", "1 IN>=49", f"-{crash} P>=1"]
-    lines += [f"2 S>={state}" for state in range(1, states)]
+    lines += [f"{size} S>={state}" for state in range(1, states)]
+    if held:
+        lines.append("2 C1>=1")
     for skipped, run in groupby(range(n - 1), lambda k: k not in used):
         if skipped:
             ks = list(run)
@@ -289,9 +299,8 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
                 f"-{crash} T>={2 * ks[0] + 1}",
                 f"{crash} T>={2 * ks[-1] + 2}",
             ]
-    lines += [f"{2 * states} T>={2 * n - 1}", "S:"]
+    lines += [f"{len(pairs)} T>={2 * n - 1}", "S:"]
     last = 0
-    pairs = list(product(range(states), (0, 1)))
     for j, (state, bit) in enumerate(pairs, 1):
         to = found.moves[bit][state]
         change = 0 if to is None else to - state
@@ -305,12 +314,24 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
     answers = [int(end is not None and bool(found.answers[end])) for end in ends]
     lines.append(f"OUT={_ASCII_ZERO + answers[0]}:")
     lines += [
-        f"{answers[at] - answers[at - 1]} J>={2 * states + at + 1}"
+        f"{answers[at] - answers[at - 1]} J>={len(pairs) + at + 1}"
         for at in range(1, len(answers))
         if answers[at] != answers[at - 1]
     ]
+    # ``IN`` keeps a character two ticks, so the chain is a tick shorter.
+    for cell in range(1, 2 * held):
+        read, low = (f"C{cell + 1}", 1) if cell < 2 * held - 1 else ("IN", _ASCII_ONE)
+        lines += [f"C{cell}:", f"1 {read}>={low}", f"-99 {read}<={low - 1}"]
     lines += ["PRINT:", f"1 T>={2 * n}", "EXIT=1:", f"-1 T>={2 * n + 1}"]
     return "\n".join(lines)
+
+
+def _walks(table: str, n: int) -> Iterator[str]:
+    """Yield walks an input a move, then one an input of each half."""
+    for found, used in walks(table, n):
+        yield _walked(found, used, n)
+    if n % 2 == 0 and n > 2 and (joined := paired(table, n)):
+        yield _walked(joined, set(range(n // 2, n)), n, n // 2)
 
 
 def container(truth_table: str, width: int | None = None) -> str:
@@ -324,9 +345,8 @@ def container(truth_table: str, width: int | None = None) -> str:
             width is None or grid_width(program) <= max(width, grid_width(best))
         ):
             best = program
-    for walk in walks(truth_table, _validate_truth_table(truth_table)):
-        program = _walked(*walk, _validate_truth_table(truth_table))
-        program = program if width is None else _narrow_rules(program, width)
+    for walk in _walks(truth_table, _validate_truth_table(truth_table)):
+        program = walk if width is None else _narrow_rules(walk, width)
         if len(program) < len(best) and (
             width is None or grid_width(program) <= max(width, grid_width(best))
         ):
@@ -566,9 +586,10 @@ def balance_container(table: str, default: str) -> str:
     candidates = [_narrow_rules(default, isqrt(CELL_ASPECT * len(default)))]
     if len(table) >= 16:
         candidates.append(_container_blocks(table))
-    for walk in walks(table, len(table).bit_length() - 1):
-        text = _walked(*walk, len(table).bit_length() - 1)
-        candidates.append(_narrow_rules(text, isqrt(CELL_ASPECT * len(text))))
+    candidates += [
+        _narrow_rules(text, isqrt(CELL_ASPECT * len(text)))
+        for text in _walks(table, len(table).bit_length() - 1)
+    ]
     return min(candidates, key=balance_score)
 
 

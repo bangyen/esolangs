@@ -28,6 +28,7 @@ from tests.support.generator_support import (
     measure_run,
     three_input_corpus_size,
 )
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import row_bits, witnesses
 
 run_container = _runner("container", lines=True)
@@ -188,7 +189,7 @@ def test_an_ignored_input_is_read_and_dropped(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Its read and the ticks masked while it sits in ``IN``."""
-    monkeypatch.setattr(boolean, "walks", lambda *_: [])
+    monkeypatch.setattr(boolean, "_walks", lambda *_: [])
     inner = "".join(str(int(row.bit_count() == 1)) for row in range(1 << 7))
     base = len(boolean.container(inner))
     costs = []
@@ -235,7 +236,7 @@ def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     # The state walk draws smaller still.
-    monkeypatch.setattr(boolean, "walks", lambda *_: [])
+    monkeypatch.setattr(boolean, "_walks", lambda *_: [])
     counted = esolangs.generate("Container", table, balance=True).source
     assert balance_score(counted) == (164, 655, 9)
     assert _evaluate("Container", counted, inputs=8) == table
@@ -360,3 +361,10 @@ def test_balanced_conditions_share_a_column(n: int) -> None:
     assert len({line.rindex(" ") for line in rules}) == 1
     assert any(line.startswith(" ") for line in rules)
     assert any(line.lstrip().startswith("-") for line in rules)
+
+
+@pytest.mark.medium
+def test_walks_answer_in_order_and_in_step() -> None:
+    """An odd count has no halves to pair, and an ignored input adds a walk."""
+    for n, count in ((4, 2), (7, 2)):
+        check_walks("Container", boolean._walks, count, arity=n)

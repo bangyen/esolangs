@@ -28,5 +28,5 @@ ROUTES = {
     "packed lookup": ("_packed_program", None),
     "signed weights": ("signed_sums", ()),
     "split": ("split_lookups", ()),
-    "state walk": ("walks", ()),
+    "state walk": ("_walks", ()),
 }
