@@ -1,4 +1,4 @@
-"""Native NOR circuits and repeated cofactors."""
+"""NOR writes, the quarter sweep and the shipped program over ignored inputs."""
 
 import random
 
@@ -53,43 +53,26 @@ def test_changed_scaling_controls_execute_witness_rows(n, monkeypatch) -> None:
     monkeypatch.setattr(boolean, "chained_lookups", lambda *_: [])
     monkeypatch.setattr(boolean, "walk", lambda *_: None)
     table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(1 << n))
-    sweep, shared = _suffolk_lookup(table), boolean.shared_dag(table, n)
-    assert shared is not None
+    sweep = _suffolk_lookup(table)
     used, reduced = boolean._project(table, n)
     quarter = boolean.quarter_sweep(reduced, n, used)
-    assert boolean.suffolk(table) == min(sweep, quarter, shared, key=len)
-    for program in (sweep, quarter, shared):
+    assert boolean.suffolk(table) == min(sweep, quarter, key=len)
+    for program in (sweep, quarter):
         _execute(table, program, _witness_rows(n))
 
 
 @pytest.mark.medium
 @pytest.mark.parametrize("start", range(0, 256, 32))
-def test_shared_parity_executes_both_ignored_input_fills(start) -> None:
+def test_parity_executes_both_ignored_input_fills(start) -> None:
     core = "".join(str(row.bit_count() & 1) for row in range(256))
     table = core * 256
-    program = boolean.shared_dag(table, 16)
-    assert program is not None
-    assert len(program) == 3072
-    # The sweep over the eight essential inputs is shorter and ships.
-    assert len(boolean.suffolk(table)) < len(program)
+    program = boolean.suffolk(table)
     rows = [fill << 8 | row for fill in (0, 255) for row in range(start, start + 32)]
     _execute(table, program, rows)
 
 
-def test_workspace_refusal_preserves_lookup(monkeypatch) -> None:
-    monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
-    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
-    monkeypatch.setattr(boolean, "chained_lookups", lambda *_: [])
-    monkeypatch.setattr(boolean, "walk", lambda *_: None)
-    table = "".join(str(row.bit_count() & 1) for row in range(256))
-    assert boolean.shared_dag(table, 8) is None
-    quarter = boolean.quarter_sweep(table, 8, list(range(8)))
-    assert boolean.suffolk(table) == min(_suffolk_lookup(table), quarter, key=len)
-
-
 @pytest.mark.parametrize("table", ["00", "11"])
 def test_constants_keep_the_stream_drain(table, monkeypatch) -> None:
-    assert boolean.shared_dag(table, 1) is None
     assert boolean.suffolk(table) == _suffolk_lookup(table)
     assert boolean.constant_output is constant_output
     monkeypatch.setattr(boolean, "constant_output", lambda _: str(1 - int(table[0])))
@@ -99,30 +82,13 @@ def test_constants_keep_the_stream_drain(table, monkeypatch) -> None:
     )
 
 
-def test_repeated_passes_overwrite_every_shared_value() -> None:
+def test_repeated_passes_answer_each_record() -> None:
     table = "01101001" * 4
-    program = boolean.shared_dag(table, 5)
-    assert program is not None
+    program = boolean.suffolk(table)
     machine = _Machine(program, ScriptedIO("00000" + "11111" + "01001"))
     while not machine.halted:
         machine.step()
     assert machine.io.getvalue() == table[0] + table[31] + table[9]
-
-
-@pytest.mark.medium
-def test_dag_at_the_pointer_bit_boundary_stays_shared(monkeypatch) -> None:
-    """10 essential inputs and 17 muxes sit exactly on the tape cap."""
-    monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
-    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
-    monkeypatch.setattr(boolean, "chained_lookups", lambda *_: [])
-    monkeypatch.setattr(boolean, "walk", lambda *_: None)
-    table = "".join(
-        str(int((row >> 2).bit_count() % 2 == 1 and row & 3 == 3))
-        for row in range(1 << 10)
-    )
-    program = boolean.suffolk(table)
-    assert len(program) == 3731
-    _execute(table, program, _witness_rows(10)[:8])
 
 
 def test_level_paths_stay_under_their_price() -> None:

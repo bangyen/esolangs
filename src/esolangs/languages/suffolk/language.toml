@@ -5,9 +5,12 @@
 backlinks = 5
 admitted = 2020-07-13T01:25:59-04:00
 
+[catalogue]
+folding_constant = "a sweep counts the table's steps, so a constant span costs nothing: 1,780 chars with a zero half against 2,183 at random at n=8, 4,261 against 5,015 at n=10; constant tables are 174 and 177 at n=8"
+
 [proof_status]
 labels = ["linear lookup"]
-qualification = "workspace-limited NOR cofactors share computed values; fallbacks count down from the row, in half or a quarter of the rows, or for a table symmetric in its essential inputs from their one-count over its outputs by count; a small state machine is walked a pass an input, the inputs' halves in step if shorter; a flag from the last byte suppresses incomplete records"
+qualification = "sweeps count down from the row, in half or a quarter of the rows, or for a table symmetric in its essential inputs from their one-count over its outputs by count; a small state machine is walked a pass an input, the inputs' halves in step if shorter; a flag from the last byte suppresses incomplete records"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1248, "1" = 1248, "2" = 1248, "3" = 1248, "4" = 1248, "5" = 1248, "6" = 1248, "7" = 1248 }, source_units = 399 }
@@ -39,7 +42,7 @@ archive_context = { audited = "2026-10-19" }
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-28
+plain_rewrite = 2026-12-24
 trick_prototype = 2026-11-02
 
 [interpreter_ablations]
@@ -89,8 +92,7 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A sweep keeps about 10 cells, each a counter at most T/2: O(n) bits; the
-# DAG route is admitted only under a 4n-bit tape cap (_fits_workspace).
+# A sweep keeps about 10 cells, each a counter at most T/2: O(n) bits.
 growth = "poly n"
 unit = "bits"
 
@@ -142,3 +144,14 @@ band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
 notes = "Both old readers subtracted the row from the countdown one write at a time, 2 to 12 characters a unit. Random tables, old to new: 5.6% at n=6 and 10.2%, 14.7%, 17.7%, 20.2%, 20.9%, 19.3%, 18.1% and 17.7% at n=7 to 14 (notes/suffolk-load/measure.py). One reader replaces the stored one through n=10 and the streaming one beyond. The split min(m, m//2+1) is the shortest at every m tried through 12, except 4 characters at m=3 and 4. Exhaustive totals: n=2 8,513 to 8,523, n=3 174,297 to 173,237."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 4934, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.suffolk.generator:suffolk_request"
+notes = "The shared NOR circuit over equal cofactors removed: no program changes on 328 tables at n=1..11 nor on 869 random ones at n=3..11, and at n=14..16 the most it saved is 1.9%. The count over classes stays: 15.8% at n=11."

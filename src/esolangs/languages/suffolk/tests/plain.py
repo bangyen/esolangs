@@ -38,7 +38,6 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "quarter sweep": ("quarter_sweep", None),
-    "shared gates": ("shared_dag", None),
     "class counts": ("counted_lookup", None),
     "signed weights": ("signed_lookups", []),
     "split": ("chained_lookups", ()),

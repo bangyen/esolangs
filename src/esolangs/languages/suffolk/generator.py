@@ -1,9 +1,8 @@
-"""Suffolk Boolean program generator: shared NOR cofactors or a countdown sweep.
+"""Suffolk Boolean program generator: a countdown sweep or a walk.
 
-Returns the shortest program over the essential inputs: a mux DAG of
-NOR gates sharing equal cofactors (admitted only when it fits the workspace
-ledger), a countdown sweep that counts the table's steps up and down, and from eight
-inputs one over a quarter of the rows (:func:`quarter_sweep`).
+Returns the shortest program over the essential inputs: a countdown sweep that
+counts the table's steps up and down, and from eight inputs one over a quarter
+of the rows (:func:`quarter_sweep`).
 A table symmetric in its essential inputs races the sweep over its outputs by
 one-count (:func:`_counted`), ``m + 1`` rounds.  Inputs the table cannot tell
 apart otherwise share a sum cell, read its weight over, for a round a count a
@@ -17,7 +16,6 @@ with two numbers' halves in step, a shared bit 5,230 -> 686.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
-    DAG route O(T) (nodes limited to O(n), rendering O(n**2)); sweep route
     O(T).  n=10 and: 427 chars, n=10 majority: 556 chars, n=10 random
     1847: 4,934 chars. A counted sweep over m essential inputs is at most
     61m+310 chars, 5 more a step in its outputs past the first and 2 an
@@ -26,13 +24,11 @@ Size:
 """
 
 from collections.abc import Sequence
-from typing import NamedTuple
 
 from esolangs.generation.helpers import (
     _ASCII_ONE,
     _ASCII_ZERO,
     _validate_truth_table,
-    subtree_ids,
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
@@ -127,19 +123,14 @@ def _project(table: str, inputs: int) -> _Projection:
 
 
 def suffolk(truth_table: str) -> str:
-    """Return the smallest of the countdown-sweep and shared-NOR-DAG programs.
-
-    The DAG route is only admitted when it fits the workspace ledger;
-    otherwise -- or when it is longer -- the countdown sweep wins.
-    """
+    """Return the shortest of the countdown sweeps, their chains and the walk."""
     n = _validate_truth_table(truth_table)
     projection = _project(truth_table, n)
     lookup = _lookup(truth_table, n, projection=projection)
     used, reduced = projection
     if len(used) >= 8:
         lookup = min(lookup, quarter_sweep(reduced, n, used), key=len)
-    shared = shared_dag(truth_table, n, projection=projection)
-    best = lookup if shared is None or len(shared) >= len(lookup) else shared
+    best = lookup
     weighted = input_weights(truth_table, n)
     # A lone essential input is its own count.
     counted = weighted if len(used) == 1 else counted_lookup(weighted)
@@ -405,95 +396,9 @@ def quarter_sweep(table: str, n: int, used: list[int]) -> str:
     return "".join(out) + _checked_output(check, _DOWN, (_TWO, _ASCII_ZERO), (down, 2))
 
 
-#: The DAG route's cells: 0-2 are scratch, then the shared zero and one
-#: cells, then the inputs, then one cell per mux node.
-_ZERO_CELL, _ONE_CELL, _FIRST_INPUT_CELL = 3, 4, 5
-#: Writes that lift a cleared cell to ASCII ``0`` for the final print.
-_ASCII_OFFSET_WRITES = 47
-
-
-class _Mux(NamedTuple):
-    """The mux a distinct cofactor needs, over complemented child cells."""
-
-    depth: int
-    zero: int
-    one: int
-    target: int
-
-
-def _fits_workspace(count: int, nodes: int, inputs: int) -> bool:
-    """Whether the cell and pointer bits fit the lookup's tape cap."""
-    # Tape cells are binary except the shared byte/ASCII-offset cell
-    # (six bits). The accumulator also needs six bits.
-    # Pay any pointer growth above the lookup's three bits from its tape cap.
-    tape_bits = 10 + count + nodes
-    pointer_bits = (4 + count + nodes).bit_length()
-    return tape_bits + pointer_bits <= max(19, 4 * inputs - 1) + 3
-
-
 def _nor(target: int, *operands: int) -> str:
     """Write NOR of Boolean operands, cancelling the target's previous value."""
     return _read(target) + "".join(_read(cell) for cell in operands) + _write(target)
-
-
-def shared_dag(
-    table: str, inputs: int, *, projection: _Projection | None = None
-) -> str | None:
-    """Return a reduced cofactor circuit within the existing workspace ledger."""
-    used, reduced = projection if projection is not None else _project(table, inputs)
-    if not used:
-        return None
-    ids = subtree_ids(reduced)
-    count = len(used)
-    # Store complemented cofactors: false/true use the shared one/zero cells.
-    slots = {0: _ZERO_CELL, 1: _ONE_CELL}
-    nodes: list[_Mux] = []
-    for depth in range(count - 1, -1, -1):
-        for index, state in enumerate(ids[depth]):
-            if state in slots:
-                continue
-            zero, one = ids[depth + 1][2 * index : 2 * index + 2]
-            if zero == one:
-                slots[state] = slots[zero]
-            else:
-                target = _FIRST_INPUT_CELL + count + len(nodes)
-                slots[state] = target
-                nodes.append(_Mux(depth, slots[zero], slots[one], target))
-    if not _fits_workspace(count, len(nodes), inputs):
-        return None
-    # The ledger limits nodes to O(n): rendering costs O(n²), hence O(T).
-    # Initial ! clears the previous print's accumulator on a repeated pass.
-    out = [_write(0), _one(_ZERO_CELL)]
-    positions = {original: i for i, original in enumerate(used)}
-    check_at = _FIRST_INPUT_CELL + count + len(nodes)
-    for original in range(inputs):
-        check = check_at if original == inputs - 1 else None
-        position = positions.get(original)
-        if position is None:
-            out.append(_read_byte(0, check_at=check, used=False))
-        else:
-            out.append(
-                _one(0)
-                + _write(0) * _ASCII_OFFSET_WRITES
-                + _read_byte(0, check_at=check)
-            )
-            out.append(_nor(1, 0) + _nor(_FIRST_INPUT_CELL + position, 1))
-    for depth, zero, one, target in nodes:
-        # For complemented children g0/g1, complement of the mux is
-        # NOR(NOR(b,g0), NOR(not-b,g1)). Scratch cells are reused per node.
-        out.append(
-            _nor(0, _FIRST_INPUT_CELL + depth)
-            + _nor(1, 0, zero)
-            + _nor(2, _FIRST_INPUT_CELL + depth, one)
-            + _nor(target, 1, 2)
-        )
-    out.append(
-        _nor(1, slots[ids[0][0]])
-        + _one(0)
-        + _write(0) * _ASCII_OFFSET_WRITES
-        + _checked_output(check_at, 2, (0, _ASCII_ZERO), (_ZERO_CELL, 1), (1, 1))
-    )
-    return "".join(out)
 
 
 def suffolk_request(request: GenerationRequest) -> Program:
