@@ -35,7 +35,7 @@ Size:
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from functools import partial
+from functools import cache, partial
 from itertools import count, pairwise
 from math import isqrt
 from operator import sub
@@ -113,24 +113,31 @@ def _rows(token: Token, unit: int) -> int:
     return unit * {"i": 2, "o": 2}.get(op, times)
 
 
+@cache
+def _steps(token: Token, heading: Point, unit: int) -> tuple[Point, ...]:
+    """The moves that draw ``token``, without the straights around it."""
+    steps = []
+    for direction, length in _op_segments(*token)[1:-1]:
+        dy, dx = _rotate(direction, heading)
+        steps.append((dy * length * unit, dx * length * unit))
+    return tuple(steps)
+
+
 def _draw(tokens: Iterable[Token], at: Point, heading: Point, unit: int) -> Stroke:
     """Corners of ``tokens`` drawn from ``at``, a straight at either end."""
     y, x = at
     points = [at]
-
-    def go(direction: Point, length: int) -> None:
-        nonlocal y, x
-        y, x = y + direction[0] * length, x + direction[1] * length
-        points.append((y, x))
-
+    straight = heading[0] * _straight(unit), heading[1] * _straight(unit)
     before = ""
-    for op, times in tokens:
-        if before + op not in _JOINED:
-            go(heading, _straight(unit))
-        for direction, length in _op_segments(op, times)[1:-1]:
-            go(_rotate(direction, heading), length * unit)
-        before = op
-    go(heading, _straight(unit))
+    for token in tokens:
+        steps = _steps(token, heading, unit)
+        if before + token[0] not in _JOINED:
+            steps = (straight, *steps)
+        for dy, dx in steps:
+            y, x = y + dy, x + dx
+            points.append((y, x))
+        before = token[0]
+    points.append((y + straight[0], x + straight[1]))
     return points
 
 
@@ -155,18 +162,28 @@ def _extents(strokes: list[Stroke]) -> tuple[int, list[int], list[int]]:
     rows = [y for stroke in strokes for y, _ in stroke]
     top, size = min(rows), max(rows) - min(rows) + 1
     left, right = [_FAR] * size, [-_FAR] * size
+    # The rows inked so far lie from ``high`` to ``low``.
+    high, low = size, -1
     for stroke in strokes:
         for ends in pairwise(stroke):
             (y, x), (end_y, end_x) = sorted(ends)
-            y -= top
-            if (last := end_y - top) == y:
+            y, end = y - top, end_y - top
+            if end == y:
                 left[y], right[y] = min(left[y], x), max(right[y], end_x)
-                continue
-            lean = (end_x > x) - (end_x < x)
-            size = last + 1 - y
-            run = range(x, x + lean * size, lean) if lean else [x] * size
-            left[y : last + 1] = map(min, left[y : last + 1], run)
-            right[y : last + 1] = map(max, right[y : last + 1], run)
+            else:
+                lean = (end_x > x) - (end_x < x)
+                count = end + 1 - y
+                run = [*range(x, x + lean * count, lean)] if lean else [x] * count
+                if y >= low or end <= high:
+                    # Only the joint can be inked: the rest needs no comparing.
+                    joint, column = (y, x) if y >= low else (end, end_x)
+                    ends_at = min(left[joint], column), max(right[joint], column)
+                    left[y : end + 1] = right[y : end + 1] = run
+                    left[joint], right[joint] = ends_at
+                else:
+                    left[y : end + 1] = map(min, left[y : end + 1], run)
+                    right[y : end + 1] = map(max, right[y : end + 1], run)
+            high, low = min(high, y), max(low, end)
     return top, left, right
 
 
@@ -206,10 +223,14 @@ class _Band:
         self._cover(top, right, 0)
         self._corner(stroke, 0)
 
-    def _cover(self, top: int, right: list[int], shift: int) -> None:
+    def _cover(
+        self, top: int, right: list[int], shift: int, *, clear: bool = False
+    ) -> None:
+        """Move the edge out to ``right``, past it in every row if ``clear``."""
         start = top + _gap(self.unit) - 1
         rows = slice(start, start + len(right))
-        self.edge[rows] = map(max, self.edge[rows], [x + shift for x in right])
+        ink = [x + shift for x in right]
+        self.edge[rows] = ink if clear else map(max, self.edge[rows], ink)
 
     def _corner(self, stroke: Stroke, shift: int) -> None:
         for y, x in stroke:
@@ -235,7 +256,7 @@ class _Band:
             shift = max(shift, after + self.straight)
         if self.limit is not None and shift > self.limit:
             raise _TooWideError
-        self._cover(top, right, shift)
+        self._cover(top, right, shift, clear=len(strokes) == 1)
         for stroke in strokes:
             self._corner(stroke, shift)
         self.strokes += [[(y, x + shift) for y, x in stroke] for stroke in strokes]
@@ -707,18 +728,35 @@ def _heights(
     least = least_height(2, unit)
     if square is None:
         return (plan_at(least + extra * unit) for extra in range(5))
-    return _squarer(partial(plan_at, limit=square), least)
+    return _squarer(plan_at, least, square)
 
 
-def _squarer(plan_at: Callable[[int], CanvasPlan], least: int) -> Iterator[CanvasPlan]:
-    """Plan at growing heights until one is taller, skipping any given up."""
-    for half in count():
+def _squarer(
+    plan_at: Callable[..., CanvasPlan], least: int, square: int, near: int = 0
+) -> Iterator[CanvasPlan]:
+    """Plan at growing heights until one is taller than wide, or than ``square``.
+
+    Those given up are skipped.  The first height is the last under ``near``:
+    where that is wider than tall, a flatter one is wider yet.
+    """
+    first = 0
+    while isqrt(least * least << first + 1) <= near:
+        first += 1
+    for half in count(first):
+        height = isqrt(least * least << half)
+        if height > square:
+            return
         try:
-            plan = plan_at(isqrt(least * least << half))
+            plan = plan_at(height, limit=square)
         except _TooWideError:
             continue
+        taller = plan.height >= plan.width
+        if taller and half == first > 0:
+            yield from _squarer(plan_at, least, square)
+            return
+        square = min(square, max(plan.width, plan.height))
         yield plan
-        if plan.height >= plan.width:
+        if taller:
             return
 
 
@@ -735,7 +773,11 @@ def _last(node: Node) -> Node:
 
 
 def tape_plans(
-    projection: InputProjection, unit: int, *, square: int | None = None
+    projection: InputProjection,
+    unit: int,
+    *,
+    square: int | None = None,
+    near: int = 0,
 ) -> Iterator[tuple[CanvasPlan, bool]]:
     """Plan the lookup at a few heights, or with ``square`` until one is taller.
 
@@ -761,6 +803,7 @@ def tape_plans(
                 )
         return
     for flip in flips:
-        plan_at = partial(tape_plan, core, n, kept, unit=unit, flip=flip, limit=square)
-        for plan in _squarer(plan_at, least):
+        plan_at = partial(tape_plan, core, n, kept, unit=unit, flip=flip)
+        for plan in _squarer(plan_at, least, square, near):
+            square = min(square, max(plan.width, plan.height))
             yield plan, flip

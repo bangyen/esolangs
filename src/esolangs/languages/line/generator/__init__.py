@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Sequence
 from functools import cache, lru_cache, partial
+from math import isqrt
 from typing import Any, NamedTuple, cast
 
 from esolangs.generation.helpers import _validate_truth_table, permute_truth_table
@@ -48,7 +49,7 @@ from esolangs.languages.line.generator.layout import (
     correction,
     loader_reads,
 )
-from esolangs.languages.line.generator.packed import packed_plan
+from esolangs.languages.line.generator.packed import _Lay, packed_layouts, packed_plan
 from esolangs.languages.line.generator.render import _UNIT, Canvas, _check_unit
 from esolangs.languages.line.generator.shared import CanvasPlan
 from esolangs.languages.line.generator.small_tree import small_tree_plan
@@ -94,13 +95,14 @@ def _line_plan(
 def _line_tree(
     order: tuple[int, ...], residuals: ResidualDiagram, *, skip: bool
 ) -> Node:
-    """Build fresh nodes for a tested or skipped tree."""
+    """Build a tested or skipped tree; equal subtrees are one object."""
     n = len(order)
     levels, children, _ = residuals
 
     # Read n inputs into cells 0..n-1, one `i` per cell, `>` between them.
     head = chain(*("i" + ">i" * (n - 1)))
 
+    @cache
     def fork(state: int, depth: int, pointer: int, known: int | None) -> Node:
         while skip and depth < n and children[state][0] == children[state][1]:
             state = children[state][0]
@@ -253,6 +255,16 @@ def _stemmed(projection: InputProjection, tree: Node, *, merge: bool = True) -> 
 
 
 @lru_cache(maxsize=8)
+def _laid_out(
+    projection: InputProjection, unit: int, *, merge: bool
+) -> tuple[Node, Node, list[_Lay]]:
+    """The inline tree, it with its drains on the stems, and that one packed."""
+    inline = _inline_boolean(projection, merge=merge)
+    stemmed = _stemmed(projection, inline, merge=merge)
+    return inline, stemmed, packed_layouts(stemmed, unit)
+
+
+@lru_cache(maxsize=8)
 def _smallest_tree(table: TruthTable, unit: int) -> tuple[Node, CanvasPlan]:
     """The smallest tree or fold: one stem for each subtable drawn."""
     n, truth_table = table.arity, table.bits
@@ -264,12 +276,11 @@ def _smallest_tree(table: TruthTable, unit: int) -> tuple[Node, CanvasPlan]:
     # Both spellings race: a merged last test can still pack larger (12 of
     # the 256 n=3 tables).
     for merge in (True, False):
-        inline = _inline_boolean(projection, merge=merge)
-        stemmed = _stemmed(projection, inline, merge=merge)
+        inline, stemmed, lays = _laid_out(projection, unit, merge=merge)
         options += [
             (inline, _tree_plan(inline, small=False, unit=unit)),
             (inline, _tree_plan(inline, small=False, unit=unit, short_runs=True)),
-            (stemmed, packed_plan(stemmed, unit)),
+            (stemmed, packed_plan(lays, unit)),
         ]
     tree, best = min(options, key=lambda option: option[1].area)
     if n <= _SMALL_MAX:
@@ -395,9 +406,10 @@ def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
         min(drawn, _packed(projection, unit, merge=merge), key=_race)
         for merge in (True, False)
     )
-    looked = _looked_up(projection, unit, min(merged.score.side, tested.score.side))
-    choice = min(merged, *looked, tested, key=_race)
     width, height = default.dimensions
+    side = min(merged.score.side, tested.score.side)
+    looked = _looked_up(projection, unit, side, isqrt(width * height))
+    choice = min(merged, *looked, tested, key=_race)
     if (max(width, height), width * height) <= choice.score[:2]:
         return default
     return _raster(choice.node, choice.plan)
@@ -423,10 +435,8 @@ def _drawn(table: TruthTable, unit: int) -> _Choice:
 
 def _packed(projection: InputProjection, unit: int, *, merge: bool) -> _Choice:
     """The packed drawing, last tests merged or all drawn."""
-    stemmed = _stemmed(
-        projection, _inline_boolean(projection, merge=merge), merge=merge
-    )
-    return _planned(packed_plan(stemmed, unit, square=True), stemmed)
+    _, stemmed, lays = _laid_out(projection, unit, merge=merge)
+    return _planned(packed_plan(lays, unit, square=True), stemmed)
 
 
 def _planned(plan: CanvasPlan, node: Node) -> _Choice:
@@ -434,11 +444,19 @@ def _planned(plan: CanvasPlan, node: Node) -> _Choice:
     return _Choice(score, node, plan)
 
 
-def _looked_up(projection: InputProjection, unit: int, side: int) -> list[_Choice]:
-    """The lookups no larger than ``side``, each kind's best first of equals."""
+def _looked_up(
+    projection: InputProjection, unit: int, side: int, near: int
+) -> list[_Choice]:
+    """The lookups no larger than ``side``, each kind's best first of equals.
+
+    ``near`` guesses the side of the squarest, for speed alone.
+    """
     raced: list[_Choice] = []
     kinds: tuple[tuple[Callable[..., Any], Callable[[Any], Node]], ...] = (
-        (tape_plans, lambda flip: _lookup_graph(projection, flip=flip)),
+        (
+            partial(tape_plans, near=near),
+            lambda flip: _lookup_graph(projection, flip=flip),
+        ),
         (tally_plans, lambda classed: _tally_graph(projection, classed)),
         (split_plans, lambda split: split_graph(split, *projection[:2])),
     )

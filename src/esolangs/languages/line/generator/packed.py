@@ -97,7 +97,7 @@ _Option = tuple[_Lay, Point, Point]  # layout, heading, entry
 _Placed = tuple[_Option, Box, Box, Box, Box]  # option, box, core, lead, arm
 #: Layouts by node, whether it is the root, and whether lead-ins are short.
 _Seen = dict[tuple[int, bool, bool], tuple[_Lay, ...]]
-_Pair = tuple[int, Box, Box, int, _Option, _Option]  # flatness, box, core, drop
+_Pair = tuple[int, Box, int, _Placed, _Placed]  # flatness, box below the stem, drop
 
 
 def _stem(ops: list[str], unit: int, *, short: bool, root: bool) -> list[Point]:
@@ -212,37 +212,20 @@ def _options(
 
 
 def _pair_candidates(
-    zero: list[_Placed],
-    nonzero: list[_Placed],
-    sbox: Box,
-    stem_core: Box,
-    arrow: int | None = None,
+    zero: list[_Placed], nonzero: list[_Placed], sbox: Box, arrow: int | None = None
 ) -> list[_Pair]:
     """Placed pairs; ``arrow`` is the root's arrowhead reach, there being no arm."""
     found: list[_Pair] = []
-    for a, a_box, a_core, a_lead, a_arm in zero:
-        act, acb, acl, acr = a_core
-        alt, alb, all_, alr = a_lead
-        aat, aab, aal, aar = a_arm
+    for a in zero:
+        a_box, a_arm = a[1], a[4]
         abt, abb, abl, abr = a_box
-        for b, b_box, b_core, b_lead, b_arm in nonzero:
-            # _options keeps each side's core, lead and arm strictly on its
-            # own side of the fork column (a hanging core by its arm floor),
-            # and the two arms leave on opposite sides: every pair is clear.
-            bct, bcb, bcl, bcr = b_core
-            assert acb + 2 < bct or bcb + 2 < act or acr + 2 < bcl or bcr + 2 < acl
+        aat, aab, aal, aar = a_arm
+        for b in nonzero:
+            b_box, b_arm = b[1], b[4]
+            bbt, bbb, bbl, bbr = b_box
             bat, bab, bal, bar = b_arm
-            assert acb + 2 < bat or bab + 2 < act or acr + 2 < bal or bar + 2 < acl
-            assert bcb + 2 < aat or aab + 2 < bct or bcr + 2 < aal or aar + 2 < bcl
-            assert alb + 2 < bct or bcb + 2 < alt or alr + 2 < bcl or bcr + 2 < all_
-            blt, blb, bll, blr = b_lead
-            assert blb + 2 < act or acb + 2 < blt or blr + 2 < acl or acr + 2 < bll
-            assert alb + 2 < blt or blb + 2 < alt or alr + 2 < bll or blr + 2 < all_
-            assert alb + 2 < bat or bab + 2 < alt or alr + 2 < bal or bar + 2 < all_
-            assert blb + 2 < aat or aab + 2 < blt or blr + 2 < aal or aar + 2 < bll
             # All but the entry lead stays _GAP + 1 below the entry row, so a
             # parent's arm may run along that row; lengthen the stem to keep it.
-            bbt, bbb, bbl, bbr = b_box
             top_ab = min(abt, bbt)
             drop = 3 - top_ab if top_ab < 3 else 0
             if arrow is not None:
@@ -261,10 +244,28 @@ def _pair_candidates(
                 min(abl, bbl, aal, bal),
                 max(abr, bbr, aar, bar),
             )
-            box = _union2(sbox, low)
-            flat = box[1] - box[0] + box[3] - box[2]
-            found.append((flat, box, _union2(stem_core, low), drop, a, b))
+            flat = max(low[1], sbox[1]) - min(low[0], sbox[0])
+            flat += max(low[3], sbox[3]) - min(low[2], sbox[2])
+            found.append((flat, low, drop, a, b))
     return found
+
+
+def _clear(a: Box, b: Box) -> bool:
+    return a[1] + 2 < b[0] or b[1] + 2 < a[0] or a[3] + 2 < b[2] or b[3] + 2 < a[2]
+
+
+def _assert_clear(a: _Placed, b: _Placed) -> None:
+    """Check a drawn pair: every pair is clear.
+
+    :func:`_options` keeps each side's core, lead and arm strictly on its own
+    side of the fork column (a hanging core by its arm floor), and the two arms
+    leave on opposite sides.
+    """
+    (_, _, a_core, a_lead, a_arm), (_, _, b_core, b_lead, b_arm) = a, b
+    assert all(_clear(a_core, box) for box in (b_core, b_arm, b_lead))
+    assert all(_clear(a_lead, box) for box in (b_core, b_arm, b_lead))
+    assert _clear(a_arm, b_core)
+    assert _clear(a_arm, b_lead)
 
 
 def _fork(
@@ -296,34 +297,43 @@ def _fork(
         sbox,
         unit,
     )
-    found = _pair_candidates(
-        zero, nonzero, sbox, stem_core, _tip(unit) if root else None
-    )
+    found = _pair_candidates(zero, nonzero, sbox, _tip(unit) if root else None)
     found.sort(key=lambda pair: pair[0])
-    kept: list[_Pair] = []
+    kept: list[tuple[Box, Box, _Pair]] = []
     for pair in found:
-        if not any(_inside(k[1], pair[1]) and _inside(k[2], pair[2]) for k in kept):
-            kept.append(pair)
+        box, core = _union2(sbox, pair[1]), _union2(stem_core, pair[1])
+        if not any(_inside(k[0], box) and _inside(k[1], core) for k in kept):
+            kept.append((box, core, pair))
             if len(kept) == _KEEP:
                 break
     fy, fx = fork_at
     lays = []
-    for _, box, core, drop, a, b in kept:
+    for box, core, (_, _, drop, a, b) in kept:
+        _assert_clear(a, b)
         joint = (fy + drop, fx)
         strokes = [tuple([*stem, joint] if drop else stem)]
         children = []
-        for child, heading, (ey, ex) in (a, b):
+        for child, heading, (ey, ex) in (a[0], b[0]):
             strokes.append((joint, (ey + drop, ex)))
             children.append((child, heading, (ey + drop, ex)))
         lays.append(_Lay(tuple(strokes), tuple(children), box, core, stem_lead))
     return tuple(lays)
 
 
-def packed_plan(root: Node, unit: int, *, square: bool = False) -> CanvasPlan:
-    """Plan ``root`` packed by area, or ``square`` by its longer side first.
+def packed_layouts(root: Node, unit: int) -> list[_Lay]:
+    """Lay ``root`` out with either lead-in; ValueError for undrawable trees."""
+    # Both lead-ins race: the short one packs larger on some tables (34 of
+    # the 256 n=3 tables by area, 42 of 80 balanced n=4..5 by side).
+    seen: _Seen = {}
+    return [
+        lay
+        for short in (False, True)
+        for lay in _layout(root, unit, seen, root=True, short=short)
+    ]
 
-    Raises ValueError for trees it cannot draw.
-    """
+
+def packed_plan(lays: list[_Lay], unit: int, *, square: bool = False) -> CanvasPlan:
+    """Plan the smallest of ``lays``, or with ``square`` the shortest-sided."""
     tip = _tip(unit)
 
     def frame(lay: _Lay) -> Box:
@@ -336,14 +346,6 @@ def packed_plan(root: Node, unit: int, *, square: bool = False) -> CanvasPlan:
         sides = bottom - top + 1, right - left + 1
         return max(sides) if square else 0, sides[0] * sides[1]
 
-    # Both lead-ins race: the short one packs larger on some tables (34 of
-    # the 256 n=3 tables by area, 42 of 80 balanced n=4..5 by side).
-    seen: _Seen = {}
-    lays = [
-        lay
-        for short in (False, True)
-        for lay in _layout(root, unit, seen, root=True, short=short)
-    ]
     lay = min(lays, key=score)
     top, bottom, left, right = frame(lay)
     width, height = right - left + 1, bottom - top + 1

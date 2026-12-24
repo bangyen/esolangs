@@ -223,17 +223,17 @@ def test_a_short_run_tree_turns_after_draining_a_trailing_ignore() -> None:
 
 def test_packed_layout_refuses_a_loop_or_a_bare_fork() -> None:
     """A ``goto``, or a fork with no opcode before it, raises."""
-    from esolangs.languages.line.generator.packed import packed_plan
+    from esolangs.languages.line.generator.packed import packed_layouts
 
     fork = Node("?", zero=Node("o"))
     fork.nonzero = Node("+", goto=fork)
     with pytest.raises(ValueError, match="acyclic"):
-        packed_plan(Node("i", next=fork), _UNIT)
+        packed_layouts(Node("i", next=fork), _UNIT)
     bare = Node(
         "?", zero=Node("o"), nonzero=Node("?", zero=Node("o"), nonzero=Node("o"))
     )
     with pytest.raises(ValueError, match="opcode before every fork"):
-        packed_plan(Node("i", next=bare), _UNIT)
+        packed_layouts(Node("i", next=bare), _UNIT)
 
 
 def test_forward_entry_lanes_land_two_units_per_lane() -> None:
