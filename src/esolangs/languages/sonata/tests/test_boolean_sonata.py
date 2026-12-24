@@ -7,6 +7,8 @@ import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.generation.machine import Machine
+from esolangs.languages.sonata.generator import _walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -33,6 +35,20 @@ def test_every_row_prints_its_answer() -> None:
         invalid = "0" * (n + 1)
         assert run("Sonata", program, stdin=invalid).unwrap().output == invalid
         assert_every_row("Sonata", table, program=program)
+
+
+def test_a_walk_past_52_states_names_none_after_a_bit() -> None:
+    """States 52 and 53 were named 0 and 1, so half this counter's rows broke."""
+    n, states = 7, 60
+    moves = (*range(1, states), 0), (*range(7, states), *range(7))
+    at = [50]
+    for _ in range(n):
+        at = [moves[bit][state] for state in at for bit in (0, 1)]
+    answers = tuple(state % 5 < 2 for state in range(states))
+    program = _walk(Machine(moves, answers, 50), n)
+    for row, state in enumerate(at):
+        found = run("Sonata", program, stdin=f"{row:07b}").unwrap().output
+        assert found.endswith(str(int(answers[state])))
 
 
 def test_pair_table_prints_its_answer() -> None:

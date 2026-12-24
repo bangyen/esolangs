@@ -109,21 +109,22 @@ def _walk(found: Machine, n: int) -> str:
     """Return the rules of a state machine that eats one bit a rewrite.
 
     The state is a marker ahead of the bits left; behind the last bit the
-    marker alone is the answer.  The last rule marks an input of exactly n
-    characters with the start, so another length stays unanswered.
+    marker alone is the answer, so no state is named a digit.  The last rule
+    marks an input of exactly n characters with the start, so another length
+    stays unanswered.
     """
     moves = [
-        f"{_name(state)}{bit}_T->{_name(to)}_T\n"
+        f"{_block_name(state)}{bit}_T->{_block_name(to)}_T\n"
         for state in range(len(found.answers))
         for bit, row in enumerate(found.moves)
         if (to := row[state]) is not None
     ]
     answers = [
-        f"{_name(state)}->={int(answer)}\n"
+        f"{_block_name(state)}->={int(answer)}\n"
         for state, answer in enumerate(found.answers)
         if answer is not None
     ]
-    start = _name(found.start)
+    start = _block_name(found.start)
     bits = "".join("^" + _name(k) for k in range(n))
     # Two s-vars would match the two-character answer again.
     guards = [f"0{bits[2:]}", f"1{bits[2:]}"] if n == 2 else [bits]
