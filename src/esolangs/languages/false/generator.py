@@ -6,21 +6,34 @@ them, and a loop takes those off the index (:func:`_listed`; sixteen random ones
 at n=12: 114 chars), or a table that few states answer
 (:mod:`esolangs.generation.machine`) leaves their moves on the stack and a loop
 picks one an input (:func:`_walk`; two adjacent ones: 32 chars from n=4).
-No input is held in a variable, so the alphabet bounds nothing.
+Inputs of one weight pick among one answer a sum (:func:`_weighed`; majority at
+n=12: 54 chars), and 32 rows are one number, picked by the inputs above them and
+read at one bit (:func:`_chunked`; a random table at n=12: 2,034 chars).
 
 Size:
     O(1) for a small machine's tables, O(T) for random ones; n=10 parity:
-    28 chars, n=10 random 1847: 796 chars.
+    28 chars, n=10 random 1847: 571 chars.
 """
 
 from __future__ import annotations
 
 import re
 from itertools import pairwise
+from string import ascii_lowercase
 
-from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
+from esolangs.generation.helpers import (
+    _ASCII_ZERO,
+    _validate_truth_table,
+    subtree_ids,
+)
 from esolangs.generation.machine import Machine, machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    SignedSum,
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+)
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -45,6 +58,8 @@ def false(truth_table: str, width: int | None = None) -> str:
             _pushes(list(map(int, rows))) + f"{index}{_base(rows)}-O.",
             _listed(rows, index),
             None if found is None else _walk(found),
+            _weighed(truth_table, n, ess),
+            _chunked(rows, n, ess),
         )
         program = min(filter(None, programs), key=len)
     return program if width is None else wrap_program(program, "false", width)
@@ -68,6 +83,64 @@ def _walk(found: Machine) -> str:
         for entry in (int(bool(answer)), 3 * (zero or 0) + 1, 3 * (one or 0) + 1)
     ]
     return _pushes([3 * found.start + 1, *entries]) + "[^$~][1&+O]#+O."
+
+
+def _weighed(table: str, n: int, ess: list[int]) -> str | None:
+    """Pick an answer by a weighted sum of the inputs, one answer a sum."""
+    lookups = signed_sums(input_weights(table, n, essential=ess))
+    return min(map(_picked, lookups), key=len, default=None)
+
+
+def _picked(lookup: SignedSum) -> str:
+    """Pick an answer by the weighted sum; the bytes' 48s leave with the weights'."""
+    reads, seen = [], False
+    for weight in lookup.weights:
+        scale = f"{abs(weight)}*" if abs(weight) > 1 else ""
+        add = "+" * seen if weight > 0 else "-" if seen else "_"
+        reads.append(f"^{scale}{add}" if weight else "^%")
+        seen = seen or bool(weight)
+    base = _ASCII_ZERO * sum(lookup.weights) + lookup.low
+    shift = f"{abs(base)}{'-' if base > 0 else '+'}" if base else ""
+    return " ".join(reversed(lookup.outputs)) + "".join(reads) + f"{shift}O."
+
+
+def _alike(zero: int, one: int) -> bool:
+    """Say whether two halves are one subtable, so that their bit is ignored."""
+    return zero == one
+
+
+def _chunked(rows: str, n: int, ess: list[int]) -> str | None:
+    """Select 32 rows as one number and multiply the row's bit into its sign.
+
+    The product of the five factors wraps only at its exact 2**31 endpoint.
+    """
+    # Each input is held in a variable, and they are letters.
+    if ess[-1] >= len(ascii_lowercase):
+        return None
+    low = min(len(ess), 5)
+    size = 1 << low
+    high = [ascii_lowercase[at] for at in ess[:-low]]
+    ids = subtree_ids(rows)
+    text = [f"^1&{ascii_lowercase[i]}:" if i in ess else "^%" for i in range(n)]
+
+    def select(level: int, index: int) -> None:
+        if level == len(high):
+            value = int(rows[index * size : (index + 1) * size].ljust(32, "0"), 2)
+            text.append(f"{value ^ 0xFFFFFFFF}~" if value >> 31 else str(value))
+            return
+        zero, one = ids[level + 1][2 * index : 2 * index + 2]
+        select(level + 1, 2 * index)
+        if not _alike(zero, one):
+            # A 1 leaves its number on the other's.
+            text.append(f"{high[level]};[")
+            select(level + 1, 2 * index + 1)
+            text.append("]?")
+
+    select(0, 0)
+    for rank, at in enumerate(ess[-low:]):
+        weight = 1 << (low - 1 - rank)
+        text.append(f"{ascii_lowercase[at]};{(1 << weight) - 1}*1+*")
+    return "".join(text) + "0\\>1&."
 
 
 def _index(n: int, ess: list[int]) -> str:

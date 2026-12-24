@@ -6,6 +6,7 @@ import re
 import pytest
 
 import esolangs
+from esolangs.generation.projection import essential_inputs
 from esolangs.languages.false import generator as boolean
 from esolangs.languages.false.generator import false
 from esolangs.languages.false.interpreter import run
@@ -21,7 +22,7 @@ def test_false_three_input_total() -> None:
     """Every input that matters is read by position; all 256 tables' size."""
 
     assert_analysis_complement("FALSE", "read_at")
-    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 6078
+    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 5282
 
 
 def test_folding_shortens_a_constant_table() -> None:
@@ -99,6 +100,54 @@ def test_lists_reach_the_first_and_the_last_row() -> None:
                 io = ScriptedIO(f"{row:0{n}b}")
                 run(_listing(table, n), io)
                 assert io.getvalue() == table[row], (table, row)
+
+
+def _weights(n: int) -> str:
+    """Two inputs weigh two, the middle one nothing and the last takes one off."""
+    weights = [2, *[1] * (n // 2 - 1), 0, *[1] * (n - n // 2 - 3), 2, -1]
+    sums = [
+        sum(w for w, bit in zip(weights, f"{row:0{n}b}", strict=True) if bit == "1")
+        for row in range(1 << n)
+    ]
+    answers = {total: "01"[total * total % 7 in (1, 2)] for total in sums}
+    return "".join(answers[total] for total in sums)
+
+
+@pytest.mark.medium
+def test_a_weighted_sum_picks_its_answer() -> None:
+    majority = "".join("01"[row.bit_count() > 6] for row in range(1 << 12))
+    assert len(false(majority)) == 54
+    for table in (majority, _weights(9)):
+        n = len(table).bit_length() - 1
+        program = boolean._weighed(table, n, essential_inputs(table, n))
+        assert program is not None
+        for row in range(0, len(table), 1 if n < 12 else 13):
+            io = ScriptedIO(f"{row:0{n}b}")
+            run(program, io)
+            assert (io.getvalue(), io.reads) == (table[row], n)
+
+
+@pytest.mark.medium
+def test_a_chunk_is_picked_and_read_at_one_bit() -> None:
+    """Ignored inputs at either end and inside are read and dropped."""
+    picked = random.Random(3)
+    for used in ((0,), (2, 3), (1, 2, 4, 5, 6), (0, 1, 2, 3, 4, 6), tuple(range(8))):
+        n = 8
+        inner = f"{picked.getrandbits(1 << len(used)):0{1 << len(used)}b}"
+        if len(used) == 1:
+            inner = "10"
+        rows = [f"{row:0{n}b}" for row in range(1 << n)]
+        program = boolean._chunked(inner, n, list(used))
+        assert program is not None
+        for row in rows:
+            io = ScriptedIO(row)
+            run(program, io)
+            assert io.getvalue() == inner[int("".join(row[i] for i in used), 2)]
+            assert io.reads == n
+
+
+def test_an_input_past_the_alphabet_is_not_chunked() -> None:
+    assert boolean._chunked("0110", 27, [0, 26]) is None
 
 
 def test_narrow_programs_still_answer() -> None:
