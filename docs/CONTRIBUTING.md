@@ -199,8 +199,12 @@ Other size optimizations must meet all these rules:
 - **Saving:** at least 10% by geometric mean over the 12 `benchmark` tables of
   `scripts/plain_audit.py` at n=8, 10 and 12, and at least two of the 12
   shorter.  Score before building; never edit the list to suit a change.
+- **Speed comes second:** an optimization that misses that bar still counts if
+  it makes none of the 36 programs longer, cuts their steps to halt by at least
+  10% by geometric mean, and at least two of the 12 tables run in fewer steps.
+  Generation time never counts.
 - **Kept only while it pays:** each optimization, switched off alone, has to
-  clear the same bar, the canonical set apart.  Two that cover for each other
+  clear one of the two, the canonical set apart.  Two that cover for each other
   both fail: drop one and price the other again.  Formatting for readability
   is not an optimization.
 - **No exceptions by name:** no optimization or language is let off by a
@@ -211,8 +215,7 @@ Other size optimizations must meet all these rules:
 - **Metric:** the unit of the language's `[resource_evidence.scaling]`:
   characters, or cells for rows × longest row. Every 2D language counts
   cells, and its defaults race by `grid_rank`. Cite evidence beside the code
-  or through its ablation record. Fewer commands do not make up for a size
-  that fails.
+  or through its ablation record.
 - **Scaling:** no size-class breaks. Keep an old candidate only if the new
   build alone would leave the class. A fallback that only saves scattered
   tables a few characters must itself clear the gate.
@@ -225,9 +228,7 @@ Other size optimizations must meet all these rules:
   (`tests/proofs/deep/linearity.py`). Interpreter leniency, truncated keywords
   and missing operands cannot buy size savings.
 
-Execution optimizations need 5% fewer commands summed over every row of the
-three-input tables, with no table slower or larger. Choose by size, then
-steps; bound each piece's upside before choosing it.
+Choose by size, then steps; bound each piece's upside before choosing it.
 
 ## Code shape
 

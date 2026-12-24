@@ -31,6 +31,23 @@ def test_the_bar_needs_the_saving_and_two_tables() -> None:
     assert plain_audit.clears(off, {("a", 8): 100})
 
 
+def test_steps_save_a_route_only_when_no_program_is_longer() -> None:
+    tables = [(family, 8) for family in "abcd"]
+    on = dict.fromkeys(tables, 100)
+    steps = {"": on, "idle": on, "steps: ": on, "steps: idle": on}
+    assert plain_audit.failing(steps) == ["idle"]
+    quick = steps | {"steps: idle": dict.fromkeys(tables, 200)}
+    assert plain_audit.failing(quick) == []
+    one = steps | {"steps: idle": {**on, ("a", 8): 900}}
+    assert plain_audit.failing(one) == ["idle"]
+    assert plain_audit.longer(on, {**on, ("a", 8): 99}) == 1
+
+
+def test_steps_are_counted_to_the_halt() -> None:
+    program = generate("Subleq", "0110")
+    assert plain_audit.steps("Subleq", program, "0110") > 4
+
+
 def test_switching_a_route_off_is_undone() -> None:
     before = generator.walks
     with plain_audit.switched_off(generator, "walks", ()):

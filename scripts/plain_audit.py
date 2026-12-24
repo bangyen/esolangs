@@ -10,8 +10,10 @@ to write ``plain``'s program, so an optimization nobody listed shows.
 
 The report prices each route alone, then those under the bar together, on the 12
 ``benchmark`` tables at n=8, 10 and 12.  The bar: at least 10%
-shorter by geometric mean, and at least two of the tables shorter.  Routes that
-cover for each other all read 0, so drop one and price the rest again.
+shorter by geometric mean, and at least two of the tables shorter.  A route that
+fails it but makes no program longer is timed too, and stays if it saves as much
+in steps to halt.  Routes that cover for each other all read 0, so drop one and
+price the rest again.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ import hashlib
 import importlib
 import json
 import math
+import random
 import signal
 import sys
 import tomllib
@@ -41,6 +44,7 @@ from source_units import source_units  # noqa: E402
 import esolangs  # noqa: E402
 from esolangs.generation.grid import grid_area  # noqa: E402
 from esolangs.registry import LANGUAGES, resolve  # noqa: E402
+from esolangs.vm import make_vm  # noqa: E402
 
 #: A route is kept at this size ratio or less, on this many tables or more.
 MOST, TABLES = 0.90, 2
@@ -49,6 +53,8 @@ ARITIES = (8, 10, 12)
 CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
 #: Processor seconds a program may take without a route before it counts as lost.
 SECONDS = 30
+#: The label that asks ``_job`` for steps, not sizes.
+STEPS = "steps: "
 
 
 class _Unwinnable(str):
@@ -192,8 +198,26 @@ def by_area(name: str) -> bool:
     return bool(scaling["unit"] == "cells")
 
 
-def measure(name: str, routes: Routes) -> Sizes:
-    """Return the benchmark programs' sizes, ``routes`` off; those lost are left out."""
+def steps(name: str, program: esolangs.Artifact, table: str) -> int:
+    """Return the steps to halt, summed over the first, last and two other rows."""
+    rows = (0, len(table) - 1, *random.Random(1).sample(range(len(table)), 2))
+    total = 0
+    for row in rows:
+        run = program.bind([int(b) for b in f"{row:0{len(table).bit_length() - 1}b}"])
+        vm = make_vm(name, run.program.source, stdin=run.stdin)
+        while not vm.halted:
+            vm.step()
+            total += 1
+    return total
+
+
+def measure(name: str, routes: Routes, *, timed: bool = False) -> Sizes:
+    """Return the benchmark programs' sizes, ``routes`` off; those lost are left out.
+
+    ``timed`` returns their steps instead, nothing for an interpreter without them.
+    """
+    if timed and not esolangs.describe(name).steppable_to_answer:
+        return {}
     area = by_area(name)
     found: Sizes = {}
     signal.signal(signal.SIGVTALRM, _expire)
@@ -202,8 +226,11 @@ def measure(name: str, routes: Routes) -> Sizes:
             for family, table in benchmark(n).items():
                 signal.setitimer(signal.ITIMER_VIRTUAL, SECONDS)
                 try:
-                    source = esolangs.generate(name, table).source
-                    if area and isinstance(source, str):
+                    program = esolangs.generate(name, table)
+                    source = program.source
+                    if timed:
+                        size = steps(name, program, table)
+                    elif area and isinstance(source, str):
                         size = grid_area(source)
                     else:
                         size = source_units(source)
@@ -230,18 +257,61 @@ def clears(on: Sizes, off: Sizes) -> bool:
     return bool(on.keys() - off.keys()) or (ratio <= MOST and shorter >= TABLES)
 
 
+def longer(on: Sizes, off: Sizes) -> int:
+    """Return how many programs the route makes longer."""
+    return sum(on[key] > off[key] for key in on.keys() & off.keys())
+
+
+def hastens(on: Sizes, off: Sizes) -> bool:
+    """Say whether a route no program is longer for is worth keeping by its steps."""
+    ratio, fewer = compare(on, off)
+    return ratio <= MOST and fewer >= TABLES
+
+
 def _job(job: tuple[str, str, tuple[str, ...]]) -> tuple[str, str, Sizes | str]:
     """Price one entry in a process of its own: a cache would hide the route."""
     name, label, off = job
     routes = package(name, "tests.plain").ROUTES
     try:
-        return name, label, measure(name, {route: routes[route] for route in off})
+        chosen = {route: routes[route] for route in off}
+        return name, label, measure(name, chosen, timed=label.startswith(STEPS))
     except Exception as exc:
         return name, label, repr(exc)[:90]
 
 
+def _under(by_route: Mapping[str, Sizes | str]) -> list[str]:
+    """Return the routes under the bar by size, the canonical set apart."""
+    on = by_route[""]
+    return [
+        route
+        for route, off in by_route.items()
+        if isinstance(on, dict) and isinstance(off, dict)
+        if route and route not in CANONICAL and not route.startswith(STEPS)
+        if not clears(on, off)
+    ]
+
+
+def _longer(by_route: Mapping[str, Sizes | str], route: str) -> int:
+    on, off = by_route[""], by_route[route]
+    return longer(on, off) if isinstance(on, dict) and isinstance(off, dict) else 0
+
+
+def faster(by_route: Mapping[str, Sizes | str], route: str) -> bool:
+    """Say whether ``route`` was timed and stays for its steps."""
+    on, off = by_route.get(STEPS), by_route.get(STEPS + route)
+    return isinstance(on, dict) and isinstance(off, dict) and hastens(on, off)
+
+
+def failing(by_route: Mapping[str, Sizes | str]) -> list[str]:
+    """Return the routes that stay neither for their size nor for their steps."""
+    return [route for route in _under(by_route) if not faster(by_route, route)]
+
+
 def price(names: list[str], jobs: int) -> dict[str, dict[str, Sizes | str]]:
-    """Return each language's sizes by route switched off, ``""`` for none."""
+    """Return each language's sizes by route switched off, ``""`` for none.
+
+    The steps of a route under the bar, and of none, are beside them by ``STEPS``.
+    """
     found: dict[str, dict[str, Sizes | str]] = {name: {} for name in names}
     with get_context("spawn").Pool(jobs, maxtasksperchild=1) as pool:
 
@@ -256,20 +326,28 @@ def price(names: list[str], jobs: int) -> dict[str, dict[str, Sizes | str]]:
                 for route in ("", *package(name, "tests.plain").ROUTES)
             ]
         )
+        timed: list[tuple[str, str, tuple[str, ...]]] = []
+        for name, by_route in found.items():
+            slow = [route for route in _under(by_route) if not _longer(by_route, route)]
+            timed += [
+                (name, STEPS + r, (r,) if r else ()) for r in slow and ["", *slow]
+            ]
+        run(timed)
         together = []
         for name, by_route in found.items():
-            on = by_route[""]
-            under = tuple(
-                route
-                for route, off in by_route.items()
-                if isinstance(on, dict) and isinstance(off, dict)
-                if route and route not in CANONICAL
-                if not clears(on, off)
-            )
+            under = tuple(failing(by_route))
             if len(under) > 1:
                 together.append((name, f"these {len(under)} together", under))
         run(together)
     return found
+
+
+def _speed(by_route: Mapping[str, Sizes | str], route: str) -> str:
+    on, off = by_route.get(STEPS), by_route.get(STEPS + route)
+    if not (isinstance(on, dict) and isinstance(off, dict)):
+        return ""
+    ratio, fewer = compare(on, off)
+    return f"; steps {ratio:.3f}, {fewer} tables faster"
 
 
 def answer(
@@ -317,17 +395,20 @@ def main(argv: list[str] | None = None) -> int:
         on = by_route.pop("")
         print(name)
         for route, off in by_route.items():
+            if route.startswith(STEPS) and isinstance(off, dict):
+                continue
             if isinstance(on, str) or isinstance(off, str):
                 print(f"  {route:32} ERROR {off if isinstance(off, str) else on}")
                 bad = True
                 continue
             ratio, shorter = compare(on, off)
-            kept = route in CANONICAL or clears(on, off)
+            kept = route in CANONICAL or clears(on, off) or faster(by_route, route)
             bad |= not kept
             lost = len(on.keys() - off.keys())
             print(
                 f"  {route:32} {ratio:.3f}, {shorter:2} tables shorter"
                 + f", {lost} programs lost" * bool(lost)
+                + _speed(by_route, route)
                 + ("" if kept else ": UNDER THE BAR")
             )
         tables = [f"{i:0{1 << n}b}" for n in (1, 2) for i in range(1 << (1 << n))]

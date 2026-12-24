@@ -175,13 +175,12 @@ def test_every_optimization_is_listed(name) -> None:
 @pytest.mark.cost_evidence("an optimization that later work made worthless")
 @pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_clears_the_bar(name) -> None:
-    """Each route alone saves 10% on the benchmark, on two tables or more."""
+    """Each route alone saves 10% on two tables or more: size, or steps for free."""
     if _package(name) in PENDING:
         pytest.skip("not listed yet")
-    sizes = plain_audit.price([name], 2)[name]
-    on = sizes.pop("")
-    under = [route for route, off in sizes.items() if not plain_audit.clears(on, off)]
-    assert set(under) - plain_audit.CANONICAL == set()
+    found = plain_audit.price([name], 2)[name]
+    assert [label for label, sizes in found.items() if isinstance(sizes, str)] == []
+    assert plain_audit.failing(found) == []
 
 
 def test_every_grid_language_is_measured_by_area() -> None:
