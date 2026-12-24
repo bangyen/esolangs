@@ -164,8 +164,10 @@ def _parse_topology(code: tuple[str, ...]) -> _Topology:
 #: all of its entries and in any single one.
 _MAX_CACHED_TEXT = 16_000_000
 
-#: How many programs the compile cache retains at once.
-_MAX_CACHED_PROGRAMS = 16
+#: How many programs the compile cache retains at once.  A drawn function's body
+#: is one: a row of a random n=10 table compiles 101 (147k characters), and 16
+#: entries recompiled them all on every row.
+_MAX_CACHED_PROGRAMS = 256
 
 
 class _CacheInfo(NamedTuple):
