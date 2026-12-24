@@ -25,6 +25,10 @@ Inputs the table cannot tell apart add without doubling
 value's worth into I, so the table is the answers by a count a class,
 ``k + 1`` of them when symmetric ([ablations.class_counts]).
 
+From about four inputs the reads are written once and copied on
+(:func:`_copying`, :mod:`.copies`): every input goes through cell 1 into the
+index, so equal inputs have equal lines ([ablations.copied_reads]).
+
 A table that a machine of at most 15 states answers, reading the inputs in
 order or their halves in step, from either end, also races a walk
 (:mod:`.walk`): the pointer is the state, each input moves it, and ``Copy``
@@ -34,8 +38,11 @@ Size:
     O(T): 4n lines for the reads, then a newline a majority entry and 7
     chars a minority one, or about 9 chars a block of 4 or 8 entries; a walk
     is about 30 chars a state and O(n) blank or O(log^2 n) copying ones;
-    n=4 parity: 134 chars, n=12 random 1847: 7,755 chars (16,846 before).
+    n=4 parity: 134 chars, n=12 random 1847: 7,533 chars (16,846 before).
 """
+
+from collections.abc import Callable
+from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn
@@ -46,6 +53,7 @@ from esolangs.generation.projection import (
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.jumpless_language.copies import runs
 from esolangs.languages.jumpless_language.walk import walks
 from esolangs.runtime._program import Program
 
@@ -54,10 +62,10 @@ def jumpless_language(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]``, the table stored in cells."""
     n = _validate_truth_table(truth_table)
     kept = essential_inputs(truth_table, n)
-    lines = _reads(n, kept)
     if not kept:
         bit = truth_table[0]
-        return "\n".join([*lines, f"Set 0 *{48 + int(bit)}", "Output 0", "Halt"])
+        lines = ["Input 0"] * n + [f"Set 0 *{48 + int(bit)}", "Output 0", "Halt"]
+        return "\n".join(lines)
     entries = read_at(truth_table, kept, n)
     programs = [_indexed(entries, n, kept)]
     programs += (
@@ -70,6 +78,19 @@ def jumpless_language(truth_table: str) -> str:
     return min(programs, key=len)
 
 
+class _Read(NamedTuple):
+    """The lines that read the inputs, up to the ones after them.
+
+    ``cells`` end relative, each the sum of its inputs' weights plus 48 a unit
+    of weight, ``units`` in all; the cells from ``free`` on are unused.
+    """
+
+    cells: tuple[int, ...]
+    units: tuple[int, ...]
+    free: int
+    then: Callable[[list[str]], list[str]]
+
+
 def _indexed(
     entries: str, n: int, kept: list[int], weights: tuple[int, ...] | None = None
 ) -> str:
@@ -77,12 +98,28 @@ def _indexed(
 
     With ``weights`` the index is their sum over the set inputs of ``kept``.
     """
-    lines, index = _reads(n, kept, weights), _index(kept, weights)
-    # Cells n and n+1 are free; the cell tables start at n+2.
-    answer, total, base = n, n + 1, n + 2
-    lines.append(f"Set {index} {base - 48 * _weight(len(kept), weights):+d}")
+    k = len(kept)
+    programs = []
+    for read in (_stored(n, kept, weights), _copying(n, kept, [k], weights)):
+        programs += [*_celled(entries, read), _copied(entries, read)]
+    for b in (1, 2, 3):
+        if not weights and b < k:
+            programs += [_windowed(entries, r, b) for r in _halved(n, kept, b)]
+    return min(programs, key=len)
+
+
+def _halved(n: int, kept: list[int], b: int) -> list[_Read]:
+    """The reads that fold all but the last ``b`` inputs apart from those."""
+    return [_split(n, kept, b), _copying(n, kept, [len(kept) - b, b])]
+
+
+def _celled(entries: str, read: _Read) -> list[str]:
+    """Store every entry in a cell, or the minority ones, and print one."""
+    (index,), (units,), answer = read.cells, read.units, read.free
+    total, base = answer + 1, answer + 2
+    place = f"Set {index} {base - 48 * units:+d}"
     full = [f"Set {base + j} *{48 + int(bit)}" for j, bit in enumerate(entries)]
-    full += [*lines, f"Output |{index}", "Halt"]
+    full += read.then([place, f"Output |{index}", "Halt"])
     majority = int(entries.count("1") * 2 > len(entries))
     step = "-1" if majority else "1"
     sparse = [
@@ -90,61 +127,45 @@ def _indexed(
         for j, bit in enumerate(entries)
         if int(bit) != majority
     ]
-    sparse += lines
-    sparse += [
-        f"Set {answer} ||{index}",
-        f"Toggle {answer}",
-        f"Set {total} *{48 + majority}",
-        f"Set {total} |{answer}",
-        f"Output {total}",
-        "Halt",
-    ]
-    copied = _copied(entries, n, kept, weights)
-    windowed = [
-        _windowed(entries, n, kept, b)
-        for b in (1, 2, 3)
-        if not weights and b < len(kept)
-    ]
-    return min("\n".join(full), "\n".join(sparse), copied, *windowed, key=len)
+    sparse += read.then(
+        [
+            place,
+            f"Set {answer} ||{index}",
+            f"Toggle {answer}",
+            f"Set {total} *{48 + majority}",
+            f"Set {total} |{answer}",
+            f"Output {total}",
+            "Halt",
+        ]
+    )
+    return ["\n".join(full), "\n".join(sparse)]
 
 
-def _index(kept: list[int], weights: tuple[int, ...] | None) -> int:
-    """The cell the inputs fold into: the first one's of weight 1."""
-    return kept[weights.index(1)] if weights else kept[0]
-
-
-def _weight(k: int, weights: tuple[int, ...] | None) -> int:
-    """How many 48s the folded index carries: one a unit of input weight."""
-    return sum(weights) if weights else (1 << k) - 1
-
-
-def _copied(
-    entries: str, n: int, kept: list[int], weights: tuple[int, ...] | None = None
-) -> str:
+def _copied(entries: str, read: _Read) -> str:
     """Store the table as instructions past ``Halt`` and copy the indexed one.
 
     An unwritten instruction is ``None`` and costs its newline; a minority
     entry is ``Move 1``.  ``Copy +1 |I 1`` copies entry I into the next
     line, and ``Output`` prints the majority or, one cell on, the minority.
     """
-    lines, index = _reads(n, kept, weights), _index(kept, weights)
+    (index,), (units,), n = read.cells, read.units, read.free
     majority = int(entries.count("1") * 2 > len(entries))
-    lines += [f"Set {n} *{48 + majority}", f"Set {n + 1} *{49 - majority}"]
+    lines = [f"Set {n} *{48 + majority}", f"Set {n + 1} *{49 - majority}"]
     # Copy reads I relative to itself, and the table starts 4 lines on.
-    lines.append(f"Set {index} {4 - 48 * _weight(len(kept), weights):+d}")
+    lines.append(f"Set {index} {4 - 48 * units:+d}")
     lines += [f"Copy +1 |{index} 1", "", f"Output {n}", "Halt"]
     table = ["Move 1" if int(bit) != majority else "" for bit in entries]
     while table and not table[-1]:
         table.pop()
-    return "\n".join(lines + table)
+    return "\n".join(read.then(lines + table))
 
 
-def _windowed(entries: str, n: int, kept: list[int], b: int) -> str:
+def _windowed(entries: str, read: _Read, b: int) -> str:
     """Store answers as a de Bruijn string in cells; a line a block of ``2^b``.
 
     Every ``2^b``-bit block is a window of the string, so table line H is
     ``Move m``, m the start of block H's window (none for m = 0).  The high
-    inputs fold into H in the first's cell, the last ``b`` kept into L in cell A, and
+    inputs fold into H in one cell, the last ``b`` kept into L in cell A, and
     ``Output |*A`` prints the cell L past the moved pointer.  Ships from about
     n=7: the 2^b + 2^b - 1 cells' ``Set`` lines outweigh the lines saved below.
     """
@@ -153,19 +174,53 @@ def _windowed(entries: str, n: int, kept: list[int], b: int) -> str:
     flip = entries.count("1") * 2 > len(entries)
     string = de_bruijn(w).translate(str.maketrans("01", "10") if flip else {})
     start = {string[m : m + w]: m for m in range(len(string) - w, -1, -1)}
-    high, low = kept[:-b], kept[-b:]
-    index, spare = low[0], _ignored(n, kept)
-    lines = [f"Set {n + j} *{48 + int(bit)}" for j, bit in enumerate(string)]
-    for i in range(n):
-        lines += _fold(i, high if i in high else low) if i in kept else [spare]
+    (high, low), (above, units), n = read.cells, read.units, read.free
+    cells = [f"Set {n + j} *{48 + int(bit)}" for j, bit in enumerate(string)]
     # Copy reads H relative to itself, and the table starts 4 lines on.
-    lines.append(f"Set {high[0]} {4 - 48 * ((1 << len(high)) - 1):+d}")
-    lines.append(f"Set {index} {n - 48 * (w - 1):+d}")
-    lines += [f"Copy +1 |{high[0]} 1", "", f"Output |*{index}", "Halt"]
+    lines = [f"Set {high} {4 - 48 * above:+d}", f"Set {low} {n - 48 * units:+d}"]
+    lines += [f"Copy +1 |{high} 1", "", f"Output |*{low}", "Halt"]
     table = [start[entries[h : h + w]] for h in range(0, len(entries), w)]
     while table and not table[-1]:
         table.pop()
-    return "\n".join(lines + [f"Move {m}" if m else "" for m in table])
+    return "\n".join(
+        cells + read.then(lines + [f"Move {m}" if m else "" for m in table])
+    )
+
+
+def _copying(
+    n: int, kept: list[int], groups: list[int], weights: tuple[int, ...] | None = None
+) -> _Read:
+    """Read every input into one cell, so that equal inputs' lines are equal.
+
+    The next ``groups`` of kept inputs each fold into a cell of their own,
+    doubling it before every input, or adding its weight in binary places.
+    """
+    cells = [0, *range(2, len(groups) + 1)]
+    ends = [cell for cell, size in zip(cells, groups, strict=True) for _ in range(size)]
+    blocks: list[tuple[str, ...]] = []
+    for i in range(n):
+        if i not in kept:
+            blocks.append(("Input 1",))
+            continue
+        rank = kept.index(i)
+        cell = ends[rank]
+        lines = [] if weights else [f"Set {cell} |{cell}"]
+        lines += ["Input 1", "Toggle 1"]
+        for place, bit in enumerate(f"{weights[rank] if weights else 1:b}"[::-1]):
+            lines += ["Set 1 |1"] * bool(place) + [f"Set {cell} |1"] * int(bit)
+        blocks.append(tuple(lines))
+    units = [sum(weights)] if weights else [(1 << size) - 1 for size in groups]
+    toggles = [f"Toggle {cell}" for cell in cells]
+    return _Read(
+        tuple(cells),
+        tuple(units),
+        len(groups) + 1,
+        lambda rest: toggles + runs(blocks, rest),
+    )
+
+
+def _written(lines: list[str]) -> Callable[[list[str]], list[str]]:
+    return lambda rest: lines + rest
 
 
 def _ignored(n: int, kept: list[int]) -> str:
@@ -181,23 +236,32 @@ def _fold(i: int, group: list[int]) -> list[str]:
     return lines
 
 
-def _reads(
-    n: int, kept: list[int], weights: tuple[int, ...] | None = None
-) -> list[str]:
-    """Read every input; fold the k essential ones into cell I (``_index``).
+def _split(n: int, kept: list[int], b: int) -> _Read:
+    """Read input i into cell i; fold the last ``b`` kept apart from the rest."""
+    high, low = kept[:-b], kept[-b:]
+    lines: list[str] = []
+    for i in range(n):
+        lines += (
+            _fold(i, high if i in high else low) if i in kept else [_ignored(n, kept)]
+        )
+    units = (1 << len(high)) - 1, (1 << b) - 1
+    return _Read((high[0], low[0]), units, n, _written(lines))
 
-    I ends relative ``idx + 48(2^k - 1)``.  With ``weights``, inputs of one
-    weight sum into their first one's cell, the weight-1 class's being I, and
-    each other sum then adds its weight into I by doubling itself: I ends the
-    weighted count plus 48 a unit.
+
+def _stored(n: int, kept: list[int], weights: tuple[int, ...] | None = None) -> _Read:
+    """Read input i into cell i; fold the k essential ones into one of them.
+
+    With ``weights``, inputs of one weight sum into their first one's cell, the
+    weight-1 class's being the index, and each other sum then adds its weight
+    into the index by doubling itself.
     """
     spare = _ignored(n, kept)
     lines: list[str] = []
     if weights is None:
         for i in range(n):
             lines += _fold(i, kept) if i in kept else [spare]
-        return lines
-    index = _index(kept, weights)
+        return _Read((kept[0],), ((1 << len(kept)) - 1,), n, _written(lines))
+    index = kept[weights.index(1)]
     sums: dict[int, int] = {}
     for i in range(n):
         if i not in kept:
@@ -214,7 +278,7 @@ def _reads(
         for place, bit in enumerate(places):
             lines += [f"Set {total} |{total}"] * bool(place)
             lines += [f"Set {index} |{total}"] * int(bit)
-    return lines
+    return _Read((index,), (sum(weights),), n, _written(lines))
 
 
 def jumpless_language_request(request: GenerationRequest) -> Program:

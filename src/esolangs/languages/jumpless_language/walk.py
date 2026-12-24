@@ -10,10 +10,11 @@ pointer to a relative value.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from itertools import pairwise
 
 from esolangs.generation.machine import Machine, machines
+from esolangs.languages.jumpless_language.copies import repeated
 
 
 def walks(entries: str, n: int, kept: list[int]) -> Iterator[str]:
@@ -62,7 +63,7 @@ def _bodies(n: int, order: list[int], start: int) -> Iterator[list[str]]:
         # Each input is walked as it is read, in the one cell.
         step = ["Input *0", "Toggle *0", "Move |*0", "Move |0"]
         lines = [line for i in range(n) for line in (step if i in order else step[:1])]
-        yield [*begin, *_repeated(lines, 4, tail)]
+        yield [*begin, *repeated(lines, 4, tail)]
         return
     # Every input is stored, by its number or at a pointer that steps.
     plain = [line for i in range(n) for line in (f"Input {i}", f"Toggle {i}")]
@@ -75,43 +76,8 @@ def _bodies(n: int, order: list[int], start: int) -> Iterator[list[str]]:
     first = [f"Set {n} {order[0]}"] * (order[0] > 0)
     for setup, walk in (
         ([], named),
-        (first, _repeated(counted, 3, tail)),
-        (first, _repeated(counted, 6, tail)),
+        (first, repeated(counted, 3, tail)),
+        (first, repeated(counted, 6, tail)),
     ):
         yield [*setup, *plain, *begin, *walk]
-        yield [*setup, *_repeated(stepping, 3, [f"Move *{start}", *walk])]
-
-
-def _repeated(lines: list[str], period: int, rest: list[str]) -> list[str]:
-    """Return ``lines`` then ``rest``, writing one period and copying it on.
-
-    The copies double what stands, over blank lines, or over ``rest`` once
-    it is copied past them.  Unless ``lines`` repeat, they are written out.
-    """
-    written = [*lines, *rest]
-    left = len(lines) - period
-    if left <= 0 or lines[period:] != lines[:-period]:
-        return written
-    options = [written]
-    for moved in (False, True):
-        sizes = [min(period, left)]
-        while (done := sum(sizes)) < left:
-            sizes.append(min(done, left - done))
-        # The copies stand between the period and the lines they write.
-        here, room = period, period + moved + len(sizes)
-        code = lines[:period]
-        if moved:
-            code.append(_copy(here, room + left, room, len(rest)))
-        for rank, size in enumerate(sizes):
-            source = room if rank else 0
-            code.append(_copy(len(code), room + sum(sizes[:rank]), source, size))
-        options.append([*code, *([] if moved else [""] * left), *rest])
-    return min(options, key=_length)
-
-
-def _copy(here: int, to: int, source: int, size: int) -> str:
-    return f"Copy {to - here} {source - here} {size}"
-
-
-def _length(lines: Sequence[str]) -> int:
-    return sum(map(len, lines)) + len(lines)
+        yield [*setup, *repeated(stepping, 3, [f"Move *{start}", *walk])]
