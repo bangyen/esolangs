@@ -26,7 +26,8 @@ leading inputs leave only two tables, one lookup finds which and a second
 reads that bit first (:func:`_split`).
 A rest that splits again takes another.
 Where few states read the inputs one at a time, a loop walks them
-(:mod:`.walk`): n=12 two adjacent ones 631 -> 74 chars.
+(:mod:`.walk`): n=12 two adjacent ones 631 -> 74 chars, or over inputs held
+first, two numbers' halves in step (:mod:`.held`): a shared bit 1,069 -> 114.
 
 Size:
     Worst 7T/2 - 4 chars at n = 2..4, then at most T + 5n + 30.
@@ -60,6 +61,7 @@ from esolangs.generation.shared_block import (
     repeated_mixed_bank,
 )
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
+from esolangs.languages.painfuck.held import held_walks
 from esolangs.languages.painfuck.interpreter import _CYCLES
 from esolangs.languages.painfuck.lookup import word_lookup
 from esolangs.languages.painfuck.walk import walk_programs
@@ -110,7 +112,8 @@ def painfuck(truth_table: str) -> str:
     if n <= 4:
         # All 65,536 four-input tables and all smaller tables kept the stream.
         return _stream_tree(truth_table, subtree_ids(truth_table))
-    walked = [_encode(code) for code in walk_programs(truth_table, n)]
+    walked = [*walk_programs(truth_table, n), *held_walks(truth_table, n)]
+    walked = [_encode(code) for code in walked]
     if count == 1:
         stream = _stream_tree(truth_table, subtree_ids(truth_table))
         chain = _zero_chain(n, disjunction=first == "0")

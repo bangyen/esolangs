@@ -31,8 +31,8 @@ def _add(amount: int) -> str:
     return "p" * ((amount + 1) // 2) + "s" * (amount % 2)
 
 
-def _rungs(values: Sequence[int | None]) -> str:
-    """Add ``values[state]`` to the spare cell, zeroing the state.
+def _rungs(values: Sequence[int | None], index: int, into: int) -> str:
+    """Add ``values[index's]`` to the cell ``into``, zeroing ``index``.
 
     An unreached entry repeats the one before it, which costs nothing.
     """
@@ -42,7 +42,7 @@ def _rungs(values: Sequence[int | None]) -> str:
     def add(amount: int) -> str:
         if not amount:
             return ""
-        return _go(_STATE, _SPARE) + _add(amount) + _go(_SPARE, _STATE)
+        return _go(index, into) + _add(amount) + _go(into, index)
 
     steps = [b - a for a, b in pairwise(filled)]
     while steps and not steps[-1]:
@@ -62,7 +62,7 @@ def _loop(found: Machine) -> str:
         + "b"
         + _go(_BIT, _STATE)
     )
-    move = _rungs([*found.moves[0], *found.moves[1]])
+    move = _rungs([*found.moves[0], *found.moves[1]], _STATE, _SPARE)
     keep = (
         _go(_STATE, _SPARE)
         + "as"
@@ -88,7 +88,12 @@ def _program(found: Machine, used: set[int], n: int) -> str:
                 _go(_COUNT, _BIT) + "i" * length + "z" + _go(_BIT, _COUNT),
             )
     # The spare cell is zero after the last pass, so it holds the answer.
-    answer = _go(_COUNT, _STATE) + _rungs(found.answers) + _go(_STATE, _SPARE) + "o"
+    answer = (
+        _go(_COUNT, _STATE)
+        + _rungs(found.answers, _STATE, _SPARE)
+        + _go(_STATE, _SPARE)
+        + "o"
+    )
     return "".join(parts) + answer
 
 

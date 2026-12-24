@@ -12,6 +12,7 @@ from esolangs.generation.projection import essential_inputs
 from esolangs.generation.shared_block import repeated_bank
 from esolangs.languages.painfuck import generator as boolean
 from esolangs.languages.painfuck.generator import _constant, _painfuck_shared, painfuck
+from esolangs.languages.painfuck.held import held_walks
 from esolangs.languages.painfuck.interpreter import _Machine, run
 from esolangs.languages.painfuck.lookup import _VALUES, _moves, word_lookup
 from esolangs.runtime.io import ScriptedIO
@@ -26,6 +27,7 @@ from tests.support.generator_support import (
     measure_run,
     multiple_tables,
 )
+from tests.support.held_walks import check_walks
 
 
 class TestPainfuck:
@@ -62,6 +64,7 @@ class TestPainfuck:
         table = "".join(str(row.bit_count() & 1) for row in range(64))
         # The walk is shorter here and reads none of what is damaged.
         monkeypatch.setattr(boolean, "walk_programs", lambda *_: [])
+        monkeypatch.setattr(boolean, "held_walks", lambda *_: [])
         with monkeypatch.context() as patch:
             patch.setattr(boolean, "affine_form", flipped_bias)
             damaged = boolean.painfuck(table)
@@ -188,6 +191,7 @@ def test_a_shared_bank_still_ships_for_adjacent_pairs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(boolean, "walk_programs", lambda *_: [])
+    monkeypatch.setattr(boolean, "held_walks", lambda *_: [])
     n = 12
     table = "".join(str(int(bool(row & row >> 1))) for row in range(1 << n))
     assert_shared_program(
@@ -271,3 +275,8 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("Painfuck", 285)
     # Three tables of four inputs xored: 377 chars as two lookups.
     assert_three_parts("Painfuck", 242)
+
+
+@pytest.mark.medium
+def test_a_held_walk_answers_in_every_order() -> None:
+    check_walks("Painfuck", lambda *at: map(boolean._encode, held_walks(*at)), 3)

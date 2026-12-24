@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterable, Iterator
 
 import esolangs
 from esolangs.generation.held_walk import held_walks
+from tests.support.witness_tables import row_bits
 
 
 def _tables() -> Iterator[tuple[int, str]]:
@@ -37,8 +38,10 @@ def check_walks(
         assert len(programs) == count
         for program in programs:
             for row in range(1 << n):
-                result = esolangs.run(language, program, stdin=f"{row:0{n}b}")
-                assert result.unwrap().output == table[row], (table, row)
+                stdin = esolangs.encode_inputs(language, row_bits(row, n))
+                output = esolangs.run(language, program, stdin=stdin).unwrap().output
+                answer = esolangs.read_answer(language, output)
+                assert answer == table[row], (table, row)
 
 
 def check_held_walks(language: str) -> None:
