@@ -13,7 +13,8 @@ interchangeable inputs cross their counts (:func:`_crossed`).  Where the
 leading inputs leave only two tables, one program finds which and a second
 reads that bit first (:func:`_split`).  Where few states read the inputs one
 at a time, an array holds the moves (:func:`_walked`): n=12 two adjacent
-ones 715 -> 403 chars.
+ones 715 -> 403 chars.  Two numbers' bits come in step once the first's have
+variables: a < b 2,934 -> 538 chars.
 
 Size:
     O(T) for dense tables;
@@ -39,12 +40,13 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.machine import Machine, ranked
+from esolangs.generation.machine import Machine, machine, ranked
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     split_tables,
 )
@@ -126,19 +128,30 @@ def _raced(truth_table: str, width: int | None) -> TemplateLayout:
     best = _layout(truth_table, None)
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) < len(truth_table):
-        for found, used in walks(truth_table, n, states=64):
-            walked = _walked(found, used, n)
+        machines = [
+            (found, used, False) for found, used in walks(truth_table, n, states=64)
+        ]
+        if n % 2 == 0:
+            _, step, *_ = named_orders(range(n))
+            paired = machine(read_at(truth_table, step, n), 64)
+            if paired is not None:
+                machines.append((paired, set(step), True))
+        for found, used, halves in machines:
+            walked = _walked(found, used, n, halves=halves)
             if len(walked.source) < len(best.source):
                 best = walked
     return best if width is None else _wrap_layout(best, width)
 
 
-def _walked(found: Machine, used: set[int], n: int) -> TemplateLayout:
+def _walked(
+    found: Machine, used: set[int], n: int, *, halves: bool = False
+) -> TemplateLayout:
     """Return a statement an input that looks the next state up in an array.
 
     A state's code is odd exactly where it answers 1, and ``,1`` is indexed
     by the code mingled with the bit.  An ignored input is set aside in ``.2``.
-    Two adjacent ones at n=12: 715 -> 403 chars.
+    Two adjacent ones at n=12: 715 -> 403 chars.  With ``halves`` the first half's
+    bits are set aside for a machine that takes the halves in step.
     """
     moves, answers, start = ranked(found, lambda state: state)
     codes = [0] * len(answers)
@@ -153,7 +166,11 @@ def _walked(found: Machine, used: set[int], n: int) -> TemplateLayout:
     statements: list[_Statement] = [f",1<-#{max(index for index, _ in entries)}"]
     statements += [f",1SUB#{index}<-#{code}" for index, code in entries]
     statements.append(f".1<-#{codes[start]}")
-    for i in range(n):
+    held = n // 2 if halves else 0
+    statements += [(f".{2 + i}<-", _INPUT) for i in range(held)]
+    for i in range(held, n):
+        if halves:
+            statements.append(f'.1<-,1SUB".1$.{2 + i - held}"')
         step = ('.1<-,1SUB".1$', _INPUT, '"')
         statements.append(step if i in used else (".2<-", _INPUT))
     statements += ['READ OUT ".1~#1"', "GIVE UP"]

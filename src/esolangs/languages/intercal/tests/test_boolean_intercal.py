@@ -32,6 +32,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import count_steps
 from tests.support.generator_support import (
+    assert_halves_in_step,
     assert_two_classes_of_six,
     constant_artifacts,
     measure_run,
@@ -315,3 +316,7 @@ def test_a_symmetric_table_packs_its_ones_with_a_select() -> None:
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
     assert_two_classes_of_six("INTERCAL", 263)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("INTERCAL", 538)

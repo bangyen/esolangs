@@ -127,3 +127,15 @@ tests = [
     "src/esolangs/languages/intercal/tests/test_intercal.py::test_turing_tape_input_stores_differences_and_eof_as_256",
     "src/esolangs/languages/intercal/tests/test_intercal.py::test_manual_unary_examples",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1240, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.intercal.generator:intercal_request"
+notes = "The first half's inputs are set aside in a variable each, then indexed between the second half's. Chars at n=10 / 12 / 14: a < b 1,115 -> 484 / 2,934 -> 538 / 5,726 -> 588, a = b 1,051 -> 449 / 2,803 -> 499 / 6,158 -> 553, a & b not 0 1,052 -> 449 / 1,995 -> 499 / 3,804 -> 553. 527 corpus tables: 16 changed, none grew, 164,574 -> 134,174, 64 of their rows right; 250 random machines of up to 32 states forced onto the walk, 3,736 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."

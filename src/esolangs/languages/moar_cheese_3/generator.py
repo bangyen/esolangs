@@ -23,6 +23,8 @@ the table and reaches the front when that pass ends.
 - States: an input's call sets what the next one's does, so a small state
   machine's states are names, or are written where they are entered
   (:func:`_states`).  Two adjacent ones: 65 chars at n=12, against 1,601.
+  Two numbers' bits come in step, the first's from the queue: a < b
+  775 -> 123 chars.
 - Two tables: where the leading inputs leave only two, one program's answer
   becomes the byte of a second's first input.
 
@@ -53,6 +55,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_lookups,
     split_tables,
@@ -331,6 +334,14 @@ def _walks(truth_table: str, *, fed: bool = False) -> list[TemplateLayout]:
         for _ in range(kept[-1] + 1, n):
             parts += [" ", _SLOT]
         layouts.append(layout_fragments(parts))
+    if n % 2 == 0 and len(kept) == n and not fed:
+        # Two numbers' bits in step: the first's wait in the queue.
+        _, step, *_ = named_orders(range(n))
+        found = machine(read_at(truth_table, step, n), _STATES)
+        if found is not None and (states := _states(found)) is not None:
+            parts = ["(", _SLOT, ") "] * (n // 2)
+            parts += [*states, *(" () ", _SLOT) * (n // 2), " o"]
+            layouts.append(layout_fragments(parts))
     return layouts
 
 
