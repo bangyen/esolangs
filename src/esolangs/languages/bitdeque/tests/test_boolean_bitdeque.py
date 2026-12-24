@@ -9,6 +9,7 @@ import esolangs
 from esolangs import run as execute
 from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, runs
+from esolangs.generation.wrap import balance_score
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.proofs.conventions import _embedding, _tables
@@ -345,28 +346,36 @@ def test_two_numbers_are_walked_in_step() -> None:
 
 
 def test_balanced_rows_hold_equal_commands() -> None:
-    """A GOTO target is a row and a column: only the last row may be short."""
-    from esolangs.languages.bitdeque.generator import bitdeque_setters
+    """A GOTO target is a row and a column: only the last row may be short.
+
+    The side is the least of any route's, not of the shortest's alone.
+    """
+    from esolangs.languages.bitdeque.generator import (
+        _raced,
+        _squarest,
+        bitdeque_setters,
+    )
     from esolangs.languages.bitdeque.interpreter import _prepare_source
 
     language = esolangs.Language("Bitdeque")
-    split = 0
+    split = squarer = 0
     for n in range(1, 7):
         for table in witnesses(n):
-            plain = language.generate(table)
+            shortest = _squarest(_raced(table, short=False)).source
             grid = language.generate(table, balance=True)
             assert bitdeque_setters(grid.source, n) == grid.bindings.setters
+            side, other = (balance_score(x)[0] for x in (grid.source, shortest))
+            assert side <= other
+            squarer += side < other
             split += sum("\n" in zero for zero, _one in grid.bindings.setters)
             for row in {0, 2**n // 3, 2**n - 1}:
                 bits = list(map(int, f"{row:0{n}b}"))
                 program = language.instantiate(grid, bits).source
-                assert _prepare_source(program) == _prepare_source(
-                    language.instantiate(plain, bits).source
-                )
                 *rows, last = [len(_prepare_source(x)) for x in program.split("\n")]
                 assert len({*rows, max([last, *rows])}) == 1, (table, rows, last)
                 assert execute("Bitdeque", program).unwrap().output == table[row]
     assert split  # a pair met a row end
+    assert squarer
 
 
 def test_width_moves_a_pair_down_whole() -> None:

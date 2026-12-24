@@ -60,6 +60,7 @@ from esolangs.generation.template import (
     layout_tokens,
 )
 from esolangs.generation.token_balance import CELL_ASPECT, rendered_side
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.bitdeque._banks import bank_bits, bank_tokens
 from esolangs.languages.bitdeque.walk import walk
 
@@ -95,29 +96,33 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     return best if width is None else _wrapped(_bitdeque_tokens(best.tokens()), width)
 
 
+def _source_length(layout: TemplateLayout) -> int:
+    return len(layout.source)
+
+
 def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
     """Return the shortest route's one-line layout."""
-    tree = layout_tokens(_bitdeque_ordered(truth_table, short=short))
+    return min(_routes(truth_table, short=short), key=_source_length)
+
+
+def _routes(truth_table: str, *, short: bool) -> list[TemplateLayout]:
+    """Return the one-line layouts, without a route sure to be longer."""
+    routes = [layout_tokens(_bitdeque_ordered(truth_table, short=short))]
     n = len(truth_table).bit_length() - 1
-    if not short and (tokens := _counted(truth_table, n)) is not None:
-        counted = layout_tokens(tokens)
-        if len(counted.source) < len(tree.source):
-            tree = counted
+    if not short:
+        routes += map(layout_tokens, _counted(truth_table, n))
     if truth_table.count(truth_table[0]) == len(truth_table):
-        return tree
+        return routes
     # As given and, for two numbers, with the halves in step.
     orders = islice(named_orders(range(n)), 0 if short else 2 - n % 2)
     for step, order in enumerate(orders):
         # A lane is an EJECT, an INVERT and a GOTO, 20 characters.
-        states = min(STATES, len(tree.source) // 20)
+        states = min(STATES, min(map(_source_length, routes)) // 20)
         found = machine(read_at(truth_table, order, n), states)
         if found is not None:
-            walked = layout_tokens(walk(found, n, _SETTER, halves=step > 0))
-            if len(walked.source) < len(tree.source):
-                tree = walked
+            routes.append(layout_tokens(walk(found, n, _SETTER, halves=step > 0)))
     if n < 6:
-        return tree
-    best = tree
+        return routes
     essential = essential_inputs(truth_table, n)
     positions = (
         [essential, list(range(n))] if 6 <= len(essential) < n else [list(range(n))]
@@ -125,13 +130,11 @@ def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
     for inputs in positions:
         _, suffix = bank_bits(len(inputs))
         # Each table word costs a POP and a GOTO, including their separators.
-        if len(best.source) <= 11 * (1 << (len(inputs) - suffix)):
-            continue
-        projected = read_at(truth_table, inputs, n)
-        bank = layout_tokens(bank_tokens(projected, inputs, n, _SETTER))
-        if len(bank.source) < len(best.source):
-            best = bank
-    return best
+        words = 1 << (len(inputs) - suffix)
+        if min(map(_source_length, routes)) > 11 * words:
+            projected = read_at(truth_table, inputs, n)
+            routes.append(layout_tokens(bank_tokens(projected, inputs, n, _SETTER)))
+    return routes
 
 
 def _bitdeque_short_load(n: int) -> list[TemplateToken]:
@@ -333,8 +336,8 @@ def _tree(truth_table: str, *, short: bool, echo: bool) -> list[TemplateToken]:
     return [*prelude, *load, *tree, "INVERT", "INVERT"]
 
 
-def _counted(truth_table: str, n: int) -> list[TemplateToken] | None:
-    """Pop each set input's weight in answers off the tail, or None.
+def _counted(truth_table: str, n: int) -> list[list[TemplateToken]]:
+    """Pop each set input's weight in answers off the tail, a program a sum.
 
     After the load the answers are pushed behind the inputs, sum 0's last;
     a negative weight pops on a clear input.  Each read ejects its
@@ -350,7 +353,7 @@ def _counted(truth_table: str, n: int) -> list[TemplateToken] | None:
     if symmetric is None:
         lookups = signed_sums(input_weights(truth_table, n))
     elif len(set(symmetric)) < 2:
-        return None
+        return []
     else:
         lookups = [SignedSum(tuple(int(i in used) for i in range(n)), 0, symmetric)]
     prelude = ["GOTO 4", "INVERT", "GOTO 5", "GOTO@END", "INVERT"]
@@ -395,11 +398,11 @@ def _counted(truth_table: str, n: int) -> list[TemplateToken] | None:
     for weights, _, answers in lookups:
         bodies.append(body(weights, answers))
         bodies.append(body([-weight for weight in weights], answers[::-1]))
-    if not bodies:
-        return None
-    best = min(bodies, key=lambda out: len(" ".join(out)))
-    prelude[3] = f"GOTO {len(prelude) + 2 * n + len(best) + 1}"
-    return [*prelude, *[_SETTER] * n, *best, "INVERT", "INVERT"]
+    programs: list[list[TemplateToken]] = []
+    for out in bodies:
+        prelude[3] = f"GOTO {len(prelude) + 2 * n + len(out) + 1}"
+        programs.append([*prelude, *[_SETTER] * n, *out, "INVERT", "INVERT"])
+    return programs
 
 
 def _bitdeque(program: str, width: int) -> str:
@@ -484,8 +487,15 @@ def bitdeque_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def bitdeque_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Return the squarest grid whose rows hold equal commands."""
-    tokens = _bitdeque_tokens(request.template_source().tokens())
+    """Return the squarest grid of any route, its rows holding equal commands."""
+    # The shortest may have the most commands: side 120 of 327 characters,
+    # where another route's is 31.
+    routes = [request.template_source(), *_routes(request.table, short=False)]
+    return min(map(_squarest, routes), key=lambda grid: balance_score(grid.source))
+
+
+def _squarest(layout: TemplateLayout) -> TemplateLayout:
+    tokens = _bitdeque_tokens(layout.tokens())
     stride = _cell(tokens) + 1
     size = len(tokens) + sum(map(_is_pair, tokens))
     root = isqrt(CELL_ASPECT * size // stride)
