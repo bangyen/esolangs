@@ -4,8 +4,9 @@
 ``f(x) = c0 XOR (c1 & x0) XOR ...`` with coefficients from the Möbius
 transform (:func:`anf.anf_coefficients`, Theta(log T) coefficients per word).
 Each variable is factored as ``p = p0 ^ (x & p1)``, so every coefficient
-appears at most once, in identity order (no reads, so order only renames the
-``@`` literals).  A node keeps its 0-arm (Davio0) unless the 1-arm is the
+appears at most once.  The order only renames the ``@`` literals: the inputs as
+given race their halves in step, each from either end (:func:`_orders`; n=12
+a < b: 1,304 -> 180 chars).  A node keeps its 0-arm (Davio0) unless the 1-arm is the
 constant one (``f0 | x``).  The program is
 ``% 0 <expression>`` then ``$``; zero emits ``$``, one sets bit zero first.  Input
 ``i`` (most-significant-first) is bit ``n - 1 - i`` of the one line read
@@ -49,12 +50,15 @@ from math import isqrt
 from string import ascii_lowercase
 
 from esolangs.generation import anf
+from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookups,
     input_weights,
+    named_orders,
+    read_at,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -226,13 +230,34 @@ class _Expression:
         return f"% 0 {self.text}\n$\n"
 
 
+def _orders(truth_table: str, n: int) -> list[list[int]]:
+    """Return the given input order, and the named ones that fold a tenth more.
+
+    ``@ i`` reads any bit, so an expression may split on the inputs in any
+    order.  Random tables' diagrams differ by less, and packing those orders
+    moved balanced sides by up to 7% either way.
+    """
+    given, *others = named_orders(range(n))
+    nodes = len(reduced_diagram(truth_table, n)[0])
+    return [given] + [
+        order
+        for order in others
+        if 10 * len(reduced_diagram(read_at(truth_table, order, n), n)[0]) <= 9 * nodes
+    ]
+
+
 def _expression_program(truth_table: str, n: int) -> tuple[_Expression, str]:
     """Return the chosen expression and the packed program used to price it."""
-    at = tuple(range(n))
-    plain = _arm_expression(truth_table, anf.anf_coefficients(truth_table), n, at)
-    flip = truth_table.translate(str.maketrans("01", "10"))
-    negated = "^ 1 " + _arm_expression(flip, anf.anf_coefficients(flip), n, at)
-    plans = (_Expression(text, n) for text in (plain, negated))
+    texts = []
+    for order in _orders(truth_table, n):
+        table = read_at(truth_table, order, n)
+        at = tuple(n - 1 - i for i in reversed(order))
+        flip = table.translate(str.maketrans("01", "10"))
+        texts += [
+            prefix + _arm_expression(form, anf.anf_coefficients(form), n, at)
+            for prefix, form in (("", table), ("^ 1 ", flip))
+        ]
+    plans = (_Expression(text, n) for text in texts)
     return min(
         ((plan, _packed_program(plan, len(plan.compact))) for plan in plans),
         key=lambda pair: len(pair[1]),
@@ -417,6 +442,10 @@ def fargo(truth_table: str, width: int | None = None) -> str:
     return min(fitting, key=len) if fitting else shared
 
 
+#: Names a weight's function may take: not its parameters ``v`` and ``i``.
+_WEIGHT_NAMES = ascii_lowercase.translate(str.maketrans("", "", "iv"))
+
+
 def _counted_program(counted: WeightedLookup) -> str | None:
     """Halve a word of answers its weight in times for each set input, or None.
 
@@ -424,7 +453,7 @@ def _counted_program(counted: WeightedLookup) -> str | None:
     halves, and ``v ^ (bit ? v ^ halved : 0)`` keeps ``v`` on a 0, so one
     definition a weight folds its inputs' bits in; ``%`` writes the low bit.
     """
-    names = dict(zip(sorted(set(counted.weights) - {0}), ascii_lowercase, strict=False))
+    names = dict(zip(sorted(set(counted.weights) - {0}), _WEIGHT_NAMES, strict=False))
     if len(names) < len(set(counted.weights) - {0}):
         return None
     lines = [

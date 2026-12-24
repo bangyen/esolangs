@@ -95,7 +95,7 @@ class TestFargo:
         assert sizes[1] < 2 * sizes[0] + 16
 
     def test_choosing_arms_shrinks_the_corpus(self) -> None:
-        """Tables to two inputs never grow; the three-input corpus shrinks 11.7%."""
+        """Tables to two inputs never grow; the three-input corpus shrinks 15.9%."""
         from esolangs.generation.anf import anf_coefficients
         from esolangs.languages.fargo.tests.fargo_oracle import _anf_expression
 
@@ -112,7 +112,7 @@ class TestFargo:
                 else:
                     before += old
                     after += built
-        assert (before, after) == (9556, 8426)
+        assert (before, after) == (9556, 8037)
 
     @pytest.mark.parametrize(
         ("table", "program"),
