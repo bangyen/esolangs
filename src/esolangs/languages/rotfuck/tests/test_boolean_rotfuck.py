@@ -18,6 +18,7 @@ from esolangs.languages.rotfuck.generator import (
     _rotfuck_rot,
     _shows,
 )
+from esolangs.languages.rotfuck.interpreter import run as run_native
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -516,3 +517,17 @@ def _check_zero_quarters() -> None:
     rng = random.Random(16)
     table = "0" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
     assert len(boolean.rotfuck(table)) == 85865
+
+
+@pytest.mark.medium
+def test_ignored_last_inputs_are_read_before_the_print() -> None:
+    """Two rows a cell, the last input read apart and the ignored ones after it."""
+    pairs = "11001111"
+    late = "".join(str(row >> 3 & 1 ^ (row >> 7) % 5 % 2) for row in range(1 << 10))
+    for table in (pairs, late):
+        n = len(table).bit_length() - 1
+        source = esolangs.generate("ROTfuck", table).source
+        for row in range(0, 1 << n, 1 << max(0, n - 5)):
+            io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
+            run_native(source, io)
+            assert io.getvalue() == table[row]

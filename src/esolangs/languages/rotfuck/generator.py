@@ -405,7 +405,7 @@ def _paired(
     unbias = ">>++++++[<<++++++++<-------->>>-]<<"
     flips = ("" if a == b else ">+<" if b == "1" else ">-<" for a, b in pairwise(word))
     walk = "".join("[-" + flip for flip in flips) + "]" * 4
-    answer = "+" * int(word[0]) + "<+" + walk + ">."
+    answer = "+" * int(word[0]) + "<+" + walk + ">"
     return (
         _strip([cell[row] for row in rows])
         + select
@@ -413,6 +413,7 @@ def _paired(
         + unbias
         + answer
         + ">,<" * (n - 1 - last)
+        + "."
     )
 
 
@@ -649,8 +650,7 @@ def _stages(
     if len(used) >= 2:
         text = _paired(n, used, values, raw=raw, carried=carried)
         if not printed:
-            head, _, tail = text.rpartition(".")
-            text = head + tail + "-" * (_ASCII_ZERO * (not raw))
+            text = text.removesuffix(".") + "-" * (_ASCII_ZERO * (not raw))
         found.append((len(values) // 2, text))
     return found
 
