@@ -7,7 +7,7 @@ from esolangs.generation.held_walk import held_walks
 from tests.support.witness_tables import row_bits
 
 
-def _tables() -> Iterator[tuple[int, str]]:
+def two_number_tables() -> Iterator[tuple[int, str]]:
     """Yield two numbers' tables: even and odd counts, then ignored inputs."""
     # a & b shares a bit, a < b, a's ones not in b are 0 mod 3.
     rules = (
@@ -36,7 +36,7 @@ def check_walks(
     arity: int | None = None,
 ) -> None:
     """Run each of the ``count`` programs ``walks`` gives a table on every row."""
-    for n, table in _tables():
+    for n, table in two_number_tables():
         if arity not in (None, n):
             continue
         programs = [*walks(table, n)]

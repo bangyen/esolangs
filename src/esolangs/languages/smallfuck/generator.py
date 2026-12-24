@@ -8,9 +8,9 @@ leftward walk paints that index's answer onto cell 2
 weight, so a symmetric table indexes by its count of ones.  Where the
 leading inputs leave only two tables, one walk paints which and a second
 walks on that bit (:func:`_split`).  Where few states read the inputs one at
-a time, a loop walks them (:mod:`.walk`): n=12 two adjacent ones 916 -> 212
-chars.  The other routes step three cells
-after a slot.
+a time, or two numbers' halves in step, a loop walks them (:mod:`.walk`): n=12
+two adjacent ones 916 -> 204 chars.  The other routes step three cells after a
+slot.
 
 For suffix inputs y,z, write f=K xor yA xor zB xor yzC.  Prefix leaves
 XOR K into the result and A/B/C into three spare band-five cells; one

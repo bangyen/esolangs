@@ -24,6 +24,7 @@ from esolangs.languages.smallfuck.generator import (
 )
 from esolangs.languages.smallfuck.interpreter import run
 from esolangs.languages.smallfuck.tests.witnesses import resource_tables
+from esolangs.languages.smallfuck.walk import walks
 from esolangs.registry import LANGUAGES
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
@@ -34,6 +35,7 @@ from tests.support.generator_support import (
     multiple_tables,
     run_filled,
 )
+from tests.support.held_walks import two_number_tables
 from tests.support.screen_support import corpus
 from tests.support.witness_tables import dense, witnesses
 
@@ -525,3 +527,13 @@ def test_word_lookup_clears_discarded_input_cells(dropped: tuple[int, int]) -> N
     assert source == TEMPLATE_CHAR * 32 + body
     for row in range(len(table)):
         assert run_filled(run, source, [PAIR] * 8, row, 8) == table[row]
+
+
+@pytest.mark.medium
+def test_walks_answer_in_order_and_in_step() -> None:
+    for n, table in two_number_tables():
+        layouts = [*walks(table, n)]
+        assert len(layouts) == 2
+        for layout in layouts:
+            for row, answer in enumerate(table):
+                assert _filled(layout.source, row, n) == answer, (table, row)
