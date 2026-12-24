@@ -63,7 +63,7 @@ _SIZES = {
     294; S*bleq: 214; Smallfuck: 212; Sonata: 130; StackFlow: 758; Stisp: 136;
     Subleq: 133; Suffolk: 460; Trml: 48; Unsquare: 160; Vertical bar: 2512; Would
     you rather read IRC logs while dying in a trench or die in a trench while
-    reading IRC logs?: 1958; ZTOALC L: 289
+    reading IRC logs?: 99; ZTOALC L: 289
     """,
 }
 _CASES = [

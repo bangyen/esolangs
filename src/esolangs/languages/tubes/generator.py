@@ -35,8 +35,13 @@ cell's parity, so a bus merges only even ids: two children are 0 and 2,
 set on a fresh cell or on the read cell (0 or 1), whichever is narrower.
 Three children write 0..2 on a fresh cell, merge on the zero cell after
 it and turn west once (``╛``) onto the id.  Every path reads every input;
-the last level prints.  The three race on grid area, the lookup winning
-ties.
+the last level prints.
+
+Walk: a table few states answer is walked, the state being the function
+pointer's lane and the memory pointer counting the inputs, three rows a state
+(:mod:`.walk`): n=12 two adjacent ones 143 cells against 752.
+
+All race on grid area, the lookup winning ties.
 
 Size:
     At most 3max(2T, T + 3n + 4) cells.
@@ -50,6 +55,7 @@ from itertools import product
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
     SplitLookup,
@@ -60,6 +66,7 @@ from esolangs.generation.projection import (
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.tubes.walk import walk
 from esolangs.runtime._program import Program
 
 
@@ -517,8 +524,10 @@ def tubes(truth_table: str) -> str:
         for paired in (False, True)
         for k in range(1, len(projected.table).bit_length())
     )
+    found = machine(truth_table)
+    walked = None if found is None else walk(found, n)
     halves = map(_split, split_lookups(projected, lambda stage: len(stage.table)))
-    for other in (*(p for p in planes if p is not None), diagram, *halves):
+    for other in (*(p for p in planes if p is not None), diagram, walked, *halves):
         if other is not None and grid_rank(other) < grid_rank(lookup):
             lookup = other
     return lookup
