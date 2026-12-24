@@ -42,7 +42,7 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 111
+size = 69
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"

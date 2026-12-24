@@ -20,10 +20,12 @@ subtable once.  Where the leading inputs leave two tables, a program for them
 that ends in a selector stands for the first ``?`` of the rest's
 (:func:`_split`).
 A rest that splits again takes another.
+A state machine walked one step's text an input
+(:mod:`~esolangs.languages.one_866_025_4037.walk`) races them all.
 
 Size:
     Worst 4T-3 chars through n=2, then 2T+11. n=4 parity: 43 chars, n=10
-    parity: 111 chars, n=10 random 1847: 1,651 chars.
+    parity: 69 chars, n=10 random 1847: 1,651 chars.
     A profile costs 8n+31 chars.  The shared route pays per distinct
     subtable: on a narrow mod-3 counter 381 chars at n=8 (419 as a tree),
     629 at n=12 (6,175) and 877 at n=16 (98,337).
@@ -47,12 +49,10 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.one_866_025_4037.walk import _I, _K, _SKIP, _select, walked
 from esolangs.runtime._program import Program
 
-_I = "`kk"  # k k x = x
 _FIRST = "``rkr"  # r k r x y = x
-_SKIP = "````?kkk"  # ? k k k X -> k k X -> X on either bit.
-_K = "``rkr"  # r k r x y = r x k y = k y x = x
 #: A drain's fixed cost: its application, ``K`` and the skip.
 _DRAIN = 1 + 1 + len(_K) + len(_SKIP) - 1
 #: A bit as the second or the first of two arguments: k x y = y, r k r x y = x.
@@ -107,6 +107,8 @@ def one_866_025_4037(truth_table: str) -> str:
     best = _shared(truth_table, len(best)) or best
     for tables in split_chains(truth_table, n):
         best = min(best, _split(tables), key=len)
+    if len(set(truth_table)) > 1:
+        best = min(best, walked(truth_table, n, len(best)) or best, key=len)
     return best
 
 
@@ -308,25 +310,6 @@ def _tree(
             parts.append("``?")
             work += [(depth + 1, lo), (depth + 1, hi)]
     return "".join((*parts, _SKIP[1:] * len(passed), *arguments))
-
-
-def _wrap(term: str, times: int) -> str:
-    """λa. term, ``times`` times: r term k a = k a term = term."""
-    return "``r" * times + term + "k" * times
-
-
-def _select(width: int, j: int) -> str:
-    """λa_0 .. a_{width-1}. a_j; later arguments pass through to a_j.
-
-    Built from k, q and r only: o would copy an argument.
-    """
-    rest = width - 1 - j
-    if rest == 0:
-        return _I if j == 0 else _wrap("k", j - 1)
-    # Exhaustive search through 13 characters found the core for rest = 2;
-    # q c K a = K (c a) drops one more after it.
-    core = _K if rest == 1 else "``q" * (rest - 2) + "``qr`q``rkk" + _K * (rest - 2)
-    return _wrap(core, j)
 
 
 def _shared(

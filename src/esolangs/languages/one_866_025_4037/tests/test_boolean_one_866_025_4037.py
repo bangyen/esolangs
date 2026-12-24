@@ -53,11 +53,14 @@ def test_each_code_reads_its_inputs_then_prints_its_row() -> None:
                 assert io.getvalue() == answer, (leaf, row)
 
 
-def test_list_and_skip_rewrites() -> None:
+def test_list_and_skip_rewrites(monkeypatch) -> None:
+    from esolangs.languages.one_866_025_4037 import generator
     from esolangs.languages.one_866_025_4037.generator import one_866_025_4037
     from esolangs.languages.one_866_025_4037.interpreter import _Machine
     from esolangs.runtime.io import ScriptedIO
 
+    # The walk undercuts the list from n = 12; the list's text is what is pinned.
+    monkeypatch.setattr(generator, "walked", lambda *_: None)
     for n in (5, 8, 12):
         profile = "001" * (n + 1)
         table = "".join(profile[row.bit_count()] for row in range(1 << n))
