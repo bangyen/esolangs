@@ -81,6 +81,17 @@ audited = 2026-12-04
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
 notes = "One-hot selector flags share a suffix decoder across prefix banks. Frequency-ranked even labels shorten common words. On the 16-input matching witness the chains use 143,490 characters and the banks 45,784."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1355, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "The first half waits on tape b, a 1 after each bit, and a state's block reads the held bit before the input's: a head is a state and the held bit. Chars at n=10 / 12 / 14: a < b 533 -> 230 / 973 -> 241 / 1,829 -> 252, a = b 503 -> 181 / 911 -> 192 / 1,703 -> 203, a & b not 0 991 -> 182 / 2,077 -> 193 / 5,761 -> 204. 527 corpus tables: 18 changed, none grew, 113,509 -> 97,247, 72 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.nandypants.generator:nandypants_request"

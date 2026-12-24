@@ -29,7 +29,8 @@ register current, so the count climbs from the row: test k catches row
 T-1-k.  AND, whose one 1 is the last row, needs one test, not 2^m.
 
 The template races a shared route (shared.py), one line a level holding
-4 times the subtable index, taken where strictly shorter.
+4 times the subtable index, taken where strictly shorter.  It may test two
+numbers' bits in step: a < b on six bits each, 1,950 -> 505 chars.
 
 Where the leading inputs leave only two tables, the first line counts to
 which and jumps to a line that sets the index as if that bit were the next
@@ -431,9 +432,10 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
     layouts += _counted(request.table)
     layouts += _split(request.table, _validate_truth_table(request.table))
     lookup = min(layouts, key=lambda layout: len(layout.source))
-    shared = shared_emblema(request.table, len(lookup.source))
-    if shared is not None and len(shared.source) < len(lookup.source):
-        return shared
+    for halves in (False, True):
+        shared = shared_emblema(request.table, len(lookup.source), halves=halves)
+        if shared is not None and len(shared.source) < len(lookup.source):
+            lookup = shared
     return lookup
 
 

@@ -1,6 +1,7 @@
 """ZTOALC L's weighted sums: sizes and every row."""
 
 from collections.abc import Callable
+from unittest.mock import patch
 
 import pytest
 
@@ -33,9 +34,14 @@ def test_a_sum_answers_every_row(name: str) -> None:
 
 
 def test_a_cell_a_sum() -> None:
-    """Twelve inputs have 13 counts, and a < b 127 differences, not 4,096 rows."""
+    """Twelve inputs have 13 counts, and a < b 127 differences, not 4,096 rows.
+
+    A walk now answers a < b smaller, so its sum is drawn with no walk to race.
+    """
     sizes = {name: _table(name, 12) for name in ("majority", "a < b")}
-    assert {
-        name: len(esolangs.generate("ZTOALC L", table).source)
-        for name, table in sizes.items()
-    } == {"majority": 513, "a < b": 2650}
+    with patch("esolangs.languages.ztoalc_l.generator.machine", return_value=None):
+        found = {
+            name: len(esolangs.generate("ZTOALC L", table).source)
+            for name, table in sizes.items()
+        }
+    assert found == {"majority": 513, "a < b": 2650}

@@ -31,7 +31,8 @@ one SELL a run of equal outputs by one-count.  Where some count down, bids and
 sales cancel first (:func:`_netted`).
 
 A table few states answer races a walk, a block a state and a block an input
-(:mod:`.walk`): n=12 two adjacent ones 878 chars against 2,990.
+(:mod:`.walk`): n=12 two adjacent ones 878 chars against 2,990.  It may read
+two numbers' bits in step: a & b nonzero on six bits each, 4,104 -> 939.
 
 Size:
     n=4 parity: 341 chars; n=10 random 1847: 2,575 chars,
@@ -41,7 +42,7 @@ Size:
 
 import re
 from collections.abc import Iterator
-from itertools import groupby, pairwise
+from itertools import groupby, islice, pairwise
 from math import isqrt
 
 from esolangs.generation.projection import (
@@ -49,6 +50,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_lookups,
     split_tables,
@@ -179,8 +181,10 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
         # One with nothing sold is a counted book.
         if min(signed.weights) < 0 and (sides := _sided(signed)) is not None:
             best = min(best, _netted(*sides), key=_length)
-    if (walked := walk(truth_table, n, used)) is not None:
-        best = min(best, _spell(walked), key=_length)
+    # As given and, for two numbers, with the halves in step.
+    for steps in islice(named_orders(range(len(used))), 2 - len(used) % 2):
+        if (walked := walk(truth_table, n, used, list(steps))) is not None:
+            best = min(best, _spell(walked), key=_length)
     return min([best, *_splits(truth_table, n)], key=_length)
 
 

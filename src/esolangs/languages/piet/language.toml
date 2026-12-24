@@ -55,6 +55,17 @@ audited = 2026-12-19
 construction = "esolangs.languages.piet.generator:piet_request"
 notes = "Two rows instead of three, a pair of table rows a push instead of three, and an odd push's spare codel taken by the next: 4,056 -> 1,492 codels here. Entries are pushed last first with their count below the row number, so one roll selects, and the last input is read after it, so no row number is kept. Random tables save 71.9% at n=4, 63.8% n=7, 63.1% n=10, 50.1% n=13. Packed lanes never beat the strip in 400 tables at n=1..10, so the default no longer tries them."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1492, unit = "codels" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.piet.generator:piet_request"
+notes = "The first half is pushed under the wheel. A turn copies the input just read twice, brings the held one up from a fixed depth, turns by the held one plus three times the other, past the held bits and the wheel's marks. Three copies of the held bit had no room for the read one's copy: the turn down the ring runs a command too. Codels at n=10 / 12 / 14: a < b unchanged, a = b unchanged, a & b not 0 506 -> 174 / 1,140 -> 186 / 2,768 -> 198. 527 corpus tables: 4 changed, none grew, 78,606 -> 74,674, 16 of their rows right; 109 random machines forced onto the route, 1,140 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a & b not 0."
+
 [interpreter_ablations]
 archive_refs = [
     "speedup_prototype_20261103",

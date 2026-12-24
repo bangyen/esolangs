@@ -69,6 +69,17 @@ audited = 2026-12-24
 construction = "esolangs.languages.markont.generator:markont_request"
 notes = "A table few states answer walks them: O's price is the state's code, its block bids at the codes for a 0 and a 1, and the input's sale picks one. Chars at n=6 / 8 / 10 / 12: two adjacent ones 697 -> 606, 1,084 -> 694, 1,750 -> 786, 2,990 -> 878; contains 101 723 -> 683, 1,243 -> 771, 2,207 -> 863, 4,635 -> 955; runs of 1s by threes 6,949 -> 1,157 at n=12. 88 of 545 corpus tables changed and none grew, 346,796 chars to 275,985. The forced walks of 2,529 tables ran 49,608 rows right, ignored inputs among them, and each of 60 machines with its answers flipped was caught."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2575, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "Each input's sale names the block of the next one the walk needs, not of the next slot, so the slots stay in input order. Chars at n=10 / 12 / 14: a < b 318 -> 318 / 365 -> 365 / 7,892 -> 1,108, a = b 375 -> 375 / 422 -> 422 / 7,987 -> 1,156, a & b not 0 2,108 -> 847 / 4,104 -> 939 / 10,999 -> 1,031. 527 corpus tables: 7 changed, none grew, 331,055 -> 295,927, 28 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a & b not 0."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02

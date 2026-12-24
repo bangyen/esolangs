@@ -9,6 +9,7 @@ import pytest
 from esolangs.languages.ztoalc_l import generator, interpreter, walk
 from esolangs.languages.ztoalc_l.walk import Walk
 from tests.generators.boolean_runners import _runner, assert_runner_rows
+from tests.support.generator_support import assert_halves_in_step
 from tests.support.witness_tables import parity
 
 run_ztoalc_l = _runner("ztoalc_l")
@@ -93,3 +94,7 @@ def test_an_ignored_input_weighs_nothing() -> None:
     program = generator.ztoalc_l(table)
     assert program.count("v[input] += 0") == 2
     assert_runner_rows(run_ztoalc_l, program, table)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("ZTOALC L", 497)

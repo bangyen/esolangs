@@ -76,6 +76,17 @@ audited = 2026-12-22
 construction = "esolangs.languages.emblema.generator:emblema_request"
 notes = "Each lookup also races counting the other way: a is raised to the last row's index and ! makes the row register current, so test k catches row T-1-k; every later line compares a = b or acts on the current register. AND 150 -> 97 (35.3%) at n=7, 190 -> 106 (44.2%) at n=8, 328 -> 124 at n=10; NAND 186 -> 97, 232 -> 106, 440 -> 124; OR, NOR, parity and random unchanged (notes/research-scan/emblema_reverse.py). The embed pair is unchanged: swapping it per table instead was reverted (6d1b863de). Corpus of 4,012 programs: no plain program grew, every changed row correct (6,314). AND and NAND now count (58 chars at n=8) and no named witness is left on this route, which still ships on tables that are not symmetric."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1077, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.emblema.generator:emblema_request"
+notes = "The shared route's lines are grouped by the input they test and stand in input order, while each names the line of the next input in step. Chars at n=10 / 12 / 14: a < b 721 -> 407 / 1,950 -> 505 / 5,078 -> 603, a = b 516 -> 254 / 1,364 -> 308 / 3,244 -> 362, a & b not 0 674 -> 246 / 1,880 -> 298 / 4,288 -> 350. 527 corpus tables: 17 changed, none grew, 117,391 -> 99,452, 68 of their rows right; 200 random machines forced onto the route, 2,232 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [evidence]
 version = 1
 

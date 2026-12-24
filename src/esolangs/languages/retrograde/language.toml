@@ -82,6 +82,17 @@ audited = 2026-12-17
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 notes = "A stored lookup races the tree and shared routes: the top max(1,(k-2)//2) essential inputs branch in code from prefix cells, each arm writing only its block and ending on a fresh cell marked 1 on the one-arm (the only cell its closing braces test); the rest walk 2^place cells with a move idiom that on a 1 moves and marks its fresh landing cell, so walk bits are prefix XORs of the inputs and the block is stored in Gray order. 200 seeded random tables (notes/rg/bar.py): 167,066 -> 70,203 chars at n=7 (58.0%), 333,393 -> 119,317 at n=8 (64.2%); n=16 random 1847 reaches 100,971. The depth is the shortest on 30 random tables an arity from n=3 to 16 (notes/rg/proto2.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; storing the block unpermuted fails 53/100 rows."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1938, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.retrograde.generator:retrograde_request"
+notes = "The shared and split routes are drawn for the table with its inputs in step, and their slots move ahead of the commands, each to its cell. A route whose conditional moves the pointer, a stored lookup, is passed over: its slots have no cell of their own, and moving them missed 162 of 3,832 rows. Chars at n=10 / 12 / 14: a < b unchanged, a = b 314 -> 287 / 531 -> 395 / 940 -> 599, a & b not 0 725 -> 308 / 1,765 -> 422 / 4,543 -> 630. 527 corpus tables: 18 changed, none grew, 172,623 -> 166,179, 72 of their rows right; 200 random machines forced onto the route, 3,728 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a & b not 0."
+
 [interpreter_ablations]
 archive_refs = [
     "blind_reimplementation",

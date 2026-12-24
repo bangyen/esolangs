@@ -20,7 +20,7 @@ from esolangs.languages.eval.tests.eval_support import (
 )
 from esolangs.runtime.io import ScriptedIO
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import constant_artifacts
+from tests.support.generator_support import assert_halves_in_step, constant_artifacts
 from tests.support.witness_tables import row_bits
 
 #: One input's run, as the template spells it.
@@ -276,3 +276,7 @@ def _check_constants() -> None:
             assert io.getvalue() == bit
             assert io.reads == 0
             assert io.input_char() == ord("7")
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Eval", 177)

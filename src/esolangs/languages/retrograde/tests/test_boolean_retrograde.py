@@ -1,6 +1,7 @@
 """Exhaustive Boolean contracts and an independent set-tape reference."""
 
 from itertools import product
+from operator import and_
 from random import Random
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ from esolangs.languages.retrograde.generator import retrograde
 from esolangs.runtime.io import ScriptedIO
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
+    assert_halves_in_step,
     constant_artifacts,
     evaluate_generated,
 )
@@ -147,3 +149,7 @@ def _check_shared_route() -> None:
         mutant = "".join(next(fill) if c == "$" else c for c in cut)
         answers += execute("Retrograde", mutant).unwrap().output
     assert answers != table
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Retrograde", 422, and_)

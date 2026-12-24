@@ -29,7 +29,9 @@ All race on characters, the earlier build winning ties.
 A state machine walks too (:func:`_walk`): one step held in a string and run
 after each input, O(k 2^w) commands a run for k states of w bits.  At n=12
 two adjacent ones take 129 chars against 408, contains 01011 214 against 630
-and longest run parity 710 against 1,198.
+and longest run parity 710 against 1,198.  Two numbers' bits go in step, the
+first number's waiting under the string (:func:`_walk_pairs`): a < b on six
+bits each, 394 -> 177 chars.
 
 Size:
     At most about 3T/4 chars: n=10 random 1847: 924 chars, n=16 and: 103 chars
@@ -42,6 +44,7 @@ Size:
 
 from collections.abc import Iterable, Iterator, Sequence
 from functools import cache
+from itertools import product
 from operator import attrgetter
 from typing import NamedTuple
 
@@ -50,12 +53,13 @@ from esolangs.generation.helpers import (
     permute_truth_table,
     subtree_ids,
 )
-from esolangs.generation.machine import STATES, machine, numberings
+from esolangs.generation.machine import STATES, machine, numberings, pairs
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_lookups,
 )
@@ -110,7 +114,11 @@ def _layout(truth_table: str) -> TemplateLayout:
     best = min([built, *counted], key=lambda layout: len(layout.source))
     walk = _walk(truth_table, n, len(best.source))
     if walk is not None and len(walk.source) < len(best.source):
-        return walk
+        best = walk
+    if n % 2 == 0:
+        walk = _walk_pairs(truth_table, n, len(best.source))
+        if walk is not None and len(walk.source) < len(best.source):
+            best = walk
     return best
 
 
@@ -393,6 +401,55 @@ def _walk(table: str, n: int, limit: int) -> TemplateLayout | None:
         if best is None or len(layout.source) < len(best.source):
             best = layout
     return best
+
+
+#: Put the value under the string at the bottom of the other stack, now current.
+_FETCH = "=~*~=~*="
+
+
+def _walk_pairs(table: str, n: int, limit: int) -> TemplateLayout | None:
+    """Return the shortest walk by a bit of each half a step, or None.
+
+    The first half waits under the string, its first input on top: a halving
+    reverses all of the other stack.  A step brings that bit under the state and
+    the second half's input.  Only the states between two pairs are coded.
+    """
+    _, order, *_ = named_orders(range(n))
+    found = machine(read_at(table, order, n), min(STATES, limit // 2))
+    if found is None:
+        return None
+    paired = pairs(found)
+    k = len(paired.answers)
+    bits = max(1, (k - 1).bit_length())
+    layouts = []
+    # The start is all zeros or all ones.
+    for flip in (0, (1 << bits) - 1):
+        codes = [state ^ flip for state in range(k)]
+        code = [[to >> bits - 1 - i & 1 for i in range(bits)] for to in codes]
+        entries = [[0] * bits for _ in range(4 << bits)]
+        answers = [[0] for _ in range(1 << bits)]
+        for state, at in enumerate(codes):
+            answers[at] = [int(bool(paired.answers[state]))]
+            for first, second in product((0, 1), repeat=2):
+                to = paired.moves[first][second][state]
+                entries[first << bits + 1 | at << 1 | second] = code[to]
+        step = _FETCH + "=" * (bits + 2) + _cells(entries, bits + 2) + "~"
+        start = "".join("0+" if bit else "0" for bit in code[0])
+        calls = (_EVAL_INPUT, "^!") * (n // 2)
+        tail = "~" + "=" * bits + _cells(answers, bits).replace("`", '"') + "."
+        literal = f'"{step.replace("~~", "")}"'
+        layouts.append(
+            layout_fragments(
+                (
+                    # A 1 is a backquote, so a slot runs on the first stack.
+                    *[_EVAL_INPUT] * (n // 2),
+                    f"~{'=' * (n // 2)}~{literal}~{start}~",
+                    *calls,
+                    tail.replace("~~", ""),
+                )
+            )
+        )
+    return min(layouts, key=lambda layout: len(layout.source))
 
 
 def eval_request(request: GenerationRequest) -> TemplateLayout:

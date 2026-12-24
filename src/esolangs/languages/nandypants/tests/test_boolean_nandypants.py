@@ -12,6 +12,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
+    assert_halves_in_step,
     three_input_corpus_size,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -86,3 +87,7 @@ def _check_forward() -> None:
             assert io.getvalue() == table[row]
             assert io.input_char() == ord("7")
     assert jumped
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Nandypants", 241)

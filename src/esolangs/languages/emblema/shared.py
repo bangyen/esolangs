@@ -15,6 +15,9 @@ answer.  A line may start with either register current, so the program
 answers alike under both readings of ``!``, and with ``a`` current at each
 line's start.
 
+A line can stand anywhere, so two numbers' bits come in step with the slots
+still in input order.
+
 Size:
     at most two tests a subtable, counts to a level's largest point and a
     line a child; poly n on narrow tables (narrow_automaton(16, 4, 1): 570
@@ -30,7 +33,7 @@ from itertools import count, product
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import _validate_truth_table, subtable_levels
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import essential_inputs, named_orders, read_at
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -106,18 +109,25 @@ def number(value: int) -> str:
     return min("+" * value, doubled, key=len)
 
 
-def shared_emblema(truth_table: str, beat: int | None = None) -> TemplateLayout | None:
-    """The shared-route template; None for a constant or from ``beat`` chars."""
+def shared_emblema(
+    truth_table: str, beat: int | None = None, *, halves: bool = False
+) -> TemplateLayout | None:
+    """The shared-route template; None for a constant or from ``beat`` chars.
+
+    ``halves`` takes the inputs' halves in step, None unless all count.
+    """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
-    if not essential:
+    if not essential or (halves and (n % 2 or len(essential) < n)):
         return None
+    if halves:
+        _, essential, *_ = named_orders(range(n))
     levels, answers = subtable_levels(read_at(truth_table, essential, n))
     # Every child but one takes a test of two characters, and some a line.
     if beat is not None and sum(2 * len(level) for level in levels[1:]) >= beat:
         return None
     labels = _labels()
-    rows: list[list[TemplateToken]] = []
+    levelled: list[list[list[TemplateToken]]] = []
     codes, name, size = {0: 0}, next(labels), 0
     for depth, level in enumerate(levels):
         last = depth == len(levels) - 1
@@ -143,8 +153,9 @@ def shared_emblema(truth_table: str, beat: int | None = None) -> TemplateLayout 
             target = dict.fromkeys(met, follow)
             target |= {child: next(labels) for child in setters}
         before = essential[depth - 1] + 1 if depth else 0
+        ignored = 0 if halves else essential[depth] - before
         line: list[TemplateToken] = [name]
-        line += ["!", _SLOT, "!"] * (essential[depth] - before)
+        line += ["!", _SLOT, "!"] * ignored
         line += [_SLOT, "!"]
         if last:
             line += [_SLOT] * (n - 1 - essential[depth])
@@ -157,11 +168,13 @@ def shared_emblema(truth_table: str, beat: int | None = None) -> TemplateLayout 
         line += ["!"] * (not last and end not in setters)
         lines = [[*line, target[end]]]
         lines += [[target[to], "*", number(codes[to]), follow] for to in setters]
-        rows += map(_line, lines)
+        levelled.append(list(map(_line, lines)))
         name = follow
         size += sum(len(part) for line in lines for part in line)
         if beat is not None and size >= beat:
             return None
+    order = sorted(range(len(levels)), key=essential.__getitem__)
+    rows = [row for depth in order for row in levelled[depth]]
     rows += [[_HALT[bit]] for bit in (1, 0) if bit in met]
     tokens: list[TemplateToken] = []
     for row in rows:

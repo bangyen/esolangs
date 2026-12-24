@@ -19,7 +19,9 @@ Size:
     n=10 random 1847: 1,938 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces the tree:
     narrow_automaton(16, 4, 1) 1,443 chars against 69,549.  It also runs from
-    the last input: an 8-way mux, selector last, n=11: 3,613 -> 2,799 chars.
+    the last input: an 8-way mux, selector last, n=11: 3,613 -> 2,799 chars,
+    or tests two numbers' bits in step (:func:`_in_step`): a & b nonzero on
+    six bits each, 1,765 -> 422 chars.
 
     A table symmetric in its essential inputs walks to one of its outputs
     by one-count (:func:`counted_layout`): n=12 majority 200 chars.
@@ -35,6 +37,7 @@ Decisions:
 """
 
 from collections.abc import Iterator
+from itertools import pairwise
 
 from esolangs.generation.helpers import (
     subtree_ids,
@@ -44,14 +47,20 @@ from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_sums,
     split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.generation.template import (
+    InputSlot,
+    TemplateLayout,
+    TemplateToken,
+    layout_fragments,
+)
 from esolangs.languages.retrograde.descriptor import PAIR
-from esolangs.languages.retrograde.shared import shared_retrograde
+from esolangs.languages.retrograde.shared import _move, shared_retrograde
 
 _INPUT = InputSlot(1, PAIR)
 
@@ -339,9 +348,50 @@ def _split(table: str) -> Iterator[TemplateLayout]:
         yield layout_fragments((*first, *second))
 
 
+def _in_step(table: str) -> Iterator[TemplateLayout]:
+    """Yield routes that test two numbers' bits in step, all inputs written first.
+
+    A route's slots move ahead of its commands, each to the same cell.  They
+    toggle, and no command before one reads its cell.
+    """
+    n = len(table).bit_length() - 1
+    _, order, *_ = named_orders(range(n))
+    paired = read_at(table, order, n)
+    for layout in [shared_retrograde(paired), *_split(paired)]:
+        if layout is None or (cells := _slot_cells(layout)) is None:
+            continue
+        visits = [cells[order.index(i)] for i in range(n)]
+        parts: list[TemplateToken] = []
+        for here, there in pairwise([*visits, cells[0]]):
+            parts += [_INPUT, _move(here, there)]
+        body = [part for part in layout.fragments() if isinstance(part, str)]
+        yield layout_fragments((*parts[:-1], _moves("".join([str(parts[-1]), *body]))))
+
+
+def _slot_cells(layout: TemplateLayout) -> list[int] | None:
+    """Return each slot's cell, or None where a conditional may move the pointer.
+
+    A lookup's arms end apart, and the inputs it walks by have no cell of their own.
+    """
+    cells, opened, at = [], [], 0
+    for part in layout.fragments():
+        if not isinstance(part, str):
+            cells.append(at)
+            continue
+        for c in part:
+            at += (c == ">") - (c == "<")
+            if c == "{":
+                opened.append(at)
+            elif c == "}" and opened.pop() != at:
+                return None
+    return cells
+
+
 def _routes(table: str) -> TemplateLayout:
     """Return the shortest of the tree, the shared, counted and lookup routes."""
     candidates = [_layout(table)]
+    if len(table).bit_length() % 2:
+        candidates += _in_step(table)
     # Last input first, a table may keep fewer subtables a level.
     for backward in (False, True):
         shared = shared_retrograde(table, backward=backward)

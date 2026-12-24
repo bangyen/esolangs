@@ -54,6 +54,17 @@ audited = 2026-12-23
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 notes = "Two sweeps of jump if corridors, 88 characters a prefix row over a floor of 2^9 or 2^10 lines, became one command a cell on a walk that repeats no line. Old to new characters: random tables 24,899 to 2,481 at n = 8, 92,773 to 23,752 at n = 12, 1,457,933 to 221,500 at n = 16; n = 12 majority 35,786 to 513, a < b 92,669 to 2,650; n = 4 parity 18,308 to 219. A walk adds 6.4 characters a command under 40 commands, 9.8 near 600 and 15 near 25,000 (blank lines, and jump if 1 where a line's parity is wrong); the slotted walk alone, which carries the size bound, adds 30. A backtracking search added 7.8 at every length and is not used: 14 percent shorter on the n = 12 witness (20,427), but no rule. Every table through n = 3, and 1,879 fuzzed tables of n = 4..10, answer right with new cells starting at 7."
 
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 6460, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
+notes = "The first half is read into names, and the answer's index alternates a name and an input. Chars at n=10 / 12 / 14: a < b 1,588 -> 460 / 2,650 -> 497 / 5,214 -> 525, a = b 1,588 -> 371 / 2,650 -> 435 / 5,214 -> 472, a & b not 0 2,406 -> 371 / 4,607 -> 435 / 9,579 -> 472. 527 corpus tables: 27 changed, none grew, 381,224 -> 338,936, 108 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+
 [catalogue]
 folding_constant = "a constant table folds to a read chain and one print (146 chars at n=8); inside a table equal subfunctions share one nested array, and a sum's cells are written one by one, alike or not"
 

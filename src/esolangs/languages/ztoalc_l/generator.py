@@ -11,7 +11,8 @@ Equal subfunctions share an array.  ``v[input] += w`` adds a weight to
 tables, ``v[49]`` takes the first lookup's answer and the second sum runs on
 from it (:func:`_split`).  A table that at most 127 states answer races one
 array a state, naming the next (:func:`_walked`; two adjacent ones at n=12:
-1,841 -> 289 chars).
+1,841 -> 289 chars), two numbers' bits in step where the first one's wait in
+names: a < b on six bits each, 2,650 -> 497 chars.
 
 The weights are the row number's, or the signed ones whose sum decides the
 table (:func:`signed_sum`), as in a comparison or a count.  The page leaves a
@@ -28,9 +29,10 @@ from itertools import count, groupby, islice, product
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     essential_inputs,
+    named_orders,
     read_at,
     signed_sum,
     split_tables,
@@ -194,12 +196,16 @@ def _split(truth_table: str, n: int) -> Iterator[list[str]]:
         yield min(found, key=_cost)
 
 
-def _walked(found: Machine, used: set[int], n: int) -> list[str]:
+def _walked(
+    found: Machine, used: set[int], n: int, *, halves: bool = False
+) -> list[str]:
     """Return the commands running a state machine as arrays that name arrays.
 
     A state's cells 48 and 49 hold the arrays of its two moves, by reference,
     so ``[input]`` steps it; cell 0 holds its answer.  A run of ignored
-    inputs is read into ``x`` between two chains, the state held in ``s``.
+    inputs is read into ``x`` between two chains, the state held in ``s``.  With
+    ``halves`` the first half is read into names, each written before one of the
+    second's for a machine that takes the halves in step.
     """
     names = list(islice(_names(), len(found.answers)))
     commands = [f"{name} = [50]" for name in names]
@@ -211,6 +217,10 @@ def _walked(found: Machine, used: set[int], n: int) -> list[str]:
             if to is not None
         ]
     held = names[found.start]
+    if halves:
+        first = list(islice(_names(), len(names), len(names) + n // 2))
+        commands += [f"{name} = input" for name in first]
+        return [*commands, f"print {held}{''.join(f'[{x}][input]' for x in first)}[0]"]
     for moved, run in groupby(range(n), used.__contains__):
         length = len(list(run))
         if moved:
@@ -250,6 +260,10 @@ def ztoalc_l(truth_table: str) -> str:
     programs = [_program(commands)]
     programs += [] if split is None else [_program(split)]
     programs += [_program(_walked(*walk, n)) for walk in walks(truth_table, n)]
+    if n % 2 == 0:
+        _, step, *_ = named_orders(range(n))
+        if (found := machine(read_at(truth_table, step, n))) is not None:
+            programs.append(_program(_walked(found, set(step), n, halves=True)))
     return min(programs, key=len)
 
 

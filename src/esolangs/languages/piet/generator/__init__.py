@@ -15,7 +15,8 @@ Size:
     subtable index on the stack: two adjacent ones, n=16, 790 codels.
     A state machine is walked by a loop to the input's end (:mod:`..ring`): the
     same table, 68 codels at any n from 4.  Where the last inputs are ignored
-    the loop may count them (:mod:`..walk`).
+    the loop may count them (:mod:`..walk`).  Two numbers' bits go in step:
+    a & b nonzero on six bits each, 1,140 -> 186 codels.
     n=8 majority: 40 codels (scale 1), counting its essential inputs.
     Constants use 4n+6-2b codels (scale 1), 2n+3-b steps and
     4+bl(2n+2-b)+bl(2n-1)+bl(n) written bits.
@@ -42,7 +43,7 @@ def _area(image: Raster) -> int:
 
 def _default(table: str) -> Raster:
     """Return the strip, or the shared route or a walk where that is smaller."""
-    from esolangs.languages.piet.ring import ringed
+    from esolangs.languages.piet.ring import paired, ringed
     from esolangs.languages.piet.shared import shared_piet
     from esolangs.languages.piet.walk import walked
 
@@ -50,6 +51,7 @@ def _default(table: str) -> Raster:
     default = shared_piet(table, _area(default)) or default
     n = _validate_truth_table(table)
     default = ringed(table, n, _area(default)) or default
+    default = paired(table, n, _area(default)) or default
     if n - 1 in essential_inputs(table, n):
         return default
     return walked(table, n, _area(default)) or default

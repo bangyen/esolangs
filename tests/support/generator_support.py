@@ -1,9 +1,10 @@
 """Generator round-trip checks for the development suite."""
 
 import random
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from itertools import pairwise, product
 from math import isqrt
+from operator import lt
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
@@ -479,10 +480,12 @@ def _assert_parts(language: str, size: int, parts: int, inputs: int) -> None:
         assert artifact.evaluate(row_bits(row, n)).answer == table[row]
 
 
-def assert_halves_in_step(language: str, size: int) -> None:
-    """``a < b`` on two numbers of six bits has the size and answers."""
-    table = "".join(str(int(a < b)) for a in range(64) for b in range(64))
+def assert_halves_in_step(
+    language: str, size: int, rule: Callable[[int, int], object] = lt
+) -> None:
+    """``rule`` on two numbers of six bits has the size and answers."""
+    table = "".join(str(int(bool(rule(a, b)))) for a in range(64) for b in range(64))
     artifact = esolangs.generate(language, table)
     assert source_units(artifact.source) == size
     for a, b in product((0, 21, 31, 32, 42, 63), repeat=2):
-        assert artifact.evaluate(row_bits(64 * a + b, 12)).answer == str(int(a < b))
+        assert artifact.evaluate(row_bits(64 * a + b, 12)).answer == table[64 * a + b]

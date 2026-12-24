@@ -143,3 +143,14 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.slashes.generator:slashes_request"
 notes = "The sweeps were one S a run of the table, a third of the program. Rules that each spell a few of the symbol below now grow the run from its digits, in the cheapest radix, and leave the same literal program. Shared subtables also continue past the ASCII symbols. Full random tables save 7.4% at n=7, 13.6% at n=8, 30.8% at n=10, 43.3% at n=12 and 54.8% at n=14."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 509, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.slashes.generator:slashes_request"
+notes = "Rules name the first half's inputs apart from the second's, so the walk's macro picks one of each in turn. Chars at n=10 / 12 / 14: a < b 327 -> 161 / 537 -> 170 / 979 -> 179, a = b 372 -> 136 / 515 -> 145 / 847 -> 154, a & b not 0 333 -> 139 / 587 -> 148 / 1,017 -> 157. 527 corpus tables: 19 changed, none grew, 57,693 -> 52,156, 76 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."

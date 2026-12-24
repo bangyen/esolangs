@@ -319,3 +319,36 @@ def numberings(found: Machine) -> Iterator[Machine]:
                 )
                 answers = tuple(found.answers[s] for s in order)
                 yield Machine((zero, one), answers, code[found.start])
+
+
+class Pairs(NamedTuple):
+    """A machine's states between two pairs of inputs, the start first.
+
+    ``moves[first][second]`` holds each state's next one, and a move no row makes
+    stays where it is.
+    """
+
+    moves: tuple[tuple[tuple[int, ...], ...], ...]
+    answers: tuple[bool | None, ...]
+
+
+def pairs(found: Machine) -> Pairs:
+    """Return ``found`` as a machine that takes two inputs a step."""
+    goes = [
+        [state if to is None else to for state, to in enumerate(half)]
+        for half in found.moves
+    ]
+    between = [found.start]
+    for state in between:
+        for first in goes:
+            for second in goes:
+                if (to := second[first[state]]) not in between:
+                    between.append(to)
+    moves = tuple(
+        tuple(
+            tuple(between.index(second[first[state]]) for state in between)
+            for second in goes
+        )
+        for first in goes
+    )
+    return Pairs(moves, tuple(found.answers[state] for state in between))

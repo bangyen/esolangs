@@ -3,6 +3,7 @@
 import random
 from dataclasses import replace
 from itertools import pairwise, product
+from operator import and_
 from unittest.mock import patch
 
 import pytest
@@ -20,7 +21,11 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_three_parts, constant_runs
+from tests.support.generator_support import (
+    assert_halves_in_step,
+    assert_three_parts,
+    constant_runs,
+)
 from tests.support.witness_tables import row_bits
 
 
@@ -181,6 +186,7 @@ def test_emitted_pixels_are_linear_in_the_table() -> None:
     # The walk undercuts the shared route from six inputs.
     with (
         patch("esolangs.languages.piet.ring.ringed", return_value=None),
+        patch("esolangs.languages.piet.ring.paired", return_value=None),
         patch("esolangs.languages.piet.walk.walked", return_value=None),
     ):
         _check_shared_route()
@@ -605,3 +611,7 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
         assert artifact.evaluate(row_bits(row, 12)).answer == table[row]
     # Three tables of four inputs xored: 334 codels as two lookups.
     assert_three_parts("Piet", 238)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Piet", 186, and_)

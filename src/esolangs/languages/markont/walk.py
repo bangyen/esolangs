@@ -14,6 +14,8 @@ block above the others.
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot
@@ -23,9 +25,15 @@ from esolangs.languages.markont.orders import INPUT, order, unread
 type _Move = tuple[int | None, int | None]
 
 
-def walk(table: str, n: int, used: list[int]) -> list[str | InputSlot] | None:
-    """Return the program's parts for the inputs ``used``, if a machine is found."""
-    if (found := machine(read_at(table, used, n))) is None:
+def walk(
+    table: str, n: int, used: list[int], steps: list[int]
+) -> list[str | InputSlot] | None:
+    """Return the program's parts for the inputs ``used``, if a machine is found.
+
+    ``steps`` are their places in the order taken, first to last: T's price names
+    the next one's block, so the blocks need not stand in it.
+    """
+    if (found := machine(read_at(table, [used[at] for at in steps], n))) is None:
         return None
     # A move no row makes goes where the state's other one does.
     moves = [
@@ -46,13 +54,14 @@ def walk(table: str, n: int, used: list[int]) -> list[str | InputSlot] | None:
     ]
     # A state's block sells three bids at most, and the last one twelve.
     stock = 10 ** len(str(3 * len(used) + 12)) - 1
+    after = dict(pairwise([*steps, len(used)]))
     for at, input_ in enumerate(used):
         # Slots are filled in order, so an ignored input's stands in its place.
         ignored = range(used[at - 1] + 1 if at else 0, input_)
         parts += [f"when(T<{at + 1}){{", *unread(ignored)]
         if not at:
             parts.append(order("BUY", "O", 0, stock) + bids[found.start])
-        parts.append(order("BUY", "T", at + 1) + sale * (not shared))
+        parts.append(order("BUY", "T", after[at]) + sale * (not shared))
         parts += ["SELL1", INPUT, "O LIMIT0}"]
     end = len(used) + 1
     last = order("BUY", "T", end) + sale + order("SELL", "O", 0, 12)

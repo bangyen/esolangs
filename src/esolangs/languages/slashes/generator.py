@@ -25,7 +25,8 @@ the outputs by a count a class.  A negative weight's stars are a clear one's.
 
 A state machine races too (:func:`_walk`): the inputs stay data, and a
 macro of its moves runs once an input: two adjacent ones at n=12, 236 -> 106
-chars.
+chars.  Two numbers' bits go in step, the first one's by name: a < b on six
+bits each, 537 -> 170 chars.
 
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
@@ -46,7 +47,7 @@ Decisions:
     undecoded (116 of 126 wrong).
 """
 
-from itertools import chain, pairwise
+from itertools import chain, islice, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
@@ -55,6 +56,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    named_orders,
     read_at,
     signed_lookups,
 )
@@ -164,7 +166,9 @@ def _run(count: int) -> tuple[str, str]:
 _STATES = "ABCDEFGHIJKLNOPQRSTUVWXYZcdefghijklmnopqrstuvwxyz23456789"
 
 
-def _walk(truth_table: str, n: int, *, back: bool) -> TemplateLayout | None:
+def _walk(
+    truth_table: str, n: int, *, back: bool = False, halves: bool = False
+) -> TemplateLayout | None:
     """A state beside the inputs, one rule a move in a macro used once an input.
 
     The rules of a state take it and the input beside it to the next state.
@@ -172,9 +176,12 @@ def _walk(truth_table: str, n: int, *, back: bool) -> TemplateLayout | None:
     keeps them off until the macro's last rule drops it.  ``!`` in a pattern
     keeps a rule off later copies of itself.  ``back`` reads the last input
     first, the state behind the inputs.  Contains 01011 at n=12: 294 -> 172
-    chars.
+    chars.  ``halves`` names the first half's inputs by a rule each and writes
+    the names between the second half's.
     """
     order = list(range(n))[::-1] if back else list(range(n))
+    if halves:
+        _, order, *_ = named_orders(order)
     found = machine(read_at(truth_table, order, n), len(_STATES))
     if found is None:
         return None
@@ -214,8 +221,15 @@ def _walk(truth_table: str, n: int, *, back: bool) -> TemplateLayout | None:
         for s, answer in enumerate(found.answers)
         if answer is not None and names[s] not in "01"
     )
-    slots = (_INPUT,) * n
+    slots: tuple[TemplateToken, ...] = (_INPUT,) * n
     start = names[found.start]
+    if halves:
+        held = "".join(islice(spare, n // 2))
+        if len(held) < n // 2:
+            return None
+        named = [part for name in held for part in (f"/{name}/", _INPUT, "/")]
+        slots = tuple(part for name in held for part in (name, _INPUT))
+        return layout_fragments((*named, rules + start, *slots))
     return layout_fragments((rules, *slots, start) if back else (rules + start, *slots))
 
 
@@ -248,6 +262,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     layouts += map(_counted, signed_lookups(projected))
     walks = (_walk(truth_table, n, back=back) for back in (False, True))
     layouts += filter(None, walks)
+    if n % 2 == 0:
+        layouts += filter(None, [_walk(truth_table, n, halves=True)])
     return min(layouts, key=lambda layout: len(layout.source))
 
 

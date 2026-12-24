@@ -2,6 +2,7 @@
 
 import re
 from itertools import pairwise
+from operator import and_
 from random import Random
 
 import pytest
@@ -19,6 +20,7 @@ from esolangs.languages.markont.generator import (
 from esolangs.languages.markont.interpreter import run
 from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
+from tests.support.generator_support import assert_halves_in_step
 
 _PAGE = """
 when ( A < 3 ) {
@@ -171,7 +173,7 @@ def _check_walks() -> None:
             table = "".join(
                 str(rule >> 2 * (sum(b) % 2) + (b[-1] & b[-2]) & 1) for b in bits
             )
-            parts = walk(table, 6, inputs)
+            parts = walk(table, 6, inputs, range(len(inputs)))
             assert parts is not None
             assert _wrong(_spell(parts), table) == []
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
@@ -254,3 +256,7 @@ def test_balanced_lines_show_their_blocks() -> None:
             source.count("when")
         )
         assert all(lines)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Markont", 939, and_)

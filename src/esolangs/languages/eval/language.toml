@@ -132,3 +132,14 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.eval.generator:eval_request"
 notes = "A string of semicolons on the read stack runs repeatedly, alone or from inside a second string, so a half costs about the cube root of its rows to drop. The baseline put the upper half on the other stack to halve the drops, at up to 1.5 characters a row; one stack now always wins. Full random tables save 8.3% at n=7, 15.5% at n=8, 27.3% at n=10 and 36.5% at n=14."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 924, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.eval.generator:eval_request"
+notes = "The first half's inputs run on the first stack and a string of ='s under a pair of ~ moves them below the walk's string; each run fetches the held bit from under it and takes both inputs of a pair, so only the states between pairs are coded, in order or complemented. Chars at n=10 / 12 / 14: a < b 264 -> 170 / 394 -> 177 / 598 -> 184, a = b 264 -> 99 / 394 -> 106 / 598 -> 113, a & b not 0 440 -> 100 / 902 -> 107 / 1,908 -> 114. 527 corpus tables: 18 changed, none grew, 72,670 -> 67,081, 72 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."

@@ -24,7 +24,8 @@ stores which and another ends by xoring it into its answer (:func:`_split`).
 
 A table that few states answer (:mod:`esolangs.generation.machine`) loops a
 block a state under a counter of the inputs (:func:`_walk`; n=12 two adjacent
-ones: 127 chars against 425).
+ones: 127 chars against 425).  Two numbers' bits go in step, the first one's
+waiting on tape b (:func:`_paired`): a < b on six bits each, 973 -> 241 chars.
 
 Interchangeable inputs instead step tape a along a row of answers
 (:func:`_counted`): majority at n=12 688 -> 220 chars.
@@ -38,7 +39,7 @@ Decisions:
     A space separates adjacent labels, since any digit run is one number.
 """
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from heapq import heapify, heappop, heappush
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -49,6 +50,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_sums,
     split_tables,
@@ -64,6 +66,10 @@ _END = "1"  # label every printer jumps to; its last occurrence ends the program
 #: After ``^`` stored a = NOT x on cell 0: print x (cell 1 holds 1), zero a
 #: through cell 2, still 0, and cell 1, then the rest of ``0``'s bits.
 _PRINT_READ = ">^\\>^<^\\\\\\^\\\\^\\\\"
+
+
+#: The answer byte where a and b both start at 1.
+_ONE, _ZERO = r"\^\\\^\\^\\", r"^\\\\^\\^\\"
 
 
 def _odd_labels(count: int) -> list[str]:
@@ -123,6 +129,25 @@ def _chain_order(
     return chain + [key for key in order if kids[key] is None]
 
 
+def _jumps(moves: Sequence[int | None], place: int) -> str:
+    """Return the jumps from block ``place`` on the bit in b to ``moves``' blocks."""
+    jumps = []
+    for first in (0, 1):
+        flipped = False
+        code = ""
+        for case in (first, 1 - first):
+            to = moves[case]
+            if to is None or (case != first and to == place + 1):
+                continue  # no row takes it, or it falls through
+            label = 2 * to + (1 if to > place else 2)
+            if flipped != (case ^ (to <= place)):
+                code += "v"
+                flipped = not flipped
+            code += f"{label} "
+        jumps.append(code)
+    return min(jumps, key=len)
+
+
 def _walk(found: Machine, n: int) -> str:
     """Return the program looping a state machine's blocks, one a state.
 
@@ -139,25 +164,44 @@ def _walk(found: Machine, n: int) -> str:
     for state, moves in enumerate(zip(*found.moves, strict=True)):
         heads = f"{2 * state + 1} {2 * state + 2}"
         text += f"{heads}{{>{done[bool(found.answers[state])]}</>>///////<<"
-        jumps = []
-        for first in (0, 1):
-            flipped = False
-            code = ""
-            for case in (first, 1 - first):
-                to = moves[case]
-                if to is None or (case != first and to == state + 1):
-                    continue  # no row takes it, or it falls through
-                label = 2 * to + (1 if to > state else 2)
-                if flipped != (case ^ (to <= state)):
-                    code += "v"
-                    flipped = not flipped
-                code += f"{label} "
-            jumps.append(code)
-        text += min(jumps, key=len)
+        text += _jumps(moves, state)
     # Every block ends in a jump or falls into the next, the last one too.
     # The counter leaves a = 0 and b on the 1; each printer's last byte too.
     text += f"{done[1]} " + r"^\^\\\^\\^\\" + f"{end} "
     text += f"{done[0]} " + r"\\\\^\\^\\" + f"{end}"
+    return text
+
+
+def _paired(found: Machine, n: int) -> str:
+    """Return the blocks of a machine that takes the inputs' halves in step.
+
+    Tape b holds the first half, a 1 after each, and a stays 1.  A block that
+    takes one of those steps to it, out where no 1 follows; the next reads a byte
+    over it, the junk bits going to the cells before.
+    """
+    # A state is met before a held bit or before a read one: these are two.
+    heads = [(found.start, True)]
+    for state, held in heads:
+        for half in found.moves:
+            if (to := half[state]) is not None and (to, not held) not in heads:
+                heads.append((to, not held))
+    # The last blocks have no move, so those before a read are laid after them.
+    at = {head: place for place, head in enumerate(heads)}
+    size = 2 * len(heads)
+    done = [size + 1, size + 3]
+    end, back = size + 5, size + 2
+    text = "v^" + "/>v>///////" * (n // 2) + f"<{back}<<{back}<"
+    for state, held in heads:
+        place = at[state, held]
+        text += f"{2 * place + 1} {2 * place + 2}"
+        text += f">>>{done[bool(found.answers[state])]}<" if held else "/<<///////>>"
+        moves = [
+            None if (to := half[state]) is None else at[to, not held]
+            for half in found.moves
+        ]
+        text += _jumps(moves, place)
+    text += f"{done[1]} v" + _ONE + f"{end} "
+    text += f"{done[0]} v" + _ZERO + f"{end}"
     return text
 
 
@@ -180,6 +224,10 @@ def nandypants(truth_table: str) -> str:
             chain = min(chain, _split(bit, m, rest[:half], n - m), key=len)
     if (found := machine(truth_table)) is not None:
         chain = min(chain, _walk(found, n), key=len)
+    if n % 2 == 0:
+        _, step, *_ = named_orders(range(n))
+        if (found := machine(read_at(truth_table, step, n))) is not None:
+            chain = min(chain, _paired(found, n), key=len)
     if n < 5:
         return chain
     best = chain

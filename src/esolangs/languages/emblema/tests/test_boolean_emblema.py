@@ -7,7 +7,7 @@ from esolangs.languages.emblema import generator
 from esolangs.languages.emblema.descriptor import PAIR
 from esolangs.languages.emblema.shared import shared_bounds, shared_emblema
 from tests.proofs.measurement import measure
-from tests.support.generator_support import evaluate_generated
+from tests.support.generator_support import assert_halves_in_step, evaluate_generated
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 from tests.support.witness_tables import narrow_automaton, parity
 
@@ -85,3 +85,7 @@ def test_balance_tries_every_useful_width(table: str, side: int) -> None:
 
     program = esolangs.generate("Emblema", table, balance=True)
     assert balance_score(program.source)[0] <= side
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Emblema", 505)

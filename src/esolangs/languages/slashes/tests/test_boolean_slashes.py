@@ -25,6 +25,7 @@ from esolangs.vm import make_vm
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
+from tests.support.generator_support import assert_halves_in_step
 
 
 def test_run_macros_answer_every_row() -> None:
@@ -389,3 +390,7 @@ def test_symbols_outlast_ascii() -> None:
         bits = [int(c) for c in f"{row:0{n}b}"]
         program = esolangs.Language("///").instantiate(template, bits)
         assert esolangs.run("///", program).unwrap().output == table[row]
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("///", 170)

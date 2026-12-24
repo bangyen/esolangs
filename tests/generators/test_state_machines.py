@@ -3,7 +3,7 @@
 from itertools import combinations
 from math import gcd
 
-from esolangs.generation.machine import Machine, machine, machines
+from esolangs.generation.machine import Machine, machine, machines, pairs
 from esolangs.generation.projection import read_at
 from esolangs.generation.remainder import codes, residues
 
@@ -93,3 +93,15 @@ def test_one_number_holds_any_moves() -> None:
         moves = [found[7 * k % states] for k in range(len(moduli))]
         number = residues(zip(moduli, moves, strict=True))
         assert [number % modulus for modulus in moduli] == moves
+
+
+def test_pairs_step_a_machine_two_inputs_at_a_time() -> None:
+    table = _table(lambda row: "0110" in f"{row:08b}", 8)
+    found = machine(table)
+    assert found is not None
+    paired = pairs(found)
+    for row, bit in enumerate(table):
+        state = 0
+        for at in (6, 4, 2, 0):
+            state = paired.moves[row >> at + 1 & 1][row >> at & 1][state]
+        assert paired.answers[state] == bool(int(bit))
