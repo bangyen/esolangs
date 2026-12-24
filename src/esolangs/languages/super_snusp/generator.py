@@ -9,17 +9,20 @@ opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
+State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+answers races one step in a three-row loop, on area
+([ablations.state_machine]).
+
 Inputs that interchange only within classes count by a weight a class
 (:func:`_class_reads`; two classes of six: 141 chars against 1,334).
 
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
-    n=2 parity: 16 chars, n=16 and: 133 chars, n=16 parity: 133 chars.
+    n=2 parity: 16 chars, n=16 and: 49 chars, n=16 parity: 49 chars.
     At n=16 a zero half takes 10,035 chars against 19,875 random.
-    Symmetric tables, also on their essential inputs alone, count set
-    bits: n=8 parity: 75 chars,
-    n=8 and: 75 chars.
+    Symmetric tables, also on their essential inputs alone, count set bits.
+    A walk grows by a digit of n: n=8 parity: 47 chars, n=8 and: 47 chars.
 
 Decisions:
     A packed integer has no subtrees to share.  A bounded ANF
@@ -46,6 +49,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.super_snusp.walk import area, walked
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
 
@@ -323,6 +327,13 @@ def super_snusp(truth_table: str, width: int | None = None) -> str:
     flat = _short_program(truth_table, n)
     if flat is None:
         flat = _emit_lookup(_lookup_plan(truth_table, n))
+        walk = _walk(truth_table)
+        if (
+            walk is not None
+            and area(walk) < len(flat)
+            and (width is None or max(map(len, walk.split("\n"))) <= width)
+        ):
+            return walk
     if width is None or len(flat) <= width:
         return flat
     return _FoldPlan(flat).layout(width)
@@ -411,8 +422,16 @@ def _balance(table: str) -> str:
     )
 
 
+def _walk(table: str) -> str | None:
+    n = _validate_truth_table(table)
+    kept = essential_inputs(table, n)
+    return walked(table, kept, n) if kept else None
+
+
 def super_snusp_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     if request.balance:
-        return _balance(request.table)
+        flat = _balance(request.table)
+        walk = _walk(request.table)
+        return flat if walk is None else min(flat, walk, key=balance_score)
     return super_snusp(request.table, request.width)

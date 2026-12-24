@@ -1,6 +1,9 @@
 """Super SNUSP through the shared API, CLI and machinery."""
 
+import random
 import sys
+from itertools import combinations
+from math import gcd
 from unittest.mock import patch
 
 import pytest
@@ -8,6 +11,8 @@ import pytest
 import esolangs
 from esolangs.languages.super_snusp import generator as boolean
 from esolangs.languages.super_snusp.generator import balance_super_snusp, super_snusp
+from esolangs.languages.super_snusp.interpreter import _Machine
+from esolangs.languages.super_snusp.walk import codes, walked
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
@@ -107,10 +112,9 @@ def test_super_snusp_arithmetic_literals_preserve_stack_and_floor(
 
 def test_large_packed_literal_under_low_decimal_limit() -> None:
     language = esolangs.Language("Super SNUSP")
-    # Dense at 14 inputs: the literal passes 12,000 bits and is split.  No two
-    # inputs interchange, so the row is not counted by class.
+    # Dense at 14 inputs: the literal passes 12,000 bits and is split.
     n = 14
-    table = "".join(str((row * 5 // 3).bit_count() % 2) for row in range(1 << n))
+    table = f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}"
     expected = language.generate(table).source
     assert len(expected) > 4900
     cap = sys.get_int_max_str_digits()
@@ -274,12 +278,9 @@ class TestSuperSNUSPSweepPins:
 
 
 def _check_stacked_operands() -> None:
-    from esolangs.languages.super_snusp.interpreter import _Machine
-
     tables = ["00110110", "01111111", "00000011"]
-    tables.extend(
-        "".join(str(row.bit_count() % 2) for row in range(1 << n)) for n in (5, 6)
-    )
+    # Random ones are looked up; parity walks.
+    tables.extend(f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}" for n in (5, 6))
     for table in tables:
         n = len(table).bit_length() - 1
         flat = str(esolangs.generate("Super SNUSP", table).source)
@@ -299,7 +300,7 @@ def _check_stacked_operands() -> None:
                     if n >= 5:
                         bound = (
                             (1 << n)
-                            + 2 * n
+                            + 4 * n  # the row and its copy
                             + 14
                             + len(flat).bit_length()
                             + n.bit_length()
@@ -310,3 +311,37 @@ def _check_stacked_operands() -> None:
 
 def test_interior_prefix_lookup() -> None:
     assert_interior_prefix_lookup("Super SNUSP", 136)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """The loop runs once an input; reads past the essential ones go round it."""
+    for rule, sizes in (
+        (lambda row: row & row >> 1 > 0, (47, 49)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (68, 68)),
+    ):
+        for n, size in zip((8, 12), sizes, strict=True):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            assert len(super_snusp(table)) == size
+            assert super_snusp(table, width=14).count("\n") > 2
+        for before, inside, after in ((0, 5, 0), (2, 3, 1)):
+            n = before + inside + after
+            table = "".join(
+                str(int(rule(row >> after & (1 << inside) - 1)))
+                for row in range(1 << n)
+            )
+            code = walked(table, range(before, before + inside), n)
+            assert code is not None
+            for row in range(1 << n):
+                io = ReadFirstIO(f"{row:0{n}b}", expected=n)
+                measure_run(_Machine(code.splitlines(), io))
+                assert io.getvalue() == table[row]
+    # Any moves have an N: moduli share 2 at most, codes are odd and below them.
+    for states in range(2, 16):
+        for accepting in range(1, states):
+            found = codes(states, accepting)
+            moduli = [2 * code + 48 + bit for code in found for bit in (0, 1)]
+            assert all(gcd(a, b) <= 2 for a, b in combinations(moduli, 2))
+            assert all(code % 2 for code in found)
+            assert found[-1] < min(moduli)
+            assert found[-1] < 2 * found[-accepting]
