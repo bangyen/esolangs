@@ -164,7 +164,7 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 9,941 chars as one lookup."""
     assert_two_halves("Blindfolded Arithmetic", 1_325)
     # Three tables of four inputs xored: 1,163 chars as two lookups.
-    assert_three_parts("Blindfolded Arithmetic", 971)
+    assert_three_parts("Blindfolded Arithmetic", 911)
     _check_walks()
 
 

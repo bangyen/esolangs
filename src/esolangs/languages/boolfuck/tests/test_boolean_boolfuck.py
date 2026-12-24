@@ -70,7 +70,7 @@ def _check_constants() -> None:
             assert (machine.state.remaining, io.past_end) == (0, 0)
             assert io.input_char() == ord("Q")
     # 30,652 before the stored lookup (notes/bf/bar.py baseline).
-    assert three_input_corpus_size("Boolfuck") == 15905
+    assert three_input_corpus_size("Boolfuck") == 15799
 
 
 def _check_zero_guard() -> None:

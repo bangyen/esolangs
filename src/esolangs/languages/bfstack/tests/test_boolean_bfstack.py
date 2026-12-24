@@ -353,4 +353,4 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("BFStack", 1389)
     # Three tables of five inputs xored: 3,180 chars as two lookups.  At four
     # inputs each the state walk is shorter, 840 against 944.
-    assert_three_parts("BFStack", 1425, 5)
+    assert_three_parts("BFStack", 1418, 5)

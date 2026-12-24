@@ -4,6 +4,8 @@ import random
 from bisect import bisect_right
 from itertools import pairwise, permutations, product
 
+import pytest
+
 from esolangs.generation import helpers
 from esolangs.generation.lookup import (
     change_points,
@@ -271,6 +273,34 @@ def test_signed_lookups_add_positive_weights_that_take_fewer_sums() -> None:
     assert turned.weights == tuple(-w for w in plain.weights)
     assert turned.table == plain.table[::-1]
     assert all(plain.table[total(row)] == table[row] for row in range(512))
+
+
+@pytest.mark.parametrize(
+    ("weights", "answer", "sums"),
+    [
+        ((1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1, 2), lambda s: s > 16, 34),
+        ((5, 2, 7, 1, 3, 6, 2, 4, 1, 5, 3, 2), lambda s: s > 20, 42),
+        ((3, 0, -5, 1, 4, 2, -1, 4, 2, 5), lambda s: s > 6, 28),
+        ((3, 5, 1, 4, 2, 6, 1, 5, 2, 4), lambda s: 9 < s < 20, 34),
+    ],
+)
+def test_signed_lookups_weigh_the_inputs_by_sway(weights, answer, sums) -> None:
+    """Out of order the weights are the table's own, where in order none are near."""
+    n = len(weights)
+    rows = [f"{row:0{n}b}" for row in range(1 << n)]
+
+    def total(row: str) -> int:
+        return sum(w for w, x in zip(weights, row, strict=True) if x == "1")
+
+    table = "".join(str(int(answer(total(row)))) for row in rows)
+    lookups = signed_lookups(input_weights(table, n))
+    assert len(lookups[-1].table) == sums
+    assert len(lookups[-1].table) < min(len(found.table) for found in lookups[:-2])
+    for found in lookups:
+        low = sum(min(w, 0) for w in found.weights)
+        for row, bit in zip(rows, table, strict=True):
+            at = sum(w for w, x in zip(found.weights, row, strict=True) if x == "1")
+            assert found.table[at - low] == bit
 
 
 def test_split_lookups_answer_through_a_bit_of_the_leading_inputs() -> None:

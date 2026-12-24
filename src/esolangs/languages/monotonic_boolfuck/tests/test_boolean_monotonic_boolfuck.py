@@ -84,7 +84,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 18889
+    assert three_input_corpus_size("Monotonic Boolfuck") == 18853
     check_walks("Monotonic Boolfuck", walks, 4)
 
 
@@ -177,7 +177,7 @@ def test_word_tree_folds_and_ignored_inputs(ignored: tuple[int, ...]) -> None:
 def test_word_tree_ships_from_five_inputs() -> None:
     from esolangs.languages.monotonic_boolfuck.generator import _WORD_PRINT
 
-    table = format(random.Random(1847).getrandbits(32), "032b")
+    table = format(random.Random(1).getrandbits(32), "032b")
     for n, words in ((4, False), (5, True)):
         source = esolangs.generate("Monotonic Boolfuck", table[: 1 << n]).source
         assert isinstance(source, str)

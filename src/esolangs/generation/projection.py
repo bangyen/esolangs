@@ -439,7 +439,19 @@ class SignedSum(NamedTuple):
     outputs: str
 
 
-def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None:
+def _sway(table: str, n: int) -> list[int]:
+    """Return how far each input's ones and zeros differ in their rows' ones."""
+    sway = []
+    for i in range(n):
+        half = 1 << (n - 1 - i)
+        ones = sum(table.count("1", a, a + half) for a in range(half, 1 << n, 2 * half))
+        sway.append(abs(2 * ones - table.count("1")))
+    return sway
+
+
+def signed_sum(
+    table: str, n: int, *, negative: bool = True, swayed: bool = False
+) -> SignedSum | None:
     """Weigh the inputs so that few sums decide a table that reads them all.
 
     From the last input back, a class of interchangeable inputs at a time,
@@ -449,11 +461,13 @@ def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None
     negation belongs to it the opposite, and the bits of a residue their own
     residues.  The span of the sums so far always serves, as in a row number,
     and bounds the weight, so the sums leave no gap.  None where they are no
-    fewer than the rows.  Without ``negative`` every weight is above 0.
+    fewer than the rows.  Without ``negative`` every weight is above 0.  Where
+    ``swayed`` the inputs that change the answer least are weighed first.
     """
     group = _input_classes(table, n, negated=negative)
     last = {name: i for i, name in enumerate(group)}
-    order = sorted(range(n), key=lambda i: (last[group[i]], i))
+    sway = _sway(table, n) if swayed else [0] * n
+    order = sorted(range(n), key=lambda i: (-sway[i], last[group[i]], i))
     if order != sorted(order):
         rows = [0]
         for i in order:
@@ -490,13 +504,13 @@ def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None
 
 
 def _projected_sum(
-    projected: WeightedLookup, *, negative: bool = True
+    projected: WeightedLookup, *, negative: bool = True, swayed: bool = False
 ) -> SignedSum | None:
     """Return :func:`signed_sum` of two or more read inputs, an ignored one at 0."""
     kept = [i for i, weight in enumerate(projected.weights) if weight]
     if len(kept) < 2:
         return None
-    summed = signed_sum(projected.table, len(kept), negative=negative)
+    summed = signed_sum(projected.table, len(kept), negative=negative, swayed=swayed)
     if summed is None:
         return None
     found = dict(zip(kept, summed.weights, strict=True))
@@ -523,13 +537,25 @@ def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
     only ever moves forward.  Negating every weight reverses the table.  The
     least positive weights follow where they take fewer sums: signs are chosen
     an input at a time, and inputs weighing 1 to 12 past half take 3,823 sums
-    with them, 79 without.
+    with them, 79 without.  Weighing by sway comes last, where it takes fewer
+    still: 12 inputs weighing 1 to 5 in turn, past half, 368 sums to 34.
     """
     signed = _projected_sum(projected)
     plain = _projected_sum(projected, negative=False)
     if signed and plain and len(plain.outputs) >= len(signed.outputs):
         plain = None
-    return _both_ways(signed) + _both_ways(plain)
+    found = [summed for summed in (signed, plain) if summed]
+    least = min((len(summed.outputs) for summed in found), default=None)
+    swayed = [
+        summed
+        for negative in (True, False)
+        if (summed := _projected_sum(projected, negative=negative, swayed=True))
+        and (least is None or len(summed.outputs) < least)
+    ]
+    # Of the two, the signed one unless the positive one takes fewer.
+    if len(swayed) == 2 and len(swayed[1].outputs) >= len(swayed[0].outputs):
+        swayed.pop()
+    return [lookup for summed in found + swayed for lookup in _both_ways(summed)]
 
 
 class SplitLookup(NamedTuple):
