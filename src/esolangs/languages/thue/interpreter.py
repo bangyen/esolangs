@@ -300,6 +300,9 @@ class _Text:
             occ = self.occ[rule]
             old = occ[block]
             low = at - len(lhs) + 1
+            # Most rules occur neither before nor after a rewrite.
+            if not old and window.find(lhs, low, stop + len(lhs) - 1) < 0:
+                continue
             first, last = bisect_left(old, low), bisect_left(old, end)
             found = _starts(window, lhs, low, stop)
             change = len(found) - (last - first)
