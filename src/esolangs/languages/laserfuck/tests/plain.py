@@ -43,7 +43,6 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "tree": ("_laserfuck_pool", None),
-    "one-pass lookup": ("_laserfuck_weighted", None),
     "snaked lookup": ("_laserfuck_snaked", None),
     "chunks": ("laserfuck_chunks", None),
     "signed weights": ("signed_sums", ()),

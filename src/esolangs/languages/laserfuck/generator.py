@@ -89,28 +89,6 @@ def _arm(weight: int) -> str:
     return "--" * (weight < 0) + ">" * abs(weight)
 
 
-def _laserfuck_weighted(lookup: str | WeightedLookup) -> str:
-    """Index a table preset leftward, retiring each input before the next read.
-
-    Normalizing by 49 gives -1 for zero and 0 for one. Zero takes the
-    weighted arm and leaves its cell negative. One skips the arm and the
-    straight path decrements its cell. Ignored bits always decrement.
-    Reads start at the leftmost preset and the arms sum to T-1-row, so one
-    step right lands on that answer's negative preset, past every cell the
-    row read; a rewind instead costs T cells (16% of area at n=8).
-    Only the selected cell becomes nonnegative.  Any weights do, so long as
-    the table has one cell more than they sum to.
-    """
-    if isinstance(lookup, str):
-        lookup = input_weights(lookup, _validate_truth_table(lookup))
-    weights, truth_table = lookup
-    line = _Line()
-    line.presets(truth_table)
-    line.reads(weights)
-    line.straight(">++x")
-    return line.render()
-
-
 class _Line:
     """The unsnaked lookup: a read line, its arms a row below."""
 
@@ -297,11 +275,12 @@ def _laserfuck_snaked(
 ) -> str:
     """Snake a weighted lookup into an ``O(sqrt T)``-wide rectangle.
 
-    ``paired`` keeps two answers a cell: the reads but the last walk as in
-    ``_laserfuck_weighted``, on half the cells, and the last is held beside
-    the cell they land on to pick one of its answers.  That needs two
-    essential inputs, the last of weight 1 and the rest even.  Otherwise it
-    is ``_laserfuck_weighted``, folded.
+    The table is preset leftward.  Each read leaves its cell negative, a 0
+    walking its weight right first, so the walks end on the row's answer.
+    ``paired`` keeps two answers a cell: the reads but the last walk half the
+    cells, and the last is held beside the cell they land on to pick one of its
+    answers.  That needs two essential inputs, the last of weight 1 and the
+    rest even.
     """
     if isinstance(lookup, str):
         lookup = input_weights(lookup, _validate_truth_table(lookup))
@@ -736,7 +715,7 @@ def _laserfuck_default(
 def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
     """Return every lookup layout that races for a nonconstant table."""
     projected = input_weights(truth_table, n)
-    lookups = [_laserfuck_weighted(projected)]
+    lookups = []
     essential = sum(map(bool, projected.weights))
     # One answer a cell wins some tables through six inputs; a lone input has
     # no pair of cells to walk.
@@ -751,10 +730,7 @@ def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
         counted = WeightedLookup(shared, answers)
         # Interchangeable inputs share a weight ([ablations.counted_weights]):
         # a symmetric table presets essential + 1 cells, not 2^essential.
-        lookups += [
-            _laserfuck_weighted(counted),
-            _laserfuck_snaked(counted, paired=False),
-        ]
+        lookups.append(_laserfuck_snaked(counted, paired=False))
         # Two answers a cell need the last read alone to weigh an odd unit:
         # paired on a shared digit, 01001001 reads row 0 as 1.
         last = max(i for i, weight in enumerate(counted.weights) if weight)

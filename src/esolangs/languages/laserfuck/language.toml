@@ -110,11 +110,23 @@ audited = 2026-12-19
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 notes = "A preset held one answer. Four depths hold two: the last read adds one for a 0 and the sum indexes 0, 0, 1, 1, 0, whose neighbours are the four pairs. Presets, steps and arms fall from 3.5 to 2.25 cells a row, and a five-row decoder replaces the last arm. Random tables save 10.0% of cells at n=6, 17.9% at n=7, 15.1% at n=8, 25.7% at n=9 and 32.2% at n=12. Four answers a cell would need 16 depths, 2.4 cells a row. The snake's area is about W*(run/(W-4) + rows), least at W = 4 + sqrt(4*run/rows), within 0-8% of the best width at n=4..13. The balanced build solves for a square, from a floor of 80 columns: mean side 27.3% smaller at n=10."
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 3, rule = "parity" }
+source = { value = 346, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+notes = "The unsnaked weighted lookup removed: the snaked one folds the same presets, and no program changes on some 860 tables at n=1..12, default, balanced and at widths 20, 40 and 60."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-18
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [

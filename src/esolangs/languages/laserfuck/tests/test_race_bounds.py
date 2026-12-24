@@ -7,7 +7,7 @@ from esolangs.languages.laserfuck.generator import (
     _laserfuck_default,
     _laserfuck_lookups,
     _laserfuck_pool,
-    _laserfuck_weighted,
+    _laserfuck_snaked,
 )
 from esolangs.languages.laserfuck.interpreter import _Machine
 from esolangs.languages.laserfuck.tests.resource_witnesses import spread_table
@@ -49,9 +49,9 @@ def test_crossing_witnesses(n: int) -> None:
 
 
 @pytest.mark.parametrize("heading", range(4))
-def test_weighted_lookup_retires_its_inputs(heading: int) -> None:
+def test_lookup_retires_its_inputs(heading: int) -> None:
     table = spread_table(7, _crossing(7))
-    source = _laserfuck_weighted(table)
+    source = _laserfuck_snaked(table)
     for row in ("0000000", "1010101", "1111111"):
         stream = ScriptedIO(row + "Q")
         machine = _Machine(source.splitlines(), stream, FirstDraw(heading))

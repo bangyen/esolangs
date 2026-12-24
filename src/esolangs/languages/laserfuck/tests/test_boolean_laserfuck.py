@@ -19,7 +19,6 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.generator_support import (
     assert_saved_rows,
-    measure_run,
     three_input_corpus_size,
 )
 from tests.support.witness_tables import row_bits, witnesses
@@ -71,29 +70,11 @@ class TestLaserFuck:
                 "".join(str((i * 73 + i // 3) & 1) for i in range(size)),
             )
             for table in tables:
-                program = module._laserfuck_weighted(table)
+                program = module._laserfuck_snaked(table, paired=False)
                 for combo in range(size):
                     bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
                     for heading in range(4):
                         assert run_laserfuck(program, bits, heading) == table[combo]
-
-        from esolangs.languages.laserfuck.interpreter import _Machine
-        from esolangs.runtime.randomness import FirstDraw
-
-        # The default sends these sparse tables to the smaller tree.
-        for n, table in ((7, "0" * 127 + "1"), (8, "1" + "0" * 255)):
-            program = module._laserfuck_weighted(table)
-            assert boolean.laserfuck(table) != program
-            for heading in range(4):
-                stream = ScriptedIO("1" * n + "Q")
-                machine = _Machine(program.splitlines(), stream, FirstDraw(heading))
-                commands, written = measure_run(machine)
-                assert commands == 4 * (1 << n) + 53 * n + 6 + 2 * (heading in (1, 2))
-                machine.step()
-                written.sample(machine.workspace_snapshot())
-                assert stream.getvalue() == table[-1]
-                assert stream.reads == n
-                assert stream.input_char() == ord("Q")
 
     @pytest.mark.medium
     def test_an_ignored_input_crosses_no_arm(self) -> None:
