@@ -173,6 +173,19 @@ class _Sums:
         self.size0 *= 2
         return tokens
 
+    def reduce(self) -> list[str]:
+        """Leave array 0 its head, a zero and its sum modulo the I/O modulus.
+
+        The sum is appended, then a zero, so CONSUMEs take every cell from the
+        first to the sum, the sum last, and it is appended again.
+        """
+        if self.ptr or self.acc:  # pragma: no cover - the ring ends there
+            raise AssertionError("a reduction starts on array 0, accumulator clear")
+        self.n0 = (self.h0 + self.n0) % self.io_modulus
+        tokens = ["DIGEST", *["EXCRETE"] * 2, *["CONSUME"] * self.size0, "EXCRETE"]
+        self.size0 = 3
+        return tokens
+
     def full(self, arr: int) -> list[int]:
         """Return array ``arr`` cell by cell; only small arrays have cells."""
         return [self.heads[arr], *self.cells.get(arr, ())]
@@ -206,8 +219,9 @@ def _apply(st: _Sums, tok: str, bit: int) -> None:
         st.append(st.ptr, st.acc % st.io_modulus)
         st.acc = 0
     elif tok == "ACCEPT":
-        # At 48 it appends the bit; at 0, the digit (the Horner arm's last read).
-        if st.acc % _MODULUS not in (0, 48):
+        # At 48 it appends the bit; at 0, the digit (the Horner arm's last
+        # read, and the ring's); at 13, 61 less the bit (the ring's).
+        if st.acc % _MODULUS not in (0, 13, 48):
             raise AssertionError(
                 f"ACCEPT entered with acc % {_MODULUS} == {st.acc % _MODULUS}"
             )

@@ -13,7 +13,7 @@ SPRINT: DIGEST toggles the accumulator between ``A`` and 0, SPRINT is a
 no-op in both states, so the tail sees 0 or ``A`` by the parity of the
 DIGESTs from the row on (:func:`_toggle_256`).  The tail excretes that
 value, SEEDs array 16 onto a print array, and prints its middle digit; a
-print head above 48 makes its final LEAPFROG halt (:class:`_ToggleTail`).
+print head above 48 makes its final LEAPFROG halt (:class:`._tail._ToggleTail`).
 DIGEST and SPRINT are both six letters, so the size depends on the
 essential set alone.  Slots sit where a landing under the given
 ``leapfrog_resume`` starts; a packed table of one-token slots races the
@@ -40,6 +40,10 @@ doubles per read and ACCEPT adds the bit, so the sum is the slot with no read
 levels (:mod:`._horner`).  Neighbouring inputs the table cannot tell apart
 add their bits undoubled, so that arm reaches any n where the counts fit
 (n=12 parity 49,776 -> 3,277 chars).
+The ring races them too (:func:`._horner._ringed`): at I/O 255 doublings turn through
+every power of two, so an input adds a weight of either sign in any order, and
+the table is one slot a sum, about 215 at most (n=12 ``a < b`` on two halves
+84,664 -> 5,148 chars).
 A constant leading or trailing half races a one-bit guard: its constant
 arm drains and prints, and the other arm enters a half-size table.  At
 cell modulus 255 a two-bit guard banks offsets into the live quarters.
@@ -48,11 +52,11 @@ Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 48,865 chars, n=12 random 1847: 84,664 chars.
     n=8 parity: 3,249 chars, n=8 and: 3,249 chars (a table with no
-    interchangeable neighbours at n=2..8 depends on n alone: 6,372 at n=8).
+    interchangeable neighbours, nor a ring, is 6,372 at n=8).
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
     A random table by count over two interleaved classes of six:
-    84,664 -> 53,000 chars.
+    84,664 -> 4,459 chars.
 
 Decisions:
     The tree it replaced was super-linear, ``S(d) >= (2 + 1/m) S(d-1)`` for
@@ -68,7 +72,6 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
-    interchangeable_runs,
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -80,17 +83,15 @@ from esolangs.languages.slow_acv_mammalian._banking import (
     _arm_core,
     _build_pool,
     _dispatch_head,
-    _exact_append,
     _plant,
     _print_bank,
     _route,
     _w_raise,
 )
 from esolangs.languages.slow_acv_mammalian._horner import (
-    _CYCLE,
-    _LAUNCH,
-    _launch,
-    _loop,
+    _binary_classes,
+    _horner,
+    _ringed,
 )
 from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
@@ -104,6 +105,7 @@ from esolangs.languages.slow_acv_mammalian._sums import (
     _replay,
     _Sums,
 )
+from esolangs.languages.slow_acv_mammalian._tail import _gaps, _toggled, _ToggleTail
 from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
 from esolangs.languages.slow_acv_mammalian.dialect import (
     DEFAULT_MODULI,
@@ -575,14 +577,31 @@ def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | No
 
 
 def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
-    """Cell modulus 256: the Horner arm, a toggle table or counted leaves."""
-    best = _toggle_or_counted(truth_table, n, io_modulus, resume)
+    """Cell modulus 256: the Horner arm, the ring, a toggle table or counted leaves."""
+    lookups = _lookups(truth_table, n)
+    programs = [_toggle_or_counted(truth_table, n, io_modulus, resume, lookups)]
     if (horner := _horner(truth_table, n, io_modulus, resume)) is not None:
-        best = min(best, horner, key=len)
-    return best
+        programs.append(horner)
+    indexes = (input_weights(truth_table, n), *map(_binary_classes, lookups))
+    rings = (_ringed(lookup, io_modulus, resume) for lookup in indexes)
+    programs += [ring for ring in rings if ring is not None]
+    return min(programs, key=len)
 
 
-def _toggle_or_counted(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
+def _lookups(truth_table: str, n: int) -> list[WeightedLookup]:
+    """Return the indexes by a count a class and by a signed sum."""
+    projected = input_weights(truth_table, n)
+    counted = counted_lookup(projected)
+    return [*([counted] if counted else []), *signed_lookups(projected)]
+
+
+def _toggle_or_counted(
+    truth_table: str,
+    n: int,
+    io_modulus: int,
+    resume: str,
+    lookups: Sequence[WeightedLookup],
+) -> str:
     """A toggle table, or counted leaves for symmetric tables."""
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         tokens, base = _emit([_LEAF_UNIT] * n, [_COUNT_POOL] * n, io_modulus=io_modulus)
@@ -593,9 +612,8 @@ def _toggle_or_counted(truth_table: str, n: int, io_modulus: int, resume: str) -
         return min(counted, toggled, key=len)
     essential = essential_inputs(truth_table, n) or list(range(n))
     best = _toggles(truth_table, n, io_modulus, essential, resume)
-    projected = input_weights(truth_table, n)
-    for lookup in (counted_lookup(projected), *signed_lookups(projected)):
-        if lookup and (table := _classed_toggles(lookup, io_modulus, resume)):
+    for lookup in lookups:
+        if table := _classed_toggles(lookup, io_modulus, resume):
             best = min(best, table, key=len)
     if (fold := _constant_half(truth_table, n)) is not None:
         table, half = fold
@@ -637,8 +655,6 @@ def _packed_255_pools(free: int) -> tuple[int, ...]:
     return (*light[:7], _COUNT_POOL, *_PACKED_POOLS[len(_PACKED_POOLS) - heavy :])
 
 
-#: Tail tokens reserved after the last slot; SPRINT pads the unused front.
-_TOGGLE_ROOM = 48
 #: From six essential inputs the raise arm banks the largest free weight:
 #: a pool plants ``2 * delta + 2`` cells, the raise arm's solve costs the
 #: same at any weight.  1.04x at n=6 random 1847, a loss below (1.05x at n=3).
@@ -646,79 +662,6 @@ _TOGGLE_RAISE_MIN = 6
 #: From nine, a seventh free weight fills each stride block (2 * 127 = 254
 #: slots of 255): 1.08x at n=9, 1.44x at n=12; 1.02x worse at n=8.
 _TOGGLE_FULL_MIN = 9
-
-
-class _ToggleTail:
-    """Plant the print arrays, solve the dispatch head and the parity tail.
-
-    The dispatch lands with ``acc`` = array 16's sum ``A`` on array 16,
-    whose head ``h`` is a multiple of 23 there.  Every token after the
-    landing runs: DIGEST flips ``acc`` between ``A`` and 0, and SPRINT is
-    a no-op in both (``A`` exceeds array 16's length; ``h`` moves 23).
-    The tail then splits on ``acc``: ``s1`` SEEDs and a SPRINT send the
-    0 run to array ``Z`` and leave the ``A`` run on 16; EXCRETE clears
-    both; ``s2`` SEEDs and a SPRINT send them to print arrays 18 and 12,
-    each ``[head, digit, 1]``.  CONSUME takes the digit and PRONOUNCE
-    prints it; a head of at least 49 makes the LEAPFROG after it halt.
-    """
-
-    def __init__(self, array: int = _W, *, late: int = 0) -> None:
-        self.room = _TOGGLE_ROOM + late
-        # Ignored inputs left to read: ACCEPT appends to array 0 alone, and
-        # past the split nothing reads it.
-        self.late = late
-        self.split: tuple[int, int] = (0, 0)
-        # The dispatch array: 16, or 0 for the Horner arm.
-        self.array = array
-
-    def close(self, st: _Sums) -> list[str]:
-        """Return the print plants and the dispatch, replayed onto ``st``."""
-        tokens: list[str] = []
-        for digit, array in enumerate(_PRINT):
-            tokens += _route(st, array)
-            tokens += _exact_append(st, _ASCII_ZERO + digit)
-            # The final LEAPFROG needs a nonzero last cell, of any value.
-            tokens += _exact_append(st, 1, nonzero=st.thrifty)
-        tokens += _route(st, self.array)
-        dispatch = [*["SEED"] * self._solve(st), "DIGEST", "LEAPFROG"]
-        _replay(st, dispatch)
-        return tokens + dispatch
-
-    def _solve(self, st: _Sums) -> int:
-        best: tuple[int, int, int, int] | None = None
-        p0, p1 = _PRINT
-        w, step = self.array, self.array + 1
-        for d in range(_MODULUS):
-            h = (st.heads[w] + step * d) % _MODULUS
-            if h % _ARRAYS:
-                continue
-            for s in range(self.room - self.late - 7):
-                if (w + (h + step * s) % _MODULUS) % _ARRAYS != p1:
-                    continue
-                if any(
-                    (st.heads[p] + (p + 1) * (d + s)) % _MODULUS <= _ASCII_ZERO
-                    for p in _PRINT
-                ):
-                    continue
-                for s1 in range(s + 1):
-                    z = (w + (h + step * s1) % _MODULUS) % _ARRAYS
-                    if z in (w, p0):
-                        continue
-                    head = (st.heads[z] + (z + 1) * (d + s)) % _MODULUS
-                    if (z + head) % _ARRAYS == p0 and (best is None or d + s < best[0]):
-                        best = (d + s, d, s1, s - s1)
-        if best is None:  # pragma: no cover - every head class is reachable
-            raise AssertionError("no toggle tail fits the reserved room")
-        self.split = best[2:]
-        return best[1]
-
-    def tokens(self) -> list[str]:
-        s1, s2 = self.split
-        tail = ["SEED"] * s1 + ["SPRINT", "EXCRETE"]
-        tail += ["ACCEPT"] * self.late + ["SEED"] * s2
-        # The closing SPRINT guards ``cont``, which the opening jump targets.
-        tail += ["SPRINT", "CONSUME", "PRONOUNCE", "LEAPFROG", "SPRINT"]
-        return ["SPRINT"] * (self.room - len(tail)) + tail
 
 
 def _toggles(
@@ -753,29 +696,6 @@ def _toggles(
         ),
         key=len,
     )
-
-
-def _toggled(
-    tokens: list[str],
-    slots: dict[int, str],
-    base: int,
-    end: int,
-    toggle: _ToggleTail,
-    resume: str,
-) -> str:
-    """Fill the landing from ``base`` to ``end`` by the rows' ``slots``."""
-    # Walk back from the tail: a slot runs DIGEST when the parity after it
-    # disagrees with its row; the ``A`` (even) run prints 1.
-    shift = resume == "at"
-    odd = False
-    for pos in range(end - 1, base - 1, -1):
-        held = slots.get(pos)
-        flip = held is not None and odd != (held == "0")
-        tokens[pos - shift] = "DIGEST" if flip else "SPRINT"
-        odd ^= flip
-    tokens[base - 1 if not shift else end - 1] = "SPRINT"
-    tokens[end : end + toggle.room] = toggle.tokens()
-    return " ".join(tokens)
 
 
 def _classed_toggles(
@@ -884,108 +804,6 @@ def _toggle_256(
             banked += deltas[n - (row & -row).bit_length()]
         slots[base + banked] = entry
     return _toggled(tokens, slots, base, end, toggle, resume)
-
-
-def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | None:
-    """Return the table, its tail, then the Horner loop behind an opening jump.
-
-    ``None`` when the all-ones row's doublings wrap the I/O modulus: from
-    nine inputs none of which interchange (:mod:`._horner`), or with one,
-    whose only read is at acc 48.
-    """
-    if n < 2:
-        return None
-    lookup = input_weights(truth_table, n)
-    gaps, late = _gaps(lookup.weights)
-    # Neighbouring inputs the table cannot tell apart add their bits undoubled,
-    # so a slot is a count per run: n + 1 slots when symmetric, at any n.
-    runs = interchangeable_runs(lookup.table)[::-1]
-    rows = 0
-    for length in runs:
-        rows = (rows << length.bit_length()) + length
-    rows += 1
-    # The dispatch sum starts above 48: more slots than this wrap it.
-    if rows > _IO_MODULUS:
-        return None
-    entries = ["0"] * rows
-    for row, answer in enumerate(lookup.table):
-        at, slot = len(gaps), 0
-        for length in runs:
-            at -= length
-            count = (row >> at & ((1 << length) - 1)).bit_count()
-            slot = (slot << length.bit_length()) + count
-        entries[slot] = answer
-    model = []
-    for bit in (0, 1):
-        st = _Sums(io_modulus=io_modulus)
-        _replay(st, ["SEED"])
-        # The launch array's cells never reach array 0, so no sum depends on it.
-        st.ptr = _LAUNCH[0]
-        _loop(st, runs, gaps, bit)
-        model.append(st.n0)
-    base = model[0]
-    if model[1] != base + rows - 1:
-        return None
-    # The dispatch sum ``A >= base`` must index past array 0 so SPRINT ignores it.
-    if base < st.size0:
-        return None
-    end = base + rows
-    # The first doubling past the table and a full tail.
-    target, array, doublings = min(
-        (target, array, doublings)
-        for array in _LAUNCH
-        for doublings in range(1, 16)
-        if (target := _launch(array, doublings, io_modulus)) >= end + 48 + late
-    )
-    jump = [
-        "SEED",
-        *["SPRINT"] * _CYCLE.index(array),
-        *["DIGEST", "EXCRETE"] * doublings,
-        "DIGEST",
-        "LEAPFROG",
-    ]
-    if len(jump) >= base:  # pragma: no cover - at most 41 tokens
-        raise AssertionError("the opening jump reaches the table")
-    st = _Sums(io_modulus=io_modulus)
-    early: list[str] = []
-    if gaps[0] and 2 * gaps[0] + 3 + len(jump) < base:
-        # The machine starts on array 0, so popping here saves the loop's walk
-        # there and back; it has to fit ahead of the table.
-        early = st.discard(gaps[0])
-        gaps[0] = 0
-    _replay(st, jump[:-1])
-    st.ptr = array
-    code = _loop(st, runs, gaps, 0)
-    if st.n0 != base:  # pragma: no cover - the model above is the same loop
-        raise AssertionError(f"the dispatch sum is {st.n0}, not {base}")
-    tail = _ToggleTail(0, late=late)
-    tail.room = target - end
-    code += tail.close(st)
-    tokens = [*early, *jump]
-    tokens += [*["SEED"] * (target - len(tokens)), *code]
-    # Walk back from the tail: a slot runs DIGEST when the parity after it
-    # disagrees with its row; the ``A`` (even) run prints 1.
-    shift = resume == "at"
-    odd = False
-    for row in range(rows - 1, -1, -1):
-        flip = odd != (entries[row] == "0")
-        tokens[base + row - shift] = "DIGEST" if flip else "SPRINT"
-        odd ^= flip
-    tokens[base - 1 if not shift else end - 1] = "SPRINT"
-    tokens[end:target] = tail.tokens()
-    return " ".join(tokens)
-
-
-def _gaps(weights: Sequence[int]) -> tuple[list[int], int]:
-    """Count the ignored inputs, weight 0, before each other one, and after the last."""
-    gaps, ignored = [], 0
-    for weight in weights:
-        if weight:
-            gaps.append(ignored)
-            ignored = 0
-        else:
-            ignored += 1
-    return gaps, ignored
 
 
 def _drain_and_print(

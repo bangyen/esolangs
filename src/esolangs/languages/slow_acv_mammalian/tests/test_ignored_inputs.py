@@ -1,5 +1,6 @@
 """Ignored inputs are popped off array 0, or read after the answer is fixed."""
 
+import itertools
 import random
 
 import pytest
@@ -28,30 +29,27 @@ def _on(used: list[int], n: int, answers: str) -> str:
     )
 
 
-@pytest.mark.parametrize("size", [1, 2, 5, 6])
-@pytest.mark.parametrize("reads", [1, 2, 3])
-def test_a_discard_pops_every_byte_it_read(size: int, reads: int) -> None:
+def test_a_discard_pops_every_byte_it_read() -> None:
     """Array 0 keeps its cells and gains zeros; the accumulator ends clear."""
-    code = ["EXCRETE"] * (size - 1) + ["SEED"] * 7 + _discard(size, reads)
-    for bits in range(1 << reads):
-        machine = _Machine(" ".join(code), ScriptedIO(f"{bits:0{reads}b}"))
-        while not machine.halted:
-            machine.step()
-        assert machine.lst[0] == (7, *[0] * (2 * size - 1))
-        assert (machine.acc, machine.ptr) == (0, 0)
+    for size, reads in itertools.product((1, 2, 5, 6), (1, 2, 3)):
+        code = ["EXCRETE"] * (size - 1) + ["SEED"] * 7 + _discard(size, reads)
+        for bits in range(1 << reads):
+            machine = _Machine(" ".join(code), ScriptedIO(f"{bits:0{reads}b}"))
+            while not machine.halted:
+                machine.step()
+            assert machine.lst[0] == (7, *[0] * (2 * size - 1)), (size, reads)
+            assert (machine.acc, machine.ptr) == (0, 0), (size, reads)
 
 
 @pytest.mark.parametrize("io_modulus", [255, 256])
-@pytest.mark.parametrize("resume", ["at", "after"])
-@pytest.mark.parametrize("used", [[0, 1, 2], [3, 4, 5], [1, 3, 4], [0, 5], [2, 4]])
-def test_ignored_inputs_leave_the_horner_sum_alone(
-    used: list[int], io_modulus: int, resume: str
-) -> None:
+def test_ignored_inputs_leave_the_horner_sum_alone(io_modulus: int) -> None:
     """Leading, inner and trailing ignored inputs: every row, all read."""
-    table = _on(used, 6, "10010110"[: 1 << len(used)])
-    program = boolean._horner(table, 6, io_modulus, resume)
-    assert program is not None
-    _check_table(program, table, io_modulus=io_modulus, leapfrog_resume=resume)
+    for used in ([0, 1, 2], [3, 4, 5], [1, 3, 4], [0, 5], [2, 4]):
+        table = _on(used, 6, "10010110"[: 1 << len(used)])
+        for resume in ("at", "after"):
+            program = boolean._horner(table, 6, io_modulus, resume)
+            assert program is not None
+            _check_table(program, table, io_modulus=io_modulus, leapfrog_resume=resume)
 
 
 @pytest.mark.medium

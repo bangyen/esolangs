@@ -283,10 +283,8 @@ class TestSlowAcvMammalian:
     @pytest.mark.medium
     def test_the_dispatch_lands_every_row_on_its_own_slot(self) -> None:
         """Each run starts the toggle table at its own row's slot."""
-        from esolangs.languages.slow_acv_mammalian.generator import (
-            _TOGGLE_ROOM,
-            _weights,
-        )
+        from esolangs.languages.slow_acv_mammalian._tail import _TOGGLE_ROOM
+        from esolangs.languages.slow_acv_mammalian.generator import _weights
 
         table = "00101001"
         program = boolean._toggles(table, 3, 255, [0, 1, 2], "after")
@@ -315,11 +313,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [8_358, 3_220, 3_227]
+        assert sizes == [3_171, 3_220, 3_227]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [8_378, 3_220, 3_227]
+        assert sizes == [3_171, 3_220, 3_227]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -1152,7 +1150,7 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
-        counted = boolean._toggle_or_counted(table, 8, io_modulus, leapfrog_resume)
+        counted = boolean._toggle_or_counted(table, 8, io_modulus, leapfrog_resume, [])
         assert len(counted) == 33405
         # The Horner arm, its inputs one undoubled run, beats it.
         program = language.generate(table, settings=settings)
