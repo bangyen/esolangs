@@ -1,28 +1,20 @@
-"""Generate Container programs with a timed threshold sum or packed lookup.
+"""Generate Container programs: a timed threshold sum, a packed lookup or a walk.
 
-Constants use a two-state pulse and countdown.  Otherwise the empty container
-reads one bit per pulse and the shorter of a threshold sum and a packed lookup
-ships.  In the threshold sum, each bit latches into its own
-container and one gate dip adds the binary weights to a row counter, so
-``OUT`` is a prefix sum with one line per step in the table
-(:func:`_threshold_program`, halting in ``2n + 2`` ticks); interchangeable
-inputs share a weight there, a symmetric table's steps those of its counts.
-Where the leading inputs leave only two tables, a threshold sum finds which and
-a second takes that bit for its first input (:func:`_split_program`).
-A table that at most 127 states answer also races a container holding the
-state (:func:`_walked`; two adjacent ones at n=12: 2,235 -> 189 chars), and
-one that takes a bit of each half a move (a shared bit: 1,334 -> 443).
-The packed lookup selects
-a word by its signed differences, each input held in ``IN`` for the ticks it
-counts, and decodes one bit in ``2S + 2`` more ticks.  The block size ``S`` is
-linear in n.
+The empty container reads one bit per pulse and the shortest of three programs
+ships.  In the threshold sum, each bit latches into its own container and one gate
+dip adds the binary weights to a row counter, so ``OUT`` is a prefix sum with one
+line per step in the table (:func:`_threshold_program`, halting in ``2n + 2``
+ticks).  The packed lookup selects a word by its signed differences, each input
+held in ``IN`` for the ticks it counts, and decodes one bit in ``2S + 2`` more
+ticks.  The block size ``S`` is linear in n.  A table that at most 127 states
+answer races a container holding the state (:func:`_walked`; two adjacent ones at
+n=12: 2,235 -> 189 chars).  Constants use a two-state pulse and countdown.
 
 Size:
     A threshold sum is one line per table step; n=8 constant zero: 88 chars;
     n=6 random 1847: 560 chars, n=10 parity: 182 chars, n=10 random 1847: 2,110 chars.
 """
 
-import re
 from collections.abc import Iterable, Iterator, Sequence
 from itertools import count, groupby, product
 from math import isqrt
@@ -30,20 +22,13 @@ from string import ascii_letters
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
-    _ASCII_ONE,
     _ASCII_ZERO,
     _validate_truth_table,
     short_name,
 )
 from esolangs.generation.lookup import change_points
-from esolangs.generation.machine import Machine, numberings, paired
-from esolangs.generation.projection import (
-    SplitLookup,
-    WeightedLookup,
-    input_weights,
-    signed_sums,
-    split_lookups,
-)
+from esolangs.generation.machine import Machine
+from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import walks
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -57,6 +42,12 @@ from esolangs.runtime._program import Program
 _RESERVED = frozenset({"EXIT", "IN", "OUT", "PRINT", "T"})
 
 
+#: The tick ``T`` and the empty-named reader.  ``T>=`` compares ``T`` with the
+#: reader, whose rules are +1, -2, +2, ... at rising ticks: it starts at 0 with
+#: ``T`` and gains at most what ``T`` gains, so the rule holds on every tick.
+_CLOCK = ("T:", "1 T>=", ":")
+
+
 def _free_names(taken: Iterable[str]) -> Iterator[str]:
     """Yield the shortest letter names not in ``taken``."""
     for index in count():
@@ -65,9 +56,7 @@ def _free_names(taken: Iterable[str]) -> Iterator[str]:
             yield name
 
 
-def _threshold_program(
-    n: int, weights: Sequence[int], truth_table: str, low: int = 0
-) -> str:
+def _threshold_program(n: int, weights: Sequence[int], truth_table: str) -> str:
     """Build the threshold sum: ``2n + 2`` ticks and a line a step of the table.
 
     Each weighed bit is latched into its own container; a one-tick gate dip then
@@ -86,9 +75,6 @@ def _threshold_program(
     lines = _threshold_pulse_lines(n)
     lines += _threshold_window_lines(windows, latches, weights)
     lines += _threshold_counter_lines(gate, counter, weights, latches, 2 * n)
-    if low:
-        # The sum starts at -low in the one tick that takes the weights.
-        lines.append(f"{-low} T>={2 * n}")
     lines += _threshold_output_lines(counter, base, steps, 2 * n + 1)
     return "\n".join(lines)
 
@@ -105,7 +91,7 @@ def _threshold_steps(
 
 def _threshold_pulse_lines(n: int) -> list[str]:
     """Return the tick pulse and the unmatched ``IN`` declaration."""
-    lines = ["T:", "1 T>=T", ":", "1 T>=0"]
+    lines = [*_CLOCK, "1 T>="]
     for k in range(1, n):  # left on after the last, so there is no n+1th read
         lines.extend((f"-2 T>={2 * k - 1}", f"2 T>={2 * k}"))
     lines.append("IN=50:")  # a value no real byte matches
@@ -137,17 +123,12 @@ def _threshold_counter_lines(
     weights: Sequence[int],
     latches: list[str],
     tick: int,
-    *,
-    shut: bool = False,
 ) -> list[str]:
     """Return the dipping gate, the counter and its weighted latch rules."""
     # The gate rests at 2 and is first 1 at ``tick``, so a latch at 1 clears it
     # then: the counter takes every weight in that tick.  ``OUT`` last reads the
-    # last counter a tick later, before what later ticks add; another is shut.
-    lines = [f"{gate}=2:", f"-1 T>={tick - 1}"]
-    if shut:
-        lines += [f"2 T>={tick}", f"-1 T>={tick + 1}"]
-    lines.append(f"{counter}:")
+    # counter a tick later, before what later ticks add.
+    lines = [f"{gate}=2:", f"-1 T>={tick - 1}", f"{counter}:"]
     for k, weight in enumerate(weights):
         if weight:
             lines.append(f"{weight} {latches[k]}>={gate}")
@@ -162,55 +143,6 @@ def _threshold_output_lines(
     lines.extend(f"{delta} {counter}>={row}" for row, delta in steps)
     lines.extend(("PRINT:", f"1 T>={tick}", "EXIT=1:", f"-1 T>={tick}"))
     return lines
-
-
-def _split_programs(truth_table: str, n: int) -> list[str]:
-    """Return the threshold sums that look two halves up in turn."""
-    return [
-        _split_program(n, split)
-        for split in split_lookups(
-            input_weights(truth_table, n),
-            lambda lookup: len(change_points(lookup.table)),
-        )
-    ]
-
-
-def _split_program(n: int, split: SplitLookup) -> str:
-    """Sum the first inputs' weights, then that answer with the later inputs'.
-
-    ``bit`` steps along the first answers while ``one`` is live, then the
-    second gate takes it as it does a latch.  ``one`` is emptied a tick later,
-    or its steps would fire again; the rest is :func:`_threshold_program`.
-    """
-    first, weights = split.first, (split.state, *split.second.weights)
-    identifiers = _free_names(_RESERVED)
-    one, gate, two, late, bit = (next(identifiers) for _ in range(5))
-    latches = [next(identifiers) for _ in range(n)]
-    windows = [next(identifiers) for _ in range(n)]
-    base, steps = _threshold_steps(first.table)
-    low = sum(min(weight, 0) for weight in first.weights)
-
-    lines = _threshold_pulse_lines(n)
-    # The last latch is read past its own tick too, so no window falls on.
-    weighed = [a or b for a, b in zip(first.weights, split.second.weights, strict=True)]
-    lines += _threshold_window_lines(windows, latches, [*weighed, 0])
-    lines += _threshold_counter_lines(
-        gate, one, first.weights, latches, 2 * n, shut=True
-    )
-    if low:
-        lines.append(f"{-low} T>={2 * n}")
-    # More than the sum and a tick of its start, and containers clamp at 0.
-    emptied = 2 * sum(map(abs, first.weights)) + 1
-    lines.append(f"-{emptied} T>={2 * n + 1}")
-    lines.append(f"{bit}={base}:")
-    lines += [f"{delta} {one}>={row}" for row, delta in steps]
-    lines += _threshold_counter_lines(late, two, weights, [bit, *latches], 2 * n + 2)
-    low = sum(min(weight, 0) for weight in weights)
-    if low:
-        lines.append(f"{-low} T>={2 * n + 2}")
-    base, steps = _threshold_steps(split.second.table)
-    lines += _threshold_output_lines(two, base, steps, 2 * n + 3)
-    return "\n".join(lines)
 
 
 def _narrow_rule_parts(program: str, width: int) -> list[str | tuple[int, str]]:
@@ -267,7 +199,7 @@ def _narrow_rules(program: str, width: int) -> str:
     return "\n".join(output)
 
 
-def _walked(found: Machine, used: set[int], n: int, held: int = 0) -> str:
+def _walked(found: Machine, used: set[int], n: int) -> str:
     """Return containers holding a state machine's state, whatever ``n``.
 
     ``P`` alternates 1, 0 and the reader copies it, so input ``k`` sits in
@@ -277,11 +209,6 @@ def _walked(found: Machine, used: set[int], n: int, held: int = 0) -> str:
     ``2K`` higher, and ``OUT`` takes the answer of the move it names, so the
     run halts in ``2n + 2`` ticks.  ``J`` is not counted for an ignored
     input, one rule crashing it to 0.
-
-    With ``held``, a move takes two inputs
-    (:func:`~esolangs.generation.machine.paired`), the first read ``held`` reads
-    before the second: a chain of cells passes each on, one a tick.  ``J`` is
-    then ``4S + 2 * first + second + 1``, and the first ``held`` move nothing.
     """
     states, size = len(found.answers), len(found.moves)
     pairs = list(product(range(states), range(size)))
@@ -290,8 +217,6 @@ def _walked(found: Machine, used: set[int], n: int, held: int = 0) -> str:
     lines += [":", "1 P>=1", "-1 P<=0", f"-2 T>={2 * n}", "IN:"]
     lines += ["J:", "1 P<=0", "1 IN>=49", f"-{crash} P>=1"]
     lines += [f"{size} S>={state}" for state in range(1, states)]
-    if held:
-        lines.append("2 C1>=1")
     for skipped, run in groupby(range(n - 1), lambda k: k not in used):
         if skipped:
             ks = list(run)
@@ -321,37 +246,20 @@ def _walked(found: Machine, used: set[int], n: int, held: int = 0) -> str:
         for at in range(1, len(answers))
         if answers[at] != answers[at - 1]
     ]
-    # ``IN`` keeps a character two ticks, so the chain is a tick shorter.
-    for cell in range(1, 2 * held):
-        read, low = (f"C{cell + 1}", 1) if cell < 2 * held - 1 else ("IN", _ASCII_ONE)
-        lines += [f"C{cell}:", f"1 {read}>={low}", f"-99 {read}<={low - 1}"]
     lines += ["PRINT:", f"1 T>={2 * n}", "EXIT=1:", f"-1 T>={2 * n + 1}"]
     return "\n".join(lines)
 
 
-def _walks(table: str, n: int) -> Iterator[str]:
-    """Yield walks an input a move, then one an input of each half."""
-    for found, used in walks(table, n):
-        yield _walked(found, used, n)
-    if n % 2 == 0 and n > 2 and (joined := paired(table, n)):
-        # A rule a change in the moves: the order of the states sets the count.
-        for drawn in (joined, *numberings(joined)):
-            yield _walked(drawn, set(range(n // 2, n)), n, n // 2)
+def _walks(table: str, n: int) -> list[str]:
+    return [_walked(found, used, n) for found, used in walks(table, n)]
 
 
 def container(truth_table: str, width: int | None = None) -> str:
     """Build Container rules; narrow widths factor constants and deltas."""
-    best = _bare_clock(_zero_default(_program(truth_table, width)))
-    for split in _split_programs(truth_table, _validate_truth_table(truth_table)):
-        narrowed = split if width is None else _narrow_rules(split, width)
-        program = _bare_clock(_zero_default(narrowed))
-        # A narrow split must be no wider than what it replaces.
-        if len(program) < len(best) and (
-            width is None or grid_width(program) <= max(width, grid_width(best))
-        ):
-            best = program
+    best = _program(truth_table, width)
     for walk in _walks(truth_table, _validate_truth_table(truth_table)):
         program = walk if width is None else _narrow_rules(walk, width)
+        # A narrow walk must be no wider than what it replaces.
         if len(program) < len(best) and (
             width is None or grid_width(program) <= max(width, grid_width(best))
         ):
@@ -359,69 +267,41 @@ def container(truth_table: str, width: int | None = None) -> str:
     return best
 
 
-#: The tick ``T`` and the empty-named reader ``""`` that every non-constant
-#: program opens with.
-_CLOCK = "T:\n1 T>=T\n:\n"
-
-
-def _zero_default(program: str) -> str:
-    """Spell ``name=0:`` as ``name:``; the page: "it is set by default to zero"."""
-    return re.sub(r"(?m)^([^\s=:]+)=0:$", r"\1:", program)
-
-
-def _bare_clock(program: str) -> str:
-    """Compare the clock with the reader instead of a constant or itself.
-
-    ``T>=`` is ``T`` against the empty-named container.  The reader's rules
-    are +1, -2, +2, ... at rising ticks, so the ones firing are a prefix
-    summing to at most 1: it starts at 0 with ``T`` and gains at most what
-    ``T`` gains, so ``T>=`` holds on every tick, as ``T>=T`` and ``T>=0`` do.
-    """
-    if not program.startswith(_CLOCK):
-        return program
-    rest = program[len(_CLOCK) :]
-    if rest.startswith("1 T>=0\n"):
-        rest = "1 T>=\n" + rest[len("1 T>=0\n") :]
-    return "T:\n1 T>=\n:\n" + rest
-
-
 def _program(
     truth_table: str, width: int | None = None, *, balance: bool = False
 ) -> str:
     n = _validate_truth_table(truth_table)
-    if truth_table.count(truth_table[0]) == len(truth_table):
-        # [ablations.constant_table_audit_20261101]: one pulse per two ticks.
-        program = (
-            f"T={n}:\n-1 P>=1\nP=1:\n-1 P>=1\n1 P<=0\n:\n"
-            "1 P>=1\n-1 P<=0\n"
-            f"IN:\nOUT={_ASCII_ZERO + int(truth_table[0])}:\n"
-            "PRINT:\n1 T<=0\nEXIT:\n1 T<=0"
-        )
-        return program if width is None else _narrow_rules(program, width)
+    if constant := _constant(truth_table, n):
+        return constant if width is None else _narrow_rules(constant, width)
     weights, projected = input_weights(truth_table, n)
     program = _threshold_program(n, weights, projected)
-    # Interchangeable inputs share a weight, a class of g a digit of g + 1
-    # values, so a symmetric table steps ``OUT`` along its answers by count.
-    for summed in signed_sums(WeightedLookup(weights, projected)):
-        counted = _threshold_program(n, summed.weights, summed.outputs, summed.low)
-        program = min(program, counted, key=len)
     if balance:
         return balance_container(truth_table, program)
-    if n >= 4:
-        # Blocks follow the essential inputs, so an ignored one costs its read.
-        low = block_bits(sum(map(bool, weights)))
-        lookup = _packed_program(n, weights, low, _words(projected, 1 << low))
-        # A narrow delta can expand into exponentially many single-unit rules.
-        # Compared as emitted: the lookup's clock spells 2 characters
-        # shorter, which a counted sum tying it raw would hide (562 against
-        # 564 on 6 of 6,534 tables).
-        if len(_bare_clock(_zero_default(lookup))) < len(
-            _bare_clock(_zero_default(program))
-        ) and (width is None or grid_width(lookup) <= width):
-            return lookup
+    # Blocks follow the essential inputs, so an ignored one costs its read.
+    low = block_bits(sum(map(bool, weights)))
+    lookup = _packed_program(n, weights, low, _words(projected, 1 << low))
+    # A narrow delta can expand into exponentially many single-unit rules.
+    if (
+        lookup
+        and len(lookup) < len(program)
+        and (width is None or grid_width(lookup) <= width)
+    ):
+        return lookup
     if width is None or grid_width(program) <= width:
         return program
     return _narrow_rules(program, width)
+
+
+def _constant(truth_table: str, n: int) -> str | None:
+    """Return a constant table's program: one pulse per two ticks."""
+    if len(set(truth_table)) > 1:
+        return None
+    return (
+        f"T={n}:\n-1 P>=1\nP=1:\n-1 P>=1\n1 P<=0\n:\n"
+        "1 P>=1\n-1 P<=0\n"
+        f"IN:\nOUT={_ASCII_ZERO + int(truth_table[0])}:\n"
+        "PRINT:\n1 T<=0\nEXIT:\n1 T<=0"
+    )
 
 
 def _block_word(table: str, block: int, size: int) -> int:
@@ -490,9 +370,9 @@ def _packed_program(
             first = reads[k] + 1
             counted[weights[k] < size].update(range(first, first + units[k]))
     high_ticks, low_ticks = counted
-    lines = ["T:", "1 T>=T", ":"]
+    lines = [*_CLOCK]
     for i, tick in enumerate(reads[:-1]):
-        lines += [f"{2 - (i == 0)} T>={tick}", f"-2 T>={tick + 1}"]
+        lines += [f"{2 - (i == 0)} T>={tick or ''}", f"-2 T>={tick + 1}"]
     lines[-1] = "IN:"  # the last read leaves the reader on
     for k in latched:
         tick = reads[k]
@@ -522,7 +402,7 @@ def _packed_program(
         lines += _counter(low, low_ticks, end, next(masks), close=True)
         lines.append(f"-1 T>={end + 1}")
     previous = next(words)
-    lines.append(f"{word}={previous}:")
+    lines.append(f"{word}={previous}:" if previous else f"{word}:")
     for h, value in enumerate(words, blocks + 1):
         if value != previous:
             lines.append(f"{value - previous} {high}>={h}")
@@ -601,6 +481,5 @@ def balance_container(table: str, default: str) -> str:
 def container_request(request: GenerationRequest) -> Program:
     """Emit source; balanced output right-aligns the rules' deltas."""
     if request.balance:
-        text = _bare_clock(_zero_default(_program(request.table, balance=True)))
-        return align_fields(text, 1)
+        return align_fields(_program(request.table, balance=True), 1)
     return container(request.table, request.width)

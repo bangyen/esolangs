@@ -151,7 +151,7 @@ def check_l3(max_n: int = 12) -> list[str]:
         reader = emitted[emitted.index(":") + 1 : emitted.index("IN=50:")]
         ticks = [rule.split(" T>=") for rule in reader]
         assert sum(int(delta) for delta, _ in ticks) == 1, f"n={n}: reader ends off"
-        assert int(ticks[-1][1]) == 2 * n - 2, f"n={n}: an n+1th read"
+        assert int(ticks[-1][1] or 0) == 2 * n - 2, f"n={n}: an n+1th read"
         assert f"1 T>={2 * n + 1}" in emitted, f"n={n}: PRINT fires at the wrong tick"
         assert len(steps) <= 1 << n, f"n={n}: more steps than rows"
         lines.append(

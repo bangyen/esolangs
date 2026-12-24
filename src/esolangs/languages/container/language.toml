@@ -13,7 +13,7 @@ admitted = 2021-05-18T21:49:00-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a threshold sum races packed word differences; a table symmetric in its essential inputs sums unit weights to its one-count. A one-tick prefix selects the word and the low inputs select its answer. A table few states answer holds the state in one container, moved an input at a time or a bit of either half"
+qualification = "a threshold sum races packed word differences: a one-tick prefix selects the word and the low inputs select its answer. A table few states answer holds the state in one container, moved an input at a time"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 170 }

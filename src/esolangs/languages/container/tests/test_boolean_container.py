@@ -8,6 +8,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_width
+from esolangs.generation.projection import input_weights
 from esolangs.generation.wrap import align_fields, balance_score
 from esolangs.languages.container import generator as boolean
 from esolangs.languages.container.generator import (
@@ -15,6 +16,9 @@ from esolangs.languages.container.generator import (
     _free_names,
     _narrow_rule_parts,
     _narrow_rules,
+    _packed_program,
+    _threshold_program,
+    _walks,
 )
 from esolangs.languages.container.interpreter import _Machine
 from esolangs.languages.container.tests.proof_container import container_threshold
@@ -28,7 +32,6 @@ from tests.support.generator_support import (
     measure_run,
     three_input_corpus_size,
 )
-from tests.support.held_walks import check_walks
 from tests.support.witness_tables import row_bits, witnesses
 
 run_container = _runner("container", lines=True)
@@ -201,7 +204,7 @@ def test_an_ignored_input_is_read_and_dropped(
         )
         costs.append(len(boolean.container(table)) - base)
         assert _evaluate("Container", boolean.container(table), inputs=8) == table
-    assert costs == [19, 19, 26]
+    assert costs == [30, 56, 26]
 
 
 @pytest.mark.parametrize("table", ["01" * 64])
@@ -237,11 +240,6 @@ def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     # The state walk draws smaller still.
     monkeypatch.setattr(boolean, "_walks", lambda *_: [])
-    counted = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(counted) == (164, 655, 9)
-    assert _evaluate("Container", counted, inputs=8) == table
-    # Parity's inputs interchange; the rest pins the block program.
-    monkeypatch.setattr(boolean, "signed_sums", lambda _lookup: [])
     balanced = esolangs.generate("Container", table, balance=True).source
     assert balance_score(balanced) == (234, 1027, 10)
     assert _evaluate("Container", balanced, inputs=8) == table
@@ -363,8 +361,23 @@ def test_balanced_conditions_share_a_column(n: int) -> None:
     assert any(line.lstrip().startswith("-") for line in rules)
 
 
-@pytest.mark.medium
-def test_walks_answer_in_order_and_in_step() -> None:
-    """An odd count has no halves to pair; a paired walk is drawn in nine orders."""
-    for n, count in ((4, 10), (7, 2)):
-        check_walks("Container", boolean._walks, count, arity=n)
+@pytest.mark.parametrize("n", range(1, 7))
+def test_every_route_answers_every_row(n: int) -> None:
+    rng = random.Random(n)
+    for rule in (
+        lambda _: rng.random() < 0.5,
+        lambda row: "11" in f"{row:b}",
+        # The first and last inputs, where there are others, are ignored.
+        lambda row: (row & (1 << n - 1) - 1) >> 1 & 5 == 1,
+    ):
+        table = "".join("01"[rule(row)] for row in range(1 << n))
+        weights, projected = input_weights(table, n)
+        low = boolean.block_bits(sum(map(bool, weights)))
+        words = boolean._words(projected, 1 << low)
+        for program in (
+            _threshold_program(n, weights, projected),
+            _packed_program(n, weights, low, words) if len(projected) > 1 else "",
+            *_walks(table, n),
+        ):
+            if program:
+                assert _evaluate("Container", program, inputs=n) == table
