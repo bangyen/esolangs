@@ -19,21 +19,23 @@ Either races a pair tree, the table as pairs ``r L (r R)`` over leaves
 i and r, which one picker applied Church-n times halves per input
 ([ablations.pair_tree]); a leaf may be a code for 2 or 4 rows, which the last
 one or two inputs decode (:data:`_CODES`); a skip reads each run of ignored inputs where
-that is shorter. The shortest ships.  Where the leading inputs leave only two
-tables, one program finds which and a second reads that bit first
-(:func:`_split`).
+that is shorter.  Where the leading inputs leave only two tables, one program
+finds which and a second reads that bit first (:func:`_split`).  A table few
+states answer races one reading term repeated
+(:mod:`esolangs.languages.yayimhere_like_esolang_ii.walk`,
+[ablations.state_machine]).  The shortest ships.
 
 Size:
-    67 chars per node, 34 per skip, 467 per crossed pair, 331 or 289 per
-    unshared leaf. A run of k >= 2 skips is 26bl(k)+50bit_count(k >> 1)-36,
-    plus 34 for odd k; an echo is 74 and one stack of its k skips. A shared
-    leaf costs 27 chars with a 668-char wrapper.
-    The pair tree is 6T+26bl(n)+50bit_count(n)+987 chars, 3T+26bl(m)+
-    50bit_count(m)+1117 for m = n-1 on two-row codes, and at most 2T+26bl(m)+
-    50bit_count(m)+1381 for m = n-2 on four-row ones.
-    n=4 parity: 1,007 chars; n=8 random 1847: 2,041 chars;
-    n=12 random 1847: 9,119 chars; n=8 first input: 887 chars.
-    First half's count above the second's, twelve inputs: 9,451 -> 1,689 chars.
+    47 chars per node, 30 per skip, 473 per crossed pair, 325 or 283 per
+    unshared leaf. A run of k >= 2 skips is 26bl(k)+50bit_count(k >> 1)-38,
+    plus 30 for odd k; an echo is 54 and one stack of its k skips. A shared
+    leaf costs 21 chars with a 646-char wrapper.
+    The pair tree is 6T+26bl(n)+50bit_count(n)+947 chars, 3T+26bl(m)+
+    50bit_count(m)+1047 for m = n-1 on two-row codes, and at most 2T+26bl(m)+
+    50bit_count(m)+1243 for m = n-2 on four-row ones.
+    n=4 parity: 893 chars; n=8 random 1847: 1,889 chars;
+    n=12 random 1847: 8,967 chars; n=8 first input: 853 chars.
+    First half's count above the second's, twelve inputs: 9,451 -> 1,629 chars.
 """
 
 import re
@@ -88,7 +90,8 @@ def _abstract(name: str, term: _Term) -> _Term:
         if not in_function:
             result = function if arg == name else _app(_B, function, bare_arg)
         elif not in_arg:
-            result = _app(_C, bare_function, arg)
+            # r a f x = f x a: C f a, four characters shorter.
+            result = _app("r", arg, bare_function)
         else:
             result = _app(_S, bare_function, bare_arg)
         memo[id(current)] = (current, in_function or in_arg, result)
@@ -166,7 +169,7 @@ def _leaf(bit: int) -> _Term:
     return _lambda(output, "junk", "stream")
 
 
-# The one arm is spelled first.
+# The zero arm is spelled first.
 _BEFORE, _BETWEEN, _AFTER = (
     "".join(_tokens(_node("L", "R"))).replace("L", " ").replace("R", " ").split(" ")
 )
@@ -285,7 +288,9 @@ def _profile_list(outputs: str) -> str:
 
 
 _CROSSED = "^^" + "".join(
-    _tokens(_lambda(_node(_node("l", "r"), _node("r", "l")), "l", "r"))
+    _tokens(
+        _lambda(_node(_node("left", "right"), _node("right", "left")), "left", "right")
+    )
 )
 
 
@@ -427,12 +432,35 @@ def _run(count: int) -> tuple[str, int]:
     """The read of ``count`` ignored inputs: a prefix and how many plain skips.
 
     From two, Church ``count`` less its low bit stacks the skips: dropping a
-    one costs 50 characters of numeral, an odd plain skip 34, a higher bit
+    one costs 50 characters of numeral, an odd plain skip 30, a higher bit
     more.
     """
     if count < 2:
         return "", count
     return "^" + _stack(count & ~1), count & 1
+
+
+def _bound_runs(runs: Sequence[tuple[bool, int]], done: _Term) -> _Term:
+    """Return ``λp.`` over ``runs`` of the reader ``p`` and of skips, then ``done``.
+
+    ``W (r g (B B f)) p = f p (g p)`` puts a run ``f`` before the rest ``g``,
+    in 23 characters and the count.
+    """
+    rest: _Term | None = None
+    for used, run in reversed(runs):
+        if not used:
+            skip = _SKIP_TERM if run == 1 else _app(_church(run), _SKIP_TERM)
+            if rest is None:
+                done = _app(skip, done)
+            else:
+                rest = _app(_B, skip, rest)
+        elif rest is None:
+            rest = _app("r", done, _church(run))
+        else:
+            ahead = _B if run == 1 else _app(_B, _B, _church(run))
+            rest = _app(_W, _app("r", rest, ahead))
+    assert rest is not None
+    return rest
 
 
 def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> str:
@@ -455,12 +483,8 @@ def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> st
         (used, len(list(g))) for used, g in groupby(i in kept for i in range(picked))
     ]
     if sum(used for used, _ in runs) > 1:
-        # Bind the picker once: abstracting it costs less than a second copy.
-        chain: _Term = "done"
-        for used, run in reversed(runs):
-            step: _Term = "pick" if used else _SKIP_TERM
-            chain = _app(step if run == 1 else _app(_church(run), step), chain)
-        text = "".join(_tokens(_app(_lambda(chain, "pick"), _PICK_TERM)))
+        # Bind the picker once: that costs less than a second copy.
+        text = "".join(_tokens(_app(_bound_runs(runs, "done"), _PICK_TERM)))
         tokens = ["^^", text.replace("done", done)]
     else:
         text = done
@@ -529,6 +553,12 @@ def _program(truth_table: str, *, share_output: bool = True) -> str:
         selector = min(selector, _classed_list(*classed), key=len)
     for signed in signed_lookups(input_weights(truth_table, n)):
         selector = min(selector, _classed_list(*signed), key=len)
+    # walk.py builds on this module's terms.
+    from esolangs.languages.yayimhere_like_esolang_ii.walk import walked
+
+    kept = essential_inputs(truth_table, n)
+    if kept and (walk := walked(read_at(truth_table, kept, n), kept, n)) is not None:
+        selector = min(selector, walk, key=len)
     pairs = (
         _pairs(truth_table, n, kept, held)
         for kept in (tuple(range(n)), tuple(essential_inputs(truth_table, n)))
@@ -574,7 +604,7 @@ def _tree(truth_table: str, *, share_output: bool = False) -> str:
             fragments.append(_CROSSED)
             pending.extend(((depth + 2, child * 2 + 1), (depth + 2, child * 2)))
         elif shared := min(ignored(depth + 1, child), ignored(depth + 1, child + 1)):
-            # 74 + a stack of k against 67 + two runs of k: shorter from k = 1.
+            # 54 + a stack of k against 47 + two runs of k: shorter from k = 1.
             below = depth + 1 + shared
             parts: dict[str, str | tuple[int, int]] = {
                 "K": _stack(shared),
@@ -585,7 +615,7 @@ def _tree(truth_table: str, *, share_output: bool = False) -> str:
         else:
             fragments.append(_BEFORE)
             pending.extend(
-                (_AFTER, (depth + 1, child), _BETWEEN, (depth + 1, child + 1))
+                (_AFTER, (depth + 1, child + 1), _BETWEEN, (depth + 1, child))
             )
     fragments.append("i")
     if share_output and saving > len(_SHARED_PREFIX) + len(_SHARED_OUTPUT):

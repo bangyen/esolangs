@@ -39,7 +39,7 @@ _SIZES = {
     Smallfuck: 1414; Sonata: 339; StackFlow: 4026; Subleq: 704; Super SNUSP: 177;
     Taglate: 651; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines: 3164;
     Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
-    in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3483;
+    in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
     ZTOALC L: 2563
     """,
     "thirds": """
