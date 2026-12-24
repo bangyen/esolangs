@@ -42,9 +42,9 @@ archive_context = { audited = "2026-10-19" }
 
 [ablations.packed_pairs_20261217]
 kind = "measurement"
-audited = 2026-12-17
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1140 }
+source = { unit = "chars", value = 1139 }
 scale = 1
 budget = 30
 band = "fast"
@@ -55,11 +55,11 @@ notes = "A walk storing two rows a cell races the tree. The last essential input
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1599, after = 1140, unit = "chars" }
+source = { before = 1599, after = 1139, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.six_five.generator:six_five_request"
 notes = "Half the stored part was strides: one character per cell an input moved. A mark now heads each block, its value the block index's trailing zeros, so a short loop runs right to the next mark of an input's level. Reading in the odd cells drops the stride every input shared. Full random tables save 16.1% at n=7, 20.5% at n=8, 28.5% at n=10 and 34.8% at n=14, and six inputs join the race."
 
@@ -134,9 +134,9 @@ tests = [
 
 [ablations.plain_label_guard_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 40 }
+source = { unit = "chars", value = 34 }
 scale = 1
 budget = 10
 band = "fast"

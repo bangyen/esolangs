@@ -113,14 +113,14 @@ notes = "A preset held one answer. Four depths hold two: the last read adds one 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 3, rule = "parity" }
-source = { value = 346, unit = "cells" }
+source = { value = 384, unit = "cells" }
 seed = 0
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "The unsnaked weighted lookup removed: the snaked one folds the same presets, and no program changes on some 860 tables at n=1..12, default, balanced and at widths 20, 40 and 60."
+notes = "The unsnaked weighted lookup removed: the snaked one folds the same presets, and no program changes on some 860 tables at n=1..12, default, balanced and at widths 20, 40 and 60. 384 cells is 346 characters."
 
 [audits]
 trick_prototype = 2026-11-02

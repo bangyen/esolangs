@@ -35,25 +35,25 @@ notes = "every serpentine turn at column 0 through the edge wrap, and the top ro
 kind = "replay"
 baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
 witness = { arity = 8, rule = "parity" }
-source = { before = 1311, after = 173, unit = "chars" }
+source = { before = 1311, after = 45, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-04
+audited = 2026-12-24
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "Canonical repeated-subtree rule: the quasi-reduced decision diagram from subtree_ids (MSB first, flowing east) races the lookup on characters, the lookup winning ties, at node pitch 3 and 4 (3 can run out of join rows: 1-2% of tables). Never larger: 50 random tables at each of n=6/7/8/10 (seed 1847 + arity) keep their size, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 27.3%/42.9%/64.3%/84.7% at n=6/7/8/10; 2n-one sparse tables 0.0%/0.0%/0.3%/4.1%. All arity-3 tables total 32,991 to 25,655 chars. Paths in this reversible language meet only on an x that tells them apart, so each merge tags the spent input cell: + on the lowest edge, C on the others, + between joins. Added state: none beyond the per-level subtable map. Parity now counts (173 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 AND parity of the other 7 is 373."
+notes = "Canonical repeated-subtree rule: the quasi-reduced decision diagram from subtree_ids (MSB first, flowing east) races the lookup on characters, the lookup winning ties, at node pitch 3 and 4 (3 can run out of join rows: 1-2% of tables). Never larger: 50 random tables at each of n=6/7/8/10 (seed 1847 + arity) keep their size, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 27.3%/42.9%/64.3%/84.7% at n=6/7/8/10; 2n-one sparse tables 0.0%/0.0%/0.3%/4.1%. All arity-3 tables total 32,991 to 25,655 chars. Paths in this reversible language meet only on an x that tells them apart, so each merge tags the spent input cell: + on the lowest edge, C on the others, + between joins. Added state: none beyond the per-level subtable map. Parity now counts (173 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 AND parity of the other 7 is 373. Signed weights later took parity to 45."
 
 [ablations.mirrored_diagram]
 kind = "replay"
 baseline_revision = "089e4409226d99f280596773c5868ec89987269f"
 witness = { arity = 8, rule = "and" }
-source = { before = 273, after = 143, unit = "chars" }
+source = { before = 273, after = 39, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-22
+audited = 2026-12-24
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "The diagram also races mirrored: x, which reads the horizontal bit alone, turns 1 north and 0 south; each edge keeps its true bit, so halts and merges are unchanged. AND's live path stays on one row as OR's does. AND 222 -> 135 (39.2%) at n=7, 273 -> 154 (43.6%) at n=8, 390 -> 192 at n=10; NAND 271 -> 157, 333 -> 179, 475 -> 223; OR, NOR, parity unchanged, random -0.59% at n=3 and 0 from n=5 (notes/research-scan/twod_mirror_test.py). All 1,622 mirrored diagrams of every table to n=3 and 300 random at n=4, 5 correct on every row. Corpus: 288 of 4,012 changed, none longer, 4,200 rows correct. AND now counts (143 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 XOR the AND of the other 7 is 353."
+notes = "The diagram also races mirrored: x, which reads the horizontal bit alone, turns 1 north and 0 south; each edge keeps its true bit, so halts and merges are unchanged. AND's live path stays on one row as OR's does. AND 222 -> 135 (39.2%) at n=7, 273 -> 154 (43.6%) at n=8, 390 -> 192 at n=10; NAND 271 -> 157, 333 -> 179, 475 -> 223; OR, NOR, parity unchanged, random -0.59% at n=3 and 0 from n=5 (notes/research-scan/twod_mirror_test.py). All 1,622 mirrored diagrams of every table to n=3 and 300 random at n=4, 5 correct on every row. Corpus: 288 of 4,012 changed, none longer, 4,200 rows correct. AND now counts (143 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 XOR the AND of the other 7 is 353. Signed weights later took AND to 39."
 
 [ablations.paired_cells_20261220]
 kind = "replay"

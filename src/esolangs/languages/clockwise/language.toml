@@ -84,14 +84,14 @@ notes = "The four lanes stood on alternate rows because a climb past a join must
 kind = "replay"
 baseline_revision = "eb60c95268c1e61ea8a987ee17cd7d9194d6e3f0"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 73998, after = 57540, unit = "cells" }
+source = { before = 73998, after = 45232, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-15
+audited = 2026-12-24
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
-notes = "The four-lane lookup (two gadget bands, n-1 input countdown, four westbound lanes 00/01/10/11 reading the last essential input) drops from 18 to 14 rows: each band-1 gadget climbs into the next head on its own return row, the last gadget runs west under the lanes turned half a turn so its rail reads input n-2 and climbs into the countdown (no return row or west wire), and trailing inputs are read in each lane instead of down column 0. Added state: none. n=8 random 1847 4,878 -> 3,780 cells (3,765 -> 2,874 chars), n=10 18,702 -> 14,532 (14,181 -> 10,970), n=12 73,998 -> 57,540 (55,701 -> 43,258 chars, 1.29x); scaling 18T+270 -> 14T+196 from n=6; steps 9T+6n+72 -> 7T+4n+38. Scripts: notes/clockwise-rows/{verify,measure,steps,diagram_steps}.py."
+notes = "The four-lane lookup (two gadget bands, n-1 input countdown, four westbound lanes 00/01/10/11 reading the last essential input) drops from 18 to 14 rows: each band-1 gadget climbs into the next head on its own return row, the last gadget runs west under the lanes turned half a turn so its rail reads input n-2 and climbs into the countdown (no return row or west wire), and trailing inputs are read in each lane instead of down column 0. Added state: none. n=8 random 1847 4,878 -> 3,780 cells (3,765 -> 2,874 chars), n=10 18,702 -> 14,532 (14,181 -> 10,970), n=12 73,998 -> 57,540 (55,701 -> 43,258 chars, 1.29x); scaling 18T+270 -> 14T+196 from n=6; steps 9T+6n+72 -> 7T+4n+38. Scripts: notes/clockwise-rows/{verify,measure,steps,diagram_steps}.py. This change alone reached 57,540; adjacent_lanes took it to 45,232."
 
 [audits]
 trick_prototype = 2026-11-02
