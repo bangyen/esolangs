@@ -22,6 +22,7 @@ Errors:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import lru_cache
 from typing import Any
 
 from esolangs.languages.container.lifecycle import CAPABILITIES
@@ -94,6 +95,7 @@ def _constant(text: str) -> int | None:
         return None
 
 
+@lru_cache(maxsize=1 << 12)  # reading them again each tick was 70% of a run
 def _condition(text: str) -> _Condition:
     """Split ``A>=B`` or ``A<=B``; a name wins over a number when evaluated."""
     below = "<" in text
@@ -108,8 +110,6 @@ class Con:
         """Create a container with the given ``name`` and no rules."""
         self.name = name
         self.rules: list[tuple[int, str]] = []
-        # Reading a condition's text again each tick was 70% of a run.
-        self._read: dict[str, _Condition] = {}
 
     def add(self, cond: str) -> None:
         """Append a rule ``n cond`` that adds ``n`` when ``cond`` holds."""
@@ -126,9 +126,7 @@ class Con:
         """Return the value after applying every satisfied rule."""
         res = var[self.name]
         for n, c in self.rules:
-            if c not in self._read:
-                self._read[c] = _condition(c)
-            below, x, x_constant, y, y_constant = self._read[c]
+            below, x, x_constant, y, y_constant = _condition(c)
             left, right = var.get(x, x_constant), var.get(y, y_constant)
             if left is None or right is None:
                 # Neither a container nor a number: raises the reader's error.
