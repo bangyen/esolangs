@@ -686,7 +686,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   a program without blanks around it, is 33 steps for five instructions.
 - StackFlow is Turing complete with [three stacks](stackflow-stacks.md) and
   finite-state with two, which its page asks. If rules may push anywhere, two can
-  grow, but [whether they halt is decidable](stackflow-stacks.md#halting-is-decidable).
+  grow, but [whether they halt is decidable](stackflow-stacks.md#halting-is-decidable). A
+  run that halts can be [as long as Ackermann's function](stackflow-stacks.md#how-long-a-run-can-be).
 
 ## Scaling status
 
