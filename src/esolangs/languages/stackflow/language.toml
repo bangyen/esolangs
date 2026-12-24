@@ -138,7 +138,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from six essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones"
+qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from six essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones; a table few states answer has a rule a state, two numbers' inputs popped in turn from a stack each"
 
 [resource_evidence]
 version = 3

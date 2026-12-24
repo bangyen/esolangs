@@ -32,7 +32,7 @@ _SIZES = {
     _@/": 911; Befunge: 112; Boolfuck: 304; brainfuck: 191; BrainIf: 914; Caballo:
     100; Circlefuck: 245; Container: 443; FALSE: 68; Inject: 194; Monotonic
     Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387; Smallfuck: 346;
-    Suffolk: 686; Whitespace: 221
+    StackFlow: 1063; Suffolk: 686; Whitespace: 221
     """,
     "halves": """
     3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2046; Algebraic Programming

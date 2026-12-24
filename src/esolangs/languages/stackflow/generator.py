@@ -26,7 +26,8 @@ over the later inputs reads last (:func:`_halves`): n=12 random xor halves
 
 A table few states answer also races a walk (:func:`_walk`): all inputs on
 one stack, one rule a state on stack 1 and on stack 2, whatever n: n=12 two
-adjacent ones 758 chars against 2,379.
+adjacent ones 758 chars against 2,379.  Two numbers may take a stack each,
+popped in turn (:func:`_stepped`; a shared bit 4,354 -> 1,063).
 
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
@@ -240,12 +241,38 @@ def _halves(n: int, used: list[int], bits: str, joined: str, m: int) -> Template
     return layout_fragments(tuple(parts))
 
 
-def _walk(found: Machine, n: int) -> TemplateLayout:
+def _in_turn(found: Machine, n: int) -> tuple[Machine, list[int]]:
+    """Return ``found`` with a state for each number it reads next, and that number.
+
+    The two numbers' ``n`` inputs come in turn, the first's at the start.  States
+    are numbered by the pass that first starts in them.
+    """
+    code = {(found.start, 0): 0}
+    made: list[dict[int, int]] = [{}, {}]
+    now = {found.start}
+    for done in range(n):
+        after = set()
+        for half, going in zip(found.moves, made, strict=True):
+            for state in sorted(now):
+                if (to := half[state]) is not None:
+                    after.add(to)
+                    place = code.setdefault((to, (done + 1) % 2), len(code))
+                    going[code[state, done % 2]] = place
+        now = after
+    zero, one = (tuple(map(going.get, range(len(code)))) for going in made)
+    answers = tuple(found.answers[state] for state, _ in code)
+    return Machine((zero, one), answers, 0), [number for _, number in code]
+
+
+def _walk(found: Machine, n: int, reads: list[int] | None = None) -> TemplateLayout:
     """Draw ``found``: a state's rule names both moves and pops the next input.
 
     Stack 3 holds every input, so bit ``b`` pops stack ``1 + b``, where that
     move waits.  Each rule pushes its state's answer on stack 4, which the
     halting ``h`` under the inputs pops: the last state's.
+
+    With ``reads``, the second half of the inputs is on stack 7, and a state pops
+    the number it names.
     """
     moves = found.moves
     states = dict(zip(range(len(moves[0])), symbols(), strict=False))
@@ -262,16 +289,32 @@ def _walk(found: Machine, n: int) -> TemplateLayout:
             )
             if (answer := found.answers[state]) is not None:
                 body += f"push `{int(answer)}` on 4; "
-            rules.append(f"`{states[state]}`: {body}pop 3")
+            rules.append(
+                f"`{states[state]}`: {body}pop {7 if reads and reads[state] else 3}"
+            )
         first = ["h", states[found.start]] if stack == 1 else ["h"]
         parts += [*define(stack, list(first), rules), "\n\n"]
-    reads = ["`h`: push `h` on 3; pop 4", "`0`: pop 1", "`1`: pop 2"]
-    parts += [*define(3, ["h", *[INPUT] * n], reads), "\n\n"]
+    pops = ["`h`: push `h` on 3; pop 4", "`0`: pop 1", "`1`: pop 2"]
+    first_half = (n + 1) // 2 if reads else n
+    parts += [*define(3, ["h", *[INPUT] * first_half], pops), "\n\n"]
     emit = ["`h`: halt", "`0`: push `0` on 5; pop 6", "`1`: push `1` on 5; pop 6"]
     parts += [*define(4, ["h"], emit), "\n\n"]
     parts += [*define(5, ["0"], ["`0`: halt", "`1`: halt"]), "\n\n"]
     parts += define(6, ["h"], ["`h`: halt"])
+    if reads:
+        pops[0] = "`h`: push `h` on 7; pop 4"
+        parts += ["\n\n", *define(7, ["h", *[INPUT] * (n - first_half)], pops)]
     return layout_fragments(tuple(parts))
+
+
+def _stepped(table: str, n: int) -> TemplateLayout | None:
+    """Walk two numbers' bits in step, each number's from its last."""
+    half = (n + 1) // 2
+    order = [i for at in range(half) for i in (half - 1 - at, n - 1 - at)][:n]
+    if n < 3 or (found := machine(read_at(table, order, n))) is None:
+        return None
+    turns, reads = _in_turn(found, n)
+    return _walk(turns, n, reads)
 
 
 def stackflow_request(request: GenerationRequest) -> TemplateLayout:
@@ -289,6 +332,8 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     # Execution takes the last input first, and so does the machine.
     if found := machine(read_at(request.table, list(range(n - 1, -1, -1)), n)):
         candidates.append(_walk(found, n))
+    if (stepped := _stepped(request.table, n)) is not None:
+        candidates.append(stepped)
     if len(used) >= 6:
         candidates += (stored_table(request.table, n, used, low) for low in (1, 2, 3))
     return min(candidates, key=lambda layout: len(layout.source))
