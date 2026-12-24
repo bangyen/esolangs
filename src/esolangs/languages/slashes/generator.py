@@ -23,6 +23,10 @@ only the essential inputs of one symmetric on those alone.  Inputs the table
 cannot tell apart otherwise share a weight, the stars a set one leaves, over
 the outputs by a count a class.  A negative weight's stars are a clear one's.
 
+A state machine races too (:func:`_walk`): the inputs stay data, and a
+macro of its moves runs once an input: two adjacent ones at n=12, 236 -> 106
+chars.
+
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
     Beyond, O(T) chars: run sweeps expand from one fixed macro
@@ -46,10 +50,12 @@ from itertools import chain, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    read_at,
     signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -153,6 +159,66 @@ def _run(count: int) -> tuple[str, str]:
     return min(spelled, key=lambda pair: len(pair[0]) + len(pair[1]))
 
 
+#: State names past the two that are their answer: letters and ideographs no
+#: other rule or slot spells.
+_STATES = "ABCDEFGHIJKLNOPQRSTUVWXYZcdefghijklmnopqrstuvwxyz23456789"
+
+
+def _walk(truth_table: str, n: int, *, back: bool) -> TemplateLayout | None:
+    """A state beside the inputs, one rule a move in a macro used once an input.
+
+    The rules of a state take it and the input beside it to the next state.
+    Where that state's rules are still to come, or are these ones, ``__``
+    keeps them off until the macro's last rule drops it.  ``!`` in a pattern
+    keeps a rule off later copies of itself.  ``back`` reads the last input
+    first, the state behind the inputs.  Contains 01011 at n=12: 294 -> 172
+    chars.
+    """
+    order = list(range(n))[::-1] if back else list(range(n))
+    found = machine(read_at(truth_table, order, n), len(_STATES))
+    if found is None:
+        return None
+    states = range(len(found.answers))
+    names: dict[int, str] = {}
+    for digit in "01":
+        state = next((s for s in states if found.answers[s] == (digit == "1")), None)
+        if state is not None:
+            names[state] = digit
+    spare = iter(_STATES)
+    for state in states:
+        names[state] = names.get(state) or next(spare)
+    body = ""
+    marked = False
+    # Most moves lead onward, so the later states' rules go first.
+    for state in reversed(states):
+        for letter, half in zip("ab", found.moves, strict=True):
+            if (to := half[state]) is None:
+                continue
+            mark = "_!_" if to <= state else ""
+            marked = marked or bool(mark)
+            if back:
+                body += f"|{letter}!{names[state]}|{mark}{names[to]}|"
+            else:
+                body += f"|{names[state]}!{letter}|{names[to]}{mark}|"
+    if marked:
+        body += "|_!_||"
+    # ``|`` and ``!`` become the delimiter and the escape once the copies exist.
+    plain = body.replace("!", "\\\\")
+    escapes = "/!/\\\\/"
+    if len(escapes) + len(body) < len(plain):
+        rules = f"/M/{body}//|/\\///!/\\\\/" + "M" * n
+    else:
+        rules = f"/M/{plain}//|/\\//" + "M" * n
+    rules += "".join(
+        f"/{names[s]}/{int(answer)}/"
+        for s, answer in enumerate(found.answers)
+        if answer is not None and names[s] not in "01"
+    )
+    slots = (_INPUT,) * n
+    start = names[found.start]
+    return layout_fragments((rules, *slots, start) if back else (rules + start, *slots))
+
+
 def slashes(truth_table: str) -> str:
     """Return the rules, then the input slots, the cursor and the table.
 
@@ -180,6 +246,8 @@ def _layout(truth_table: str) -> TemplateLayout:
         tree = _rows(truth_table, n)
     layouts = [tree] if counted is None else [tree, counted]
     layouts += map(_counted, signed_lookups(projected))
+    walks = (_walk(truth_table, n, back=back) for back in (False, True))
+    layouts += filter(None, walks)
     return min(layouts, key=lambda layout: len(layout.source))
 
 

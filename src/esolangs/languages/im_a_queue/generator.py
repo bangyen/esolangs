@@ -24,7 +24,8 @@ the same way, the word an entry per count a class.
 
 Where the leading inputs leave only two tables, a first lookup runs before
 the later inputs are enqueued and leaves their front its share of the second
-lookup's zeros (:func:`_halves`).
+lookup's zeros, which may split again (:func:`_halves`): ``f ^ g ^ h`` over
+thirds is 583 chars at n=12, 1,553 as two.
 
 A table few states answer also races a walk, one such lookup an input: the
 state is zeros behind the input, the entries its successor's code
@@ -46,11 +47,11 @@ from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
+    chained_lookups,
     counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -74,8 +75,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     flipped = truth_table.translate(_FLIP)
     negated = layout_fragments((*reads, _route(flipped, n, negate=True)))
     halves = [
-        _halves(split, n)
-        for split in split_lookups(input_weights(truth_table, n), _price)
+        _halves(chain, n)
+        for chain in chained_lookups(input_weights(truth_table, n), _price)
     ]
     walks = [] if (found := machine(truth_table)) is None else [_walk(found, n)]
     return min((plain, negated, *halves, *walks), key=lambda layout: len(layout.source))
@@ -125,32 +126,35 @@ def _price(lookup: WeightedLookup) -> int:
     return len(lookup.table) if min(lookup.weights) >= 0 else 1 << 62
 
 
-def _halves(split: SplitLookup, n: int) -> TemplateLayout:
-    """Look the bit up, then read it as zeros ahead of the later inputs'.
+def _halves(chain: list[SplitLookup], n: int) -> TemplateLayout:
+    """Look a bit up, then read it as zeros ahead of the next inputs'.
 
-    The first word follows a run of ``G`` ones, ``G`` its length.  ``00;`` met
-    ``G`` times eats the index's zeros and enqueues a zero for each of the
+    A lookup's word follows a run of ``G`` ones, ``G`` its length.  ``00;``
+    met ``G`` times eats the index's zeros and enqueues a zero for each of the
     ``G - index`` ones it meets, so ``G - 1`` removals front the entry with
-    ``G + 1`` bits left whatever the index.  The later inputs go behind those,
+    ``G + 1`` bits left whatever the index.  The next inputs go behind those,
     the entry enqueues its weight in zeros behind them, and the ``G + 1`` are
-    removed.
+    removed.  Every lookup but the last leaves its bit so.
     """
-    first, state, second = split
-    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-    entries = len(first.table)
-    find = _take(dict(enumerate(first.weights)), range(lead))
-    find += "11" * entries + "".join("1" + bit for bit in reversed(first.table))
-    find += "00;" * entries + ";" * (entries - 1)
-    weights = dict(enumerate(second.weights[lead:]))
+    parts: list[str | InputSlot] = []
+    done, drop = 0, ""
+    for first, state, _ in chain:
+        lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+        entries = len(first.table)
+        find = drop + _take(dict(enumerate(first.weights)), range(done, lead))
+        find += "11" * entries + "".join("1" + bit for bit in reversed(first.table))
+        find += "00;" * entries + ";" * (entries - 1)
+        parts += [*("1", _INPUT) * (lead - done), find]
+        done, drop = lead, "00" * state + ";" * (entries + 1)
+    second = chain[-1].second
+    weights = dict(enumerate(second.weights[done:]))
     flipped = second.table.translate(_FLIP)
     last = min(
-        _outright(weights, n - lead, second.table, negate=False),
-        _outright(weights, n - lead, flipped, negate=True),
+        _outright(weights, n - done, second.table, negate=False),
+        _outright(weights, n - done, flipped, negate=True),
         key=len,
     )
-    drop = "00" * state + ";" * (entries + 1)
-    later = ("1", _INPUT) * (n - lead)
-    return layout_fragments((*("1", _INPUT) * lead, find, *later, drop + last))
+    return layout_fragments((*parts, *("1", _INPUT) * (n - done), drop + last))
 
 
 def _route(truth_table: str, n: int, *, negate: bool) -> str:

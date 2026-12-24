@@ -19,8 +19,11 @@ n=12 738 -> 340 chars.
 Where the leading inputs leave only two tables, a chain finds which and a word
 lookup reads that bit first (:func:`_split`).
 
+Where few states read the inputs one at a time, a block of lines a state
+walks them (:func:`_walked`): n=12 two adjacent ones 430 -> 150 chars.
+
 Size:
-    O(T) characters for shared chains or banks; n=4 parity: 130 chars.
+    O(T) characters for shared chains or banks; n=4 parity: 119 chars.
     n=10 random 1847: 1,785 chars.
     Constants: 8n+6 chars through n=7, 7n+13 thereafter; n+1/n+2 commands.
 
@@ -40,6 +43,7 @@ from itertools import count
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import machine, ranked
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -93,7 +97,71 @@ def iebel(truth_table: str) -> str:
     routes += _split(truth_table, n)
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
     routes += [_counted(lookup) for lookup in summed if len(lookup.outputs) <= 246]
-    return min(routes, key=len)
+    best = min(routes, key=len)
+    if walked := _walked(truth_table, n):
+        best = min(best, walked, key=len)
+    return best
+
+
+def _walked(truth_table: str, n: int) -> str | None:
+    """Run a state machine over the inputs, a block of lines a state, or None.
+
+    The state is the block that runs, so only the count of inputs left is
+    held: in register ``count``, down to register 4's value.  A block leaves
+    for its answer at that value and else reads, counts and jumps on the
+    bit, falling into a next state where it can.  Leading ignored inputs are
+    read first.  Two adjacent ones at n=12: 430 -> 150 chars.
+    """
+    used = essential_inputs(truth_table, n)
+    skip = used[0]
+    left = n - skip
+    found = machine(read_at(truth_table, list(range(skip, n)), n), states=64)
+    if found is None:
+        return None
+    moves, answers, start = ranked(found, lambda state: state)
+    # From five inputs the count's own register serves, ending at 0.
+    count, floor = (left, 0) if left >= 5 else (left + 4, 4)
+    lines: list[str] = [*["0 0 -3"] * skip, *_SETUP, f"{count} {count} 0"]
+    if floor:
+        lines.append("4 4 0")
+    order: list[int] = []
+    todo = [start]
+    while todo:
+        state: int | None = todo.pop()
+        while state is not None and state not in order:
+            order.append(state)
+            zero, one = moves[0][state], moves[1][state]
+            todo += [zero, one]
+            state = one if one not in order else zero if zero not in order else None
+    jumps: list[tuple[int, int]] = []  # line, state (-1 and -2: the leaves)
+    at: dict[int, int] = {}
+
+    def jump(test: str, to: int) -> None:
+        jumps.append((len(lines), to))
+        lines.append(test)
+
+    for i, state in enumerate(order):
+        at[state] = len(lines)
+        zero, one = moves[0][state], moves[1][state]
+        after = order[i + 1] if i + 1 < len(order) else None
+        lines.append(f"{count} 4 {len(lines) + 2}")
+        jump("1 3", -1 - answers[state])
+        lines += ["2 2 -3", f"1 {count} -4"]
+        if zero == one:
+            if zero != after:
+                jump("1 3", zero)
+        elif after == zero:
+            jump("2 3", one)
+        else:
+            jump("2 1", zero)
+            if one != after:
+                jump("1 3", one)
+    for bit in sorted({*answers}):
+        at[-1 - bit] = len(lines)
+        lines += ["1 3 -2" if bit else "3 1 -2", "0 0 -1"]
+    for line, to in jumps:
+        lines[line] += f" {at[to]}"
+    return "\n".join(lines[:-1])
 
 
 def _counted(lookup: SignedSum) -> str:

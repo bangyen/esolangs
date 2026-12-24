@@ -6,7 +6,8 @@ lookup storing two rows an entry is shorter: zeros end its blocks, so a loop
 discards a whole one (:func:`_pair_lookup`).  Interchangeable inputs
 share a weight, so a symmetric table pushes its answers by count.
 Where the leading inputs leave only two tables, one lookup finds which and
-stores the bit a second reads first (:func:`_split`).  A table that
+stores the bit a second reads first, and so on (:func:`_split`; ``f ^ g ^ h``
+over thirds at n=15: 518 chars, 1,476 as two).  A table that
 few states answer (:mod:`esolangs.generation.machine`) stores their moves as
 variables and walks them, five characters an input (:func:`_walk`; n=12 two
 adjacent ones: 177 chars against 2,731).
@@ -53,7 +54,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -158,7 +159,7 @@ def three_x(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
         return "?" * n + f"[{truth_table[0]}]"
-    split = [_split(bit, rest) for _, bit, rest in split_tables(truth_table, n)]
+    split = map(_split, split_chains(truth_table, n))
     found = machine(truth_table)
     walk = [] if found is None else [_walk(found, n)]
     best = in_input_order(truth_table, _three_x_ordered)
@@ -226,15 +227,20 @@ _KEPT = _constant(4)
 _UNBIND = _ZERO + "3v" + "33v"
 
 
-def _split(bit: str, rest: str) -> str:
-    """Store ``bit``'s answer where ``rest``'s lookup takes its first read.
+def _split(chain: tuple[str, ...]) -> str:
+    """Store each table's answer where the next one's lookup takes its first read.
 
-    The first lookup's leftovers stay under the second's entries, which it
-    never pops past.  A pair lookup needs unset keys, so only one half of a
-    split is one, or the second unbinds what a stack lookup wrote.
+    A lookup's leftovers stay under the next one's entries, which it never
+    pops past.  A pair lookup needs unset keys, so only the first or the last
+    is one, and the last then unbinds what a stack lookup wrote.
     """
-    stacks, pairs = _staged(bit)
-    later, wide = _staged(rest)
+    stages = [_staged(table) for table in chain]
+    (stacks, pairs), (later, wide) = stages[0], stages[-1]
+    # A middle one reads the bit, then stores its own over it.
+    middle = "".join(
+        min(lookups, key=len).replace("?", _KEPT + "^", 1) + _KEPT + "#v"
+        for lookups, _ in stages[1:-1]
+    )
     firsts = [(min(stacks, key=len), [*later, *(_UNBIND + p for p in wide)])]
     firsts += [(first, later) for first in pairs]
     return min(
@@ -242,6 +248,7 @@ def _split(bit: str, rest: str) -> str:
             first
             + _KEPT
             + "#v"
+            + middle
             + min(seconds, key=len).replace("?", _KEPT + "^", 1)
             + "!"
             for first, seconds in firsts

@@ -60,6 +60,8 @@ class TestPainfuck:
             return None if form is None else form._replace(bias=1 - form.bias)
 
         table = "".join(str(row.bit_count() & 1) for row in range(64))
+        # The walk is shorter here and reads none of what is damaged.
+        monkeypatch.setattr(boolean, "walk_programs", lambda *_: [])
         with monkeypatch.context() as patch:
             patch.setattr(boolean, "affine_form", flipped_bias)
             damaged = boolean.painfuck(table)
@@ -182,7 +184,10 @@ def test_multiple_flags_execute_with_their_native_command_price(table) -> None:
 
 
 @pytest.mark.medium
-def test_a_shared_bank_still_ships_for_adjacent_pairs() -> None:
+def test_a_shared_bank_still_ships_for_adjacent_pairs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(boolean, "walk_programs", lambda *_: [])
     n = 12
     table = "".join(str(int(bool(row & row >> 1))) for row in range(1 << n))
     assert_shared_program(

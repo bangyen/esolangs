@@ -23,7 +23,9 @@ from tests.support.generator_support import (
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
-def test_every_row_results_in_its_answer() -> None:
+def test_every_row_results_in_its_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The state walk is shorter on some tables; this covers the other routes.
+    monkeypatch.setattr(boolean, "_walk", lambda *_: None)
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
@@ -57,8 +59,13 @@ def test_every_row_results_in_its_answer() -> None:
 
 
 @pytest.mark.parametrize("n", [2, 3, 8, 10, 15])
-def test_workspace_witness_fills_the_selected_layout(n: int) -> None:
+def test_workspace_witness_fills_the_selected_layout(
+    n: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from esolangs.languages.stisp.tests.resource_witnesses import workspace_witness
+
+    # The diagram's workspace bound; the state walk is shorter on this witness.
+    monkeypatch.setattr(boolean, "_walk", lambda *_: None)
 
     table = workspace_witness(n)
     lang = esolangs.Language("Stisp")

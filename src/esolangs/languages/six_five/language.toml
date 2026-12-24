@@ -82,7 +82,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 113
+size = 79
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_five.generator:six_five_request"
@@ -90,7 +90,7 @@ construction = "esolangs.languages.six_five.generator:six_five_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 105
+size = 70
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_five.generator:six_five_request"

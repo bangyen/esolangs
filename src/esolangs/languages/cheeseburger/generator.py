@@ -23,8 +23,9 @@ Four things shorten that.
   input is 1, so the offset costs nothing.
 
 Where the leading inputs leave only two tables, two tables are stored and the
-first's answer is copied into X where the second reads its first input
-(:func:`_split`).  A table that few states answer
+first's answer is copied into X where the second reads its first input, and
+so on (:func:`_split`; ``f ^ g ^ h`` over thirds at n=12: 1,157 chars,
+1,476 as two).  A table that few states answer
 (:mod:`esolangs.generation.machine`) is walked by their moves, five lines an
 input (:func:`_walk_states`; n=12 two adjacent ones: 911 chars against 3,020).
 
@@ -44,7 +45,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     read_at,
     signed_sum,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -80,8 +81,8 @@ def cheeseburger(truth_table: str) -> str:
     signed = signed_sum(entries, k)
     if signed is not None:
         programs.append(_lookup(signed.outputs, n, kept, signed.weights, 0, 0))
-    for m, bit, rest in split_tables(truth_table, n):
-        programs += [_split(bit, m, rest, n - m + 1, b) for b in range(3)]
+    for chain in split_chains(truth_table, n):
+        programs += [_split(chain, b) for b in range(3)]
     if (found := machine(truth_table)) is not None:
         programs.append(_walk_states(found, n))
     return min(programs, key=len)
@@ -114,10 +115,10 @@ def _walk_states(found: Machine, n: int) -> str:
     return "\n".join([*lines, f"+{_S}", f"+{_S}", f"~{_S} -1", "~-1 -1"])
 
 
-def _split(bit: str, m: int, rest: str, k: int, b: int) -> str:
-    """Look ``bit`` up, then ``rest`` with that character as its first input.
+def _split(chain: tuple[str, ...], b: int) -> str:
+    """Look each table up with the character before it as its first input.
 
-    ``bit``'s table starts at cell 50 and ``rest``'s follows it, each cell a
+    The first table starts at cell 50 and the others follow it, each cell a
     window of ``2^b`` answers, or one answer where a table has no more than
     ``b`` essential inputs.
     """
@@ -125,20 +126,22 @@ def _split(bit: str, m: int, rest: str, k: int, b: int) -> str:
     lines, source = _prelude(b)
     lines += [f"~{_TO_ONE} {_TO_D}", f"+{_D}"]
     sides = []
-    for table, size in ((bit, m), (rest, k)):
+    for table in chain:
+        size = len(table).bit_length() - 1
         kept = essential_inputs(table, size)
         if len(kept) <= b:
-            return _split(bit, m, rest, k, b - 1)
+            return _split(chain, b - 1)
         entries = read_at(table, kept, size)
         for at in range(0, len(entries), width):
             lines += [f"~{source[entries[at : at + width]]} {_D}", f"+{_D}"]
         sides.append((size, kept, len(entries) // width))
-    (first, held, cells), (second, later, _) = sides
-    lines += [f"~{_TO_ONE} {_TO_S}", f"+{_S}"]
-    lines += _walk(first, held, b, read=0)
-    # The answer is the character a second input would have been.
-    lines += [f"~{_S} {_TO_X}", f"~{_TO_ONE} {_TO_S}", *[f"+{_S}"] * (cells + 1)]
-    lines += _walk(second, later, b, read=1)
+    start = 1
+    for at, (size, kept, cells) in enumerate(sides):
+        # The answer is the character a second input would have been.
+        lines += [f"~{_S} {_TO_X}"] if at else []
+        lines += [f"~{_TO_ONE} {_TO_S}", *[f"+{_S}"] * start]
+        lines += _walk(size, kept, b, read=int(at > 0))
+        start += cells
     return "\n".join([*lines, f"~{_S} -1", "~-1 -1"])
 
 

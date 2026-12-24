@@ -15,7 +15,9 @@ a variable, then a variable default. For AND:
     (1 1)->s[]=1;x->s[]=0;($ $)->s[]
 
 Where two inputs interchange, a list of answers by class count races
-these (:func:`_counted`): majority at n=12 689 -> 146 chars.
+these (:func:`_counted`): majority at n=12 689 -> 146 chars.  A state
+machine races too (:func:`_walk`): longest-run parity at n=12
+1,182 -> 498 chars.
 
 A bottom-up cost rule inlines cheap private nodes and names shared ones.
 Each literal head carries at most 2n atom bytes, matching the input frames'
@@ -29,7 +31,7 @@ Size:
     Through n = 4, equations for the k <= T/2 minority rows race the
     diagram at (2n + 9)k + 2n + 15 chars (9k + 15 at n = 1).
     From six inputs the fixed lookup length is the attained worst case;
-    n=4 parity: 82 chars, n=10 random 1847: 1,015 chars.
+    n=4 parity: 55 chars, n=10 random 1847: 1,015 chars.
     Constants match the input list once: 2n+15 chars (15 at n=1), one rewrite
     plus the halt dump, and at most 8n+8 written bits before the dump.
 
@@ -39,12 +41,14 @@ Decisions:
 """
 
 from collections import Counter
+from string import ascii_uppercase
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -105,6 +109,54 @@ def _row_rules(truth_table: str, n: int) -> TemplateLayout:
     return layout_fragments((f"{equations}x->s[]={default};", *slots, "->s[]"))
 
 
+#: State names past the two that are their answer.
+_STATES = ascii_uppercase + "23456789"
+
+
+def _walk(truth_table: str, n: int) -> TemplateLayout | None:
+    """A state atom at the head, one equation a move and one frame an input.
+
+    One default a bit, last, covers the most moves: the self-loops or the
+    commonest target.  A last frame spells the answer of a state not named
+    for it.  Contains 01011 at n=12: 565 -> 186 chars.
+    """
+    if (found := machine(truth_table, len(_STATES))) is None:
+        return None
+    states = range(len(found.answers))
+    names: dict[int, str] = {}
+    for digit in "01":
+        state = next((s for s in states if found.answers[s] == (digit == "1")), None)
+        if state is not None:
+            names[state] = digit
+    spare = iter(_STATES)
+    for state in states:
+        names[state] = names.get(state) or next(spare)
+    equations = ""
+    for bit, half in enumerate(found.moves):
+        moves = [(s, to) for s, to in enumerate(half) if to is not None]
+        loops = sum(s == to for s, to in moves)
+        common, shared = Counter(to for _, to in moves).most_common(1)[0]
+        rest = "x" if loops >= shared else names[common]
+        # The default covers the self-loops, or the moves to ``common``.
+        equations += "".join(
+            f"{names[s]}->s[{bit}]={names[to]};"
+            for s, to in moves
+            if (s != to if rest == "x" else to != common)
+        )
+        equations += f"x->s[{bit}]={rest};"
+    tail = []
+    if any(names[s] not in "01" for s in states):
+        answers = [(s, int(a)) for s, a in enumerate(found.answers) if a is not None]
+        default = Counter(a for _, a in answers).most_common(1)[0][0]
+        equations += "".join(
+            f"{names[s]}->f[]={a};" for s, a in answers if a != default
+        )
+        equations += f"x->f[]={default};"
+        tail = ["->f[]"]
+    frames = ("->s[", _INPUT, "]") * n
+    return layout_fragments((equations + names[found.start], *frames, *tail))
+
+
 def stisp(truth_table: str) -> str:
     """Build a Stisp template whose result is ``truth_table[row]``."""
     return _layout(truth_table).source
@@ -115,7 +167,10 @@ def _layout(truth_table: str) -> TemplateLayout:
     if constant_output(truth_table) is not None:
         return plain
     lookup = input_weights(truth_table, _validate_truth_table(truth_table))
-    counted = filter(None, map(_counted, signed_sums(lookup)))
+    counted = list(filter(None, map(_counted, signed_sums(lookup))))
+    walk = _walk(truth_table, len(lookup.weights))
+    if walk is not None:
+        counted.append(walk)
     return min([plain, *counted], key=lambda layout: len(layout.source))
 
 

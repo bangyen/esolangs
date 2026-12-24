@@ -4,7 +4,8 @@ Horner's rule folds the inputs into a row in cell 0; cell 1 holds the table
 as one decimal literal (a digit run is ``cell * 10 + digit``), shifts it by
 the row and takes the low bit.  A constant run of 64 or more rows is shifted
 in (``[``) rather than written, when that is shorter.  Where the leading
-inputs leave only two tables, one lookup's bit heads a second row.  The random ``=``
+inputs leave only two tables, one lookup's bit heads the next row, and so
+on down a chain (three xored fifths: 471 -> 201 chars).  The random ``=``
 opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 
 Complementing a common prefix can move the contrasting rows to the low end
@@ -46,7 +47,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -235,29 +236,29 @@ def _packed(projected: str, head: str) -> _Lookup:
 
 
 def _split_lookups(truth_table: str, n: int) -> list[str]:
-    """Return the programs that look up a bit and then the rest by it.
+    """Return the programs that look up a bit and then the next part by it.
 
-    The first lookup stops at ``%``, its bit in the pointed cell: the top
-    digit of the second's Horner row, so the later reads double it in place
-    (:func:`~esolangs.generation.projection.split_tables`).
+    Each lookup but the last stops at ``%``, its bit in the pointed cell: the
+    top digit of the next one's Horner row, so the later reads double it in
+    place (:func:`~esolangs.generation.projection.split_chains`).
     """
     programs = []
-    for m, bit, rest in split_tables(truth_table, n):
-        leading = _lookup_plan(bit, m)
-        # A complemented literal leaves the complemented bit.
-        half = len(rest) // 2
-        rest = rest[half:] + rest[:half] if leading.flip else rest  # noqa: PLW2901
-        weights, projected = input_weights(rest, n - m + 1)
-        reads = "".join("*>,%{<+$" if weight else ">,<" for weight in weights[1:])
-        later = _packed(projected, reads)
-        # The second's two pushes open the program; both rows share them.
+    for bit, *tables in split_chains(truth_table, n):
+        stages = [_lookup_plan(bit, len(bit).bit_length() - 1)]
+        for table in tables:
+            # A complemented literal leaves the complemented bit.
+            half = len(table) // 2
+            rest = table[half:] + table[:half] if stages[-1].flip else table
+            weights, projected = input_weights(rest, len(rest).bit_length() - 1)
+            reads = "".join("*>,%{<+$" if weight else ">,<" for weight in weights[1:])
+            stages.append(_packed(projected, reads))
+        # The last's two pushes open the program; every stage shares them.
         opening = len('"48{2{')
-        second = _shifted(later)
+        body = [_shifted(stage) for stage in stages]
         programs.append(
-            second[:opening]
-            + _shifted(leading)[opening:]
-            + second[opening:]
-            + _printed(later)
+            body[-1][:opening]
+            + "".join(part[opening:] for part in body)
+            + _printed(stages[-1])
         )
     return programs
 

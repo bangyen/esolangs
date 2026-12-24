@@ -1,4 +1,4 @@
-"""Routes many generators share, each on a table of twelve inputs made for it.
+"""Routes many generators share, each on a table made for it.
 
 The sizes are characters a program.
 """
@@ -12,9 +12,14 @@ from tests.support.witness_tables import row_bits
 
 _DRAW = random.Random(3)
 _FIRST, _SECOND = ([_DRAW.randrange(2) for _ in range(64)] for _ in range(2))
+_THIRDS = [[_DRAW.randrange(2) for _ in range(32)] for _ in range(3)]
 _RULES = {
     # One random table of six inputs xor another: two lookups in turn.
     "halves": lambda row: _FIRST[row >> 6] ^ _SECOND[row & 63],
+    # Three random tables of five inputs xored: each lookup reads the last's bit.
+    "thirds": lambda row: (
+        _THIRDS[0][row >> 10] ^ _THIRDS[1][row >> 5 & 31] ^ _THIRDS[2][row & 31]
+    ),
     # Two adjacent ones: a state machine walks the inputs.
     "machine": lambda row: row & row >> 1 > 0,
 }
@@ -37,15 +42,25 @@ _SIZES = {
     in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3483;
     ZTOALC L: 2563
     """,
+    "thirds": """
+    3x: 485; cheeseburger: 1641; Circlefuck: 370; Collatz Multiverse: 5028;
+    Dimensional: 602; FALSE: 223; im a queue: 1170; Q-BAL: 141; Shakespeare: 3706;
+    Sonata: 344; Super SNUSP: 199; Vines: 6975; Whitespace: 384; Would you rather
+    read IRC logs while dying in a trench or die in a trench while reading IRC
+    logs?: 827
+    """,
     "machine": """
-    3x: 177; A Painter Ant: 2971; Algebraic Programming Language: 130; Back: 1406;
-    bit~: 309; Bleh: 144; brainfuck: 129; cheeseburger: 911; Chicken: 2809;
-    Circlefuck: 106; Collatz Multiverse: 1182; Container: 189; CreativeScript v2:
-    679; Dimensional: 355; EGL: 115; FALSE: 83; Flipscript: 428; Forbin: 423; im a
-    queue: 1672; Inject: 141; LaserFuck: 1562; Nandypants: 127; oBrainfuck: 840;
-    OwO: 2605; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214; Sonata: 130; StackFlow:
-    758; Subleq: 133; Vertical bar: 2512; Would you rather read IRC logs while dying
-    in a trench or die in a trench while reading IRC logs?: 1958; ZTOALC L: 289
+    ///: 106; 3x: 177; 6-5: 85; A Painter Ant: 2971; Algebraic Programming Language:
+    130; Back: 1406; bit~: 309; Bleh: 144; brainfuck: 129; Bruijndejx: 94;
+    cheeseburger: 911; Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 1182;
+    Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
+    FALSE: 83; Fargo: 175; Flipscript: 428; Forbin: 423; IEBEL: 150; im a queue:
+    1672; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry: 1057; Nandypants: 127;
+    oBrainfuck: 840; OwO: 2605; Painfuck: 74; Qrain: 217; Quassaunt: 1401; ROTfuck:
+    294; S*bleq: 214; Sonata: 130; StackFlow: 758; Stisp: 136; Subleq: 133; Trml:
+    48; Unsquare: 160; Vertical bar: 2512; Would you rather read IRC logs while
+    dying in a trench or die in a trench while reading IRC logs?: 1958; ZTOALC L:
+    289
     """,
 }
 _CASES = [
@@ -58,8 +73,9 @@ _CASES = [
 @pytest.mark.medium
 @pytest.mark.parametrize(("route", "language", "size"), _CASES)
 def test_a_shared_route_ships_its_size(route: str, language: str, size: str) -> None:
-    table = "".join(str(int(_RULES[route](row))) for row in range(4096))
+    n = 15 if route == "thirds" else 12
+    table = "".join(str(int(_RULES[route](row))) for row in range(1 << n))
     artifact = esolangs.generate(language, table)
     assert len(str(artifact.source)) == int(size)
-    for row in (0, 4095, *random.Random(3).sample(range(4096), 30)):
-        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
+    for row in (0, len(table) - 1, *random.Random(3).sample(range(len(table)), 30)):
+        assert artifact.evaluate(row_bits(row, n)).answer == table[row], row

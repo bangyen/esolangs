@@ -13,7 +13,8 @@ A table symmetric in its essential inputs also races a count: every set
 input decrements one cell, which picks the output (:class:`_CountedBuilder`).
 Inputs the table cannot tell apart otherwise decrement a cell a class, tested
 in turn (:class:`_ClassedBuilder`).  Or they weigh a signed sum, counted down
-in one cell (:class:`_SignedBuilder`).
+in one cell (:class:`_SignedBuilder`).  Where few states read the inputs one
+at a time, one loop walks them (:class:`_WalkBuilder`).
 
 Size:
     O(T) characters and O(n) steps. A packed lookup of four-row words races
@@ -37,6 +38,7 @@ from esolangs.generation.lookup import (
     counted_outputs,
     symmetric_outputs,
 )
+from esolangs.generation.machine import Machine, machine, ranked
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
@@ -104,7 +106,22 @@ def decleq(truth_table: str) -> str:
     if n >= 8 and len(tree) > 2 * (1 << word_bits(n)):
         widths.append(word_bits(n))
     lookups = (Lookup(n, essential, width).emit(reduced) for width in widths)
-    return min((tree, *lookups), key=len)
+    best = min((tree, *lookups), key=len)
+    if walked := _walked(truth_table, n, essential):
+        best = min(best, walked, key=len)
+    return best
+
+
+def _walked(truth_table: str, n: int, essential: list[int]) -> str | None:
+    """Return a walk of a state machine over the inputs, or None past 64 states.
+
+    Leading ignored inputs are read first, unused.
+    """
+    skip = essential[0]
+    found = machine(read_at(truth_table, list(range(skip, n)), n), states=64)
+    if found is None:
+        return None
+    return _WalkBuilder(n, skip, found).build()
 
 
 def _finish(cells: list[int], digit: int) -> str:
@@ -506,6 +523,85 @@ class _ChainedBuilder(_CodeBuilder):
         self.routes, self.m = routes, len(routes)
         self.ids, self.done = subtree_ids(table), {}
         self.node(0, 0)
+
+
+class _WalkBuilder:
+    """One loop reads the inputs, and a block a state sets the next state.
+
+    The state is the address the dispatch jumps to; a move copies the target's
+    into it.  A block writes its move on 0, leaves if the bit is 0, else
+    writes its move on 1.  The instruction before each block prints its
+    answer, and the walk ends by jumping there: three below the state.  Two
+    adjacent ones at n=12: 583 -> 238 chars, 141 more steps an input.
+    """
+
+    def __init__(self, n: int, skip: int, found: Machine) -> None:
+        self.n, self.skip = n, skip
+        moves, self.answers, self.start = ranked(found, lambda state: state)
+        self.moves = list(zip(*moves, strict=True))
+
+    def build(self) -> str:
+        """Lay out the reads, the loop, the state blocks and their cells."""
+        read, count, passes = _READ_BASE, _READ_BASE + 1, _READ_BASE + 2
+        code = -(-(passes + 1) // 3) * 3
+        mem = [0, 0, code, -2, _K48, 6, 0, 0, 0, -2, _K49, 12, 0, 0, 0]
+        mem += [_ASCII_ZERO, _ASCII_ONE, 0, self.n - self.skip + 1, 0]
+        mem += [0] * (code - len(mem))
+        #: The operands naming each state's address, or a cell holding one more.
+        entries: dict[int, list[int]] = {}
+        cells: dict[int, list[int]] = {}
+
+        def emit(a: int, b: int, c: int) -> int:
+            mem.extend([a, b, c])
+            return len(mem) - 3
+
+        def move(to: int) -> None:
+            cells.setdefault(to, []).append(emit(0, state, 0))
+
+        for _ in range(self.skip):
+            emit(-1, read, len(mem) + 3)
+        top = emit(count, count, 0)
+        emit(-1, read, len(mem) + 3)
+        emit(_K48, passes, 0)  # 47 passes: 48/49 -> 1/2
+        shift = emit(read, read, 0)
+        emit(passes, passes, len(mem) + 6)
+        emit(0, 0, shift)
+        state = emit(0, 0, 0) + 2
+        entries[self.start] = [state]
+        # Past the last input: jump three below the state's block.
+        mem[top + 2] = len(mem)
+        exit_ = len(mem) + 11
+        emit(state, exit_, 0)
+        emit(exit_, exit_, 0)
+        emit(exit_, exit_, 0)
+        emit(0, 0, 0)
+        blocks: dict[int, int] = {}
+        for at, (zero, one) in enumerate(self.moves):
+            emit(0, 0, _OUT_ONE if self.answers[at] else _OUT_ZERO)
+            blocks[at] = len(mem)
+            if zero == one:
+                if zero != at:
+                    move(zero)
+            elif one == at:
+                skip_to = emit(read, read, 0)
+                emit(0, 0, top)
+                mem[skip_to + 2] = len(mem)
+                move(zero)
+            else:
+                if zero != at:
+                    move(zero)
+                emit(read, read, top)
+                move(one)
+            emit(0, 0, top)
+        for to, operands in entries.items():
+            for operand in operands:
+                mem[operand] = blocks[to]
+        for to, uses in cells.items():
+            for use in uses:
+                mem[use] = len(mem)
+            mem.append(blocks[to] + 1)
+        mem[_HALT + 2] = mem[_HALT + 8] = len(mem)
+        return _finish(mem, _K48)
 
 
 def decleq_request(request: GenerationRequest) -> Program:

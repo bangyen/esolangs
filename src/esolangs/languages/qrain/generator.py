@@ -26,6 +26,10 @@ it is a fixed step away ([ablations.class_weights]).
 Where the leading inputs leave only two tables, a tree finds which and a
 second takes that bit for its first input (:func:`_split`).
 
+A table a few states answer also races one loop over the inputs
+(:mod:`.walk`; two adjacent ones at n=12: 626 -> 217 chars, contains 01011
+1,699 -> 345, longest-run parity 7,675 -> 1,595).
+
 Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.
 
@@ -57,6 +61,7 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import repeated_block, repeated_blocks
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
 from esolangs.languages.qrain.lookup import shorter_lookup
+from esolangs.languages.qrain.walk import walked
 from esolangs.runtime._program import Program
 
 
@@ -232,7 +237,8 @@ def qrain(truth_table: str) -> str:
     plain = SignedSum(projected.weights, 0, projected.table)
     for counted in [plain] if lone else signed_sums(projected):
         best = min(best, _counted(counted), key=len)
-    return best
+    loop = walked(truth_table)
+    return best if loop is None else min(best, loop, key=len)
 
 
 def qrain_request(request: GenerationRequest) -> Program:

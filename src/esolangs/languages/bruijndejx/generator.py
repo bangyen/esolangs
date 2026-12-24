@@ -14,7 +14,9 @@ Both that shared form and the all-inline tree are priced arithmetically and
 only the shorter is built.  Dense tables instead ship a flat list of residual
 names indexed by the inputs above them (:func:`_list`); generation stays O(T).
 Interchangeable inputs drop answers from a list of leaves instead
-(:func:`_counted`): majority at n=12 375 -> 84 chars.
+(:func:`_counted`): majority at n=12 375 -> 84 chars.  A state machine
+declares each state once instead (:func:`_walk`): longest-run parity at
+n=12 646 -> 383 chars.
 
 Size:
     O(T): at most T + 2n + 106 chars at n=6..8, T/2 + 2n + 240 at n=9..14 and
@@ -34,6 +36,7 @@ import re
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     ResidualDiagram,
     SignedSum,
@@ -165,6 +168,32 @@ def _counted(counted: SignedSum) -> str:
     return f"{head}{entries}[0][0]{levels}."
 
 
+def _walk(table: str) -> str | None:
+    """Declare each state once and apply the start to one token an input.
+
+    ``A = [zero one zero ? leaf 0]`` takes a token: ``d`` picks the read, with
+    ``zero`` again at EOF, and the last token, ``e``, the state's leaf.  The
+    declarations recur, and each read passes the tokens left to the next
+    state.  Contains 01011 at n=12: 323 -> 145 chars.
+    """
+    if (found := machine(table)) is None:
+        return None
+    states = range(len(found.answers))
+    # The two names past the states' are the tokens.
+    names = [_name(k) for k in range(len(states) + 2)]
+    go, stop = names[-2:]
+    declared = ""
+    for state in states:
+        zero, one = (
+            names[state if (to := half[state]) is None else to] for half in found.moves
+        )
+        leaf = _LEAF[bool(found.answers[state])]
+        declared += f"{names[state]}=[{zero} {one} {zero}?:.{leaf}0];"
+    arity = len(table).bit_length() - 1
+    tokens = " ".join([stop, *[go] * arity, names[found.start]])
+    return f"{go}=[[0]];{stop}=[[1]];{declared}{tokens}"
+
+
 def bruijndejx(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` after reading every input."""
     n = _validate_truth_table(truth_table)
@@ -177,6 +206,8 @@ def bruijndejx(truth_table: str) -> str:
     if root >= 2:
         for counted in signed_sums(input_weights(truth_table, n)):
             shared = min(shared, _implicit_dots(_counted(counted)), key=len)
+        if (walked := _walk(truth_table)) is not None:
+            shared = min(shared, walked, key=len)
     if root >= 2 and diagram.constants[root] is None:
         listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")
         if listed and len(listed) < len(shared):

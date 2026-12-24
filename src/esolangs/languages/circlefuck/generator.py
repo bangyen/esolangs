@@ -15,7 +15,8 @@ symmetric table counts its set bits over m + 1 entries for m essential inputs;
 inputs that interchange only within classes count by a weight a class
 (:func:`_classed`; two classes of six: 113 chars against 842).
 Where the leading inputs leave only two tables, one lookup finds which and a
-second takes that bit for its first input (:func:`_split`).
+second takes that bit for its first input, and so on down a chain
+(:func:`_split`; XOR of three random 5-input tables: 1,487 -> 370 chars).
 A table that at most 127 states answer also races a walk: one loop reads every
 input and looks the next state up (:func:`_walk`; two adjacent ones at n=12:
 771 -> 106 chars).
@@ -42,7 +43,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import (
@@ -123,23 +124,25 @@ def circlefuck(truth_table: str) -> str:
 
 
 def _split(truth_table: str, n: int) -> list[str]:
-    """Return the programs that look two halves up in turn.
+    """Return the programs that look each table up by the one before's answer.
 
-    One entry a character, the second table left of a zero and the first
-    (:func:`~esolangs.generation.projection.split_tables`).  The first answer's
-    cell stays, the rest of its table is deleted back to and including the
-    zero, and the answer is the second digit before any read.  A digit is a
-    cell, so neither index may pass 256.
+    One entry a character, each table left of a zero and the one before it
+    (:func:`~esolangs.generation.projection.split_chains`).  An answer's cell
+    stays, the rest of its table is deleted back to and including the zero,
+    and the answer is the next table's first digit before any read.  A digit
+    is a cell, so no index may pass 256.
     """
     programs = []
-    for m, bit, rest in split_tables(truth_table, n):
-        later = n - m
-        if max(m, later + 1) > 8:
+    for bit, *later in split_chains(truth_table, n):
+        widths = [len(table).bit_length() - 1 for table in (bit, *later)]
+        if max(widths) > 8:
             continue
-        code = f"<{_HORNER}<[-<}}]<<[}}<]}}{_LESS_ZERO}>{'+' * later}"
+        code = f"<{_HORNER}<[-<}}]"
+        for width in widths[1:]:
+            code += f"<<[}}<]}}{_LESS_ZERO}>{'+' * (width - 1)}{_HORNER}<[-<}}]"
         # Three digits: a bare \\0 would take a following entry as its own.
-        tail = f"{rest[::-1]}\\000{bit[::-1]}\\0{_byte(m)}"
-        programs.append(f"{code}{_HORNER}<[-<}}]<.@{tail}")
+        tail = "".join(f"{table[::-1]}\\000" for table in reversed(later))
+        programs.append(f"{code}<.@{tail}{bit[::-1]}\\0{_byte(widths[0])}")
     return programs
 
 

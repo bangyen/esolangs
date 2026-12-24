@@ -11,7 +11,9 @@ packs the set ones with a select and reads its answer off their count
 (:func:`_counted`): majority at n=12 1,287 -> 110 chars.  Two classes of
 interchangeable inputs cross their counts (:func:`_crossed`).  Where the
 leading inputs leave only two tables, one program finds which and a second
-reads that bit first (:func:`_split`).
+reads that bit first (:func:`_split`).  Where few states read the inputs one
+at a time, an array holds the moves (:func:`_walked`): n=12 two adjacent
+ones 715 -> 403 chars.
 
 Size:
     O(T) for dense tables;
@@ -27,6 +29,7 @@ Decisions:
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from itertools import count
 from math import isqrt
 from typing import NamedTuple
 
@@ -36,6 +39,7 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.machine import Machine, ranked
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
@@ -45,6 +49,7 @@ from esolangs.generation.projection import (
     split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.tape_walk import walks
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -110,7 +115,49 @@ def intercal(truth_table: str, width: int | None = None) -> str:
     Inputs are tested in input order.  A ``width`` breaks over-wide
     statements between tokens.
     """
-    return _layout(truth_table, width).source
+    return _raced(truth_table, width).source
+
+
+def _raced(truth_table: str, width: int | None) -> TemplateLayout:
+    """Return the shorter of :func:`_layout` and the walks of a state machine.
+
+    Raced outside it, whose pieces :func:`_split` reads statement by statement.
+    """
+    best = _layout(truth_table, None)
+    n = _validate_truth_table(truth_table)
+    if truth_table.count(truth_table[0]) < len(truth_table):
+        for found, used in walks(truth_table, n, states=64):
+            walked = _walked(found, used, n)
+            if len(walked.source) < len(best.source):
+                best = walked
+    return best if width is None else _wrap_layout(best, width)
+
+
+def _walked(found: Machine, used: set[int], n: int) -> TemplateLayout:
+    """Return a statement an input that looks the next state up in an array.
+
+    A state's code is odd exactly where it answers 1, and ``,1`` is indexed
+    by the code mingled with the bit.  An ignored input is set aside in ``.2``.
+    Two adjacent ones at n=12: 715 -> 403 chars.
+    """
+    moves, answers, start = ranked(found, lambda state: state)
+    codes = [0] * len(answers)
+    free = {True: count(1, 2), False: count(2, 2)}
+    for state, answer in enumerate(answers):
+        codes[state] = next(free[answer])
+    entries = [
+        (int(f"{code:b}", 4) << 1 | bit, codes[moves[bit][state]])
+        for state, code in enumerate(codes)
+        for bit in (0, 1)
+    ]
+    statements: list[_Statement] = [f",1<-#{max(index for index, _ in entries)}"]
+    statements += [f",1SUB#{index}<-#{code}" for index, code in entries]
+    statements.append(f".1<-#{codes[start]}")
+    for i in range(n):
+        step = ('.1<-,1SUB".1$', _INPUT, '"')
+        statements.append(step if i in used else (".2<-", _INPUT))
+    statements += ['READ OUT ".1~#1"', "GIVE UP"]
+    return _polite(statements)
 
 
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
@@ -655,7 +702,7 @@ def _same_layout(template: str, plain: str, _layout: object) -> bool:
 
 def intercal_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
-    return _layout(request.table, request.width)
+    return _raced(request.table, request.width)
 
 
 def intercal_balance_request(request: BalanceRequest) -> TemplateLayout:

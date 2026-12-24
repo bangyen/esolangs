@@ -12,10 +12,13 @@ Every route ends at an explicit halt.  A table symmetric in its essential
 inputs races a pointer that counts their ones (:func:`_six_five_counted`).
 Where the leading inputs leave only two tables, a walk finds which and a
 second takes that bit for its first input (:func:`_six_five_split`).
+A table a few states answer also races one loop over the inputs
+(:mod:`.walk`; two adjacent ones at n=12: 233 -> 85 chars, majority
+133 -> 107).
 
 Size:
-    O(T) worst case, small for structured tables; n=10 parity: 113 chars,
-    n=10 and: 105 chars (NAND 114), n=10 random 1847: 1,139 chars.
+    O(T) worst case, small for structured tables; n=10 parity: 79 chars,
+    n=10 and: 70 chars (NAND 70), n=10 random 1847: 1,139 chars.
     About 7T/8 chars at most from six inputs.
     Constants: n + 11/12 chars and commands.
 
@@ -48,6 +51,7 @@ from esolangs.generation.projection import (
     split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.six_five.walk import walked
 from esolangs.runtime._program import Program
 
 __all__ = ["six_five"]
@@ -118,7 +122,13 @@ def _six_five(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
     counted = map(_six_five_counted, summed)
-    return min([plain, *counted, *_six_five_split(truth_table, n)], key=len)
+    looped = []
+    if len(set(truth_table)) > 1:
+        labels = "".join(map(_six_five_label, range(_SIX_FIVE_MAX_LABEL + 1)))
+        walk = walked(truth_table, n, _SIX_FIVE_MAX_LABEL, labels)
+        looped = [walk] if walk else []
+    split = _six_five_split(truth_table, n)
+    return min([plain, *counted, *split, *looped], key=len)
 
 
 def _six_five_split(truth_table: str, n: int) -> list[str]:

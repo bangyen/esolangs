@@ -44,6 +44,8 @@ class TestUnsquare:
     @pytest.mark.medium
     def test_one_push_and_one_pop_a_row(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Size is the table plus its addressing, not a tree over it."""
+        # The state walk is shorter on these narrow tables; off for the pins.
+        monkeypatch.setattr(boolean, "_walked", lambda *_: None)
         _check_shared_route()
         # The table's inputs interchange in two classes; this pins the lookup.
         monkeypatch.setattr(boolean, "signed_sums", lambda _lookup: [])

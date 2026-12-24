@@ -17,7 +17,8 @@ within classes share a weight, each class one digit of the exponent
 (:func:`counted_lookup`).  A table that few signed sums of its inputs decide
 is shifted by the sum less its least value (:func:`_signed`): a < b at n=12,
 923 -> 82 chars.  Where the leading inputs leave two tables, their own
-expression, bracketed, is the first input of the rest's (:func:`_split`).
+expression, bracketed, is the first input of the rest's, and so on down a
+chain (:func:`_split`; three xored fifths: 311 -> 149 chars).
 
 State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers races one step's line, queued once an input in ``;``
@@ -53,9 +54,9 @@ from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
     background_prefixes,
+    chained_lookups,
     counted_lookup,
     signed_sum,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest, project_inputs
 from esolangs.languages.q_bal.walk import walked
@@ -142,8 +143,8 @@ def _emit(projection: InputProjection) -> str:
         weight = dict(zip(kept, signed.weights, strict=True))
         signs = tuple(weight.get(i, 0) for i in range(n))
         best = min(best, _summed(WeightedLookup(signs, signed.outputs)), key=len)
-    for split in split_lookups(projection.weighted(), lambda one: len(_summed(one))):
-        best = min(best, _split(split), key=len)
+    for splits in chained_lookups(projection.weighted(), lambda one: len(_summed(one))):
+        best = min(best, _split(splits), key=len)
     if walk := walked(table, n, tuple(kept)):
         best = min(best, walk, key=len)
     prefix = background_prefixes(table) if len(table) >= 256 else ()
@@ -166,16 +167,24 @@ def _summed(lookup: WeightedLookup) -> str:
     return min(found, key=len)
 
 
-def _split(split: SplitLookup) -> str:
-    """The second lookup, its first ``in`` replaced by the first's value.
+def _split(splits: list[SplitLookup]) -> str:
+    """Each later lookup, its first ``in`` replaced by the value of those before.
 
     That ``in`` is evaluated before every other, so the inputs keep their order.
     """
-    lead = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
-    bit = _summed(split.first._replace(weights=split.first.weights[:lead]))
-    weights = (split.state, *split.second.weights[lead:])
-    rest = _summed(split.second._replace(weights=weights))
-    return rest.replace("in", f"({bit.removesuffix('->out')})", 1)
+    leads = [
+        max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+        for split in splits
+    ]
+    weights = splits[0].first.weights
+    value = _summed(splits[0].first._replace(weights=weights[: leads[0]]))
+    for split, start, stop in zip(
+        splits, leads, [*leads[1:], len(weights)], strict=True
+    ):
+        weights = (split.state, *split.second.weights[start:stop])
+        rest = _summed(split.second._replace(weights=weights))
+        value = rest.replace("in", f"({value.removesuffix('->out')})", 1)
+    return value
 
 
 def _weighted(weights: Iterable[int], mask: int = 0) -> str:

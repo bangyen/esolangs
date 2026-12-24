@@ -25,10 +25,12 @@ a sum that starts at all of them.  From five inputs
 leading inputs leave only two tables, one lookup finds which and a second
 reads that bit first (:func:`_split`).
 A rest that splits again takes another.
+Where few states read the inputs one at a time, a loop walks them
+(:mod:`.walk`): n=12 two adjacent ones 631 -> 74 chars.
 
 Size:
     Worst 7T/2 - 4 chars at n = 2..4, then at most T + 5n + 30.
-    n=10 parity: 132 chars, n=10 random 1847: 922 chars.
+    n=10 parity: 61 chars, n=10 random 1847: 922 chars.
     The OR/NOR chain costs 13n+4 / 13n chars from n=2 (unary: 2 / 4)
     ([ablations.zero_guarded_single_branch_trick]).
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
@@ -60,6 +62,7 @@ from esolangs.generation.shared_block import (
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
 from esolangs.languages.painfuck.interpreter import _CYCLES
 from esolangs.languages.painfuck.lookup import word_lookup
+from esolangs.languages.painfuck.walk import walk_programs
 from esolangs.runtime._program import Program
 
 __all__ = ["painfuck"]
@@ -107,13 +110,15 @@ def painfuck(truth_table: str) -> str:
     if n <= 4:
         # All 65,536 four-input tables and all smaller tables kept the stream.
         return _stream_tree(truth_table, subtree_ids(truth_table))
+    walked = [_encode(code) for code in walk_programs(truth_table, n)]
     if count == 1:
         stream = _stream_tree(truth_table, subtree_ids(truth_table))
-        return min(stream, _zero_chain(n, disjunction=first == "0"), key=len)
+        chain = _zero_chain(n, disjunction=first == "0")
+        return min(stream, chain, *walked, key=len)
     analysis = FoldedTree.build(truth_table)
     stream = _stream_tree(truth_table, analysis.ids)
     tree = _painfuck_ordered(truth_table, tuple(range(n)), analysis)
-    candidates = [stream, tree]
+    candidates = [stream, tree, *walked]
     if (form := affine_form(truth_table, n)) is not None:
         candidates.append(_parity_sum(form.bias, form.coefficients))
     candidates += map(_encode, _indexed(truth_table, n))

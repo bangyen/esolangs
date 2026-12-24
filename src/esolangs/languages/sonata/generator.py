@@ -21,7 +21,8 @@ kept behind ``!`` index them in turn, one rule a distinct block
 the leading inputs, when that is shorter; a constant subtree is one ``prefix->=b``
 rule, every other its own setup rule and table.  Where the leading inputs
 leave only two tables, one index strips a table of which, and its entry
-becomes the first bit of another (:func:`_split`).
+becomes the first bit of another, and so on (:func:`_split`): ``f ^ g ^ h``
+over thirds is 242 chars at n=12, 305 as two.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is rules
 that eat one bit each, a marker naming the state (:func:`_walk`; n=12 two
@@ -56,7 +57,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -89,6 +90,8 @@ _PAIR = {"00": "0", "11": "1", "01": "a", "10": "b"}
 #: Rows a block symbol may hold, as powers of two, past the pairs.
 _BLOCK_BITS = (2, 3)
 _BLOCK_FROM = 1 << 8
+#: One ahead of each later table of a split: no input, name or rule holds one.
+_MARKS = "!?*$;:,."
 #: A spent index hands the head symbol to its ``c_I->_I@#rows`` rule.
 _UNPACK = "@#^x_T!_I->^x_I\n"
 #: Names for the projection's s-vars, one an input.
@@ -171,8 +174,9 @@ def _indexed(truth_table: str) -> str:
     if len(table) >= _BLOCK_FROM:
         leaf = ("", list(range(n)), essential, table)
         shipped = min(shipped, *_blocked([leaf], []), key=len)
-    for m, leading, rest in split_tables(truth_table, n):
-        shipped = min(shipped, _split(leading, m, rest, n), key=len)
+    for chain in split_chains(truth_table, n):
+        if len(chain) <= len(_MARKS) + 1:
+            shipped = min(shipped, _split(chain, n), key=len)
     folded = _folded(truth_table, n)
     return folded if folded is not None and len(folded) < len(shipped) else shipped
 
@@ -369,19 +373,29 @@ def _signed_program(n: int, weights: Sequence[int], outputs: str) -> str:
     return _RULES.format(index=index, setup=f"{bits}->{kept}@#{outputs}")
 
 
-def _split(bit: str, m: int, rest: str, n: int) -> str:
-    """Return the rules indexing ``bit``, then ``rest`` with that entry first.
+def _split(chain: tuple[str, ...], n: int) -> str:
+    """Return the rules indexing each table, its entry first in the next.
 
-    The later inputs wait behind ``!`` after the first table; once its index
-    is spent, the head entry moves before them and the second table follows.
+    The inputs of later tables wait after the first, a mark ahead of each
+    table's; once an index is spent, the head entry moves before them and the
+    next table follows.
     """
-    first = essential_inputs(bit, m)
-    second = essential_inputs(rest, n - m + 1)
+    tables, held, done = [], [], 0
+    for at, table in enumerate(chain):
+        k = len(table).bit_length() - 1
+        used = essential_inputs(table, k)
+        tables.append(read_at(table, used, k))
+        # Past the first table, variable 0 is the bit before it.
+        held.append("".join("^" + _name(done + i - bool(at)) for i in used[bool(at) :]))
+        done += k - bool(at)
     bits = "".join("^" + _name(k) for k in range(n))
-    held = "".join("^" + _name(k) for k in first)
-    later = "".join("^" + _name(m - 1 + i) for i in second[1:])
-    setup = f"{bits}->{held}@#{read_at(bit, first, m)}!{later}"
-    onward = f"@#^x_T!_Y->^x_Y@#{read_at(rest, second, n - m + 1)}\n"
+    marks = _MARKS[: len(chain) - 1]
+    waiting = "".join(map("".join, zip(marks, held[1:], strict=True)))
+    setup = f"{bits}->{held[0]}@#{tables[0]}{waiting}"
+    onward = ""
+    for at, table in enumerate(tables[1:]):
+        keep = f"{marks[at + 1]}_Z" if at + 1 < len(marks) else ""
+        onward += f"@#^x_T{marks[at]}_Y{keep}->^x_Y@#{table}{keep}\n"
     final = "@#^x_T->=^x\n"
     return _RULES.format(index=_DOUBLE, setup=setup).replace(final, onward + final)
 

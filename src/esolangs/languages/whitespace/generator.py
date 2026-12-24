@@ -11,7 +11,8 @@ few states answer (:mod:`esolangs.generation.machine`) keeps their moves in the
 heap, one subroutine call an input (:func:`_walked`; n=12 two adjacent ones:
 171 chars against 2,608).
 Where the leading inputs leave only two tables, one
-lookup finds which and a second reads that bit first (:func:`_split`).
+lookup finds which and a second reads that bit first, and so on
+(:func:`_split`; ``f ^ g ^ h`` over thirds at n=15: 386 chars, 1,266 as two).
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
@@ -45,7 +46,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -163,8 +164,9 @@ def whitespace(truth_table: str) -> str:
             best = min(best, _classed(summed.weights, summed.outputs), key=len)
     if (found := machine(projected)) is not None:
         best = min(best, _walked(found, n, essential), key=len)
-    for m, bit, rest in split_tables(truth_table, n):
-        best = min(best, _split(_stages(bit, m), _stages(rest, n - m + 1)), key=len)
+    for tables in split_chains(truth_table, n):
+        chain = [_stages(table, len(table).bit_length() - 1) for table in tables]
+        best = min(best, _split(chain), key=len)
     if n >= 7 and outputs is None:
         for mask, _ in background_prefixes(indexed):
             shifted = "".join(indexed[row ^ mask] for row in range(len(indexed)))
@@ -198,31 +200,40 @@ def _stages(table: str, n: int) -> list[_Stage]:
     return stages
 
 
-def _split(first: list[_Stage], second: list[_Stage]) -> str:
-    """Store one table's bit where another reads its first input, at heap 1.
+def _split(chain: list[list[_Stage]]) -> str:
+    """Store each table's bit where the next reads its first input, at heap 1.
 
     A step two reads share is a subroutine
-    (:func:`~esolangs.generation.projection.split_tables`).
+    (:func:`~esolangs.generation.projection.split_chains`).  Three or more
+    tables take their cheapest stage each, two the cheapest pair.
     """
+    if len(chain) > 2:
+        price = lambda stage: len(stage[0]) + sum(map(len, stage[1]))  # noqa: E731
+        chain = [[min(stages, key=price)] for stages in chain]
     programs = []
-    for (bit, leading), (rest, (opening, *later)) in product(first, second):
-        steps = leading + later
+    for picked in product(*chain):
+        steps = picked[0][1] + [step for _, later in picked[1:] for step in later[1:]]
         shared = [
             step
             for step in dict.fromkeys(steps)
             if step.startswith(_DUP) and steps.count(step) >= 2
         ]
         calls = {step: _SPACE * rank + _LINE for rank, step in enumerate(shared)}
-        spelt = [
-            _LINE + _SPACE + _TAB + calls[step] if step in calls else step
-            for step in steps
-        ]
-        cut = len(leading)
-        answer = _DIV + _push(2) + _MOD
-        parts = [_push(1), bit, _push(1), *spelt[:cut], answer, _STORE]
-        # The power is 1: the opening read's square and address go.
-        parts += [rest, _push(1), opening.split(_READ_NUM, 1)[1], *spelt[cut:]]
-        parts += [answer, _OUT_NUM, _END]
+        parts = []
+        for at, (literal, own) in enumerate(picked):
+            answer = [_DIV + _push(2) + _MOD, _STORE]
+            if at == len(picked) - 1:
+                answer[1] = _OUT_NUM + _END
+            # A later table's power is 1: its opening square and address go.
+            opening = [_push(1), own[0].split(_READ_NUM, 1)[1]] if at else []
+            # The first two pushes are the answer's address and the power.
+            parts += [_push(1)] if at < len(picked) - 1 else []
+            parts += [literal, *([] if at else [_push(1)]), *opening]
+            parts += [
+                _LINE + _SPACE + _TAB + calls[step] if step in calls else step
+                for step in own[at > 0 :]
+            ]
+            parts += answer
         for step, label in calls.items():
             parts += [_LINE + _SPACE + _SPACE + label, step, _RETURN]
         programs.append("".join(parts))

@@ -277,7 +277,7 @@ def test_a_chain_of_bytes_answers_from_fourteen_inputs(kind: str) -> None:
     if kind == "ignored":
         table = "".join(table[row & ~4] for row in range(size))
     # The small bytes' halves also split in two, which is shorter.
-    with patch.object(boolean, "split_tables", return_value=[]):
+    with patch.object(boolean, "split_chains", return_value=[]):
         program = dimensional(table)
     assert "!!1" in program
     for row in (0, 5, size // 2 - 1, size // 2, size - 1, *rng.sample(range(size), 8)):

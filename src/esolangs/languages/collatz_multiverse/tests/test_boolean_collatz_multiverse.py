@@ -415,7 +415,7 @@ def _check_endpoint_chunk_cutoff() -> None:
         n, table = witness.arity, witness.table()
         # A split's two tables take their own widths.
         with (
-            patch.object(boolean, "split_tables", return_value=[]),
+            patch.object(boolean, "split_chains", return_value=[]),
             patch.object(boolean, "_cm_build", wraps=boolean._cm_build) as build,
         ):
             artifact = language.generate(table)

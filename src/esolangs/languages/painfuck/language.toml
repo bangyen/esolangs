@@ -63,7 +63,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 132
+size = 61
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.painfuck.generator:painfuck_request"

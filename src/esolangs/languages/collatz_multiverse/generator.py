@@ -19,8 +19,9 @@ symmetric in its essential inputs chains them into a count that indexes
 its answers by count (:func:`_cm_counted`); inputs that interchange only
 within classes share a weight, each class one digit of the count.  Where the
 leading inputs leave only two tables, one cell table finds which and a second
-reads that bit as its first input (:func:`_cm_split`).  A second table in
-quotient cells encloses the first lookup, as its loop jumps to absolute lines
+reads that bit as its first input, and so on (:func:`_cm_split`; ``f ^ g ^ h``
+over thirds at n=15: 5,198 chars, 9,187 as two).  A last table in
+quotient cells encloses the earlier ones, as its loop jumps to absolute lines
 (:func:`_cm_split_quotients`; n=12 xor of halves: 4,187 chars against 5,833).
 A table that few states answer
 (:mod:`esolangs.generation.machine`) keeps their moves in ``A``, three lines
@@ -65,7 +66,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -371,23 +372,39 @@ def _cm_stage(lines: list[str], table: str, n: int, *, invert: bool) -> list[str
     return lines
 
 
-def _cm_split(bit: str, m: int, rest: str, k: int) -> str:
-    """Return the program looking ``bit`` up, then ``rest`` with it read first.
+def _cm_split(chain: tuple[str, ...]) -> str:
+    """Return the program looking each table up with the bit before it read first.
 
-    The first table stops at ``o``, its bit.  The second goes on below it
+    A table but the last stops at ``o``, its bit.  The next goes on below it
     under its own register names, as an assignment cannot clear a register.
     """
+    bit, *middle, rest = chain
+    m = len(bit).bit_length() - 1
     first = _cm_build(bit, m, essential_inputs(bit, m), chunk=_cm_chunk(bit))
     head = first.split("\n")[:-1]
 
-    def second(*, invert: bool) -> str:
-        lines = _cm_stage(head, rest, k, invert=invert)
-        own = [_CM_OWN.sub(r"\1q", line) for line in lines[len(head) :]]
-        read = "w0q=z x+input,NOT PRINT."
-        own[own.index(read)] = "w0q=z x+o,NOT PRINT."
-        return "\n".join(head + own)
+    def onward(
+        head: list[str], table: str, tag: str, held: str, *, invert: bool
+    ) -> list[str]:
+        """Return ``head`` and ``table``'s lookup, ``held`` its first input."""
+        k = len(table).bit_length() - 1
+        lines = _cm_stage(head, table, k, invert=invert)
+        own = [_CM_OWN.sub(rf"\1{tag}", line) for line in lines[len(head) :]]
+        read = f"w0{tag}=z x+input,NOT PRINT."
+        own[own.index(read)] = f"w0{tag}=z x+{held},NOT PRINT."
+        return head + own
 
-    return min(second(invert=False), second(invert=True), key=len)
+    held = "o"
+    for at, table in enumerate(middle):
+        head = onward(head, table, f"q{at}", held, invert=False)[:-1]
+        held = f"oq{at}"
+    return min(
+        (
+            "\n".join(onward(head, rest, "q", held, invert=invert))
+            for invert in (False, True)
+        ),
+        key=len,
+    )
 
 
 def _cm_walk(found: Machine, n: int) -> str:
@@ -427,30 +444,40 @@ def _cm_walk(found: Machine, n: int) -> str:
 _WALK_TAKEN = frozenset("ABoz")
 
 
-def _cm_split_quotients(bit: str, m: int, rest: str, k: int) -> str | None:
-    """Return :func:`_cm_split` with ``rest`` in quotient cells, if it takes them.
+def _cm_split_quotients(chain: tuple[str, ...]) -> str | None:
+    """Return :func:`_cm_split` with its last table in quotient cells, if it fits.
 
-    The quotient program encloses the first lookup: its registers take names
-    the renaming gives free letters (``b9..``).
+    The quotient program encloses the earlier lookups: their registers take
+    names the renaming gives free letters (``b9..``).
     """
     from esolangs.languages.collatz_multiverse.quotients import quotient_cells
 
+    *earlier, rest = chain
+    k = len(rest).bit_length() - 1
     inputs = essential_inputs(rest, k)
     # Under five inputs the lookup wins every table.
     if len(inputs) < 5 or inputs[0]:
         return None
-    registers: dict[str, str] = {}
-
-    def renamed(match: re.Match[str]) -> str:
-        return registers.setdefault(match.group(), f"b{900 + len(registers)}")
+    registers: dict[tuple[int, str], str] = {}
 
     def first(lines: list[str]) -> str:
-        # The second stage's own constants are bare assignments, without flags.
-        head = len(lines)
-        for line in _cm_stage(lines, bit, m, invert=False)[head:-1]:
-            own = _CM_OWN.sub(renamed, line.removesuffix(",NOT PRINT."))
-            lines.append(re.sub(r"\bzero\b", "z", own))
-        return registers["o"]
+        held = ""
+        for at, table in enumerate(earlier):
+
+            def renamed(match: re.Match[str], at: int = at) -> str:
+                name = f"b{900 + len(registers)}"
+                return registers.setdefault((at, match.group()), name)
+
+            # The second stage's own constants are bare assignments, without flags.
+            head = len(lines)
+            m = len(table).bit_length() - 1
+            for line in _cm_stage(lines, table, m, invert=False)[head:-1]:
+                own = _CM_OWN.sub(renamed, line.removesuffix(",NOT PRINT."))
+                if held and own == f"{registers.get((at, 'w0'))}=z x+input":
+                    own = f"{registers[at, 'w0']}=z x+{held}"
+                lines.append(re.sub(r"\bzero\b", "z", own))
+            held = registers[at, "o"]
+        return held
 
     return quotient_cells(read_at(rest, inputs, k), k, inputs, first)
 
@@ -742,9 +769,9 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         shared = shared_collatz_multiverse(table)
         program = shared if shared and len(shared) < len(program) else program
         splits = []
-        for m, bit, rest in split_tables(table, n):
-            splits.append(_cm_split(bit, m, rest, n - m + 1))
-            quotients = _cm_split_quotients(bit, m, rest, n - m + 1)
+        for chain in split_chains(table, n):
+            splits.append(_cm_split(chain))
+            quotients = _cm_split_quotients(chain)
             if quotients is not None:
                 splits.append(quotients)
         return min([program, *splits], key=len)

@@ -16,7 +16,8 @@ path.
 
 Where two inputs interchange, a word of answers by class count, halved
 once for each set input, races it (:func:`_counted_program`): majority at
-n=12 582 -> 113 chars.
+n=12 582 -> 113 chars.  A state machine races too (:func:`_walk`):
+n=12 contains 01011 504 -> 294 chars.
 
 Size:
     O(T) characters, O(T) word-RAM build work; n=10 parity: 80 chars,
@@ -53,6 +54,7 @@ from esolangs.generation import anf
 from esolangs.generation.decision import folding_orders
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
     input_weights,
@@ -390,6 +392,39 @@ def _packed_program(expression: _Expression, width: int, *, share: bool = True) 
     return "\n".join([*lines, f"% 0 {argument(root)}", "$", ""])
 
 
+def _walk(truth_table: str, n: int) -> list[str]:
+    """One function looks the next state up, applied once an input.
+
+    ``t[2s + b]`` is state s's move on b.  Codes either have the answer as
+    their low bit, which ``%`` writes, or are dense with a second list of
+    answers.  Longest-run parity, n=12: 1,297 -> 592 chars.
+    """
+    if (found := machine(truth_table)) is None:
+        return []
+    states = range(len(found.answers))
+    answers = [int(bool(value)) for value in found.answers]
+    parity = [2 * answers[:s].count(answers[s]) + answers[s] for s in states]
+    calls = "".join(f" @ {n - 1 - i:b}" for i in range(n))
+    programs = []
+    for code in (parity, list(states)):
+        cells = [0] * (2 * max(code) + 2)
+        for state in states:
+            for bit, half in enumerate(found.moves):
+                if (to := half[state]) is not None:
+                    cells[2 * code[state] + bit] = code[to]
+        answer = f"{'f ' * n}{code[found.start]:b}{calls}"
+        lists = [("t", cells)]
+        if code is not parity:
+            lists.append(("a", answers))
+            answer = f"[?] a {answer}"
+        head = "".join(
+            f"{name} {'+[] ' * (len(row) - 1)}{' '.join(f'[] {v:b}' for v in row)}\n"
+            for name, row in lists
+        )
+        programs.append(f"{head}f s b [?] t | > s b\n% 0 {answer}\n$\n")
+    return programs
+
+
 def fargo(truth_table: str, width: int | None = None) -> str:
     """Build a Fargo program computing the given truth table.
 
@@ -415,11 +450,13 @@ def fargo(truth_table: str, width: int | None = None) -> str:
                 packed = table
         lookups = signed_sums(input_weights(truth_table, n))
         counted = filter(None, map(_counted_program, lookups))
-        return min([packed, *counted], key=len)
+        return min([packed, *counted, *_walk(truth_table, n)], key=len)
     shared = _definition_program(expression)
+    walks = _walk(truth_table, n)
+    narrow = _packed_program(expression, width)
     fitting = [
         program
-        for program in (compact, shared, packed, _packed_program(expression, width))
+        for program in (compact, shared, packed, narrow, *walks)
         if grid_width(program) <= width
     ]
     return min(fitting, key=len) if fitting else shared

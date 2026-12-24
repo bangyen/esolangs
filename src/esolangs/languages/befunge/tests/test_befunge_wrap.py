@@ -25,6 +25,7 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.support.generator_support import (
     assert_saved_rows,
+    assert_three_parts,
     constant_layouts,
     constant_runs,
     evaluate_generated,
@@ -460,3 +461,8 @@ def _check_walks() -> None:
     kept = [row >> 6 << 5 | row & 31 for row in range(256)]
     table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
     assert evaluate_generated("Befunge", table) == table
+
+
+def test_parts_are_looked_up_one_after_the_other() -> None:
+    """Three tables of four inputs xored."""
+    assert_three_parts("Befunge", 108)

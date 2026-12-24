@@ -16,7 +16,8 @@ symmetric table is its answers by count.
 
 Where the leading inputs leave only two tables, one lookup pushes which, a
 loop carries layer 1 to the flag ending that table, and the pushed bit is
-popped as the second lookup's first input (:func:`_split`).
+popped as the second lookup's first input, which may push a bit in turn
+(:func:`_split`): ``f ^ g ^ h`` over thirds is 403 chars at n=12, 695 as two.
 
 A table few states answer also races a walk: layer 0's row is the state, and
 each input turns it down to a row that carries it back and up to the next
@@ -41,9 +42,9 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SplitLookup,
+    chained_lookups,
     input_weights,
     signed_sums,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -68,8 +69,8 @@ def irc_trench(truth_table: str) -> str:
         row = _row(summed.weights, summed.outputs)
         if len(row) < cells:
             cells, program = len(row), row
-    for split in split_lookups(lookup, lambda found: len(found.table)):
-        grid = _split(split)
+    for chain in chained_lookups(lookup, lambda found: len(found.table)):
+        grid = _split(chain)
         size = 2 * grid.index("\n")
         if size < cells:
             cells, program = size, grid
@@ -134,33 +135,43 @@ def _walk(found: Machine, n: int) -> str:
     )
 
 
-#: Layer 0's ring between the two lookups: it steps layer 1 to a flag, pushes
+#: Layer 0's ring between two lookups: it steps layer 1 to a flag, pushes
 #: it and goes round again on a 1.  ``0#`` skips the ring's first turn on the
 #: way in.
 _RING = ("0#`^!#`", "  ` ^ `")
 
 
-def _split(split: SplitLookup) -> str:
-    """Return two rows: both tables, then the two lookups and the ring.
+def _split(chain: list[SplitLookup]) -> str:
+    """Return two rows: the tables, then each lookup and its ring.
 
-    The first table's entry ``i`` is cell ``2i``, ahead of a flag that is 0
-    on the last only, so the ring leaves layer 1 on one cell from any entry;
-    the second table starts after it.
+    A table's entry ``i`` is cell ``2i``, ahead of a flag that is 0 on the
+    last only, so the ring leaves layer 1 on one cell from any entry; the
+    next table starts after it.  The last table has no flags.
     """
-    first, state, second = split
-    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-    pairs = "1".join(first.table) + "0"
-    opening = [_read("?", 2 * weight) for weight in first.weights[:lead]]
-    closing = [_read("?", weight) for weight in second.weights[lead:]]
-    for reads in (opening, closing):
+    stages = [chain[0].first, *(split.second for split in chain)]
+    head = "".join("1".join(found.table) + "0" for found in stages[:-1])
+    head += stages[-1].table
+    done, weights, under = 0, stages[0].weights, ""
+    for at, found in enumerate(stages):
+        if at:
+            # Layer 1 runs out of the ring: a step onto the next table, then
+            # halted.
+            under = under.ljust(len(head)) + _RING[1]
+            weights = found.weights
+        lead = max(i for i, weight in enumerate(weights) if weight) + 1
+        scale = 2 if at < len(chain) else 1
+        if at:
+            head += _RING[0] + "^." + _read("", scale * chain[at - 1].state) + ".0"
+        reads = [_read("?", scale * weight) for weight in weights[done:]]
+        if at < len(chain):
+            del reads[lead - done :]
         last = max(i for i, read in enumerate(reads) if read[1:])
         for i, read in enumerate(reads):
             if read[1:]:
                 reads[i] = read + (",0" if i == last else ".0")
-    head = pairs + second.table + "".join(opening) + "!"
-    # Layer 1 runs out of the ring: a step onto the second table, then halted.
-    tail = "^." + _read("", state) + ".0" + "".join(closing) + "!~"
-    return head + _RING[0] + tail + "\n" + " " * len(head) + _RING[1]
+        head += "".join(reads) + "!"
+        done = lead
+    return head + "~\n" + under
 
 
 def _read(source: str, weight: int) -> str:

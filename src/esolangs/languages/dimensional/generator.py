@@ -16,7 +16,8 @@ complement, decoded through swapped '0'/'1' landings, races it: OR 284 to
 A table symmetric in its essential inputs paints its answers by count; the
 index then steps by each bit read and never doubles.
 Where the leading inputs leave only two tables, one lookup finds which and a
-second moves along that bit as its first read (:func:`_split`).
+second moves along that bit as its first read, and so on down a chain
+(:func:`_split`; three xored fifths: 970 -> 602 chars).
 A table that few states answer (:mod:`esolangs.generation.machine`) paints
 their moves and stands on the state's dimension (:func:`_walk`; n=12 two
 adjacent ones: 355 chars against 981).
@@ -54,7 +55,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     input_weights,
     signed_sums,
-    split_tables,
+    split_chains,
     symmetric_lookup,
 )
 from esolangs.generation.reflow import wrap_program
@@ -144,8 +145,8 @@ def _program(truth_table: str, width: int | None = None) -> str:
                     for weight in signs
                 )
                 candidates.append(_painted_lookup(answers, reads))
-    for m, bit, rest in split_tables(original, n):
-        candidates += _split(bit, m, rest, n - m + 1)
+    for tables in split_chains(original, n):
+        candidates += _split(tables)
     walk = [] if (found := machine(original)) is None else [_walk(found, n)]
     if n >= 11:
         # A painted slot's key costs about n workspace bits, so from eleven
@@ -211,29 +212,50 @@ def _drop_opening_shift(program: str) -> str:
     return program[move.end() :]
 
 
-def _split(bit: str, m: int, rest: str, k: int) -> list[str]:
-    """Return the programs looking ``bit`` up, then ``rest`` behind it.
+def _split(tables: tuple[str, ...]) -> list[str]:
+    """Return the program looking each table up behind the bit of the one before.
 
-    ``rest`` is painted first, off to one side.  The bit is carried down the
-    index's coordinate and moved along there, as a read's ``>`` would, and the
-    pointer then stands where ``rest``'s first read leaves it.
+    The later tables are painted first, each off to one side.  A bit is carried
+    down the index's coordinate and moved along there, as a read's ``>``
+    would, and the pointer then stands where the next table's first read
+    leaves it.
     """
-    first = min(_bit_stages(bit, m), key=lambda s: len("".join(s)), default=None)
+    bit, *middle, rest = tables
+    first = min(
+        _bit_stages(bit, len(bit).bit_length() - 1),
+        key=lambda s: len("".join(s)),
+        default=None,
+    )
+    stages = []
+    for table in middle:
+        found = [
+            (paint, tail.removeprefix(_READ))
+            for paint, tail in _bit_stages(table, len(table).bit_length() - 1)
+            # A byte's decoder takes the last three kept reads itself.
+            if tail.startswith(_READ)
+        ]
+        if not found:
+            return []
+        stages.append(min(found, key=lambda s: len("".join(s))))
     later = []
-    for paint, tail in _later_stages(rest, k):
+    for paint, tail in _later_stages(rest, len(rest).bit_length() - 1):
         later.append((paint, tail.removeprefix(_READ)))
     if first is None or not later:
         return []
-    paint, tail = min(later, key=lambda s: len("".join(s)))
-    return [f">{_LATER}{paint}<{_LATER}" + "".join(first) + f">{_LATER}{tail}"]
+    stages.append(min(later, key=lambda s: len("".join(s))))
+    shift = f">{_LATER}"
+    paint = "".join(shift + paint for paint, _ in stages)
+    body = "".join(shift + tail for _, tail in stages)
+    return [paint + f"<{_LATER}" * len(stages) + "".join(first) + body]
 
 
 def _bit_stages(table: str, n: int) -> list[tuple[str, str]]:
-    """Return each lookup's body and the carry leaving its bit as a move.
+    """Return each lookup's paint and its reads, ending in the carry of its bit.
 
     The carry ends at the origin, or one step along coordinate 1.
     """
     weights, reduced = input_weights(table, n)
+    reads = _index_reads(weights)
     clear = f"<{_CARRY}"
     carry = f"[->{_CARRY}+<{_CARRY}]>{_CARRY}{{1[-<1+>1]<1}}>!0"
     found = []
@@ -241,20 +263,17 @@ def _bit_stages(table: str, n: int) -> list[tuple[str, str]]:
     for flip in (False, True):
         stored = reduced.translate(_FLIP) if flip else reduced
         negate = _NEGATE + "+" if flip else ""
-        body = _paint(stored, points) + _index_reads(weights) + f">{_PLANE}{negate}"
         dims = f"!{_PLANE}" + (f"!{_COUNTER}" if flip else "")
-        found.append((body, carry + dims + clear))
+        tail = f"{reads}>{_PLANE}{negate}{carry}{dims}{clear}"
+        found.append((_paint(stored, points), tail))
         if sum(map(bool, weights)) >= 3:
             kept = [i for i, weight in enumerate(weights) if weight]
-            body = (
-                _byte_paint(stored)
-                + _index_reads(weights[: kept[-3]])
-                + f">{_PLANE}"
-                + _byte_decode(
-                    weights[kept[-3] :], landings=_SWAPPED_BITS if flip else _BITS
-                )
+            decode = _byte_decode(
+                weights[kept[-3] :], landings=_SWAPPED_BITS if flip else _BITS
             )
-            found.append((body, carry + f"!{_PLANE}!5!8" + clear))
+            head = _index_reads(weights[: kept[-3]]) + f">{_PLANE}"
+            tail = f"{head}{decode}{carry}!{_PLANE}!5!8{clear}"
+            found.append((_byte_paint(stored), tail))
     return found
 
 

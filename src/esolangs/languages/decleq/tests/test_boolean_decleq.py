@@ -158,13 +158,14 @@ def _check_gadgets_and_owner_families() -> None:
     from esolangs.languages.decleq.interpreter import _Machine
 
     table = "".join(str(int(row.bit_count() >= 4)) for row in range(128))
-    original = boolean.decleq(table)
-    with (
-        patch.object(boolean, "signed_lookups", return_value=[]),
-        patch.object(boolean, "symmetric_outputs", return_value=None) as disabled,
-    ):
-        fallback = boolean.decleq(table)
-        assert disabled.called
+    with patch.object(boolean, "_walked", return_value=None):
+        original = boolean.decleq(table)
+        with (
+            patch.object(boolean, "signed_lookups", return_value=[]),
+            patch.object(boolean, "symmetric_outputs", return_value=None) as disabled,
+        ):
+            fallback = boolean.decleq(table)
+            assert disabled.called
     assert len(fallback) > len(original)
     for row in (0, 1, 127):
         bits = list(f"{row:07b}")

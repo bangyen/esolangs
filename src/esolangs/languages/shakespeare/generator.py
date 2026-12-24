@@ -20,7 +20,8 @@ A table that few states answer (:mod:`esolangs.generation.machine`) walks them,
 one scene for every input (``walk.py``): two adjacent ones at n=12
 6,813 -> 612 chars.
 Where the leading inputs leave only two tables, one number finds which and a
-second takes that bit for its first read (:func:`_split`).
+second takes that bit for its first read, and so on (:func:`_split`; ``f ^ g ^
+h`` over thirds at n=12: 2,268 chars, 2,983 as two).
 
 No space follows a full stop, and the cast take the shortest names.
 
@@ -49,7 +50,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import power, stored_play
@@ -240,19 +241,22 @@ def shakespeare(truth_table: str) -> str:
         return min(_parity(used, invert=bool(bias)), *walks, key=len)
     plays = _numbers(truth_table, n)
     plays.append(stored_play(table, used, _cast_pool()))
-    plays += [
-        _split(bit, m, rest, n - m + 1) for m, bit, rest in split_tables(truth_table, n)
-    ]
+    plays += map(_split, split_chains(truth_table, n))
     return min(filter(None, plays + walks), key=len)
 
 
-def _split(bit: str, m: int, rest: str, k: int) -> str | None:
-    """Leave ``bit``'s answer in Ford, where ``rest`` takes its first read."""
-    first = [play.removesuffix(_OPEN) for play in _numbers(bit, m) if play]
-    second = [play for play in _numbers(rest, k, given=True) if play]
-    if not first or not second:
-        return None
-    return min(first, key=len) + min(second, key=len)
+def _split(chain: tuple[str, ...]) -> str | None:
+    """Leave each table's answer in Ford, where the next takes its first read."""
+    plays = []
+    for at, table in enumerate(chain):
+        k = len(table).bit_length() - 1
+        found = [play for play in _numbers(table, k, given=at > 0) if play]
+        if not found:
+            return None
+        if at < len(chain) - 1:
+            found = [play.removesuffix(_OPEN) for play in found]
+        plays.append(min(found, key=len))
+    return "".join(plays)
 
 
 def _numbers(truth_table: str, n: int, *, given: bool = False) -> list[str | None]:

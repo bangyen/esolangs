@@ -92,7 +92,7 @@ class TestThreeX:
         with patch.multiple(
             boolean,
             signed_sums=lambda *_: [],
-            split_tables=lambda *_: [],
+            split_chains=lambda *_: [],
             machine=lambda *_: None,
         ):
             assert boolean.three_x(table) == _tree(table)

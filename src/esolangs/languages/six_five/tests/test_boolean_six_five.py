@@ -698,9 +698,9 @@ def test_short_shared_tree_size() -> None:
 
 
 def test_a_symmetric_table_counts_its_ones_with_the_pointer() -> None:
-    """Majority of 12 is 133 chars, and a count over inputs 0, 2, 3 of 4 is right."""
+    """Majority of 12 is 107 chars, and a count over inputs 0, 2, 3 of 4 is right."""
     majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
-    assert len(boolean.six_five(majority)) == 133
+    assert len(boolean.six_five(majority)) == 107
     for profile in range(16):
         answers = format(profile, "04b")
         table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))

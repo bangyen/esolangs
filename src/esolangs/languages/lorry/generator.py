@@ -17,6 +17,8 @@ digit of g + 1 values, so a symmetric table's index is its count of ones
 tables, one lookup finds which and a second reads that bit first
 (:func:`_split`).
 
+Small machines run as one loop over the input depots (:func:`_walk`).
+
 Size:
     O(n^2) prefix plus at most 12 chars per row below e = 11, or chunks
     of 16 to 64 rows from e = 11, raced from e = 9, at most 4 a row: a
@@ -33,12 +35,15 @@ Decisions:
     decision tree refuelling at a staged hub was about 20 times larger.
 """
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import machine, ranked
 from esolangs.generation.projection import (
     WeightedLookup,
     essential_inputs,
+    read_at,
     signed_sums,
     split_tables,
 )
@@ -206,6 +211,58 @@ def _flip(k: int, s: int) -> str:
     return _test(k) + mark + add + _test(s) + take
 
 
+def _walk(truth_table: str, n: int) -> str | None:
+    """Run a state machine in one loop over the input depots, or return None.
+
+    Depot 1 holds the state and depot 2 the next one.  Each pass adds the
+    states' count to the index if depot 3 holds a 1, looks the next state up
+    and moves every later input down a depot, so one step's text reads every
+    input: n=12 two adjacent ones, 4,970 -> 1,057 chars (1,597 unrolled).
+    Ignored inputs after the last essential one stay in their depots.
+    """
+    used = essential_inputs(truth_table, n)
+    if not used or used[-1] < 2:
+        return None
+    stop = used[-1] + 1
+    found = machine(read_at(truth_table, list(range(stop)), n))
+    if found is None:
+        return None
+    moves, answers, start = ranked(found, lambda state: state)
+    # Depot n + 1 counts the passes: its test leaves one unit of fuel while
+    # any are left, which is the loop's condition.
+    passes = stop - 2
+    test = _test(n + 1)
+    first = [moves[b][moves[a][start]] for a in (0, 1) for b in (0, 1)]
+    body = _add(3, len(answers)) + _looked_up(moves[0] + moves[1], n)
+    body += "".join(f"{_test(k)}[{_inc(k - 1)}]" for k in range(4, stop + 1))
+    count = "-" * (2 * n + 2 + passes) + ">" * (n + 1) + "+" * passes + "<" * (n + 1)
+    return (
+        f"{count}{_add(1, 2)}{_add(2, 1)}{_looked_up(first, n)}"
+        f"{test}[{body}{test}]{_looked_up([int(bit) for bit in answers], n)}"
+    )
+
+
+def _looked_up(values: Sequence[int], n: int) -> str:
+    """Replace the index in depot 1 by ``values[index]``, depot 2 left empty."""
+    limit = 2 * n + 3
+    out = [_trip_deltas([values[0]])]
+    previous = 0
+    for index in range(1, len(values)):
+        if values[index] == values[index - 1]:
+            continue
+        groups, tail = divmod(index - previous, limit)
+        out.append(_guard_run(limit) * groups)
+        if tail:
+            out.append(_guard_run(tail))
+        out.append(_trip_deltas([values[index] - values[previous]]))
+        previous = index
+    out.append("]" * previous)
+    if previous != len(values) - 1:
+        out.append(_DRAIN)
+    out.append(f"{_test(2)}[{_INC1}{_test(2)}]")
+    return "".join(out)
+
+
 def lorry(truth_table: str) -> str:
     """Build a Lorry program leaving ``truth_table[row]`` in depot 1.
 
@@ -228,6 +285,8 @@ def lorry(truth_table: str) -> str:
         candidates.append(_body(truth_table, n, essential, reverse=True))
     candidates += _counted(_project(truth_table, n, essential), n, essential)
     candidates += _split(truth_table, n)
+    if (walked := _walk(truth_table, n)) is not None:
+        candidates.append(walked)
     return min(map(_last_move, candidates), key=len)
 
 

@@ -38,6 +38,8 @@ def test_folded_and_wrapped_templates() -> None:
 
 def test_repeated_subtrees_take_one_name_each(monkeypatch: pytest.MonkeyPatch) -> None:
     """Narrow tables stay poly n: one name a distinct subtable at most."""
+    # The state walk is shorter still (52 chars); this pins the other routes.
+    monkeypatch.setattr(generator, "machine", lambda _: None)
     # Alternate inputs weigh 1 and -1, which ships the counted list.
     assert len(str(generate("Trml", mod3_narrow(16)).source)) == 99
     monkeypatch.setattr(generator, "signed_sums", lambda _: [])

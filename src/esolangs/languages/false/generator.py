@@ -10,11 +10,12 @@ lookup selects a 32-bit chunk, sixteen of them side by side under one
 A table symmetric in its essential inputs stores nothing: it folds the raw
 bytes on the stack (:func:`_symmetric`).  Inputs that interchange only
 within classes share a weight and pick among one answer a tuple of class
-counts.  Where the leading inputs leave only two tables, one formula finds which
-and a second stores that bit for its first read (:func:`_split`).  A table that
-few states answer (:mod:`esolangs.generation.machine`) leaves their moves on
-the stack and picks one an input (:func:`_walk`; n=12 two adjacent ones: 83
-chars against 280).
+counts.  Where the leading inputs leave only two tables, one formula finds
+which and a second stores that bit for its first read, and so on
+(:func:`_split`; ``f ^ g ^ h`` over thirds at n=12: 133 chars, 174 as two).
+A table that few states answer
+(:mod:`esolangs.generation.machine`) leaves their moves on the stack and picks
+one an input (:func:`_walk`; n=12 two adjacent ones: 83 chars against 280).
 
 Formulas hold their inputs in variables, so they split in the best of up to
 four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
@@ -49,7 +50,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -104,8 +105,8 @@ def false(truth_table: str, width: int | None = None) -> str:
         literal = _lookup(projected, n, ess)
         if len(literal) < len(program):
             program = literal
-    for m, bit, rest in split_tables(truth_table, n):
-        staged = _split(bit, m, rest, n - m + 1)
+    for chain in split_chains(truth_table, n):
+        staged = _split(chain)
         if staged is not None and len(staged) < len(program):
             program = staged
     if (found := machine(truth_table)) is not None:
@@ -139,20 +140,26 @@ def _walk(found: Machine, n: int) -> str:
     return f"{table} {3 * found.start}" + "^1&+O" * n + "2+O."
 
 
-def _split(bit: str, m: int, rest: str, k: int) -> str | None:
-    """Leave ``bit``'s answer on the stack, where ``rest`` reads first.
+def _split(chain: tuple[str, ...]) -> str | None:
+    """Leave each table's answer on the stack, where the next reads first.
 
     Only a build that stores every input before its formula can take the bit,
-    so ``rest`` has no diagram or fold, and neither half passes the alphabet.
+    so a later table has no diagram or fold, and none passes the alphabet.
     """
-    first, ess = _stored(bit, m)
-    if folded := _symmetric(bit, m, ess):
-        first.append(folded)
-    second, _ = _stored(rest, k)
-    if not first or not second:
-        return None
-    # ``rest`` always reads the bit: ``^1&a:`` leaves ``a:``.
-    return min(first, key=len).removesuffix(".") + min(second, key=len)[3:]
+    parts: list[str] = []
+    for at, table in enumerate(chain):
+        n = len(table).bit_length() - 1
+        found, ess = _stored(table, n)
+        if not at and (folded := _symmetric(table, n, ess)):
+            found.append(folded)
+        if not found:
+            return None
+        best = min(found, key=len)
+        if at < len(chain) - 1:
+            best = best.removesuffix(".")
+        # A later table always reads the bit: ``^1&a:`` leaves ``a:``.
+        parts.append(best[3:] if at else best)
+    return "".join(parts)
 
 
 def _stored(table: str, n: int) -> tuple[list[str], list[int]]:

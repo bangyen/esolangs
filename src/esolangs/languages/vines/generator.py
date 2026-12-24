@@ -21,8 +21,9 @@ machine's moves are written to cells of their own; one vine carries the state,
 a hex digit, and at each input reads its next state from the cell that the two
 address, seven rows of three characters an input.
 
-Where the table is two halves xored, one plane holds a small table for each
-and two reads run in turn, the first one's vine the second's first input.
+Where the table is parts xored, one plane holds a small table for each and
+the reads run in turn, each one's vine the next's first input (three xored
+fifths: 7,791 -> 6,975 chars).
 
 Size:
     lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
@@ -40,7 +41,7 @@ from esolangs.generation.machine import Machine, machines
 from esolangs.generation.projection import (
     essential_inputs,
     read_at,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -294,42 +295,75 @@ def _grid(truth_table: str, *, invert: bool = False) -> tuple[_Grid, list[int]]:
     return grid, inputs
 
 
-def _chained_grid(
-    first: str,
-    m: int,
-    second: str,
-    k2: int,
-    *,
-    invert: bool,
-    last: bool,
-) -> tuple[_Grid, list[int]] | None:
-    """Return one plane holding both tables, read by two vines in turn.
+def _placed(sizes: list[int]) -> tuple[int, list[tuple[set[int], set[int]]]]:
+    """Return the address bits and each earlier table's free and set bits.
 
-    The second sits at address 0 and the first above it, its high address bits
-    seeds sown as ``F``: all of them where ``last`` puts it at the plane's end,
-    else the top one.  The first read's vine branches into the second reader
-    and the second's first input.
+    The last table takes the low addresses.  Every other one leaves free the
+    bit its arriving vine lands on, the first :func:`_weights` names, and the
+    lowest others; its set bits are the least that clear the tables placed.
     """
-    ess1, ess2 = essential_inputs(first, m), essential_inputs(second, k2)
-    if not ess1 or ess2[0] != 0:
+    for k in itertools.count(max(sizes) + 1):
+        lead = _weights(k)[0][0]
+        others = [w for w in range(k) if w != lead]
+        # Each table's fixed bits and their values.
+        taken = [dict.fromkeys(range(sizes[-1], k), 0)]
+        found = []
+        for size in sizes[:-1]:
+            free = {lead, *others[: size - 1]}
+            fixed = [w for w in range(k) if w not in free]
+            for code in range(1, 1 << len(fixed)):
+                values = {w: code >> j & 1 for j, w in enumerate(fixed)}
+                if all(
+                    any(values.get(w, bit) != bit for w, bit in other.items())
+                    for other in taken
+                ):
+                    taken.append(values)
+                    found.append((free, {w for w in fixed if values[w]}))
+                    break
+            else:
+                break
+        else:
+            return k, found
+    raise AssertionError
+
+
+def _chained_grid(
+    tables: tuple[str, ...], *, invert: bool, last: bool
+) -> tuple[_Grid, list[int]] | None:
+    """Return one plane holding every table, read by a vine each in turn.
+
+    The last sits at address 0, the others above it, their fixed address bits
+    seeds sown as ``F``.  Of two, the first's are all the high bits where
+    ``last`` puts it at the plane's end, else the top one; a longer chain's
+    are :func:`_placed`'s.  Each read's vine branches into the next reader
+    and that table's first input.
+    """
+    arity = [len(table).bit_length() - 1 for table in tables]
+    used = [essential_inputs(t, m) for t, m in zip(tables, arity, strict=True)]
+    if not all(used) or any(ess[0] != 0 for ess in used[1:]):
         return None
-    a, b = len(ess1), len(ess2)
-    k = max(a, b) + 1
-    ones = set(range(a, k)) if last else {k - 1}
-
-    def block(table: str, n: int, essential: list[int], weights: list[int]) -> str:
-        ranked = sorted(zip(weights, essential, strict=True), reverse=True)
-        out = read_at(table, [i for _, i in ranked], n)
-        return out.translate(str.maketrans("01", "10")) if invert else out
-
-    weights1 = [w for digit in _weights(k) for w in digit]
-    weights2 = [w for digit in _weights(b) for w in digit]
-    free = [w for w in weights1 if w < a]
-    low = block(second, k2, ess2, weights2)
-    high = block(first, m, ess1, free)
-    start = sum(1 << w for w in ones)
-    table = low.ljust(start, "0") + high
-    table = table.ljust(1 << k, "0")
+    sizes = [len(ess) for ess in used]
+    if len(tables) == 2:
+        a, k = sizes[0], max(sizes) + 1
+        places = [(set(range(a)), set(range(a, k)) if last else {k - 1})]
+    else:
+        k, places = _placed(sizes)
+    b = sizes[-1]
+    places.append((set(range(b)), set()))
+    plane = ["0"] * (1 << k)
+    holds: list[dict[int, int]] = []
+    for at, (free, ones) in enumerate(places):
+        columns_of = _weights(b if at == len(tables) - 1 else k)
+        weights = [w for digit in columns_of for w in digit if w in free]
+        holds.append(dict(zip(weights, used[at], strict=True)))
+        ranked = sorted(zip(weights, used[at], strict=True), reverse=True)
+        out = read_at(tables[at], [i for _, i in ranked], arity[at])
+        for index, bit in enumerate(out):
+            address = sum(1 << w for w in ones)
+            for j, (w, _) in enumerate(reversed(ranked)):
+                address |= (index >> j & 1) << w
+            plane[address] = bit if not invert else "10"[int(bit)]
+    table = "".join(plane)
 
     grid: _Grid = {}
     col = _writers(grid, table, k) + 1
@@ -339,64 +373,65 @@ def _chained_grid(
         col += 2
     reader = col - 1
     _put(grid, 0, reader, "0")
-    at = dict(zip(free, ess1, strict=True))
-    place = _places(k)
-    seeds: list[tuple[str, tuple[int, int] | None]] = []
-    owners: list[int | None] = []
-    held = 0
-    for w, spot in zip(weights1, place, strict=True):
-        if w not in at:
-            seeds.append(("F" if w in ones else "0", spot))
-            owners.append(None)
-            continue
-        # Ignored inputs keep their place in the ground line's order.
-        for i in range(held, at[w]):
-            seeds.append(("0", None))
-            owners.append(i)
-        seeds.append(("0", spot))
-        owners.append(at[w])
-        held = at[w] + 1
-    for i in range(held, m):
-        seeds.append(("0", None))
-        owners.append(i)
-    columns_x, columns = _sow(grid, seeds, k, reader)
-    inputs = [x for x, i in zip(columns_x, owners, strict=True) if i is not None]
-    digits = [_fold(grid, xs, _shifted(k) + 1) for xs in columns]
-    row = _read(grid, digits, reader)
-    for ch in "*o" if invert else "*":
-        _put(grid, row, reader, ch)
-        row += 1
-    # The branch point, two clear of the first lookup's columns.
-    fork = max(*columns_x, reader) + 3
-    for j in range(fork - reader):
-        _put(grid, row + j, reader + j, "/")
-    row += fork - reader
-    _put(grid, row, fork, "|")
-    _put(grid, row + 1, fork - 1, "\\")
-    _put(grid, row + 1, fork, "/")
-    base = row + 2
-    reader = fork - 1
-    spots = dict(zip(ess2, _places(b), strict=True))
-    seeds = [("" if i == 0 else "0", spots.get(i)) for i in range(k2)]
-    # The arriving vine stands where ``_sow`` puts its first column.
-    columns_y, columns = _sow(grid, seeds, b, reader, base)
-    assert columns_y[0] == fork + 1
-    inputs += columns_y[1:]
-    digits = [_fold(grid, xs, base + _shifted(b)) for xs in columns]
-    _put(grid, base, reader, "|")
-    _put(grid, base + 1, reader, "q")
-    top = _read(grid, digits, reader, base + 2)
-    for row, ch in enumerate("*oqd@" if invert else "*qd@", top):
-        _put(grid, row, reader, ch)
+    inputs: list[int] = []
+    base = row = 1
+    for at, ((_, ones), owned) in enumerate(zip(places, holds, strict=True)):
+        bits = b if at == len(tables) - 1 else k
+        seeds: list[tuple[str, tuple[int, int] | None]] = []
+        sown: list[bool] = []
+        held = 0
+        flat = (w for digit in _weights(bits) for w in digit)
+        for w, spot in zip(flat, _places(bits), strict=True):
+            if w not in owned:
+                seeds.append(("F" if w in ones else "0", spot))
+                sown.append(False)
+                continue
+            # Ignored inputs keep their place in the ground line's order.
+            seeds += [("0", None)] * (owned[w] - held)
+            sown += [True] * (owned[w] - held)
+            # A later table's first input is the arriving vine.
+            arrives = at > 0 and owned[w] == 0
+            seeds.append(("" if arrives else "0", spot))
+            sown.append(not arrives)
+            held = owned[w] + 1
+        seeds += [("0", None)] * (arity[at] - held)
+        sown += [True] * (arity[at] - held)
+        columns_x, columns = _sow(grid, seeds, bits, reader, base)
+        inputs += [x for x, kept in zip(columns_x, sown, strict=True) if kept]
+        digits = [_fold(grid, xs, base + _shifted(bits)) for xs in columns]
+        if at:
+            # The arriving vine stands where ``_sow`` puts its first column.
+            assert columns_x[0] == reader + 2
+            _put(grid, base, reader, "|")
+            _put(grid, base + 1, reader, "q")
+        row = _read(grid, digits, reader, base + 2 if at else 1)
+        if at == len(tables) - 1:
+            break
+        for ch in "*o" if invert else "*":
+            _put(grid, row, reader, ch)
+            row += 1
+        # The branch point, two clear of this lookup's columns.
+        fork = max(*columns_x, reader) + 3
+        for j in range(fork - reader):
+            _put(grid, row + j, reader + j, "/")
+        row += fork - reader
+        _put(grid, row, fork, "|")
+        _put(grid, row + 1, fork - 1, "\\")
+        _put(grid, row + 1, fork, "/")
+        base = row + 2
+        reader = fork - 1
+    for down, ch in enumerate("*oqd@" if invert else "*qd@", row):
+        _put(grid, down, reader, ch)
     return grid, inputs
 
 
 def _chained_layouts(truth_table: str) -> Iterator[TemplateLayout]:
-    """Yield the layouts of each split of the inputs into two lookups."""
+    """Yield the layouts of each split of the inputs into a chain of lookups."""
     n = _validate_truth_table(truth_table)
-    for m, first, second in split_tables(truth_table, n):
-        for invert, last in itertools.product((False, True), repeat=2):
-            drawn = _chained_grid(first, m, second, n - m + 1, invert=invert, last=last)
+    for tables in split_chains(truth_table, n):
+        ends = (False, True) if len(tables) == 2 else (False,)
+        for invert, last in itertools.product((False, True), ends):
+            drawn = _chained_grid(tables, invert=invert, last=last)
             if drawn is not None:
                 yield _drawn(*drawn)
 

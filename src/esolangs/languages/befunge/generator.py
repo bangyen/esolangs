@@ -14,7 +14,8 @@ A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
 66 cells against 800).
 Where the leading inputs leave only two tables, one row finds which and the
-later inputs index it (:func:`_split`).
+later inputs index it, and so on down a chain (:func:`_split`; three xored
+quarters: 400 -> 294 cells).
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 11
@@ -46,9 +47,9 @@ from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
+    chained_lookups,
     input_weights,
     signed_sums,
-    split_lookups,
     weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -125,25 +126,44 @@ def befunge(truth_table: str, width: int | None = None) -> str:
 
 
 def _split(truth_table: str, n: int) -> list[str]:
-    """The grids that look two halves up in turn.
+    """The grids that look the parts up in turn.
 
-    The first table's ``2`` or ``3``, modulo 6, is the row the later inputs
-    index (:func:`~esolangs.generation.projection.split_lookups`).
+    Each table but the last holds the row, modulo 6 (9 past three tables),
+    the next one's later inputs index
+    (:func:`~esolangs.generation.projection.chained_lookups`).
     """
     grids = []
-    for split in split_lookups(
+    for splits in chained_lookups(
         input_weights(truth_table, n), lambda lookup: len(lookup.table)
     ):
-        first, blocks = split.first, split.blocks()
-        if max(map(len, (first.table, *blocks))) > 80:
+        # ``2``..``5`` are 2..5 modulo 6, ``/``..``4`` 2..7 modulo 9.
+        base, mod = (48, 6) if len(splits) < 3 else (45, 9)
+        first = splits[0].first
+        tables = [first.table, *(row for split in splits for row in split.blocks())]
+        if len(splits) > 3 or max(map(len, tables)) > 80:
             continue
         lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-        code = _summed_reads(first.weights[:lead]) + "1g6%"
-        # The sum leaves what it reads before its first input on the stack.
-        start = next(i for i, weight in enumerate(split.second.weights) if weight)
-        code += "&$" * (start - lead)
-        code += _summed_reads(split.second.weights[start:]) + "\\g" + _END_CELL
-        rows = (first.table.translate(str.maketrans("01", "23")), *blocks)
+        code = _summed_reads(first.weights[:lead]) + f"1g{mod}%"
+        for at, split in enumerate(splits, 1):
+            later = split.second.weights
+            # The sum leaves what it reads before its first input on the stack.
+            start = next(i for i, weight in enumerate(later) if weight)
+            stop = (
+                max(i for i, weight in enumerate(later) if weight) + 1
+                if at < len(splits)
+                else len(later)
+            )
+            code += "&$" * (start - lead)
+            code += _summed_reads(later[start:stop]) + "\\g"
+            code += f"{mod}%" if at < len(splits) else _END_CELL
+            lead = stop
+        # Table k's blocks are rows 2k and 2k + 1; the last keeps its answers.
+        rows = [
+            table.translate({48: base + row, 49: base + row + 1})
+            if (row := 2 * ((index + 1) // 2) + 2) <= 2 * len(splits)
+            else table
+            for index, table in enumerate(tables)
+        ]
         grids.append("\n".join([code, *rows]))
     return grids
 
