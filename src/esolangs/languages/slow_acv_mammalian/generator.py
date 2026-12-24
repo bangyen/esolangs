@@ -47,6 +47,8 @@ The ring races them too (:func:`._horner._ringed`): at I/O 255 doublings turn th
 every power of two, so an input adds a weight of either sign in any order, and
 the table is one slot a sum, about 215 at most (n=12 ``a < b`` on two halves
 84,664 -> 5,148 chars).
+A state machine of at most 11 states races them as one loop, a pass an input
+(:mod:`._walk`): O(n) commands, and at I/O 255 only.
 A constant leading or trailing half races a one-bit guard: its constant
 arm drains and prints, and the other arm enters a half-size table.  At
 cell modulus 255 a two-bit guard banks offsets into the live quarters.
@@ -59,7 +61,7 @@ Size:
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
     A random table by count over two interleaved classes of six:
-    84,664 -> 4,459 chars.
+    84,664 -> 4,459 chars; two adjacent ones at n=12: 84,664 -> 5,893.
 
 Decisions:
     The tree it replaced was super-linear, ``S(d) >= (2 + 1/m) S(d-1)`` for
@@ -70,11 +72,13 @@ from collections.abc import Sequence
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
+    read_at,
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -110,6 +114,7 @@ from esolangs.languages.slow_acv_mammalian._sums import (
     _Sums,
 )
 from esolangs.languages.slow_acv_mammalian._tail import _gaps, _toggled, _ToggleTail
+from esolangs.languages.slow_acv_mammalian._walk import walk
 from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
 from esolangs.languages.slow_acv_mammalian.dialect import (
     DEFAULT_MODULI,
@@ -580,6 +585,10 @@ def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | No
     return None
 
 
+#: Under any walk: the least measured is 4,515 characters, of two states.
+_WALK_LEAST = 4_500
+
+
 def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
     """Cell modulus 256: the Horner arm, the ring, a toggle table or counted leaves."""
     lookups = _lookups(truth_table, n)
@@ -591,7 +600,15 @@ def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
     programs += [ring for ring in rings if ring is not None]
     best = min(programs, key=len)
     split = _split(truth_table, n, io_modulus, resume, len(best))
-    return min([best, *split], key=len)
+    best = min([best, *split], key=len)
+    if io_modulus == 255 and len(best) > _WALK_LEAST:
+        used = essential_inputs(truth_table, n)
+        first, last = used[0], used[-1] + 1
+        found = machine(read_at(truth_table, list(range(first, last)), n))
+        if found is not None:
+            walked = walk(found, last - first, first, n - last, resume)
+            best = min(best, walked or best, key=len)
+    return best
 
 
 def _lookups(truth_table: str, n: int) -> list[WeightedLookup]:
