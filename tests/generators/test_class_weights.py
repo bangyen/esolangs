@@ -27,7 +27,7 @@ _NAMES = """
     Monotonic Boolfuck; Nandypants; Nybbleist; oBrainfuck; OwO; Painfuck;
     Qrain; Quassaunt; REFRACTRAN; Retrograde; ROTfuck; Shakespeare;
     SLOW ACV MAMMALIAN; Smallfuck; Smu; Sonata; StackFlow; Stisp; Suffolk;
-    Super SNUSP; Taglate; Thue; Trml; Tubes; Underload; Unlambda; Unsquare;
+    Super SNUSP; Taglate; Trml; Tubes; Underload; Unlambda; Unsquare;
     Vertical bar; Very logical esolang; Whitespace;
     Would you rather read IRC logs while dying in a trench
     or die in a trench while reading IRC logs?;

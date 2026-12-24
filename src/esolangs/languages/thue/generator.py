@@ -20,24 +20,16 @@ A table few states answer is walked instead, two rules a state
 numbers' bits in step (n=12 ``a < b``: 589 -> 199 chars).
 
 Size:
-    Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
-    Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
-    ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen; n=4
-    random 1847: 170 chars, n=10 random 1847: 623 chars, n=10 and: 76 chars.
+    ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
+    ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen, a walked table
+    aside; n=4 random 1847: 170 chars, n=10 random 1847: 623 chars, n=10 and:
+    76 chars, n=8 parity: 74 chars, n=8 and: 74 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
-    Inputs the table cannot tell apart strip a weight a class, a
-    negative one on a 0, from the outputs
-    by a count a class ([ablations.class_weights]): n=8 parity: 74 chars,
-    n=8 and: 74 chars, both walked.
-    Where the leading inputs leave only two tables, one is stripped or halved to
-    the digit that reads the other.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from itertools import pairwise
 from math import isqrt
 from string import ascii_letters
 
@@ -45,16 +37,9 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    SplitLookup,
-    WeightedLookup,
     _residual_ids,
-    counted_lookup,
     essential_inputs,
-    input_weights,
     read_at,
-    signed_lookups,
-    split_lookups,
-    split_tables,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -118,6 +103,9 @@ _QUEUED_RULES = "\n".join(
 _PAIRS = {"aa": "c", "ab": "d", "ba": "e", "bb": "f"}
 _PACK_RULES = tuple(f"{symbol}R::=R{pair}" for pair, symbol in _PAIRS.items())
 
+
+#: Entries from which pairing them pays for its four rules.
+_PACK_FROM = 64
 
 #: Most distinct symbols a level may name.
 _LEVEL_SYMBOLS = 256
@@ -201,30 +189,6 @@ def _constant(inputs: int, bit: str, width: int | None) -> str:
     return "\n".join([*rules, "::=", state])
 
 
-#: One rule a row beats every other layout on all tables through three
-#: inputs (n = 3: 33,020 chars against 49,530 over 254 tables); at four
-#: it loses on all 65,534.
-_ROW_RULES_TO = 3
-#: Read markers: each consumes its digit, then calls the next read.
-_ROW_MARKS = "ABC"
-
-
-def _row_rules(truth_table: str, n: int) -> str:
-    """Read every line behind ordered markers, then match the row whole.
-
-    Every reachable state has one rule at one position: ``I`` is the only
-    read, a marker meets one digit, and a row rule needs the last marker.
-    """
-    rules = ["I::=:::"]
-    for mark, after in pairwise(_ROW_MARKS[:n]):
-        rules.extend(f"{mark}{bit}::={bit}{after}I" for bit in "01")
-    last = _ROW_MARKS[n - 1]
-    for row, bit in enumerate(truth_table):
-        bits = f"{row:0{n}b}"
-        rules.append(f"{bits[:-1]}{last}{bits[-1]}::=~{bit}")
-    return "\n".join([*rules, "::=", _ROW_MARKS[0] + "I"])
-
-
 def thue(truth_table: str, width: int | None = None) -> str:
     """Return a Thue program computing ``truth_table``.
 
@@ -235,87 +199,6 @@ def thue(truth_table: str, width: int | None = None) -> str:
     and queued layouts compete on every path, nearest the width first.
     """
     return _render(truth_table, width)
-
-
-#: The characters :func:`_strip`'s rules leave free, two a weight.
-_LETTERS = "STUVWYZCDFGHIJKNOPABcdefghijklmnopqrstuvwxyz23456789"
-_NAMED = len(_LETTERS) // 2
-
-
-def _strip(weights: Sequence[int], outputs: str) -> str:
-    """Strip each set input's weight in entries, then print the first one left.
-
-    A weight has a queue letter and a mark: the letter beside ``R`` reads a
-    line beside its mark, which a 0 turns into ``R`` and a 1 into ``Q`` and an
-    ``X`` a unit.  Each ``X`` beside the table deletes an entry, and ``Q``
-    beside it is ``R`` again, so every state has one rule at one position.
-    """
-    rules, names = _strip_rules(weights)
-    return "\n".join([*rules, "::=", f"L{_queue(weights, names)}R{_letters(outputs)}"])
-
-
-def _split(split: SplitLookup) -> str:
-    """Strip one table, whose first entry left strips the next.
-
-    ``<`` stands left of the first queue as ``L`` does of the last.  An entry
-    beside it sweeps the rest of its table away as ``(`` or ``)``, and at the
-    ``>`` after it becomes ``R`` or the bit's strip.
-    """
-    first, state, (weights, outputs) = split
-    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-    before, weights = first.weights[:lead], weights[lead:]
-    rules, names = _strip_rules([*before, *weights])
-    drop = f"Q{'X' * abs(state)}"
-    clear, marked = (drop, "R") if state < 0 else ("R", drop)
-    rules += ["<Ra::=(", "<Rb::=)", "(a::=(", "(b::=(", ")a::=)", ")b::=)"]
-    rules += [f"(>::={clear}", f")>::={marked}"]
-    ahead = f"<{_queue(before, names)}R{_letters(first.table)}>"
-    start = f"L{_queue(weights, names)}{ahead}{_letters(outputs)}"
-    return "\n".join([*rules, "::=", start])
-
-
-def _halves(bit: str, rest: str) -> str:
-    """Halve ``bit``'s table to an entry, the digit that first halves ``rest``'s."""
-    rounds, tables = [], []
-    for table in (bit, rest):
-        n = _validate_truth_table(table)
-        kept = essential_inputs(table, n)
-        rounds.append("".join("K" if i in kept else "S" for i in reversed(range(n))))
-        tables.append(_thue_entries(read_at(table, kept, n)))
-    rules = _QUEUED_RULES.removesuffix("::=") + "<RaE::=0\n<RbE::=1\n::="
-    # The last round of ``rest``'s, its first input's, is the digit's.
-    return f"{rules}\nL{rounds[1][:-1]}<{rounds[0]}R{tables[0]}E{tables[1]}E"
-
-
-def _strip_length(lookup: WeightedLookup) -> int:
-    """Price a table by its entries and its weights' rules."""
-    return len(lookup.table) + sum(27 + abs(w) for w in {*lookup.weights})
-
-
-def _letters(outputs: str) -> str:
-    return outputs.translate(str.maketrans("01", "ab"))
-
-
-def _queue(weights: Sequence[int], names: dict[int, tuple[str, str]]) -> str:
-    return "".join(names[weight][0] for weight in reversed(weights))
-
-
-def _strip_rules(
-    weights: Sequence[int],
-) -> tuple[list[str], dict[int, tuple[str, str]]]:
-    """Return :func:`_strip`'s rules and each weight's queue letter and mark."""
-    letters = zip(
-        *[iter(_LETTERS)] * 2,
-        strict=False,
-    )
-    names = dict(zip(sorted({*weights}), letters, strict=False))
-    rules = ["M::=:::"]
-    for weight, (letter, mark) in names.items():
-        drop = f"Q{'X' * abs(weight)}" if weight else "R"
-        clear, marked = (drop, "R") if weight < 0 else ("R", drop)
-        rules += [f"{letter}R::=M{mark}", f"0{mark}::={clear}", f"1{mark}::={marked}"]
-    rules += ["Xa::=", "Xb::=", "Qa::=Ra", "Qb::=Rb", "LRa::=~0", "LRb::=~1"]
-    return rules, names
 
 
 def _render(
@@ -330,30 +213,13 @@ def _render(
         if limit is None or n > 3 or grid_width(constant) <= limit:
             return constant
     used = essential_inputs(truth_table, n)
-    projected = input_weights(truth_table, n)
-    classed = counted_lookup(projected)
     if tables is None:
         tables = _tables(truth_table)
     layouts = [_thue_layout(*layout, width) for layout in tables]
-    weighted = [classed, *signed_lookups(projected)]
-    # So many weights have names; more would mean 2^12 entries or more.
-    layouts += [
-        _strip(*lookup)
-        for lookup in weighted
-        if lookup is not None and len({*lookup.weights}) <= _NAMED
-    ]
-    layouts += [
-        _split(split)
-        for split in split_lookups(projected, _strip_length)
-        if len({*split.first.weights, *split.second.weights}) <= _NAMED
-    ]
-    layouts += [_halves(bit, rest) for _, bit, rest in split_tables(truth_table, n)]
     if (walk := walked(truth_table, n, used)) is not None:
         layouts.append(walk)
     if constant is not None:
         layouts.append(constant)
-    elif n <= _ROW_RULES_TO:
-        layouts.append(_row_rules(truth_table, n))
 
     def overshoot(layout: str) -> int:
         return 0 if limit is None else max(0, grid_width(layout) - limit)
@@ -383,7 +249,7 @@ def _tables(truth_table: str) -> list[_Layout]:
     deeper = [
         (*layout[:2], depth)
         for layout in layouts
-        if len(layout[0]) >= 64
+        if len(layout[0]) >= _PACK_FROM
         for depth in sorted({1, _packed(_thue_entries(layout[0]))[2]})
     ]
     return layouts + deeper

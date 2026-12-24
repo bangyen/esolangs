@@ -9,8 +9,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_width
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.thue import generator as boolean
@@ -26,7 +25,6 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_halves_in_step,
     assert_saved_rows,
-    assert_two_halves,
     constant_programs,
 )
 from tests.support.witness_tables import asymmetric, dense, parity, witnesses
@@ -104,7 +102,8 @@ def test_layout_never_widens_the_natural_source() -> None:
         plain = thue(table)
         natural = max(map(len, plain.splitlines()))
         for width in (natural, natural + 1):
-            assert thue(table, width) == plain
+            # The short tree may beat the default where it fits.
+            assert len(thue(table, width)) <= len(plain)
         for width in range(1, natural):
             assert max(map(len, thue(table, width).splitlines())) <= max(width, 9)
             _execute_rows(table, width, range(len(table)))
@@ -155,52 +154,16 @@ def test_short_tree_executes_one_and_two_input_tables() -> None:
 def test_thue_counts_the_emitted_rules() -> None:
     """The plain layout emits 19 rules, 23 with pairs."""
     for table, count in (("0010" * 4, 19), (dense(7), 23)):
-        with (
-            patch.object(boolean, "signed_lookups", return_value=[]),
-            patch.object(boolean, "walked", return_value=None),
-        ):
+        with patch.object(boolean, "walked", return_value=None):
             lines = boolean.thue(table).splitlines()
         assert len(lines[: lines.index("::=")]) == count, table
 
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
-    """From four inputs, the table plus a constant: ``T + 187`` characters."""
-    # Row 1 flipped leaves two classes; without their count, the lookup.
-    with (
-        patch.object(boolean, "counted_lookup", return_value=None),
-        patch.object(boolean, "signed_lookups", return_value=[]),
-        patch.object(boolean, "walked", return_value=None),
-    ):
-        sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (4, 5, 6)]
-    assert sizes == [2**n + 187 for n in (4, 5, 6)]
-
-
-def test_one_rule_a_row_through_three_inputs() -> None:
-    """Asymmetric tables take ``(n + 7)T + 18n - 4`` characters; counts are no longer.
-
-    A table symmetric on its essential inputs counts them; through two inputs
-    the count loses and the row rules tie.
-    """
-    for n in (1, 2, 3):
-        width = 1 << n
-        rows, counted = set(), set()
-        for value in range(1, (1 << width) - 1):
-            table = f"{value:0{width}b}"
-            used = essential_inputs(table, n)
-            # Every one-input table is symmetric, but counting loses there.
-            plain = (
-                n == 1 or counted_outputs(read_at(table, used, n), len(used)) is None
-            )
-            with (
-                patch.object(boolean, "counted_lookup", return_value=None),
-                patch.object(boolean, "signed_lookups", return_value=[]),
-                patch.object(boolean, "walked", return_value=None),
-            ):
-                (rows if plain else counted).add(len(boolean.thue(table)))
-        assert rows == {(n + 7) * width + 18 * n - 4}
-        assert all(size <= (n + 7) * width + 18 * n - 4 for size in counted)
-    total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 25754
+    """The table plus a constant: ``T + 187`` characters."""
+    with patch.object(boolean, "walked", return_value=None):
+        sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (2, 4, 6)]
+    assert sizes == [2**n + 187 for n in (2, 4, 6)]
 
 
 def test_thue_answers_the_same_under_every_draw(subtests: pytest.Subtests) -> None:
@@ -226,11 +189,7 @@ def test_an_ignored_input_reads_without_halving() -> None:
     inner = "".join(str((row * 73 + row // 3) & 1) for row in range(64))
     # Seven inputs, the third ignored: 64 entries, not 128.
     table = "".join(inner[row >> 5 << 4 | row & 15] for row in range(128))
-    with (
-        patch.object(boolean, "counted_lookup", return_value=None),
-        patch.object(boolean, "signed_lookups", return_value=[]),
-        patch.object(boolean, "walked", return_value=None),
-    ):
+    with patch.object(boolean, "walked", return_value=None):
         program = boolean.thue(table)
         assert "SR::=MR" in program
         assert len(program) < len(boolean.thue(inner)) + 50
@@ -473,13 +432,7 @@ def test_constant_analysis_reaches_native_answers() -> None:
     assert (io.getvalue(), io.reads) == ("1", 2)
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
-    """One table of six inputs xor another: 665 chars as one lookup."""
-    assert_two_halves("Thue", 429)
-    _check_walks()
-
-
-def _check_walks() -> None:
+def test_walks_answer_every_row() -> None:
     """Walks answer every row, ignored inputs among them."""
     from esolangs.languages.thue.walk import walked
 

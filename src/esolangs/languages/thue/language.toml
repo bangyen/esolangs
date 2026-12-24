@@ -10,16 +10,16 @@ backlinks = 158
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one rule a row matches the read inputs through three; beyond, the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose; a table few states answer is walked instead, two rules a state, one rewrite possible at a time"
+qualification = "the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose; a table few states answer is walked instead, two rules a state, one rewrite possible at a time"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 "00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 99 }
-"00110110" = { commands_by_row = { "0" = 13, "1" = 15, "2" = 10, "3" = 12, "4" = 15, "5" = 17, "6" = 12, "7" = 14 }, source_units = 115 }
+"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 119 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 68 }
 "01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 "0110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 70 }
-"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 18, "2" = 17, "3" = 20, "4" = 13, "5" = 16, "6" = 15, "7" = 18, "8" = 17, "9" = 20, "10" = 19, "11" = 22, "12" = 15, "13" = 18, "14" = 17, "15" = 20 }, source_units = 140 }
+"1101001101101101" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 145 }
 "11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 
 [ablations]
@@ -48,19 +48,6 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = {  }
-
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 203, after = 117, unit = "chars" }
-seed = 0
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.thue.generator:thue_request"
-notes = "A rule a count matched the ones of a symmetric table, X by X. Each set input now strips its weight from a table of the outputs, an entry a character. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; the even inputs' above the odd ones' 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; row divisible by 3 251 -> 131, 309 -> 143, 363 -> 157, 417 -> 173. Of 10,749 corpus tables 3,976 programs changed, none longer, the best 56.6% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 153,632 rows ran right."
 
 [ablations.deep_packing]
 kind = "replay"
@@ -126,15 +113,12 @@ version = 3
 construction = "esolangs.languages.thue.generator:thue_request"
 
 [resource_evidence.execution]
-# The popcount route reads and restores a marker n times; halving and
-# returning across the survivors cost 2(T-1), and the shared route ships only
-# below 2T+2n-1 rewrites.
+# Halving and returning across the survivors cost 2(T-1).
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# At n=1 the constant's n+2 characters top the row state's n+1. At two
-# and three inputs a counted table's L, n reads, R and E top both.
+# At n=1 the constant's n+2 characters top the table's.
 growth = "linear"
 unit = "bits"
 

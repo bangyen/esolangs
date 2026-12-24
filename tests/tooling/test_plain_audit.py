@@ -119,7 +119,6 @@ suffolk
 super_snusp
 taglate
 three_x
-thue
 trml
 tubes
 turing_code

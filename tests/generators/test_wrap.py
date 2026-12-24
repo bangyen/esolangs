@@ -315,8 +315,9 @@ def test_width_honouring_layout_meets_any_width_it_can(name: str) -> None:
         # A random table takes the halving, which bands; parity takes the tree.
         tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "thue":
-        # Parity is walked and fits; the other table is laid out in chunks.
-        tables = {**tables, "parity4": parity(4), "dense4": "1101001101101101"}
+        # Few-state tables are walked and fit; the last is laid out in chunks.
+        dense5 = "11011111100100101001101110111000"
+        tables = {**tables, "parity4": parity(4), "dense5": dense5}
     for label, table in tables.items():
         arity = len(table).bit_length() - 1
         bits = "0" * arity
@@ -350,8 +351,9 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
         # A random table takes the halving, which bands; parity takes the tree.
         tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "thue":
-        # Parity is walked and fits; the other table is laid out in chunks.
-        tables = {**tables, "parity4": parity(4), "dense4": "1101001101101101"}
+        # Few-state tables are walked and fit; the last is laid out in chunks.
+        dense5 = "11011111100100101001101110111000"
+        tables = {**tables, "parity4": parity(4), "dense5": dense5}
     widths = (1, *_HONOUR_WIDTHS) if name == "container" else _HONOUR_WIDTHS
     for label, table in tables.items():
         emitted = {width: example.emit(table, width=width) for width in (None, *widths)}

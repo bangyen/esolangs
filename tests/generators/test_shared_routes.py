@@ -80,8 +80,8 @@ _SIZES = {
     artppeice: 1729; Backstroke: 1763; BFStack: 903; Blindfolded Arithmetic: 683;
     Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Kiss: 3884; Minsky Swap: 487;
     Monotonic Boolfuck: 521; Painfuck: 264; SLOW ACV MAMMALIAN: 7503; Sonata: 335;
-    Suffolk: 2516; Thue: 493; Underload: 232; Unlambda: 922; Very logical esolang:
-    4502; Yayimhere-like esolang II: 8021
+    Suffolk: 2516; Underload: 232; Unlambda: 922; Very logical esolang: 4502;
+    Yayimhere-like esolang II: 8021
     """,
 }
 _CASES = [
