@@ -11,9 +11,10 @@ slots in input order.
 The report gives the shipped programs' size against the plain ones', then what
 each optimization saves when it alone is switched off: on random tables, on its
 best named table and balanced.  Two that cover for each other both read 0, so
-those under CONTRIBUTING.md's bar are also switched off together.  Either way a
-line is a lead: a route may serve other tables or arities, which its ablation
-record names.
+those under CONTRIBUTING.md's bar are also switched off together.  Each of them
+is then tried at every other arity to 16, for ``--seconds`` a language: 15 of 17
+routes under the bar at n=7 and 8 paid elsewhere (2026-12-24).  What is still
+idle is a lead, not a verdict: its ablation record may name other tables.
 
 Exits 1 if either generator answers a row wrong.
 """
@@ -22,9 +23,11 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import importlib
 import random
 import sys
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from statistics import mean
@@ -40,6 +43,8 @@ from esolangs.registry import LANGUAGES, resolve  # noqa: E402
 #: CONTRIBUTING.md's sustained saving, at both arities.
 BAR = 0.10
 ARITIES = (7, 8)
+#: The largest arity a route is judged at, and the largest also balanced.
+WIDEST, WIDEST_BALANCED = 16, 10
 
 
 class _Unwinnable(str):
@@ -82,6 +87,74 @@ def named_tables(n: int) -> dict[str, str]:
     }
 
 
+def shaped_tables(n: int, rng: random.Random) -> dict[str, str]:
+    """Return one random table a structure that some generator exploits; n >= 4."""
+
+    def bits(k: int) -> str:
+        return f"{rng.getrandbits(1 << k):0{1 << k}b}"
+
+    def either(blocks: tuple[str, str], count: int) -> str:
+        return "".join(rng.choice(blocks) for _ in range(count))
+
+    half = n // 2
+    rest = n - half
+    low = (1 << rest) - 1
+    top, tail, other = bits(half), bits(rest), bits(rest)
+    counts = [rng.choice("01") for _ in range((half + 1) * (rest + 1))]
+    few = set(rng.sample(range(1 << n), 5))
+    mask = rng.randrange(1, 1 << n)
+    step = [[rng.randrange(3) for _ in range(6)] for _ in range(n)]
+
+    def walked(row: int) -> int:
+        state = 0
+        for depth in range(n):
+            state = step[depth][2 * state + (row >> (n - 1 - depth) & 1)]
+        return state % 2
+
+    rules: dict[str, Callable[[int], object]] = {
+        "two counts": lambda row: (row >> rest).bit_count() > (row & low).bit_count(),
+        "affine": lambda row: (row & mask).bit_count() % 2,
+        "near parity": lambda row: row.bit_count() % 2 ^ (row == 5),
+        "five ones": few.__contains__,
+        "sum bit": lambda row: (row >> rest) + (row & low) >> (rest - 1) & 1,
+        "three states": walked,
+    }
+    return {
+        "random": bits(n),
+        "repeated": bits(n - 2) * 4,
+        "short period": bits(3) * (1 << (n - 3)),
+        "two long blocks": either((bits(n - 3), bits(n - 3)), 8),
+        "two short blocks": either((bits(3), bits(3)), 1 << (n - 3)),
+        "ignores three": "".join(bit * 8 for bit in bits(n - 3)),
+        "half zeros": bits(n - 1) + "0" * (1 << (n - 1)),
+        "half ones": "1" * (1 << (n - 1)) + bits(n - 1),
+        "f xor g": "".join("01"[x != y] for x in top for y in tail),
+        "f picks": "".join(tail if x == "1" else other for x in top),
+        "count classes": "".join(
+            counts[(row >> rest).bit_count() * (rest + 1) + (row & low).bit_count()]
+            for row in range(1 << n)
+        ),
+        "symmetric": "".join(counts[row.bit_count()] for row in range(1 << n)),
+        "all zeros": "0" * (1 << n),
+        "all ones": "1" * (1 << n),
+        **{
+            name: "".join("01"[bool(rule(row))] for row in range(1 << n))
+            for name, rule in rules.items()
+        },
+    }
+
+
+def wide_tables(n: int, rng: random.Random) -> list[tuple[str, str]]:
+    """Return ``(family, table)`` pairs to try at arity ``n``, in random order."""
+    if n <= 2:
+        return [("every table", f"{i:0{1 << n}b}") for i in range(1 << (1 << n))]
+    if n == 3:
+        return [("random", f"{value:08b}") for value in rng.sample(range(256), 24)]
+    tables = [*shaped_tables(n, rng).items(), *named_tables(n).items()]
+    rng.shuffle(tables)
+    return tables
+
+
 def corpus(arities: tuple[int, ...], count: int, seed: int) -> Tables:
     """Return ``count`` random tables and every named one an arity."""
     rng = random.Random(seed)
@@ -107,26 +180,31 @@ def switched_off(module: Any, name: str, value: object) -> Iterator[None]:
         else:
             owner = getattr(owner, part)
     old = getattr(owner, last)
-    setattr(owner, last, (lambda *_, **__: value) if callable(old) else value)
+    # A caller may add to the list it gets.
+    stand_in = (lambda *_, **__: copy.copy(value)) if callable(old) else value
+    setattr(owner, last, stand_in)
     try:
         yield
     finally:
         setattr(owner, last, old)
 
 
+def shipped_size(name: str, table: str, *, balance: bool = False) -> int:
+    """Return the shipped program's size: cells where drawn or balanced."""
+    shipped = esolangs.generate(name, table, balance=balance)
+    if isinstance(shipped, esolangs.TemplateArtifact):
+        # An input may be spelled over a line's end, which its slot hides.
+        shipped = shipped.bind([0] * (len(table).bit_length() - 1)).program
+    grid = balance or LANGUAGES[name].runtime.category == "grid_based"
+    return (grid_area if grid else len)(str(shipped.source))
+
+
 def sizes(name: str, tables: Tables, *, balance: bool = False) -> dict[Any, float]:
     """Return the mean size a family: cells where the program is drawn or balanced."""
-    grid = balance or LANGUAGES[name].runtime.category == "grid_based"
-    measure = grid_area if grid else len
-
-    def size(table: str) -> int:
-        shipped = esolangs.generate(name, table, balance=balance)
-        if isinstance(shipped, esolangs.TemplateArtifact):
-            # An input may be spelled over a line's end, which its slot hides.
-            shipped = shipped.bind([0] * (len(table).bit_length() - 1)).program
-        return measure(str(shipped.source))
-
-    return {key: mean(map(size, group)) for key, group in tables.items()}
+    return {
+        key: mean(shipped_size(name, table, balance=balance) for table in group)
+        for key, group in tables.items()
+    }
 
 
 def savings(on: dict[Any, float], off: dict[Any, float]) -> dict[str, float]:
@@ -203,7 +281,60 @@ def verdict(
     return line, kept
 
 
-def audit(name: str, arities: tuple[int, ...], count: int, seed: int) -> int:
+def widely(
+    name: str,
+    module: Any,
+    routes: dict[str, list[tuple[str, object]]],
+    arities: list[int],
+    seed: int,
+    seconds: float,
+) -> list[str]:
+    """Return what each route saves at ``arities``, sharing ``seconds`` among them."""
+    found: dict[str, list[tuple[float, str]]] = {route: [] for route in routes}
+    rng = random.Random(seed)
+    end = time.monotonic() + seconds
+    tried, short = 0, []
+
+    def compare(n: int, family: str, table: str) -> None:
+        for balance in (False, True)[: 1 + (n <= WIDEST_BALANCED)]:
+            on = shipped_size(name, table, balance=balance)
+            for route, parts in routes.items():
+                with contextlib.ExitStack() as stack:
+                    for attribute, value in parts:
+                        stack.enter_context(switched_off(module, attribute, value))
+                    off = shipped_size(name, table, balance=balance)
+                if off != on:
+                    where = f"{family} at n={n}" + ", balanced" * balance
+                    found[route].append((1 - on / off, where))
+
+    for left, n in zip(range(len(arities), 0, -1), arities, strict=True):
+        now = time.monotonic()
+        tables = wide_tables(n, rng)
+        for done, (family, table) in enumerate(tables):
+            # An arity leaves its unused time to the larger ones.
+            if time.monotonic() > now + max(end - now, 0) / left:
+                short.append(f"{done} of {len(tables)} at n={n}")
+                break
+            compare(n, family, table)
+            tried += 1
+    cut = "; OUT OF TIME, only " + ", ".join(short) if short else ""
+    lines = [f"  at the other arities to {arities[-1]}, {tried} tables{cut}:"]
+    for route, saved in found.items():
+        best, where = max(saved, default=(0.0, ""))
+        over = sum(share >= BAR for share, _ in saved)
+        if not saved:
+            judged = "IDLE"
+        elif over:
+            judged = f"over the bar on {over} tables, best {best:.1%} on {where}"
+        else:
+            judged = f"UNDER THE BAR, best {best:.1%} on {where}"
+        lines.append(f"  {route:30} {judged}")
+    return lines
+
+
+def audit(
+    name: str, arities: tuple[int, ...], count: int, seed: int, seconds: float
+) -> int:
     """Print the report; return how many sampled rows were wrong."""
     declaration = LANGUAGES[name]
     package = f"esolangs.languages.{declaration.runtime.interpreter}"
@@ -232,7 +363,9 @@ def audit(name: str, arities: tuple[int, ...], count: int, seed: int) -> int:
             f" {shipped['random', n]:,.0f} on random tables"
             f" ({ratios['random']:.1f}x); up to {ratios[family]:.0f}x on {family}"
         )
-    under: list[tuple[str, object]] = []
+        if losing := [key for key, ratio in ratios.items() if ratio < 1]:
+            print("  PLAIN IS SMALLER on " + ", ".join(losing))
+    under: dict[str, list[tuple[str, object]]] = {}
     for route, (attribute, value) in chosen.ROUTES.items():
         # A generator returning text has no ``None`` to fall back on.
         for stand_in in (value, UNWINNABLE) if value is None else (value,):
@@ -243,11 +376,16 @@ def audit(name: str, arities: tuple[int, ...], count: int, seed: int) -> int:
                 if stand_in is not None:
                     raise
         if not kept:
-            under.append((attribute, stand_in))
+            under[route] = [(attribute, stand_in)]
         print(f"  {route:30} {line}")
     if len(under) > 1:
-        line, _ = verdict(name, module, under, before)
-        print(f"  {f'all {len(under)} under the bar':30} {line}")
+        together = f"all {len(under)} under the bar"
+        parts = [part for group in under.values() for part in group]
+        print(f"  {together:30} {verdict(name, module, parts, before)[0]}")
+        under[together] = parts
+    if under and seconds > 0:
+        others = [n for n in range(1, WIDEST + 1) if n not in arities]
+        print(*widely(name, module, under, others, seed, seconds), sep="\n")
     return wrong
 
 
@@ -260,12 +398,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arity", type=int, nargs="+", default=list(ARITIES))
     parser.add_argument("--tables", type=int, default=10, help="random, an arity")
     parser.add_argument("--seed", type=int, default=1847)
+    parser.add_argument(
+        "--seconds", type=float, default=120, help="on the other arities, a language"
+    )
     args = parser.parse_args(argv)
     try:
         names = [resolve(language) for language in args.language]
     except ValueError as exc:
         parser.error(str(exc))
-    wrong = [audit(name, tuple(args.arity), args.tables, args.seed) for name in names]
+    wrong = [
+        audit(name, tuple(args.arity), args.tables, args.seed, args.seconds)
+        for name in names
+    ]
     return int(any(wrong))
 
 
