@@ -56,7 +56,7 @@ def _check_constants() -> None:
         assert peak == 5 + (2 * n + 3).bit_length() + (2 * n).bit_length()
     assert (
         sum(len(esolangs.generate("Whitespace", f"{v:08b}").source) for v in range(256))
-        == 22307
+        == 22305
     )
 
 

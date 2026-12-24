@@ -24,7 +24,7 @@ address, seven rows of three characters an input.
 Size:
     lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
     per row of columns, plus O(n^2) for the digits; n=4 parity: 201 chars.
-    walk: about 42 chars an input and 20 a state; n=12 a < b: 685 chars.
+    walk: about 42 chars an input and 20 a state; n=12 a < b: 644 chars.
 """
 
 from __future__ import annotations

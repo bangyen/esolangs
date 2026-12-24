@@ -47,7 +47,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A table that a machine of at most 15 states answers walks its inputs, linear in n for a fixed machine, where the lookup writes a cell a row.  chars at n=8 / 10 / 12: a < b 992 -> 573, 2849 -> 657, 8803 -> 741; a == b 774 -> 485, 1875 -> 569, 5673 -> 653; majority 900 -> 485, 2558 -> 590, 8187 -> 695; parity 934 -> 410, 2635 -> 494, 7985 -> 578; row % 5 834 -> 464, 2236 -> 548, 6609 -> 632; count % 3 866 -> 422, 2412 -> 506, 7217 -> 590.  Random tables unchanged from n=4 and none of 1,355 tables grew; the 252 changed ones answer every row checked and miss each flipped one.  No pointer wraps but the page's d from cell 0.  Greedy merging finds 7 states for a < b where 5 serve (notes/vines-automaton/)."
+notes = "A table that a machine of at most 15 states answers walks its inputs, linear in n for a fixed machine, where the lookup writes a cell a row.  chars at n=8 / 10 / 12: a < b 992 -> 476, 2849 -> 560, 8803 -> 644; a == b 774 -> 440, 1875 -> 524, 5673 -> 608; majority 900 -> 460, 2558 -> 565, 8187 -> 670; parity 934 -> 410, 2635 -> 494, 7985 -> 578; row % 5 834 -> 464, 2236 -> 548, 6609 -> 632; count % 3 866 -> 422, 2412 -> 506, 7217 -> 590.  Random tables unchanged from n=4 and none of 1,355 tables grew; the 252 changed ones answer every row checked and miss each flipped one.  No pointer wraps but the page's d from cell 0."
 
 [ablations.backward_walks_20261223]
 kind = "measurement"
@@ -107,14 +107,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
+"00000001" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 93 }, source_units = 182 }
 "00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 130 }
 "00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 "0110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28 }, source_units = 129 }
 "01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 "0110100110010110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
 "1101001101101101" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
-"11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
+"11111110" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 93 }, source_units = 173 }
 
 [catalogue]
 folding_constant = "a writer column climbs to its segment's last 1 and hides behind a taller one to its right, so a constant half costs what random does or little less (8,019 head, 7,177 tail, 8,019 random characters at n=12) unless a state machine answers the whole; constant tables fold to 46 through essential_inputs"

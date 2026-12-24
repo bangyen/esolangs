@@ -3,7 +3,7 @@
 The machine walks the inputs, the same moves at every input, and its last
 state is the answer.  A generator that can address a cell by the state and the
 input then spends a constant on each input and each state, whatever the table
-(Vines n=12 majority: 695 characters against 8,187).
+(Vines n=12 majority: 670 characters against 8,187).
 """
 
 from __future__ import annotations
@@ -55,28 +55,91 @@ def _levels(table: str, states: int) -> tuple[_Levels, list[bool]] | None:
     return levels, [text == "1" for text in level]
 
 
+type _Moves = list[list[int | None]]
+
+
+def _folded(levels: _Levels, states: int) -> _Moves | None:
+    """Return the moves of the machine these levels alone allow, or None.
+
+    Each residual, breadth first, joins the first state it folds onto with all
+    that follows both; two residuals of one level cannot join.
+    """
+    base = [0]
+    for level in levels:
+        base.append(base[-1] + len(level))
+    last = 1 + max((max(pair) for pair in levels[-1]), default=0) if levels else 1
+    kids: list[tuple[int | None, int | None]] = [
+        (base[depth + 1] + zero, base[depth + 1] + one)
+        for depth, level in enumerate(levels)
+        for zero, one in level
+    ]
+    kids += [(None, None)] * last
+    # The levels a class of joined residuals has one of, as bits.
+    held = [1 << depth for depth, level in enumerate(levels) for _ in level]
+    held += [1 << len(levels)] * last
+    parent = list(range(len(kids)))
+
+    def find(node: int) -> int:
+        while parent[node] != node:
+            node = parent[node]
+        return node
+
+    def join(state: int, node: int) -> bool:
+        """Join two classes and what follows them, or change nothing."""
+        joined: list[tuple[int, int, int, tuple[int | None, int | None]]] = []
+        pending = [(state, node)]
+        while pending:
+            into, other = map(find, pending.pop())
+            if into == other:
+                continue
+            if held[into] & held[other]:
+                for into, other, levels_held, children in reversed(joined):
+                    parent[other], held[into] = other, levels_held
+                    kids[into] = children
+                return False
+            joined.append((into, other, held[into], kids[into]))
+            parent[other] = into
+            held[into] |= held[other]
+            (zero, one), (left, right) = kids[into], kids[other]
+            pending += [
+                (a, b)
+                for a, b in ((zero, left), (one, right))
+                if a is not None and b is not None
+            ]
+            kids[into] = left if zero is None else zero, right if one is None else one
+        return True
+
+    found = [0]
+    # The list grows as it is read.
+    for state in found:
+        for bit in (0, 1):
+            child = kids[find(state)][bit]
+            if child is None or find(child) in map(find, found):
+                continue
+            if not any(join(known, child) for known in found):
+                found.append(child)
+                if len(found) > states:
+                    return None
+    number = {find(state): i for i, state in enumerate(found)}
+    return [
+        [None if to is None else number[find(to)] for to in kids[find(state)]]
+        for state in found
+    ]
+
+
 class _Draft:
     """A machine being drawn: a state holds at most one residual of a level."""
 
-    def __init__(self, levels: _Levels) -> None:
+    def __init__(self, levels: _Levels, moves: _Moves) -> None:
         self.levels = levels
-        self.moves: list[list[int | None]] = []
-        self.held: list[dict[int, int]] = []
+        self.moves = moves
+        self.held: list[dict[int, int]] = [{} for _ in moves]
 
-    def add(self) -> int:
-        """Return a new state, which moves nowhere yet."""
-        self.moves.append([None, None])
-        self.held.append({})
-        return len(self.moves) - 1
+    def place(self, pending: list[tuple[int, int, int]]) -> bool:
+        """Hold each state, level and residual, and what the moves lead to.
 
-    def link(self, state: int, bit: int, to: int) -> bool:
-        """Move ``state`` to ``to`` on ``bit``, or do nothing where rows clash."""
-        self.moves[state][bit] = to
-        pending = [
-            (to, depth + 1, self.levels[depth][node][bit])
-            for depth, node in self.held[state].items()
-            if depth < len(self.levels)
-        ]
+        Do nothing where rows clash.
+        """
         placed: list[tuple[int, int]] = []
         while pending:
             at, depth, node = pending.pop()
@@ -85,7 +148,6 @@ class _Draft:
                     continue
                 for other, level in placed:
                     del self.held[other][level]
-                self.moves[state][bit] = None
                 return False
             self.held[at][depth] = node
             placed.append((at, depth))
@@ -99,33 +161,68 @@ class _Draft:
                 ]
         return True
 
+    def link(self, state: int, bit: int, to: int) -> bool:
+        """Move ``state`` to ``to`` on ``bit``, or do nothing where rows clash."""
+        self.moves[state][bit] = to
+        fits = self.place(
+            [
+                (to, depth + 1, self.levels[depth][node][bit])
+                for depth, node in self.held[state].items()
+                if depth < len(self.levels)
+            ]
+        )
+        if not fits:
+            self.moves[state][bit] = None
+        return fits
+
+    def finish(self, states: int) -> bool:
+        """Give each move left the first state that fits, a new one if need be."""
+        if not self.place([(0, 0, 0)]):
+            return False
+        # The list grows as it is read.
+        for at, moves in enumerate(self.moves):
+            if min(self.held[at], default=len(self.levels)) == len(self.levels):
+                continue
+            for bit in (0, 1):
+                if moves[bit] is not None or any(
+                    self.link(at, bit, to) for to in range(len(self.moves))
+                ):
+                    continue
+                if len(self.moves) == states:
+                    return False
+                self.moves.append([None, None])
+                self.held.append({})
+                self.link(at, bit, len(self.moves) - 1)
+        return True
+
 
 def machine(table: str, states: int = STATES) -> Machine | None:
     """Return a machine reading the inputs first to last, or None past ``states``.
 
-    States are met breadth first; each move goes to the first state where no
-    two rows with different futures meet, a new one if need be.
+    The first levels fold into states and the first state that fits takes each
+    move left: residuals near the leaves say too little to tell states apart.
+    Every number of levels to fold is tried once and the fewest states win.
+    First fit alone needs seven for ``a < b`` interleaved, where five do.
     """
     if (found := _levels(table, states)) is None:
         return None
     levels, leaves = found
-    draft = _Draft(levels)
-    draft.held[draft.add()][0] = 0
-    at = 0
-    while at < len(draft.moves):
-        if min(draft.held[at]) < len(levels):
-            for bit in (0, 1):
-                if any(draft.link(at, bit, to) for to in range(len(draft.moves))):
-                    continue
-                if len(draft.moves) == states:
-                    return None
-                draft.link(at, bit, draft.add())
-        at += 1
+    best: _Draft | None = None
+    for depth in range(len(levels) + 1):
+        if (moves := _folded(levels[:depth], states)) is None:
+            continue
+        draft = _Draft(levels, moves)
+        if draft.finish(states) and (
+            best is None or len(draft.moves) < len(best.moves)
+        ):
+            best = draft
+    if best is None:
+        return None
     answers = [
         None if (leaf := held.get(len(levels))) is None else leaves[leaf]
-        for held in draft.held
+        for held in best.held
     ]
-    zero, one = (tuple(moves[bit] for moves in draft.moves) for bit in (0, 1))
+    zero, one = (tuple(moves[bit] for moves in best.moves) for bit in (0, 1))
     return Machine((zero, one), tuple(answers), 0)
 
 
@@ -153,9 +250,8 @@ def ranked(
 def machines(table: str, n: int) -> Iterator[tuple[list[int], Machine]]:
     """Yield the walks a machine answers: the inputs as given, their halves in step.
 
-    Each is walked from both ends: from the last input a sum carries one bit,
-    where from the first a state would hold every sum a later carry can still
-    change.
+    Each is walked from both ends: from the last input a sum carries one bit
+    in four states, where from the first it takes five.
     """
     for order in named_orders(range(n)):
         if found := machine(read_at(table, order, n)):

@@ -73,7 +73,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
-notes = "A table at most 15 states answer walks them: ; is assigned one line number an input, so the step's line, the next states as an integer in base k, runs once each and the print after them. chars at n=6 / 8 / 10 / 12: two adjacent ones 56 -> 54, 108 -> 58, 216 -> 62, 480 -> 66; contains 101 60 -> 55, 131 -> 59, 316 -> 63, 870 -> 67; runs of ones by threes 61 -> 56, 131 -> 64, 377 -> 68, 1317 -> 72; row % 5 88 -> 70 and paired ANDs 97 -> 78 at n=12. Numbering the states otherwise saves at most 2 chars on these five. Random tables are unchanged and none of 2,374 tables grew; the 122 changed ones answer every row checked and miss each flipped one (notes/machine-screen/qcheck.py). The witness rules name no table that walks; _check_walks in the language's test pins two."
+notes = "A table at most 15 states answer walks them: ; is assigned one line number an input, so the step's line, the next states as an integer in base k, runs once each and the print after them. chars at n=6 / 8 / 10 / 12: two adjacent ones 56 -> 54, 108 -> 58, 216 -> 62, 480 -> 66; contains 101 60 -> 55, 131 -> 59, 316 -> 63, 870 -> 67; runs of ones by threes 61 -> 56, 131 -> 64, 377 -> 68, 1317 -> 72; row % 5 88 -> 70 and paired ANDs 97 -> 72 at n=12. Numbering the states otherwise saves at most 2 chars on these five. Random tables are unchanged and none of 2,374 tables grew; the 122 changed ones answer every row checked and miss each flipped one (notes/machine-screen/qcheck.py). The witness rules name no table that walks; _check_walks in the language's test pins two."
 
 [ablations.integer_lookup_20261117]
 kind = "measurement"

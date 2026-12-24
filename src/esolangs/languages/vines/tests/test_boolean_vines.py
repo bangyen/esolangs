@@ -51,7 +51,7 @@ def test_every_walk_answers_every_row() -> None:
     # From the last input a sum carries one bit.
     table = _table(lambda row: row // 32 + row % 32 >= 32, 10)
     program = esolangs.generate("Vines", table).source
-    assert len(program) == 566
+    assert len(program) == 560
     _check(program, table, [0, 31, 32, 63, 512, 527, 528, 991, 992, 993, 1023])
 
 

@@ -119,7 +119,7 @@ def test_every_walk_answers_every_row() -> None:
                     assert (got.output, got.input_reads) == (entries[core], n), program
         table = "".join(str(int(rule(row, 5))) for row in range(1 << 10))
         shipped.append(len(jumpless_language(table)))
-    assert shipped == [186, 349, 328]
+    assert shipped == [186, 319, 319]
 
 
 def test_repeated_lines_are_copied_until_they_stand() -> None:

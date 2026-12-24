@@ -27,8 +27,10 @@ def test_a_machine_answers_its_table_with_few_states() -> None:
         (lambda row: row.bit_count() % 2, 8, 2),
         (lambda row: row.bit_count() % 3 == 0, 8, 3),
         (lambda row: row % 5 == 0, 8, 5),
-        (lambda row: 2 * row.bit_count() > 8, 8, 6),
+        (lambda row: 2 * row.bit_count() > 8, 8, 5),
         (lambda row: row & row >> 1 > 0, 8, 3),
+        # First fit alone passes fifteen states here at n=10.
+        (lambda row: "0110" in f"{row:010b}", 10, 5),
     ):
         table = _table(rule, n)
         found = machine(table)
@@ -40,7 +42,7 @@ def test_a_machine_answers_its_table_with_few_states() -> None:
     # In step, two numbers compare with as many states at any width.
     walks = {tuple(order): walk for order, walk in machines(_table(_less, 6), 6)}
     in_step = walks[0, 3, 1, 4, 2, 5]
-    assert len(in_step.answers) == 7
+    assert len(in_step.answers) == 5
     table = read_at(_table(_less, 6), [0, 3, 1, 4, 2, 5], 6)
     for row in range(64):
         bits = [row >> (5 - i) & 1 for i in range(6)]
@@ -54,13 +56,13 @@ def test_a_table_past_the_states_has_no_machine() -> None:
 
 
 def test_a_sum_carries_one_bit_from_the_last_input() -> None:
-    """Four states add at any width; from the first input there is no machine."""
+    """Four states add at any width, where from the first input it takes five."""
     for half in (4, 5):
         size = 1 << half
         table = _table(lambda row, s=size: row // s + row % s >= s, 2 * half)
         walks = list(machines(table, 2 * half))
-        assert [len(walk.answers) for _, walk in walks] == [4]
-        order, walk = walks[0]
+        assert [len(walk.answers) for _, walk in walks] == [5, 4]
+        order, walk = walks[1]
         assert order[:2] == [2 * half - 1, half - 1]
         for row in range(1 << 2 * half):
             bits = [row >> (2 * half - 1 - i) & 1 for i in order]
