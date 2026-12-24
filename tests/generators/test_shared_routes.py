@@ -30,7 +30,7 @@ _RULES = {
 _SIZES = {
     "held": """
     _@/": 911; Befunge: 112; Boolfuck: 304; brainfuck: 191; BrainIf: 914; Caballo:
-    100; Circlefuck: 245; Container: 443; FALSE: 68; Inject: 194; Monotonic
+    100; Circlefuck: 245; Container: 443; Inject: 194; Monotonic
     Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387; Smallfuck: 346;
     StackFlow: 1063; Suffolk: 686; Whitespace: 221
     """,
@@ -40,7 +40,7 @@ _SIZES = {
     4800; bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
     Circlefuck: 323; Circuit Diagram: 885; Collatz Multiverse: 4187; Container:
     1526; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082; Dimensional: 461;
-    EGL: 1644; Emblema: 538; FALSE: 228; Fish: 254; Flipscript: 1400; Forbin: 1196;
+    EGL: 1644; Emblema: 538; Fish: 254; Flipscript: 1400; Forbin: 1196;
     FRACTRAN: 832; Globe: 818; IEBEL: 736; im a queue: 1460; Inject: 362; INTERCAL:
     564; Jumpless Language: 1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024;
     Markont: 2062; Minsky Swap: 628; Nandypants: 766; oBrainfuck: 937; OwO: 2939;
@@ -55,7 +55,7 @@ _SIZES = {
     "thirds": """
     3x: 485; _@/": 3109; A Painter Ant: 2035; Back: 2620; bit~: 1169; brainfuck:
     1038; cheeseburger: 1641; Chicken: 7730; Circlefuck: 370; Collatz Multiverse:
-    5028; Dimensional: 600; FALSE: 223; FRACTRAN: 698; im a queue: 1170; LaserFuck:
+    5028; Dimensional: 600; FRACTRAN: 698; im a queue: 1170; LaserFuck:
     4132; oBrainfuck: 1136; OwO: 4534; Q-BAL: 141; Quassaunt: 1780; ROTfuck: 1733;
     Shakespeare: 3706; Sonata: 344; Super SNUSP: 199; Vertical bar: 1074; Vines:
     3147; Whitespace: 384; Would you rather read IRC logs while dying in a trench or
@@ -68,7 +68,7 @@ _SIZES = {
     180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken:
     2809; Circlefuck: 106; Circuit Diagram: 1118; Collatz Multiverse: 740;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
-    Emblema: 405; Eval: 129; FALSE: 30; Fargo: 130; Flipscript: 169; Forbin: 191;
+    Emblema: 405; Eval: 129; FALSE: 32; Fargo: 130; Flipscript: 169; Forbin: 191;
     FRACTRAN: 298; Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL:
     403; LaserFuck: 1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic
     Boolfuck: 306; Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74;

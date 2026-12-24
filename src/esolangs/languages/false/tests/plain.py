@@ -2,14 +2,21 @@
 
 
 def plain(table: str) -> str:
+    """Push the answers, the first on top, a repeated one by ``$``."""
     n = len(table).bit_length() - 1
-    return " ".join(reversed(table)) + " 0" + " 2*^48-+" * n + "O."
+    pushes = ""
+    last = ""
+    for answer in reversed(table):
+        # A digit after ``$`` needs no space, one after a digit does.
+        spaced = f" {answer}" if pushes[-1:].isdigit() else answer
+        pushes += "$" if answer == last else spaced
+        last = answer
+    return pushes + "^" + "$+^+" * (n - 1) + f"{48 * (len(table) - 1)}-O."
 
 
 ROUTES = {
-    "formula": ("_expression", None),
-    "chunk lookup": ("_lookup", None),
-    "counts": ("_symmetric", None),
-    "split": ("split_chains", ()),
+    "constants": ("_constant", None),
+    "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
+    "listed rows": ("_listed", None),
     "state walk": ("machine", None),
 }

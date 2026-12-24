@@ -169,8 +169,7 @@ characters: never smaller, so not shipped (notes/tubes-sqrt, 2026-12-21).
 Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
-keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
-FALSE's `poly n` split cost 1.36x at n = 12. Kiss's shared route reaches `T**2` workspace only
+keep `O(T/n)` or `O(T)` steps to keep their sharing or compression. Kiss's shared route reaches `T**2` workspace only
 because shared references are charged each time: its lazy state is an
 unforced chain that each level copies into w pending arguments, and at
 w = 16, n = 14 the peak holds 2,700,700 charged atoms in 4,540 distinct nodes
@@ -386,8 +385,7 @@ against 3(n+1); by area, not the 2n+2 characters the search counted);
 1 + i's ignored reads that open a body keep their value (`B$` -> `B`);
 APL's reads line juxtaposes its names (`0&abc|`); BFStack's reads below a
 projection or constant stay (`,<` -> `,`; the search's "n<=3" was wrong).
-The same keep-the-read rule then held for FALSE's stored-input prologues
-and Quassaunt's opening reads; not Underload (every drop changed broke).
+The same keep-the-read rule then held for Quassaunt's opening reads; not Underload (every drop changed broke).
 The search scored the last printed character, so 12 of its 65 hits print
 a non-bit (`-1`, `10`, `01`); Painfuck's all do, or print before the last
 read (`itt` prints `-1` for NOT 0), leaving it no rule.

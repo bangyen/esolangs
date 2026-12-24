@@ -1,9 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-ordered_formula = { tables = [{ arity = 9, rule = "dense" }, { arity = 10, rule = "dense" }], benchmark = false, test = "test_boolean_false.py::test_false_lookup_and_cached_formula" }
-
 [deep_arities]
 workspace = 9
 
@@ -11,19 +8,18 @@ workspace = 9
 backlinks = 90
 
 [proof_status]
-labels = ["tree"]
-qualification = "formulas split in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table; a table few states answer is walked by one loop, two numbers' halves in step with the first in a variable, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1; few ones, zeros or runs are a list of the gaps between their rows, taken off the row's index in turn"
+labels = ["linear lookup"]
+qualification = "the row's index picks one of the T answers pushed first; the rows answering 1 may be a list of the gaps between them, which a loop takes off the index in turn, or a table few states answer is walked by one loop, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1"
 
-# Formula xor uses a literal mask, costing one character and one command.
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 8 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 15 }
-"00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 20 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 6 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 8 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 10 }
-"1101001101101101" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33, "8" = 33, "9" = 33, "10" = 33, "11" = 33, "12" = 33, "13" = 33, "14" = 33, "15" = 33 }, source_units = 34 }
-"11111110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 9 }
+"00000001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 24 }
+"00001100" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17 }, source_units = 19 }
+"00110110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 25 }
+"0110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14 }, source_units = 16 }
+"01101001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 26 }
+"0110100110010110" = { commands_by_row = { "0" = 50, "1" = 50, "2" = 50, "3" = 50, "4" = 50, "5" = 50, "6" = 50, "7" = 50, "8" = 50, "9" = 50, "10" = 50, "11" = 50, "12" = 50, "13" = 50, "14" = 50, "15" = 50 }, source_units = 28 }
+"1101001101101101" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39, "8" = 39, "9" = 39, "10" = 39, "11" = 39, "12" = 39, "13" = 39, "14" = 39, "15" = 39 }, source_units = 41 }
+"11111110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 24 }
 
 [ablations]
 archive_refs = [
@@ -44,28 +40,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.named_orders_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 458, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.false.generator:false_request"
-notes = "Inputs are held in variables, so the formula splits in the given order or in any named one whose diagram has a tenth fewer nodes (decision.folding_orders). chars at n = 8 / 10 / 12: a < b 168 -> 128, 318 -> 174, 679 -> 220; a == b 170 -> 136, 319 -> 185, 680 -> 233; a and b share a bit 176 -> 110, 434 -> 146, 890 -> 182; parity of a & b 176 -> 116, 445 -> 154, 1037 -> 192. Random tables keep their source, as this witness does."
-
-[ablations.plain_audit_20261224]
-kind = "measurement"
-witness = { arity = 8, rule = "zero" }
-source = { value = 10, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.false.generator:false_request"
-notes = "The decision tree with shared halves removed: it won only constant tables, now written directly, among 968 tables at n=1..13, default, balanced and at widths 6 and 20. An input past the 26 variables leaves the answers on the stack instead, picked by the row; that is also shorter at width 1 on 71 tables of 3 and 4 inputs."
-
 [audits]
 trick_prototype = 2026-11-02
 plain_rewrite = 2026-12-24
@@ -84,7 +58,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 22
+size = 28
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.false.generator:false_request"
@@ -93,7 +67,7 @@ construction = "esolangs.languages.false.generator:false_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 458
+size = 796
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.false.generator:false_request"
@@ -103,15 +77,13 @@ version = 3
 construction = "esolangs.languages.false.generator:false_request"
 
 [resource_evidence.execution]
-# A formula runs at most its O(T) tree under a
-# 4.5T + 5n command budget; the lookup's worst row pushes T/32 chunks: O(T).
-# A list runs a few commands a gap, each at least a character.
+# A push an answer and five commands an input; a list runs a few commands a
+# gap, each at least a character.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The stack, variables and frames peak at O(T) bits; packets lie side by side,
-# T/32 words of 32 bits.
+# The stack holds T answers at most.
 growth = "linear"
 unit = "bits"
 
@@ -134,28 +106,3 @@ tests = [
     "src/esolangs/languages/false/tests/test_false.py::test_a_finished_loop_has_consumed_its_flag",
     "src/esolangs/languages/false/tests/test_false.py::test_advancing_a_finished_state_is_a_no_op",
 ]
-
-[ablations.picked_chunks]
-kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 604, after = 458, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 341, 682, 1023]
-scale = 1
-audited = 2026-12-19
-construction = "esolangs.languages.false.generator:false_request"
-notes = "Every 32-row packet sat in its own conditional, d;[%packet]?, six characters beside about eleven. Up to sixteen now sit side by side, a ~ or a space apart, and O copies the one its four bits count to; a group above lands on top, so nothing is dropped and the product needs no seed. Random tables save 13.4, 19.4, 24.7, 28.4 and 30.3% at n=8 to 12; no sampled table grew. Pushing every packet would save up to 2% more but take T/32 steps, where the conditionals keep them O(n)."
-
-[ablations.ordered_formula_20261127]
-kind = "replay"
-baseline_revision = "e5932ef60e78a8a86d6c1928512607ffe24bd760"
-audited = 2026-12-24
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", before = 22, after = 15 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.false.generator:false_request"
-notes = "Split formulas in input order and derive the combine from the two halves. The direct formula already produces a bit. All arity-3 tables total 7523 to 7686 characters and 56722 to 55792 commands. The 64 random tables at each of arities 7 and 8 keep their source and sampled command totals. First recorded at 22 -> 20 chars (2026-11-27, bdcdfdfeb); later changes took the rest."
