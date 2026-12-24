@@ -7,7 +7,7 @@ admitted = 2020-07-13T01:25:59-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "workspace-limited NOR cofactors share computed values; fallbacks count down from the row, in half or a quarter of the rows, or for a table symmetric in its essential inputs from their one-count over its outputs by count; a small state machine is walked a pass an input; a flag from the last byte suppresses incomplete records"
+qualification = "workspace-limited NOR cofactors share computed values; fallbacks count down from the row, in half or a quarter of the rows, or for a table symmetric in its essential inputs from their one-count over its outputs by count; a small state machine is walked a pass an input, the inputs' halves in step if shorter; a flag from the last byte suppresses incomplete records"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1248, "1" = 1248, "2" = 1248, "3" = 1248, "4" = 1248, "5" = 1248, "6" = 1248, "7" = 1248 }, source_units = 399 }

@@ -1,5 +1,6 @@
 """suffolk generator tests."""
 
+from itertools import product
 from unittest.mock import patch
 
 import pytest
@@ -7,12 +8,13 @@ import pytest
 import esolangs
 from esolangs.languages.suffolk import generator as boolean
 from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
-from esolangs.languages.suffolk.walk import walk
+from esolangs.languages.suffolk.walk import walks
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import assert_three_parts, assert_two_halves
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import row_bits
 
 run_suffolk = _runner("suffolk")
@@ -42,6 +44,8 @@ class TestSuffolk:
         with patch.object(boolean, "walk", return_value=None):
             _check_stored_input_records()
         _check_walked_records()
+        for n, count in ((4, 2), (5, 1), (7, 1)):
+            check_walks("Suffolk", walks, count, arity=n)
 
         from esolangs.languages.suffolk.interpreter import _Machine
 
@@ -130,10 +134,10 @@ def _check_walked_records() -> None:
 
     for n in (2, 5, 8):
         table = "".join(str(int("11" in f"{row:0{n}b}")) for row in range(1 << n))
-        source = walk(table, n)
-        assert source is not None
+        sources = [*walks(table, n)]
+        assert len(sources) == 1 + (n == 8)
         records = (3, 0, (1 << n) - 1, 1, 3)
-        for cut in range(n):
+        for source, cut in product(sources, range(n)):
             stdin = "".join(f"{r:0{n}b}" for r in records) + "1" * cut
             io = ScriptedIO(stdin)
             machine = _Machine(source, io)

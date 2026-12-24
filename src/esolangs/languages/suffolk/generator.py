@@ -12,7 +12,8 @@ before it is added.  Where the leading inputs leave only two tables, a first
 sweep finds which, a bit in the second's sums.
 A rest that splits again takes another.
 Where few states read the inputs one at a time, a pass an input walks them
-(:mod:`.walk`): n=12 two adjacent ones 4,911 -> 460 chars.
+(:mod:`.walk`): n=12 two adjacent ones 4,911 -> 460 chars, or
+with two numbers' halves in step, a shared bit 5,230 -> 686.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
