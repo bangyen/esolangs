@@ -7,23 +7,53 @@ met first.  State ``i`` is the number ``2 i``, and a pass is
 
 ``+`` adds a byte, 48 or 49, or at the bottom the 0: only then can the state's
 own number meet a test, and its test prints the answer and stops line two,
-which ends the run.  The shift leaves ``2 i + bit + o``, and each such point not
-yet its next state's number is moved there.  The 0 re-enters the loop.
+which ends the run.  The shift leaves ``2 i + bit``, and each such point not yet
+its next state's number is moved there.  The 0 re-enters the loop.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
+from functools import cache
 
-from esolangs.generation.machine import Machine, machine, numberings
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import read_at
-from esolangs.languages.pilas.shared import _add, _move, _number
 
 #: The most states: a greater number would reach a byte's 48.
 _STATES = 24
-#: Offsets tried either side of 0: each fixes other points in place.
-_OFFSETS = 3
 #: Two 1s, two steps apart: ``0{0}`` leaves on one landing over its 0, and of
 #: its three steps only one lands them under it.
 _STOP = "1~1~"
+
+
+@cache
+def _number(k: int) -> str:
+    """Push ``k >= 0``: a digit, a doubling plus a digit, or summed nines."""
+    if k <= 9:
+        return str(k)
+    best = ""
+    for digit in range(10):
+        half, odd = divmod(k - digit, 2)
+        if odd or half < 1:
+            continue
+        code = _number(half) + ":+" + (f"{digit}+" if digit else "")
+        if not best or len(code) < len(best):
+            best = code
+    if k <= 81:
+        nines, rest = divmod(k, 9)
+        code = "9" + "9+" * (nines - 1) + (f"{rest}+" if rest else "")
+        best = min(best, code, key=len)
+    return best
+
+
+def _add(k: int) -> str:
+    """Add ``k`` to the top (nothing for zero)."""
+    if not k:
+        return ""
+    return _number(k) + "+" if k > 0 else _number(-k) + "-"
+
+
+def _move(c: int, target: int) -> str:
+    """Move ``s`` from ``c`` to ``target``; any other ``s`` stays."""
+    return ":" + _add(-c) + "{" + _add(target - c) + "1}"
 
 
 def _tests(answers: Sequence[bool | None]) -> tuple[str, int]:
@@ -67,26 +97,20 @@ def _moves(targets: dict[int, int]) -> str:
     return "".join(code)
 
 
-def looped(found: Machine, n: int) -> Iterator[str]:
-    """Yield the programs walking a machine that meets the last input first."""
+def _looped(found: Machine, n: int) -> str:
+    """Return the program walking a machine that meets the last input first."""
     tests, less = _tests(found.answers)
     head = "0" + "," * n + _number(2 * found.start) + "0{+" + tests
-    for offset in range(-_OFFSETS, _OFFSETS + 1):
-        targets = {
-            2 * state + bit + offset: 2 * to
-            for bit, row in enumerate(found.moves)
-            for state, to in enumerate(row)
-            if to is not None
-        }
-        shift = _add(offset + less - 48)
-        yield head + shift + _moves(targets) + "0}\n0{0}"
+    targets = {
+        2 * state + bit: 2 * to
+        for bit, row in enumerate(found.moves)
+        for state, to in enumerate(row)
+        if to is not None
+    }
+    return head + _add(less - 48) + _moves(targets) + "0}\n0{0}"
 
 
-def walk_pilas(truth_table: str, n: int) -> str | None:
-    """Return the shortest walk, or None where it takes too many states."""
+def looped_walk(truth_table: str, n: int) -> str | None:
+    """Return the walk, or None where it takes too many states."""
     found = machine(read_at(truth_table, [*reversed(range(n))], n), _STATES)
-    if found is None:
-        return None
-    # The offset is raced within a numbering, so 15 outcomes cover all 56.
-    shortest = [min(looped(numbered, n), key=len) for numbered in numberings(found)]
-    return min(shortest, key=len)
+    return None if found is None else _looped(found, n)

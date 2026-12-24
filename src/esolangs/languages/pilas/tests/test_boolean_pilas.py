@@ -6,14 +6,13 @@ from collections.abc import Callable, Iterable
 import pytest
 
 import esolangs
-from esolangs.generation.machine import machine, numberings
-from esolangs.languages.pilas import generator
+from esolangs.generation.machine import machine
+from esolangs.languages.pilas import lookup
 from esolangs.languages.pilas.interpreter import _Machine, run
-from esolangs.languages.pilas.lookup import _entries, _program
-from esolangs.languages.pilas.walk import looped, walk_pilas
+from esolangs.languages.pilas.lookup import stored_lookup
+from esolangs.languages.pilas.walk import looped_walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.execution import run_observed
 from tests.support.generator_support import (
@@ -29,10 +28,9 @@ def test_every_row_prints_its_answer() -> None:
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
-            _check_shared_route()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 19205
+            assert three_input_corpus_size("Pilas") == 22446
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -57,7 +55,6 @@ def test_every_row_prints_its_answer() -> None:
 
 
 def _check_constants() -> None:
-    assert_analysis_complement("Pilas", "subtree_ids")
     for n in range(1, 13):
         keep = n  # every read stays on the stack
 
@@ -91,66 +88,25 @@ def _check_constants() -> None:
                         )
 
 
-def _check_shared_route() -> None:
-    """The shared route answers, its bounds are exact, and each move counts."""
-    from esolangs.languages.pilas.shared import shared_bounds, shared_pilas
-    from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow
-
-    table = mod3_narrow(16)
-    # Its signed sum and its walk are shorter.
-    assert len(esolangs.generate("Pilas", table).source) < 547
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(generator, "signed_lookups", lambda _: [])
-        patch.setattr(generator, "walk_pilas", lambda *_: None)
-        program = esolangs.generate("Pilas", table).source
-    assert program == shared_pilas(table)
-    assert len(program) == 547
-    for row in range(0, 1 << 16, 1021):
-        stdin = esolangs.encode_inputs("Pilas", list(map(int, f"{row:016b}")))
-        io = ScriptedIO(stdin)
-        run(program, io)
-        assert io.getvalue() == table[row], row
-    for table in ("0110", "1000", "00100111", mod3_narrow(4), "1101001101101101"):
-        program = shared_pilas(table)
-        assert program is not None
-        assert shared_bounds(program) == measure(
-            "Pilas", table, written=True, program=program
-        )
-    # Positive control: without its last move "1000" misanswers a row.
-    program = shared_pilas("1000")
-    assert program is not None
-    last = program.rindex(":", 0, program.rindex("{"))
-    cut = program[:last] + program[program.rindex("}") + 1 :]
-    answers = ""
-    for row in range(4):
-        io = ScriptedIO(esolangs.encode_inputs("Pilas", [row >> 1, row & 1]))
-        run(cut, io)
-        answers += io.getvalue()
-    assert answers != "1000"
-
-
-@pytest.mark.parametrize("m", [1, 3])
-def test_lookup_answers_at_every_block_width(m: int) -> None:
+@pytest.mark.parametrize("counted", range(5))
+def test_lookup_answers_however_many_inputs_are_counted(
+    counted: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Counted and uncounted blocks, with an ignored input in each phase."""
-    core = "".join(random.Random(m).choices("01", k=64))
-    parts = _entries(core, m)
+    monkeypatch.setattr(lookup, "_counted", lambda _: counted)
+    core = "".join(random.Random(counted).choices("01", k=64))
     for ignored in (None, 0, 3, 6):
-        weights = [1] * 6
-        if ignored is not None:
-            weights.insert(ignored, 0)
-        for q in range(7 - m):
-            program = _program(parts, tuple(weights), q, m)
-            if program is None:  # a one-digit pass is too short for line two
-                assert (q, m) == (0, 1)
-                continue
-            for row in random.Random(q).sample(range(64), 12):
-                bits = list(map(int, f"{row:06b}"))
-                if ignored is not None:
-                    bits.insert(ignored, q & 1)
-                io = ScriptedIO(esolangs.encode_inputs("Pilas", bits))
-                run(program, io)
-                assert io.getvalue() == core[row], (ignored, q, row)
+        n = 6 if ignored is None else 7
+        rows = [row_bits(row, n) for row in range(1 << n)]
+        table = "".join(
+            core[int("".join(str(b) for i, b in enumerate(bits) if i != ignored), 2)]
+            for bits in rows
+        )
+        program = stored_lookup(table, n)
+        assert program is not None
+        sample = random.Random(counted).sample(range(1 << n), 12)
+        assert "." not in program[: program.rindex(",")]
+        assert _answers(program, n, sample) == "".join(table[row] for row in sample)
 
 
 def _answers(program: str, n: int, rows: Iterable[int]) -> str:
@@ -162,7 +118,7 @@ def _answers(program: str, n: int, rows: Iterable[int]) -> str:
     return out
 
 
-def test_walks_answer_under_every_numbering_and_offset() -> None:
+def test_walks_answer_at_every_size() -> None:
     """Machines from two states to the most a number below 48 allows."""
     rng = random.Random(20261224)
     sizes = set()
@@ -176,14 +132,14 @@ def test_walks_answer_under_every_numbering_and_offset() -> None:
             table[int(f"{row:0{n}b}"[::-1], 2)] for row in range(1 << n)
         )
         found = machine(backwards, 24)
+        program = looped_walk(table, n)
         if found is None:
-            assert walk_pilas(table, n) is None
+            assert program is None
             continue
+        assert program is not None
         sizes.add(len(found.answers))
         rows = rng.sample(range(1 << n), min(8, 1 << n))
-        for numbered in numberings(found):
-            for program in looped(numbered, n):
-                assert _answers(program, n, rows) == "".join(table[row] for row in rows)
+        assert _answers(program, n, rows) == "".join(table[row] for row in rows)
     assert min(sizes) == 2
     assert max(sizes) > 8
 
@@ -192,8 +148,8 @@ def test_walks_answer_under_every_numbering_and_offset() -> None:
     ("rule", "size"),
     [
         (lambda bits: bits.count("1") % 2 == 1, 82),
-        (lambda bits: "11" in bits, 104),
-        (lambda bits: bits.count("1") > 6, 164),
+        (lambda bits: "11" in bits, 106),
+        (lambda bits: bits.count("1") > 6, 212),
     ],
 )
 def test_twelve_inputs_are_walked(rule: Callable[[str], bool], size: int) -> None:

@@ -42,12 +42,12 @@ _SIZES = {
     Flipscript: 1400; Forbin: 1196; FRACTRAN: 832; Globe: 818; IEBEL: 736; im a
     queue: 1460; INTERCAL: 564; Jumpless Language: 1445; kxgxyo: 1714; LaserFuck:
     4292; Lorry: 2024; Minsky Swap: 628; Nandypants: 766; oBrainfuck: 937; OwO:
-    2939; Pilas: 586; Qrain: 2569; REFRACTRAN: 990; Retrograde: 713; ROTfuck: 1414;
-    S*bleq: 892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707; Smallfuck: 1414;
-    Sonata: 339; Subleq: 704; Super SNUSP: 177; Taglate: 478; Tubes: 1674; Vertical
-    bar: 1408; Vines: 3164; Whitespace: 358; Would you rather read IRC logs while
-    dying in a trench or die in a trench while reading IRC logs?: 955;
-    Yayimhere-like esolang II: 3303; ZTOALC L: 2563
+    2939; Qrain: 2569; REFRACTRAN: 990; Retrograde: 713; ROTfuck: 1414; S*bleq: 892;
+    Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707; Smallfuck: 1414; Sonata: 339;
+    Subleq: 704; Super SNUSP: 177; Taglate: 478; Tubes: 1674; Vertical bar: 1408;
+    Vines: 3164; Whitespace: 358; Would you rather read IRC logs while dying in a
+    trench or die in a trench while reading IRC logs?: 955; Yayimhere-like esolang
+    II: 3303; ZTOALC L: 2563
     """,
     "thirds": """
     3x: 485; _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck: 1038;
@@ -68,7 +68,7 @@ _SIZES = {
     Eval: 129; FALSE: 32; Fargo: 130; Flipscript: 169; Forbin: 191; FRACTRAN: 298;
     Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck:
     1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306;
-    Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 104; Qrain:
+    Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain:
     217; ROTfuck: 294; S*bleq: 214; SendStuff: 328; SLOW ACV MAMMALIAN: 5893;
     Smallfuck: 204; Smu: 169; Sonata: 130; StackFlow: 758; Stisp: 136; Subleq: 133;
     Suffolk: 460; Taglate: 140; Trml: 48; Tubes: 119; Unsquare: 160; Vertical bar:
@@ -79,10 +79,9 @@ _SIZES = {
     !dragon!eater!67!loves!eating!children!: 2384; ///: 430; 1-866-025-4037: 985;
     artppeice: 1729; Backstroke: 1763; BFStack: 903; Blindfolded Arithmetic: 683;
     Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Kiss: 3884; Minsky Swap: 487;
-    Monotonic Boolfuck: 521; Painfuck: 264; Pilas: 1376; SLOW ACV MAMMALIAN: 7503;
-    Sonata: 335; Suffolk: 2516;
-    Thue: 493; Underload: 232; Unlambda: 922; Very logical esolang: 4502; Yayimhere-like
-    esolang II: 8021
+    Monotonic Boolfuck: 521; Painfuck: 264; SLOW ACV MAMMALIAN: 7503; Sonata: 335;
+    Suffolk: 2516; Thue: 493; Underload: 232; Unlambda: 922; Very logical esolang:
+    4502; Yayimhere-like esolang II: 8021
     """,
 }
 _CASES = [
