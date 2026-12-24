@@ -25,11 +25,12 @@ second reads first.
 A rest that splits again takes another.
 
 A table few states answer races one loop over the inputs (:mod:`.walk`): n=12
-two adjacent ones 253 chars against 1,505, and seven more an input.
+two adjacent ones 243 chars against 1,505, and six more an input; two numbers
+compared 353 against 3,343, their bits in step.
 
 Size:
     11T + 19n - 18 chars at most for n=2, 3, 25 at n=1, about 1.8T on random
-    tables from n=5 (the chunk lookup); n=4 parity: 155 chars.
+    tables from n=5 (the chunk lookup); n=4 parity: 153 chars.
     n=10 random 1847: 2,283 chars; n=12 random 1847: 8,018 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces both.
     A random table by count over two interleaved classes of six:
@@ -106,7 +107,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     beat = min(len(layout.source) for layout in layouts)
     if (shared := shared_dragon(truth_table, beat)) is not None:
         layouts.append(shared)
-    if used and (walked := walk_dragon(truth_table)) is not None:
+    beat = min(len(layout.source) for layout in layouts)
+    if used and (walked := walk_dragon(truth_table, beat)) is not None:
         layouts.append(walked)
     # min keeps the first of equals: ties keep the tree.
     return min(layouts, key=lambda layout: len(layout.source))

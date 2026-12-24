@@ -194,7 +194,7 @@ def _check_shared_route() -> None:
         patch.setattr(generator, "CHUNKED_FROM", 99)
         patch.setattr(generator, "counted_lookup", lambda _: None)
         patch.setattr(generator, "signed_lookups", lambda _: [])
-        patch.setattr(generator, "walk_dragon", lambda _: None)
+        patch.setattr(generator, "walk_dragon", lambda *_: None)
         for table in (mod3_narrow(6), mod3_narrow(7)):
             template = language.generate(table)
             layout = shared_dragon(table)
@@ -205,7 +205,7 @@ def _check_shared_route() -> None:
                 output = esolangs.run(NAME, language.instantiate(template, bits))
                 assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
         assert shared_bounds(template.source) == measure(NAME, table, written=True)
-    assert len(language.generate(mod3_narrow(16)).source) == 285
+    assert len(language.generate(mod3_narrow(16)).source) == 271
     # Positive control: the last level's 1 bodies build a zero's queue instead.
     cut = template.source[: template.source.rindex("!.v")]
     tail = template.source[len(cut) :].replace("[,!^!..v]", "[,!^!.v!v!^^.v]")
@@ -232,21 +232,32 @@ def test_walks_answer_every_row() -> None:
         lambda row: row & row >> 1,
         lambda row: row % 5 == 0,
         lambda row: "0110" in f"{row:06b}",
+        # Two numbers, whose bits the walk takes in step.
+        lambda row: row >> 3 < row & 7,
+        lambda row: (row >> 3) + (row & 7) > 7,
     ]
     tables = [f"{value:08b}" for value in range(1, 255)]
     tables += ["".join(str(int(bool(f(row)))) for row in range(64)) for f in rules]
     caught = 0
     for table in tables:
-        layout = walk_dragon(table)
+        layout = walk_dragon(table, 1 << 20)
         assert layout is not None
         n = len(table).bit_length() - 1
         for row, bits in enumerate(product((0, 1), repeat=n)):
             fill = iter(",."[bit] for bit in bits)
             source = "".join(next(fill) if c == "$" else c for c in layout.source)
             assert esolangs.read_answer(NAME, _dump(source)) == table[row], (table, row)
-            broken = source.replace("^[v[,^.v.^.v],", "^[v[,^.v^.v],", 1)
+            broken = source.replace("^[v[v,^^.v.^.v],", "^[v[v,^^.v^.v],", 1)
             assert broken != source
             caught += esolangs.read_answer(NAME, _dump(broken)) != table[row]
     assert caught > 500
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert len(esolangs.generate(NAME, adjacent).source) == 253
+    assert len(esolangs.generate(NAME, adjacent).source) == 243
+    below = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
+    program = esolangs.generate(NAME, below).source
+    assert len(program) == 353
+    # The size to beat caps the states tried.
+    assert walk_dragon(below, 40) is None
+    walked = walk_dragon(below, 354)
+    assert walked is not None
+    assert walked.source == program

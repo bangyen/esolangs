@@ -1,34 +1,54 @@
 """!dragon!eater!67!loves!eating!children! walk: one loop feeds a state machine.
 
-The start queue holds ``J``, the inputs, then ``X``: as in :mod:`.shared`,
-state ``i`` is one hot entry at position ``2i + 1`` of empty ones.  ``J`` starts
-as a hot entry an input; each keeps its own on a 1, or drops it, before an empty
-one.  While ``J`` holds any, a hot one rotates ``X`` by one, and the hot
-position's body builds the next state's queue behind before the old ``X`` goes.
+The start queue holds ``J``, an entry an input, then ``X``: as in
+:mod:`.shared`, state ``i`` is one hot entry at position ``2i + 1`` of empty
+ones.  An entry of ``J`` is hot on a 1.  While ``J`` holds any, a hot one goes
+empty and rotates ``X`` by one, and the hot position's body builds the next
+state's queue behind before the old ``X`` goes.
+
+The entries are all there before the first input, so ``J`` may turn by more
+than one between inputs: turned by two, two numbers' bits come in step.
 
 ``X`` is left in front, never empty; where the answer is a 1 its hot position
 puts an empty queue before it.
 """
 
-from esolangs.generation.machine import Machine, machine, numberings
+from math import isqrt
+
+from esolangs.generation.machine import STATES, Machine, machines, numberings
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.dragon_eater_67_loves_eating_children.descriptor import PAIR
 
 _SLOT = InputSlot(1, PAIR)
 
 
-def walk_dragon(truth_table: str) -> TemplateLayout | None:
-    """Return the walk of ``truth_table``, or None where it needs too many states."""
-    if (found := machine(truth_table)) is None:
-        return None
+def walk_dragon(truth_table: str, beat: int) -> TemplateLayout | None:
+    """Return the shortest walk, or None where none can be under ``beat`` chars."""
     n = len(truth_table).bit_length() - 1
-    start, loop = min(
-        map(_code, numberings(found)), key=lambda code: sum(map(len, code))
+    # Each state but the start is built, in 18 and two for each before it: S of
+    # them take S * S + 15 * S - 16 characters or more.
+    states = isqrt(beat + 73) - 7
+    found = [
+        (start, _load(order), loop)
+        for order, one in machines(truth_table, n, min(STATES, states))
+        for start, loop in map(_code, numberings(one))
+    ]
+    if not found:
+        return None
+    start, turns, loop = min(
+        found, key=lambda code: len(code[0]) + sum(code[1]) + len(code[2])
     )
-    parts: list[str | InputSlot] = [start + "!" * n + "v!^." * n]
-    for _ in range(n):
-        parts += [_SLOT, "!"]
+    parts: list[str | InputSlot] = [start + "!" * n]
+    for turn in turns:
+        parts += ["v!", _SLOT, "^" + "." * turn]
     return layout_fragments((*parts, loop))
+
+
+def _load(order: list[int]) -> list[int]:
+    """Return how far each input turns ``J`` to the next one's place."""
+    places = sorted(range(len(order)), key=order.__getitem__)
+    ends = zip(places, [*places[1:], 0], strict=True)
+    return [(end - at) % len(order) for at, end in ends]
 
 
 def _state(index: int) -> str:
@@ -50,7 +70,7 @@ def _code(found: Machine) -> tuple[str, str]:
         for state in range(max(ones) + 1)
     }
     start = "!" + _state(found.start) + "!.v"
-    loop = "^[v[,^.v.^.v],^.v" + _scan(bodies) + "^,]"
+    loop = "^[v[v,^^.v.^.v],^.v" + _scan(bodies) + "^,]"
     return start, (loop + ",v" + _scan(answers) + "^.").replace("v^", "")
 
 
