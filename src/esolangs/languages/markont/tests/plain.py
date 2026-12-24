@@ -25,10 +25,16 @@ def _each(table: str, size: int) -> list[tuple[int, str]]:
     ]
 
 
+def _most(digits: int) -> tuple[int]:
+    return (min(digits, (digits + 7).bit_length() - 1),)
+
+
 ROUTES = {
     "ignored inputs": ("essential_inputs", []),
     "shared subtrees": ("_runs", _each),
-    "packed rows": ("_packed", []),
+    "rows a count": ("_row_inputs", _most),
+    # After it: with both off, this stand-in is the one left.
+    "packed rows": ("_row_inputs", ()),
     "eight counts a run": ("_SLOT_INPUTS", 0),
     "signed weights": ("signed_lookups", ()),
     "state walk": ("walk", None),

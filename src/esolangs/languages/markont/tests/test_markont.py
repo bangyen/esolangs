@@ -14,6 +14,7 @@ from esolangs.languages.markont import generator
 from esolangs.languages.markont.generator import (
     _length,
     _packed,
+    _row_inputs,
     _shortest,
     _spell,
     _wrap,
@@ -159,10 +160,11 @@ def test_packed_rows_answer_every_row(
     """Random, repeating and sparse chunks, whether or not the program ships."""
     monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
     for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        assert _wrong(*_packed(table, 0, 0), table) == []
+        for q in _row_inputs(6):
+            assert _wrong(_packed(table, 0, 0, q), table) == []
     # An ignored input before and one after.
     padded = "".join(bit * 2 for bit in _random(5)) * 2
-    assert _wrong(*_packed(_random(5), 1, 1), padded) == []
+    assert _wrong(_packed(_random(5), 1, 1, 3), padded) == []
     if not slots:
         _check_walks()
 
@@ -186,7 +188,7 @@ def _check_walks() -> None:
 def test_a_count_off_by_one_misses_a_row() -> None:
     """Positive control for the sweeps above."""
     table = _random(4)
-    (parts,) = _packed(table, 0, 0)
+    parts = _packed(table, 0, 0, 3)
     assert _wrong(parts, table) == []
     last = parts[-1]
     assert isinstance(last, str)
@@ -215,7 +217,7 @@ def test_ignored_inputs_are_dropped_wherever_they_stand(
 def test_sixteen_rows_a_count() -> None:
     """A count of 16 rows ships from n=9, too slow to run whole; forced at n=5."""
     table = _random(5)
-    (parts,) = _packed(table, 0, 0)
+    parts = _packed(table, 0, 0, 4)
     for row in (0, 1, 15, 30):
         source = "".join(
             p if isinstance(p, str) else f"{row:05b}"[sum(map(_slot, parts[:i]))]
