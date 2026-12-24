@@ -6,16 +6,16 @@ backlinks = 65
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input exponents select a shared decision diagram, over the best of four named input orders, or address a word of packed answers; inputs whose signed sum decides the table count on the prime 3"
+qualification = "input exponents select a shared decision diagram, or address a word of packed answers; inputs whose weighted sum decides the table count on the prime 3"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 3, "4" = 2, "5" = 3, "6" = 3, "7" = 2 }, source_units = 21 }
-"00001100" = { commands_by_row = { "0" = 2, "1" = 3, "2" = 2, "3" = 3, "4" = 2, "5" = 3, "6" = 3, "7" = 4 }, source_units = 32 }
-"00110110" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 39 }
-"0110" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 2 }, source_units = 17 }
-"01101001" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 27 }
-"0110100110010110" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 37 }
-"1101001101101101" = { commands_by_row = { "0" = 2, "1" = 3, "2" = 2, "3" = 4, "4" = 3, "5" = 3, "6" = 3, "7" = 4, "8" = 2, "9" = 4, "10" = 2, "11" = 4, "12" = 3, "13" = 4, "14" = 3, "15" = 5 }, source_units = 57 }
+"00001100" = { commands_by_row = { "0" = 2, "1" = 3, "2" = 2, "3" = 3, "4" = 2, "5" = 3, "6" = 3, "7" = 4 }, source_units = 39 }
+"00110110" = { commands_by_row = { "0" = 2, "1" = 3, "2" = 2, "3" = 3, "4" = 3, "5" = 2, "6" = 3, "7" = 3 }, source_units = 43 }
+"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 3 }, source_units = 29 }
+"01101001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 3, "4" = 2, "5" = 2, "6" = 3, "7" = 3 }, source_units = 41 }
+"0110100110010110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 3, "3" = 3, "4" = 2, "5" = 2, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 4, "12" = 3, "13" = 3, "14" = 4, "15" = 4 }, source_units = 47 }
+"1101001101101101" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 4, "7" = 4, "8" = 3, "9" = 3, "10" = 3, "11" = 4, "12" = 4, "13" = 4, "14" = 5, "15" = 5 }, source_units = 86 }
 "11111110" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 3, "4" = 2, "5" = 3, "6" = 3, "7" = 2 }, source_units = 25 }
 
 [ablations]
@@ -44,17 +44,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-18", benchmark = "interp-audit-2026-10-18/tracediff-n3" }
 
-[ablations.named_orders_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1491, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.fractran.generator:fractran_request"
-notes = "A node tests its input's prime, so the diagram takes the given order or any named one with a tenth fewer nodes (decision.folding_orders). chars at n = 8 / 10 / 12: a and b share a bit 200 -> 182, 370 -> 231, 693 -> 281; a | b all ones 161 -> 161, 323 -> 231, 606 -> 281; parity of a & b 415 -> 257, 1284 -> 345, 2938 -> 443. Comparisons and sums keep their signed sum. Random tables keep their source, as this witness does."
-
 [audits]
 trick_prototype = 2026-11-02
 plain_rewrite = 2026-10-28
@@ -65,7 +54,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 98
+size = 120
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fractran.generator:fractran_request"
@@ -74,7 +63,7 @@ construction = "esolangs.languages.fractran.generator:fractran_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1491
+size = 1736
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fractran.generator:fractran_request"
@@ -84,13 +73,13 @@ version = 3
 construction = "esolangs.languages.fractran.generator:fractran_request"
 
 [resource_evidence.execution]
-# A unit is one fraction fired: a diagram or packed run fires O(n); the
-# chunked mover refills <= 15 x 2(span + 4) swaps, span about (n-7)n: O(n^2).
+# A unit is one fraction fired: a diagram or packed run fires O(n), and a sum
+# drains in strides of powers of n + 1.
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The register is the integer: packed and chunked words hold 3^word and
+# The register is the integer: packed words hold 3^word and
 # 5^(2 address), Theta(T) bits (~6T); the diagram stays under n log n.
 growth = "linear"
 unit = "bits"
@@ -114,23 +103,11 @@ tests = [
     "src/esolangs/languages/fractran/tests/test_fractran.py::test_the_final_print_is_its_own_step",
 ]
 
-[ablations.chunked_words_20261220]
-kind = "measurement"
-audited = 2026-12-20
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1491 }
-scale = 1
-rows = [0, 341, 682, 1023]
-budget = 10
-band = "fast"
-construction = "esolangs.languages.fractran.generator:fractran_request"
-notes = "From eight essential inputs a fraction holds n-7 words, two at least, and its decoder moves one four-bit chunk where it tested every bit. Random tables, old to new: 7.2% at n=8 and 6.6% at n=9 (200 tables each), 14.1% at n=10, 20.6% at n=11, 25.8% at n=12, 34.2% at n=14, 37.9% at n=16 and 40.0% at n=18; no random, ignored-input or sparse table grew. Steps rise from 18 to at most 863 at n=10. About sqrt(T)/n words saves one point more at n=16 in sqrt(T) steps; flag primes in place of the restored guard cost 1 to 4 points and cut the steps about tenfold."
-
 [ablations.packed_exponents_20261203]
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1491 }
+source = { unit = "chars", value = 1736 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10

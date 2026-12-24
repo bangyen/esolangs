@@ -415,7 +415,7 @@ on random tables only Line grows faster:
 
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
   `Theta(T)` worst-case source. Each run uses `O(n)` commands and stores
-  input factors, a row address and at most `n - 7` words of answers.
+  input factors, a row address and one word of answers.
 
 #### Sharing repeated subtables
 

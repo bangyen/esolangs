@@ -73,7 +73,6 @@ fargo
 fish
 flipscript
 forbin
-fractran
 globe
 hot
 iebel
