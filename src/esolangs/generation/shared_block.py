@@ -2,28 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from esolangs.generation.helpers import constant_span_test, subtree_ids
-
-type RepeatedSpans = Sequence[tuple[int, int, int]]
-
-
-@dataclass(frozen=True, slots=True)
-class FoldedTree:
-    """Truth-table data shared by candidate emitters."""
-
-    ids: tuple[tuple[int, ...], ...]
-    repeats: RepeatedSpans
-    constant: Callable[[int, int], bool]
-
-    @classmethod
-    def build(cls, table: str, *, include_single: bool = False) -> FoldedTree:
-        """Index the folded table, retaining singleton spans when requested."""
-        ids = subtree_ids(table)
-        repeats = _repeated_blocks(table, ids=ids, include_single=include_single)
-        return cls(ids, tuple(repeats), constant_span_test(table))
+from esolangs.generation.helpers import subtree_ids
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,81 +24,26 @@ class ContinuationCost[KeyT]:
         )
 
 
-def repeated_block(
-    table: str, *, repeats: RepeatedSpans | None = None
-) -> tuple[int, int] | None:
+def repeated_block(table: str) -> tuple[int, int] | None:
     """Return (depth, first row) with greatest repeated-span saving, or None."""
-    found = _repeated_blocks(table) if repeats is None else repeats
+    found = _repeated_blocks(table)
     if not found:
         return None
     depth, row, _ = max(found, key=lambda block: block[2])
     return depth, row
 
 
-def repeated_blocks(
-    table: str, *, repeats: RepeatedSpans | None = None
-) -> tuple[tuple[int, int], ...]:
+def repeated_blocks(table: str) -> tuple[tuple[int, int], ...]:
     """Return the greatest repeated-span residual at each folded tree level."""
     best: dict[int, tuple[int, int]] = {}
-    found = _repeated_blocks(table) if repeats is None else repeats
-    for depth, row, saving in found:
+    for depth, row, saving in _repeated_blocks(table):
         if depth not in best or saving > best[depth][1]:
             best[depth] = row, saving
     return tuple((depth, row) for depth, (row, _) in best.items())
 
 
-def repeated_bank(
-    table: str,
-    *,
-    reserve_last: bool = False,
-    ranked: bool = True,
-    repeats: RepeatedSpans | None = None,
-) -> tuple[tuple[tuple[int, int], ...], tuple[int, ...]]:
-    """Bank repeats by occurrence or copy count at the greatest-saving level."""
-    n = len(table).bit_length() - 1
-    groups: dict[int, list[tuple[int, int]]] = {}
-    found = _repeated_blocks(table) if repeats is None else repeats
-    for depth, row, saving in found:
-        groups.setdefault(depth, []).append((row, saving >> (n - depth)))
-    best: tuple[tuple[int, int], ...] = ()
-    flags: tuple[int, ...] = ()
-    greatest = 0
-    for depth, group in groups.items():
-        capacity = n - depth - reserve_last
-        if capacity < 2 or len(group) < 2:
-            continue
-        if ranked:
-            # Copy counts are bounded by 2**depth; counting buckets over all
-            # levels cost sum(2**depth) = O(T), without sorting or a search.
-            buckets: list[list[int]] = [
-                [] for _ in range(max(copies for _, copies in group) + 1)
-            ]
-            for row, copies in group:
-                buckets[copies].append(row)
-            ordered = [
-                (row, copies)
-                for copies in range(len(buckets) - 1, 0, -1)
-                for row in buckets[copies]
-            ]
-        else:
-            ordered = group
-        chosen = [(depth, row) for row, _ in ordered[:capacity]]
-        saved = sum(copies << (n - depth) for _, copies in ordered[:capacity])
-        if saved > greatest:
-            greatest = saved
-            best = tuple(chosen)
-            flags = tuple(range(depth, depth + len(best)))
-    return best, flags
-
-
-def _repeated_blocks(
-    table: str,
-    *,
-    include_single: bool = False,
-    ids: Sequence[Sequence[int]] | None = None,
-) -> list[tuple[int, int, int]]:
-    if ids is None:
-        ids = subtree_ids(table)
+def _repeated_blocks(table: str) -> list[tuple[int, int, int]]:
+    ids = subtree_ids(table)
     n = len(ids) - 1
     live = {ids[0][0]: (1, 0)}
     found: list[tuple[int, int, int]] = []
@@ -129,7 +55,7 @@ def _repeated_blocks(
                 continue
             saving = (copies - 1) * span
             # Single raw states can repeat after identifying complements.
-            if span >= 4 and (saving > 0 or include_single):
+            if span >= 4 and saving > 0:
                 found.append((depth, row, saving))
             block = row // span
             zero, one = ids[depth + 1][2 * block : 2 * block + 2]
