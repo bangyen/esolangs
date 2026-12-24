@@ -186,7 +186,7 @@ def test_emitted_pixels_are_linear_in_the_table() -> None:
     # The walk undercuts the shared route from six inputs.
     with (
         patch("esolangs.languages.piet.ring.ringed", return_value=None),
-        patch("esolangs.languages.piet.ring.paired", return_value=None),
+        patch("esolangs.languages.piet.ring.held_ring", return_value=None),
         patch("esolangs.languages.piet.walk.walked", return_value=None),
     ):
         _check_shared_route()

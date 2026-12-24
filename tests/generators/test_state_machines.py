@@ -3,7 +3,7 @@
 from itertools import combinations
 from math import gcd
 
-from esolangs.generation.machine import Machine, machine, machines, pairs
+from esolangs.generation.machine import Machine, machine, machines, paired
 from esolangs.generation.projection import read_at
 from esolangs.generation.remainder import codes, residues
 
@@ -95,13 +95,19 @@ def test_one_number_holds_any_moves() -> None:
         assert [number % modulus for modulus in moduli] == moves
 
 
-def test_pairs_step_a_machine_two_inputs_at_a_time() -> None:
-    table = _table(lambda row: "0110" in f"{row:08b}", 8)
-    found = machine(table)
-    assert found is not None
-    paired = pairs(found)
-    for row, bit in enumerate(table):
-        state = 0
-        for at in (6, 4, 2, 0):
-            state = paired.moves[row >> at + 1 & 1][row >> at & 1][state]
-        assert paired.answers[state] == bool(int(bit))
+def test_paired_steps_a_machine_two_inputs_at_a_time() -> None:
+    for rule in (lambda row: row >> 4 < row & 15, lambda row: row >> 4 & row & 15):
+        table = _table(lambda row, rule=rule: bool(rule(row)), 8)
+        found = paired(table, 8)
+        assert found is not None
+        for row, bit in enumerate(table):
+            state: int | None = found.start
+            for at in (3, 2, 1, 0):
+                assert state is not None
+                state = found.moves[2 * (row >> at + 4 & 1) + (row >> at & 1)][state]
+            assert state is not None
+            assert found.answers[state] == bool(int(bit))
+        # Every state kept is one some pairs reach.
+        moved = {to for half in found.moves for to in half} | {found.start}
+        assert moved >= {*range(len(found.answers))}
+    assert paired("0" * 8, 3) is None

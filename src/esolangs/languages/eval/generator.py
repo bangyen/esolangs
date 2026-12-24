@@ -53,13 +53,12 @@ from esolangs.generation.helpers import (
     permute_truth_table,
     subtree_ids,
 )
-from esolangs.generation.machine import STATES, machine, numberings, pairs
+from esolangs.generation.machine import STATES, machine, numberings, paired, stays
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
-    named_orders,
     read_at,
     signed_lookups,
 )
@@ -414,12 +413,10 @@ def _walk_pairs(table: str, n: int, limit: int) -> TemplateLayout | None:
     reverses all of the other stack.  A step brings that bit under the state and
     the second half's input.  Only the states between two pairs are coded.
     """
-    _, order, *_ = named_orders(range(n))
-    found = machine(read_at(table, order, n), min(STATES, limit // 2))
-    if found is None:
+    if (found := paired(table, n, min(STATES, limit // 2))) is None:
         return None
-    paired = pairs(found)
-    k = len(paired.answers)
+    moves = stays(found)
+    k = len(found.answers)
     bits = max(1, (k - 1).bit_length())
     layouts = []
     # The start is all zeros or all ones.
@@ -429,9 +426,9 @@ def _walk_pairs(table: str, n: int, limit: int) -> TemplateLayout | None:
         entries = [[0] * bits for _ in range(4 << bits)]
         answers = [[0] for _ in range(1 << bits)]
         for state, at in enumerate(codes):
-            answers[at] = [int(bool(paired.answers[state]))]
+            answers[at] = [int(bool(found.answers[state]))]
             for first, second in product((0, 1), repeat=2):
-                to = paired.moves[first][second][state]
+                to = moves[2 * first + second][state]
                 entries[first << bits + 1 | at << 1 | second] = code[to]
         step = _FETCH + "=" * (bits + 2) + _cells(entries, bits + 2) + "~"
         start = "".join("0+" if bit else "0" for bit in code[0])

@@ -226,28 +226,49 @@ def machine(table: str, states: int = STATES) -> Machine | None:
     return Machine((zero, one), tuple(answers), 0)
 
 
-def paired(table: str, n: int) -> Machine | None:
-    """Return a machine on two numbers, the halves of ``n`` even inputs.
+def halves_machine(table: str, n: int, states: int = STATES) -> Machine | None:
+    """Return a machine reading two numbers, the halves of the inputs, in step."""
+    if n % 2:
+        return None
+    _, step, *_ = named_orders(range(n))
+    return machine(read_at(table, step, n), states)
+
+
+def paired(table: str, n: int, states: int = STATES) -> Machine | None:
+    """Return a machine on two numbers, the halves of the inputs, or None.
 
     Each move takes a bit of either: ``moves[2 * a + b]`` for the first's ``a``.
+    States only between the bits of a pair are left out; the rest keep the order
+    :func:`machine` numbers them in, the start 0.  ``states`` bounds them all.
     """
-    _, step, *_ = named_orders(range(n))
-    if (found := machine(read_at(table, step, n))) is None:
+    if (found := halves_machine(table, n, states)) is None:
         return None
-    code = {found.start: 0}
-    moves: list[list[int | None]] = [[], [], [], []]
-    # ``code`` grows as states are first reached.
-    states = [found.start]
-    for state in states:
-        for pair, half in enumerate(moves):
-            first, second = found.moves[pair >> 1], found.moves[pair & 1]
-            to = None if (mid := first[state]) is None else second[mid]
-            if to is not None and to not in code:
-                code[to] = len(states)
-                states.append(to)
-            half.append(None if to is None else code[to])
-    answers = tuple(found.answers[state] for state in states)
-    return Machine(tuple(map(tuple, moves)), answers, 0)
+    moves = [
+        [None if mid is None else second[mid] for mid in first]
+        for first in found.moves
+        for second in found.moves
+    ]
+    kept: set[int | None] = {found.start}
+    while (
+        more := {half[at] for half in moves for at in kept if at is not None}
+        - kept
+        - {None}
+    ):
+        kept |= more
+    old = sorted(state for state in kept if state is not None)
+    code: dict[int | None, int] = {state: at for at, state in enumerate(old)}
+    return Machine(
+        tuple(tuple(code.get(half[state]) for state in old) for half in moves),
+        tuple(found.answers[state] for state in old),
+        code[found.start],
+    )
+
+
+def stays(found: Machine) -> list[list[int]]:
+    """Return ``found``'s moves, one that no row makes leaving its state."""
+    return [
+        [at if to is None else to for at, to in enumerate(half)] for half in found.moves
+    ]
 
 
 def ranked(
@@ -284,32 +305,6 @@ def machines(
             yield order, found
 
 
-def pair_moves(table: str, n: int) -> tuple[list[list[int | None]], list[bool]] | None:
-    """Return moves on two numbers' bits in step, and the answers, from state 0.
-
-    A state has a move for each of 00, 01, 10 and 11, None where no row makes
-    it.  None for an odd ``n`` or past ``STATES``.
-    """
-    half = n // 2
-    order = [i for pair in range(half) for i in (pair, half + pair)]
-    if n % 2 or (found := machine(read_at(table, order, n))) is None:
-        return None
-    number = {found.start: 0}
-    states = [found.start]
-    moves: list[list[int | None]] = []
-    # The list grows as it is read.
-    for state in states:
-        moves.append([])
-        for first in found.moves:
-            for second in found.moves:
-                to = None if (via := first[state]) is None else second[via]
-                if to is not None and to not in number:
-                    number[to] = len(states)
-                    states.append(to)
-                moves[-1].append(None if to is None else number[to])
-    return moves, [bool(found.answers[state]) for state in states]
-
-
 def state_cells(found: Machine, first: int, shift: int = 0) -> str:
     """Return three cells a state: its moves on 0 and on 1, and its answer.
 
@@ -339,50 +334,9 @@ def numberings(found: Machine) -> Iterator[Machine]:
                     ages, key=lambda s: (bool(found.answers[s]) == first, sign * by[s])
                 )
                 code = {state: at for at, state in enumerate(order)}
-                zero, one = (
+                moves = tuple(
                     tuple(None if (to := half[s]) is None else code[to] for s in order)
                     for half in found.moves
                 )
                 answers = tuple(found.answers[s] for s in order)
-                yield Machine((zero, one), answers, code[found.start])
-
-
-class Pairs(NamedTuple):
-    """A machine's states between two pairs of inputs, the start first.
-
-    ``moves[first][second]`` holds each state's next one, and a move no row makes
-    stays where it is.
-    """
-
-    moves: tuple[tuple[tuple[int, ...], ...], ...]
-    answers: tuple[bool | None, ...]
-
-
-def halves_machine(table: str, n: int, states: int = STATES) -> Machine | None:
-    """Return ``table``'s machine over two halves' inputs in step, if any."""
-    if n % 2 or n < 4:
-        return None
-    _, order, *_ = named_orders(range(n))
-    return machine(read_at(table, order, n), states)
-
-
-def pairs(found: Machine) -> Pairs:
-    """Return ``found`` as a machine that takes two inputs a step."""
-    goes = [
-        [state if to is None else to for state, to in enumerate(half)]
-        for half in found.moves
-    ]
-    between = [found.start]
-    for state in between:
-        for first in goes:
-            for second in goes:
-                if (to := second[first[state]]) not in between:
-                    between.append(to)
-    moves = tuple(
-        tuple(
-            tuple(between.index(second[first[state]]) for state in between)
-            for second in goes
-        )
-        for first in goes
-    )
-    return Pairs(moves, tuple(found.answers[state] for state in between))
+                yield Machine(moves, answers, code[found.start])

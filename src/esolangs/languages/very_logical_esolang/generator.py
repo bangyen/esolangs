@@ -43,7 +43,7 @@ from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.machine import STATES, halves_machine, machine, pairs, ranked
+from esolangs.generation.machine import STATES, machine, paired, ranked, stays
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
@@ -659,16 +659,16 @@ def walk_halves(truth_table: str, beat: int) -> str | None:
     ``a`` and the input it reads lead to.  ``END f = f BASE start``.
     """
     n = len(truth_table).bit_length() - 1
-    found = halves_machine(truth_table, n, min(STATES, isqrt(beat // 11) + 1))
+    found = paired(truth_table, n, min(STATES, isqrt(beat // 11) + 1))
     if found is None:
         return None
-    paired = pairs(found)
-    uses = Counter(to for first in paired.moves for half in first for to in half)
-    order = sorted(range(len(paired.answers)), key=lambda state: -uses[state])
+    moves = stays(found)
+    uses = Counter(to for half in moves for to in half)
+    order = sorted(range(len(found.answers)), key=lambda state: -uses[state])
     codes = [_selector(order.index(state)) for state in range(len(order))]
 
     def step(first: int) -> str:
-        zero, one = ([codes[half[s]] for s in order] for half in paired.moves[first])
+        zero, one = ([codes[half[s]] for s in order] for half in moves[2 * first :][:2])
         return _close(lambda app: app("?", app(1, 0, *one), app(1, 0, *zero)), 2)
 
     hold = _close(
@@ -680,7 +680,7 @@ def walk_halves(truth_table: str, beat: int) -> str | None:
         2,
     )
     last = _close(lambda app: app(0, _erase(), "1", "0"), 1)
-    answers = ["CI"[bool(paired.answers[state])] for state in order]
+    answers = ["CI"[bool(found.answers[state])] for state in order]
     base = _close(lambda app: app(0, last, *answers), 1)
     end = _close(lambda app: app(0, base, codes[0]), 1)
     return _app(_app(_app(_numeral(n // 2), hold), end), "I")

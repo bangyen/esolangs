@@ -43,7 +43,7 @@ from pathlib import Path
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
-from esolangs.generation.machine import halves_machine, machine
+from esolangs.generation.machine import machine, paired
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -236,7 +236,7 @@ def shakespeare(truth_table: str) -> str:
     used = [position in essential for position in range(n)]
     found = machine(table)
     walks = walk_plays(found, n, essential, _HEAD) if found else []
-    if (found := halves_machine(truth_table, n)) is not None:
+    if (found := paired(truth_table, n)) is not None:
         walks += halves_plays(found, n, _HEAD)
     bias = parity_bias(table)
     if bias is not None:

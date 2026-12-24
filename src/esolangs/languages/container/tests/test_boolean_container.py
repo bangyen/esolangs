@@ -365,6 +365,6 @@ def test_balanced_conditions_share_a_column(n: int) -> None:
 
 @pytest.mark.medium
 def test_walks_answer_in_order_and_in_step() -> None:
-    """An odd count has no halves to pair, and an ignored input adds a walk."""
-    for n, count in ((4, 2), (7, 2)):
+    """An odd count has no halves to pair; a paired walk is drawn in nine orders."""
+    for n, count in ((4, 10), (7, 2)):
         check_walks("Container", boolean._walks, count, arity=n)

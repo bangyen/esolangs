@@ -37,7 +37,7 @@ import re
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import halves_machine, machine, pairs
+from esolangs.generation.machine import machine, paired, stays
 from esolangs.generation.projection import (
     ResidualDiagram,
     SignedSum,
@@ -202,16 +202,16 @@ def _walk_halves(table: str, n: int) -> str | None:
     hands ``k``, at first the start state, its token, which picks one of the
     next state's two reads.  ``_walk``'s last token picks its leaf.
     """
-    if (found := halves_machine(table, n)) is None:
+    if (found := paired(table, n)) is None:
         return None
-    paired = pairs(found)
-    k = len(paired.answers)
+    moves = stays(found)
+    k = len(found.answers)
     names = [_name(at) for at in range(k + 3)]
     zero, one, step = names[k:]
     declared = ""
-    for state, answer in enumerate(paired.answers):
+    for state, answer in enumerate(found.answers):
         reads = ""
-        for zeros, ones in paired.moves:
+        for zeros, ones in (moves[:2], moves[2:]):
             low, high = zeros[state], ones[state]
             reads += f"{names[low]} {names[high]} {names[low]}?:."
         declared += f"{names[state]}=[{reads}{_LEAF[bool(answer)]}0];"

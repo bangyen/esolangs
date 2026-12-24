@@ -43,7 +43,7 @@ def _area(image: Raster) -> int:
 
 def _default(table: str) -> Raster:
     """Return the strip, or the shared route or a walk where that is smaller."""
-    from esolangs.languages.piet.ring import paired, ringed
+    from esolangs.languages.piet.ring import held_ring, ringed
     from esolangs.languages.piet.shared import shared_piet
     from esolangs.languages.piet.walk import walked
 
@@ -51,7 +51,7 @@ def _default(table: str) -> Raster:
     default = shared_piet(table, _area(default)) or default
     n = _validate_truth_table(table)
     default = ringed(table, n, _area(default)) or default
-    default = paired(table, n, _area(default)) or default
+    default = held_ring(table, n, _area(default)) or default
     if n - 1 in essential_inputs(table, n):
         return default
     return walked(table, n, _area(default)) or default

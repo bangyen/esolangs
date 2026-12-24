@@ -13,7 +13,7 @@ from collections import Counter
 from collections.abc import Iterator, Sequence
 from functools import cache
 
-from esolangs.generation.machine import Machine, pairs
+from esolangs.generation.machine import Machine, stays
 from esolangs.languages.shakespeare.stored import power
 
 _LISTEN = "Listen to your heart."
@@ -101,23 +101,16 @@ def halves_plays(found: Machine, n: int, head: str) -> list[str]:
     first on top and a 2 under the last, which ends the walk.  A round recalls
     one, reads one, and takes entry ``4 s + 2 a + b``.
     """
-    paired = pairs(found)
+    moves = stays(found)
     held = "Ajax:Remember old joy.Ford:" + f"{_LISTEN}Remember you." * (n // 2 - 1)
     held += (
         _LISTEN + "Ajax:Remember I." + "Ford:Recall I.Ajax:Remember I." * (n // 2 - 1)
     )
     plays = []
-    uses: Counter[int | None] = Counter(
-        to for first in paired.moves for half in first for to in half
-    )
-    for codes, answer in _numbered(paired.answers, uses):
+    uses: Counter[int | None] = Counter(to for half in moves for to in half)
+    for codes, answer in _numbered(found.answers, uses):
         order = sorted(range(len(codes)), key=codes.__getitem__)
-        entries = [
-            _noun(codes[half[state]])
-            for state in order
-            for first in paired.moves
-            for half in first
-        ]
+        entries = [_noun(codes[half[state]]) for state in order for half in moves]
         plays.append(
             f"{head}{held}Ford:You are {_noun(codes[0])}."
             + "Scene II:a.Ajax:Recall I.Are you better than joy?"

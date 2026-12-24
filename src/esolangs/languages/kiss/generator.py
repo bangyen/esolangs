@@ -46,7 +46,7 @@ from itertools import groupby, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.machine import Machine, machine, pair_moves, ranked
+from esolangs.generation.machine import Machine, machine, paired, ranked
 from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
@@ -387,9 +387,9 @@ def _paired(truth_table: str, n: int) -> str | None:
     repeats that for the first number; ``C``, run on the answers and the start,
     then reads the second.
     """
-    if (found := pair_moves(truth_table, n)) is None:
+    if (found := paired(truth_table, n)) is None:
         return None
-    rows, answers = found
+    rows, answers = [*zip(*found.moves, strict=True)], found.answers
     width, half = len(answers), n // 2
     uses = Counter(to for row in rows for to in (0, *row) if to is not None)
     used = sorted(range(width), key=lambda state: -uses[state])
@@ -402,7 +402,7 @@ def _paired(truth_table: str, n: int) -> str | None:
         _vector([_select(width, code[rows[state][pair]]) for state in old])
         for pair in range(4)
     ]
-    leaves = _vector([_LEAF_TERM[str(int(answers[state]))] for state in old])
+    leaves = _vector([_LEAF_TERM[str(int(bool(answers[state])))] for state in old])
     # d g C is c (C . g).
     after: _Term = ("S", ("K", "c")), ("S", ("K", "C"))
     zero, one = (("d", _reading(*vectors[at : at + 2])) for at in (0, 2))

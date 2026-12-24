@@ -32,7 +32,7 @@ from string import ascii_letters
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import Machine, halves_machine, machine, pairs
+from esolangs.generation.machine import Machine, machine, paired, stays
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -106,12 +106,13 @@ def _walk_halves(found: Machine, n: int) -> str:
     ``r`` takes the last bit of each character held and leaves the rest to the
     next round.  The transitions nest, so matching the last forces the first.
     """
-    paired = pairs(found)
-    codes = _codes(paired.answers)
+    moves = stays(found)
+    codes = _codes(found.answers)
     branches = ""
     for state, code in enumerate(codes):
-        to = [[codes[half[state]] for half in first] for first in paired.moves]
-        held = (("_", to[0]),) if to[0] == to[1] else (("0", to[0]), ("1", to[1]))
+        to = [codes[half[state]] for half in moves]
+        clear, given = to[:2], to[2:]
+        held = (("_", clear),) if clear == given else (("0", clear), ("1", given))
         for bit, (low, high) in held:
             if low == high:
                 branches += f":{code},{bit},[..]={low}"
@@ -147,7 +148,7 @@ def bleh(truth_table: str) -> str:
     ]
     if (found := machine(truth_table)) is not None:
         split.append(_walk(found, n))
-    if (found := halves_machine(truth_table, n)) is not None:
+    if (found := paired(truth_table, n)) is not None:
         split.append(_walk_halves(found, n))
     return min([best, *split], key=len)
 

@@ -22,7 +22,7 @@ from collections.abc import Callable, Iterator, Sequence
 from itertools import chain
 from math import isqrt
 
-from esolangs.generation.machine import STATES, Machine, machine, pair_moves, ranked
+from esolangs.generation.machine import STATES, Machine, machine, paired, ranked
 from esolangs.generation.projection import essential_inputs, read_at
 
 _I = "`kk"  # k k x = x
@@ -153,15 +153,15 @@ def walked(table: str, n: int, limit: int) -> str | None:
     )
 
 
-def paired(table: str, n: int) -> Iterator[str]:
+def walk_halves(table: str, n: int) -> Iterator[str]:
     """Yield the walks of ``table`` that take two numbers' bits in step.
 
     The steps wait on the state, which only the answers force, so the first
     number is read before any of them runs and reads its bit of the second.
     """
-    if (found := pair_moves(table, n)) is None:
+    if (found := paired(table, n)) is None:
         return
-    rows, answers = found
+    rows, answers = [*zip(*found.moves, strict=True)], found.answers
     k, half = len(answers), n // 2
     uses = Counter(to for to in chain([0], *rows) if to is not None)
     for encode, hold in _ENCODINGS:
@@ -181,7 +181,7 @@ def paired(table: str, n: int) -> Iterator[str]:
             for first in (0, 2)
         )
         step = f"``?`q{one}`q{zero}"
-        base = _thrush(hold(["01"[answers[state]] for state in old]))
+        base = _thrush(hold(["01"[bool(answers[state])] for state in old]))
         spelled = f"`{step}" * half + base
         repeated = f"`{'`o' * half}`{_K}{base}{step}"
         yield f"`{min(spelled, repeated, key=len)}{codes[code[0]]}"

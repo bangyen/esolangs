@@ -2,7 +2,7 @@
 
 import pytest
 
-from esolangs.languages.one_866_025_4037.walk import paired
+from esolangs.languages.one_866_025_4037.walk import walk_halves
 from tests.support.generator_support import (
     assert_every_row,
     assert_three_parts,
@@ -150,4 +150,4 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
 
 def test_two_numbers_are_walked_in_step() -> None:
     """Forced walks answer every row; two numbers sharing a 1 pin the size."""
-    assert_two_numbers("1-866-025-4037", 93, paired)
+    assert_two_numbers("1-866-025-4037", 93, walk_halves)

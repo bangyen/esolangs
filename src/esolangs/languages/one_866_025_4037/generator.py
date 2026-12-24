@@ -55,7 +55,7 @@ from esolangs.languages.one_866_025_4037.walk import (
     _K,
     _SKIP,
     _select,
-    paired,
+    walk_halves,
     walked,
 )
 from esolangs.runtime._program import Program
@@ -117,7 +117,7 @@ def one_866_025_4037(truth_table: str) -> str:
         best = min(best, _split(tables), key=len)
     if len(set(truth_table)) > 1:
         best = min(best, walked(truth_table, n, len(best)) or best, key=len)
-        best = min([best, *paired(truth_table, n)], key=len)
+        best = min([best, *walk_halves(truth_table, n)], key=len)
     return best
 
 

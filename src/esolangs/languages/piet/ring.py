@@ -26,8 +26,15 @@ from collections import Counter
 from collections.abc import Iterator, Sequence
 from itertools import chain, combinations_with_replacement, pairwise, product
 
-from esolangs.generation.machine import STATES, Machine, machine, numberings, pairs
-from esolangs.generation.projection import essential_inputs, named_orders, read_at
+from esolangs.generation.machine import (
+    STATES,
+    Machine,
+    machine,
+    numberings,
+    paired,
+    stays,
+)
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.languages.piet.generator.operations import (
     _ADD,
     _DUPLICATE,
@@ -75,21 +82,17 @@ type _Cell = tuple[Pixel, int]
 _BLACK: _Cell = BLACK, -1
 
 
-def paired(table: str, n: int, beat: int) -> Raster | None:
+def held_ring(table: str, n: int, beat: int) -> Raster | None:
     """Return the narrowest ring that reads the halves in step, or None.
 
     The first half waits under the wheel, its first input on top.  A lap reads one
     of the second's, brings the held one up and turns by it once and by the other
     three times, past the answer, which stays the third of a state's five entries.
     """
-    if n % 2:
+    if (found := paired(table, n, min(STATES, beat // 6))) is None:
         return None
-    _, order, *_ = named_orders(range(n))
-    found = machine(read_at(table, order, n), min(STATES, beat // 6))
-    if found is None:
-        return None
-    states = pairs(found)
-    k = len(states.answers)
+    moves = stays(found)
+    k = len(found.answers)
     size = 5 * k
     held = [_Operation(_IN_NUMBER)]
     for at in range(2, n // 2 + 1):
@@ -101,11 +104,10 @@ def paired(table: str, n: int, beat: int) -> Raster | None:
         for place in range(k):
             state = places.index((places[0] + place) % k)
             turns = [
-                (5 * (places[states.moves[first][second][state]] - places[state]) - at)
-                % size
-                for at, first, second in ((0, 0, 0), (1, 1, 0), (3, 0, 1), (4, 1, 1))
+                (5 * (places[moves[pair][state]] - places[state]) - at) % size
+                for at, pair in ((0, 0), (1, 2), (3, 1), (4, 3))
             ]
-            entries += [*turns[:2], int(bool(states.answers[state])), *turns[2:]]
+            entries += [*turns[:2], int(bool(found.answers[state])), *turns[2:]]
         wheels.add((*held, *_pushed(entries)))
     best = None
     for pushes in sorted(wheels, key=lambda pushes: (_columns(pushes), str(pushes))):

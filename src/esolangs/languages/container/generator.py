@@ -36,7 +36,7 @@ from esolangs.generation.helpers import (
     short_name,
 )
 from esolangs.generation.lookup import change_points
-from esolangs.generation.machine import Machine, paired
+from esolangs.generation.machine import Machine, numberings, paired
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
@@ -299,7 +299,10 @@ def _walked(found: Machine, used: set[int], n: int, held: int = 0) -> str:
                 f"-{crash} T>={2 * ks[0] + 1}",
                 f"{crash} T>={2 * ks[-1] + 2}",
             ]
-    lines += [f"{len(pairs)} T>={2 * n - 1}", "S:"]
+    lines += [
+        f"{len(pairs)} T>={2 * n - 1}",
+        f"S={found.start}:" if found.start else "S:",
+    ]
     last = 0
     for j, (state, bit) in enumerate(pairs, 1):
         to = found.moves[bit][state]
@@ -331,7 +334,9 @@ def _walks(table: str, n: int) -> Iterator[str]:
     for found, used in walks(table, n):
         yield _walked(found, used, n)
     if n % 2 == 0 and n > 2 and (joined := paired(table, n)):
-        yield _walked(joined, set(range(n // 2, n)), n, n // 2)
+        # A rule a change in the moves: the order of the states sets the count.
+        for drawn in (joined, *numberings(joined)):
+            yield _walked(drawn, set(range(n // 2, n)), n, n // 2)
 
 
 def container(truth_table: str, width: int | None = None) -> str:

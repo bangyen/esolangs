@@ -55,7 +55,7 @@ from esolangs.generation.helpers import (
     subtable_levels,
     subtree_ids,
 )
-from esolangs.generation.machine import STATES, machine, numberings, pair_moves
+from esolangs.generation.machine import STATES, machine, numberings, paired
 from esolangs.generation.projection import (
     SignedSum,
     counted_lookup,
@@ -306,9 +306,10 @@ def _paired(truth_table: str, n: int) -> Iterator[str]:
     reads the second's, b.  The next state is read off ``4s + 2a + b``, or
     ``3s + a + b`` where no state tells 01 from 10.
     """
-    if (found := pair_moves(truth_table, n)) is None:
+    if (found := paired(truth_table, n)) is None:
         return
-    moves, answers = found
+    moves = [*zip(*found.moves, strict=True)]
+    answers = [*map(bool, found.answers)]
     half = n // 2
     alike = all(None in row[1:3] or row[1] == row[2] for row in moves)
     uses = Counter(to for row in moves for to in row)
