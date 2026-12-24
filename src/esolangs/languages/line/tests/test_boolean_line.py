@@ -9,11 +9,12 @@ import pytest
 
 import esolangs
 from esolangs import run
-from esolangs.languages.line.generator import line_boolean
+from esolangs.languages.line.generator import _raster, line_boolean
 from esolangs.languages.line.generator.layout import Node
 from esolangs.languages.line.generator.render import _UNIT, Canvas, render
 from esolangs.languages.line.generator.small_tree import small_tree_plan
 from esolangs.languages.line.generator.tree_layout import tree_extents
+from esolangs.languages.line.generator.walk import walk_plans
 from esolangs.languages.line.interpreter.extract import extract
 from esolangs.languages.line.interpreter.simulate import (
     IO,
@@ -478,9 +479,30 @@ def test_balance_retains_a_more_balanced_shared_raster() -> None:
 
 
 @pytest.mark.medium
-def test_balance_still_races_the_trees() -> None:
+def test_balance_still_races_the_trees(monkeypatch: pytest.MonkeyPatch) -> None:
     """AND's tally, 878 wide, beats the flipped lookup's 1,589 and the tree's 1,880."""
+    from esolangs.languages.line import generator
+
+    # The walk (527 wide) would win; this pins the race among the drawn tables.
+    monkeypatch.setattr(generator, "walk_plans", lambda *_: ())
     table = "0" * 255 + "1"
     balanced = esolangs.generate("Line", table, balance=True).source
     assert balanced.dimensions == (878, 319)
     assert _evaluate("Line", balanced, inputs=8) == table
+
+
+def test_a_state_machine_is_walked_where_smaller() -> None:
+    """Two adjacent ones among 12 inputs; then behind inputs that change nothing."""
+    table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    for balance in (False, True):
+        drawn = esolangs.generate("Line", table, balance=balance).source
+        assert drawn.dimensions == (783, 338)
+    for lead, trail in ((0, 0), (2, 0), (0, 2), (1, 1)):
+        n = 5 + lead + trail
+        table = "".join(
+            str(int(inner & inner >> 1 > 0))
+            for row in range(1 << n)
+            for inner in [row >> trail & 31]
+        )
+        for plan, node in walk_plans(table, n, 20, 10**7):
+            assert _evaluate("Line", _raster(node, plan), inputs=n) == table

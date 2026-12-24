@@ -19,6 +19,9 @@ also races.  A complete input-order residual fold replaces the smaller tree
 when no larger; equal residuals share stems and constant residuals drain
 their remaining reads.
 
+A state machine drawn once in a counted loop (:mod:`.walk`) wins where its
+area is smallest: n=12 "two adjacent ones" 264,654 pixels, 8% of the lookup's.
+
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
     754,800 pixels, n=10 parity: 166,424 pixels, n=10 and: 167,702 pixels.
@@ -62,6 +65,7 @@ from esolangs.languages.line.generator.tape import (
     tape_plans,
 )
 from esolangs.languages.line.generator.tree_layout import tree_extents
+from esolangs.languages.line.generator.walk import walk_plans
 from esolangs.raster import Raster, lazy_raster
 from esolangs.raster._grey import GreyImage, GreyRows
 from esolangs.runtime._program import Program
@@ -307,6 +311,22 @@ def _smallest_tree(table: TruthTable, unit: int) -> tuple[Node, CanvasPlan]:
 @lru_cache(maxsize=8)
 def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     """Return a Line raster computing ``truth_table``."""
+    drawn = _tabled(table, unit)
+    width, height = drawn.dimensions
+    walked = [
+        (plan, node)
+        for plan, node in walk_plans(table.bits, table.arity, unit, width * height)
+        if plan.area < width * height
+    ]
+    if not walked:
+        return drawn
+    plan, node = min(walked, key=lambda found: found[0].area)
+    return _raster(node, plan)
+
+
+@lru_cache(maxsize=8)
+def _tabled(table: TruthTable, unit: int) -> Raster:
+    """The smallest drawing that holds the table: a tree, a fold or a lookup."""
     _check_unit(unit)
     tree, best = _smallest_tree(table, unit)
     projection = project_inputs(table)
@@ -396,6 +416,20 @@ def balance(truth_table: str, default: Raster, *, unit: int = _BOOLEAN_UNIT) -> 
     return _balance(TruthTable(truth_table), default, unit)
 
 
+def _balanced_request(table: TruthTable, unit: int) -> Raster:
+    """Balance the drawn tables, then let a walk with a smaller side take over."""
+    # Balanced against the drawn tables: a walk handed in as the default could
+    # lose on side to a drawing the default used to beat.
+    best = _balance(table, _tabled(table, unit), unit)
+    width, height = best.dimensions
+    for plan, node in walk_plans(table.bits, table.arity, unit, width * height):
+        side = max(plan.width, plan.height)
+        if (side, plan.area) < (max(width, height), width * height):
+            best = _raster(node, plan)
+            width, height = plan.width, plan.height
+    return best
+
+
 def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
     _check_unit(unit)
     # Merging a last test shrinks one candidate, which can hand the race to a
@@ -471,5 +505,6 @@ def _looked_up(
 def line_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     table = request.truth_table
-    default = _generate(table, _BOOLEAN_UNIT)
-    return _balance(table, default, _BOOLEAN_UNIT) if request.balance else default
+    if request.balance:
+        return _balanced_request(table, _BOOLEAN_UNIT)
+    return _generate(table, _BOOLEAN_UNIT)

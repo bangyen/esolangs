@@ -17,7 +17,7 @@ admitted = 2026-08-21T23:40:31-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the inputs move the pointer to their row, the first four of nine or more by strides a counter repeats; one strand writes the table and a scan finds the marked cell; small trees and complete ordered residual folds race it by area; a table symmetric in its essential inputs moves one cell an input and draws only its outputs by one-count"
+qualification = "the inputs move the pointer to their row, the first four of nine or more by strides a counter repeats; one strand writes the table and a scan finds the marked cell; small trees and complete ordered residual folds race it by area; a table symmetric in its essential inputs moves one cell an input and draws only its outputs by one-count; a small state machine is drawn once in a counted loop where that is smaller"
 evidence = "docs/proofs/line-sharing.md"
 
 [generator_sizes]
