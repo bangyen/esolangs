@@ -21,7 +21,8 @@ first input is raced as the live half plus one cell its rows are steered to;
 with neither half constant, a constant quarter of the first two inputs is too.
 A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
-92 cells against 654).
+92 cells against 654), in any named order: the bytes of one number wait on the
+stack for the other's (two 6-bit numbers sharing a bit: 95 cells against 405).
 Where the leading inputs leave only two tables, one row finds which and the
 later inputs index it (:func:`_split`).
 
@@ -39,7 +40,7 @@ Decisions:
     plain lookup or integer-coordinate folds preserve correctness.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Sequence
 from functools import cache
 from math import isqrt
 
@@ -51,6 +52,8 @@ from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
+    named_orders,
+    read_at,
     signed_sums,
     split_lookups,
     symmetric_lookup,
@@ -198,22 +201,51 @@ def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
 
 
 def _walked(weights: tuple[int, ...], table: str) -> list[str]:
-    """The line that walks a state machine's cells, an input at a time, if any.
+    """The lines that walk a state machine's cells, one an order of the inputs.
 
-    A state is a character 48 under the column of its cells, so ``i+0g`` turns
+    A state is a character 48 under the column of its cells, so ``+0g`` turns
     it and a raw byte into the next, and ``'2'+0g`` into the answer.
     """
-    if (found := machine(table)) is None:
-        return []
-    reads = "".join("i+0g" if weight else "i~" for weight in weights)
-    tail = "'2'+0go;"
-    first = max(48 + 35, len(reads) + len(tail) + 3)
-    while chr(first - 48) == "'" or not all(
-        chr(first - 48 + 3 * state).isprintable() for state in range(len(found.answers))
+    grids, orders = [], list(named_orders(range(sum(map(bool, weights)))))
+    for at, (order, (before, after)) in enumerate(
+        zip(orders, _orders(weights), strict=True)
     ):
-        first += 1
-    code = f"'{chr(first - 48)}'{reads}{tail}"
-    return [code.ljust(first) + state_cells(found, first, 48)]
+        if (
+            order in orders[:at]
+            or (found := machine(read_at(table, order, len(order)))) is None
+        ):
+            continue
+        tail = "'2'+0go;"
+        first = max(48 + 35, len(before + after) + len(tail) + 3)
+        while chr(first - 48) == "'" or not all(
+            chr(first - 48 + 3 * state).isprintable()
+            for state in range(len(found.answers))
+        ):
+            first += 1
+        code = f"{before}'{chr(first - 48)}'{after}{tail}"
+        grids.append(code.ljust(first) + state_cells(found, first, 48))
+    return grids
+
+
+def _orders(weights: tuple[int, ...]) -> Iterator[tuple[str, str]]:
+    """Yield what runs before and after the start state for each named order.
+
+    Bytes read before it wait under the state: ``+`` takes the last of them
+    and ``{+`` the first, so one number's wait for the other's.
+    """
+
+    def reads(some: Sequence[int], turn: str = "") -> str:
+        return "".join("i" + turn if weight else "i~" for weight in some)
+
+    kept = [at for at, weight in enumerate(weights) if weight]
+    half = (len(kept) + 1) // 2
+    # An odd input out is the first number's last.
+    odd = "{+0g" * (len(kept) % 2)
+    first, later = weights[: kept[half - 1] + 1], weights[kept[half - 1] + 1 :]
+    yield "", reads(weights, "+0g")
+    yield reads(first), reads(later, "\0").replace("i\0", "{+0gi+0g") + odd
+    yield reads(weights), "+0g" * len(kept)
+    yield reads(first) + "r" + reads(later), odd + "+0g{+0g" * (len(kept) // 2)
 
 
 def _summed(weights: tuple[int, ...], table: str, low: int = 0) -> str:

@@ -9,7 +9,7 @@ backlinks = 91
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the inputs form a Horner index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column"
+qualification = "the inputs form a Horner index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column, the first number's bytes waiting on the stack where two are read in step"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 18 }

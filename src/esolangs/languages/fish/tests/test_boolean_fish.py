@@ -17,6 +17,7 @@ from esolangs.languages.fish.generator import (
     _packed,
     _packed_folded,
     _summed,
+    _walked,
     balance_fish,
     fish,
 )
@@ -303,3 +304,30 @@ def _check_walks() -> None:
     kept = [row >> 6 << 5 | row & 31 for row in range(256)]
     table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
     assert evaluate_generated("Fish", table) == table
+
+
+@pytest.mark.parametrize("ignored", [(), (0,), (2, 3), (8,)])
+@pytest.mark.parametrize("m", [1, 2, 5, 6])
+def test_the_walk_reads_two_numbers_in_step(m: int, ignored: tuple[int, ...]) -> None:
+    """Every named order answers, with ignored inputs before, between and after."""
+    n = m + len(ignored)
+    kept = [i for i in range(n) if i not in ignored][:m]
+    half = (m + 1) // 2
+    table = ""
+    for row in range(1 << n):
+        bits = [row >> (n - 1 - i) & 1 for i in kept]
+        table += str(int(bits[:half] > bits[half:] + [0] * (m % 2)))
+    weights, projected = input_weights(table, n)
+    grids = _walked(weights, projected)
+    assert len(grids) == {1: 1, 2: 2}.get(m, 4)
+    for grid in grids:
+        assert _evaluate("Fish", grid, inputs=n) == table
+
+
+def test_a_shared_bit_is_found_in_95_cells() -> None:
+    table = "".join(str(int((row >> 6) & row & 63 > 0)) for row in range(1 << 12))
+    program = fish(table)
+    assert len(program) == 95
+    for row in (0, 65, 2080, 4095):
+        ran = execute("Fish", program, stdin=f"{row:012b}")
+        assert ran.unwrap().output == table[row]
