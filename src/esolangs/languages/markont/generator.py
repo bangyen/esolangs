@@ -100,11 +100,12 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
     """Break lines only before ``when``, ``BUY``, ``SELL`` and ``}``.
 
     Each of those starts a token after one ends, so a newline there splits
-    no token.  Once the breaks are chosen, a ``}`` ending a line moves to the
-    ``when`` below it and the last one to its own line.  That row costs up to
-    11% in side; the user chose it (2026-12-23).  A line inside a block is
-    indented one space and its leading ``BUY`` is padded to ``SELL``'s width:
-    counted, the pad moves a ``}`` down.
+    no token.  Headers are spaced, ``} when (A > 1) {``.  Once the breaks are
+    chosen, a ``}`` ending a line moves to the ``when`` below it and the last
+    one to its own line.  The spaces cost up to 14% in side and that row up to
+    11%; the user chose both (2026-12-23).  A line inside a block is indented
+    one space and its leading ``BUY`` is padded to ``SELL``'s width: counted,
+    the pad moves a ``}`` down.
     """
     if not width:
         return layout_fragments(tuple(parts))
@@ -118,18 +119,22 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
     ]
     out: list[str | InputSlot] = []
     line = 0
-    for atom in atoms:
+    for at, token in enumerate(atoms):
+        atom = token
+        if isinstance(token, str) and token.startswith("when"):
+            header = re.sub(r"when\((\w+)([<>])(\d+)\)", r"when (\1 \2 \3) ", token)
+            atom = f" {header}" if at else header  # After the ``}`` before it.
         size = len(atom) if isinstance(atom, str) else 1
         # A literal's digits after an input stay with it.
         if (
             isinstance(atom, str)
-            and atom.startswith(("when", "BUY", "SELL", "}"))
+            and atom.startswith((" when", "BUY", "SELL", "}"))
             and line > 1  # Not after a ``}`` that already opens its line.
             and line + size > width
         ):
             if isinstance(out[-1], str) and out[-1].endswith(" "):
                 out[-1] = out[-1][:-1]
-            if atom.startswith("when"):
+            if atom.startswith(" when"):
                 # A block's ``}`` is the atom before the next ``when``.
                 out[-1:] = ["\n", "}", atom]
             elif atom == "}":

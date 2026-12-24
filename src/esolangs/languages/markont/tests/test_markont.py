@@ -218,9 +218,13 @@ def test_balanced_lines_show_their_blocks() -> None:
         assert orders
         assert all(re.match(r" (BUY  |SELL )[^ ]", line) for line in orders)
         assert not any(
-            above.endswith("}") and below.startswith("when")
+            above.endswith("}") and below.lstrip().startswith("when")
             for above, below in pairwise(lines)
         )
         assert lines[0].startswith("when")
         assert lines[-1] == "}"
+        source = "\n".join(lines)
+        assert len(re.findall(r"(?:^|\} )when \(\w [<>] \d+\) \{", source)) == (
+            source.count("when")
+        )
         assert all(lines)
