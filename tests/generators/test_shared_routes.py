@@ -70,7 +70,7 @@ _SIZES = {
     217; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214; SendStuff: 328; SLOW ACV
     MAMMALIAN: 5893; Smallfuck: 212; Smu: 169; Sonata: 130; StackFlow: 758; Stisp:
     136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48; Tubes: 133; Unsquare:
-    160; Vertical bar: 2512; Very logical esolang: 467; Would you rather read IRC
+    160; Vertical bar: 167; Very logical esolang: 467; Would you rather read IRC
     logs while dying in a trench or die in a trench while reading IRC logs?: 99;
     ZTOALC L: 289
     """,

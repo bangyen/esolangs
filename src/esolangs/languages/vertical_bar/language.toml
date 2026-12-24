@@ -10,7 +10,7 @@ admitted = 2026-12-21T16:10:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the table's complement is written one cell an index below the inputs' start; each input of weight w writes its bit and, on a 1, detours through the second row to move the pointer w cells down; the last ? reads the complement and enters a loop that writes the answer back and stands still"
+qualification = "the table's complement is written one cell an index below the inputs' start; each input of weight w writes its bit and, on a 1, detours through the second row to move the pointer w cells down; the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape"
 
 [catalogue]
 folding_constant = "not a tree: a constant table is one cell, and each input only writes its bit"
@@ -55,7 +55,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 106
+size = 102
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
@@ -89,11 +89,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 48, "1" = 62, "2" = 62, "3" = 76, "4" = 62, "5" = 76, "6" = 76, "7" = 95 }, source_units = 82 }
+"00000001" = { commands_by_row = { "0" = 97, "1" = 97, "2" = 97, "3" = 97, "4" = 93, "5" = 93, "6" = 89, "7" = 81 }, source_units = 80 }
 "00001100" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 54, "3" = 54, "4" = 59, "5" = 59, "6" = 68, "7" = 68 }, source_units = 64 }
 "00110110" = { commands_by_row = { "0" = 52, "1" = 66, "2" = 71, "3" = 85, "4" = 66, "5" = 85, "6" = 85, "7" = 94 }, source_units = 86 }
 "0110" = { commands_by_row = { "0" = 38, "1" = 57, "2" = 57, "3" = 66 }, source_units = 62 }
 "01101001" = { commands_by_row = { "0" = 48, "1" = 67, "2" = 67, "3" = 76, "4" = 67, "5" = 76, "6" = 76, "7" = 95 }, source_units = 82 }
-"0110100110010110" = { commands_by_row = { "0" = 62, "1" = 81, "2" = 81, "3" = 90, "4" = 81, "5" = 90, "6" = 90, "7" = 109, "8" = 81, "9" = 90, "10" = 90, "11" = 109, "12" = 90, "13" = 109, "14" = 109, "15" = 118 }, source_units = 106 }
+"0110100110010110" = { commands_by_row = { "0" = 113, "1" = 113, "2" = 117, "3" = 117, "4" = 121, "5" = 121, "6" = 117, "7" = 117, "8" = 125, "9" = 125, "10" = 121, "11" = 121, "12" = 117, "13" = 117, "14" = 121, "15" = 121 }, source_units = 102 }
 "1101001101101101" = { commands_by_row = { "0" = 75, "1" = 89, "2" = 84, "3" = 103, "4" = 84, "5" = 98, "6" = 103, "7" = 117, "8" = 84, "9" = 103, "10" = 103, "11" = 112, "12" = 103, "13" = 117, "14" = 112, "15" = 131 }, source_units = 118 }
-"11111110" = { commands_by_row = { "0" = 53, "1" = 67, "2" = 67, "3" = 81, "4" = 67, "5" = 81, "6" = 81, "7" = 90 }, source_units = 82 }
+"11111110" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 93, "3" = 93, "4" = 89, "5" = 89, "6" = 85, "7" = 77 }, source_units = 80 }

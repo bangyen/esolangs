@@ -26,27 +26,24 @@ detour test then reads that cell and writes one of two second tables below it
 (:func:`_split`), and so on down a chain (three random 5-input tables xored:
 3,030 -> 1,230 chars).
 
-A table few states answer also races a walk from the last input: the state is
-one-hot cells, a detour a state writes where each input's bit leads from it,
-and the input's detour picks the entry (:func:`_walk`): n=12 two adjacent
-ones 2,512 chars against 16,590.
+A table few states answer also races a walk whose state is a row of the grid
+(:mod:`.walk`; n=12 two adjacent ones 16,590 -> 167 chars, two 6-bit numbers
+sharing a bit 3,038 -> 266).
 
 Size:
     O(T) characters: as one lookup 4*2^k+12k+4n+14 for k >= 1 inputs of
     nonzero weight, 2 less for each ignored input after the last read one
-    (2n+18 for none); at most 4T+16n+14.  n=4 parity: 106 chars.
+    (2n+18 for none); at most 4T+16n+14.  n=4 parity: 102 chars.
 """
 
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     SplitLookup,
     chained_lookups,
     input_weights,
-    read_at,
     reflected_table,
     signed_sums,
 )
@@ -59,6 +56,7 @@ from esolangs.generation.template import (
 )
 from esolangs.generation.token_balance import rendered_side
 from esolangs.languages.vertical_bar.descriptor import PAIR
+from esolangs.languages.vertical_bar.walk import grid_walks
 
 _INPUT = InputSlot(1, PAIR)
 _COMPLEMENT = str.maketrans("01", "10")
@@ -80,9 +78,7 @@ def _layout(truth_table: str) -> TemplateLayout:
             lambda found: len(found.table) + sum(map(abs, found.weights)),
         )
     ]
-    # Execution takes the last input first, and so does the machine.
-    if found := machine(read_at(truth_table, list(range(n - 1, -1, -1)), n)):
-        drawn.append(_walk(found, n))
+    drawn += map(layout_fragments, grid_walks(truth_table, n, _INPUT))
     return min(drawn, key=lambda layout: len(layout.source))
 
 
@@ -154,60 +150,6 @@ def _split(splits: Sequence[SplitLookup]) -> TemplateLayout:
             bottom += under
         lead = stop
     return _closed(splits[0].first.table, top, bottom)
-
-
-def _walk(found: Machine, n: int) -> TemplateLayout:
-    """Walk ``found``, the state one-hot in the cells from the pointer down.
-
-    With the pointer at ``p`` and ``S`` states, the next entries are written
-    from ``p - 2S``, the bit-0 one first; state 0's outright, and each other
-    state's by a detour its cell drives.  That leaves the pointer at ``p - S``,
-    and the input's detour, started one up, moves it an entry down on a 1; the
-    pointer then goes to the entry, the next state's cells.  The last entries
-    are one cell, the answer's complement, read where the pointer ends.
-    """
-    states = len(found.moves[0])
-    top: list[TemplateToken] = []
-    bottom: list[str] = []
-
-    def run(code: str) -> None:
-        top.append(code)
-        bottom.append(" " * len(code))
-
-    for stage in range(n):
-        last = stage == n - 1
-        width = 1 if last else states
-        entries = []
-        for state in range(states):
-            cells = ""
-            for bit in (0, 1):
-                to = found.moves[bit][state]
-                if last:
-                    one = to is not None and found.answers[to]
-                    cells += "0" if one else "1"
-                else:
-                    cells += "".join("1" if to == t else "0" for t in range(states))
-            entries.append("<".join(cells))
-        back = len(entries[0]) // 2
-        if stage == 0:
-            down = 2 * states
-            run("<" * down + entries[found.start] + ">" * (down + back) + "<" * states)
-        else:
-            down = 2 * states
-            run("<" * down + entries[0] + ">" * (down + back) + "<")
-            for state in range(1, states):
-                down = 2 * states - state
-                code = "<" * down + entries[state] + ">" * (down + back)
-                over, under = _detour(" ", code + "0" + "?" * (len(code) % 2) + ">1")
-                top.extend(over)
-                bottom.extend(under)
-                run("<")
-        run(">")
-        over, under = _reads([width])
-        top.extend(over)
-        bottom.extend(under)
-        run("<" * (states if last else states + 1))
-    return _closed("0", top, bottom)
 
 
 def _drawn(lookup: SignedSum) -> TemplateLayout:
