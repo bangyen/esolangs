@@ -22,6 +22,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
     measure_run,
     three_input_corpus_size,
@@ -297,3 +298,8 @@ def test_packed_symbols_expand_to_their_rows() -> None:
         assert len(text) == len(bits) // rows + len(bits) % rows
         program = "\n".join([*lines, "send t", "t;", text, "t;"])
         assert run_program(run, program, "").strip() == bits, rows
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Inject", 185)

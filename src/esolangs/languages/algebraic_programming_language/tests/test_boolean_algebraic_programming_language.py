@@ -27,6 +27,7 @@ from tests.support.generator_support import (
     assert_constant_output,
     assert_parity_at_most_doubles,
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
     verify_generated,
 )
@@ -480,6 +481,7 @@ def test_a_symmetric_table_reads_one_bit_of_its_answers_by_count() -> None:
         program = boolean.algebraic_programming_language(table)
         for row in range(16):
             assert _run_apl(program, list(format(row, "04b"))) == table[row] + "\n"
+    assert_two_classes_of_six("Algebraic Programming Language", 72)
 
 
 def test_two_numbers_are_tested_in_step() -> None:

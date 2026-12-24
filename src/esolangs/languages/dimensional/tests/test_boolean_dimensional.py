@@ -20,6 +20,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
     evaluate_generated,
 )
@@ -344,3 +345,8 @@ def _check_first_essential_read() -> None:
                 assert io.reads == 7
                 assert io.past_end == 0
                 assert io.input_num() == 7
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Dimensional", 206)

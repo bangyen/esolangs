@@ -1,6 +1,7 @@
 """Globe Boolean generator: the count-halving route."""
 
 import esolangs
+from tests.support.generator_support import assert_two_classes_of_six
 
 
 def test_a_symmetric_table_halves_its_count_and_answers() -> None:
@@ -14,3 +15,4 @@ def test_a_symmetric_table_halves_its_count_and_answers() -> None:
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+    assert_two_classes_of_six("Globe", 283)

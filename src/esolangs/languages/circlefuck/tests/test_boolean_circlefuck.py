@@ -17,6 +17,7 @@ from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
+    assert_two_classes_of_six,
     constant_programs,
     measure_run,
 )
@@ -210,3 +211,8 @@ def test_packed_entries_answer_every_row() -> None:
         table = "".join(rng.choice("01") for _ in range(1 << n))
         assert boolean._UNIT in boolean.circlefuck(table)
         assert _evaluate("Circlefuck", boolean.circlefuck(table), inputs=n) == table
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Circlefuck", 113)

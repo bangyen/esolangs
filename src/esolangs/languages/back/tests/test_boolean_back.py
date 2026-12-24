@@ -21,7 +21,11 @@ from scripts.docs.evidence import construction_boundaries
 from tests.proofs.deep.execution import run_to_answer
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import count_steps
-from tests.support.generator_support import constant_artifacts, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_two_classes_of_six,
+    constant_artifacts,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import _drawing, row_bits, witnesses
 
 
@@ -696,3 +700,8 @@ def test_balance_is_near_the_best_width() -> None:
 
     best = min([side(), *(side(width=width) for width in range(1, 40))])
     assert side(balance=True) <= 1.05 * best
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Back", 787)

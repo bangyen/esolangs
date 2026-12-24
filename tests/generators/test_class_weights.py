@@ -75,33 +75,3 @@ def test_signed_sums_answer_every_way_round(language: str) -> None:
         artifact = esolangs.generate(language, table)
         for row in {0, (1 << n) - 1, *random.Random(n).sample(range(1 << n), 14)}:
             assert artifact.evaluate(rows[row]).answer == table[row], (weights, row)
-
-
-# Characters for two classes of six inputs, the first six and the last.
-_CLASS_SIZES = {
-    "6-5": 339,
-    "Algebraic Programming Language": 72,
-    "Back": 787,
-    "Circlefuck": 113,
-    "Dimensional": 206,
-    "Globe": 283,
-    "IEBEL": 655,
-    "Inject": 185,
-    "INTERCAL": 263,
-    "kxgxyo": 819,
-    "StackFlow": 1070,
-    "Taglate": 155,
-}
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("language", _CLASS_SIZES)
-def test_two_classes_of_six_are_counted(language: str) -> None:
-    table = "".join(
-        str(int((3 * (row >> 6).bit_count() + (row & 63).bit_count() ** 2) % 5 < 2))
-        for row in range(4096)
-    )
-    artifact = esolangs.generate(language, table)
-    assert len(str(artifact.source)) == _CLASS_SIZES[language]
-    for row in (0, 4095, *random.Random(12).sample(range(4096), 14)):
-        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row

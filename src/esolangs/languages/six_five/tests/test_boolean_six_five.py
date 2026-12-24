@@ -37,6 +37,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_constant_output,
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
 )
 from tests.support.witness_tables import dense as _dense
@@ -706,3 +707,4 @@ def test_a_symmetric_table_counts_its_ones_with_the_pointer() -> None:
         program = boolean.six_five(table)
         for row in range(16):
             assert run_six_five(program, list(format(row, "04b"))) == table[row]
+    assert_two_classes_of_six("6-5", 339)

@@ -1,6 +1,7 @@
 """StackFlow Boolean generator: the counted route."""
 
 import esolangs
+from tests.support.generator_support import assert_two_classes_of_six
 
 
 def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:
@@ -18,3 +19,4 @@ def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:
     for r in range(64):
         bits = [r >> (5 - j) & 1 for j in range(6)]
         assert artifact.evaluate(bits).answer == skipped[r]
+    assert_two_classes_of_six("StackFlow", 1070)

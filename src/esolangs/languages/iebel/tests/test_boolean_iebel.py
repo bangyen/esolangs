@@ -14,6 +14,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
     assert_saved_rows,
+    assert_two_classes_of_six,
     three_input_corpus_size,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -132,6 +133,7 @@ def test_a_symmetric_table_counts_then_scans_down() -> None:
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+    assert_two_classes_of_six("IEBEL", 655)
 
 
 @pytest.mark.parametrize("n", [2, 4, 6])

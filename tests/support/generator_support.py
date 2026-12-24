@@ -116,6 +116,18 @@ def assert_a_heavy_class(name: str) -> None:
         assert artifact.evaluate(row_bits(row, 14)).answer == table[row]
 
 
+def assert_two_classes_of_six(name: str, size: int) -> None:
+    """Assert the characters and 16 rows of a table counting inputs in two halves."""
+    table = "".join(
+        str(int((3 * (row >> 6).bit_count() + (row & 63).bit_count() ** 2) % 5 < 2))
+        for row in range(4096)
+    )
+    artifact = esolangs.generate(name, table)
+    assert len(str(artifact.source)) == size
+    for row in (0, 4095, *random.Random(12).sample(range(4096), 14)):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
+
+
 def assert_native_rows(
     language, table, program, run, *, sentinel="7", token=False, count_whitespace=False
 ):

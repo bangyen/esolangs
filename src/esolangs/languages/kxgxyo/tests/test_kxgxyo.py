@@ -21,6 +21,7 @@ from esolangs.languages.kxgxyo.lookup import (
 from esolangs.languages.kxgxyo.shared import shared_kxgxyo
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
+from tests.support.generator_support import assert_two_classes_of_six
 from tests.support.witness_tables import mod3_narrow, row_bits
 
 
@@ -220,3 +221,8 @@ def test_de_bruijn_string_holds_every_word_once(order: int) -> None:
     string = de_bruijn(order)
     words = {string[i : i + order] for i in range(1 << order)}
     assert (len(words), len(string)) == (1 << order, (1 << order) + order - 1)
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("kxgxyo", 819)

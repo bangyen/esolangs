@@ -17,6 +17,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_constant_output,
     assert_saved_rows,
+    assert_two_classes_of_six,
     constant_programs,
 )
 from tests.support.witness_tables import dense, row_bits, witnesses
@@ -321,3 +322,8 @@ def _check_resource_layouts() -> None:
             assert io.getvalue() == table[row]
             assert io.reads == n
             assert io.input_char() == ord("!")
+
+
+@pytest.mark.medium
+def test_two_classes_of_six_are_counted() -> None:
+    assert_two_classes_of_six("Taglate", 155)
