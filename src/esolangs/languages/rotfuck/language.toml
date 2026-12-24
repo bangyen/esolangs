@@ -84,7 +84,7 @@ archive_context = { audited = "2026-10-18", benchmark = "interp-audit-2026-10-18
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-28
+plain_rewrite = 2026-12-24
 trick_prototype = 2026-11-03
 
 [evidence]
@@ -134,3 +134,14 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/rotfuck/tests/oracle_checks.py::check_raw_rotfuck",
 ]
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2148, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
+notes = "A count of its own for symmetric tables removed: the signed sums find the same unit weights. 11 of 328 tables at n=1..11 change, all shorter, since a symmetric table no longer skips the other signed sums; on 123 random ones at n=3..11 and 32 at each of n=14..16 it saved nothing, and cost up to 17.3% on a short period at n=16."

@@ -31,7 +31,6 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "symmetric counts": ("symmetric_outputs", None),
     "signed weights": ("signed_sums", ()),
     "paired rows": ("_paired", "+" * 30000),
     "folded halves": ("_folded", None),

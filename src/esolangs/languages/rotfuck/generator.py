@@ -64,7 +64,7 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
     constant_span_test,
 )
-from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     essential_inputs,
@@ -511,24 +511,18 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
             plain if n == 1 else None,
         )
     ]
-    if (
-        len(used) >= 2
-        and (symmetric := symmetric_outputs(table, len(used))) is not None
-    ):
-        lookups.append((symmetric, _count(n, used, raw=raw), plain))
-    else:
-        for classed in signed_sums(input_weights(truth_table, n)):
-            if len(classed.outputs) > 256:
-                continue
-            # Interchangeable inputs share a weight; the index must fit a byte.
-            weights = [weight for weight in classed.weights if weight]
-            lookups.append(
-                (
-                    classed.outputs,
-                    _count(n, used, raw=raw, weights=weights, low=classed.low),
-                    _unbias(sum(weights), raw=raw, low=classed.low),
-                )
+    for classed in signed_sums(input_weights(truth_table, n)):
+        if len(classed.outputs) > 256:
+            continue
+        # Interchangeable inputs share a weight; the index must fit a byte.
+        weights = [weight for weight in classed.weights if weight]
+        lookups.append(
+            (
+                classed.outputs,
+                _count(n, used, raw=raw, weights=weights, low=classed.low),
+                _unbias(sum(weights), raw=raw, low=classed.low),
             )
+        )
     texts = []
     for entries, select, bias in lookups:
         out = _Builder(cycle)
@@ -736,16 +730,15 @@ def _count(
     used: list[int],
     *,
     raw: bool,
-    weights: list[int] | None = None,
+    weights: list[int],
     low: int = 0,
 ) -> str:
     """Brainfuck summing the essential bits on the carrier, then one walk.
 
-    A symmetric table is indexed by that count ([ablations.symmetric_count]);
-    an ignored input lands above, as in :func:`_select`.  ``weights`` adds
-    each bit its weight over, for the answers from the sum ``low``.
+    ``weights`` adds each bit its weight over, for the answers from the sum
+    ``low``; an ignored input lands above, as in :func:`_select`.
     """
-    weight = dict(zip(used, weights or [1] * len(used), strict=True))
+    weight = dict(zip(used, weights, strict=True))
     out = []
     for cursor in range(n):
         if cursor not in weight:
