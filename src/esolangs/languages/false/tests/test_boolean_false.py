@@ -328,3 +328,25 @@ def test_a_list_is_never_wider_than_asked() -> None:
             io = ScriptedIO(f"{row:08b}")
             run(program, io)
             assert io.getvalue() == table[row]
+
+
+@pytest.mark.medium
+def test_lists_reach_the_first_and_the_last_row() -> None:
+    """The index stops at 0, which is also where row 0 starts."""
+    for n in (1, 2, 5, 8):
+        last = (1 << n) - 1
+        rows = {0, 1, last - 1, last}
+        for ones in ({0}, {last}, {0, last}, {0, 1}, set(range(last))):
+            table = _holding(ones, n)
+            if len(ones) > last:
+                continue
+            for program in boolean._listed(table, n, list(range(n)), 1 << n + 1):
+                for row in rows:
+                    io = ScriptedIO(f"{row:0{n}b}")
+                    run(program, io)
+                    assert io.getvalue() == table[row], (program, row)
+        # A constant table has nothing to list.
+        for table in ("0" * (last + 1), "1" * (last + 1)):
+            assert (
+                esolangs.generate("FALSE", table).evaluate([0] * n).answer == table[0]
+            )
