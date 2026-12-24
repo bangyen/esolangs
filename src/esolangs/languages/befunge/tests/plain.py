@@ -16,6 +16,7 @@ ROUTES = {
     "constant quarter": ("_constant_quarters", ()),
     "symmetric and weighted": ("_symmetric", ()),
     "state walk": ("_walked", ()),
+    "state walk in step": ("_stepped", ()),
     "split": ("_split", ()),
     "nibble cells": ("_one_row_nibbles", None),
     "six-bit cells": ("_packed_befunge", None),

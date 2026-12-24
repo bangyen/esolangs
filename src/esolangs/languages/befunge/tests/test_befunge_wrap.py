@@ -30,6 +30,7 @@ from tests.support.generator_support import (
     constant_runs,
     evaluate_generated,
 )
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import row_bits
 
 
@@ -359,6 +360,7 @@ def _check_one_row_nibbles() -> None:
             boolean,
             _symmetric=lambda *_: [],
             _walked=lambda *_: [],
+            _stepped=lambda *_: [],
             _split=lambda *_: [],
         ):
             assert ablate(table, "default") == befunge(table)
@@ -384,7 +386,11 @@ def _check_one_row_nibbles() -> None:
     assert totals == [19482, 5208, 30880]
     # A reversed selector exponent fails this asymmetric two-input function.
     with patch.multiple(
-        boolean, _symmetric=lambda *_: [], _walked=lambda *_: [], _split=lambda *_: []
+        boolean,
+        _symmetric=lambda *_: [],
+        _walked=lambda *_: [],
+        _stepped=lambda *_: [],
+        _split=lambda *_: [],
     ):
         program = befunge("0010")
     header, _data = program.split("\n")
@@ -461,6 +467,14 @@ def _check_walks() -> None:
     kept = [row >> 6 << 5 | row & 31 for row in range(256)]
     table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
     assert evaluate_generated("Befunge", table) == table
+
+
+@pytest.mark.medium
+def test_two_numbers_are_walked_in_step() -> None:
+    """An odd count of read inputs has no halves to pair."""
+    assert not boolean._stepped("01110000000100000101000000000000", 5)
+    for n in (4, 7):
+        check_walks("Befunge", boolean._stepped, 1, arity=n)
 
 
 def test_parts_are_looked_up_one_after_the_other() -> None:

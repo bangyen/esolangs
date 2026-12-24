@@ -12,7 +12,9 @@ weight, and the table is one answer a tuple of class counts; up to 80 answers
 are one row, read at the weighted sum itself (two classes of six: 79 chars).
 A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
-66 cells against 800).
+66 cells against 800).  Two numbers' halves are walked in step, the first
+number's bits kept in the grid (:func:`_stepped`; a shared bit at n=12: 285 -> 112
+chars).
 Where the leading inputs leave only two tables, one row finds which and the
 later inputs index it, and so on down a chain (:func:`_split`; three xored
 quarters: 400 -> 294 cells).
@@ -43,7 +45,7 @@ from esolangs.generation.lookup import (
     packed_cells,
     symmetric_outputs,
 )
-from esolangs.generation.machine import machine, state_cells
+from esolangs.generation.machine import machine, paired, state_cells
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -121,7 +123,13 @@ def befunge(truth_table: str, width: int | None = None) -> str:
     folds = [_steered(*fold, n) for fold in _constant_halves(truth_table, n)]
     folds += [_quartered(*fold, n) for fold in _constant_quarters(truth_table, n)]
     counted = _symmetric(truth_table, n)
-    grids = [lookup, *folds, *counted, *_walked(truth_table, n)]
+    grids = [
+        lookup,
+        *folds,
+        *counted,
+        *_walked(truth_table, n),
+        *_stepped(truth_table, n),
+    ]
     return min([*grids, *_split(truth_table, n)], key=_area)
 
 
@@ -204,6 +212,10 @@ def _symmetric(truth_table: str, n: int) -> list[str]:
     return [*_summed_rows(total, profile), product]
 
 
+#: The least column that is a printable character, where the moves start.
+_STEPPED = 33
+
+
 def _walked(truth_table: str, n: int) -> list[str]:
     """The grids that walk a state machine's cells, an input at a time.
 
@@ -227,6 +239,54 @@ def _walked(truth_table: str, n: int) -> list[str]:
         gap = "\n" + " " * first if row else " " * (first - len(code))
         grids.append(code + gap + cells)
     return grids
+
+
+def _stepped(truth_table: str, n: int) -> list[str]:
+    """The grid that walks two numbers' bits in step, if the inputs are even.
+
+    The first number's bits go over code already run.  A state is the column of
+    its two moves as a character, those of a set first bit a row lower, so the
+    bit is the row ``g`` reads; its answer is in the third.
+    """
+    weights, table = input_weights(truth_table, n)
+    kept = [i for i, weight in enumerate(weights) if weight]
+    half = len(kept) // 2
+    if half < 2 or len(kept) % 2 or (found := paired(table, 2 * half)) is None:
+        return []
+    code = f'"{chr(_STEPPED)}"'
+    for i in range(n):
+        if i not in kept:
+            code += "&$"
+        elif (at := kept.index(i)) < half:
+            code += f"&{at}0p"
+        else:
+            code += f"&+{at - half}0gg"
+    # The start is under the bits read so far, and each addition takes a bit.
+    code += f"2g{_END_CELL}"
+    if _STEPPED + 2 * len(found.answers) > 80:
+        return []
+    width = _STEPPED
+    lines = [code[: width - 1] + "v"]
+    back = code[width - 1 :][: width - 2]
+    lines.append("v" + back[::-1].rjust(width - 2) + "<")
+    lines.append(">" + code[2 * width - 3 :])
+    cells = [
+        "".join(
+            " " if to is None else chr(width + 2 * to)
+            for pair in zip(*found.moves[2 * row : 2 * row + 2], strict=True)
+            for to in pair
+        )
+        for row in (0, 1)
+    ]
+    cells.append("".join(f"{int(bool(answer))} " for answer in found.answers))
+    if len(lines[2]) > width:
+        return []
+    return [
+        "\n".join(
+            (line.ljust(width) + row).rstrip()
+            for line, row in zip(lines, cells, strict=True)
+        )
+    ]
 
 
 def _weighed(lookup: SignedSum) -> list[str]:
