@@ -1,10 +1,10 @@
-"""Bifunge Boolean generator racing a tree, a reduced diagram and a lattice.
+"""Bifunge Boolean generator racing trees, a reduced diagram, a lattice and a walk.
 
 XOR-fold each essential ASCII digit and AND-fold each ignored digit to zero.
 OR discards that zero without changing the previous bit. A leading ignored
 digit leaves its explicit zero below the routing bits. The stack routes
 the IP from the last input to the first. Each tree leaf uses the held
-first bit to select an answer and writes one byte. Four layouts compete
+first bit to select an answer and writes one byte. Five layouts compete
 on grid area, every NOP drawn blank:
 
 - An alternating horizontal and vertical tree.  Midpoint splits leave each
@@ -23,13 +23,16 @@ on grid area, every NOP drawn blank:
 - From n=8, two interleaved combs over the first u-m essential inputs whose
   leaves push 2^m table bits, and one shared mux over the rest
   (:func:`_bifunge_chunks`); random tables ship it.
+- A loop over the inputs for a table few states answer (:mod:`.walk`), whose
+  area grows with the states, not the inputs: n=12 two adjacent ones 2,772 to
+  836 characters.
 
 Where the leading inputs leave two tables, two shared-tail trees stack
 (:func:`_bifunge_halves`).
 A rest that splits again takes another.
 
 Size:
-    O(T) characters, n=4 parity: 677 chars (lattice),
+    O(T) characters, n=4 parity: 487 chars (walk),
     n=10 random 1847: 7,695 chars, n=12 random 1847: 22,865 chars.
 """
 
@@ -39,12 +42,14 @@ from itertools import pairwise
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     input_weights,
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
+from esolangs.languages.bifunge.walk import walk
 from esolangs.runtime._program import Program
 
 _BYTE = (Command.INPUT,) * 8
@@ -175,7 +180,7 @@ def _bifunge_counted(outputs: str, reader: bytes) -> str:
 
 
 def bifunge(truth_table: str) -> str:
-    """Emit a loop-less playfield; race the trees, chunks, diagram and lattice."""
+    """Emit a playfield; race the trees, chunks, diagram, lattice and walk."""
     best = _bifunge_tree(truth_table)
     n = len(truth_table).bit_length() - 1
     # Shared bottom tail + snake reader beats per-leaf tails
@@ -201,6 +206,8 @@ def bifunge(truth_table: str) -> str:
         # Each command is 2x2 text cells.
         if 4 * _diagram_cells(levels) < grid_rank(best)[0]:
             best = min(best, _bifunge_diagram(bytes(reader), levels), key=grid_rank)
+        if (found := machine(truth_table)) is not None:
+            best = min(best, _render(walk(found, n, _READ, _TAIL)), key=grid_rank)
     return best
 
 

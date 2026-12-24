@@ -12,7 +12,7 @@ blind_reimplementation = 2026-11-16
 
 [proof_status]
 labels = ["tree"]
-qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; from eight inputs two interleaved combs push a chunk of the table and a shared mux picks its bit"
+qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; from eight inputs two interleaved combs push a chunk of the table and a shared mux picks its bit; a table few states answer is walked, the state's code on the stack over a 1 an input left"
 
 [evidence]
 version = 1
@@ -20,7 +20,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 677
+size = 487
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -63,13 +63,13 @@ notes = "The counted lattice is 2n+1 rows, but its reader ran along row 0, 15 ce
 kind = "replay"
 baseline_revision = "e297f42564f766416f935446d7f9954108ff8c11"
 witness = { arity = 12, rule = "and" }
-source = { before = 2400, after = 2112, unit = "cells" }
+source = { before = 2400, after = 512, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
-notes = "The reduced diagram ran its reader along row 0, 15 cells an input, and gave each answer its own 17-cell tail. The reader now folds into full-height columns that end on the root's row, and the answers share one folded tail, as in the counted lattice. The root takes the row that folds the reader into the fewest columns, one fewer than the top row's in 48 of 105 cases (2..8 subtables a level, n=2..16). cells (chars) at n=10 / 12: two adjacent ones 7,416 -> 2,340 (6,937 -> 2,333) / 8,784 -> 2,772 (8,305 -> 2,765); divisible by 5 9,152 -> 4,020 (7,695 -> 4,005) / 15,660 -> 4,860 (14,681 -> 4,845); a < b in step 7,272 -> 2,196 (6,793 -> 2,189) / 8,604 -> 2,592 (8,125 -> 2,585). The race is by area, so sparse and small tables can grow in characters: two ones 2,652 -> 2,088 (1,825 -> 2,081) / 3,128 -> 2,448 (2,315 -> 2,441); the three-input tables 122,284 -> 130,228 chars in all, 50 changed; worst 748 -> 744 cells with 481 -> 751 chars at n=4."
+notes = "The reduced diagram ran its reader along row 0, 15 cells an input, and gave each answer its own 17-cell tail. The reader now folds into full-height columns that end on the root's row, and the answers share one folded tail, as in the counted lattice. The root takes the row that folds the reader into the fewest columns, one fewer than the top row's in 48 of 105 cases (2..8 subtables a level, n=2..16). cells (chars) at n=10 / 12: two adjacent ones 7,416 -> 2,340 (6,937 -> 2,333) / 8,784 -> 2,772 (8,305 -> 2,765); divisible by 5 9,152 -> 4,020 (7,695 -> 4,005) / 15,660 -> 4,860 (14,681 -> 4,845); a < b in step 7,272 -> 2,196 (6,793 -> 2,189) / 8,604 -> 2,592 (8,125 -> 2,585). The race is by area, so sparse and small tables can grow in characters: two ones 2,652 -> 2,088 (1,825 -> 2,081) / 3,128 -> 2,448 (2,315 -> 2,441); the three-input tables 122,284 -> 130,228 chars in all, 50 changed; worst 748 -> 744 cells with 481 -> 751 chars at n=4. The diagram is 2,112; the walk ships since 2026-12-24 at 512."
 
 [ablations.alternating_tree]
 kind = "replay"
@@ -158,13 +158,27 @@ audited = 2026-12-20
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "The comb kept a blank row between leaves for its split nodes. The first bit now picks one of two combs, drawn from either edge, whose leaves fill each other's node rows. The mux stage took four rows or more; a split that sends a 1 straight back west takes three. Chunk programs at n=10, 12, 14 and 16: 32.0, 40.0, 44.0 and 46.5% less area, the combs alone 24.2, 35.1, 41.1 and 44.8%."
 
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "0c881d503b0eb994850179359980f29152bff12e"
+witness = { arity = 12, rule = "parity" }
+source = { before = 2112, after = 544, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "A table few states answer is walked in one loop: a 1 an input left lies on the stack under the state's code, a round reads an input and pops both through a diagram to the next state's lane, and all states share one reader and one printer, so the area does not grow with n. Cells at n=6 / 8 / 10 / 12: two adjacent ones 1,440 / 1,908 / 2,340 / 2,772 -> 836; contains 101 1,564 / 2,448 / 3,072 / 3,696 -> 952; row divisible by 5 3,180 / 4,020 / 4,860 -> 1,564 from n=8; runs of 1s by threes 5,904 -> 2,116 and longest run odd (20 states) 27,144 -> 11,904 at n=12. 98 of 545 corpus tables changed and none grew, 838,572 cells to 678,512. The forced walks of 2,386 tables ran 48,434 rows right, reading every input once, and 60 of 60 machines with their answers flipped missed every row tried. The smallest of 18 state orders ships."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 
 [resource_evidence.execution]
-# Every playfield is a loop-less DAG under 2^(n+6) cells; its longest path is
-# O(sqrt(nT)).
+# Every playfield but the walk is a loop-less DAG under 2^(n+6) cells; its
+# longest path is O(sqrt(nT)).  The walk's n rounds each cross at most 127
+# states' diagram: O(n).
 growth = "sqrt T"
 unit = "steps"
 
@@ -191,6 +205,6 @@ tests = [
 "00110110" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 451 }
 "0110" = { commands_by_row = { "0" = 84, "1" = 86, "2" = 86, "3" = 88 }, source_units = 409 }
 "01101001" = { commands_by_row = { "0" = 96, "1" = 98, "2" = 98, "3" = 100, "4" = 98, "5" = 100, "6" = 100, "7" = 102 }, source_units = 517 }
-"0110100110010110" = { commands_by_row = { "0" = 117, "1" = 119, "2" = 119, "3" = 121, "4" = 119, "5" = 121, "6" = 121, "7" = 123, "8" = 119, "9" = 121, "10" = 121, "11" = 123, "12" = 121, "13" = 123, "14" = 123, "15" = 125 }, source_units = 677 }
+"0110100110010110" = { commands_by_row = { "0" = 225, "1" = 223, "2" = 225, "3" = 227, "4" = 227, "5" = 229, "6" = 227, "7" = 225, "8" = 229, "9" = 231, "10" = 229, "11" = 227, "12" = 227, "13" = 225, "14" = 227, "15" = 229 }, source_units = 487 }
 "1101001101101101" = { commands_by_row = { "0" = 109, "1" = 113, "2" = 115, "3" = 119, "4" = 111, "5" = 115, "6" = 117, "7" = 121, "8" = 109, "9" = 113, "10" = 115, "11" = 119, "12" = 111, "13" = 115, "14" = 117, "15" = 121 }, source_units = 669 }
 "11111110" = { commands_by_row = { "0" = 96, "1" = 98, "2" = 98, "3" = 100, "4" = 98, "5" = 100, "6" = 100, "7" = 102 }, source_units = 517 }

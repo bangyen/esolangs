@@ -2,13 +2,19 @@
 
 import random
 from math import sqrt
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs.exceptions import ExecutionBudgetError
+from esolangs.generation.grid import grid_area
+from esolangs.generation.machine import machine
+from esolangs.languages.bifunge import generator
 from esolangs.languages.bifunge._commands import Command
+from esolangs.languages.bifunge.generator import _READ, _TAIL, _render
 from esolangs.languages.bifunge.interpreter import _Machine, _parse, run
+from esolangs.languages.bifunge.walk import walk
 from esolangs.runtime.io import ScriptedIO
 from tests.proofs._locality import worst_commands
 from tests.support.generator_support import assert_three_parts, assert_two_halves
@@ -150,13 +156,36 @@ def test_the_diagram_folds_its_reader() -> None:
         n: "".join(str(int(row & (row >> 1) != 0)) for row in range(1 << n))
         for n in (6, 10)
     }
-    assert len(esolangs.generate("Bifunge", tables[10]).source) == 2_333
+    with patch.object(generator, "machine", return_value=None):
+        assert len(esolangs.generate("Bifunge", tables[10]).source) == 2_333
     # At six inputs the root leaves the top row to spare a reader column.
     for n, rows in ((6, range(64)), (10, range(0, 1024, 31))):
         program = esolangs.prepare("Bifunge", esolangs.generate("Bifunge", tables[n]))
         for row in rows:
             stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
             assert program.run(stdin=stdin).unwrap().output == tables[n][row]
+
+
+def test_few_states_are_walked() -> None:
+    """Forced walks answer every row and read each input once."""
+    for rule in (0b1000, 0b0110, 0b1011):
+        for n in (1, 3, 6):
+            table = "".join(
+                str(rule >> 2 * (row.bit_count() % 2) + (row & row >> 1 & 1) & 1)
+                for row in range(1 << n)
+            )
+            found = machine(table)
+            assert found is not None
+            lines = _render(walk(found, n, _READ, _TAIL)).split("\n")
+            grid = _parse([line.ljust(max(map(len, lines))) for line in lines])
+            for row in range(1 << n):
+                running = _Machine(grid, ScriptedIO(f"{row:0{n}b}"))
+                while not running.halted:
+                    running.step()
+                assert running.io.getvalue() == table[row], (n, row)
+                assert running.io.progress() == n
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert grid_area(str(esolangs.generate("Bifunge", adjacent).source)) == 836
 
 
 def test_parts_are_looked_up_one_after_the_other() -> None:
