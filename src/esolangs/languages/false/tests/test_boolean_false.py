@@ -1,6 +1,7 @@
 """false generator tests."""
 
 import random
+import re
 
 import pytest
 
@@ -101,12 +102,13 @@ def test_lists_reach_the_first_and_the_last_row() -> None:
 
 
 def test_narrow_programs_still_answer() -> None:
-    """A number stays whole: the longest in a program is its narrowest width."""
+    """No line passes the width but one number, which stays whole."""
     for table in ("0110", "00010111", _holding({3, 77, 200}, 8)):
         n = len(table).bit_length() - 1
         for width in range(1, 9):
             program = false(table, width)
-            assert max(map(len, program.splitlines())) <= max(width, 5)
+            longest = max(map(len, re.findall(r"[0-9]+|\S", program)))
+            assert max(map(len, program.splitlines())) <= max(width, longest)
             for row in {0, 1, 2, 3, len(table) - 1}:
                 io = ScriptedIO(f"{row:0{n}b}")
                 run(program, io)
