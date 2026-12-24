@@ -192,3 +192,20 @@ def _check_diagram_at_n14() -> None:
         io = ScriptedIO()
         run(filled, io)
         assert io.getvalue() == table[row]
+
+
+def test_the_place_in_the_cycle_holds_a_small_machines_state() -> None:
+    """Two adjacent ones, an input between them ignored: 5,077 chars in blocks."""
+    from esolangs.languages.cyclic_tag.interpreter import run
+
+    def answer(row: int) -> str:
+        read = row >> 7 << 6 | row & 63
+        return str(int(read & read >> 1 != 0))
+
+    template = esolangs.generate("Cyclic tag", "".join(map(answer, range(1 << 13))))
+    assert len(template.source) == 3387
+    for row in range(0, 1 << 13, 409):
+        bits = [row >> (12 - i) & 1 for i in range(13)]
+        io = ScriptedIO()
+        run(esolangs.Language("Cyclic tag").instantiate(template, bits).source, io)
+        assert io.getvalue() == answer(row)

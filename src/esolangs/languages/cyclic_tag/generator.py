@@ -25,7 +25,9 @@ the a = floor((m + 2)/3) high inputs pad to one of D = 2^a blocks, and the
 low ones delay its read so one of its B payload bits meets the only
 appending production.  The pointer passes one production a row, so neither
 folds a constant or repeated span.  :class:`TagDiagram` races both: one round
-a level keeps each level's distinct subtables once.
+a level keeps each level's distinct subtables once.  :func:`tag_walk` lets
+the place in the cycle hold a small machine's state: from n=12, two adjacent
+ones 3,907 chars at n=14 against 13,634.
 
 Size:
     3T + 2n + 1 chars at most through n = 4.  Blocks take
@@ -56,6 +58,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
 from esolangs.generation.tag_diagram import TagDiagram
+from esolangs.generation.tag_walk import tag_walk
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -104,7 +107,11 @@ def _layout(truth_table: str) -> TemplateLayout:
     plan = TagDiagram(n, used, projected, _INPUT)
     # Productions, one separator fewer, the comma and the queue.
     if plan.rule_bits() + plan.period + plan.queue_bits() < len(best.source):
-        return layout_fragments((";".join(plan.productions()) + ",", *plan.queue()))
+        best = layout_fragments((";".join(plan.productions()) + ",", *plan.queue()))
+    if (walk := tag_walk(n, used, projected, _INPUT, len(best.source))) is not None:
+        rules, queue = walk
+        walked = layout_fragments([";".join(rules) + ",", *queue])
+        best = min(best, walked, key=_source_length)
     return best
 
 
