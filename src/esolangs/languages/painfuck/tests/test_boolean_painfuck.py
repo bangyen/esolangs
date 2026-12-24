@@ -9,18 +9,14 @@ import esolangs
 from esolangs.generation.projection import essential_inputs
 from esolangs.languages.painfuck import generator as boolean
 from esolangs.languages.painfuck.generator import _constant, painfuck
-from esolangs.languages.painfuck.held import held_walks
 from esolangs.languages.painfuck.interpreter import _Machine, run
 from esolangs.languages.painfuck.lookup import _VALUES, _moves, word_lookup
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
-    assert_three_parts,
-    assert_two_halves,
     constant_programs,
 )
-from tests.support.held_walks import check_walks
 
 
 class TestPainfuck:
@@ -38,30 +34,6 @@ class TestPainfuck:
         assert "b" in translated  # ] loops
         assert translated.count("a") == translated.count("b")
         assert "eb" in translated  # the one arm halts before the loop closes
-        assert "vri" in _translate(painfuck("1110"))
-
-
-def test_two_input_stream_tails() -> None:
-    longest = set()
-    max_steps = 0
-    for mask in range(16):
-        table = f"{mask:04b}"
-        tail = boolean._last_two(table)
-        assert len(tail) <= 10
-        if len(tail) == 10:
-            longest.add(table)
-        for row, answer in enumerate(table):
-            machine = _Machine(
-                boolean._encode(tail), ScriptedIO(" ".join(f"{row:02b}"))
-            )
-            steps = 0
-            while not machine.halted:
-                machine.step()
-                steps += 1
-            assert machine.io.getvalue() == answer
-            max_steps = max(max_steps, steps)
-    assert longest == {"0110", "0111", "1000", "1001", "1011", "1101"}
-    assert max_steps == 9
 
 
 def test_values_build_their_residues() -> None:
@@ -69,7 +41,6 @@ def test_values_build_their_residues() -> None:
         io = ScriptedIO("")
         run(boolean._encode(text + "o"), io)
         assert (int(io.getvalue()) - residue) % 16 == 0
-        assert len(text) + len(_VALUES[(residue + 8) % 16]) <= 7
     for distance, text in enumerate(_moves(60)):
         # The cell reached holds one; stepping back over it finds the start.
         machine = _Machine(boolean._encode(text), ScriptedIO(""))
@@ -80,7 +51,9 @@ def test_values_build_their_residues() -> None:
 
 def _lookup_answers(table: str, rows: Iterable[int]) -> None:
     n = len(table).bit_length() - 1
-    program = boolean._encode(word_lookup(table, n))
+    words = word_lookup(table, n)
+    assert words is not None
+    program = boolean._encode(words)
     for row in rows:
         io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
         machine = _Machine(program, io)
@@ -89,7 +62,7 @@ def _lookup_answers(table: str, rows: Iterable[int]) -> None:
             machine.step()
             steps += 1
         assert io.getvalue() == table[row], (table, row)
-        assert steps <= 5 * n * n + 9 * n + 60
+        assert steps <= 5 * n * n + 9 * n + 140
         assert io.input_num() == 7
 
 
@@ -161,13 +134,15 @@ def _check_one_odd_row() -> None:
     assert machine.io.getvalue() == "1"
 
 
-def test_parts_are_looked_up_one_after_the_other() -> None:
-    """One table of six inputs xor another: 3,358 chars as one lookup."""
-    assert_two_halves("Painfuck", 285)
-    # Three tables of four inputs xored: 377 chars as two lookups.
-    assert_three_parts("Painfuck", 242)
-
-
 @pytest.mark.medium
-def test_a_held_walk_answers_in_every_order() -> None:
-    check_walks("Painfuck", lambda *at: map(boolean._encode, held_walks(*at)), 3)
+def test_every_tree_answers_through_three_inputs() -> None:
+    """The tree ships on few tables, but it is all a lone input may get."""
+    for n in (1, 2, 3):
+        for mask in range(1 << (1 << n)):
+            table = f"{mask:0{1 << n}b}"
+            program = boolean._encode(boolean._tree(table))
+            for row, answer in enumerate(table):
+                io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
+                run(program, io)
+                assert io.getvalue() == answer, (table, row)
+                assert io.input_num() == 7

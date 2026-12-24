@@ -12,17 +12,17 @@ generation_work = 12
 
 [proof_status]
 labels = ["tree"]
-qualification = "streaming branches read and halt at a leaf; from five inputs a word of four-answer values is walked to one, under forks on the leading inputs; weighted input sums cover structured tables, and a small state machine walks the inputs, their halves in step if shorter"
+qualification = "tree branches read and halt at a leaf; a word of four-answer values is walked to one, under forks on the leading inputs; a signed sum steps a preset answer, and a small state machine walks the inputs"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 14 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 15 }
-"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 7, "7" = 7 }, source_units = 17 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 9, "5" = 9, "6" = 8, "7" = 8 }, source_units = 19 }
+"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 9, "3" = 9, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 25 }
 "0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 7, "3" = 7 }, source_units = 10 }
 "01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 7, "7" = 7 }, source_units = 24 }
 "0110100110010110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 9, "7" = 9, "8" = 11, "9" = 11, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 11, "15" = 11 }, source_units = 52 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 9, "9" = 9, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 9, "15" = 9 }, source_units = 47 }
-"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 17 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 11, "7" = 11, "8" = 9, "9" = 9, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 9, "15" = 9 }, source_units = 53 }
+"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 21 }
 
 [ablations]
 archive_refs = [
@@ -72,7 +72,7 @@ construction = "esolangs.languages.painfuck.generator:painfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 922
+size = 964
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
@@ -82,8 +82,8 @@ version = 3
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
 
 [resource_evidence.execution]
-# The stream takes two commands a level; from n=5 the lookup's word has at
-# most n^2 values and its closing loop 12 passes.
+# The tree takes at most three commands a level; the lookup's word has at
+# most n^2 values and its closing loop a bounded count of passes.
 growth = "poly n"
 unit = "commands"
 
@@ -111,52 +111,40 @@ tests = [
     "src/esolangs/languages/painfuck/tests/test_painfuck.py::test_painfuck_one_halting_coin_refutes_an_all_branches_hang",
 ]
 
-[ablations.redundant_preconditions_20261104]
-kind = "measurement"
-audited = 2026-11-05
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 15 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.painfuck.generator:painfuck_request"
-seed = 0
-notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Reuse the public validated arity when checking affine form. Whole constants already returned, so a successful affine form cannot have all-zero coefficients. No private helper contract or emitted program changes."
-
 [ablations.streaming_tree]
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 922 }
+source = { unit = "chars", value = 964 }
 seed = 0
 scale = 1
 budget = 10
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
-notes = "Read at each split and halt on the one arm. Signed two-bit conjunctions route a discarded read to scratch. At n=12 shared majority costs 2705 chars against 8639 streamed. Affine sums keep parity linear. Dense seeds 1847..1854 saved 71.1% at n=7, 71.3% at n=8, 71.2% at n=12. All three-input tables total 18147 to 4666 characters."
+notes = "Read at each split and halt on the one arm; the last input becomes the answer in place. All three-input tables total 18147 to 4666 characters, then 5410 once the forms of the last two inputs went."
 
 [ablations.word_lookup]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2834, after = 922, unit = "chars" }
+source = { before = 2834, after = 964, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 seed = 0
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
-notes = "The stream spent a split, a read and a print on every pair of rows. A word of values packs four answers a cell at 2.25 characters each, and set address bits move half the word further left onto a cell already passed. Leading inputs past 4n² rows fork. Random tables save 8.7, 38.5, 53.2, 61.0 and 64.9% at n=5..9, 67.7% at n=10 and 70.3% at n=13; none of some 1,000 sampled tables grew. The flag tree still wins adjacent-pair and half-parity tables by 17-48% from n=11. Commands rise from about 2n to at most 5n²+9n+60."
+notes = "The stream spent a split, a read and a print on every pair of rows. A word of values packs four answers a cell at 2.25 characters each, and set address bits move half the word further left onto a cell already passed. Leading inputs past 4n² rows fork. Random tables save 8.7, 38.5, 53.2, 61.0 and 64.9% at n=5..9, 67.7% at n=10 and 70.3% at n=13; none of some 1,000 sampled tables grew. One polarity and one offset since: 1.2% more over the 12 benchmark tables. Commands rise from about 2n to at most 5n²+9n+140."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 922, unit = "chars" }
+source = { value = 964, unit = "chars" }
 budget = 30
 band = "fast"
 seed = 0
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
-notes = "The shared flag tree with its banks, the OR/NOR chain and the parity sum removed: no program changes on 328 tables at n=1..11 nor on 304 random ones at n=3..11, and at n=14..16 the most any saved is 1.8%. The word lookup and the walks beat them. The count over classes stays: up to 10.3% at n=9."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 a tree, packed words, signed weights and one walk stay: words 0.682, the walk 0.701, signed weights 0.904 but 0.744 in steps with no program longer. Gone, each over the bar beside those: the forms of the last two inputs 0.994, class counts 1.000, chains of splits 1.000, the walks of halves in step 0.954 to 1.000, the word's other polarity and offset and its copied neighbours 0.985. The 36 programs are 7.0% longer in all. The shared flag tree, the OR/NOR chain and the parity sum went first, changing no program on 632 tables at n=1..11."

@@ -30,8 +30,8 @@ _RULES = {
 _SIZES = {
     "held": """
     _@/": 911; Befunge: 112; brainfuck: 191; Caballo: 100; Circlefuck: 245;
-    Monotonic Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387; Suffolk:
-    686; Whitespace: 221
+    Monotonic Boolfuck: 535; oBrainfuck: 221; ROTfuck: 387; Suffolk: 686;
+    Whitespace: 221
     """,
     "halves": """
     3x: 548; _@/": 2858; A Painter Ant: 2046; Backstroke: 3587; Befunge: 260;

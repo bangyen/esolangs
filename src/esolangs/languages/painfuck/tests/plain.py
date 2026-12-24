@@ -1,17 +1,19 @@
 """The simplest Painfuck generator: a full decision tree of loops.
 
-A 1 enters the loop, whose every path halts, so only a 0 reaches its end.
+A 1 enters the loop, whose every path halts, so only a 0 reaches its end.  The
+last bit is made the answer in place.
 """
 
 CYCLES = "pevkjzwr", "yuctsobqihald"
+IMAGE = {"00": "z", "01": "", "10": "sk", "11": "ph"}
 
 
 def plain(table: str) -> str:
     def tree(entries: str) -> str:
-        if len(entries) == 1:
-            return "z" + "ps" * int(entries) + "oe"
+        if len(entries) == 2:
+            return "i" + IMAGE[entries] + "o"
         half = len(entries) // 2
-        return "ia" + tree(entries[half:]) + "b" + tree(entries[:half])
+        return "ia" + tree(entries[half:]) + "eb" + tree(entries[:half])
 
     code = ""
     for k, command in enumerate(tree(table)):
@@ -20,11 +22,17 @@ def plain(table: str) -> str:
     return code
 
 
+def _apart(table: str) -> list[range]:
+    """Number every subtree apart, so none is shared."""
+    n = len(table).bit_length() - 1
+    return [range(1 << depth) for depth in range(n + 1)]
+
+
 ROUTES = {
-    "class counts": ("counted_lookup", None),
+    "constants": ("constant_output", None),
+    "shared subtrees": ("subtree_ids", _apart),
+    "ignored inputs": ("lookup.essential_inputs", lambda _, n: list(range(n))),
+    "packed words": ("word_lookup", None),
     "signed weights": ("signed_lookups", []),
-    "packed words": ("word_lookup", "s" * 10**5),
-    "split": ("split_chains", ()),
     "state walk": ("walk_programs", ()),
-    "held walk": ("held_walks", ()),
 }

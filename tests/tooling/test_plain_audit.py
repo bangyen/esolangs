@@ -95,7 +95,6 @@ obrainfuck
 one_866_025_4037
 one_i
 owo
-painfuck
 piet
 q_bal
 qrain
