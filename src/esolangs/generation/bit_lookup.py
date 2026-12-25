@@ -41,13 +41,6 @@ def bit_lookup(weights: Sequence[int], table: str, *, direct: bool) -> str:
     return " ".join((" ".join(map(str, prefix)), payload, " ".join(map(str, reads))))
 
 
-#: A cell's value for its row pair ``(b0, b1)``, where the last essential
-#: input is 0 and 1.  Each pair route tests the value against thresholds: the
-#: route branching first gets an interval bit, the one it falls into a
-#: threshold bit, so the two need no jump between them.
-_PAIRS = {(0, 0): 1, (0, 1): 2, (1, 0): 0, (1, 1): 3}
-
-
 class _Image:
     """Cells with named addresses, patched once every name is placed."""
 
@@ -69,45 +62,3 @@ class _Image:
         for at, name in self.uses:
             self.cells[at] = self.names[name]
         return " ".join(map(str, self.cells))
-
-
-def pair_lookup(weights: Sequence[int], table: str) -> str:
-    """Return an S*bleq lookup storing two rows a one-digit cell, ``0`` to ``3``.
-
-    The last essential input is not added to the load address; it picks a
-    route that decodes its row from the loaded value.  Needs two essential
-    inputs: the other weights are halved, so one of them must remain.
-    """
-    essential = [i for i, weight in enumerate(weights) if weight]
-    last = essential[-1]
-    values = [_PAIRS[int(table[j]), int(table[j + 1])] for j in range(0, len(table), 2)]
-    image = _Image()
-    # A jump names the cell holding its target.  The input cell
-    # starts at 51, so its read never jumps, and 2 below it is 0 for a 1.
-    image.emit(0, 0, 3, "code", 48, 51, 2, -1, 9, 9, 8, "single", "one", "print")
-    slots = {}
-    for i in essential[:-1]:
-        slots[i] = len(image.cells)
-        image.emit(49, weights[i] >> 1, f"skip{i}")
-    image.emit(*values)
-    end = len(image.cells) - 1
-    image.mark("code")
-    for i, weight in enumerate(weights):
-        if i == last:
-            image.emit(5, -2, 0)
-        elif not weight:
-            image.emit(-2, 0, 0)
-        else:
-            slot = slots[i]
-            image.emit(slot, -2, slot + 2, "pointer", slot + 1, 0)
-            image.mark(f"skip{i}")
-    image.mark("load")
-    image.names["pointer"] = image.names["load"] + 1
-    image.emit(8, end, 0, 5, 6, 11, 9, 8, 12, 9, 6, 13)
-    image.mark("single")
-    image.emit(10, 8, 13)
-    image.mark("one")
-    image.emit(4, 7, 0)
-    image.mark("print")
-    image.emit(-3, 4, 0)
-    return image.text()

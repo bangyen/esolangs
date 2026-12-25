@@ -165,7 +165,7 @@ stacked, since their column 0 carries the lane merges
 `O(sqrt T)` since its table is junctions in the code (2026-12-25); a row
 lookup its weights shorten to `T/8` entries still wins on area and is linear.
 Of the jump and random-access
-generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
+generators, Subleq and Whitespace moved to `poly n` steps; 1 + i, S*bleq,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 
@@ -246,6 +246,16 @@ answers.  Picking the row then takes a pass an input, and each input's phase is
 one the table cannot use: priced, not built, at 1.11 of the size on random
 n = 12 and 0.92 at n = 14, both too low as they leave some phases out
 (2026-12-25).
+A bit costs two characters in im a queue as well, 83% of a random n = 12
+program.  In both each character runs once a pass, so a shorter entry needs more
+deletions: a deletion costs one character and two for the zero that reaches it,
+and with a word of 0 to q bits behind each the best is 1.875 characters a row
+(q = 6), 6%, before its decoder; what is not table is 15% (2026-12-25).
+Boolfuck's table, `>` or `+>` an entry, takes 86% of a random n = 12 program at
+1.5 characters a row.  A sweep to the right cannot go below 1.44, and all programs of
+up to 17 characters reach 1.675 times more tapes a character, so at best 1.34; the
+other 960 characters are the branches and the walk.  Both at their limits are 11%,
+with no room for a decoder (2026-12-25).
 Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted

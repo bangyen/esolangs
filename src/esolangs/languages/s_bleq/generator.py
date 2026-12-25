@@ -1,8 +1,9 @@
 """S*bleq Boolean program generator: a stored table, a sum, counts or a loop.
 
 The base stores a digit a row and moves the load's address by each input's
-weight (:mod:`bit_lookup`).  Four routes race it: a digit a row pair (n=12
-random 8,579 -> 4,527 chars), a sum of the inputs at weights of either sign
+weight (:mod:`bit_lookup`).  Four routes race it: 32 rows a literal
+under one loop that reads every input (:func:`_packed`; n=12 random 8,579 ->
+1,591 chars), a sum of the inputs at weights of either sign
 (:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 303 chars), a count a
 class of interchangeable inputs, tested class by class (n=12 palindromes:
 276 chars), and, where at most 127 states answer, one loop over the inputs
@@ -10,7 +11,7 @@ class of interchangeable inputs, tested class by class (n=12 palindromes:
 read and dropped.
 
 Size:
-    O(T) text; n=10 random 1847: 1,369 chars, n=10 parity: 174 chars,
+    O(T) text; n=10 random 1847: 565 chars, n=10 parity: 174 chars,
     n=10 and: 113 chars (3 cells an input, 4 a change of output by count
     after the first). Constants use 7n+7 chars,
     n+1 commands and bl(3n+3)+bl(n) written bits.
@@ -18,7 +19,7 @@ Size:
 
 from collections.abc import Iterator
 
-from esolangs.generation.bit_lookup import bit_lookup, pair_lookup
+from esolangs.generation.bit_lookup import _Image, bit_lookup
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
@@ -37,11 +38,80 @@ def s_bleq(truth_table: str) -> str:
         return _sbleq_constant(n, bit)
     weights, kept = input_weights(truth_table, n)
     routes = [bit_lookup(weights, kept, direct=False), *_walks(truth_table, n)]
-    if len(kept) > 2:
-        routes.append(pair_lookup(weights, kept))
+    if n > _LOW:
+        routes.append(_packed(truth_table, n))
     limit = min(map(len, routes))
     counted = sbleq_summed(truth_table, n, limit), sbleq_classed(truth_table, n)
     return min([*routes, *filter(None, counted)], key=len)
+
+
+#: Low inputs a literal packs: 32 rows.
+_LOW = 5
+
+
+def _packed(table: str, n: int) -> str:
+    """Return a lookup storing 32 rows a literal, all inputs read by one loop.
+
+    ``row`` starts at 49; doubled, less the byte, an input, it ends at
+    ``2**n + 48`` less the row.  Each 32 taken off steps the load to the next
+    literal, until 0 to 31 below zero is left: the doublings that bring the
+    row's bit to the top.  ``value`` is ``half - 1`` less the literal, so it is
+    negative where the top bit is 1; doubled, a 1 loses ``2 * half`` and either
+    way ``half - 1`` comes back.  A jump target is a cell, so the names used
+    as targets are cells first.
+    """
+    size = 1 << _LOW
+    half = 1 << (size - 1)
+    image = _Image()
+    at: dict[str, int] = {}
+
+    def cells(**values: int | str) -> None:
+        for name, value in values.items():
+            at[name] = len(image.cells)
+            image.emit(value)
+
+    def put(a: int, b: str | int, c: str = "less", *, name: str = "") -> None:
+        """Take cell ``b`` from ``a``; a result not positive jumps to ``c``."""
+        if name:
+            image.mark(name)
+        image.emit(a, at.get(b, b) if isinstance(b, str) else b, at[c])
+
+    # The first instruction jumps by the fifth cell, over the others.
+    image.emit(3, 3, 4)
+    cells(spare=0, read="read", row=49, less=-1, value=half - 1, answer=48)
+    cells(load="load", decode="decode", double="double", shift="shift", zero="zero")
+    cells(add="add", again="again", show="show", divide="divide", start=0)
+    cells(inputs=1 - n, size=size, one=half + 1, none=1 - half)
+    spare, row, value = at["spare"], at["row"], at["value"]
+
+    put(spare, "row", "double", name="read")
+    put(row, "spare", name="double")
+    put(row, -2)
+    put(at["inputs"], "less", "start")
+    put(row, "size", "load", name="divide")
+    image.uses.append((len(image.cells), "literal"))
+    put(0, "less")
+    put(spare, "spare", "divide")
+    image.names["literal"] = len(image.cells) + 1
+    put(value, "table", "decode", name="load")
+    put(row, "less", "shift", name="decode")
+    put(spare, "value", "show")
+    put(at["answer"], "less")
+    put(-3, "answer", name="show")
+    put(spare, "spare", "less")
+    put(spare, "value", "zero", name="shift")
+    put(spare, "one", "add")
+    put(spare, "none", "add", name="zero")
+    put(value, "spare", "again", name="add")
+    put(spare, "spare", "decode", name="again")
+
+    # Literal k serves the values up to 32k, from k = 2: rows in order, blanks around.
+    last = len(table) + 48
+    rows = "0" * size + table + "0" * size
+    image.names["table"] = len(image.cells) - 1
+    for end in range(2 * size, last + size, size):
+        image.emit(int(rows[last - end + size : last - end + 2 * size], 2))
+    return image.text()
 
 
 def _walked(found: Machine, used: set[int], n: int) -> str:

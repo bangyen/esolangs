@@ -7,7 +7,7 @@ admitted = 2026-08-12T17:01:43-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a digit a row or a row pair, the load pointed at the row's; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, each class of interchangeable inputs counted in its own cell and tested class by class, or a state machine looped over the inputs"
+qualification = "a digit a row, the load pointed at the row's, or 32 rows a literal, the row number read by one loop, divided by 32 for the literal and the rest counting the doublings that bring the row's bit to the sign; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, each class of interchangeable inputs counted in its own cell and tested class by class, or a state machine looped over the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 64 }
@@ -44,6 +44,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
 
+[ablations.packed_rows]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 4527, after = 1591, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
+notes = "A literal holds 32 rows, and one loop of five instructions reads the row number whole, where each input took three cells and two instructions. Taking 32 off until nothing is left steps the load to the literal, and what is left counts the doublings, so neither needs weights. Three random tables: 0.565 at n = 8, 0.410 at n = 10, 0.352 at n = 12; the 12 benchmark tables 0.832, 0.744 and 0.680, four shorter and none longer. With the inputs weighed one by one, 1,830. Replaces a digit a row pair, which no table wins beside it from n = 4 to 12. Sixteen rows a literal: 1,686."
+
 [audits]
 trick_prototype = 2026-11-02
 docstring_reimplementation = 2026-10-30
@@ -66,7 +79,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1369
+size = 565
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
@@ -92,8 +105,8 @@ version = 3
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 
 [resource_evidence.execution]
-# A lookup reads n inputs and loads a digit; a walk loops n times.
-growth = "poly n"
+# A packed lookup steps to its literal, three instructions each: T/32 passes.
+growth = "linear"
 unit = "instructions"
 
 [resource_evidence.workspace]
