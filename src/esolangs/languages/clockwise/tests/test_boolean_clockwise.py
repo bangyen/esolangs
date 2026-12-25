@@ -139,16 +139,17 @@ def test_nested_cutoff() -> None:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
         assert isinstance(artifact.source, str)
-        assert len(artifact.source.splitlines()) == (5 if n == 3 else 9)
-        assert _area(artifact.source) == (340 if n == 3 else 333)
+        assert len(artifact.source.splitlines()) == (5 if n == 3 else 8)
+        assert _area(artifact.source) == (340 if n == 3 else 296)
         assert_saved_rows(language, artifact, table, range(len(table)))
-    # The nested layout skips ignored middle (input 3) and trailing (input 6) inputs.
+    # The nested layout skips ignored middle (input 2) and trailing (input 6) inputs;
+    # the reads before the last gadget differ, so a gadget an input stands below.
     base = format(random.Random(1847).getrandbits(32), "032b")
     projected = "".join(
         base[
             ((r >> 6) & 1) << 4
             | ((r >> 5) & 1) << 3
-            | ((r >> 4) & 1) << 2
+            | ((r >> 3) & 1) << 2
             | ((r >> 2) & 1) << 1
             | ((r >> 1) & 1)
         ]

@@ -12,7 +12,7 @@ admitted = 2021-05-25T19:49:44-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit"
+qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit, one gadget an input or a ring of one entered an input a round"
 
 [catalogue]
 folding_constant = "the lookup is a grid of equal cells indexed by position, so dropping a span would move the entries after it; at n=8 a constant half takes 3,159 cells and a random table 2,664, a constant table 70"
@@ -23,10 +23,10 @@ folding_constant = "the lookup is a grid of equal cells indexed by position, so 
 "00110110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
 "0110" = { commands_by_row = { "0" = 92, "1" = 96, "2" = 106, "3" = 110 }, source_units = 187 }
 "01101001" = { commands_by_row = { "0" = 142, "1" = 146, "2" = 156, "3" = 160, "4" = 166, "5" = 170, "6" = 164, "7" = 168 }, source_units = 282 }
-"0110100110010110" = { commands_by_row = { "0" = 140, "1" = 140, "2" = 146, "3" = 146, "4" = 158, "5" = 158, "6" = 160, "7" = 160, "8" = 180, "9" = 180, "10" = 182, "11" = 182, "12" = 194, "13" = 194, "14" = 200, "15" = 200 }, source_units = 277 }
-"1101001101101101" = { commands_by_row = { "0" = 142, "1" = 142, "2" = 144, "3" = 144, "4" = 158, "5" = 158, "6" = 162, "7" = 162, "8" = 178, "9" = 178, "10" = 184, "11" = 184, "12" = 196, "13" = 196, "14" = 198, "15" = 198 }, source_units = 303 }
+"0110100110010110" = { commands_by_row = { "0" = 152, "1" = 152, "2" = 158, "3" = 158, "4" = 170, "5" = 170, "6" = 172, "7" = 172, "8" = 192, "9" = 192, "10" = 194, "11" = 194, "12" = 206, "13" = 206, "14" = 212, "15" = 212 }, source_units = 258 }
+"1101001101101101" = { commands_by_row = { "0" = 154, "1" = 154, "2" = 156, "3" = 156, "4" = 170, "5" = 170, "6" = 174, "7" = 174, "8" = 190, "9" = 190, "10" = 196, "11" = 196, "12" = 208, "13" = 208, "14" = 210, "15" = 210 }, source_units = 284 }
 "11100001" = { commands_by_row = { "0" = 144, "1" = 148, "4" = 178, "7" = 196 }, source_units = 321 }
-"1110000111111000" = { commands_by_row = { "0" = 144, "1" = 144, "8" = 182, "15" = 206 }, source_units = 307 }
+"1110000111111000" = { commands_by_row = { "0" = 156, "1" = 156, "8" = 194, "15" = 218 }, source_units = 287 }
 "11111110" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 144, "3" = 148, "4" = 162, "5" = 166, "6" = 176, "7" = 180 }, source_units = 293 }
 
 [ablations]
@@ -50,7 +50,7 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 57540, after = 39456, unit = "cells" }
+source = { before = 57540, after = 35072, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -63,7 +63,7 @@ notes = "The four lanes stood on alternate rows because a climb past a join must
 kind = "replay"
 baseline_revision = "eb60c95268c1e61ea8a987ee17cd7d9194d6e3f0"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 73998, after = 39456, unit = "cells" }
+source = { before = 73998, after = 35072, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -76,7 +76,7 @@ notes = "The four-lane lookup (two gadget bands, n-1 input countdown, four westb
 kind = "replay"
 baseline_revision = "b1c4da321532138874dd71b4fff3716f9d82bbea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 45232, after = 39456, unit = "cells" }
+source = { before = 45232, after = 35072, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -84,6 +84,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 notes = "Six of eleven rows were gadgets. The last gadget, half of them, now stands in two rows under the table's countdown: at a pitch of four, what falls from the table passes a - over a +, or blanks. The start runs over the countdown below 0, so the other gadgets chain west and end where the last begins, with no wire back. The two constant pairs share a lane, each told by the parity of the + it passes; two alike side by side need a blank column, one in sixteen. Random tables: 0.89 of the area at n=8, 0.86 at n=10, 0.87 at n=12 and 14. The four-lane lookup is 0.984 beside it and is gone: the 12 tables are 0.994 in all, a table of mostly constant pairs up to 1.13."
+
+[ablations.doubling_ring]
+kind = "replay"
+baseline_revision = "50a766568d0674b30a70586bfca5e70d4a98f7df"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 39456, after = 35072, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "Every gadget returns to where it began, so each but the last needed a wire past the one before, a row over all of them. Now one ring reads an input a round: an entry x adds 2x + 2, so after k inputs the number is their index and 2^k - 2, and 2^(n-2) - 2 entries let it by, less that, in the round after the last but one. It takes the columns the gadgets took, on two rows, and no wire: 9 rows to 8, 0.889 of the area on random tables at n=8, 10, 12 and 14; the 12 tables are 0.955, none larger. The reads must be alike: a table that ignores an input before the last three keeps the gadgets and nine rows, at most 1% wider."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -106,7 +119,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 2643
+size = 2364
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -115,7 +128,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 9861
+size = 8780
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -124,7 +137,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 39435
+size = 35068
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -175,7 +188,7 @@ tests = [
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 9882, unit = "cells" }
+source = { value = 8784, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
@@ -186,7 +199,7 @@ notes = "Equal subtables merge in twos on the way to a shorter lookup. Chars at 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 39456, unit = "cells" }
+source = { value = 35072, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]

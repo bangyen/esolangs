@@ -8,11 +8,12 @@ one are read on the return rail after printing.
 
 :func:`_clockwise_flat` lays the gadgets in one band, five rows of
 ``5T + 8n + 4`` when every input is essential.  From four essential
-inputs :func:`_nested` puts the last gadget under the table, and one lane for each
-kind of pair the last input picks from, both constants sharing one: 9 rows, about
-``9.6T + 230`` cells for a random table.  Equal subtables may merge in
+inputs :func:`_nested` puts the last gadget under the table, one ring for the
+others below it (:func:`_doubling_ring`), and one lane for each
+kind of pair the last input picks from, both constants sharing one: 8 rows, about
+``8.6T + 200`` cells for a random table.  Equal subtables may merge in
 twos on the way to a shorter lookup (:func:`_merged_rails`): ``a < b`` on six bits
-each takes 18,220 cells, a random table 39,456.
+each takes 18,220 cells, a random table 35,072.
 
 Constants read a full input rotation, clear the accumulator and emit the seven
 answer bits on a closed two-column ring.  A ``width`` exceeded rotates a stack
@@ -21,8 +22,8 @@ width includes trailing ignored inputs).  ``balance`` may instead split the
 table into strips the first inputs select (:func:`_clockwise_banded`): n=8
 random 272 -> 174 on a side, n=9 528 -> 270.
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,643 chars,
-    n=10 random 1847: 9,861 chars, n=12 random 1847: 39,435 chars;
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,364 chars,
+    n=10 random 1847: 8,780 chars, n=12 random 1847: 35,068 chars;
     n=8 parity: 757 chars, n=8 and: 1,125 chars.
 """
 
@@ -363,11 +364,12 @@ def _clockwise_flat(
 
 
 def _nested(indexed: str, reads: list[int], trailing: int) -> str:
-    """Return the lookup in nine rows, its last gadget under the table's countdown.
+    """Return the lookup in eight rows, its last gadget under the table's countdown.
 
     The table's countdown is row 0.  The start runs over it, below 0 from the first
-    ``-``, so that no ``!`` turns it, and drops to the other gadgets, which run west
-    on rows 6 to 8.  The last gadget, rows 1 and 2, spaces its entries four columns
+    ``-``, so that no ``!`` turns it, and drops to the ring of :func:`_doubling_ring`
+    on rows 6 and 7.  That needs one width of reads; else there is a gadget an input,
+    and a ninth row.  The last gadget, rows 1 and 2, spaces its entries four columns
     apart: what falls from the table passes a ``-`` over a ``+``, or blanks.
 
     Each pair of entries goes to one of three lanes, rows 5 to 3: both constants,
@@ -379,8 +381,8 @@ def _nested(indexed: str, reads: list[int], trailing: int) -> str:
     tail = "." * (_READS * trailing)
     last = "." * reads[-1]
     # The last gadget's entries start here, clear of the lanes' ends and of the
-    # reads on rows 1 and 2; its input climbs in on column up, and out one east.
-    head = max(reads[-3], reads[-2] + 1)
+    # reads on row 2; its input climbs in on column up, and out one east.
+    head = reads[-2] + 1
     body = max(len(_DIGIT) + 1 + head, 8 + len(last + tail))
     up = body - head - 2
     lanes = {0: 5, 1: 4, 2: 3, 3: 5}
@@ -425,16 +427,15 @@ def _nested(indexed: str, reads: list[int], trailing: int) -> str:
 
 
 def _nested_ends(grid: _Grid, reads: list[int], tail: str, body: int, up: int) -> str:
-    """Draw the lanes' ends, the climbs west of the table and the gadgets below."""
+    """Draw the lanes' ends, the climbs west of the table and the ring below."""
     grid.place(up, 1, "R")
     grid.place(up + 1, 2, "R")
     grid.place(up + 2, 2, "+")
     # Only the start comes with 0.
     grid.place(up + 1, 0, "?")
     grid.place(up + 2, 0, "-")
-    for row, held in ((1, reads[-3]), (2, reads[-2])):
-        for x in range(body - held, body):
-            grid.place(x, row, ".")
+    for x in range(body - reads[-2], body):
+        grid.place(x, 2, ".")
     last = "." * reads[-1]
     for row, end in ((5, ";"), (4, last + ";"), (3, last + "+;")):
         # Westward from the table, past the climb.
@@ -446,21 +447,46 @@ def _nested_ends(grid: _Grid, reads: list[int], tail: str, body: int, up: int) -
         for x, char in enumerate(line):
             if char != " ":
                 grid.place(x, row, char)
-    band = _Grid()
-    corner = 0
-    for level, held in enumerate(reads[:-3]):
-        values = range(0, 4 << level, 2)
-        corner = _place_gadget(band, corner, 1, held, values, compact=True)
-    # The last one's rail runs on to the climb.
-    for cell in ((corner + 1, 0), (corner + 1, 2), (corner, 2)):
-        del band.cells[cell]
-    east = max(grid.span(), up + band.span())
+    below = _Grid()
+    if len(set(reads[:-2])) == 1:
+        # Every index of the inputs before the last gadget's, but for two.
+        _doubling_ring(below, reads[0], (1 << len(reads) - 2) - 2)
+    else:
+        corner = 0
+        for level, held in enumerate(reads[:-3]):
+            values = range(0, 4 << level, 2)
+            corner = _place_gadget(below, corner, 1, held, values, compact=True)
+        below.lay_head(corner, 1, reads[-3])
+    east = max(grid.span(), up + below.span())
     grid.place(east, 0, "R")
     grid.place(east, 1, "S")
-    for (x, y), char in band.cells.items():
+    for (x, y), char in below.cells.items():
         grid.place(east - x, 8 - y, char)
-    grid.place(up, 8, "R")
+    grid.place(up, 7, "R")
     return grid.render()
+
+
+def _doubling_ring(grid: _Grid, held: int, entries: int) -> None:
+    """Index several inputs on rows 1 and 2, a round of the ring an input.
+
+    A round reads an input and leaves at the entry the number ``x`` is, which adds
+    ``2x + 2``: after ``k`` inputs it is their index and ``2^k - 2``.  The round that
+    first passes every entry runs on east with the index alone.  Only the start
+    comes to the ring's corner with 0.
+    """
+    grid.place(0, 2, "?")
+    grid.place(0, 1, "R")
+    for x in range(1, held + 1):
+        grid.place(x, 1, ".")
+    for x in (1, 2):
+        grid.place(x, 2, "+")
+    for entry in range(entries):
+        x = held + 1 + 3 * entry
+        for right, row, char in ((0, 1, "!"), (1, 1, "-"), (0, 2, "!")):
+            grid.place(x + right, row, char)
+        if entry:
+            for left in (1, 2):
+                grid.place(x - left, 2, "+")
 
 
 def _clockwise_banded(

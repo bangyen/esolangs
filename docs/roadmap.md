@@ -255,13 +255,14 @@ its digits alone carry 3.3 bits a character.
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
   for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
   of Fibonacci numbers, so this holds for every t.
-- **Clockwise 30.5 by area**: 9 rows, 9.6T cells for a random table, since the
-  last gadget stands under the table's countdown and both constant pairs share a
-  lane, told by its accumulator's parity (0.87 at n=12, 2026-12-25; 14 rows to
-  11 on 2026-12-20).  A lane's count mod 16 would name a four-row word at 6.4T,
+- **Clockwise 27.1 by area**: 8 rows, 8.6T cells for a random table.  The last
+  gadget stands under the table's countdown, both constant pairs share a lane, told
+  by its accumulator's parity, and one ring does every other doubling, a round an
+  input (0.89, 2026-12-25).  A lane's count mod 16 would name a four-row word at 6.4T,
   but two pointers that are both nonzero never merge, so no loop can take the
-  count down and only its parity can be read.  Left: five gadget rows, the
-  countdown and three lanes.  Two inputs a lane needs 16 lanes over half
+  count down and only its parity can be read.  Left: four gadget rows, the
+  countdown and three lanes; one ring for every doubling would be 6 rows of 1.5T,
+  or 9T.  A blank column parts two like constants, 6% of the width.  Two inputs a lane needs 16 lanes over half
   the columns, 22 rows or 11T again.  Priced on the 11-row layout: strips chosen by
   the first inputs need the gadget bands shared across strips.  Packed freely, two strips would save 12.0%
   at n=12 and 13.1% at n=14, and each wiring row costs 5%, but with none
