@@ -10,6 +10,7 @@ fewest nodes (n=12 a < b: 5,034 -> 438 chars).
 
 :func:`_bank` holds a chunk of rows a fraction, and :func:`_counted` spends a
 fraction a sum of the inputs.
+A constant table is one product, with no fraction.
 
 Size:
     O(T) characters: the diagram has O(T/n) nodes of O(n) digits, about 5 an entry
@@ -22,6 +23,7 @@ from math import gcd, prod
 from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     essential_inputs,
     named_orders,
@@ -166,12 +168,13 @@ def _counted(table: str, n: int, beat: int) -> Iterator[TemplateLayout]:
 
 
 def _layouts(table: str) -> list[TemplateLayout]:
-    """The diagram, and the bank and the sum of a table that is not constant."""
+    """The diagram, the bank and the sum, or a constant table's one product."""
     n = _validate_truth_table(table)
-    layouts = [_diagram(table, n)]
-    if len(set(table)) > 1:
-        layouts.append(_bank(table, n))
-        layouts += _counted(table, n, min(len(layout.source) for layout in layouts))
+    if (bit := constant_output(table)) is not None:
+        # No fraction: every input is on 3, so the 2 or the 1 says the answer.
+        return [fraction_template([3] * n, [], root="21"[int(bit)])]
+    layouts = [_diagram(table, n), _bank(table, n)]
+    layouts += _counted(table, n, min(len(layout.source) for layout in layouts))
     return layouts
 
 

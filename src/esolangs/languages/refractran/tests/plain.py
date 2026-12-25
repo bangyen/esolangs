@@ -70,6 +70,7 @@ def _diagram(
 
 
 ROUTES = {
+    "constants": ("constant_output", None),
     "ignored inputs": ("reduced_diagram", partial(_diagram, shared=True)),
     # Last, as both off leave the full tree.
     "shared subtrees": ("reduced_diagram", partial(_diagram, shared=False)),
