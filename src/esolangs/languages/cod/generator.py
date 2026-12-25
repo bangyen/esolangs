@@ -16,7 +16,7 @@ A wire-fed block kills its own code just east of its tap, so a label lives
 only from its join to its target's tap.  With every subtable under the root
 shared, :meth:`_Tree.windowed` gives a block the least code no tap in that
 stretch holds: a table symmetric in its inputs has about n^2/2 blocks and
-codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,985 -> 20,751 chars).
+codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,985 -> 16,775 chars).
 
 An input a node ignores needs no split: its cod swims over the read dot and
 on to the next, which overwrites the bit.  A constant subtable of height h
@@ -42,7 +42,8 @@ offset is -k kills the code k a tap has delivered, and the westward copy of
 label a from a join at offset f dies at a ``<`` where the offset is a + 2f.
 Joins rest at the lowest offset keeping every copy up an arm at 2 or more,
 which keeps those two offsets close, and the tree's taps stand near them; the
-risers carry ops at no width.
+risers carry ops at no width.  The wire's own ops fold up into a row put under
+the traps.
 
 The page leaves cod meetings, crossings and every ``+`` but a T open
 (interpreter Decisions); no cod here meets another, passes a cell with
@@ -51,8 +52,8 @@ both sides open, or meets a ``+`` other than a T, and only the reads and
 drawn; the rest of the rectangle is sealed water, spaces.
 
 Size:
-    11 rows by O(T) columns, 58 to 64 cells an entry on random tables from
-    n=10 to 14.  n=4 parity: 1,439 chars; and: 889 chars.
+    12 rows by O(T) columns, 52 to 58 cells an entry on random tables from
+    n=10 to 14.  n=4 parity: 1,477 chars; and: 865 chars.
 
 Decisions:
     A one-dimensional U-trap cannot kill both signs: away from 0 each round
@@ -74,14 +75,16 @@ from esolangs.runtime._program import Program
 __all__ = ["cod"]
 
 _TRAP = ")<(<("
-#: The wire's row.
+#: The highest row the wire uses; it lies ``_FOLD`` rows further down.
 _WIRE = 9
+#: Rows under the traps for the wire to fold up into.
+_FOLD = 1
 #: Shared blocks allowed, which keeps every label, and so a trap's laps, O(n).
 _SHARED = 64
 #: The wire's offset at the print, and at a tap answers pass: they come as 0 and 1.
 _TAP = -1
 #: Columns from a trap's first to a join: the trap, a wall, the join.  Its
-#: cells from the exit corner to the wire hold ``_ARM + 3`` ops.
+#: cells from the exit corner to the wire hold ``_ARM + 3 + _FOLD`` ops.
 _ARM = 4
 #: How a node's cod arrives: the start, its parent's row 2, or the wire.
 type _Feed = Literal["start", "row", "wire"]
@@ -124,7 +127,7 @@ class _Block(NamedTuple):
     @property
     def fall(self) -> int:
         """The columns from the tap to its trap; its riser holds the rest."""
-        return max(2, len(self.lift) - 5)
+        return max(2, len(self.lift) - 5 - _FOLD)
 
 
 def _ops(start: int, stops: list[int], end: int) -> str:
@@ -137,8 +140,14 @@ def _ops(start: int, stops: list[int], end: int) -> str:
 
 
 def _span(text: str, least: int) -> int:
-    """Return the fewest columns, at least ``least``, whose wire holds ``text``."""
-    return max(least, len(text) + 1)
+    """Return the fewest columns, at least ``least``, whose wire holds ``text``.
+
+    A fold takes three columns and a wall, and adds ``2 * _FOLD`` cells.
+    """
+    width = least
+    while width - 1 + 2 * _FOLD * ((width - 2) // 4) < len(text):
+        width += 1
+    return width
 
 
 class _Layout(NamedTuple):
@@ -174,7 +183,7 @@ def _layout(block: _Block) -> _Layout:
         split = 3
         ops = _ops(guard, [guard], rest)
     split += block.ignored
-    join = _span(ops, split + max(_ARM, label + rest - 3))
+    join = _span(ops, split + max(_ARM, label + rest - 3 - _FOLD))
     if other is None and not block.reads:
         return _Layout(split, join, ops, None, "", join)
     last, east, east_ops = join, None, ""
@@ -182,7 +191,7 @@ def _layout(block: _Block) -> _Layout:
         end = block.rest(other)
         east_ops = _ops(rest, [other + 2 * end], end)
         rest = end
-        last += _span(east_ops, 2 + max(_ARM, other + end - 3))
+        last += _span(east_ops, 2 + max(_ARM, other + end - 3 - _FOLD))
         east = last
     tap_ops = _ops(rest, [], block.leave)
     # A constant's one arm clears its reads' ``-``.
@@ -401,6 +410,7 @@ class _Canvas:
 
     def __init__(self) -> None:
         self.cells: dict[tuple[int, int], str] = {}
+        self.wire = _WIRE + _FOLD
 
     def lay(self, path: list[tuple[int, int]], text: str) -> None:
         """Open ``path`` as water, its first cells holding ``text``."""
@@ -408,8 +418,16 @@ class _Canvas:
             self.cells[cell] = text[i] if i < len(text) else " "
 
     def run(self, start: int, stop: int, ops: str) -> None:
-        """Run the wire between two columns."""
-        self.lay([(_WIRE, at) for at in range(start + 1, stop)], ops)
+        """Run the wire between two columns, folded as often as ``ops`` needs."""
+        path: list[tuple[int, int]] = []
+        c = start + 1
+        while len(path) + stop - c < len(ops):
+            path += [(self.wire, c)]
+            path += [(r, c + 1) for r in range(self.wire, _WIRE - 1, -1)]
+            path += [(_WIRE, c + 2)]
+            path += [(r, c + 3) for r in range(_WIRE, self.wire + 1)]
+            c += 4
+        self.lay([*path, *((self.wire, at) for at in range(c, stop))], ops)
 
     def trap(self, left: int) -> None:
         """Sieve 1 out as 0 between valves at ``left`` and ``left + 2``."""
@@ -426,15 +444,15 @@ class _Canvas:
         """Draw an arm from its trap's west valve at ``top`` to its join."""
         self.trap(top)
         path = [(4, c) for c in range(top + 2, join + 1)]
-        path += [(r, join) for r in range(5, _WIRE)]
+        path += [(r, join) for r in range(5, self.wire)]
         self.lay(path, ")" * ops)
-        self.cells[_WIRE, join] = "+"
+        self.cells[self.wire, join] = "+"
 
     def tap(self, x: int, block: _Block) -> None:
         """Lift the cods with the block's code to row 2."""
-        self.cells[_WIRE, x] = "+"
+        self.cells[self.wire, x] = "+"
         left = x + block.fall
-        path = [(r, x) for r in range(_WIRE - 1, 4, -1)]
+        path = [(r, x) for r in range(self.wire - 1, 4, -1)]
         self.lay([*path, *((4, c) for c in range(x, left + 1))], block.lift)
         self.trap(left)
         self.lay([(r, left + 2) for r in (4, 3, 2)], "")
@@ -504,12 +522,12 @@ def _draw(drawn: list[_Block]) -> str:
     for block in drawn:
         end = canvas.block(end, block)
     # The wire past the last join already takes 1 off the answer's label.
-    canvas.lay([(_WIRE, end + i) for i in range(3)], "---")
+    canvas.lay([(canvas.wire, end + i) for i in range(3)], "---")
     # A cod looks only at its four neighbours, so a wave touching no water
     # walls nothing: it is drawn as sealed water, a space.  A corner is such
     # a wave but is drawn, as on the page, for 2 characters a program.
     # Trailing spaces are dropped; the interpreter pads rows with waves.
-    grid = [[" "] * (end + 3) for _ in range(_WIRE + 2)]
+    grid = [[" "] * (end + 3) for _ in range(canvas.wire + 2)]
     for r, c in canvas.cells:
         for y in range(max(0, r - 1), min(len(grid), r + 2)):
             for x in range(max(0, c - 1), min(end + 3, c + 2)):

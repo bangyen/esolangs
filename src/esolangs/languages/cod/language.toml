@@ -12,7 +12,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1439
+size = 1477
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cod.generator:cod_request"
@@ -37,7 +37,7 @@ archive_context = {}
 [ablations.private_corridor_20261218]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 1474, unit = "cells" }
+source = { value = 1512, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
@@ -49,7 +49,7 @@ notes = "The pre-order one-wire tree is the only COD tree found that avoids ever
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 71748, after = 64999, unit = "cells" }
+source = { before = 71748, after = 58548, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -62,14 +62,14 @@ notes = "Labels are unary and the 16 shared codes, two an eight-entry subtable, 
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 31620, after = 19228, unit = "cells" }
+source = { before = 31620, after = 18648, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "The tree drew every subtable where it stood. Each distinct one of up to `cut` inputs now stands once, east of the tree, and arms send its code: at most 16 blocks at cut 2. Alone that saves 18.8% at n=8, 37.0% at n=10 and 37.7% at n=12. The labels it lengthens go to rows put under the traps, where the wire folds: 25.4%, 43.8% and 45.7%. Those rows left on 2026-12-24: up to four save 8.6% over the 12 tables. Cut 3 has up to 256 blocks and still loses at n=16 (10.2M cells to 4.8M). First recorded at 31,620 -> 22,297 cells (2026-12-20, 6af0f5fea); later changes took the rest."
+notes = "The tree drew every subtable where it stood. Each distinct one of up to `cut` inputs now stands once, east of the tree, and arms send its code: at most 16 blocks at cut 2. Alone that saves 18.8% at n=8, 37.0% at n=10 and 37.7% at n=12. The labels it lengthens go to rows put under the traps, where the wire folds: 25.4%, 43.8% and 45.7%. One such row is drawn: 10.4% off random tables at n=12; racing up to four takes 2% more. Cut 3 has up to 256 blocks and still loses at n=16 (10.2M cells to 4.8M). First recorded at 31,620 -> 22,297 cells (2026-12-20, 6af0f5fea); later changes took the rest."
 
 [audits]
 blind_reimplementation = 2026-12-19
@@ -99,11 +99,11 @@ growth = "linear"
 unit = "cells"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 84, "3" = 84, "4" = 110, "5" = 110, "6" = 122, "7" = 140 }, source_units = 614 }
-"00001100" = { commands_by_row = { "0" = 71, "1" = 71, "2" = 71, "3" = 71, "4" = 107, "5" = 107, "6" = 109, "7" = 109 }, source_units = 545 }
-"00110110" = { commands_by_row = { "0" = 113, "1" = 113, "2" = 137, "3" = 137, "4" = 139, "5" = 141, "6" = 146, "7" = 165 }, source_units = 891 }
-"0110" = { commands_by_row = { "0" = 72, "1" = 74, "2" = 79, "3" = 98 }, source_units = 440 }
-"01101001" = { commands_by_row = { "0" = 137, "1" = 139, "2" = 118, "3" = 137, "4" = 144, "5" = 163, "6" = 163, "7" = 165 }, source_units = 867 }
-"0110100110010110" = { commands_by_row = { "0" = 189, "1" = 191, "2" = 170, "3" = 189, "4" = 196, "5" = 215, "6" = 215, "7" = 217, "8" = 196, "9" = 215, "10" = 215, "11" = 217, "12" = 241, "13" = 243, "14" = 222, "15" = 241 }, source_units = 1439 }
-"1101001101101101" = { commands_by_row = { "0" = 228, "1" = 228, "2" = 230, "3" = 232, "4" = 252, "5" = 252, "6" = 254, "7" = 254, "8" = 256, "9" = 258, "10" = 237, "11" = 256, "12" = 280, "13" = 280, "14" = 282, "15" = 284 }, source_units = 1886 }
-"11111110" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 90, "3" = 90, "4" = 116, "5" = 116, "6" = 121, "7" = 140 }, source_units = 616 }
+"00000001" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 109, "5" = 109, "6" = 122, "7" = 141 }, source_units = 613 }
+"00001100" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 107, "5" = 107, "6" = 112, "7" = 112 }, source_units = 547 }
+"00110110" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 141, "3" = 141, "4" = 139, "5" = 141, "6" = 149, "7" = 169 }, source_units = 901 }
+"0110" = { commands_by_row = { "0" = 73, "1" = 75, "2" = 83, "3" = 103 }, source_units = 469 }
+"01101001" = { commands_by_row = { "0" = 139, "1" = 141, "2" = 119, "3" = 139, "4" = 147, "5" = 167, "6" = 167, "7" = 169 }, source_units = 901 }
+"0110100110010110" = { commands_by_row = { "0" = 191, "1" = 193, "2" = 171, "3" = 191, "4" = 201, "5" = 221, "6" = 221, "7" = 223, "8" = 199, "9" = 219, "10" = 221, "11" = 223, "12" = 247, "13" = 249, "14" = 229, "15" = 249 }, source_units = 1477 }
+"1101001101101101" = { commands_by_row = { "0" = 231, "1" = 231, "2" = 231, "3" = 233, "4" = 255, "5" = 255, "6" = 261, "7" = 261, "8" = 257, "9" = 259, "10" = 239, "11" = 259, "12" = 287, "13" = 287, "14" = 289, "15" = 291 }, source_units = 1811 }
+"11111110" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 93, "3" = 93, "4" = 117, "5" = 117, "6" = 125, "7" = 145 }, source_units = 613 }
