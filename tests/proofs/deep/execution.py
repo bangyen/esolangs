@@ -130,9 +130,11 @@ def _rows(table: str, halts: str | None) -> list[int]:
 def run_to_answer(
     machine: VM,
     cap: int | None = None,
-    sample: Callable[[Hashable], None] | None = None,
+    sample: Callable[[Hashable], int | None] | None = None,
 ) -> int | None:
     """Steps to the answer, or ``None`` at ``cap``.
+
+    ``sample`` sees each capture and may return the steps to skip to the next.
 
     The answer is a halt or a repeated pass-start state, found by Brent's
     over pass starts. EOF on a wrapped read is already spelled ``halted``.
@@ -145,7 +147,7 @@ def run_to_answer(
     tortoise = machine.snapshot() if check_cycle else None
     exact = not machine.self_halts and not by_pass
     seen: dict[Hashable, int] = {}
-    power, passes, steps = 1, 0, 0
+    power, passes, steps, due = 1, 0, 0, 0
     while not machine.halted:
         if cap is not None and steps >= cap:
             return None
@@ -153,8 +155,8 @@ def run_to_answer(
             return steps
         machine.step()
         steps += 1
-        if sample is not None:
-            sample(_capture_workspace(machine))
+        if sample is not None and steps >= due:
+            due = steps + (sample(_capture_workspace(machine)) or 1)
         if check_cycle and machine.ip == 0:
             passes += 1
             state = machine.snapshot()

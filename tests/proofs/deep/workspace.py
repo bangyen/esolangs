@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 # Run as a script (not under pytest), the repo root is not on the path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -14,6 +15,7 @@ from esolangs import describe, encode_inputs, generate
 from esolangs.debugger import make_vm
 from esolangs.operations.instantiation import instantiate
 from esolangs.registry import BY_BOOLEAN
+from esolangs.runtime._state import WorkspaceSnapshot
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.vm import complete_vm
 from scripts.benchmark import WrittenState
@@ -39,6 +41,11 @@ from tests.proofs.deep.execution import (
 from tests.proofs.deep.linearity import REGIME_BAND, _regime_start
 from tests.support.witness_tables import parity as _parity
 from tests.support.witness_tables import row_bits
+
+#: Written bits up to which every command is captured.  A capture copies the
+#: state, so past this the gap is a thousandth of its bits: Jumpless Language's
+#: 115,000 cells at n=6 took 2 s a capture, 570,000 times.
+EXACT_BITS = 10_000
 
 #: Cost band; see ``__main__.py``.
 BAND = "by-hand"
@@ -99,10 +106,15 @@ def _written(name: str, table: str) -> int | None:
             source, stdin = program, encode_inputs(name, bits, truth_table=table)
         machine = make_vm(name, source, stdin=stdin)
         state = WrittenState(_capture_workspace(machine))
-        steps = run_to_answer(machine, STEP_CAP, state.sample)
+
+        def sample(capture: Hashable, state: WrittenState = state) -> int:
+            state.sample(cast(WorkspaceSnapshot, capture))
+            return state.bits // 1000 if state.bits > EXACT_BITS else 1
+
+        steps = run_to_answer(machine, STEP_CAP, sample)
         if steps is not None and machine.dumps_on_the_post_halt_step:
             complete_vm(machine, max_steps=0)
-            state.sample(_capture_workspace(machine))
+        state.sample(_capture_workspace(machine))
         if steps is not None and (worst is None or state.bits > worst):
             worst = state.bits
     return worst

@@ -1,12 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[deep_arities]
-# A run past six inputs takes 156,000 lines, and the measure recounts the string
-# at each (over 28 minutes to n=8).  Sampled every 500 lines, the written bits
-# are flat: 254,759 at n=8 and 255,138 at n=12.
-workspace = 6
-
 [curation]
 # Wiki page "ZTOALC L", rev. 195222 (current); 3 backlinks (Language list,
 # Semi-serious language list, User:Bangyen), no redirects, on 2026-12-21.
