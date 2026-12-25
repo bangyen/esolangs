@@ -23,7 +23,7 @@ def plain(table: str) -> str:
 ROUTES: dict[str, tuple[str, object]] = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
-    "words of six rows": ("stored_play", ...),
+    "words of five rows": ("stored_play", ...),
     "named words": ("stored._named", {}),
     "state walk": ("machine", None),
     "two numbers in step": ("paired", None),

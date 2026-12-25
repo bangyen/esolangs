@@ -1,9 +1,9 @@
 """Shakespeare's table as words on a character's stack, popped down to the row.
 
-A word holds six rows and is pushed by ``Remember X.``, where a name or a noun
+A word holds five rows and is pushed by ``Remember X.``, where a name or a noun
 says its value.  Ford holds the words, then reads: from 1 he doubles and adds
-each input, so he ends at ``2**m + row``.  Ajax takes that number, then six off
-it per word Ford pops, until below ``2**m``.  He is then ``5 - i`` short of
+each input, so he ends at ``2**m + row``.  Ajax takes that number, then five off
+it per word Ford pops, until below ``2**m``.  He is then ``4 - i`` short of
 ``2**m - 1`` for the word's row ``i``, and the word is halved as he climbs back,
 which leaves that row's answer lowest.
 """
@@ -14,8 +14,8 @@ from collections import Counter
 from functools import cache
 
 LISTEN = "Listen to your heart."
-#: Rows a word: the shortest over the 12 benchmark tables of any one size.
-_SIZE = 6
+#: Rows a word: on three random tables at n=12, 0.878 of six, 0.953 of four.
+_SIZE = 5
 
 
 @cache
