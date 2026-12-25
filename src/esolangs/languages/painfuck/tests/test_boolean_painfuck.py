@@ -6,7 +6,7 @@ import esolangs
 from esolangs.languages.painfuck import generator as boolean
 from esolangs.languages.painfuck.generator import _constant, painfuck
 from esolangs.languages.painfuck.interpreter import _Machine, run
-from esolangs.languages.painfuck.lookup import _VALUES, _moves
+from esolangs.languages.painfuck.lookup import _moves, _texts
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -33,10 +33,14 @@ class TestPainfuck:
 
 
 def test_values_build_their_residues() -> None:
-    for residue, text in enumerate(_VALUES):
-        io = ScriptedIO("")
-        run(boolean._encode(text + "o"), io)
-        assert (int(io.getvalue()) - residue) % 16 == 0
+    for start in (0, 7):
+        texts = _texts(start)
+        assert sorted(texts) == list(range(256))
+        for residue, (text, value) in texts.items():
+            io = ScriptedIO(f"{start}\n")
+            run(boolean._encode(f"i{text}o"), io)
+            assert int(io.getvalue()) == value
+            assert value % 256 == residue
     for distance, text in enumerate(_moves(60)):
         # The cell reached holds one; stepping back over it finds the start.
         machine = _Machine(boolean._encode(text), ScriptedIO(""))

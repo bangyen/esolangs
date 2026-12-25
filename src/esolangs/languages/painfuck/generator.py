@@ -5,15 +5,15 @@ The tree reads at each split: a set bit takes the arm that prints and halts
 before its closing bracket, a zero skips to the other arm.  Its last input
 becomes the answer in place.
 
-A word stores four answers a cell, and the address bits move along it
-(:mod:`.lookup`, [ablations.word_lookup]).  A table of a signed sum steps a
+A word stores eight answers a cell, and the address bits move along it
+(:mod:`.lookup`, [ablations.countdown_20261225]).  A table of a signed sum steps a
 preset answer through nested loops by the sum (:func:`_counted`).  Where few
 states read the inputs one at a time, a loop walks them (:mod:`.walk`): n=12
 two adjacent ones 74 chars.
 
 Size:
-    O(T): at most five characters a cell of four rows, and O(n) a fork.
-    n=10 parity: 61 chars, n=10 random 1847: 964 chars.
+    O(T): at most eleven characters a cell of eight rows, and O(n) a fork.
+    n=10 parity: 61 chars, n=10 random 1847: 785 chars.
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
 """
 
@@ -65,8 +65,7 @@ def painfuck(truth_table: str) -> str:
         return _constant(n, int(bit))
     kept = essential_inputs(truth_table, n)
     candidates = [_tree(truth_table, n - 1 - kept[-1]), *walk_programs(truth_table, n)]
-    if (words := word_lookup(truth_table, n, kept)) is not None:
-        candidates.append(words)
+    candidates += word_lookup(truth_table, n, kept)
     signed = signed_lookups(input_weights(truth_table, n))
     candidates += (_counted(found.table, found.weights) for found in signed)
     return _encode(min(candidates, key=len))

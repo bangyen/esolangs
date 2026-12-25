@@ -12,7 +12,7 @@ generation_work = 12
 
 [proof_status]
 labels = ["tree"]
-qualification = "tree branches read and halt at a leaf; a word of four-answer values is walked to one, under forks on the leading inputs; a signed sum steps a preset answer, and a small state machine walks the inputs"
+qualification = "tree branches read and halt at a leaf; a word of eight-answer values is walked to one, under forks on the leading inputs; a signed sum steps a preset answer, and a small state machine walks the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 7, "7" = 7 }, source_units = 17 }
@@ -72,7 +72,7 @@ construction = "esolangs.languages.painfuck.generator:painfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 964
+size = 785
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
@@ -83,13 +83,14 @@ construction = "esolangs.languages.painfuck.generator:painfuck_request"
 
 [resource_evidence.execution]
 # The tree takes at most three commands a level; the lookup's word has at
-# most n^2 values and its closing loop a bounded count of passes.
+# most n^2 values, a countdown under it five commands a cell, and its closing
+# loop at most 2,047 passes.
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
 # A lookup writes a word of at most 4n^2 rows
-# (n^2 cells of 4 answers): O(n^2) bits, the other inputs fork in code.
+# (n^2 / 2 cells of 8 answers): O(n^2) bits, the other inputs fork in code.
 growth = "poly n"
 unit = "bits"
 
@@ -115,7 +116,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 964 }
+source = { unit = "chars", value = 785 }
 seed = 0
 scale = 1
 budget = 10
@@ -124,11 +125,24 @@ rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
 notes = "Read at each split and halt on the one arm; the last input becomes the answer in place. All three-input tables total 18147 to 4666 characters, then 5410 once the forms of the last two inputs went."
 
+[ablations.countdown_20261225]
+kind = "replay"
+baseline_revision = "326cb38d94fdcbf1a9785b581eab1d771cca5ed7"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 964, after = 785, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+seed = 0
+audited = 2026-12-25
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
+notes = "A cell held four rows, spelled from 0 by adding and taking off. It now holds eight, and alwsb may first leave a countdown over the word, so that a half, a square and a sum of a cell all differ: 0.65 chars a row, 0.81 before. 0.818 on three random tables at n=10, 0.818 at n=12, 0.817 at n=14, 0.852 at n=16, 0.968 over the 36 benchmark tables; four are longer, prime at n=12 by 8.5%. Without the countdown the three at n=12 are 25% longer. An n=12 run takes 1,488 commands on average, 516 before, and up to 7,468: the last loop counts down half the cell, at most 4,095."
+
 [ablations.word_lookup]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2834, after = 964, unit = "chars" }
+source = { before = 2834, after = 785, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -140,7 +154,7 @@ notes = "The stream spent a split, a read and a print on every pair of rows. A w
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 964, unit = "chars" }
+source = { value = 785, unit = "chars" }
 budget = 30
 band = "fast"
 seed = 0

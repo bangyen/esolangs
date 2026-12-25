@@ -338,6 +338,8 @@ generator and the route still clears its bar.
   fitting outward from a power of two leaves programs up to 28% longer), SLOW ACV
   MAMMALIAN's `SEED` counts (8 to 256), Taglate's ASCII
   seed (one pass over the characters makes it 25% longer, 2.4 times at worst).
+- **A stored cell's text:** Painfuck's, by shortest path over at most 4,352 numbers a
+  start (44,363 in all at n=8 and 10).
 - **Walks and padding:** ROTfuck's pads (4), Malbolge's lookup phase (one of 94
   values, the same for every table; 40 work, no pattern seen), ZTOALC L's loops at
   line 379 (a constant picked offline from a list of starts and bands), Line's

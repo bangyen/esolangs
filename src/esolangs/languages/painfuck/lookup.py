@@ -1,13 +1,13 @@
-"""Write a word of four-answer values, then walk to one and shift its answer out.
+"""Write a word of eight-answer values, then walk to one and shift its answer out.
 
-Cell 0 is the start, which ``d`` returns to.  The word lies left of it, four
+Cell 0 is the start, which ``d`` returns to.  The word lies left of it, eight
 rows a cell, and a set address bit moves half the word further left:
 ``ia``, the move, ``zb``.  The cell it lands on is the last one skipped, so
-it may be zeroed and takes the next bit.  The last two bits halve the value
+it may be zeroed and takes the next bit.  The last three bits halve the value
 beside the pointer, whose parity is the answer.
 
-Only a value's low four bits count, so each takes the shortest text of its
-residue, some below zero; the chosen one is lifted by 16 first.
+Only a value's low eight bits count, so each takes the shortest text that turns
+what its cell holds into its residue: 0, or on a filled tape a countdown.
 
 Leading inputs past the word fork on cell 0.  The one arm ends on cell 1
 and the skip stays on cell 0, so two cells on lies either an empty cell or
@@ -20,11 +20,43 @@ from functools import cache
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.projection import read_at
 
-#: The shortest text that builds each residue modulo 16 from zero.
-_VALUES = (
-    *("", "ps", "p", "pps", "pp", "ppps", "ppp", "pts"),
-    *("pt", "cs", "ptp", "pcs", "st", "sss", "ss", "s"),
-)
+#: Texts of one repeated command by how often it runs, and what a run adds.
+_RUNS = {1: "{}", 4: "{}t", 13: "{}tt", 7: "c{}", 10: "c{}t", 49: "cc{}"}
+_STEPS = [
+    (step * times, form.format(command))
+    for command, step in (("p", 2), ("s", -1))
+    for times, form in _RUNS.items()
+]
+
+#: No cell ends above this, as the last loop counts down half of it.
+_TOP = 4095
+
+
+@cache
+def _texts(start: int) -> dict[int, tuple[str, int]]:
+    """Return the shortest text that turns ``start`` into each residue modulo 256.
+
+    Breadth first over sums, halves, squares and zero, with the value reached.
+    """
+    found: dict[int, tuple[str, int]] = {}
+    seen: set[int] = set()
+    layers: list[dict[int, str]] = [{start: ""}]
+    while len(found) < 256:
+        layer = layers.pop(0)
+        layers += [{} for _ in range(4 - len(layers))]
+        for value, text in layer.items():
+            if value in seen:
+                continue
+            seen.add(value)
+            if 0 <= value <= _TOP:
+                found.setdefault(value % 256, (text, value))
+            following = [(value + step, run) for step, run in _STEPS]
+            following += [(value >> 1, "h"), (value >> 4, "ht"), (0, "z")]
+            following.append((value * value, "k"))
+            for reached, run in following:
+                if -256 <= reached <= _TOP and reached not in seen:
+                    layers[len(run) - 1].setdefault(reached, text + run)
+    return found
 
 
 @cache
@@ -46,26 +78,42 @@ def _moves(limit: int) -> tuple[str, ...]:
     return tuple(texts)
 
 
-def _word(table: str) -> str:
-    """Return the moves and values of ``table``, ending on the last value."""
-    left = _moves(len(table) // 4)
+def _filled(cells: int) -> list[tuple[str, int]]:
+    """Return the text that leaves a countdown over the word's cells, and its top.
+
+    A cell that is not 0 has more short texts: sums, a half and a square differ.
+    """
+    texts = {value: text for text, value in _texts(0).values() if value >= cells}
+    # In order of length: the least top of the shortest, as a large one has no square.
+    shortest = len(next(iter(texts.values())))
+    top = min(value for value, text in texts.items() if len(text) == shortest)
+    return [(f"{texts[top]}alwsbd", top)]
+
+
+def _word(table: str, top: int) -> str:
+    """Return the moves and values of ``table``, ending on the last value.
+
+    Entry ``e`` starts as ``top - 1 - e``, or as 0 on a tape not filled.
+    """
+    left = _moves(len(table) // 8)
     parts: list[str] = []
     last = -1
-    for entry in range(len(table) // 4):
-        if text := _VALUES[int(table[4 * entry : 4 * entry + 4][::-1], 2)]:
+    for entry in range(len(table) // 8):
+        rows = int(table[8 * entry : 8 * entry + 8][::-1], 2)
+        if text := _texts(max(0, top - 1 - entry))[rows][0]:
             parts.append(left[entry - last] + text)
             last = entry
     return "".join(parts)
 
 
-def _forks(table: str, levels: int, gaps: list[int]) -> str:
+def _forks(table: str, levels: int, gaps: list[int], top: int) -> str:
     """Return the fork tree over the first ``levels`` inputs, words as leaves."""
     ids = subtree_ids(table)
     width = len(table) >> levels
 
     def arm(depth: int, index: int) -> str:
         if depth == levels:
-            return _word(table[index * width : (index + 1) * width])
+            return _word(table[index * width : (index + 1) * width], top)
         read = "i" * (gaps[depth] + 1)
         below = ids[depth + 1]
         one = arm(depth + 1, 2 * index + 1)
@@ -79,25 +127,29 @@ def _forks(table: str, levels: int, gaps: list[int]) -> str:
     return ("rsd" if levels else "") + arm(0, 0)
 
 
-def word_lookup(truth_table: str, n: int, kept: Sequence[int]) -> str | None:
-    """Return the lookup, or None below two ``kept`` inputs.
+def word_lookup(truth_table: str, n: int, kept: Sequence[int]) -> list[str]:
+    """Return the lookups on either tape, none below three ``kept`` inputs.
 
     A word holds at most 4n^2 rows, which keeps the commands poly n.
     """
-    if len(kept) < 2:
-        return None
+    if len(kept) < 3:
+        return []
     gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
     table = read_at(truth_table, [*kept], n)
     width = min(len(kept), (4 * n * n).bit_length() - 1)
     levels = len(kept) - width
     reads = ["i" * (gap + 1) + "a" for gap in gaps[levels:-1]]
-    left = _moves(1 << (width - 2))
+    cells = 1 << (width - 3)
+    left = _moves(cells)
     address = "".join(
-        f"{read}{left[1 << (width - 3 - rank)]}zb"
-        for rank, read in enumerate(reads[:-2])
+        f"{read}{left[cells >> (rank + 1)]}zb" for rank, read in enumerate(reads[:-3])
     )
-    # ``ptpt`` adds 16.
-    return (
-        f"{_forks(table, levels, gaps)}d{address}lptptrl{reads[-2]}lhhrlzb"
-        f"{reads[-1]}lhrlzb{'i' * gaps[-1]}qhaslssrlblo"
+    halves = "".join(
+        f"{read}l{run}rlzb"
+        for read, run in zip(reads[-3:], ("ht", "hh", "h"), strict=True)
     )
+    return [
+        f"{fill}{_forks(table, levels, gaps, top)}d{address}{halves}"
+        f"{'i' * gaps[-1]}qhaslssrlblo"
+        for fill, top in (("", 0), *_filled(cells))
+    ]
