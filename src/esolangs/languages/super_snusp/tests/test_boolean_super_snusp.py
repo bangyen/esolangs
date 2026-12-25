@@ -6,10 +6,11 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs.generation.remainder import codes
 from esolangs.languages.super_snusp import generator as boolean
 from esolangs.languages.super_snusp.generator import super_snusp
 from esolangs.languages.super_snusp.interpreter import _Machine
-from esolangs.languages.super_snusp.walk import walked
+from esolangs.languages.super_snusp.walk import _STATES, walked
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
@@ -203,3 +204,11 @@ def test_walks_run_the_loop_once_an_input() -> None:
                 io = ReadFirstIO(f"{row:0{n}b}", expected=n)
                 measure_run(_Machine(code.splitlines(), io))
                 assert io.getvalue() == table[row]
+
+
+@pytest.mark.slow
+def test_a_listed_start_has_room_for_every_machine_walked() -> None:
+    """``codes`` raises past its fixed starts; no count of states gets there."""
+    for states in range(2, _STATES + 1):
+        for accepting in range(1, states):
+            assert len(codes(states, accepting, 48)) == states

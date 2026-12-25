@@ -78,20 +78,19 @@ def test_a_sum_carries_one_bit_from_the_last_input() -> None:
 
 def test_one_number_holds_any_moves() -> None:
     """Moduli share 2 at most, and codes are odd and below them all."""
-
-    def under_double(_rejecting: int, accepting: int, last: int) -> bool:
-        return last < 2 * accepting
-
-    for offset in (0, 48):
+    for offset, power in ((0, False), (0, True), (48, False)):
         for states in range(2, 16):
             for accepting in range(1, states):
-                found = codes(states, accepting, offset, under_double)
+                found = codes(states, accepting, offset, power=power)
                 moduli = [2 * code + offset + bit for code in found for bit in (0, 1)]
                 assert len(found) == states
                 assert all(gcd(a, b) <= 2 for a, b in combinations(moduli, 2))
                 assert all(code % 2 for code in found)
                 assert found[-1] < min(moduli)
                 assert found[-1] < 2 * found[-accepting]
+                if power:
+                    middle = 1 << found[-1].bit_length() - 1
+                    assert found[-accepting - 1] < middle < found[-accepting]
         moves = [found[7 * k % states] for k in range(len(moduli))]
         number = residues(zip(moduli, moves, strict=True))
         assert [number % modulus for modulus in moduli] == moves

@@ -15,20 +15,13 @@ divisor, and ``i`` holds the code over a power of two: the answer.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
-from itertools import count
 from math import gcd
 
 from esolangs.generation.machine import machine
 from esolangs.generation.remainder import codes, residues
 
-#: The most states tried: codes for 95 take 106 s to find.
+#: The most states tried: 120 shortened none of 411 tables (2026-12-25).
 _STATES = 40
-
-
-def _split(rejecting: int, accepting: int, last: int) -> int:
-    """Return the power of two that divides rejecting codes to 0, others to 1."""
-    power = 1 << last.bit_length() - 1
-    return power if rejecting < power <= accepting else 0
 
 
 def walked(
@@ -46,7 +39,7 @@ def walked(
     answers = [bool(answer) for answer in found.answers]
     # The start's code sets the first modulus: the least of its kind.
     order = sorted(range(len(answers)), key=lambda s: (answers[s], s != found.start))
-    ranked = codes(len(order), sum(answers), 0, _split)
+    ranked = codes(len(order), sum(answers), 0, power=True)
     code = dict(zip(order, ranked, strict=True))
     moves = [
         (2 * code[state] + bit, code[to])
@@ -59,15 +52,15 @@ def walked(
     if before:
         first = min(before)
     else:
+        # A prime over every modulus fits, and one lies under twice the largest.
         first = next(
             code
-            for code in count(start // 2 + 1 | 1, 2)
+            for code in range(start // 2 + 1 | 1, 4 * ranked[-1] + 2, 2)
             if all(gcd(2 * code, modulus) <= 2 for modulus, _ in moves)
         )
         moves.append((2 * first, start))
     doublings = first.bit_length()
     number = residues([*moves, (1 << doublings, first)])
-    divisor = _split(ranked[-sum(answers) - 1], ranked[-sum(answers)], ranked[-1])
     return min(
         (
             ";".join(
@@ -81,7 +74,7 @@ def walked(
                     # The next code in e, the next i in b.
                     *("e=b/d", "e=e*d", "e=b-e", "b=e*c", "b=b+i"),
                     *("d=i+i", "d=d-c"),
-                    *_power(divisor.bit_length() - 1, {0: "a"}),
+                    *_power(ranked[-1].bit_length() - 1, {0: "a"}),
                     *("i=e/c", "d=a/d", "i=b*a"),
                 ]
             )
