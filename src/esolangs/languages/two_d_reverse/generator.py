@@ -49,6 +49,7 @@ Decisions:
     All race on cells, then characters.
 """
 
+from collections.abc import Callable
 from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
@@ -56,6 +57,7 @@ from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.two_d_reverse.counting import summed_rows
 from esolangs.languages.two_d_reverse.descriptor import PAIR, TEMPLATE_CHAR
 
@@ -171,7 +173,9 @@ def _index(
         x += 1
 
 
-def _layout(truth_table: str) -> TemplateLayout:
+def _layout(
+    truth_table: str, rank: Callable[[str], tuple[int, ...]] = grid_rank
+) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     used = essential_inputs(truth_table, n)
     lookup = _lookup(truth_table, n, used)
@@ -184,7 +188,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         _summed(truth_table, n, used),
     )
     layouts = (_render(canvas) for canvas in raced if canvas is not None)
-    return min(layouts, key=lambda layout: grid_rank(layout.source))
+    return min(layouts, key=lambda layout: rank(layout.source))
 
 
 def _constant(truth_table: str, n: int) -> _Canvas | None:
@@ -478,5 +482,5 @@ def two_d_reverse_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def two_d_reverse_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The one layout: every cell's position is part of the program."""
-    return request.template_source()
+    """The squarest drawing: a paired lookup is smaller but 46 x 407 at n=12."""
+    return _layout(request.table, balance_score)
