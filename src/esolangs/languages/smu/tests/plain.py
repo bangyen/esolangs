@@ -32,6 +32,6 @@ def _apart(table: str) -> list[list[int]]:
 
 ROUTES = {
     "ignored inputs": ("subtree_ids", _apart),
-    "delimiter macros": ("_DELIMITERS", (")(", ")n")),
     "walk": ("walked", None),
+    "four-row macros": ("_packed", None),
 }

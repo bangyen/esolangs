@@ -9,20 +9,22 @@ drop the byte's other bits, one run each, and ``()`` is the node's own
 of ``'0'``/``'1'``. The final node or pad pushes six skips, so its
 leaf runs on the byte's last bit. A node whose halves are equal, as at an input the
 table ignores, is a pad of its one half; a constant subtree is pads all
-the way down to its leaf.  ``X`` = ``)(`` and ``Y`` = ``)n`` spell a node as
-``(aXbY``: 3 characters a node and a pad.
+the way down to its leaf.  A node is 5 characters, a pad 3.
 
 Equal subtables at one level are one subtree, and a subtree two parents
 reach is a macro of its own when that is shorter: defined once, named at
 each use.
 
+From ten inputs a tree without sharing races it, every four rows a macro
+(:func:`_packed`; random at n=12: 5,620 -> 2,110 chars).
+
 Where shorter, a state machine walks the inputs, each state a program in a
 variable, looping to the input's end (walk.py): two adjacent ones at n=12:
-334 -> 172 chars.
+369 -> 172 chars.
 
 Size:
     O(T) worst case.  O(n) steps, one run per input bit.  n=10 parity: 152 chars,
-    n=10 and: 152 chars, n=10 random 1847: 1,256 chars. Constants: n=8: 109 chars;
+    n=10 and: 152 chars, n=10 random 1847: 1,118 chars. Constants: n=8: 109 chars;
     55n-1 commands.
 
 Decisions:
@@ -38,6 +40,7 @@ Decisions:
 
 import re
 from collections import Counter
+from itertools import count, product
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -56,13 +59,11 @@ _LEAVES = ("z()=(||||++||)z", "o()=(+|||++||)o")
 # Leading zero keeps these names outside the shared-subtree allocator.
 _FINAL_NODE = "0u(+)=(|)=()+kkkkkk()0u"
 _FINAL_PAD = "0v(+)=(+)()+(|)=()+kkkkkk()0v"
-#: Delimiter macros: between a node's halves, and after them.
-_DELIMITERS = ("X", "Y")
-_FIXED = (_SKIP, _NODE, _PAD, *_LEAVES, _FINAL_NODE, _FINAL_PAD, "X)(X", "Y)nY")
+_FIXED = (_SKIP, _NODE, _PAD, *_LEAVES, _FINAL_NODE, _FINAL_PAD)
 
 
-#: Macro names end in one of 44 unreserved letters; digits extend them.
-_LETTERS = "".join(c for c in ascii_letters if c not in "knmzoXY")
+#: Macro names end in one of 46 unreserved letters; digits extend them.
+_LETTERS = "".join(c for c in ascii_letters if c not in "knmzo")
 
 
 def _name(index: int) -> str:
@@ -75,7 +76,8 @@ def smu(truth_table: str) -> str:
     """Return a Smu program printing ``truth_table``'s row for its input bytes."""
     _validate_truth_table(truth_table)
     tree = _drop_unused(_shared_tree(truth_table))
-    return min(filter(None, (tree, walked(truth_table))), key=len)
+    programs = (tree, walked(truth_table), _packed(truth_table))
+    return min(filter(None, programs), key=len)
 
 
 #: A macro name: digits, then one ASCII letter.
@@ -91,9 +93,7 @@ def _drop_unused(program: str) -> str:
     """
     while True:
         counts = Counter(_NAME.findall(program))
-        dead = [
-            d for d in _FIXED if counts[d[: d.index(d[-1]) + 1]] == 2 and d in program
-        ]
+        dead = [d for d in _FIXED if counts[d[: d.index("(")]] == 2 and d in program]
         if not dead:
             return program
         for definition in dead:
@@ -125,7 +125,6 @@ def _shared_tree(truth_table: str) -> str:
     shared = sorted((k for k in kids if uses[k] > 1 and kids[k]), key=uses.__getitem__)
     names = {key: _name(index) for index, key in enumerate(reversed(shared))}
     parts = [*_FIXED]
-    joint, close = _DELIMITERS
     body: dict[tuple[int, int], str] = {}
     for key, pair in kids.items():  # post-order: children are rendered first
         final = key[0] == n - 1
@@ -133,7 +132,7 @@ def _shared_tree(truth_table: str) -> str:
             body[key] = f"({body[pair[0]]}{')0v' if final else ')m'}"
         elif pair:
             zero, one = (body[child] for child in pair)
-            body[key] = f"({zero}{joint}{one}{')0u' if final else close}"
+            body[key] = f"({zero})({one}{')0u' if final else ')n'}"
         else:
             body[key] = leaf[key]
         name = names.get(key)
@@ -141,6 +140,43 @@ def _shared_tree(truth_table: str) -> str:
             parts.append(name + body[key] + name)
             body[key] = name
     return "".join([*parts, body[root]])
+
+
+def _packed(truth_table: str) -> str | None:
+    """The full tree with a macro for each four rows, from ten inputs.
+
+    ``n)`` and ``(`` come between two trees of four rows as often as levels end
+    there.  A tree has a macro with none of them, with one and with two, so 7 of
+    8 trees are one name; from three on they are a macro of their own.
+    """
+    n = len(truth_table).bit_length() - 1
+    if n < 10:
+        return None
+    parts = [*_FIXED]
+    names = map(_name, count())
+
+    def macro(body: str) -> str:
+        name = next(names)
+        parts.append(name + body + name)
+        return name
+
+    trees = [
+        "((({})({})0u)(({})({})0u)n)".format(*("zo"[bit] for bit in bits))
+        for bits in product((0, 1), repeat=4)
+    ]
+    ended = [[macro(tree) for tree in trees]]
+    for end in ("n)(", "n)n)(("):
+        ended.append([macro(name + end) for name in ended[0]])
+    between = ["", "", ""]
+    for _ in range(3, n - 2):
+        between.append(macro(f"n){between[-1] or 'n)n)(('}("))
+    last = (1 << n - 2) - 1
+    text = ["(" * (n - 3)]
+    for at in range(last + 1):
+        ends = (~at & at + 1).bit_length() - 1 if at < last else 0
+        rows = int(truth_table[4 * at : 4 * at + 4], 2)
+        text += ended[0 if ends > 2 else ends][rows], between[ends]
+    return _drop_unused("".join([*parts, *text, "n", ")n" * (n - 3)]))
 
 
 def smu_request(request: GenerationRequest) -> Program:
