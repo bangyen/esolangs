@@ -13,7 +13,7 @@ folding_constant_local = "constant_output"  # one leaf reads the rest and prints
 
 [proof_status]
 labels = ["tree"]
-qualification = "a stored lookup pushes the table as digits on line one, two rows each, whose blocks a loop drops while line two, in lockstep, hands it one zero a block, and the last input adds to a digit that is a position in 00110; a table few states answer reads every byte onto the stack, and a loop folds each into the state until it meets the 0 below them"
+qualification = "a stored lookup pushes the table as digits on line one, two rows a digit or eight rows three, whose blocks a loop drops while line two, in lockstep, hands it one zero a block, and the last input, or the last three, add to a digit that is a position in 00110 or in 00010111000; a table few states answer reads every byte onto the stack, and a loop folds each into the state until it meets the 0 below them"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 226, "1" = 238, "2" = 238, "3" = 250, "4" = 238, "5" = 250, "6" = 250, "7" = 244 }, source_units = 79 }
@@ -42,7 +42,7 @@ archive_context = { audited = "2026-10-29" }
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10253, after = 2547, unit = "chars" }
+source = { before = 10253, after = 2041, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -50,6 +50,19 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.pilas.generator:pilas_request"
 notes = "The table is one digit for two rows on line one's stack, and {} drops a digit. Line two holds the count as zeros and runs in lockstep with line one's drop loop. Without it the 12 benchmark tables are 3.0 times as long (6 of them shorter with it); counting on line two, rather than dropping for every input, saves 28.0% (6 shorter)."
+
+[ablations.three_answers_a_digit]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2547, after = 2041, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.pilas.generator:pilas_request"
+notes = "A digit was two rows. As a position in a string where every run of three differs it is three answers, and three inputs that each drop one digit read eight rows off three, as blocks overlap in one. What they add goes to line two, whose spin takes a value under its 0 every third turn, and which tests the sum. Every table that reads all its inputs costs the same: n=8 359, where two rows a digit still ship, 540 -> 499 at n=9, 842 -> 735 at n=10, 2,547 -> 2,041 at n=12, 9,003 -> 6,920 at n=14. On the 12 benchmark tables 6 are shorter and none longer."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -81,7 +94,7 @@ construction = "esolangs.languages.pilas.generator:pilas_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 2547
+size = 2041
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"

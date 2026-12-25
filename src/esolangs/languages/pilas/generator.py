@@ -14,9 +14,9 @@ folds the bytes waiting on the stack into a state in a loop (walk.py; n=12 two
 adjacent ones: 106 chars).  The first of equal lengths is kept.
 
 Size:
-    The lookup's length at most, T/2 + O(sqrt T), the same for every table
+    The lookup's length at most, 3T/8 + O(sqrt T), the same for every table
     that reads all its inputs;
-    n=4 parity: 74 chars, n=12 random 1847: 2,547 chars.
+    n=4 parity: 74 chars, n=12 random 1847: 2,041 chars.
     Root constants retain every read: n+13+2b chars, 2n+15+4b steps;
     6n+14+bl(3n+10)+bl(n) written bits at most.
 """

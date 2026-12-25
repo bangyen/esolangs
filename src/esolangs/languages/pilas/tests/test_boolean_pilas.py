@@ -6,9 +6,9 @@ from collections.abc import Iterable
 import pytest
 
 import esolangs
+from esolangs.generation.projection import input_weights
 from esolangs.languages.pilas import lookup
 from esolangs.languages.pilas.interpreter import _Machine, run
-from esolangs.languages.pilas.lookup import stored_lookup
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -86,21 +86,25 @@ def _check_constants() -> None:
                         )
 
 
+@pytest.mark.parametrize("last", [1, 3])
 @pytest.mark.parametrize("counted", range(5))
 def test_lookup_answers_however_many_inputs_are_counted(
-    counted: int, monkeypatch: pytest.MonkeyPatch
+    counted: int, last: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Counted and uncounted blocks, with an ignored input in each phase."""
+    """Counted and uncounted blocks, with an ignored input in each phase.
+
+    ``last`` inputs read a digit: two rows each, or eight on three.
+    """
     monkeypatch.setattr(lookup, "_counted", lambda _: counted)
     core = "".join(random.Random(counted).choices("01", k=64))
-    for ignored in (None, 0, 3, 6):
+    for ignored in (None, 0, 3, 5, 6):
         n = 6 if ignored is None else 7
         rows = [row_bits(row, n) for row in range(1 << n)]
         table = "".join(
             core[int("".join(str(b) for i, b in enumerate(bits) if i != ignored), 2)]
             for bits in rows
         )
-        program = stored_lookup(table, n)
+        program = lookup._lookup(*input_weights(table, n), last)
         assert program is not None
         sample = random.Random(counted).sample(range(1 << n), 12)
         assert "." not in program[: program.rindex(",")]
