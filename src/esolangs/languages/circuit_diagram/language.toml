@@ -2,7 +2,6 @@
 # only their own section and skip this file when it is absent.
 
 [deep_arities]
-linearity = 13
 workspace = 12
 
 [curation]

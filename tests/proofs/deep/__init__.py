@@ -7,8 +7,6 @@ section and skips a package whose file or section is absent.
 registry id.  A generator left out gets the suite's default.  Section
 rationale, formerly the ledger's comments:
 
-- linearity: builds are measured in seconds; each override is the lowest
-  arity that still clears ``MIN_RUNGS`` past its last route change.
 - execution: a ceiling above the default reaches ``MIN_RUNGS`` past the
   last route change or a plateau the default window ends inside; one
   below it caps loading time.  It applies to the dense pass too.
@@ -35,7 +33,7 @@ PACKAGES = ROOT / "src" / "esolangs" / "languages"
 TABLE = "deep_arities"
 
 #: Sections whose values are arity ceilings.
-ARITY_SECTIONS = ("linearity", "execution", "workspace", "generation_work")
+ARITY_SECTIONS = ("execution", "workspace", "generation_work")
 #: Sections whose values are exemption reasons.
 REASON_SECTIONS = ("workspace_step_exempt", "linearity_exempt")
 SECTIONS = ARITY_SECTIONS + REASON_SECTIONS

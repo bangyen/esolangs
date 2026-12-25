@@ -11,8 +11,6 @@ sparse_tree_race = { tables = [{ arity = 5, rule = "and" }, { arity = 6, rule = 
 # The lookup route starts at n = 8 (291 -> 115 bits on a dense table), so the
 # fit needs n = 8..12 for its five rungs.
 workspace = 12
-# Size settles only past n=12: the difference ratio is 5.5 there, 3.3 at 13 and 14.
-linearity = 13
 
 [curation]
 backlinks = 1

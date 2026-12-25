@@ -5,7 +5,6 @@
 eight_input_index = { tables = [{ arity = 10, rule = "dense" }, { arity = 11, rule = "dense" }], benchmark = false, test = "test_boolean_bfstack.py::test_the_byte_index_does_not_wrap" }
 
 [deep_arities]
-linearity = 14
 workspace = 9
 
 [curation]

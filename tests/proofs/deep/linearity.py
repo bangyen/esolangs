@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import random
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -27,12 +28,33 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 
 #: Cost band; see ``__main__.py``. It builds every generator at rising
-#: arity, and 30s is too slow for CI to spend on every push.
+#: arity, and 110s is too slow for CI to spend on every push.
 
 BAND = "by-hand"
-COST = 30.0
+COST = 110.0
 
-_SHAPES = (("dense", _nested_dense), ("parity", _parity))
+
+def _random(n: int) -> str:
+    """A seeded random table, drawn afresh at each arity (``execution._dense``)."""
+    width = 1 << n
+    return f"{random.Random(n).getrandbits(width):0{width}b}"
+
+
+def _sparse(n: int) -> str:
+    """One 1, at a seeded place, in every 32 rows."""
+    rng, width = random.Random(n), 1 << n
+    ones = {at + rng.randrange(min(32, width)) for at in range(0, width, 32)}
+    return "".join("1" if row in ones else "0" for row in range(width))
+
+
+#: A construction can be linear on one kind of table and not on another, so
+#: each shape needs its own verdict.
+_SHAPES = (
+    ("dense", _nested_dense),
+    ("parity", _parity),
+    ("random", _random),
+    ("sparse", _sparse),
+)
 
 #: Most the difference ratio may exceed its linear value of four.  The
 #: settled cohort's worst is 4.29 and the ``T log T`` control reads 4.75 to
@@ -64,13 +86,19 @@ REGIME_BAND = (0.5, 4.0)
 #: three, because the statistic compares two arities of the same parity.
 MIN_RUNGS = 3
 
-#: Arity ceilings.  Deliberately fixed rather than a time budget -- a
-#: wall-clock cutoff would climb further on a fast machine than in CI (~2.3 times
-#: slower here) and quietly change the verdict.  The default reaches n=12; the
-#: overrides are the generators whose builds are measured in seconds, each set
-#: to the lowest arity that still clears MIN_RUNGS past its last route change.
+#: Arities every shape is built to.  Deliberately fixed rather than a time
+#: budget -- a wall-clock cutoff would climb further on a fast machine than in
+#: CI (~2.3 times slower here) and quietly change the verdict.
 MAX_ARITY = 12
-ARITY_OVERRIDE = deep_arities("linearity")
+
+#: How far a shape still without a reading climbs: a late route change leaves
+#: too few rungs past it at :data:`MAX_ARITY`.
+CEILING = 15
+
+#: How much further a reading over the bound is taken before it counts, since a
+#: route taken over between two rungs reads as a bump (1 + i: 4.52 on random
+#: tables at n=11, 3.98 to 4.08 at n=13 to 15).
+REREAD = 2
 
 
 @dataclass
@@ -85,6 +113,7 @@ class Growth:
     shape: str = ""
     arity: int = 0
     regime: int = 0
+    #: The shapes that gave no reading, which fails the generator.
     reason: str = ""
 
     @property
@@ -94,14 +123,20 @@ class Growth:
 
 
 def _series(
-    fn: Callable[[str], object], make: Callable[[int], str], top: int, *, area: bool
+    fn: Callable[[str], object],
+    make: Callable[[int], str],
+    top: int,
+    *,
+    area: bool,
+    below: list[tuple[int, int]] | None = None,
 ) -> list[tuple[int, int]]:
     """(arity, emitted size) for every arity the generator accepts.
 
     ``area`` counts a text grid's cells, the unit its ledger row is stated in.
+    ``below`` is the series already built, to be extended.
     """
-    out = []
-    for n in range(1, top + 1):
+    out = list(below or [])
+    for n in range(out[-1][0] + 1 if out else 1, top + 1):
         try:
             program = fn(make(n))
             grid = area and not isinstance(program, Raster | CompressedText)
@@ -111,9 +146,11 @@ def _series(
     return out
 
 
-def _regime_start(series: list[tuple[int, int]]) -> int:
+def _regime_start(
+    series: list[tuple[int, int]], band: tuple[float, float] = REGIME_BAND
+) -> int:
     """The arity after the last route change."""
-    lo, hi = REGIME_BAND
+    lo, hi = band
     start = series[0][0]
     for (_a, before), (b, after) in itertools.pairwise(series):
         if before and not lo <= after / before <= hi:
@@ -151,10 +188,30 @@ def _classes(series: list[tuple[int, int]]) -> list[list[tuple[int, int]]]:
     return out
 
 
-def _trend(series: list[tuple[int, int]]) -> float | None:
-    """Successive-difference ratio over three same-parity rungs."""
+def _split_classes(series: list[tuple[int, int]]) -> list[list[tuple[int, int]]]:
+    """:func:`_classes` with each parity's route changes found on its own.
+
+    For a generator whose odd and even arities take different routes, where
+    every adjacent step reads as a route change.  A step is two arities, so
+    the band is squared.  Both parities must have their rungs.
+    """
+    lo, hi = REGIME_BAND
+    out = []
+    for parity in (0, 1):
+        own = [row for row in series if row[0] % 2 == parity]
+        if own:
+            start = _regime_start(own, (lo**2, hi**2))
+            own = [row for row in own if row[0] >= start]
+        if len(own) < MIN_TREND_RUNGS:
+            return []
+        out.append(own[-MIN_TREND_RUNGS:])
+    return out
+
+
+def _trend(classes: list[list[tuple[int, int]]]) -> float | None:
+    """Worst successive-difference ratio over the same-parity rungs."""
     worst = None
-    for rungs in _classes(series):
+    for rungs in classes:
         (_a, s1), (_b, s2), (_c, s3) = rungs
         if s2 - s1 <= 0:
             continue
@@ -164,64 +221,103 @@ def _trend(series: list[tuple[int, int]]) -> float | None:
     return worst
 
 
-def _fit(series: list[tuple[int, int]]) -> tuple[float, float, float] | None:
+def _fit(classes: list[list[tuple[int, int]]]) -> tuple[float, float, float]:
     """Least-squares ``a * T + b`` over the same rungs, for the report."""
-    classes = _classes(series)
-    if not classes:
-        return None
     return max(
         (_line([(2**n, size) for n, size in rungs]) for rungs in classes),
         key=lambda fitted: fitted[2],
     )
 
 
-def _ratio(series: list[tuple[int, int]]) -> float | None:
-    """Two-step growth of one ``(arity, size)`` series, past any route change."""
-    if len(series) < MIN_RUNGS:
+def _ratio(classes: list[list[tuple[int, int]]]) -> float | None:
+    """Worst per-input growth over two-arity steps.
+
+    What is read where there is no difference ratio: rungs that do not grow,
+    so a program that does not grow with its table passes here at x1.
+    """
+    if not classes:
         return None
-    past = _past_regime(series)
-    if len(past) < MIN_RUNGS:
+    return max(sqrt(rungs[-1][1] / rungs[-2][1]) for rungs in classes)
+
+
+def _over(trend: float | None, ratio: float | None) -> bool:
+    """Whether a reading is over its bound."""
+    if trend is not None:
+        return trend > MAX_DIFF_RATIO
+    return ratio is not None and ratio > MAX_GROWTH
+
+
+def _reading(shape: str, classes: list[list[tuple[int, int]]]) -> Growth | None:
+    """One shape's reading, or ``None`` without three same-parity rungs."""
+    if not classes:
         return None
-    return sqrt(past[-1][1] / past[-3][1])
+    slope, intercept, _ = _fit(classes)
+    rows = sorted(row for rungs in classes for row in rungs)
+    return Growth(
+        generator="",
+        trend=_trend(classes),
+        slope=slope,
+        intercept=intercept,
+        ratio=_ratio(classes),
+        shape=shape,
+        arity=rows[-1][0],
+        regime=rows[0][0],
+    )
+
+
+def _shape(
+    fn: Callable[[str], object],
+    shape: str,
+    make: Callable[[int], str],
+    *,
+    area: bool,
+) -> Growth | None:
+    """Climb until the shape reads, and once more if it reads over the bound."""
+    top = MAX_ARITY
+    series = _series(fn, make, top, area=area)
+    while not _classes(series) and top < CEILING:
+        top += 1
+        series = _series(fn, make, top, area=area, below=series)
+    here = _reading(shape, _classes(series) or _split_classes(series))
+    if here is None or not _over(here.trend, here.ratio):
+        return here
+    series = _series(fn, make, top + REREAD, area=area, below=series)
+    return _reading(shape, _classes(series) or _split_classes(series))
+
+
+def judge(fn: Callable[[str], object], name: str, *, area: bool) -> Growth:
+    """The worst shape's reading, naming every shape that gave none."""
+    read, unread = [], []
+    for shape, make in _SHAPES:
+        here = _shape(fn, shape, make, area=area)
+        if here is None:
+            unread.append(shape)
+        else:
+            read.append(here)
+    worst = max(
+        read,
+        key=lambda row: (
+            _over(row.trend, row.ratio),
+            row.trend is not None,
+            row.trend or row.ratio or 0.0,
+        ),
+        default=Growth(name),
+    )
+    worst.generator = name
+    if unread:
+        worst.reason = f"no reading on {', '.join(unread)}"
+    return worst
 
 
 def measure(key: str, name: str) -> Growth:
-    """Worst-fitting shape for one generator, past any route change."""
+    """:func:`judge` the registered generator."""
     fn = generator_for(BY_BOOLEAN[key].name)
-    top = ARITY_OVERRIDE.get(key, MAX_ARITY)
-    worst = Growth(generator=name, reason="no shape produced enough rungs")
-    for shape, make in _SHAPES:
-        series = _series(fn, make, top, area=by_area(name))
-        trend = _trend(series)
-        fitted = _fit(series)
-        ratio = _ratio(series)
-        if trend is None and ratio is None:
-            continue
-        past = _past_regime(series)
-        here = Growth(
-            generator=name,
-            trend=trend,
-            slope=0.0 if fitted is None else fitted[0],
-            intercept=0.0 if fitted is None else fitted[1],
-            ratio=ratio,
-            shape=shape,
-            arity=past[-1][0],
-            regime=past[0][0],
-        )
-        if not worst.measured:
-            worst = here
-        elif here.trend is not None and worst.trend is not None:
-            worst = max(worst, here, key=lambda row: row.trend or 0.0)
-        elif here.trend is not None:
-            worst = here  # the trend outranks a bare backstop ratio
-        elif worst.trend is None:
-            worst = max(worst, here, key=lambda row: row.ratio or 0.0)
-    return worst
+    return judge(fn, name, area=by_area(name))
 
 
 def _fails(row: Growth) -> str:
     """Why this generator fails the contract, or "" if it does not."""
-    if not row.measured:
+    if row.reason:
         return row.reason
     if row.trend is not None:
         if row.trend > MAX_DIFF_RATIO:
@@ -255,8 +351,8 @@ def _self_check() -> list[tuple[str, float, float]]:
     out = []
     for label, superlinear, fn in _CONTROLS:
         series = [(n, fn(n)) for n in span]
-        trend = _trend(series)
-        ratio = _ratio(series)
+        trend = _trend(_classes(series))
+        ratio = _ratio(_classes(series))
         assert trend is not None, label
         assert ratio is not None, label
         if superlinear:
@@ -311,7 +407,7 @@ def main() -> int:
     )
     for row in sorted(measured, key=lambda r: -(r.trend or 0)):
         tag = "  [exempt]" if row.generator in exempt else ""
-        if not row.measured:
+        if row.reason:
             print(f"  {row.generator:30s} {'UNPROVEN':>7s}  {row.reason}{tag}")
             continue
         where = f"{row.shape} n={row.arity}, from n={row.regime}"

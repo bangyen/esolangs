@@ -1,11 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[deep_arities]
-# Parity steps once from 148 chars at n=9 to 160 at n=10 and is 161 at n=13;
-# n=12 alone reads the step as growth (12.0).
-linearity = 13
-
 [curation]
 backlinks = 0
 admitted = 2026-12-22T08:00:00+00:00
