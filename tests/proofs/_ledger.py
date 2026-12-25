@@ -142,7 +142,7 @@ def load(path: Path | None = None) -> Ledger:
     )
     assert heading in schemes, "Size dispatch no longer names its exemption list"
     exemptions = schemes.split(heading, 1)[1]
-    names = frozenset(re.findall(r"^- ([^:\n]+):", exemptions, re.MULTILINE))
+    names = frozenset(re.findall(r"^- (.+?):(?=\s)", exemptions, re.MULTILINE))
     assert names, "Size dispatch no longer names which rows lack a tree route"
 
     cap = _section(text, "Resource-ceiling audit")

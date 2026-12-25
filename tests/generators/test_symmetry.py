@@ -10,7 +10,6 @@ from esolangs.generation import helpers
 from esolangs.generation.lookup import (
     change_points,
     constant_output,
-    counted_outputs,
     packed_cells,
     prefix_counts,
     symmetric_outputs,
@@ -26,6 +25,7 @@ from esolangs.generation.projection import (
     split_lookups,
     weighted_sum,
 )
+from tests.support.symmetry import counted_outputs
 from tests.support.witness_tables import parity
 
 

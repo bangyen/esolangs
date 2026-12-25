@@ -10,7 +10,6 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_area, grid_width
-from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     counted_lookup,
     counted_lookups,
@@ -46,6 +45,7 @@ from tests.support.generator_support import (
     assert_constant_roots,
     assert_saved_rows,
 )
+from tests.support.symmetry import counted_outputs
 from tests.support.witness_tables import witnesses
 
 

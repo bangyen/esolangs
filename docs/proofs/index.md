@@ -245,9 +245,13 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   table. From n=8 a symbol of the string holds five rows.
 - Jumpless Language: No instruction branches: it stores one cell a 1 row, or one
   line four rows, and adds each input's weight to the address.
+- moar cheese :3: Queues the answers and lets each input keep one half; it has a
+  tree too, but three inputs save too little on it to show.
 - oBrainfuck: Lays the table on the tape and moves the head by each input
   bit across a zero block.
   `essential_inputs` drops ignored inputs; a constant table prints its bit.
+- Piet: Packs row pairs into strips one pointer crosses, or compares one signed
+  sum of the inputs.
 - Q-BAL: Shifts the projected table integer by the row index or sums the
   selected inputs for parity. Both return the remainder modulo two.
 - Shakespeare: Recalls the table from a stack, one entry a row, or six rows a
@@ -275,6 +279,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   walks a state machine's moves in the heap.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
+- ZTOALC L: Writes one cell a value of the summed inputs and adds up its
+  address; equal subfunctions share an array.
 
 ## Generator ledger
 
