@@ -1,33 +1,23 @@
-"""Globe Boolean program generator: a parity filter halving the table per input.
+"""Globe Boolean program generator: one state halves the table by each input.
 
-The initial string is the inputs, ``A`` or ``B`` with level subscripts,
-then the table: ``X`` or ``Y`` per row, or one symbol per block of ``2^d``
-rows.  Level k's state makes ``Bₖ`` odd, so every table symbol follows
-``bit_k`` odd inputs.  The essential inputs run last first.
-
-The first d levels decode blocks: a block becomes its even rows at parity
-0 and its odd rows at parity 1, so the inputs' bits select the rows whose
-low index bits match, in order.  A block whose rows pair up equally is
-named for its half and needs no rule; the others get fresh letters.  The
-remaining levels, ``S₋``, make every row odd too: the row at index j
-follows ``bit_k + j`` odd symbols, and ``S₋1X:@1`` and ``S₋1Y:@1`` delete
-those at odd parity.  One row is left, and in ``F``, where only ``Y`` is
-odd, the state change prints its ``0`` or ``1``.
+The initial string is the inputs, ``A`` or ``B`` with level subscripts, then the
+table, ``X`` or ``Y`` a row; ``I`` expands it where a symbol stands for k rows.
+In ``S`` the rows at odd parity go.  Every row is odd there and so is a plain
+``B``, the last input left, so the even rows stay after an ``A`` and the odd ones
+after a ``B``.  That step deletes this ``B`` and takes a level off the others,
+all before it.  In ``T`` only the rows are odd: a lone one goes on to ``F``,
+where only ``Y`` is odd, and the state change prints its ``0`` or ``1``.
 
 A table by a weighted sum of its inputs instead halves the sum and one answer
 a sum together (:func:`_summed`): majority at n=12 737 -> 179 chars.
 
 Size:
-    O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
-    while that shrinks the program: O(T);
-    from sixteen inputs the first candidate packs a power of two near n/2
-    rows per cell, keeping the live symbol string linear in bits;
-    n=4 parity: 149 chars, n=10 random 1847: 792 chars; n=16 random 1847: 19,687 chars
+    O(T/k) table symbols, a rule a distinct one, O(n log n) more: O(T);
+    n=4 parity: 148 chars, n=10 random 1847: 584 chars; n=16 random 1847: 13,684 chars
 
 Decisions:
-    One state per level filters in one step: the screen's read, then
-    keep-even or keep-odd, states took three.  Blocks decode in their own
-    levels ([ablations.blocks_20261129]).
+    A state a level took three rules each, and symbols decoded in the levels
+    two rules a symbol ([ablations.one_state_20261225]).
 """
 
 from itertools import groupby, pairwise
@@ -70,62 +60,6 @@ def _level(index: int) -> str:
 def _fresh(index: int) -> str:
     letter, rest = _FRESH[index % len(_FRESH)], index // len(_FRESH)
     return letter + _level(rest)
-
-
-class _Blocks:
-    """Blocks of rows, hash-consed: ids 0 and 1 are rows, others pairs.
-
-    Each block's halves (its even rows, its odd rows) are built from its
-    parts' halves, so a distinct block costs O(1).
-    """
-
-    def __init__(self) -> None:
-        self.ids: dict[tuple[int, int], int] = {}
-        self.halves: list[tuple[int, int]] = [(0, 0), (1, 1)]
-
-    def join(self, left: int, right: int) -> int:
-        key = (left, right)
-        if key not in self.ids:
-            if left < 2:
-                halves = key
-            else:
-                (le, lo), (re, ro) = self.halves[left], self.halves[right]
-                halves = (self.join(le, re), self.join(lo, ro))
-            self.ids[key] = len(self.halves)
-            self.halves.append(halves)
-        return self.ids[key]
-
-    def plain(self, block: int) -> bool:
-        """Whether the block is a row, or names its equal halves."""
-        return block < 2 or self.halves[block][0] == self.halves[block][1]
-
-
-def _decode(
-    blocks: _Blocks, table: list[int], depth: int
-) -> tuple[list[str], list[str]]:
-    """Return the table's symbols and the decode rules of levels depth..1."""
-    present, by_depth = list(dict.fromkeys(table)), []
-    for _ in range(depth):
-        by_depth.append([block for block in present if not blocks.plain(block)])
-        present = list(dict.fromkeys(h for b in present for h in blocks.halves[b]))
-    names: dict[int, str] = dict(enumerate("XY"))
-    for block in [b for fresh in by_depth for b in fresh]:
-        names.setdefault(block, _fresh(len(names) - 2))
-
-    def name(block: int) -> str:
-        return names[block] if block in names else name(blocks.halves[block][0])
-
-    rules = [
-        f"{_decoder(depth - j)}{p}{names[block]}:{name(blocks.halves[block][p])}"
-        for j, fresh in enumerate(by_depth)
-        for block in fresh
-        for p in (0, 1)
-    ]
-    return [name(block) for block in table], rules
-
-
-def _decoder(depth: int) -> str:
-    return "D" + _level(depth - 1)
 
 
 def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
@@ -184,31 +118,22 @@ def _summed(lookup: WeightedLookup) -> TemplateLayout | None:
     return layout_fragments((*filter(None, head), tail), char=TEMPLATE_CHAR)
 
 
-def _packed(rows: str, levels: int, depth: int) -> tuple[int, list[str], list[str]]:
-    """Return the levels that decode blocks, the table's symbols and their rules.
+def _packed(rows: str) -> tuple[list[str], list[str]]:
+    """Return the table's symbols and the rules that expand them.
 
-    Blocks deepen from ``depth`` while that shrinks the program; each depth
-    halves the table, so the attempts cost O(T) together.
+    A symbol stands for k rows, k the one with the shortest program; rows past the
+    last whole symbol stay.
     """
-    blocks = _Blocks()
-
-    def deeper(table: list[int]) -> list[int]:
-        return [blocks.join(table[i], table[i + 1]) for i in range(0, len(table), 2)]
-
-    table = [int(row) for row in rows]
-    for _ in range(depth):
-        table = deeper(table)
-    string, decoding = _decode(blocks, table, depth)
-    while depth < levels:
-        table = deeper(table)
-        packed, rules = _decode(blocks, table, depth + 1)
-        cost = sum(len(rule) + 1 for rule in rules) - sum(
-            len(rule) + 1 for rule in decoding
-        )
-        if len("".join(string)) - len("".join(packed)) <= cost:
-            break
-        depth, string, decoding = depth + 1, packed, rules
-    return depth, string, decoding
+    layouts = []
+    for size in range(1, len(rows).bit_length()):
+        whole = len(rows) // size * size if size > 1 else 0
+        blocks = [rows[i : i + size] for i in range(0, whole, size)]
+        names = {block: _fresh(k) for k, block in enumerate(dict.fromkeys(blocks))}
+        rules = [f"I0{name}:{block}" for block, name in names.items()]
+        layouts.append(([names[block] for block in blocks] + [*rows[whole:]], rules))
+    return min(
+        layouts, key=lambda layout: len("".join(layout[0]) + "\n".join(layout[1]))
+    )
 
 
 def _laid_out(truth_table: str, chunks: int) -> TemplateLayout:
@@ -220,7 +145,7 @@ def _laid_out(truth_table: str, chunks: int) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     bit = constant_output(truth_table)
     used = essential_inputs(truth_table, n) if bit is None else []
-    levels = {slot: _level(k) for k, slot in enumerate(used)}
+    levels = {slot: _level(k) for k, slot in enumerate(reversed(used))}
     tokens: list[str | InputSlot] = []
     for slot in range(n):
         # An inessential input takes an unused level's subscript: inert.
@@ -228,37 +153,27 @@ def _laid_out(truth_table: str, chunks: int) -> TemplateLayout:
     if bit is not None:
         tokens.append(f"{'XY'[int(bit)]} I\nI0:${_ZERO}{'+' * int(bit)}!\n")
         return layout_fragments(tokens, char=TEMPLATE_CHAR)
-    m = len(used)
-    least = min(m, (n // 2).bit_length() - 1) if n >= 16 else 0
-    depth, string, decoding = _packed(read_at(truth_table, used, n), m, least)
-    tokens.append(_body(m, depth, string, decoding, chunks))
+    rows = read_at(truth_table, used, n).translate(str.maketrans("01", "XY"))
+    tokens.append(_body(len(used), *_packed(rows), chunks))
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 
-def _body(
-    m: int, depth: int, string: list[str], decoding: list[str], chunks: int
-) -> str:
-    states = [f"S{_level(k)}" for k in range(m)]
-    for j in range(depth):
-        states[m - 1 - j] = _decoder(depth - j)
-    rules = [*decoding, f"I0:{states[-1]}{_ZERO}", "S₋1X:@1", "S₋1Y:@1"]
+def _body(m: int, string: list[str], expanding: list[str], chunks: int) -> str:
+    """Return the table and the rules that halve it once an input."""
+    # T goes back to S once an input but the last, and prints a share each time.
+    each, first = divmod(len(_ZERO), m - 1) if m > 1 else (0, len(_ZERO))
+    rules = [*expanding, f"I0:S{'+' * first}"]
     if chunks:
         header = _SEED + _level(m + 1) + f" {_SOW}\n"
         rules = [*_sow(string, chunks, m + 1), *rules]
     else:
         header = "".join(string) + " I\n"
-    for k in reversed(range(m)):
-        here, after = states[k], states[k - 1] if k else "F"
-        rules += (
-            f"{here}0B{_level(k)}:B{_level(k)}@1",
-            f"{here}0:{after}",
-            f"{here}1:{after}",
-        )
-    if states[0] == "S":
-        # Two rows enter S.  An even total there means a 0 input, which keeps
-        # the first: a second step in S keeps it again, on an odd total.
-        rules.remove("S0:F")
-    rules += ("F0Y:Y@1", "F0:$!", "F1:$+!")
+    rules += ("S0B:@1", "S1X:@1", "S1Y:@1", "S0:T", "S1:T")
+    # The last input left is the one without a subscript.
+    rules += (f"S0B{_level(k)}:B{_level(k - 1)}" for k in range(1, m))
+    if m > 1:
+        rules.append(f"T0:S{'+' * each}")
+    rules += ("T0X:X@1", "T0Y:Y@1", "T1:F", "F0Y:Y@1", "F0:$!", "F1:$+!")
     return header + "\n".join(rules) + "\n"
 
 

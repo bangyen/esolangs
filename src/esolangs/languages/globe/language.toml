@@ -9,16 +9,18 @@ admitted = 2026-11-29T22:00:00+00:00
 version = 1
 archive_context = {}
 
-[ablations.blocks_20261129]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 792, unit = "chars" }
+[ablations.one_state_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 1617, after = 1346, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.globe.generator:globe_request"
-notes = "Blocks of 2^d rows, d deepening while the program shrinks: 0.574 of the size over the 12 benchmark tables, nine of them shorter; n=10 random 1847 takes 792 chars against 1,373 unpacked. The weighted sums beside them take 0.773 and shorten three: parity, majority and multiples of three."
+notes = "A level had a state and three rules, 25 characters, and symbols of 2^d rows decoded in the last d levels by two rules each. One state now halves for every input, whose rule takes a level off its subscript, 8 characters; a second state counts the rows, and leaves at one. Symbols of any k rows expand first, one rule each. Three random tables at n=12: 1,617 -> 1,346 (0.832 on each), n=10 0.737, n=14 0.807, n=16 0.695, n=3 1.079; the 12 benchmark tables 0.914, nine shorter and two longer: select 541 -> 789, whose blocks had equal halves, and brackets 735 -> 738. Script: notes/six-second/."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -31,7 +33,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 149
+size = 148
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -40,7 +42,7 @@ construction = "esolangs.languages.globe.generator:globe_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 792
+size = 584
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -56,13 +58,13 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "every input is an A or B symbol; one level per essential input makes its B odd, so the table's blocks or rows see the bit and keep the half it selects, and the one row left prints from F"
+qualification = "every input is an A or B symbol; one state halves the rows by the last input left, whose B is odd as every row is, and takes a level off the others; a second state counts the rows left and goes back until one is, which prints from F"
 
 [[evidence.anchors]]
 arity = 16
 rule = "random"
 seed = 1847
-size = 19687
+size = 13684
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -72,15 +74,15 @@ version = 3
 construction = "esolangs.languages.globe.generator:globe_request"
 
 [resource_evidence.execution]
-# One step in I, one a level, one in F, for m essential inputs; parity
+# One step in I, two an input, one in F, for m essential inputs; parity
 # attains m = n.
 growth = "poly n"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Decode halves are independent essential bits. Later filters only delete
-# cells. Ignored slots share a subscript and may introduce a second ID.
-growth = "linear"
+# I expands the table to a cell a row and later steps only delete cells.  X and
+# Y are numbered after the 2m input symbols, so a cell takes O(log n) bits.
+growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
@@ -88,14 +90,14 @@ growth = "linear"
 unit = "characters"
 
 [catalogue]
-folding_constant = "each level filters the whole symbol string by parity, whatever a span holds; a constant table filters nothing (67 chars at n=8), and a constant half costs 443 against 443 for random"
+folding_constant = "S filters every row by parity, whatever a span holds; a constant table filters nothing (66 chars at n=8), and a constant half costs 318 against 318 for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4, "4" = 5, "5" = 4, "6" = 4, "7" = 4 }, source_units = 130 }
-"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 139 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 168 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 150 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 138 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4 }, source_units = 129 }
 "01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4, "4" = 5, "5" = 4, "6" = 4, "7" = 4 }, source_units = 130 }
-"0110100110010110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 5 }, source_units = 149 }
-"1101001101101101" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 203 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 148 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 148 }
 "11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4, "4" = 5, "5" = 4, "6" = 4, "7" = 4 }, source_units = 130 }
