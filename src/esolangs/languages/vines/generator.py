@@ -1,12 +1,13 @@
 """Vines Boolean program generator: a memory table and a hex-addressed read.
 
-Writer vines, value ``F``, climb the table in columns side by side, so one
-newline serves them all: ``b`` or ``d`` steps to the next cell and ``@``
-writes ``F`` where the row's bit is 1.  Each pair starts from one cell, one
-column going up and one down.  Its vine spells the cell on the way up, ``b``
-a unit and ``^`` a hex digit, a ``0`` vine beside it feeding every ``^``, and
-a branch makes the pair: two columns at any arity.  Memory stems size the
-plane at T + 2 cells.
+Writer vines, value ``F``, climb the table: ``b`` or ``d`` steps to the next
+cell and ``@`` writes ``F`` where the row's bit is 1.  A pair of columns goes
+up from the first cell and down from the last.  From about eight inputs on more
+pairs stand over the reader, whose rows are mostly blank: one vine slants over
+it and branches up into each.  A pair's vine spells its cell on the way up,
+``b`` a unit and ``^`` a hex digit, a ``0`` vine beside it feeding every ``^``,
+and parts into one column up and one down; the pairs share the table so that
+all end about level.  Memory stems size the plane at T + 2 cells.
 Each input is a seed, ``0`` or ``F``; four rows of ``<`` and ``>`` leaves turn
 it into its bit of the address, and the bits of one hex digit fold into one
 vine by merges (NOR) and ``o``.  The digit vines run diagonally to the reader
@@ -23,14 +24,16 @@ state, a hex digit, and at each input reads its next state from the cell that
 the two address, seven rows of three characters an input.
 
 Size:
-    lookup: 2^((k-1)/2) pairs of columns under 2^((k+1)/2) + O(k) rows and an
-    O(k)-square reader: 2T + O(k sqrt(T)) cells; n=4 parity: 201 chars.
+    lookup: O(k) pairs of columns, O(T/k) rows, over an O(k)-square reader:
+    1.5T + O(T/k) cells for a random table; n=4 parity: 201 chars.
     walk: seven rows an input, three columns a move; n=12 parity: 534 chars.
 """
 
 from __future__ import annotations
 
 import itertools
+from bisect import bisect_left, bisect_right
+from collections.abc import Sequence
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
@@ -45,25 +48,20 @@ _INPUT = InputSlot(1, PAIR)
 #: the leaf column between them on the same row.
 _ORDER = (2, 3, 0, 1)
 
+#: Whether writers also stand over the reader, both raced.
+_OVER = (False, True)
+#: Whether a pair has its column down, 1 or 0.
+_DOWN = 1
+#: The first column past the ground's pair, and one clear: a vine from there
+#: would enter an ``@`` beside it.
+_CLEAR = 4
+
 type _Grid = dict[tuple[int, int], str]
 
 
 def _put(grid: _Grid, row: int, col: int, ch: str) -> None:
     assert (row, col) not in grid
     grid[row, col] = ch
-
-
-def _pairs(k: int) -> int:
-    """Return the pairs of writer columns: a pair costs width, saves height.
-
-    The power of two of least area on random tables at each k from 6 to 16.
-    """
-    return 1 << (k - 1) // 2 if k > 5 else 1
-
-
-def _ways(span: int) -> tuple[int, int]:
-    """Return the cells a pair's columns write, going up and going down."""
-    return (span + 1) // 2, span // 2
 
 
 def _climb(grid: _Grid, row: int, col: int, bits: str, step: str, lead: int) -> None:
@@ -77,37 +75,91 @@ def _spelled(cell: int) -> str:
     return "^".join("b" * int(digit, 16) for digit in f"{cell:X}")
 
 
-def _writers(grid: _Grid, table: str, k: int) -> int:
-    """Grow the writer columns; return the first column clear of them.
+type _Span = tuple[int, int, int, int]
 
-    A pair is two columns wide at any ``k``.  Its vine climbs to its first cell
+
+def _pack(table: str, starts: Sequence[int]) -> list[_Span]:
+    """Share the table out to pairs whose climbs start at rows ``starts``.
+
+    A pair's span ``low, cell, cell, high`` climbs down from its cell and up.
+    Each fills the least height that holds the table; the first pair goes up
+    from the first cell and down from the last.
+    """
+    size = len(table)
+    # The rows a climb to each cell takes: a step, and a write at a 1.
+    rows = [0, *itertools.accumulate(1 + (bit == "1") for bit in table)]
+
+    def reached(cell: int, room: int) -> int:
+        return bisect_right(rows, rows[cell] + max(0, room)) - 1
+
+    def fill(height: int) -> list[_Span]:
+        room = height - starts[0]
+        low = reached(0, room)
+        # The spare cell and the answer's are the last two.
+        high = max(low, bisect_left(rows, rows[-1] + 2 - room)) if _DOWN else size
+        high = min(high, size)
+        spans = [(high, size, 0, low)]
+        for start in starts[1:]:
+            if low < high:
+                room = height - start
+                # A cell that ends in a 0 digit is spelled without its units.
+                cell = min(reached(low, room * _DOWN), high - 1) // 16 * 16
+                up = min(high, reached(cell, room))
+                spans.append((min(low, cell), cell, cell, up))
+                low = max(low, up)
+        return spans if low >= high else []
+
+    heights = range(starts[0] + 2 * size + 3)
+    return fill(bisect_left(heights, 1, key=lambda height: bool(fill(height))))
+
+
+def _over(grid: _Grid) -> list[tuple[int, int]]:
+    """Return the rows and columns of the pairs over the reader, lowest first.
+
+    One vine slants left over the reader, all that ``grid`` holds yet, and
+    branches up every other column.
+    """
+    right = max(col for _, col in grid) + 2
+    right += (right - _CLEAR) % 2
+    rise = max(row + col for row, col in grid) + 2 - right
+    return [(rise + right - col, col) for col in range(right, _CLEAR, -2)]
+
+
+def _writers(grid: _Grid, table: str, over: Sequence[tuple[int, int]]) -> None:
+    """Grow a pair of writer columns left of the reader, and pairs at ``over``.
+
+    A pair is two columns wide at any size.  Its vine climbs to its first cell
     beside a ``0`` vine that feeds every ``^``, then branches where all do.
     """
-    pairs = _pairs(k)
-    span = len(table) // pairs
-    up, down = _ways(span)
-    spelled = [_spelled(i * span) for i in range(pairs)]
-    branch = max(map(len, spelled)) + 1
-    for i, climb in enumerate(spelled):
-        col, cell, row = 2 * i + (down > 0), i * span, 1
-        _put(grid, 0, col, "F")
-        if pairs > 1:
-            _stamp(grid, 1, col, *climb.ljust(branch + 1, "|"))
+    # The longest climb, and clear of the next pair's.
+    branch = max(len(_spelled(cell)) for cell in range(0, len(table), 16)) + 2
+    begin = branch + 2 if over else 1
+    pairs = [(0, _DOWN), *((row + 2, col - 1) for row, col in over)]
+    spans = _pack(table, [row + begin for row, _ in pairs])
+    if over:
+        _stamp(grid, 0, over[0][1], "F", *"|" * (over[0][0] - 1))
+    taken = over[: len(spans) - 1]
+    for at, (row, col) in enumerate(taken, 1):
+        # Up, and left to the next; the branch parts into a pair's two vines.
+        _stamp(grid, row, col - 1, "\\|" if at < len(taken) else " |", "\\|")
+        if at < len(taken):
+            _put(grid, row + 1, col - 2, "\\")
+    for (row, col), (low, down, cell, high) in zip(pairs, spans, strict=False):
+        _put(grid, row, col, "|" if row else "F")
+        if over:
+            climb = _spelled(cell)
+            _stamp(grid, row + 1, col, *climb.ljust(branch + 1, "|"))
             if nudges := climb.rfind("^") + 1:
-                _stamp(grid, 0, col + 1, "0", *"|" * (nudges - 1))
-            # Clear of the row where a branch would enter an ``@`` beside it.
-            row = branch + 2
-            if down:
-                _put(grid, branch, col - 1, "\\")
+                feed = "o" if row else "0"
+                _stamp(grid, row, col + 1, feed, *"|" * (nudges - 1))
+            if low < down:
+                _put(grid, row + branch, col - 1, "\\")
                 # Buds take only a straight vine.
-                _put(grid, branch + 1, col - 1, "|")
-        elif down:
+                _put(grid, row + branch + 1, col - 1, "|")
+        elif _DOWN:
             _put(grid, 0, col - 1, "F")
-        _climb(grid, row, col, table[cell : cell + up], "b", 0)
-        # The last two cells are the spare one and the answer's.
-        below = table[cell - down : cell] if i else table[-down:] if down else ""
-        _climb(grid, row, col - 1, below[::-1], "d", 1 if i else 3)
-    return 2 * pairs + 1
+        _climb(grid, row + begin, col, table[cell:high], "b", 0)
+        _climb(grid, row + begin, col - 1, table[low:down][::-1], "d", 1 if cell else 3)
 
 
 def _weights(k: int) -> list[list[int]]:
@@ -224,8 +276,11 @@ def _fold(grid: _Grid, xs: list[int], row: int) -> tuple[int, int]:
     return x + 3, row + 4
 
 
-def _grid(truth_table: str) -> tuple[_Grid, list[int]]:
-    """Return the characters by (row above the ground, column) and input columns."""
+def _grid(truth_table: str, *, over: bool) -> tuple[_Grid, list[int]]:
+    """Return the characters by (row above the ground, column) and input columns.
+
+    ``over`` stands a part of the writers over the reader.
+    """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
     k = len(essential)
@@ -234,8 +289,7 @@ def _grid(truth_table: str) -> tuple[_Grid, list[int]]:
     ranked = sorted(zip(weights, essential, strict=True), reverse=True)
     table = read_at(truth_table, [i for _, i in ranked], n)
     grid: _Grid = {}
-    # A column clear: a stem's vine would enter an @ beside it.
-    col = _writers(grid, table, k) + 1
+    col = _CLEAR
     for digit in format(len(table) // 2 + 1, "X"):
         _put(grid, 0, col, digit)
         _put(grid, 1, col - 1, "\\")
@@ -248,6 +302,7 @@ def _grid(truth_table: str) -> tuple[_Grid, list[int]]:
     top = _read(grid, digits, reader)
     for row, ch in enumerate("*qd@", top):
         _put(grid, row, reader, ch)
+    _writers(grid, table, _over(grid) if over else [])
     return grid, inputs
 
 
@@ -335,8 +390,11 @@ def _walk(truth_table: str) -> TemplateLayout | None:
 
 def _layout(truth_table: str) -> TemplateLayout:
     """Return the table's layout or its walk's, whichever has the least area."""
-    lookup, walk = _drawn(*_grid(truth_table)), _walk(truth_table)
-    return min(filter(None, (lookup, walk)), key=lambda drawn: grid_rank(drawn.source))
+    lookups = [_drawn(*_grid(truth_table, over=over)) for over in _OVER]
+    return min(
+        filter(None, (*lookups, _walk(truth_table))),
+        key=lambda drawn: grid_rank(drawn.source),
+    )
 
 
 def _drawn(grid: _Grid, inputs: list[int]) -> TemplateLayout:

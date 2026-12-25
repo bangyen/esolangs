@@ -206,11 +206,11 @@ group would cut the word walk 3.2/3.6/6.8% at n = 8/10/12 before its
 two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
 skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
 `@` a one, so a cut there needs cells holding several rows' bits and a new
-reader.  Its reader block is mostly spaces, but vines turn only by
-`/` and `\`, a column a row, and a digit vine enters `^` from the right, so
-the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
-right of the trees and the reader beside the writers saved 14.4/10.6/6.8/2.5%
-of the characters at n = 7/8/10/12, under the bar.
+reader.  Vines turn only by `/` and `\`, a column a row, and a digit vine
+enters `^` from the right, so the k-th digit tree sits ~8k columns out; writers
+stand over that blank since 2026-12-25.  With them beside it, moving the
+memory-size stems right of the trees and the reader beside the writers saved
+14.4/10.6/6.8/2.5% of the characters at n = 7/8/10/12, under the bar.
 Counting on the pointer's overflow (with 30 cells `^` appends mod 15)
 answers a symmetric table of up to 14 inputs, majority in 566 characters at
 n = 12 (`notes/vines-count/price.py`), but the page (rev. 203360) says "Going

@@ -56,11 +56,11 @@ def test_every_walk_answers_every_row() -> None:
 
 
 def test_a_walk_wins_by_area() -> None:
-    """Parity of ten inputs; the lookup took 4,410 cells."""
+    """Parity of ten inputs; the lookup takes 3,535 cells."""
     table = _table(lambda row: row.bit_count() % 2, 10)
     program = esolangs.generate("Vines", table).source
-    lookup = _drawn(*_grid(table)).source
-    assert (grid_area(program), grid_area(lookup)) == (2880, 4410)
+    lookup = _drawn(*_grid(table, over=True)).source
+    assert (grid_area(program), grid_area(lookup)) == (2880, 3535)
     _check(program, table, [0, 1, 511, 512, 1023])
 
 

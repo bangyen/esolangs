@@ -105,7 +105,7 @@ def _every_input(_: str, n: int) -> list[int]:
 
 ROUTES = {
     "ignored inputs": ("essential_inputs", _every_input),
-    "column pairs": ("_pairs", 1),
-    "down columns": ("_ways", lambda span: (span, 0)),
+    "down columns": ("_DOWN", 0),
+    "pairs over the reader": ("_OVER", (False,)),
     "state walk": ("_walk", None),
 }

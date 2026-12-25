@@ -10,22 +10,23 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input"
+qualification = "writer vines climb the table in paired columns, most of them over the reader, and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.column_pairs]
+[ablations.pairs_over_reader_20261225]
 kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1160, unit = "chars" }
+audited = 2026-12-25
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 9266, unit = "chars" }
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
 budget = 30
 band = "fast"
-scale = 1
-audited = 2026-12-24
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "2^((k-1)/2) pairs of writer columns share each newline from six inputs on: 0.365 of one pair's area over the 12 benchmark tables, all of them smaller. That count is the power of two of least area on random tables at each k from 6 to 16. A pair's second column, climbing down from the same cell, takes 0.695 and shortens all 12. Each pair spells its first cell upward beside a 0 vine, two columns wide; hex digits side by side on the ground line took T log T cells and 22,504 at n=12 random against 13,167."
+notes = "Pairs of writer columns stood beside the reader, 34 of 99 columns at n=12 under blank rows; they now stand over it, sharing the table so that all end about level. This table took 12,870 cells and takes 9,282: 0.71 on three random tables at n=12, 0.76 at n=14, and 0.889 over the 12 benchmark tables at n=8, 10 and 12, eleven of them shorter; palindrome is longer, 6,039 to 6,981 at n=12. Without them, one pair alone, the 12 tables take 3.05 times the cells. Pairs beside the reader as well saved nothing: 1.044 on random tables. A pair's second column, climbing down, takes 0.753. Characters do not fall, as the blank was mostly at the ends of rows: 9,146 to 9,266 here, and 1.43 times over the 12 tables. The program is taller, 238 rows for 132 at n=12, so it runs 595 steps for 297."
 
 [ablations.state_walk]
 kind = "measurement"
@@ -37,7 +38,7 @@ rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A table that a machine of at most 15 states answers, the inputs in order, walks them, linear in n for a fixed machine: 0.862 of the lookup's area over the 12 benchmark tables, five of them smaller. Cells at n=10 / 12: parity 4,410 -> 2,880, 12,375 -> 3,760; multiples of three 4,032 -> 3,280, 11,484 -> 4,230; three 1s in a row 5,418 -> 3,600, 15,642 -> 4,606; at n=12 majority 15,444 -> 8,178, balanced brackets 9,504 -> 7,238. The lookup is smaller at n=8."
+notes = "A table that a machine of at most 15 states answers, the inputs in order, walks them, linear in n for a fixed machine: 0.930 of the lookup's area over the 12 benchmark tables, four of them smaller. Cells at n=10 / 12: parity 3,535 -> 2,880, 9,243 -> 3,760; at n=12 multiples of three 8,463 -> 4,230, three 1s in a row 9,633 -> 4,606, majority 8,736 -> 8,178. The lookup is smaller at n=8."
 
 [evidence]
 version = 1
@@ -64,8 +65,8 @@ construction = "esolangs.languages.vines.generator:vines_request"
 
 [resource_evidence.execution]
 # A step grows every vine one row or ends a generation, so a generation costs
-# the program's sqrt(2T) + O(k) lines, and at most three run.
-growth = "sqrt T"
+# the program's O(T/k) lines, and at most three run.
+growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
@@ -75,8 +76,8 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# sqrt(T/2) pairs of columns, two wide each, under sqrt(2T) + O(k) rows, and
-# an O(k)-square reader: 2T + O(k sqrt(T)).
+# O(k) pairs of columns, two wide each, of O(T/k) rows, over an O(k)-square
+# reader: 1.5T + O(T/k) on a random table, 2T at most.
 growth = "linear"
 unit = "cells"
 
@@ -96,7 +97,7 @@ tests = [
 ]
 
 [catalogue]
-folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (42 chars at n=8), and a constant half costs 1231 against 1113 for random"
+folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (42 chars at n=8), and a constant half costs 1663 against 1717 for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
