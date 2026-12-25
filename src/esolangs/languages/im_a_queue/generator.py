@@ -28,6 +28,7 @@ Size:
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import GenerationRequest
@@ -45,6 +46,9 @@ def im_a_queue(truth_table: str) -> str:
 
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        # The answer goes in last and comes out last.
+        return layout_fragments((*("1", _INPUT) * n, "1" + bit + ";" * (n + 2)))
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
     k = len(used)

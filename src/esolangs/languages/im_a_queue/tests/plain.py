@@ -10,6 +10,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
+    "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "rows of words": ("_high", lambda _inputs: 0),
     "positive weights": ("signed_sum", None),

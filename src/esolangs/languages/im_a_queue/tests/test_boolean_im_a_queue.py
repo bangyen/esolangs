@@ -100,10 +100,10 @@ def test_an_ignored_input_costs_three_characters(used: tuple[int, ...]) -> None:
 
 
 @pytest.mark.parametrize("bit", "01")
-def test_constants_are_a_word_of_one_entry(bit: str) -> None:
+def test_constants_enqueue_their_answer_last(bit: str) -> None:
     table = bit * 8
     template = esolangs.generate("im a queue", table)
-    assert template.source == "1$1$1$;;;1" + bit + "1001;;;;"
+    assert template.source == "1$1$1$1" + bit + ";" * 5
     for options in ({}, {"width": 4}, {"balance": True}):
         program = esolangs.generate("im a queue", table, **options)
         assert _evaluate("im a queue", program, inputs=3) == table
