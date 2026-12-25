@@ -14,15 +14,19 @@ PRINTS = (15, 10, 2, 18)
 class Sum:
     """The tokens so far, and array 0's sum in the least row.
 
-    A SEED moves every head alike, so ``seeds`` gives them all.
+    A SEED moves every head alike, so ``seeds`` gives them all.  ``counts`` says the
+    slots are :func:`counted`, so array 2 stays the head, its doublings and 48.
     """
 
-    def __init__(self, moduli: MammalianModuli) -> None:
+    def __init__(self, moduli: MammalianModuli, *, counts: bool = False) -> None:
         self.cell, self.io = moduli.cell_modulus, moduli.io_modulus
+        self.counts = counts
         self.out = ["SEED"]
         self.seeds = 1
         #: Array 0's sum without its head, and its length.
         self.rest, self.size = 0, 1
+        #: Array 0's cells that hold 0 or 1 on every row, past the head.
+        self.bits: set[int] = set()
         #: The pointer, and what other arrays hold after their heads.
         self.at = 0
         self.pools: dict[int, list[int]] = {}
@@ -64,6 +68,7 @@ class Sum:
         if reads:
             self.out += ["ACCEPT"] * reads + ["EXCRETE"] * (self.size + 1)
             self.out += ["CONSUME"] * (reads + 1)
+            self.bits |= {*range(self.size, 2 * self.size)}
             self.size *= 2
 
 
@@ -98,6 +103,30 @@ def _tail(seeds: int, cell: int) -> tuple[int, int, int]:
                     for total in _printing(to_one, to_zero, cell)
                 ]
     return min(found, key=sum)
+
+
+def counted(slots: Sequence[str], late: int, st: Sum) -> list[str]:
+    """Return the slots and the tail, where a SEED turns the answer.
+
+    Array 2 holds its head, ``3, 6, 12, 24`` and 48; the head is odd as the SEEDs
+    are at a cell modulus of 256.  FISSION on a 0 or 1 puts a 0 before array 0's
+    head, so two SEEDs send the pointer to array 2.  An EXCRETE or more first moves
+    array 0's middle on to such a cell, if it is on none.  CONSUMEs leave array
+    2 its head and a 0, and 48 accumulated.  Halving the head onto both ends
+    takes its low bit off the sum, so the two DIGESTs add that bit to the 48.
+    """
+    # The last character is cell st.size; zeros follow the sum after it.
+    pads = 0
+    while (at := (st.size + pads) // 2) not in st.bits and at < st.size + 2:
+        pads += 1
+    end = str(st.seeds % 2)
+    out = [
+        "SPRINT" if answer == following else "SEED"
+        for answer, following in pairwise([*slots, end])
+    ]
+    out += [*["EXCRETE"] * pads, "FISSION", *["EXCRETE"] * (not pads)]
+    out += ["SEED", "SEED", "SPRINT", *["ACCEPT"] * late, "EXCRETE"]
+    return [*out, *["CONSUME"] * 5, "DIGEST", "FISSION", "DIGEST", "PRONOUNCE"]
 
 
 def answers(slots: Sequence[str], late: int, st: Sum) -> list[str]:

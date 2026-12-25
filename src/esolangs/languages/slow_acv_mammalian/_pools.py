@@ -43,7 +43,8 @@ def open_pools(st: Sum) -> None:
     st.size += 1
     st.double(3)
     # The low reads double array 11's sum twice.
-    st.pools[11] = [12, 24]
+    if not st.counts:
+        st.pools[11] = [12, 24]
 
 
 def add_pooled(st: Sum, ignored: int, least: int, later: int, more: int) -> int:
@@ -72,6 +73,9 @@ def add_pooled(st: Sum, ignored: int, least: int, later: int, more: int) -> int:
     st.out += ["CONSUME", "SPRINT", "EXCRETE", *_ADD * pool.times]
     st.out += [*["CONSUME"] * (pool.times + 2), "EXCRETE"]
     st.size += after
+    # The character was the middle cell and only zeros came after it; as many cells
+    # went from there as came since, so on either bit the middle one is a zero.
+    st.bits = {st.size // 2}
     # At a cell modulus of 255 no head leads from array 14 to array 0.
     while st.onto(0) != st.onto(_IDLE) or st.onto(0) == 14:
         st.seed()

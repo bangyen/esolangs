@@ -14,17 +14,17 @@ labels = ["linear lookup"]
 qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for eight inputs; one past those moves the pointer to another array on a 0, so that a pool's sum, over 256 slots for each 256 rows in all, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
-"00001100" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 83, "3" = 83, "4" = 82, "5" = 82, "6" = 81, "7" = 81 }, source_units = 509 }
-"00110110" = { commands_by_row = { "0" = 109, "1" = 108, "2" = 107, "3" = 106, "4" = 105, "5" = 104, "6" = 103, "7" = 102 }, source_units = 728 }
-"0110" = { commands_by_row = { "0" = 80, "1" = 79, "2" = 79, "3" = 78 }, source_units = 485 }
-"01101001" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
-"0110100110010110" = { commands_by_row = { "0" = 84, "1" = 83, "2" = 83, "3" = 82, "4" = 83, "5" = 82, "6" = 82, "7" = 81, "8" = 83, "9" = 82, "10" = 82, "11" = 81, "12" = 82, "13" = 81, "14" = 81, "15" = 80 }, source_units = 503 }
-"1101001101101101" = { commands_by_row = { "0" = 136, "1" = 134, "2" = 135, "3" = 133, "4" = 137, "5" = 135, "6" = 136, "7" = 134, "8" = 135, "9" = 133, "10" = 134, "11" = 132, "12" = 136, "13" = 134, "14" = 135, "15" = 133 }, source_units = 930 }
-"11111110" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
+"00000001" = { commands_by_row = { "0" = 46, "1" = 45, "2" = 45, "3" = 44, "4" = 45, "5" = 44, "6" = 44, "7" = 43 }, source_units = 437 }
+"00001100" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 47, "3" = 47, "4" = 46, "5" = 46, "6" = 45, "7" = 45 }, source_units = 448 }
+"00110110" = { commands_by_row = { "0" = 67, "1" = 66, "2" = 65, "3" = 64, "4" = 63, "5" = 62, "6" = 61, "7" = 60 }, source_units = 508 }
+"0110" = { commands_by_row = { "0" = 44, "1" = 43, "2" = 43, "3" = 42 }, source_units = 424 }
+"01101001" = { commands_by_row = { "0" = 46, "1" = 45, "2" = 45, "3" = 44, "4" = 45, "5" = 44, "6" = 44, "7" = 43 }, source_units = 433 }
+"0110100110010110" = { commands_by_row = { "0" = 48, "1" = 47, "2" = 47, "3" = 46, "4" = 47, "5" = 46, "6" = 46, "7" = 45, "8" = 47, "9" = 46, "10" = 46, "11" = 45, "12" = 46, "13" = 45, "14" = 45, "15" = 44 }, source_units = 438 }
+"1101001101101101" = { commands_by_row = { "0" = 93, "1" = 92, "2" = 91, "3" = 90, "4" = 89, "5" = 88, "6" = 87, "7" = 86, "8" = 85, "9" = 84, "10" = 83, "11" = 82, "12" = 81, "13" = 80, "14" = 79, "15" = 78 }, source_units = 652 }
+"11111110" = { commands_by_row = { "0" = 46, "1" = 45, "2" = 45, "3" = 44, "4" = 45, "5" = 44, "6" = 44, "7" = 43 }, source_units = 435 }
 
 [catalogue]
-folding_constant = "the sum names one fixed-width slot a row, whatever it holds, so no branch skips a span; at n=8 a constant table is 119 chars and one with a constant half 3,094, against 3,094 for random"
+folding_constant = "the sum names one fixed-width slot a row, whatever it holds, so no branch skips a span; at n=8 a constant table is 119 chars and one with a constant half 2,905, against 2,789 for random"
 folding_ignored_read = "an ignored input is popped off array 0: zeros pad the array until its byte is the middle cell, and one more CONSUME, of a zero, clears the accumulator, so no sum changes; after the last essential input the tail reads it, one ACCEPT"
 
 [schemes]
@@ -68,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 14348
+size = 12794
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -77,7 +77,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 41535
+size = 36941
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -93,7 +93,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 634
+size = 466
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -101,7 +101,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 634
+size = 482
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -110,7 +110,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 kind = "replay"
 baseline_revision = "50a766568d0674b30a70586bfca5e70d4a98f7df"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 60888, after = 41535, unit = "chars" }
+source = { before = 60888, after = 36941, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -118,6 +118,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "An input past the eighth added cells solved from array 0's sum, so it came before the sum differed from row to row and could add whole I/O moduli alone: two blocks of 256 rows took 765 slots. It now comes after the doublings. A pool is another array whose cell at the index of its own sum hops to array 0, so DIGEST SPRINT EXCRETE there appends that sum, known, whatever array 0 holds; SPRINT goes back to it, four tokens a time added. The bit's character picks a hop by cell 48 or 49 of array 0: none, or to array 16, whose head is a multiple of 23 then, where the same tokens stay. Blocks abut but for up to 35 slots each. Random tables: 0.71 at n=10, 0.68 at n=12, 0.63 at n=14; no table longer at n=9, 10 and 12, and none changes below nine inputs. The old read chain it comes from (229be464e) banked every weight that way: 1.30, 1.02 packed, and 0.86 at n=14 only with 128s consumed and the cheaper last cells as well."
+
+[ablations.counted_seeds]
+kind = "replay"
+baseline_revision = "dcb79fca0fcce776844aa9eeda4b96eac930ac5d"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 41535, after = 36941, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "The answer is whether a run passes an odd number of SEEDs, not DIGESTs: five characters where it turns and seven where it does not. The mask that turns a character into its bit comes from array 2, 3 doubled four times, not array 11, so that array ends with 48 behind a head that is odd as the SEEDs are, and FISSION on a cell of 0 or 1 gives array 0 a known head to reach it by. The tail is 112 characters for 178. Random tables: 0.90 of the size at n=8, 0.82 at 9, 0.89 at 10 and 12, 0.87 at 14; the 12 tables 0.921, and none of 639 tables is longer. The ring, one input and a cell modulus of 255, where a head loses its parity as it wraps, keep the DIGESTs."
 
 [resource_evidence]
 version = 3
@@ -151,7 +164,7 @@ tests = [
 kind = "replay"
 baseline_revision = "2a44b8928fa1b0fcc2072b5b1add4c82a6907153"
 witness = { arity = 12, rule = "parity" }
-source = { before = 49776, after = 670, unit = "chars" }
+source = { before = 49776, after = 494, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -164,7 +177,7 @@ notes = "The Horner arm doubled array 0's sum before every read, so its 2^n slot
 kind = "replay"
 baseline_revision = "a56a0c8f833911bb001a63fec3044616b363593d"
 witness = { arity = 8, rule = "parity" }
-source = { before = 31215, after = 634, unit = "chars" }
+source = { before = 31215, after = 466, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
@@ -177,7 +190,7 @@ notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EX
 kind = "replay"
 baseline_revision = "366ca24a55ecd1e98ae6cec147824df5b3ed969d"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 6372, after = 3094, unit = "chars" }
+source = { before = 6372, after = 2789, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -188,7 +201,7 @@ notes = "The Horner loop now runs first and the table follows it, at token 2^k +
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "and" }
-source = { value = 670, unit = "chars" }
+source = { value = 518, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1

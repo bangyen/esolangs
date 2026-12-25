@@ -17,7 +17,7 @@ change of route between n=12 and n=14 distorts it):
 | --- | --- | --- | --- |
 | Line | 1,114 / 1,018 / 986 | Suffolk | 8.4 / 7.7 / 7.5 |
 | COD | 149 / 144 / 143 | Markont | 8.1 / 7.8 / 7.7 |
-| SLOW ACV MAMMALIAN | 42.3 / 34.8 / 32.4 | cheeseburger | 8.0 / 5.7 / 4.9 |
+| SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | cheeseburger | 8.0 / 5.7 / 4.9 |
 | Clockwise | 27.1 / 27.0 / 27.0 | StackFlow | 7.9 / 6.2 / 5.6 |
 | BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
 | Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 7.9 / 8.2 |
@@ -40,7 +40,9 @@ best code on `+`, `-`, `<` and `>` in strands up to 112 rows high needs about 51
 a bit, on `+` and `<` 650.  Under the same cuts a step a row, `+` for a 1 and `<`
 for a 0, saves 6% of the table at this height and 11% in strands half as high, and
 its reader has to count the ones before a row; signed entries and three rows a cell
-take 9% to 27% more.  Against grammar
+take 9% to 27% more.  A look for more rows a cell found
+nothing to build (2026-12-25): a strand run several times stores no more, since the
+drawing still holds one bit a row, and no reader that counts ones is known.  Against grammar
 floors StackFlow is 2.4 (2026-12-20) and BrainIf 5.8.
 Of 24 languages closed as "nothing clears", 14 had a saving when looked at again on
 2026-12-25, so a price below holds for the constructions it names, not for the language.
@@ -183,7 +185,7 @@ Gaps against floors that count only useful programs
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
 | Clockwise | 1,292 / 5,169 cells | 1x | 27.1 / 27.0 |
-| SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 4.4 / 3.6 |
+| SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 3.9 / 3.2 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
 | Chicken | 12,688 / 50,761 characters | 9.3x | 1.46 / 1.25 |
@@ -251,12 +253,15 @@ its digits alone carry 3.3 bits a character.
   copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py).  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
-- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 41,535 chars for a
-  random table at n=12 and 497,691 at n=16, 7.6 a row of the seven a slot takes.
+- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 36,941 chars for a
+  random table at n=12 and 431,318 at n=16, 6.6 a row of the six a slot takes on
+  average.  A `SEED` turns the answer since 2026-12-25 (0.89 at n=12), five
+  characters where `DIGEST` took seven, and the tail prints from their parity.
   Blocks of 256 rows have abutted since 2026-12-25 (0.68 at n=12): an input past the
   eighth adds another array's sum, which does not depend on the row, where it added
   whole I/O moduli of array 0's own.  So only fewer slots than rows would shrink the
-  table.
+  table: two rows a slot, the last input read after it, is 5.75 a row at best, 2% off
+  the program (priced, 2026-12-25).
   Rows cannot share a slot (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
@@ -295,8 +300,8 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | COD | 248 | 149 | 3% |
 | BrainIf | 86.3 | 21.1 | 21% |
 | Collatz Multiverse | 57.1 | 14.6 | 18% |
-| SLOW ACV MAMMALIAN | 49.4 | 42.3 | 16% |
 | Shakespeare | 49.0 | 20.0 | 20% |
+| SLOW ACV MAMMALIAN | 45.5 | 37.6 | 16% |
 | Chicken | 39.2 | 13.6 | 26% |
 | Bitdeque | 35.6 | 10.1 | 7% |
 | artppeice | 35.2 | 6.5 | 30% |
