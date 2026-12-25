@@ -182,8 +182,17 @@ def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
     right on row 8 and the rest left on row 12, up to the group they reach.  None
     below seven inputs.
     """
-    pages = [_pages(table, used, n, front) for front in range(2, len(used) - 4)]
-    return min(filter(None, pages), key=lambda at: grid_rank(at.source), default=None)
+    best = None
+    for front in range(2, len(used) - 4):
+        # Rows and stems both grow with the pages: drawing every count, the largest
+        # took T ** 2 / 170 cells.
+        side = 2 << front
+        if best and (side + 13) * (side + 12) > grid_rank(best.source)[0]:
+            break
+        drawn = _pages(table, used, n, front)
+        if drawn:
+            best = min(best or drawn, drawn, key=lambda at: grid_rank(at.source))
+    return best
 
 
 def _pages(
