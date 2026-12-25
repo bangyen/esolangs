@@ -251,11 +251,8 @@ def fractran_balance_request(request: BalanceRequest) -> TemplateLayout:
     """Compare the supported fraction layouts at their squarest token widths."""
     layout = request.template_source()
     best = _balanced(layout)
-    if len(request.table) < 32 or constant_output(request.table) is not None:
-        return best
-
-    # A width request can change the root spelling or exclude a wider packed
-    # header. At five inputs their best sides can differ by three columns.
+    # A width request can change the root spelling or exclude a layout with a
+    # wider token: XOR's best sides are 11 columns and 10.
     narrow = _layout(request.table, 1)
     floor = _widest(layout.source)
     candidates = [best, _balanced(narrow)]
