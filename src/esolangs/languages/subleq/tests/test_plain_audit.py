@@ -51,6 +51,16 @@ def test_the_random_tables_count_at_their_best_size() -> None:
     assert plain_audit.longer(off, off | saved) == 0
 
 
+def test_as_many_random_rows_are_read_at_eight_inputs_as_at_twelve() -> None:
+    """Three of the 48 tables at the bar do not carry the other 45."""
+    counts = [len(plain_audit.random_tables(n)) for n in (8, 10, 12, 14)]
+    assert counts == [48, 12, 3, 3]
+    off = {(family, 8): 1000 for family in plain_audit.random_tables(8)}
+    lucky = {(family, 8): 890 for family in plain_audit.RANDOM[:3]}
+    assert not plain_audit.clears(off | lucky, off)
+    assert plain_audit.clears(dict.fromkeys(off, 890), off)
+
+
 def test_steps_save_a_route_only_when_no_program_is_longer() -> None:
     tables = [(family, 8) for family in "abcd"]
     on = dict.fromkeys(tables, 100)

@@ -11,8 +11,8 @@ to write ``plain``'s program, so an optimization nobody listed shows.
 The report prices each route alone, then those under the bar together, on the 12
 ``benchmark`` tables at n=8, 10 and 12. The bar: at least 10% shorter by
 geometric mean, and at least two of the tables shorter; or at least 10% shorter
-on three random tables, which most tables look like and one in 12 is, at the best
-of n=8, 10, 12 and 14, the last built only where the others miss. A
+on random tables, which most tables look like and one in 12 is, at the best of
+n=8, 10, 12 and 14, the last built only where the others miss. A
 route that fails both but makes no program longer is timed too, and stays if it
 saves as much in steps to halt. Routes that cover for each other all read 0, so
 drop one and price the rest again.
@@ -52,8 +52,10 @@ from esolangs.vm import make_vm  # noqa: E402
 MOST, TABLES = 0.90, 2
 ARITIES = (8, 10, 12)
 #: The random tables of the second way to pass, at ``ARITIES`` and at ``PEAK``: a
-#: denser table often pays only past n=12.  The first is one of the 12.
-RANDOM = ("random", "random 2", "random 3")
+#: denser table often pays only past n=12.  The first is one of the 12.  Smaller
+#: tables vary more, so as many rows are read at n=8 as at 12: on three tables there
+#: ``B-tapemark``'s fold was 0.8995 and on 100 0.921.
+RANDOM = ("random", *(f"random {k}" for k in range(2, 49)))
 PEAK = 14
 #: CONTRIBUTING.md's canonical set, which ships at any saving.
 CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
@@ -141,13 +143,16 @@ def benchmark(n: int) -> dict[str, str]:
 
 
 def random_tables(n: int) -> dict[str, str]:
-    """Return the tables of :data:`RANDOM`, the first as ``benchmark`` has it."""
+    """Return 48 tables of :data:`RANDOM` at n=8, 12 at 10 and three from 12 on.
+
+    The first is as ``benchmark`` has it.
+    """
     return {
         name: "".join(
             "01"[_hashed("dense" if name == RANDOM[0] else name, n, row)[0] & 1]
             for row in range(1 << n)
         )
-        for name in RANDOM
+        for name in RANDOM[: max(3, 3 << 12 >> n)]
     }
 
 
