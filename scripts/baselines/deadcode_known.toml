@@ -114,10 +114,6 @@
     "arm: if isqrt(CELL_ASPECT * len(default)) < max(map(len, words)): -> return wrap_space_delimited(\" \".join(words), balanced_token_width(words, \" \"))",
 ]
 
-"retrograde/generator.py" = [
-    "arm: if branch: -> parts.append(arm(entries, 0, here) + \">\" + \">\" * (split == 0))",
-]
-
 "six_five/generator.py" = [
     "arm: if 5 * k <= value: -> q, r = divmod(value, 6)",
     "line: q, r = divmod(value, 6)",

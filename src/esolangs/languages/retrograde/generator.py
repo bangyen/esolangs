@@ -5,14 +5,14 @@ and one a toggle. The tree preserves these bits, toggles answer cell n for
 one, then ends there.  Each conditional restores its input bit, pointer and
 entry direction.
 
-A dense table instead stores its entries once and walks to the indexed
-one (:func:`lookup_layout`).  Where a signed sum of the inputs decides the
+A dense table instead stores two entries a cell and walks to the indexed
+cell (:func:`lookup_layout`).  Where a signed sum of the inputs decides the
 table, the program walks to one of the outputs by sum (:func:`_stepped`):
 n=12 majority 200 chars.
 
 Size:
-    3T/2+13*2^b+2^(m+1)+11m+4b-16 for the lookup of n inputs from n=3
-    (b = max(1, (n-2)//2), m = n-b); n=10 random 1847: 1,938 chars.
+    at most T+13*2^b+3*2^m+11m+6b+4 for the lookup of n inputs from n=2
+    (b = max(1, (n-3)//2), m = n-b-1); n=10 random 1847: 1,274 chars.
 
 Decisions:
     A symmetric table counts in unary, by position: nesting the literal
@@ -68,75 +68,75 @@ def _tree(truth_table: str) -> TemplateLayout:
 #: one-arm that moves: its closing braces test only the landing cell.
 _MOVE = "*{{*", "*}{*}}"
 
+#: What leaves a cell's two rows: the first after a pass forward, the second after
+#: one more backward, where ``/`` does nothing and ``\`` toggles.
+_ROWS = {"00": "", "11": "/", "10": "*", "01": "\\"}
 
-def _walked(block: str) -> str:
-    """Return ``block`` reordered by the cells a walk over it lands on.
 
-    A walked input moves when its bit differs from the cell it lands on,
-    which is 1 exactly after a move: walk bit ``i`` is the XOR of the
-    block's index bits through ``i``.
+def _walked(block: str) -> list[str]:
+    """Return the cells of ``block``, two rows each, in the order a walk lands on them.
+
+    A walked input moves when its bit differs from the cell it lands on, which is
+    1 exactly after a move, and at first the input that picks the row: walk bit
+    ``i`` is the XOR of that one and the block's index bits through ``i``.
     """
+    half = len(block) // 2
     # Cell c holds the row whose prefix XOR is c: the Gray code of c.
-    return "".join(block[c ^ (c >> 1)] for c in range(len(block)))
+    rows = [c ^ (c >> 1) for c in range(half)]
+    return [_ROWS[block[row] + block[half + (row ^ half // 2)]] for row in rows]
 
 
 def lookup_layout(truth_table: str) -> TemplateLayout:
-    """Store the table once and walk to the entry the inputs index.
+    r"""Store two rows a cell and walk to the cell the inputs index.
 
-    The first ``b = max(1, (k-2)//2)`` of the k essential inputs sit in
-    prefix cells and branch in code; each arm writes only its block of
-    ``2^m`` entries (``m = k - b``), one cell each, and ends one fresh cell
-    on, marked 1 on the one-arm, which is all its closing braces test.  A
-    spacer then starts the walk, where each remaining input's slot sets the
-    cell under the pointer and :data:`_MOVE` moves ``2^place`` cells on a
-    1.  The program steps back over the block to the entry.  The depth is the
-    shortest on 30 random tables an arity from n=3 to 16
-    (notes/rg/proto2.py).
+    The first ``b = max(1, (k-3)//2)`` of the k essential inputs, two or more, sit
+    in prefix cells and branch in code; each arm writes only its block of ``2^m``
+    cells (``m = k - b - 1``) and ends one fresh cell on, marked 1 on the one-arm,
+    which is all its closing braces test.  The next input's slot sets the cell
+    after.  On a 1 ``{\}`` turns back there, over the blocks a second time to the
+    0 before the prefix; that is toggled, so its brace jumps past the turn, and
+    :data:`_MOVE` returns to the slot's cell.  Each remaining input's slot then
+    toggles the cell under the pointer and :data:`_MOVE` moves ``2^place`` cells
+    on a 1.  The program steps back over the block to the entry.  ``b`` is where
+    ``13*2^b``, the branches, and ``3*2^m``, the steps, are near equal.
     """
     n = len(truth_table).bit_length() - 1
     kept = essential_inputs(truth_table, n)
     entries = read_at(truth_table, kept, n)
     k = len(kept)
-    split = min(k, max(1, (k - 2) // 2))
-    m = k - split
-    walked = kept[split] if split < k else n
-    prefix = [i for i in range(n) if i < walked]
-    cell = {i: c for c, i in enumerate(prefix)}
-    branch = [cell[i] for i in kept[:split]]
-    parts: list[str | InputSlot] = []
-    for c in range(len(prefix)):
-        parts += [">"] * bool(c) + [_INPUT]
+    split = max(1, (k - 3) // 2)
+    turn = kept[split]
+    # Cell 0 is the turn's, so input i is at i + 1 and the blocks after them.
+    first = turn + 1
 
     def arm(block: str, depth: int, here: int) -> str:
         if depth == split:
-            data = _walked(block)
-            return ">" * (len(prefix) - here) + ">".join(
-                "*" if bit == "1" else "" for bit in data
-            )
+            return ">" * (first - here) + ">".join(_walked(block))
         half = len(block) // 2
-        step = ">" * (branch[depth] - here)
+        cell = kept[depth] + 1
         return (
-            step
+            ">" * (cell - here)
             + _MOVE[0]
-            + arm(block[half:], depth + 1, branch[depth])
+            + arm(block[half:], depth + 1, cell)
             + ">"
             + _MOVE[1][:4]
-            + arm(block[:half], depth + 1, branch[depth])
+            + arm(block[:half], depth + 1, cell)
             + ">}}"
         )
 
-    here = len(prefix) - 1 if prefix else 0
-    if branch:
-        parts.append("<" * (here - branch[0]))
-        here = branch[0]
-    parts.append(arm(entries, 0, here) + ">" + ">" * (split == 0))
-    for i in range(walked, n):
+    # The blocks' cells, a mark a branch, and the slot's.
+    back = (1 << k - split - 1) + split
+    parts: list[str | InputSlot] = [">", _INPUT] * turn
+    parts += ["<" * turn + "{\\" + arm(entries, 0, 0) + ">", _INPUT]
+    # The cell moved to holds a 1 already: its slot was passed twice.
+    parts.append("{\\}}" + _MOVE[0] + ">" * (first + back) + _MOVE[1][1:])
+    for i in range(turn + 1, n):
         if i in kept:
             place = k - 1 - kept.index(i)
             parts += [_INPUT, _MOVE[0] + ">" * (1 << place) + _MOVE[1]]
         else:
             parts += ["<", _INPUT, ">"]
-    parts.append("<" * ((1 << m) + max(split, 1)))
+    parts.append("<" * back)
     return layout_fragments(parts)
 
 
@@ -170,6 +170,6 @@ def retrograde_request(request: GenerationRequest) -> TemplateLayout:
     table = request.table
     n = len(table).bit_length() - 1
     layouts = [_tree(table), *map(_stepped, signed_sums(input_weights(table, n)))]
-    if len(set(table)) > 1:
+    if len(essential_inputs(table, n)) > 1:
         layouts.append(lookup_layout(table))
     return min(layouts, key=lambda layout: len(layout.source))
