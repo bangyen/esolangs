@@ -12,26 +12,13 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 764, unit = "chars" }
+source = { value = 792, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.globe.generator:globe_request"
-notes = "compact four-row decoder: 769 chars, previously 797 against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
-
-[ablations.octet_names]
-kind = "replay"
-baseline_revision = "c96463fac6bba5c92870022ddb2d51b954e04713"
-witness = { arity = 16, rule = "random", seed = 1847 }
-source = { before = 19692, after = 12275, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 3080, 31171, 54126, 65518, 65535]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.globe.generator:globe_request"
-notes = "A name is a cased letter and an optional subscript. Only 48 blocks had a bare letter, so most of the 240 eight-row blocks took two characters and saved nothing on four-row ones. Accented Latin letters name all of them in one. Random tables save 8.0, 37.6, 40.5 and 42.4% at n=15..18, toward 50%; smaller tables are unchanged. First recorded at 19,692 -> 12,280 chars (2026-12-20, 8844c51c5); later changes took the rest."
+notes = "Blocks of 2^d rows, d deepening while the program shrinks: 0.574 of the size over the 12 benchmark tables, nine of them shorter; n=10 random 1847 takes 792 chars against 1,373 unpacked. The weighted sums beside them take 0.773 and shorten three: parity, majority and multiples of three."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -53,7 +40,7 @@ construction = "esolangs.languages.globe.generator:globe_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 764
+size = 792
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -75,7 +62,7 @@ qualification = "every input is an A or B symbol; one level per essential input 
 arity = 16
 rule = "random"
 seed = 1847
-size = 12275
+size = 19687
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
