@@ -21,7 +21,7 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "shared subtrees": ("_agree", False),
-    "stacked pairs": ("_stacked", None),
+    "stacked fours": ("_stacked", None),
     "signed sums": ("_summed", None),
     "state walk": ("_walked", None),
 }

@@ -4,16 +4,16 @@ A node pushes its 0- and 1-child as function literals, reads its bit with ``B``
 and lets ``?`` invoke one.  ``?`` leaves both literals on the stack, and nothing
 returns to them.  A leaf reads the last input and leaves it, its complement
 or a constant (:data:`_PAIRS`).
-Most tables are a stack instead: a number for every two rows, each a copy of the
-one before with ``c`` and ``/`` for the answers that change, under a loop that
-drops as many as the other inputs say (:func:`_stacked`).
+Most tables are a stack instead: a number for every four rows, spelled by one of
+sixteen named words (:func:`_words`), under a loop that drops as many as the other
+inputs say (:func:`_stacked`).
 A table that a signed sum of the inputs decides is a straight line
 (:func:`_summed`), and one that few states answer runs one step's text once an
 input (:func:`_walked`).
 
 Size:
     O(T); O(T) steps as a stack, O(n) as a tree or a walk;
-    n=10 and: 36 chars, n=10 random 1847: 1,114 chars.
+    n=10 and: 36 chars, n=10 random 1847: 876 chars.
 
 Decisions:
     The tree shares no other repeat: a deeper function needs a whole-stack
@@ -23,6 +23,8 @@ Decisions:
     2.5%, the distinct subtables' index stepped a level nothing.
 """
 
+import cmath
+from functools import cache
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -37,9 +39,6 @@ _CONSTANT = {"0": "iic+", "1": "ici*"}
 _NOT = "::+<"
 #: Read one input and leave its answer of two.
 _PAIRS = {"00": "B$iic+", "01": "B", "10": "B" + _NOT, "11": "B$ici*"}
-#: Flip answers of a pair ``xi``, x one of 2, -2, 1/2 and -1/2: the first is 1
-#: where x > 0, the second where x^2 > 1.
-_MOVES = {(0, 0): "", (1, 0): "c", (1, 1): "/", (0, 1): "c/"}
 
 
 def one_i(truth_table: str) -> str:
@@ -86,27 +85,56 @@ def _agree(zero: str, one: str) -> bool:
 
 
 def _stacked(table: str, used: list[int], n: int) -> str | None:
-    """Leave the answer from a stack of the table's pairs, or None for one input.
+    """Leave the answer from a stack of the table's fours, or None under three inputs.
 
-    The loop's function drops the first pair and steps the index at the bottom;
-    the one below it, at index 0, takes the pair next to it.  That is ``xi``,
-    whose ``x^(b+1) < b`` for the last input b fails where the answer is 1.
+    The loop's function drops the first number and steps the index at the bottom;
+    the one below it, at index 0, takes the number x next to it.  The last two
+    inputs count t, and the answer is 1 where ``w^w`` lies above the real line,
+    for ``w = (log x + 2 e^-t)^2``.
     """
-    *index, last, end = ["B$" * (b - a - 1) for a, b in pairwise([-1, *used, n])]
-    if not index:
+    skips = ["B$" * (b - a - 1) for a, b in pairwise([-1, *used, n])]
+    if len(used) < 3:
         return None
-    pairs = [table[at : at + 2] for at in range(0, len(table), 2)]
-    moves = [
-        _MOVES[old[0] != new[0], old[1] != new[1]]
-        for old, new in pairwise(["01", *pairs])
-    ]
+    words = _words()
+    fours = [table[at : at + 4] for at in range(0, len(table), 4)]
+    numbers = [words[fours[0]]]
+    for old, new in pairwise(fours):
+        numbers.append(":" if new == old else words[new])
+
+    def doubled(reads: list[str]) -> str:
+        return ":+".join(skip + "B" + "+" * (i > 0) for i, skip in enumerate(reads))
+
     return (
-        ":+".join(skip + "B" + "+" * (i > 0) for i, skip in enumerate(index))
-        + "i:+"
-        + ":".join(moves)
-        + f"[(({last}i*B:){_CONSTANT['1']}+^({end}<]"
+        doubled(skips[:-3])
+        + "".join(numbers)
+        + f"[(({doubled(skips[-3:-1])}e/e:**l:*:^i*:c+{_CONSTANT['0']}>{skips[-1]}]"
         + "[(($ii*+:)?](:)?"
     )
+
+
+@cache
+def _words() -> dict[str, str]:
+    """Return the word of each four answers: one of i's images, or its conjugate.
+
+    The images are ``i`` under up to two ``e`` or ``l``, and the reciprocals of
+    those that a conjugate is not: ``i`` and ``ie`` have modulus 1.  A
+    conjugate turns ``w^w`` over the real line, so ``c`` flips all four.  The
+    sine of its angle is over 0.04 at each, clear of any rounding.
+    """
+    words = {}
+    for word in ("i", "ie", "il", "iee", "ill", "il/", "iee/", "ill/"):
+        x = 1j
+        for command in word[1:]:
+            x = (
+                1 / x
+                if command == "/"
+                else {"e": cmath.exp, "l": cmath.log}[command](x)
+            )
+        roots = [(cmath.log(x) + 2 * cmath.exp(-t)) ** 2 for t in range(4)]
+        above = [(w**w).imag > 0 for w in roots]
+        words["".join("01"[a] for a in above)] = word
+        words["".join("10"[a] for a in above)] = word + "c"
+    return words
 
 
 def _summed(table: str, used: list[int], n: int) -> str | None:
