@@ -29,8 +29,8 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    _@/": 911; brainfuck: 191; Caballo: 100; Monotonic Boolfuck: 535; oBrainfuck:
-    221; ROTfuck: 387; Whitespace: 221
+    _@/": 911; brainfuck: 191; Monotonic Boolfuck: 535; oBrainfuck: 221; ROTfuck:
+    387; Whitespace: 221
     """,
     "halves": """
     _@/": 2858; Backstroke: 3587; bit~: 1650; brainfuck: 862; cheeseburger: 1539;

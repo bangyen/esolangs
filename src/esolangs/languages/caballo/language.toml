@@ -7,17 +7,17 @@ admitted = 2026-10-15T02:01:50-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; a lookup folds the inputs into the row r by Horner's rule and forks a +1 or -1 empty stack at each run boundary of the table, d-stepping between them, or leaves the last input under r and steps two rows at a time, or sums the inputs at weights of either sign and walks the runs of the answers by that sum; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested; a table few states answer is walked instead, one loop round an input mapping the state on top, or one of each half"
+qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it) and `(p+dp-)` (keeps a 0 and pops it) build a tree whose leaves are the empty stack or a 1; where shorter, a lookup folds all inputs but the last into the row r by Horner's rule and forks a +1 or -1 empty stack at each change of a pair of rows, d-stepping between them, or sums the inputs at weights of either sign and walks the runs of the answers by that sum, `(i+-)` beside n pops making the weight an answer; a table few states answer is walked instead, one loop round an input mapping the state on top"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 18 }, source_units = 17 }
-"00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 22, "5" = 22, "6" = 18, "7" = 18 }, source_units = 21 }
-"00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 28, "3" = 28, "4" = 38, "5" = 42, "6" = 48, "7" = 44 }, source_units = 47 }
-"0110" = { commands_by_row = { "0" = 17, "1" = 31, "2" = 27, "3" = 27 }, source_units = 30 }
-"01101001" = { commands_by_row = { "0" = 26, "1" = 39, "2" = 39, "3" = 45, "4" = 35, "5" = 41, "6" = 41, "7" = 49 }, source_units = 48 }
-"0110100110010110" = { commands_by_row = { "0" = 112, "1" = 128, "2" = 128, "3" = 136, "4" = 128, "5" = 136, "6" = 136, "7" = 152, "8" = 128, "9" = 136, "10" = 136, "11" = 152, "12" = 136, "13" = 152, "14" = 152, "15" = 160 }, source_units = 58 }
-"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 63, "2" = 67, "3" = 68, "4" = 53, "5" = 57, "6" = 69, "7" = 73, "8" = 67, "9" = 68, "10" = 76, "11" = 76, "12" = 69, "13" = 73, "14" = 77, "15" = 78 }, source_units = 84 }
-"11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 20 }, source_units = 19 }
+"00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 29, "5" = 29, "6" = 41, "7" = 41 }, source_units = 40 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 29 }
+"00110110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 48, "3" = 48, "4" = 56, "5" = 60, "6" = 60, "7" = 56 }, source_units = 53 }
+"0110" = { commands_by_row = { "0" = 16, "1" = 31, "2" = 31, "3" = 27 }, source_units = 30 }
+"01101001" = { commands_by_row = { "0" = 32, "1" = 47, "2" = 54, "3" = 50, "4" = 60, "5" = 56, "6" = 45, "7" = 60 }, source_units = 53 }
+"0110100110010110" = { commands_by_row = { "0" = 171, "1" = 171, "2" = 171, "3" = 171, "4" = 171, "5" = 171, "6" = 171, "7" = 171, "8" = 171, "9" = 171, "10" = 171, "11" = 171, "12" = 171, "13" = 171, "14" = 171, "15" = 171 }, source_units = 75 }
+"1101001101101101" = { commands_by_row = { "0" = 71, "1" = 75, "2" = 64, "3" = 80, "4" = 72, "5" = 76, "6" = 81, "7" = 85, "8" = 64, "9" = 80, "10" = 66, "11" = 73, "12" = 81, "13" = 85, "14" = 74, "15" = 90 }, source_units = 89 }
+"11111110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 31, "5" = 31, "6" = 43, "7" = 43 }, source_units = 42 }
 
 [audits]
 trick_prototype = 2026-11-01
@@ -41,20 +41,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-30" }
 
-[ablations.lookup]
-kind = "replay"
-baseline_revision = "40deadbe5b6588179924d9d1c26055d32819b33f"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5541, after = 2774, unit = "chars" }
-budget = 60
-band = "fast"
-rows = [0, 341, 682, 1023]
-seed = 1
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.caballo.generator:caballo_request"
-notes = "A lookup races the tree and shared routes: Horner's rule ([d2ii2](1+di-)p, the wiki's Addition adding twice) folds the essential inputs into the row r; at each run boundary of the table r-j forks into p (weight +1, a run of ones starts) or p- (-1, one ends) and d-steps to the next boundary, dropping every r below it, so [] carries weight f(r). 200 seeded random tables (notes/cab/bar.py): 136,050 -> 103,359 chars at n=7 (24.0%), 272,502 -> 190,124 at n=8 (30.2%). Executed through the public API on every row: every table through n=4, sampled tables to n=11 and ignored inputs at the front, middle and back; dropping one falling boundary's sign fails 44/100 rows. Steps rise to 23T/2+10n-22 and workspace to ~94T bits. First recorded at 5,541 -> 3,540 chars (2026-12-17, ea95fd745); later changes took the rest."
-
 [ablations.paired_rows]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
@@ -67,7 +53,7 @@ seed = 1
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.caballo.generator:caballo_request"
-notes = "The lookup folded every input into r and forked at each row whose answer changed. A paired lookup leaves the last essential input b under r, so one d steps two rows, and each of the eight changes to a pair is one branch of 1 to 3 chars: p leaves b, pi b+1, pd b-1 at b=1 alone, pp 0; (1+d-)(1+di-) counts 0 as +1, 1 as -1 and 2 as nothing. A row costs 2.5 chars against 3.25, and the fold one Horner step less. Random tables save 7.0, 11.8, 16.5, 19.2, 24.0, 22.3, 23.8, 21.8% at n=5..12; none can grow, as the old lookup still races."
+notes = "The lookup folded every input into r and forked at each row whose answer changed. A paired lookup leaves the last essential input b under r, so one d steps two rows, and each of the eight changes to a pair is one branch of 1 to 3 chars: p leaves b, pi b+1, pd b-1 at b=1 alone, pp 0; (1+d-)(1+di-) counts 0 as +1, 1 as -1 and 2 as nothing. A row costs 2.5 chars against 3.25, and the fold one Horner step less. Random tables save 7.0, 11.8, 16.5, 19.2, 24.0, 22.3, 23.8, 21.8% at n=5..12; over the 12 benchmark tables the plain lookup in its place is 9.5% longer and slower."
 
 [interpreter_ablations]
 archive_refs = [
@@ -84,7 +70,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 38
+size = 70
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.caballo.generator:caballo_request"
@@ -130,12 +116,12 @@ tests = [
 kind = "replay"
 baseline_revision = "272d2eabcb5a3bfb79cdacc9f9fbc3c825331769"
 witness = { arity = 10, rule = "parity" }
-source = { before = 178, after = 64, unit = "chars" }
+source = { before = 178, after = 81, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 seed = 1
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.caballo.generator:caballo_request"
-notes = "A table at most 31 states answer walks them: a loop over a count of the inputs left maps the state by the next input. Chars at n=6 / 8 / 10 / 12: two adjacent ones 196 -> 77, 457 -> 79, 689 -> 81, 841 -> 83; contains 101 203 -> 97, 585 -> 99, 852 -> 101, 1,060 -> 103; majority 79 -> 62, 106 -> 65, 133 -> 68, 160 -> 71; the longest run of ones is odd 4,179 -> 678 at n=12. 95 of 886 corpus tables changed and none grew. Every row of the forced walks of 656 tables ran right, ignored inputs among them, and each flipped answer was caught (notes/machine-walk3)."
+notes = "A table few states answer is walked: a loop over a count of the inputs left maps the state by the next input. n=10 parity: 178 chars as a sum of the inputs, 81 walked. The first walk raced state numberings, shifts and runs of equal targets for 64; none cleared 10% over the 12 benchmark tables."

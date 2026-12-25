@@ -50,7 +50,6 @@ bifunge
 bit_tilde
 brainfuck
 bruijndejx
-caballo
 cheeseburger
 chicken
 cod
