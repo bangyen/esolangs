@@ -13,17 +13,17 @@ is the last too.  For 0110:
     0 0
      0 0
 
-From six inputs or so the last two to four pick one of 4, 8 or 16 table rows
-instead, and the code runs back along a second row (:func:`_folded`).  A table a
-small state machine answers is walked by one block a state
+From six inputs or so four rows share a letter, which is carried to a decoder that
+compares it with all sixteen, and the last two inputs pick there (:func:`_lettered`).
+A table a small state machine answers is walked by one block a state
 (:func:`~esolangs.languages.at_slash_quote.walk.walked`).
 
 An ignored input is read into a cell the next read overwrites, or after the
 last test.
 
 Size:
-    O(T) generic: 4(T+10n-4) cells from n=2, 20(T/16+4) from n=13; n=4 parity:
-    104 chars, n=10 random 1847: 1,903 chars.
+    O(T) generic: 4(T+10n-4) cells from n=2, 9(T/16+31) from n=12; n=4 parity:
+    104 chars, n=10 random 1847: 1,216 chars.
 
 Decisions:
     A table has no subtrees to share.  The walk reads no cell of another tile
@@ -59,9 +59,9 @@ def at_slash_quote(truth_table: str) -> str:
         return f",{answer}{',' * (n - 1)}^._"
     kept = essential_inputs(truth_table, n)
     table = read_at(truth_table, kept, n)
-    folded = [_folded(table, kept, n, k) for k in (2, 3, 4) if k <= len(kept)]
-    drawn = [_binary(table, kept, n), *folded]
-    best = min(drawn, key=grid_rank)
+    best = _binary(table, kept, n)
+    if len(kept) > 4:
+        best = min(best, _lettered(table, kept, n), key=grid_rank)
     # The last input is the machine's first: the pointer climbs from it.
     backwards = read_at(truth_table, kept[::-1], n)
     states = min(most_states(grid_rank(best)[0]), STATES)
@@ -90,60 +90,98 @@ def _binary(table: str, inputs: list[int], n: int) -> str:
     return "\n".join([code, "".join(cells), marks.rstrip(), f" {marks[:-1]}"])
 
 
-def _folded(table: str, inputs: list[int], n: int, climb: int) -> str:
-    """Walk to a column, then climb to one of ``2^climb`` rows by the last inputs.
+#: Every three digits stand somewhere in it, so in two copies taken turn about every
+#: three stand twice, the second time under the other fourth digit.
+_THREES = "0001011100"
+#: The decoder's columns, and the letter over each of the 16.
+_DECODER, _LETTERS = 21, "ABCDEFGHIJKLMNOP"
+#: A letter by the answers of its four rows, as the last two inputs find them.
+_LETTER = {
+    f"{at % 2}{_THREES[at // 2 + 2]}{_THREES[at // 2 + 1]}{_THREES[at // 2]}": letter
+    for at, letter in enumerate(_LETTERS)
+}
 
-    Two rows below the answers alternate digits, so a test there knows the cell
-    ahead, and ``|`` joins the two headings after a move of k left.  Steps right
-    and left take the pointer down to that row again.  Higher up the cell ahead
-    is the digit before, which ``/^`` carries along.  With c turns so far, w
-    steps on headings 5 + c and 7 + c climb w(2 - c): with the weights below the
-    sums are the rows, up to four tests.  The last starts on 5 + c, whose next
-    cell is on no way to its answer.  The code runs right along the first row,
-    then down the last column and left along the last row.
+
+def _places(steps: int) -> list[tuple[int, int, int]]:
+    """Return where each row of ``steps`` + 2 inputs ends: column, row and turns.
+
+    The walk starts at column 0 of row 5.
     """
-    steps = len(inputs) - climb
-    span, base = 1 << steps, (1 << climb) + 1
-    height = base + 3
-    reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
-    reads[-1] += "," * (n - 1 - inputs[-1])
-    moves = [span >> (i + 1) for i in range(steps)]
-    weights = [max(1, 1 << climb >> (i + 2)) for i in range(climb)]
-    code = "~~~~~^^^~~~~~"
-    for read, k in zip(reads, moves, strict=False):
-        down = "^" * (k % height)
-        code += f"~{read}{down}~~{'^' * k}~~~{down}~|"
-    code += f"{reads[steps]}~~~{'~~' * (climb % 2 == 0)}"
-    for i, (read, k) in enumerate(zip([*reads[steps + 1 :], ""], weights, strict=True)):
-        half = "/^" * k if read else "^"
-        # The headings swap order each time, so no turn is needed between tests.
-        code += (
-            f"{half}{'~' * (2 if (climb - i) % 2 else 6)}{half}{'/' * bool(read)}{read}"
-        )
-    code += "._"
-    # An even width, so that the marks alternate across the tile's edge too.
-    width = max(span + 4, (len(code) + 5) // 2 + 1 & ~1)
-    rows = [[" "] * width for _ in range(height)]
-    for x in range(-4 - span, -1):
-        rows[base][x], rows[base + 1][x] = "01"[x % 2], "10"[x % 2]
-    for index, answer in enumerate(table):
-        bits = [index >> i & 1 for i in reversed(range(len(inputs)))]
-        x, y, turns = -3, base, 0
-        for bit, k in zip(bits, moves, strict=False):
-            x -= k * (bit != x % 2)
+    ends = []
+    for index in range(4 << steps):
+        x, y, turns = 0, 5, 0
+        for i in range(steps):
+            if (index >> (steps + 1 - i) & 1) != x % 2:
+                x -= 1 << (steps - 1 - i)
+        # The cell ahead: the digit under the start, then the digit read before.
         before = 1 - x % 2
-        for bit, k in zip(bits[steps:], weights, strict=True):
+        for bit in (index >> 1 & 1, index & 1):
             turns += bit == before
             before = bit
             for heading in (5, 7):
                 dx, dy = _STEP[(heading + turns) % 8]
-                x, y = x + k * dx, y + k * dy
-        rows[y][x % width] = answer
+                x, y = x + dx, y + dy
+        ends.append((x, y, turns))
+    return ends
+
+
+def _lettered(table: str, inputs: list[int], n: int) -> str:
+    """Store four rows a letter, and carry the row's letter to one decoder.
+
+    All inputs but two find the letter: each steps left on rows 5 and 6, whose
+    alternate digits a test compares with, and the last two of them climb to one of
+    four rows.  The pointer leaves there on one of three headings, so the letter goes
+    down to row 7, where all three find it again.  A loop up the first column takes it
+    left along that row until it meets its like, which turns it up into the wall that
+    ends the loop.  There the last two inputs pick one of four answers.
+    """
+    steps = len(inputs) - 4
+    span = 1 << steps
+    reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
+    letters = [_LETTER[table[at : at + 4]] for at in range(0, len(table), 4)]
+    places = _places(steps)
+    # The letter's way down drifts a column a row, and the search takes two more.
+    right = max(x + (1 - turns) * (6 - y) for x, y, turns in places) + 4
+
+    code = f"~~~~{'^' * (right - 3)}~^^^^~~~~~"
+    for i, read in enumerate(reads[:steps]):
+        move = span >> (i + 1)
+        down = "^" * (move % 9)
+        code += f"~{read}{down}~~{'^' * move}~~~{down}~|"
+    # Two tests, each a step up on either side of a turn.
+    code += f"{reads[steps]}~~~~~/^~~~~~~/^/{reads[steps + 1]}^~~^~~"
+    # Down until the cell ahead is a quote, which skips every command after it.
+    code += "\\/\\^" * 6
+    # All headings turn left; then from two columns right, left to the letter.
+    code += "~||~~~~^~^~~~" + "\\'^" * 3
+    tail = f"`^~{reads[-2]}^^{reads[-1]}{',' * (n - 1 - inputs[-1])}^^._"
+
+    width = max(right + span + 1 + _DECODER, len(tail) + 2, (len(code) + 8) // 2)
+    rows = [[" "] * width for _ in range(9)]
+
+    def write(row: int, column: int, text: str) -> None:
+        rows[row][column : column + len(text)] = text
+
+    zeros, start = "0" * (_DECODER - 1), width - right
+    write(1, 1, tail)
+    write(2, 1, "".join(digit * 2 for digit in _THREES))
+    write(3, 1, zeros)
+    write(4, 1, "01" * len(_THREES))
+    write(5, 1, zeros)
+    write(6, 1, "`" * len(_LETTERS))
+    write(7, 1, _LETTERS + "'" * (width - 1 - len(_LETTERS)))
+    for x in range(-span - 1, 2):
+        rows[5][start + x], rows[6][start + x] = "01"[x % 2], "10"[x % 2]
+    for (x, y, _), letter in zip(places, letters, strict=True):
+        rows[y][start + x] = letter
+    # The loop runs up, and its quote skips the cell it was entered by.
+    for row, command in zip((0, 2, 3, 4, 7, 8), "^\\/|`'", strict=True):
+        rows[row][0] = command
     turn = width - 2
-    rows[0][:turn] = code[:turn].ljust(turn)
-    rows[-1][:turn] = code[turn:].ljust(turn)[::-1]
-    for y, x in ((0, turn), (1, turn + 1), (base + 1, turn + 1), (base + 2, turn)):
-        rows[y][x] = "`"
+    for row, column in ((0, turn), (1, turn + 1), (7, turn + 1), (8, turn), (8, 1)):
+        rows[row][column] = "`"
+    rows[0][1:turn] = code[: turn - 1].ljust(turn - 1)
+    rows[8][2:turn] = code[turn - 1 :].ljust(turn - 2)[::-1]
     return "\n".join("".join(row).rstrip() for row in rows)
 
 

@@ -12,12 +12,17 @@ admitted = 2026-12-10T20:00:00+00:00
 # differ. A command executing itself was a no-op there and a loop here.
 blind_reimplementation = 2026-12-10
 
+[deep_arities]
+# A letter passes up to 16 others on its way, each a changed cell: 479, 512, 604, 680,
+# 836 and 896 bits at n=9 to 14.  The default 12 reads that noise as growth.
+workspace = 14
+
 [catalogue]
 folding_constant_local = "constant_output"  # a constant half still takes a cell an answer
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; from about six inputs the last two to four pick one of 4, 8 or 16 table rows; a table few states answer is walked by a block a state"
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; from about six inputs the cell is a letter for four rows, carried to a decoder where the last two inputs pick one; a table few states answer is walked by a block a state"
 
 [evidence]
 version = 1
@@ -34,7 +39,7 @@ construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_reque
 arity = 10
 rule = "random"
 seed = 1847
-size = 1903
+size = 1216
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
@@ -43,27 +48,28 @@ construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_reque
 version = 1
 archive_context = {}
 
-[ablations.folded_table]
+[ablations.letters_20261225]
 kind = "replay"
-baseline_revision = "2387f7b418374b4cdddf12c77147b066f889e0fb"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
 rows = [0, 1365, 2730, 4095]
-source = { before = 8844, after = 5280, unit = "cells" }
+source = { before = 5280, after = 2583, unit = "cells" }
 seed = 0
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
-notes = "The table lay in two rows of four, beside a row of code and one of marks. It now has 2^k of 2^k + 4 rows: the code turns round and runs back, and the last k digits, each compared with the one before, climb to a row. Full random tables save 23.4% of cells at n=8, 26.7% at n=10, 40.3% at n=12 and 38.7% at n=14."
+notes = "A cell held one answer, on 16 of 20 rows at n=12. It now holds a letter for four rows. The pointer swaps the letter ahead of itself down to a row of quotes, where the three headings it may have join, and one loop carries it along that row to its like among sixteen, which turns it up into the wall that ends the loop. The last two inputs pick there. Random tables: 0.489 of the cells at n=12, 0.474 at n=13, 0.462 at n=14, 0.660 at n=10; the 12 benchmark tables 0.537 at n=12, none longer. The table folded in 4, 8 or 16 rows saved nothing at n=12 beside it and is gone: full random tables take 7 to 21% more cells at n=6 to 8. A row at n=12 takes some 2,400 steps. Script: notes/at-slash-letters/."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
 
 [resource_evidence.execution]
-# The instruction pointer crosses the code once.  The state walk circles
-# its tile a few times an input and ships only below the lookup's area.
+# The instruction pointer crosses the code once and circles the decoder's loop
+# once a column.  The state walk circles its tile a few times an input and
+# ships only below the lookup's area.
 growth = "linear"
 unit = "commands"
 
