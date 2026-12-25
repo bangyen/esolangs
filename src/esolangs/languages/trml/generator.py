@@ -27,7 +27,7 @@ from string import ascii_lowercase
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -55,7 +55,7 @@ _NAMES = [
 ]
 
 
-def _rows(table: str, n: int) -> TemplateLayout:
+def _rows(table: str, used: list[int], n: int) -> TemplateLayout:
     """``row:1`` rules, then a default 0.
 
     An ignored slot is a metavariable, so the rules are the projected table's.
@@ -64,7 +64,6 @@ def _rows(table: str, n: int) -> TemplateLayout:
     the default last.
     """
     lead = "." * (n == 1)
-    used = essential_inputs(table, n)
     variables = [f"({name})" for name in ascii_lowercase[:n]]
     rules = ""
     for row, answer in enumerate(read_at(table, used, n)):
@@ -110,9 +109,8 @@ def _repeated(nodes: _Nodes) -> list[int]:
     return [key for key in range(2, len(nodes)) if uses[key] > 1]
 
 
-def _tree(table: str, n: int, bits: int) -> TemplateLayout:
+def _tree(table: str, used: list[int], n: int, bits: int) -> TemplateLayout:
     """The tree's statements and object text, each repeated subtree named."""
-    used = essential_inputs(table, n)
     table = read_at(table, used, n)
     nodes, root = _reduce(table, bits)
     names = dict(zip(_repeated(nodes), _NAMES, strict=False))
@@ -161,9 +159,15 @@ def trml(truth_table: str) -> TemplateLayout:
         # The answer takes the bits in one by one.
         rules = f"{bit}0:{bit};{bit}1:{bit};"
         return layout_fragments((f"{rules}${bit}", *[_SLOT] * n), char="@")
+    # Equal subtrees can be shorter than the way past an input (n=8, a random table
+    # of the first seven: 219 -> 206 chars).
     layouts = [
-        _rows(truth_table, n),
-        *(_tree(truth_table, n, bits) for bits in range(1, len(_KINDS) + 1)),
+        layout
+        for used in readings(truth_table, n)
+        for layout in (
+            _rows(truth_table, used, n),
+            *(_tree(truth_table, used, n, bits) for bits in range(1, len(_KINDS) + 1)),
+        )
     ]
     if (walk := _walk(truth_table, n)) is not None:
         layouts.append(walk)

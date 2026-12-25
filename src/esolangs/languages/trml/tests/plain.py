@@ -16,7 +16,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _table, n: [list(range(n))]),
     "tree": ("_tree", ...),
     # The last to be switched off leaves one bit.
     "nodes over three bits": ("_KINDS", "PQ"),
