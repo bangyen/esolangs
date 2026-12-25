@@ -19,7 +19,7 @@ from esolangs.languages.markont.generator import (
     _spell,
     _wrap,
 )
-from esolangs.languages.markont.interpreter import run
+from esolangs.languages.markont.interpreter import _Machine, run
 from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import row_bits
@@ -102,6 +102,43 @@ def test_copies_are_placed_one_at_a_time() -> None:
         "BUY 3 A LIMIT 4 SELL 2 A LIMIT 0 SELL 1 A LIMIT 5}"
     )
     assert _out(code) == "Z 1\nA 4\n"
+
+
+def test_bulk_orders_pass_through_the_single_steps_states() -> None:
+    rng = Random(20261224)
+    fates = {"rest": 0, "trade": 0, "partial": 0, "halt": 0}
+    for _ in range(400):
+        # Block k runs once: a trade first sets its symbol's price to 1.
+        blocks = []
+        for name in "YZ":
+            orders = " ".join(
+                f"{rng.choice(('BUY', 'SELL'))} {rng.randrange(6)} {rng.choice('AB')} "
+                + rng.choice(("MARKET", *(f"LIMIT {p}" for p in range(5))))
+                for _ in range(8)
+            )
+            once = f"BUY 1 {name} LIMIT 1 SELL 1 {name} LIMIT 1"
+            blocks.append(f"when({name}<1){{{once} {orders}}}")
+        code = "".join(blocks)
+        single, bulk = _Machine(code, ScriptedIO()), _Machine(code, ScriptedIO())
+        while not bulk.halted:
+            left = bulk.state[3]
+            prices = bulk.snapshot()[0]
+            if bulk.bulk():
+                after = bulk.state[3]
+                assert left is not None
+                partial = after is not None and after[:2] == left[:2]
+                halted = bulk.state[4]
+                traded = bulk.snapshot()[0] != prices
+                fate = "partial" if partial else "trade" if traded else "rest"
+                fates["halt" if halted else fate] += 1
+            else:
+                bulk.step()
+            for _ in range(8):
+                if single.snapshot() == bulk.snapshot():
+                    break
+                single.step()
+            assert single.snapshot() == bulk.snapshot(), code
+    assert min(fates.values()) > 50, fates
 
 
 def test_the_first_active_block_runs_and_repeats_while_active() -> None:
