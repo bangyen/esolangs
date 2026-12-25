@@ -209,6 +209,12 @@ def _counted_program(counted: SignedSum) -> str | None:
 _NAMES = ascii_letters + "23456789!\"'()*+,-./;=?\\_`{}~"
 
 
+#: The letters from one number written out to the next: a call works out every
+#: letter it names, so a longer chain costs each row more the more rows a letter
+#: holds (18 commands a table row in one chain at six, 8 with this).
+_CHAIN = 16
+
+
 def _halvings(bits: int) -> dict[int, tuple[int, int]]:
     """Return, by its low ``bits`` bits, each head of one number, and its length.
 
@@ -247,7 +253,8 @@ def _picked(
     The number is its rows, the first in the low bit.  A call holds a letter for
     each number, the next rows of each, and the call after it is shifted past them.
     A letter is a head of the one long number, so the next one also cancels the
-    bits it has over its own.
+    bits it has over its own.  It halves the next longer letter, and every
+    :data:`_CHAIN`th is written out.
     """
     held = len(found).bit_length() - 1
     letters = []
@@ -280,11 +287,12 @@ def _picked(
     ]
     for shift, half in pairwise(shifts):
         lines.append(f"{half} {x} {shift} {shift} {x}")
-    if used:
-        lines.append(f"{named[used[-1]]} < {used[-1][0]:b}0")
-    for longer, shorter in pairwise(reversed(used)):
-        steps = "< " * (longer[1] - shorter[1])
-        lines.append(f"{named[shorter]} {steps}{named[longer]}")
+    for at, letter in enumerate(used, 1):
+        if at == len(used) or not at % _CHAIN:
+            lines.append(f"{named[letter]} < {letter[0]:b}0")
+        else:
+            steps = "< " * (used[at][1] - letter[1])
+            lines.append(f"{named[letter]} {steps}{named[used[at]]}")
     named |= {(0, 0): "0", (1, 1): "1"}
     halved = "".join(
         f"{halve} :{shift} {bit} "
