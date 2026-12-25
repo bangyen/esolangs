@@ -68,7 +68,6 @@ emblema
 eval
 fargo
 fish
-flipscript
 iebel
 im_a_queue
 intercal

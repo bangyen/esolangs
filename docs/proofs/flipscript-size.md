@@ -45,9 +45,10 @@ its entire line range fits the exact integer range.
 
 ## Packed lookup
 
-The generator races the diagram against a lookup for five or more inputs.
-The lookup reads every physical input and uses at least six positions
-(five at five inputs), including every essential one. For $r$ retained bits let $g=\min(r,9)$.
+The generator races the diagram against a lookup for five or more essential
+inputs.
+The lookup reads every physical input and uses the essential ones, five or
+more. For $r$ retained bits let $g=\min(r,9)$.
 The high $r-g$ bits select a bank. Of the $g$ low bits, the first $g-4$
 give $y$. Dividing $y$ by three gives a word index and a remainder.
 The last four bits give an offset $b$. Repeated squaring and multiplication
@@ -75,7 +76,7 @@ cost at most 15 decimal digits. Each signed term adds a sign, a multiplication
 and a one-letter flag. A leading negative difference needs an extra
 `0-` in place of an unsigned first term. At six inputs a negative first
 difference has at most five digits, so a positive 15-digit difference wins.
-Dropping a zero difference or a zero final literal only shortens the line.
+A zero difference or a zero final literal only shortens the line.
 Including `num W=`, the maximum word-line lengths at $g=6,7,8,9$ are
 29, 54, 103 and 198. The full 512-row bank costs 206 with its return and
 line separators. At ten inputs the fixed text and two banks cost 1,190.

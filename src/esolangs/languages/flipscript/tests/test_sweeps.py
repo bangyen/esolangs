@@ -30,7 +30,8 @@ def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
     n = 11
     monkeypatch.setattr(generator, "_MAX_HIGH_BITS", 1)
     monkeypatch.setattr(generator, "_EXACT_LINES", 100)
-    monkeypatch.setattr(generator, "machines", lambda *_: [])
+    monkeypatch.setattr(generator, "machine", lambda *_: None)
+    monkeypatch.setattr(generator, "_counted", lambda *_: None)
 
     table = "".join(str((row ^ (row // 9)).bit_count() % 2) for row in range(1 << n))
     code = generator.flipscript(table)
@@ -41,7 +42,7 @@ def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
         assert steps <= 6 * (1 << n) + 3 * n + 4
     # A short diagram ships without pricing the scan.
     parity = "".join(str(row.bit_count() % 2) for row in range(1 << n))
-    code = generator._stored(parity, n)
+    code = generator.flipscript(parity)
     assert code == generator._diagram(parity, n)
     for row in (0, 1, 47, 1024):
         assert _run(code.splitlines(), n, row)[0] == parity[row]
