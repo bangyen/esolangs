@@ -107,9 +107,10 @@ def _lookup(truth_table: str, n: int) -> _Lookup:
     """Return the lookup with a test a row."""
     essential = essential_inputs(truth_table, n)
     table = read_at(truth_table, essential, n)
-    units = _indexed(essential, n)
     if not essential:
-        return _Lookup(units, _NAME[table], [[_HALT[table]]])
+        # The halt line sets both registers, whatever the inputs left.
+        return _Lookup([_INPUT] * n, _NAME[table], [[_HALT[table]]])
+    units = _indexed(essential, n)
     units = _tested(units, [_NAME[bit] for bit in table], _NAME["0"])
     return _Lookup(units, _NAME["0"], [[_HALT["1"]], [_HALT["0"]]])
 
