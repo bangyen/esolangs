@@ -11,7 +11,7 @@ from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.languages.b_tapemark import generator as tools
 from esolangs.languages.b_tapemark.builder import Builder
-from esolangs.languages.b_tapemark.in_place import _draw, _size, in_place
+from esolangs.languages.b_tapemark.in_place import _draw, _fold, _shapes, placed
 from esolangs.languages.b_tapemark.interpreter import _Machine, run
 from esolangs.languages.b_tapemark.walk import walks
 from esolangs.runtime.io import ScriptedIO
@@ -126,7 +126,7 @@ def test_in_place_takes_every_input_subset(dialect: str, *, balance: bool) -> No
         while len(essential_inputs(table or "0" * 32, n)) != used.bit_count():
             entries = [rng.choice("01") for _ in range(1 << n)]
             table = "".join(entries[row & used] for row in range(1 << n))
-        program = in_place(input_weights(table, n), balance=balance, old=old)
+        program = placed(input_weights(table, n), balance=balance, old=old)
         for row, answer in enumerate(table):
             assert execute(program, f"{row:0{n}b}", dialect) == (answer, n)
 
@@ -134,7 +134,7 @@ def test_in_place_takes_every_input_subset(dialect: str, *, balance: bool) -> No
 @pytest.mark.medium
 @pytest.mark.parametrize("dialect", ["new", "old"])
 def test_every_box_walks_its_table(dialect: str) -> None:
-    """Each number of columns, in its priced box."""
+    """Each number of columns, folded or not and cut or not, in its priced box."""
     n = 7
     table = f"{random.Random(7).getrandbits(1 << n):0{1 << n}b}"
     weights = tuple(1 << (n - 1 - i) for i in range(n))
@@ -146,16 +146,16 @@ def test_every_box_walks_its_table(dialect: str) -> None:
         *(1 << k for k in range(n)),
         *(127 ^ 1 << k for k in range(n)),
     }
-    areas = []
-    for bits in range(n):
-        columns = 1 << bits
-        program = _draw(weights, table, columns, dialect == "old")
-        rows_drawn = len(table) // columns
-        width, height = _size(weights, columns, rows_drawn, dialect == "old")
-        assert (grid_width(program), program.count("\n") + 1) == (width, height)
-        areas.append(width * height)
+    old = dialect == "old"
+    shapes = _shapes(weights, table, old)
+    if not old:
+        shapes += _shapes(weights, _fold(weights, table), old)
+    for shape in shapes:
+        program = _draw(weights, shape, old)
+        assert (grid_width(program), program.count("\n") + 1) == shape[-2:]
         for row in rows:
             assert execute(program, f"{row:0{n}b}", dialect) == (table[row], n)
+    areas = [shape.width * shape.height for shape in shapes]
     chosen = tools.b_tapemark(table, swap_marker=dialect)
     assert grid_area(chosen) == min(areas)
 

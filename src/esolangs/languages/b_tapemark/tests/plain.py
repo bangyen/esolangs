@@ -50,6 +50,8 @@ def _every_input(_: str, n: int) -> list[int]:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", _every_input),
-    "in-place lookup": ("in_place", None),
+    "in-place lookup": ("placed", None),
+    "fold over the first input": ("in_place._fold", None),
+    "stack in two columns": ("in_place._COLUMNS", 1),
     "state walk": ("walks", ()),
 }
