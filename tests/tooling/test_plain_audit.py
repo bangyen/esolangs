@@ -77,7 +77,6 @@ s_bleq
 shakespeare
 slashes
 smu
-stisp
 super_snusp
 tubes
 unary

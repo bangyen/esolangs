@@ -1,63 +1,23 @@
-"""Stisp Boolean program generator: a decision diagram walked by frames.
+"""Stisp Boolean program generator: an equation a row, a packed lookup or a walk.
 
-The head is a node atom or a pair of child expressions. Each input is one
-frame ``->s[b]``; native list-pattern equations select a pair's child,
-while named nodes use one or two equations. Leaves ``0`` and ``1`` drain
-remaining frames. With three of five inputs ignored:
-
-    (l h)->s[0]=l;(l h)->s[1]=h;4->s[x]=((0 1) (0 1));c->s[x]=c;
-    (4 4)->s[$]->s[$]->s[$]->s[$]->s[$]
-
-Through four inputs a list of the inputs under one frame races it: an
-equation per minority-answer row of the projected table, an ignored input
-a variable, then a variable default. For AND:
+The rows name a list of the inputs under one frame: an equation per row that
+answers 1, an ignored input a variable, then a variable default.  For AND:
 
     (1 1)->s[]=1;x->s[]=0;($ $)->s[]
 
-Where two inputs interchange, a list of answers by class count races
-these (:func:`_counted`): majority at n=12 689 -> 146 chars.  A state
-machine races too (:func:`_walk`): longest-run parity at n=12
-1,182 -> 498 chars.  Trading two lists reads two numbers' bits in step:
-a < b 1,525 -> 182 chars.
-
-A bottom-up cost rule inlines cheap private nodes and names shared ones.
-Each literal head carries at most 2n atom bytes, matching the input frames'
-16n-bit payload. The diagram writes at most 32n bits before the halt dump.
-From six inputs the diagram races a fixed-length lookup. At six and seven
-inputs a nested list selects a unary map. Larger tables are one nested list
-a prefix, of atoms for 4, 8 or 16 answers, under shared selectors
-([ablations.nested_lists_20261220]).
+:func:`_lookup` stores the table as nested lists of four-answer atoms, and
+:func:`_walk` gives a state machine an equation a move: contains 01011 at n=12
+2,879 -> 252 chars.
 
 Size:
-    Through n = 4, equations for the k <= T/2 minority rows race the
-    diagram at (2n + 9)k + 2n + 15 chars (9k + 15 at n = 1).
-    From six inputs the fixed lookup length is the attained worst case;
-    n=4 parity: 55 chars, n=10 random 1847: 1,015 chars.
-    Constants match the input list once: 2n+15 chars (15 at n=1), one rewrite
-    plus the halt dump, and at most 8n+8 written bits before the dump.
-
-Decisions:
-    Ids repeat only within a level (:func:`subtree_ids`), so equal subtables
-    share a node.
+    O(T): n=4 parity: 88 chars, n=10 random 1847: 1,015 chars.
 """
 
-from collections import Counter
 from string import ascii_uppercase
 
-from esolangs.generation.decision import decision_layers
-from esolangs.generation.helpers import (
-    _validate_truth_table,
-)
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import (
-    SignedSum,
-    essential_inputs,
-    input_weights,
-    named_orders,
-    read_at,
-    signed_sums,
-)
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -65,223 +25,111 @@ from esolangs.generation.template import (
     TemplateToken,
     layout_fragments,
 )
-from esolangs.languages.stisp._packed import NestedLookup, small_lookup
 from esolangs.languages.stisp.descriptor import PAIR
 
-#: Each input is one atom, ``0`` or ``1``, inside its frame.
+#: Each input is one atom, ``0`` or ``1``.
 _INPUT = InputSlot(1, PAIR)
-#: The drain: under a leaf every remaining frame rewrites to the leaf.
-_DRAIN = "c->s[x]=c;"
-#: Native list-head selectors precede the variable-head drain.
-_CONS = "(l h)->s[0]=l;(l h)->s[1]=h;"
-#: A newline is whitespace, legal anywhere but inside an identifier or ``->``.
 
 
-#: Through this many inputs, equations for the minority answer's rows race
-#: the diagram: they win all tables through n = 2, 196 of 254 at n = 3 and
-#: 17,344 of 65,534 at n = 4.
-_ROW_RULES_TO = 4
+def _inputs(n: int, space: str) -> list[TemplateToken]:
+    """Return ``n`` slots with ``space`` between them."""
+    return [_INPUT, *(space, _INPUT) * (n - 1)]
 
 
-def _row_rules(truth_table: str, n: int) -> TemplateLayout:
-    """``(row)->s[]=answer`` equations, a variable default, one frame.
+def _rows(table: str, n: int) -> TemplateLayout:
+    """``(row)->s[]=1`` equations, a variable default, one frame.
 
     The first matching equation rewrites, so an unlisted row falls to the
-    default ``x``, and the frame's removal halts on the answer atom.  An
-    ignored input is a variable, so equations cover the projected table.
+    default ``x``, and the frame's removal halts on the answer atom.
     """
-    used = essential_inputs(truth_table, n)
-    table = read_at(truth_table, used, n)
-    minority = "1" if 2 * table.count("1") <= len(table) else "0"
-    default = "10"[minority == "1"]
+    used = essential_inputs(table, n)
 
     def head(row: int) -> str:
-        bits = dict(zip(used, f"{row:0{len(used)}b}", strict=True))
+        bits = dict(zip(used, f"{row:0{len(used)}b}", strict=False))
         atoms = [bits.get(slot, f"v{slot}") for slot in range(n)]
-        return atoms[0] if n == 1 else "(" + " ".join(atoms) + ")"
+        return atoms[0] if n == 1 else f"({' '.join(atoms)})"
 
     equations = "".join(
-        f"{head(row)}->s[]={minority};"
-        for row, bit in enumerate(table)
-        if bit == minority
+        f"{head(row)}->s[]=1;"
+        for row, answer in enumerate(read_at(table, used, n))
+        if answer == "1"
     )
-    slots: tuple[TemplateToken, ...] = (_INPUT,)
+    slots = _inputs(n, " ")
     if n > 1:
-        slots = ("(", *(_INPUT, " ") * (n - 1), _INPUT, ")")
-    return layout_fragments((f"{equations}x->s[]={default};", *slots, "->s[]"))
+        slots = ["(", *slots, ")"]
+    return layout_fragments((f"{equations}x->s[]=0;", *slots, "->s[]"))
 
 
-#: State names past the two that are their answer.
-_STATES = ascii_uppercase + "23456789"
+def _select(bits: int) -> str:
+    """Equations picking one of ``2**bits`` list elements by a frame's bits."""
+    names = "abcd"[: 1 << bits]
+    return "".join(
+        f"({' '.join(names)})->s[{','.join(f'{i:0{bits}b}')}]={name};"
+        for i, name in enumerate(names)
+    )
 
 
-#: Read the first list's first input, then trade the lists.
-_TRADE = "x->r[(h . t),u]=x->s[h]->r[u,t];x->r[(),()]=x;"
+def _lookup(table: str, n: int) -> TemplateLayout:
+    """Nest lists of atoms of four answers: a frame selects by two inputs.
+
+    An odd input goes last of the atom's address; the atom spells its answers
+    as a list and the last two inputs select one.
+    """
+    levels = [2] * (n // 2 - 1) + [1] * (n % 2)
+    heads = [f"{int(table[at : at + 4], 2):X}" for at in range(0, len(table), 4)]
+    for bits in levels[::-1]:
+        # Only atoms need spaces.
+        space = "" if heads[0][0] == "(" else " "
+        step = 1 << bits
+        heads = [
+            f"({space.join(heads[at : at + step])})"
+            for at in range(0, len(heads), step)
+        ]
+    masks = "".join(f"{v:X}->m[]=({' '.join(f'{v:04b}')});" for v in range(16))
+    tokens: list[TemplateToken] = [_select(2) + _select(1) * (n % 2) + masks + heads[0]]
+    for bits in levels:
+        tokens += ["->s[", *_inputs(bits, ","), "]"]
+    return layout_fragments((*tokens, "->m[]->s[", *_inputs(2, ","), "]"))
 
 
-def _walk(truth_table: str, n: int, *, halves: bool = False) -> TemplateLayout | None:
+#: State names: a lower-case atom would be a variable.
+_STATES = ascii_uppercase + "0123456789"
+
+
+def _walk(table: str, n: int) -> TemplateLayout | None:
     """A state atom at the head, one equation a move and one frame an input.
 
-    One default a bit, last, covers the most moves: the self-loops or the
-    commonest target.  A last frame spells the answer of a state not named
-    for it.  Contains 01011 at n=12: 565 -> 186 chars.  With ``halves``, one
-    frame holds both halves of the inputs and trades them at each read, for a
-    machine that takes them in step.
+    A last frame spells the state's answer.
     """
-    if (found := machine(truth_table, len(_STATES))) is None:
+    if (found := machine(table, len(_STATES))) is None:
         return None
-    states = range(len(found.answers))
-    names: dict[int, str] = {}
-    for digit in "01":
-        state = next((s for s in states if found.answers[s] == (digit == "1")), None)
-        if state is not None:
-            names[state] = digit
-    spare = iter(_STATES)
-    for state in states:
-        names[state] = names.get(state) or next(spare)
     equations = ""
     for bit, half in enumerate(found.moves):
-        moves = [(s, to) for s, to in enumerate(half) if to is not None]
-        loops = sum(s == to for s, to in moves)
-        common, shared = Counter(to for _, to in moves).most_common(1)[0]
-        rest = "x" if loops >= shared else names[common]
-        # The default covers the self-loops, or the moves to ``common``.
-        equations += "".join(
-            f"{names[s]}->s[{bit}]={names[to]};"
-            for s, to in moves
-            if (s != to if rest == "x" else to != common)
-        )
-        equations += f"x->s[{bit}]={rest};"
-    tail = []
-    if any(names[s] not in "01" for s in states):
-        answers = [(s, int(a)) for s, a in enumerate(found.answers) if a is not None]
-        default = Counter(a for _, a in answers).most_common(1)[0][0]
-        equations += "".join(
-            f"{names[s]}->f[]={a};" for s, a in answers if a != default
-        )
-        equations += f"x->f[]={default};"
-        tail = ["->f[]"]
-    frames: list[str | InputSlot] = ["->s[", _INPUT, "]"] * n
-    if halves:
-        equations += _TRADE
-        inputs = ["(", *(_INPUT, " ") * (n // 2 - 1), _INPUT, ")"]
-        frames = ["->r[", *inputs, ",", *inputs, "]"]
-    return layout_fragments((equations + names[found.start], *frames, *tail))
+        for state, to in enumerate(half):
+            if to is not None:
+                equations += f"{_STATES[state]}->s[{bit}]={_STATES[to]};"
+    for state, answer in enumerate(found.answers):
+        if answer is not None:
+            equations += f"{_STATES[state]}->f[]={int(answer)};"
+    frames = ["->s[", _INPUT, "]"] * n
+    return layout_fragments((equations + _STATES[found.start], *frames, "->f[]"))
+
+
+def _layout(table: str) -> TemplateLayout:
+    """Return the shortest of the rows, the lookup and the walks."""
+    n = _validate_truth_table(table)
+    layouts = [_rows(table, n)]
+    if len(set(table)) > 1:
+        if n > 1:
+            layouts.append(_lookup(table, n))
+        if (walk := _walk(table, n)) is not None:
+            layouts.append(walk)
+    return min(layouts, key=lambda layout: len(layout.source))
 
 
 def stisp(truth_table: str) -> str:
     """Build a Stisp template whose result is ``truth_table[row]``."""
     return _layout(truth_table).source
-
-
-def _layout(truth_table: str) -> TemplateLayout:
-    plain = _plain_layout(truth_table)
-    if constant_output(truth_table) is not None:
-        return plain
-    lookup = input_weights(truth_table, _validate_truth_table(truth_table))
-    counted = list(filter(None, map(_counted, signed_sums(lookup))))
-    n = len(lookup.weights)
-    counted += filter(None, [_walk(truth_table, n)])
-    if n % 2 == 0:
-        _, step, *_ = named_orders(range(n))
-        paired = read_at(truth_table, step, n)
-        counted += filter(None, [_walk(paired, n, halves=True)])
-    return min([plain, *counted], key=lambda layout: len(layout.source))
-
-
-def _counted(counted: SignedSum) -> TemplateLayout | None:
-    """Drop its weight in answers from a list for each set input, or None.
-
-    The head is one of :func:`signed_sums`' answers as a list.  A frame leaves
-    it on ``0`` and on ``1`` drops its input's weight in answers, one block
-    a weight, or the other way about if negative; an ignored input's block
-    keeps the list either way.  A last frame takes the first answer left.
-    """
-    blocks = dict(
-        zip(sorted(set(counted.weights)), "sbcdfghijkmnpqruvwz", strict=False)
-    )
-    if len(blocks) < len(set(counted.weights)):
-        return None
-    equations = ""
-    for weight, block in blocks.items():
-        if weight == 0:
-            equations += f"x->{block}[y]=x;"
-            continue
-        names = [f"a{i}" for i in range(abs(weight))]
-        cells = "".join(f"({name} . " for name in names) + "t" + ")" * abs(weight)
-        keep, drop = "01" if weight > 0 else "10"
-        equations += f"x->{block}[{keep}]=x;{cells}->{block}[{drop}]=t;"
-    equations += "(a . t)->e[]=a;"
-    frames: list[TemplateToken] = []
-    for weight in counted.weights:
-        frames += [f"->{blocks[weight]}[", _INPUT, "]"]
-    head = "(" + " ".join(counted.outputs) + ")"
-    return layout_fragments((equations + head, *frames, "->e[]"))
-
-
-def _plain_layout(truth_table: str) -> TemplateLayout:
-    n = _validate_truth_table(truth_table)
-    if (bit := constant_output(truth_table)) is not None:
-        head: tuple[TemplateToken, ...] = (_INPUT,)
-        if n > 1:
-            head = ("(", *(_INPUT, " ") * (n - 1), _INPUT, ")")
-        return layout_fragments((f"x->s[]={bit};", *head, "->s[]"))
-    diagram = decision_layers(truth_table)
-    nodes = {
-        node: pair
-        for layer in diagram.children
-        for node, pair in layer.items()
-        if node >= 2
-    }
-    uses = Counter({diagram.root: 1})
-    for lo, hi in nodes.values():
-        uses[lo] += 1
-        if lo != hi:
-            uses[hi] += 1
-    heads = {0: "0", 1: "1"}
-    payload = {0: 1, 1: 1}
-    definitions: dict[int, str] = {}
-    named: set[int] = set()
-    # Callers are still named when a node is priced, so its original use
-    # count is exactly the number of replacements at this bottom-up step.
-    for node, (lo, hi) in reversed(list(nodes.items())):
-        low, high = heads[lo], heads[hi]
-        name = str(node)
-        equation = (
-            f"{name}->s[x]={low};"
-            if lo == hi
-            else f"{name}->s[0]={low};{name}->s[1]={high};"
-        )
-        definitions[node] = equation
-        literal = f"({low} {high})"
-        size = payload[lo] + payload[hi]
-        # Give the head at most the input frames' 16n bits. With D=O(T/n)
-        # distinct nodes, each O(n)-character spelling also builds in O(T).
-        # [ablations.trick_prototype_20261102_bounded_literals]
-        if size <= 2 * n and uses[node] * len(literal) < len(equation) + uses[
-            node
-        ] * len(name):
-            heads[node], payload[node] = literal, size
-        else:
-            heads[node], payload[node] = name, len(name)
-            named.add(node)
-    prefix = _CONS if len(named) != len(nodes) else ""
-    equations = "".join(definitions[node] for node in nodes if node in named)
-    walk = layout_fragments(
-        (prefix + equations + _DRAIN + heads[diagram.root], *("->s[", _INPUT, "]") * n)
-    )
-    if 6 <= n <= 7:
-        return min(
-            walk, small_lookup(truth_table, n), key=lambda layout: len(layout.source)
-        )
-    if n >= 8:
-        packed = NestedLookup.plan(n)
-        if packed.size() < len(walk.source):
-            return packed.emit(truth_table)
-    if n > _ROW_RULES_TO:
-        return walk
-    rows = _row_rules(truth_table, n)
-    return min(walk, rows, key=lambda layout: len(layout.source))
 
 
 def stisp_request(request: GenerationRequest) -> TemplateLayout:

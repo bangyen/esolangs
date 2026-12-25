@@ -1,9 +1,5 @@
 """Tests for the Stisp Boolean generator."""
 
-from unittest.mock import patch
-
-import pytest
-
 import esolangs
 from esolangs.languages.stisp import generator as boolean
 from esolangs.languages.stisp.generator import stisp
@@ -11,10 +7,8 @@ from esolangs.languages.stisp.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.execution import run_observed as run
 from tests.support.generator_support import (
-    assert_halves_in_step,
     assert_saved_rows,
     constant_artifacts,
     three_input_corpus_size,
@@ -24,9 +18,7 @@ from tests.support.generator_support import (
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
-def test_every_row_results_in_its_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The state walk is shorter on some tables; this covers the other routes.
-    monkeypatch.setattr(boolean, "_walk", lambda *_, **__: None)
+def test_every_row_results_in_its_answer() -> None:
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
@@ -46,10 +38,8 @@ def test_every_row_results_in_its_answer(monkeypatch: pytest.MonkeyPatch) -> Non
                 written.sample(machine.workspace_snapshot())
                 steps += 1
                 assert io.getvalue() == ""
-            # Constants and row equations take one frame, the diagram n,
-            # the counted list one more for its last frame.
-            frames = n + program.source.endswith("->e[]")
-            assert steps == (1 if program.source.endswith("->s[]") else frames)
+            # Row equations take one frame, a walk one more than the inputs.
+            assert steps == (1 if program.source.endswith("->s[]") else n + 1)
             before_dump = written.bits
             machine.step()
             written.sample(machine.workspace_snapshot())
@@ -57,31 +47,6 @@ def test_every_row_results_in_its_answer(monkeypatch: pytest.MonkeyPatch) -> Non
             assert io.getvalue() == table[row]
             assert io.reads == 0
             assert io.input_char() == ord("7")
-
-
-@pytest.mark.parametrize("n", [2, 3, 8, 10, 15])
-def test_workspace_witness_fills_the_selected_layout(
-    n: int, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from esolangs.languages.stisp.tests.resource_witnesses import workspace_witness
-
-    # The diagram's workspace bound; the state walk is shorter on this witness.
-    monkeypatch.setattr(boolean, "_walk", lambda *_, **__: None)
-
-    table = workspace_witness(n)
-    lang = esolangs.Language("Stisp")
-    template = lang.generate(table)
-    assert len(template.source) == (45 if n == 2 else 14 * n + 35)
-    for bit in (0, 1):
-        bits = [bit] + [1] * (n - 1)
-        io = ScriptedIO()
-        machine = _Machine(lang.instantiate(template, bits).source, io)
-        written = WrittenState(machine.workspace_snapshot())
-        while not machine.rendered:
-            machine.step()
-            written.sample(machine.workspace_snapshot())
-        assert io.getvalue() == str(1 - bit)
-        assert written.bits == (25 if n == 2 else 32 * n + 1)
 
 
 def test_the_and_template_is_the_documented_one() -> None:
@@ -99,28 +64,15 @@ def test_the_and_template_is_the_documented_one() -> None:
         assert_saved_rows(language, artifact, table, range(len(table)))
 
 
-def test_an_ignored_input_still_selects_one_of_two_identical_children() -> None:
-    # Five inputs take the diagram; three of them are ignored.
-    # Their weighted sum is shorter, so it is switched off here.
-    with patch.object(boolean, "signed_sums", return_value=[]):
-        source = esolangs.generate("Stisp", "00110011" * 4).source
-    assert source == (
-        "(l h)->s[0]=l;(l h)->s[1]=h;4->s[x]=((0 1) (0 1));c->s[x]=c;"
-        "(4 4)->s[$]->s[$]->s[$]->s[$]->s[$]"
-    )
-
-
 def _check_constants() -> None:
-    # Row equations take every two-input table; witness the diagram at five.
-    # No two inputs interchange, so no counted list (parity ships one).
-    assert_analysis_complement(
-        "Stisp", "decision_layers", "01010111010110001010100010100111"
-    )
-    assert three_input_corpus_size("Stisp") == 15562
+    assert three_input_corpus_size("Stisp") == 19321
     for n, bit, options, template in constant_artifacts("Stisp", range(1, 13)):
         assert template.source.count("$") == n
         if not options:
-            assert len(template.source) == (15 if n == 1 else 2 * n + 15)
+            # The 1's one row is a variable an input.
+            row = sum(len(f" v{i}") for i in range(n)) + 9 - 2 * (n == 1)
+            rows = row * (bit == "1")
+            assert len(template.source) == (15 if n == 1 else 2 * n + 15) + rows
         peak = 0
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             bits = list(map(int, f"{row:0{n}b}"))
@@ -151,49 +103,27 @@ def _check_constants() -> None:
         assert peak == 8 * n + 8
 
 
-def test_packed_price_fits_the_private_tree_witness() -> None:
-    from esolangs.languages.stisp._packed import NestedLookup
-
-    for n in range(21, 1024):
-        rows = 1
-        while 2 * rows + rows.bit_length() <= n:
-            rows *= 2
-        total = 1 << n
-        blocks = total // rows
-        lower = 15 * total // 52 + 2 * blocks - 3
-        if rows == 16:
-            lower = max(lower, (5 * 65536 - 40000) * blocks // 65536 + 3 * (blocks - 1))
-        assert NestedLookup.plan(n).size() <= lower
-
-
 def test_packed_address_wraps_between_input_bits() -> None:
     from esolangs.languages.stisp.tests.resource_witnesses import resource_tables
 
     lang = esolangs.Language("Stisp")
-    table = resource_tables(6)[-1]
+    (table,) = resource_tables(6)
     template = lang.generate(table, width=3)
     for row, answer in enumerate(table):
         program = lang.instantiate(template, [int(bit) for bit in f"{row:06b}"])
         assert run("Stisp", program, timeout=5).output == answer
 
 
-def test_interchangeable_inputs_drop_answers_from_a_list() -> None:
-    """Majority of 12 is 146 chars; a class of weight 5 drops five answers."""
-    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Stisp", majority).source) == 146
-    # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
-    answers = "0010110100111010001101011"
-    table = "".join(
-        answers[(r >> 1 & 0xAA).bit_count() * 5 + (r >> 1 & 0x55).bit_count()]
-        for r in range(512)
-    )
-    artifact = esolangs.generate("Stisp", table)
-    assert "(a0 . (a1 . (a2 . (a3 . (a4 . t)))))" in artifact.source
-    assert "[y]=x;" in artifact.source
-    for r in range(512):
-        bits = [r >> (8 - j) & 1 for j in range(9)]
-        assert artifact.evaluate(bits).answer == table[r]
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Stisp", 182)
+def test_the_lookup_and_the_walk_answer_every_row() -> None:
+    """Even and odd arities; the last table ignores its first and last inputs."""
+    language = esolangs.Language("Stisp")
+    inner = "0010110100111010"
+    for table in ("0111", "01101001", inner, "".join(bit * 2 for bit in inner) * 2):
+        n = len(table).bit_length() - 1
+        for layout in (boolean._lookup(table, n), boolean._walk(table, n)):
+            assert layout is not None
+            for row, answer in enumerate(table):
+                program = layout.source
+                for bit in f"{row:0{n}b}":
+                    program = program.replace("$", bit, 1)
+                assert language.run(program).unwrap().output == answer, (table, row)

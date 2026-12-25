@@ -4,28 +4,27 @@
 [construction_boundaries]
 constant_scalar_to_list_head = { tables = [{ arity = 1, rule = "zero" }, { arity = 2, rule = "zero" }], benchmark = false, test = "test_boolean_stisp.py::test_the_and_template_is_the_documented_one" }
 
-[deep_arities]
-# The nested lookup's first halving doubles its list at n=15 (8,353 ->
-# 16,569 bits); then 8 bits an input until the second at n=23.
-workspace = 18
-
 [curation]
 backlinks = 1
 admitted = 2026-10-20T08:45:53-04:00
 
+[catalogue]
+folding_ignored_read = "an ignored input is a variable in every row's list, at 3 characters a row, and the lookup selects by it: 38 against 38 for a real one at n=8"
+folding_constant_local = "essential_inputs"  # a constant table reads none: one row
+
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "through four inputs minority-row equations may match the input list once; from six inputs the diagram races a fixed-size lookup, from eight one nested list of answer words a prefix; heads are named atoms or bounded literal pairs selected by native pattern equations; where two inputs interchange, or few weighted sums decide the table, a list of answers by class count or sum races them, one frame more"
+qualification = "an equation per row that answers 1 matches the input list once; where shorter, frames of two inputs select in nested lists of four-answer atoms, or a state machine rewrites a state atom, one equation a move and one frame an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
 "00001100" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 37 }
-"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 77 }
-"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 43 }
-"01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 49 }
-"0110100110010110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 55 }
-"1101001101101101" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4, "8" = 4, "9" = 4, "10" = 4, "11" = 4, "12" = 4, "13" = 4, "14" = 4, "15" = 4 }, source_units = 123 }
-"11111110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
+"00110110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 81 }
+"0110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1 }, source_units = 45 }
+"01101001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 81 }
+"0110100110010110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 88 }
+"1101001101101101" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 175 }
+"11111110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 82 }
 
 [ablations]
 archive_refs = [
@@ -63,7 +62,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 55
+size = 88
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stisp.generator:stisp_request"
@@ -82,14 +81,13 @@ version = 3
 construction = "esolangs.languages.stisp.generator:stisp_request"
 
 [resource_evidence.execution]
-# Through n=2 every source has one frame: row equations or a constant.
+# One frame of rows, or at most n+1.
 growth = "poly n"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# Diagram frames and head each fit in 2n bytes; from n=8 a nested lookup's
-# list of at most 128n words is written before any is spent.
-growth = "poly n"
+# The lookup's head is the whole table, T/4 atoms.
+growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
@@ -109,7 +107,7 @@ tests = [
 
 [ablations.nested_lists_20261220]
 kind = "measurement"
-audited = 2026-12-20
+audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
 source = { unit = "chars", value = 1015 }
 scale = 1
@@ -117,26 +115,4 @@ rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.stisp.generator:stisp_request"
-notes = "One nested list a prefix, of atoms for four answers (eight from n=15, sixteen from n=23), replaces a tiled lookup with a key a tile. Random tables, old to new: 4.2%, 1.7% and 7.7% at n=6 to 8, 32.2% at n=9, 42.5% at n=10, 40.8% at n=11, 38.5% at n=12, 31.6% at n=14, 25.9% at n=16 and 24.1% at n=18; no random, ignored-input or sparse table grew. Written bits rise from 321 to 2,177 at n=10, rewrites fall from 10 to 6."
-
-[ablations.workspace_registration_repair_20261104]
-kind = "measurement"
-audited = 2026-11-05
-witness = { arity = 5, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 164 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.stisp.generator:stisp_request"
-notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: restore missing registry arities1/2 alongside3..7, matching the existing exact owner checks and restoration record. All rows of the seven existing witnesses execute and attain32/64/96/128/160/192/224 bits before the halt dump. Emitted bytes, numeric bounds, flags and pins unchanged."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1015, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.stisp.generator:stisp_request"
-notes = "One frame holds the two halves as lists; an equation reads the first list's head and trades the lists, so the walk's own equations are unchanged. Chars at n=10 / 12 / 14: a < b 853 -> 178 / 1,525 -> 182 / 2,837 -> 186, a = b 574 -> 158 / 1,525 -> 162 / 2,837 -> 166, a & b not 0 574 -> 158 / 1,610 -> 162 / 3,327 -> 166. 527 corpus tables: 22 changed, none grew, 96,106 -> 78,452, 88 of their rows right; 250 random machines of up to 32 states forced onto the walk, 3,736 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+notes = "Nested lists of atoms for four answers, selected two inputs a frame. The first form keyed a list a prefix and widened its atoms and selectors from n=12: 2,859 chars against 2,879 at n=12."
