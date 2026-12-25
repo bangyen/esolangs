@@ -108,6 +108,9 @@ tests = [
     "src/esolangs/languages/nybbleist/tests/test_nybbleist.py::test_nybbleist_model",
 ]
 
+[catalogue]
+folding_constant = "the answers are pushed one an entry and half are dropped an input, so no branch skips a span; at n=8 a constant table is 36 chars and one with a constant half 202, as for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 25, "1" = 24, "2" = 24, "3" = 23, "4" = 24, "5" = 23, "6" = 23, "7" = 22 }, source_units = 46 }
 "00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 18, "3" = 18, "4" = 17, "5" = 17, "6" = 16, "7" = 16 }, source_units = 39 }
