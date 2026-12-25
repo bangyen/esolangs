@@ -10,6 +10,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "raised index": ("_rows", None),
     "signed weights": ("signed_sum", None),
     "state walk": ("machine", None),
 }

@@ -13,17 +13,19 @@ gives.  A last lap that keeps the answers brings both parities together.
 ``-`` on 0 must keep it: the page's own ``INCA`` counts right only then.
 
 The first index input is read into ``c0``, 48 of the index already, and more is
-added by laps that keep the answers.  Each other one skips a run of ``-``.
+added by laps that keep the answers.  Each other one skips a run of ``-``.  On
+long tables every cell is raised past ``M`` instead (n=12 random 27,085 ->
+23,650 chars).
 
 A weighted sum of the inputs, of either sign, that decides the table is the
-index instead, and a chunk one answer (majority at n=12: 27,099 -> 1,340 chars).
+index instead, and a chunk one answer (majority at n=12: 23,665 -> 1,340 chars).
 
 A table few states answer also races a walk on three cells (:func:`_walk`):
-n=12 two adjacent ones 27,099 -> 3,104 chars.
+n=12 two adjacent ones 23,664 -> 2,605 chars.
 
 Size:
     Linear in ``T = 2^n``: n=4 parity: 614 chars;
-    n=14 random 1847: 107,072 chars.
+    n=14 random 1847: 91,360 chars.
 """
 
 from __future__ import annotations
@@ -101,12 +103,25 @@ def _index(reads: Sequence[str], weights: Sequence[int]) -> str:
     return "".join(out) + ">-"
 
 
+def _split(table: str) -> list[str]:
+    """Return the table's rows, four a chunk."""
+    return [
+        table[at : at + _CELLS].ljust(_CELLS, table[-1])
+        for at in range(0, len(table), _CELLS)
+    ]
+
+
+def _chosen(select: Sequence[str]) -> str:
+    """Walk to the chunk's answer; each read is where the pointer stands."""
+    # The first choice moves two cells, the second one.
+    return "".join(
+        f"{read}/{'>' * (len(select) - at)}/" for at, read in enumerate(select)
+    )
+
+
 def _chunked(table: str, reads: list[str]) -> str:
     """Return the program up to its answer, four rows a chunk."""
-    chunks = [
-        table[at : at + _CELLS].ljust(_CELLS, table[-1])
-        for at in range(0, len(table), 4)
-    ]
+    chunks = _split(table)
     count = len(chunks)
     bits = count.bit_length() - 1
     index, select = reads[:bits], reads[bits:]
@@ -120,18 +135,29 @@ def _chunked(table: str, reads: list[str]) -> str:
         out = [_cells(added, indexed=len(index) > 1)[0], index[0][:-_DIGIT]]
         out += ["-" * -spare, (_KEEP + ">>>") * spare]
         out += [_index(index[1:], [1 << j for j in range(bits - 1, 0, -1)]), laps]
-    # The first choice moves two cells, the second one; each reads where it is.
-    for at, read in enumerate(select):
-        out += [read, "/", ">" * (len(select) - at), "/"]
-    return "".join(out)
+    return "".join(out) + _chosen(select)
+
+
+def _raised(chunks: list[str], reads: list[str], weights: Sequence[int]) -> str:
+    """Return the program up to its answer, ``c0`` the last chunk's before a read."""
+    most = len(chunks) - 1
+    laps, added = _chain(chunks[::-1])
+    cells, height = _cells(added, indexed=True, least=most)
+    return cells + "-" * (height - most) + _index(reads, weights) + laps
 
 
 def _summed(summed: SignedSum, reads: list[str]) -> str:
     """Return the program up to its answer, the sum its index, an answer a chunk."""
-    most = len(summed.outputs) - 1
-    laps, added = _chain([bit * _CELLS for bit in reversed(summed.outputs)])
-    cells, height = _cells(added, indexed=True, least=most)
-    return cells + "-" * (height - most) + _index(reads, summed.weights) + laps
+    return _raised([bit * _CELLS for bit in summed.outputs], reads, summed.weights)
+
+
+def _rows(table: str, reads: list[str]) -> str | None:
+    """Return the program up to its answer, its chunk's number the sum."""
+    if len(reads) < 3:
+        return None
+    index, select = reads[:-2], reads[-2:]
+    weights = [1 << j for j in reversed(range(len(index)))]
+    return _raised(_split(table), index, weights) + _chosen(select)
 
 
 def _add(amount: int, away: int = 0) -> str:
@@ -187,6 +213,8 @@ def owo(truth_table: str) -> str:
     stops = [-1, *used]
     reads = ["," * (at - before - 1) + _READ for before, at in pairwise(stops)]
     programs = [_chunked(table, reads)]
+    if (raised := _rows(table, reads)) is not None:
+        programs.append(raised)
     if used and (summed := signed_sum(table, len(used))) is not None:
         programs.append(_summed(summed, reads))
     # Trailing inputs the table ignores are read into the index cell or a spent one.

@@ -35,7 +35,7 @@ construction = "esolangs.languages.owo.generator:owo_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 107072
+size = 91360
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.owo.generator:owo_request"
@@ -44,11 +44,25 @@ construction = "esolangs.languages.owo.generator:owo_request"
 version = 1
 archive_context = {}
 
+[ablations.raised_index]
+kind = "replay"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 27086, after = 23650, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.owo.generator:owo_request"
+notes = "With every cell raised past the chunk count, all index inputs take their weight off c0, and no lap only counts. Three random tables at n=12: 0.873; 12 benchmark tables 0.978. The digit index is still 0.890 over the 12 beside it."
+
+
 [ablations.chunk_laps_20261220]
 kind = "replay"
 baseline_revision = "b8f2f9802cb7dade0aabe6bbf7ecb651c527f584"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 64504, after = 27086, unit = "chars" }
+source = { before = 64504, after = 23650, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 2730, 4095]
