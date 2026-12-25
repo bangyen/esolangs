@@ -29,11 +29,13 @@ _READ_LAST = f",[<->-<<{_SECOND}>>]<[->-<]+<{_FIRST}[->-++-<]>.>"
 
 
 def suffix_bits(n: int) -> int:
-    """Fit a word of at most 24n cells.
+    """Fit a word of at most 12n cells.
+
+    Twice that saves 1% on random n=12, but the tape then outgrows its class to n=11.
 
     Two prefix bits from n=8, one below: each a point or less from the best.
     """
-    return min(n - (1 if n < 8 else 2), (3 * n).bit_length() + 3)
+    return min(n - (1 if n < 8 else 2), (3 * n).bit_length() + 2)
 
 
 def word_lookup(table: str, kept: Sequence[int], n: int) -> str:
