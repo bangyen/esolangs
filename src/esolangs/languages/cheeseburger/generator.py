@@ -12,8 +12,9 @@ Three things shorten that.
 - *Windows* (``b``, 2 or 3): a table cell holds a pointer into a de Bruijn
   string that has every ``2^b``-bit block as a window, so one cell answers
   ``2^b`` rows and the last b inputs index the window.  Cell k holds k for
-  each window in use, so ``~k 4`` writes window k; the string's bits lie
-  between those cells, and ``+k`` sets a 1 ([ablations.layouts]).
+  each window in use, so ``~k 4`` writes window k.  The same cells are the
+  string's bits: once the table is written ``+k`` makes a 0, and the end tells
+  k from k + 1 ([ablations.one_cell_a_bit_20261225]).
 - *Chunks* (``high``): the first inputs index an array of pointers to chunks
   of the table, so the weights add up to about ``2 sqrt(T)`` and not T, and
   equal chunks are stored once.
@@ -23,8 +24,8 @@ Three things shorten that.
 
 Size:
     O(T): 8 chars a row, or 9 a cell of 4 rows, or 10 a cell of 8 past about
-    3,400 for its windows, and O(sqrt(T)) around them;
-    n=4 parity: 343 chars, n=12 random 1847: 9,188 chars.
+    2,500 for its windows, and O(sqrt(T)) around them;
+    n=4 parity: 343 chars, n=12 random 1847: 8,314 chars.
 """
 
 from collections import Counter
@@ -78,26 +79,29 @@ def _repeated(chunks: list[tuple[str, ...]]) -> set[tuple[str, ...]]:
     return {chunk for chunk, uses in Counter(chunks).items() if uses > 1}
 
 
-def _windows(b: int, first: int, blocks: set[str]) -> tuple[list[str], dict[str, int]]:
-    """Write the windows from cell ``first`` on; return the cell each block copies.
+def _windows(b: int, blocks: set[str]) -> tuple[list[str], dict[str, int], list[str]]:
+    """Write the windows; return each block's cell and the lines that end the string.
 
-    Window ``m`` is the bits at cells ``first + 2m + 1``, ``+ 3``, ...; a bit is the
-    address of its digit, so only a 1 is written.  The cell before its first bit
-    holds its own address, which is what a copy through it leaves in the table.
+    A bit of the string is a cell that holds its own address, which is what a copy
+    through it leaves in the table.  Once the table is written a 0 gets one more.
+    A 0 that starts no window in use stays an empty cell.
     """
     if not b:
-        return [], {"0": _ZERO, "1": _TO_ONE}
+        return [], {"0": _ZERO, "1": _TO_ONE}, []
     string = de_bruijn(1 << b)
     lines: list[str] = []
+    zeros: list[str] = []
     source: dict[str, int] = {}
-    for at, bit in enumerate(string):
-        block = string[at : at + (1 << b)]
-        if block in blocks:
-            source[block] = first + 2 * at
+    for at, bit in enumerate(string, _FIRST):
+        block = string[at - _FIRST : at - _FIRST + (1 << b)]
+        if used := block in blocks:
+            source[block] = at
+        if used or bit == "1":
             lines.append(f"~{_TO_D} {_D}")
-        lines += [f"+{_D}"] * 2
-        lines += [f"+{first + 2 * at + 1}"] * int(bit)
-    return lines, source
+        if used and bit == "0":
+            zeros.append(f"+{at}")
+        lines.append(f"+{_D}")
+    return lines, source, zeros
 
 
 def _lookup(
@@ -119,28 +123,29 @@ def _lookup(
     lines += [f"~{_TO_ONE} {_TO_D}", f"+{_D}"]
     seen: dict[tuple[str, ...], int] = {}
     repeated = _repeated(chunks)
-    first = _FIRST
+    windows, source, zeros = _windows(b, set(blocks))
+    lines += windows
+    first = _FIRST + windows.count(f"+{_D}")
     if array := bool(b or high):
         # The array's cells, then one for each repeated chunk's array cell.
-        lines += [f"~{_TO_D} {_TO_X}", *[f"+{_D}"] * len(chunks)]
+        lines += [f"~{_TO_D} 1", f"~{_TO_D} {_TO_X}", *[f"+{_D}"] * len(chunks)]
         if repeated:
             lines += [f"~{_TO_D} {_TO_S}", *[f"+{_D}"] * len(repeated)]
-        first += len(chunks) + len(repeated)
-    windows, source = _windows(b, first, set(blocks))
-    lines += windows
     for chunk in chunks:
         if chunk in seen:
             lines += [f"~{seen[chunk]} {_X}", f"+{_X}"]
             continue
         if array:
             if chunk in repeated:
-                seen[chunk] = _FIRST + len(chunks) + len(seen)
+                seen[chunk] = first + len(chunks) + len(seen)
                 lines += [f"~{_TO_X} {_S}", f"+{_S}"]
             lines += [f"~{_TO_D} {_X}", f"+{_X}"]
         for block in chunk:
             lines += [f"~{source[block]} {_D}", f"+{_D}"]
     lines.pop()  # nothing follows the last cell
-    lines += [f"~{_TO_ONE} {_TO_S}", f"+{_S}"]
+    lines += zeros
+    # Cell 49 has kept where the array starts.
+    lines += [f"~1 {_TO_S}"] if array else [f"~{_TO_ONE} {_TO_S}", f"+{_S}"]
     follow = f"~{_S} {_TO_S}"
     window = len(kept) - b
     place = {i: at for at, i in enumerate(kept)}
@@ -152,14 +157,16 @@ def _lookup(
         if at == high and array:
             lines.append(follow)
         if at == window:
-            # From the window's address to its first bit.
-            lines += [follow, f"+{_S}"]
+            lines.append(follow)
         end = high if at < high else window if at < window else len(kept)
-        weight = 1 << (end - 1 - at) + (at >= window)
+        weight = 1 << (end - 1 - at)
         lines += _index(weight if array else weights[at])
-    if b:
-        lines.append(follow)
-    return "\n".join([*lines, f"~{_S} -1", "~-1 -1"])
+    if not b:
+        return "\n".join([*lines, f"~{_S} -1", "~-1 -1"])
+    # X takes the bit's cell, its own address or the next one.  A 1 is written to
+    # the first and a 0 to the second, and an empty cell names cell 0, a 0 too.
+    lines += [f"~{_S} {_TO_X}", f"~{_TO_ONE} {_S}", f"+{_S}", f"~{_ZERO} {_S}"]
+    return "\n".join([*lines, f"~{_X} -1", "~-1 -1"])
 
 
 def _index(weight: int) -> list[str]:

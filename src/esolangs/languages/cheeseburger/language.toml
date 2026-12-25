@@ -16,17 +16,30 @@ qualification = "a pointer walks the table's cells and writes one copy a cell; e
 version = 1
 archive_context = {}
 
+[ablations.one_cell_a_bit_20261225]
+kind = "replay"
+baseline_revision = "8304dfb41987b13d22dc7cc1329fe9a326ebe0b0"
+audited = 2026-12-25
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 9188, after = 8314, unit = "chars" }
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
+notes = "A window took two cells, one that held its own address and one for the string's bit, 37% of a random n=12 program. Now the bit is the same cell: k while the table copies it, and k + 1 after for a 0. The end copies the picked cell's value, writes 1 to that cell and 0 to the next, and prints through the value; a cell left empty names cell 0, a 0 too. 0.899 on three random tables at n=12, 0.954 at n=14 and 0.974 over the 12 benchmark tables, none longer."
+
 [ablations.layouts]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 9188, unit = "chars" }
+source = { value = 8314, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
-notes = "A cell answers 2^b rows, and an array of chunks names the first cells. Off, by size over the 12 benchmark tables: windows of four 0.833, windows of eight 0.976 (0.896 on three random tables at n=12), chunks 0.867, signed weights 0.626. Mean chars on five random tables without and with the windows of eight: n=10 3190 / 3190, n=12 10352 / 9235, n=13 20705 / 14600, n=14 40273 / 25106. Chunks save because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. A window costs 11 chars and a 1 of its string 4 or 5: the string bits lie between the windows' cells, set by address, where a copy a bit and a walk past them made 256 windows cost about 4,900 chars, now about 3,400. Signed weights add no state: a negative weight swaps two cells."
+notes = "A cell answers 2^b rows, and an array of chunks names the first cells. Off, by size over the 12 benchmark tables: windows of four 0.833, windows of eight 0.976 (0.896 on three random tables at n=12), chunks 0.867, signed weights 0.626. Mean chars on five random tables without and with the windows of eight: n=10 3190 / 3190, n=12 10352 / 9235, n=13 20705 / 14600, n=14 40273 / 25106. Chunks save because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. 256 windows cost about 2,500 chars since 2026-12-25, a cell each, and 3,400 before. Signed weights add no state: a negative weight swaps two cells."
 
 [audits]
 blind_reimplementation = 2026-12-23
@@ -46,7 +59,7 @@ construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 9188
+size = 8314
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
