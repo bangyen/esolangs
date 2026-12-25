@@ -50,6 +50,5 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("subtree_ids", _apart),
     "weighted lookup": ("_laserfuck_lookup", ...),
-    "chunks": ("laserfuck_chunks", ...),
-    "depths": ("_chunks._depths", lambda pairs, _: list(pairs)),
+    "runs": ("laserfuck_runs", ...),
 }

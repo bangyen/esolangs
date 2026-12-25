@@ -3,7 +3,7 @@
 import pytest
 
 from esolangs.generation.grid import grid_area
-from esolangs.languages.laserfuck._chunks import laserfuck_chunks
+from esolangs.languages.laserfuck._runs import laserfuck_runs
 from esolangs.languages.laserfuck.generator import (
     _laserfuck_default,
     _laserfuck_lookup,
@@ -37,7 +37,7 @@ def test_crossing_witnesses(n: int) -> None:
         table = spread_table(n, ones)
         grids = [_laserfuck_pool(table, None), _laserfuck_lookup(table, n)]
         if n >= 8:
-            grids.append(laserfuck_chunks(table, n))
+            grids.append(laserfuck_runs(table, n))
         source = _laserfuck_default(table, len(table).bit_length() - 1)
         assert source in grids
         assert grid_area(source) == min(map(grid_area, grids))

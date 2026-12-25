@@ -24,7 +24,7 @@ folding_ignored_read = "projection drops the input from the table, leaving one s
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the pruned tree races a lookup by a weighted sum of the inputs, few sums or the row number; from eight inputs a lookup rewriting one chunk of cells a grid row races both"
+qualification = "the pruned tree races a lookup by a weighted sum of the inputs, few sums or the row number; from eight inputs a chunk of answers written as run lengths, which the index counts off, races both"
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 2436, "1" = 2436, "32" = 2441, "63" = 2465 }, source_units = 698 }
@@ -74,17 +74,17 @@ audited = 2026-12-03
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 notes = "The tree races the lookups by area and is built only when rows*(2n+1) is below theirs, so generation stays O(T). It keeps AND through n=6 (728 cells); from n=7 a sum decides it."
 
-[ablations.chunk_rows_20261220]
+[ablations.run_lengths_20261225]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3040, unit = "cells" }
+source = { value = 1968, unit = "cells" }
 seed = 2
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "The tape holds one chunk of the answers, two a cell, and each grid row crosses it once, turning it into the next; the beam goes on to the next row only while the counter at that edge lasts. A cell takes whichever of its two depths changes it least, where few others change: 12.6% of the area of three random tables at n=12. It saves 23.2% of the area over the 12 benchmark tables and shortens five; the random one at n=12 falls from 17732 to 7500 cells."
+notes = "The strip of tests picks one chunk's text, a cell a run of equal answers, coded by its offset from -5 (+0 is one answer, +1 two, -1 three); one ring doubles in each input of a number. It replaces the grid that rewrote a chunk of cells a row: 0.672, 0.676 and 0.672 of the area of three random tables at n=12, 0.741 of random 1847 at n=14 (23,328 -> 17,280) and 0.927 over the 12 benchmark tables. Sparse tables lose (1.148 at n=8, 1.199 at n=12), as a run past seven costs nine cells a seven. Plain counts instead of signed offsets are 1.17-1.22; lengths up to 5, 8 or 9 all lose. A row takes about 120,000 steps at n=12, from 7,000."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -134,7 +134,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2749
+size = 1814
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -168,8 +168,9 @@ version = 3
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [resource_evidence.execution]
-# Lookup rows, snake and chunk rows are each crossed once and a
-# tree path adds at most its rows: steps stay under the O(T) area shipped.
+# Lookup rows and the snake are each crossed once and a tree path adds at most
+# its rows.  A chunk of about 2 sqrt(T) answers has at most that many runs, and
+# the index, no larger, is copied past each.
 growth = "linear"
 unit = "steps"
 
