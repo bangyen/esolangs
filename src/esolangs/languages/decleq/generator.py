@@ -12,8 +12,9 @@ few states read the inputs one at a time, one loop walks them
 (:class:`_WalkBuilder`).
 
 Size:
-    O(T) characters and O(n) steps. A packed lookup of eight-row words races
-    the tree from four essential inputs; n=10 random 1847: 1,750 chars.
+    O(T) characters and O(n) steps. A packed lookup of four-row words races
+    the tree from three essential inputs, eight-row words from four; n=10 random
+    1847: 1,597 chars.
     Constants: n+3 commands; n=8: 102 chars.
 """
 
@@ -58,6 +59,9 @@ _K48 = 15  # constant 48 (ASCII "0"), the print-"0" gadget's operand
 _K49 = 16  # constant 49 (ASCII "1"), the print-"1" gadget's operand
 _READ_BASE = 17  # input i is read at ``_READ_BASE + i``
 
+#: Rows a packed word may hold, both raced: eight take a longer cycle of words.
+_WORDS = (4, 8)
+
 
 def decleq(truth_table: str) -> str:
     """Return a Decleq program for a binary, MSB-first ``2**n`` truth table."""
@@ -74,8 +78,11 @@ def decleq(truth_table: str) -> str:
     # remains rejected ([ablations.routing_race_figures]).
     reduced = read_at(truth_table, essential, n)
     programs = [_CodeBuilder(reduced, n, essential).build()]
-    if len(essential) > 3:
-        programs.append(Lookup(n, essential).emit(reduced))
+    programs += [
+        Lookup(n, essential, rows).emit(reduced)
+        for rows in _WORDS
+        if len(reduced) > rows
+    ]
     if walked := _walked(truth_table, n, essential):
         programs.append(walked)
     least = min(map(len, programs))

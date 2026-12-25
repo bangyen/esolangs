@@ -1,6 +1,7 @@
 """Read-only word pages addressed by native decrement-and-copy instructions."""
 
 from collections.abc import Iterator, Sequence
+from functools import cache
 
 from esolangs.runtime.memory import format_integer
 
@@ -8,42 +9,41 @@ _POINTER = 3
 _SCRATCH = 4
 
 
-#: Rows a word holds, and the inputs that pick one of them.
-_WORD, _LOW = 8, 3
-
-
-def _cycle() -> tuple[str, list[int]]:
+@cache
+def _cycle(rows: int) -> tuple[str, list[int]]:
     """Return a cycle holding every word and where to enter it for each.
 
     A word is entered two cells past its last bit.
     """
-    period = 1 << _WORD
-    cycle = "0" * (_WORD - 1)
-    while len(cycle) < period + _WORD - 1:
-        word = cycle[1 - _WORD :] + "1"
+    period = 1 << rows
+    cycle = "0" * (rows - 1)
+    while len(cycle) < period + rows - 1:
+        word = cycle[1 - rows :] + "1"
         cycle += "0" if word in cycle else "1"
     # Five cells precede it.  Raw ASCII 48/49 must address 1/2, so that a
-    # decrement branches on the input bit without the tree's 47 passes.
+    # decrement branches on the input bit without the tree's 47 passes: a short
+    # cycle repeats up to cell 49.
     start = (cycle.index("01") - (48 - 5)) % period
-    cycle = (cycle[:period] * 2)[start:][: period + _WORD - 1]
-    words = (f"{word:0{_WORD}b}" for word in range(period))
-    return cycle, [5 + cycle.index(word) + _WORD + 1 for word in words]
-
-
-_CYCLE, _POINTERS = _cycle()
+    cycle = (cycle[:period] * 5)[start:][: max(period + rows - 1, 49 - 5 + 1)]
+    words = (f"{word:0{rows}b}" for word in range(period))
+    return cycle, [5 + cycle.index(word) + rows + 1 for word in words]
 
 
 class Lookup:
     """The decoder and directory addresses, independent of the word literals."""
 
-    def __init__(self, n: int, inputs: Sequence[int]) -> None:
-        """Lay out code for the retained inputs and price the physical addresses."""
+    def __init__(self, n: int, inputs: Sequence[int], rows: int) -> None:
+        """Lay out code for the retained inputs and words of ``rows`` rows."""
+        self.rows = rows
+        self.cycle, self.pointers = _cycle(rows)
+        # The inputs that pick a word's row.
+        low = rows.bit_length() - 1
         size = 1 << len(inputs)
-        page_bits = min(len(inputs) - _LOW, (4 * n - 1).bit_length())
+        page_bits = min(len(inputs) - low, (4 * n - 1).bit_length())
         self.page = 1 << page_bits
-        high = len(inputs) - _LOW - page_bits
+        high = len(inputs) - low - page_bits
         self.groups = 1 << high
-        self.start = 5 + len(_CYCLE)
+        self.start = 5 + len(self.cycle)
         code: list[int] = []
 
         def pc() -> int:
@@ -74,14 +74,14 @@ class Lookup:
 
         select(high, page_bits)
         code.extend((_POINTER, pc() + 3, 0, 0, _POINTER, 0))
-        select(high + page_bits, _LOW)
+        select(high + page_bits, low)
         # Patch the test's first operand to the selected dictionary cell.
         out = pc()
         zero_char = out + 18
         one_char = zero_char + 1
         self.root = one_char + 1
         self.payload = self.root + 2 * self.groups - 1
-        self.halt = self.payload + size // _WORD
+        self.halt = self.payload + size // rows
         code.extend((_POINTER, out + 3, 0))
         code.extend((0, _SCRATCH, out + 12))
         code.extend((-2, one_char, out + 9))
@@ -106,11 +106,11 @@ class Lookup:
 
     def emit(self, table: str) -> str:
         """Store reversed pages and words so a set address bit decrements."""
-        cells = [*self.entry, *(int(bit) + 1 for bit in _CYCLE), *self.code]
+        cells = [*self.entry, *(int(bit) + 1 for bit in self.cycle), *self.code]
         for run in self.directory():
             cells.extend(run)
-        for lo in reversed(range(0, len(table), _WORD)):
-            word = int(table[lo : lo + _WORD][::-1], 2)
-            cells.append(_POINTERS[word])
+        for lo in reversed(range(0, len(table), self.rows)):
+            word = int(table[lo : lo + self.rows][::-1], 2)
+            cells.append(self.pointers[word])
         cells.extend(self.exit)
         return " ".join(map(format_integer, cells))
