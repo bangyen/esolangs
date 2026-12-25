@@ -228,7 +228,8 @@ Other size optimizations must meet all these rules:
   changes.
 - **Construction:** follow [Boolean-generator conventions](limitations.md):
   input-order reads and template runs, one uniform `(zero, one)` fill pair,
-  at most four named reorder candidates, no search, O(T) size and generation
+  at most four named reorder candidates, no open-ended search ([Code shape](#code-shape)),
+  O(T) size and generation
   (`tests/proofs/deep/linearity.py`). Interpreter leniency, truncated keywords
   and missing operands cannot buy size savings.
 
@@ -239,6 +240,11 @@ Choose by size, then steps; bound each piece's upside before choosing it.
 - Prefer a named rule to a frozen table, and either to search. A searched
   table stays only if no rule reproduces it; its comment names the search
   ([search policy](limitations.md#searches)).
+- A generator may try candidates only from a list fixed in advance, or by a
+  standard bounded method such as first fit, and must always finish or fall back
+  to another route. No search without a fixed end, over programs, or by random
+  tuning. A short list probably has a rule: each one is a
+  [roadmap](roadmap.md#searches-to-replace-with-rules) item.
 - Keep one path per semantics. A parallel fast/plain path needs a reader
   the other cannot serve.
 - A race, candidate or arity branch cites its measured saving at its largest

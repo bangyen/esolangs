@@ -284,6 +284,24 @@ n=3), under the 20% declining bar (notes/chicken/sub_read.diff).  The
 loop's counter is read three times at 18 chickens and its backward jump
 costs ~55; with no dup or swap neither shrinks.
 
+## Searches to replace with rules
+
+These generators try a bounded list of candidates, which the
+[rules](CONTRIBUTING.md#code-shape) allow, but a short list probably has a rule,
+as 6-5's sixteen values did (a de Bruijn torus, 2026-12-25). Tries are the most in
+one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
+generator and the route still clears its bar.
+
+- **Once, for fixed pieces:** Vertical bar's marks (27), EGL's cell pairs (35),
+  Malbolge's 17-input decoder glyphs (8 a cell).
+- **A constant or offset a table:** 3x's codes (122), Emblema's subtable codes
+  (8,378), REFRACTRAN's guard (554), Collatz Multiverse's constants (354 to
+  58,738 at n=12), SendStuff's modulus (9), Blindfolded Arithmetic's first code (5),
+  SLOW ACV MAMMALIAN's `SEED` counts (8 to 256), Circlefuck's offset (256),
+  kxgxyo's next move (193), Fish's start code, Taglate's ASCII seed.
+- **Walks and padding:** ZTOALC L's walks and loop pairs (90,928 at n=12) and its
+  coprime step (73), ROTfuck's pads (4), Malbolge's lookup phase.
+
 ## Scaling-removed languages
 
 Vandevelo, WII2D and Interprogck8 could each return with an uncapped
