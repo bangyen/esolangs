@@ -11,7 +11,12 @@ The leaves may also be codes: the tree is applied to shared arguments, and
 each leaf is a combinator that makes them read the last two inputs, then
 print. The sixteen four-row codes have one to five characters, and the
 arguments 36, so that tree costs at most $3(T/4-1)+5T/4+36=2T+33$, less than
-$4T-3$ from five inputs.
+$4T-3$ from five inputs. An ignored last input halves $T$ there and adds one
+skip to each of the two printing arguments, 16 characters, which from five
+inputs is never more than the halving saves.
+
+A constant table's program applies one skip $n$ times to its bit, $2n+15$
+characters, which wins from four inputs.
 
 For a nonconstant symmetric table, store the $n+1$ output bits in set-count
 order. Write $I=k\,k$ and $K=r\,k\,r$, so $Ix=x$, $Kxy=x$ and $kxy=y$.
@@ -36,7 +41,8 @@ inputs: each new root adds three characters and a child of at least $8(n-1)-3$.
 
 A tree spends one step per plain node, two per skip ($?\,k\,k\,k\,X$ reaches
 $k\,k\,X$, then $X$), and one on the bare output. The last read is plain.
-Constants attain the bare tree's maximum of $2n$ rewrites. A coded leaf
+Constants attain the bare tree's maximum of $2n$ rewrites; the repeated skip
+that replaces it from four inputs takes $3n+4$. A coded leaf
 adds a constant, walked by `proof_formulas.py`.
 
 On a list, each of the $n-1$ outer O heads exposes $f(H_i f)$ in one step.

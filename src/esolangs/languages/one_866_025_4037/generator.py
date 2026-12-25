@@ -2,6 +2,7 @@
 
 A bare 0 or 1 prints and halts. Above the leaves, ? reads and chooses a
 half. On equal halves, ? k k k X reads once and continues with X.
+Ignored last inputs are read by the prints (:func:`_coded`).
 From two inputs a leaf may stand for four rows: the tree is then applied to
 shared arguments, and the leaf is a short combinator that makes them read the
 last two inputs and print (:data:`_LEAVES`).
@@ -65,6 +66,7 @@ def one_866_025_4037(truth_table: str) -> str:
         _tree(truth_table, {"0": "0", "1": "1"}),
         _coded(truth_table),
         _walked(truth_table, n),
+        _constant(truth_table, n),
     ]
     best = min(filter(None, programs), key=len)
     if len(set(truth_table)) == 1:
@@ -73,6 +75,13 @@ def one_866_025_4037(truth_table: str) -> str:
     # A cell is six characters, so a longer list is not written out.
     lists = [_profile_list(*one) for one in found if 6 * len(one.table) < len(best)]
     return min([best, *lists], key=len)
+
+
+def _constant(truth_table: str, n: int) -> str:
+    """Return one skip applied ``n`` times to a constant table's bit."""
+    if len(set(truth_table)) > 1:
+        return ""
+    return _repeated(_SKIP[1:], truth_table[0], n)
 
 
 def _tree(truth_table: str, leaves: Mapping[str, str]) -> str:
@@ -101,10 +110,22 @@ def _tree(truth_table: str, leaves: Mapping[str, str]) -> str:
 
 
 def _coded(truth_table: str) -> str:
-    """Return the tree over four-row leaves, or nothing under two inputs."""
+    """Return the tree over four-row leaves, or nothing under two inputs.
+
+    The tree leaves out ignored last inputs: a leaf runs one of the two
+    printing arguments once, which reads them first.
+    """
     if len(truth_table) < 4:
         return ""
-    return "".join(("`" * len(_ARGUMENTS), _tree(truth_table, _LEAVES), *_ARGUMENTS))
+    ids = subtree_ids(truth_table)
+    late = 0
+    while len(ids[-1 - late]) > 4 and ids[-1 - late][::2] == ids[-1 - late][1::2]:
+        late += 1
+    *arguments, one, zero = _ARGUMENTS
+    skip = _SKIP * late
+    arguments += [skip + one, skip + zero]
+    tree = _tree(truth_table[:: 1 << late], _LEAVES)
+    return "".join(("`" * len(arguments), tree, *arguments))
 
 
 def _profile_list(weights: Sequence[int], outputs: str) -> str:

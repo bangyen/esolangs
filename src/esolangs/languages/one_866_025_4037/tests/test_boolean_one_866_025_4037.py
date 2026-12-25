@@ -1,5 +1,8 @@
 """Tests for the 1-866-025-4037 Boolean generator."""
 
+import random
+from itertools import pairwise
+
 import pytest
 
 from tests.support.generator_support import assert_every_row
@@ -78,9 +81,23 @@ def test_list_and_skip_rewrites(monkeypatch) -> None:
                 if listed:
                     assert steps == 3 * n + 4 * row.bit_count() + 7 - 2 * (row == last)
                 else:
-                    # n - 1 skips over a read of two like bits.
-                    assert len(program) == 8 * n - 3
-                    assert steps == 2 * n
+                    # One skip applied n times.
+                    assert len(program) == 2 * n + 15
+                    assert steps == 3 * n + 4
+
+
+def test_ignored_last_inputs_leave_the_tree() -> None:
+    """The prints read them, so each costs 16 characters, not half a tree."""
+    from esolangs.languages.one_866_025_4037.generator import one_866_025_4037
+
+    rng = random.Random(20261224)
+    kept = f"{rng.getrandbits(64):064b}"
+    sizes = []
+    for late in range(4):
+        table = "".join(bit * (1 << late) for bit in kept)
+        sizes.append(len(one_866_025_4037(table)))
+        assert_every_row("1-866-025-4037", table)
+    assert [b - a for a, b in pairwise(sizes)] == [16, 16, 16]
 
 
 def _check_selectors() -> None:
