@@ -1,15 +1,14 @@
 """Unlambda Boolean program generator: the reads drop all outputs but one.
 
-Three programs race:
-
-- Weighted list: a read is ``k`` on a 1 and ``i`` on a 0, repeated its input's
-  weight over by a numeral and applied to the rest, so each drops that many
-  outputs and a printer meets the one at the sum.  The weights are the row
-  number's bits, or :func:`~esolangs.generation.projection.signed_lookups`'
-  where few sums settle the answer; a negative one's read drops on a 0.
-- Pair list: ``K^j`` of a selector meets one character per two rows.
-- Walk: a table few states answer repeats one step by a numeral.  A state is a
-  function that picks its own entry, so the step picks the next state by it.
+Three programs race.  The weighted list: a read is ``k`` on a 1 and ``i`` on a
+0, repeated its input's weight over by a numeral and applied to the rest, so
+each drops that many outputs and a printer meets the one at the sum.  The
+weights are the row number's bits, or
+:func:`~esolangs.generation.projection.signed_lookups`' where few sums settle the
+answer; a negative one's read drops on a 0.  The pair list: ``K^j`` of a selector
+meets one character per two rows.  The walk: a table few states answer repeats
+one step by a numeral.  A state is a function that picks its own entry, so the
+step picks the next state by it.
 
 An ignored input is read past for four characters.
 

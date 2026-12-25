@@ -7,7 +7,6 @@ workspace = 8
 
 [catalogue]
 folding_constant = "a stored list keeps an entry a row pair and each read drops its place in the row, so no branch skips a span; at n=8 a constant table is 34 chars and one with a constant half 534, as for random"
-sharing_exempt = "a flat list spends one character on a pair of rows whether or not subtrees repeat, and T+35n-2 is its whole cost"
 
 [curation]
 backlinks = 89
