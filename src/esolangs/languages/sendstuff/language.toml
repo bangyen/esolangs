@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# Dense tables change route at n=7 and parity at n=7, so n=8 leaves two rungs past it.
+workspace = 12
+
 [curation]
 backlinks = 3
 admitted = 2026-10-15T12:02:36-04:00
