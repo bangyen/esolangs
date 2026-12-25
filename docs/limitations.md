@@ -209,8 +209,10 @@ per two cells: the decoder's `[>>>]` jump exits only on an empty
 queue, and every group start is some address's landing.  A cell holds two rows
 since 2026-12-25; four cells a group would take 1.375 characters a row, not
 1.5, before their two-bit decoder.  Vines spends a `d`/`b` step a row and an
-`@` a one, so a cut there needs cells holding several rows' bits and a new
-reader.  Vines turn only by `/` and `\`, a column a row, and a digit vine
+`@` a one, 1.5 cells a row and 68% of a random n=12 program (83% at n=14).  A
+vine that writes four rows a memory cell needs a column for its leaves: at
+least 1.35 cells a row, or 1.36 for two vines sharing one, so at most 7% of the
+area (9% at n=14) before a reader that picks the bit (2026-12-25).  Vines turn only by `/` and `\`, a column a row, and a digit vine
 enters `^` from the right, so the k-th digit tree sits ~8k columns out; writers
 stand over that blank since 2026-12-25.  With them beside it, moving the
 memory-size stems right of the trees and the reader beside the writers saved
