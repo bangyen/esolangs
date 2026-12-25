@@ -186,6 +186,7 @@ Gaps against floors that count only useful programs
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 4.4 / 3.6 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
+| Chicken | 12,688 / 50,761 characters | 9.3x | 1.46 / 1.25 |
 | Blindfolded Arithmetic | 3,787 / 15,150 characters | 3.3x | 2.89 / 2.71 |
 | Bitdeque | 3,515 / 13,076 characters | 4.0x | 2.49 / 2.21 |
 | Suffolk | 2,846 / 11,678 characters | 1.6x | 5.22 / 4.68 |
@@ -208,7 +209,10 @@ stage; at most 0.67 bits a character.  Blindfolded Arithmetic: 654 statements by
 effect, up to swapping neighbours that do not see each other, 1.08 bits.  Bitdeque: a
 GOTO names one of the commands, 1.13 to 1.24 bits.  Suffolk: a step adds cells in any order,
 1.39 bits; at 8 characters the count is still 1.8 times the distinct effects.  Bifunge:
-only a character's parity counts, one bit.  Three move too little to matter: OwO 1.23x
+only a character's parity counts, one bit.  Chicken:
+a line of k words costs 8k characters.  Its rows take 3.67 each at n=12; four rows as a run
+of blanks take 3.54 and a flip shared by a block 3.83 to 3.97, and neither pays for its
+longer reader (2026-12-25).  Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
 Vines 1.16x at n=12 (gap 7.7), as almost any character is useful where a vine passes, 3.23 bits a cell at
 most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
@@ -281,120 +285,37 @@ its digits alone carry 3.3 bits a character.
 
 ## Small-n counting gap
 
-The same ratio at n=8 (median 10.6 over 101 generators), re-measured
-2026-12-20 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
-list above does not already carry, with the n=12 ratio after the slash:
-Collatz Multiverse 64.0 / 19.0,
-StackFlow 45.2 / 8.8 (after its Horner counter, 2026-12-20) and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
-(beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
-shared route are all raced at n=8.  The n=2
-program, a proxy for setup, is 23% of n=8 for Quassaunt (336 of 1,450
-after its weighted tails, 2026-12-22; 729 before;
-keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
-for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
-is sharing and packing that grow with n (notes/counting/small-n/curve.py).
-Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
-Malbolge's n=8 is setup: 1,297 characters, as from n=5, of which
-942 are code and 90% of that walks the data pointer (2026-12-25).
-Collatz Multiverse's n=8 has no lever over the bar either (2026-12-20,
-notes/cm-price-*.py): every line pays 11 characters of `,NOT PRINT.`
-(54% of n=8), and its 2,723 characters are a 23-line frame (25%), a
-constant pool of two lines a constant (28%), quotient cells (29%) and
-three lines an input (18%).  Reading an input in two lines saves at most
-6.3%/5.6% at n=7/8: every weight constant also spells cells, so only the
-weight lines go.  A pool of K constants against cells carrying 2 log2 K
-bits a line is at best ~9 lines (~7%) under the swept pool size, so the
-two together stay near 13%/12%, under the 20% declining bar.
-At n=12 no part clears either (random, 2026-12-25).  63% is 289 cell lines of 25
-characters, 17 of them fixed, so only the two names carry the table: at most
-`2 log2 E - 1` bits a line for E named values, 17.7 where 14.2 pass now.  10% needs
-16.8; larger constants reach 14.7, and closer takes a search.  Inputs read in two lines
-with no weight constants would be 0.92 and constants in one line 0.98.
+The same ratio at n=8, with A the alphabet of the n=8 programs alone (2026-12-25,
+`notes/counting/r1225e/`): median 8.3 over 106 generators.  Fifteen are at 25 or more, all
+of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 one:
 
-Reattempted 2026-12-20 (notes/gap-reattempt/), no lever over the bar:
-Quassaunt's low-input loop leaves ~11% (no Dup; ~35-40 characters a global
-access); Bitdeque's address-digit layout <=1.7%; Chicken's loop costs ~260
-chickens, alignment plus sub-reads ~13-15%; artppeice's rename block and
-free refill 21.7%/18.2% at n=7/8, a ceiling, not a construction; Backstroke's
-best rebuild 5.3%/16.3% at n=7/8 (peak at 8); COD dense label codes 0.3-1.2%;
-StackFlow stack renumbering 0.2%, flag drop <=6.4%; a stored symbol that
-puts the next one back is 1.000 on random tables at n=12, 0.968 on the 12 and
-0.763 at n=16 (2026-12-25).
+| Language | n=8 | n=12 | Setup |
+| --- | --- | --- | --- |
+| Line | 2,499 | 1,114 | 7% |
+| COD | 248 | 149 | 3% |
+| BrainIf | 86.3 | 21.1 | 21% |
+| Collatz Multiverse | 57.1 | 14.6 | 18% |
+| SLOW ACV MAMMALIAN | 49.4 | 42.3 | 16% |
+| Shakespeare | 49.0 | 20.0 | 20% |
+| StackFlow | 42.6 | 7.9 | 29% |
+| Chicken | 39.2 | 13.6 | 26% |
+| Bitdeque | 35.6 | 10.1 | 7% |
+| artppeice | 35.2 | 6.5 | 30% |
+| Malbolge | 33.2 | 7.0 | 103% |
+| Clockwise | 29.0 | 27.1 | 9% |
+| Quassaunt | 28.7 | 5.7 | 26% |
+| Vines | 27.9 | 9.1 | 6% |
+| Circuit Diagram | 26.9 | 6.2 | 3% |
 
-Four rows left at n=8 against grammar floors (2026-12-19,
-`notes/counting/grammar/small.py`, checked on 448 canonicalized shipped
-rows): Chicken 4.2 (from 39.2; a line of k words costs 8k characters),
-Bitdeque 7.1 (from 32.9; six keywords, goto targets up to the command
-count), artppeice 9.2 (from 39.3; a word either names one of V queues or is
-0, 1 or dead) and Backstroke 17.8 (from 39.8; permutations).  The rest keep
-`T / log2(A)`: LaserFuck and Back spend one character an
-operation, any `@@` text is a Quassaunt
-word (syntax alone gives at most 48 against 45), and SendStuff's macros
-paste text, so its names are not counted.
+From n=8 to 12 the table grows 16x.  Clockwise grows 15x, SLOW ACV MAMMALIAN 13x and COD
+9.6x; the other twelve 7.1x or less, so their gaps fall most.  Malbolge's n=8 is all setup:
+1,297 characters at each of n=5 to 8.  Collatz Multiverse's n=8 is 122 lines that end in
+the 11 characters of `,NOT PRINT.`, half the program; at n=12 that is 45%, and 280 lines
+that set a table cell, 14.6 rows each, are 68%.  10% off by those lines alone needs 17.1
+rows each, and all pairs of the 350 values they name give 16.9 bits (2026-12-25).
 
-Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
-at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
-65-index blocks (708), the J routers' XOR over all 48 region cells
-(850), the c rotations (465), the regions (434) and block routers (88).  A halving J stage
-saves ~5%: both routers of a pair carry its lists.  A region of L cells and a
-spare took n=8 to 1,734 (2026-12-25).
-
-Combientièm left the list at 22.1 (from 25.4) after its bindings moved
-to the inputs' Comp entries (13.1% at n=8 on 200 tables).
-
-Taglate left the list at 7.8 (from 27.1) after each input halved the leaves
-in one fixed pass instead of spelled rotations (71.2% at n=8 on random
-tables, 85.0% at n=12).
-
-Container left the list at 24.3 (from 34.1) after held reads replaced its per-input
-windows and latches (26.7% at n=8 on 200 tables).
-
-Lorry left the list at 23.7 (from 31.4) after each answer change rode
-the next guard's trip (24.5% at n=8 on 200 tables).
-
-Bifunge left the list at 24.3.  Two combs filling each other's rows cut its
-area 40.0% at n=12 (2026-12-20).
-
-artppeice at n=8 is fixed setup with no known cut (2026-12-17): its 1,755
-chars are a 525-char table, 531 of per-input lines (join, weight route,
-`E` refill) and ~700 fixed, every line paying the mandatory 9-char
-timestamp.  The group size formula is already the best k at n=6..12;
-the four renames around the low inputs cannot become two (the rename
-back lands on an existing queue in pass 2 and halts); and a one-loop
-reader needs a pass to double a unary counter or halve the table, one
-word a line.  What remains is ~150-250 chars, under the 20% bar.
-Packed words (2^beta entries naming their expansion queue) ship from
-n=10; at n=8 their 2^(2^beta) queues cost more than they save.  Queues that
-put their own name back and share the inputs' took 10.4% off random tables at
-n=12 (2026-12-25), where 41% is table, two characters for four rows.
-
-Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
-further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
-a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)
-and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails);
-the reader now shares one stored step (1,302, 2026-12-25).
-Base-4 digits would trade the table for 72 chars but double the data and
-add 6 Tails: ~7.6% at n=8, by price, and a loss from n=10.  Setup is fixed,
-so the ratio falls to 4.4 at n=12.
-Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8), and from n=9 its
-rows start right after the code, no alignment lines (15% at n=12,
-2026-12-25).  A random table from
-11 inputs is popped off the stack in pairs of lines since 2026-12-25, 3.67
-characters a row (11% at n=12, 16% at n=14).  A line of k words costs 8k characters,
-so useful programs carry 0.323 bits a character: the floor is 12,688 characters at n=12
-and 50,761 at n=14, and the gap 1.46 and 1.25 (`notes/counting/grammar/chicken.py`).
-What is left at n=12 is 3,600 characters of code and 2,300 of table above the floor.
-Four rows as a run of blanks take 3.54, a flip shared by a block 3.83 to 3.97 (both
-priced against the one-line rows, 2026-12-25): neither pays for its longer reader.
-No further lever at n=8 (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
-row; a line's value is its chicken count, so packing two rows costs 6.5
-a row), 224 alignment lines and ~2,000 of loop code at 8 chars a
-chicken.  Subtracting each read character (``-`` coerces ``"1"``, so no
-``== true``; rows stored reversed) and testing the next character's
-truthiness instead of ``push n, sub`` save 8.0%/6.5% at n=7/8 (21.5% at
-n=3), under the 20% declining bar (notes/chicken/sub_read.diff).  The
-loop's counter is read three times at 18 chickens and its backward jump
-costs ~55; with no dup or swap neither shrinks.
+Against grammar floors at n=8 (`notes/counting/grammar/small.py`): Chicken 4.2, Bitdeque
+7.7, artppeice 9.2.
 
 ## Searches to replace with rules
 
