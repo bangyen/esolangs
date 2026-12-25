@@ -20,11 +20,11 @@ Decisions:
     emitted 846 characters at n=6 against 446 for a queue.
 """
 
-from collections import Counter
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
+from esolangs.generation.named_runs import named_runs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -57,37 +57,9 @@ def _constant(table: str, n: int) -> str | None:
     return None if len(set(table)) > 1 else "$ " * n + f"({table[0]})"
 
 
-def _named(table: str, run: int, names: str) -> tuple[dict[str, str], str]:
-    """Return a definition a name, and the names that spell ``table``.
-
-    A run of ``run`` answers used :data:`_USES` times has a name, defined by its
-    two halves; the others are spelled by their halves in place, and so on down.
-    """
-    runs = [table[at : at + run] for at in range(0, len(table), run)]
-    uses = Counter(runs)
-    often: list[str] = []
-    for size in range(run, 1, -1):
-        for row in [row for row in uses if len(row) == size]:
-            named = uses[row] >= _USES
-            often += [row] * named
-            for half in (row[: size // 2], row[size // 2 :]):
-                uses[half] += 1 if named else uses[row]
-    # The short runs first, as the names may run out.
-    given = dict(zip(reversed(often), names, strict=False))
-
-    def halves(row: str) -> str:
-        return spelled(row[: len(row) // 2]) + spelled(row[len(row) // 2 :])
-
-    def spelled(row: str) -> str:
-        return row if len(row) == 1 else given.get(row) or halves(row)
-
-    defined = {name: halves(row) for row, name in given.items()}
-    return defined, "".join(map(spelled, runs))
-
-
 def _table(table: str, run: int, names: str) -> str:
     """Call every answer, by the names of runs of up to ``run``."""
-    defined, calls = _named(table, run, names)
+    defined, calls = named_runs(table, run, names, _USES)
     heads = [f"{name}({' '.join(body)})" for name, body in defined.items()]
     return " ".join([*heads, "K", *calls])
 

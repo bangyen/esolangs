@@ -25,6 +25,7 @@ from collections.abc import Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
+from esolangs.generation.named_runs import named_runs
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -67,34 +68,6 @@ def _tree(table: str, reads: Sequence[bool]) -> str:
     return _tree(one, reads[1:]) + _tree(zero, reads[1:]) + "Q:"
 
 
-def _named(table: str, run: int, names: str) -> tuple[dict[str, str], str]:
-    """Return a definition a name, and the names that spell ``table``.
-
-    A run of ``run`` answers used :data:`_USES` times has a name, defined by its
-    two halves; the others are spelled by their halves in place, and so on down.
-    """
-    runs = [table[at : at + run] for at in range(0, len(table), run)]
-    uses = Counter(runs)
-    often: list[str] = []
-    for size in range(run, 1, -1):
-        for row in [row for row in uses if len(row) == size]:
-            named = uses[row] >= _USES
-            often += [row] * named
-            for half in (row[: size // 2], row[size // 2 :]):
-                uses[half] += 1 if named else uses[row]
-    # The short runs first, as the names may run out.
-    given = dict(zip(reversed(often), names, strict=False))
-
-    def halves(row: str) -> str:
-        return spelled(row[: len(row) // 2]) + spelled(row[len(row) // 2 :])
-
-    def spelled(row: str) -> str:
-        return row if len(row) == 1 else given.get(row) or halves(row)
-
-    defined = {name: halves(row) for row, name in given.items()}
-    return defined, "".join(map(spelled, runs))
-
-
 def _list(table: str, reads: Sequence[bool], run: int) -> str:
     """Apply a selector to every answer, row 0 first, by names for runs of them.
 
@@ -109,7 +82,7 @@ def _list(table: str, reads: Sequence[bool], run: int) -> str:
         head += f"{_IGNORE}{ignored}={_IGNORED};"
     head += f"{zero}=[{_LEAF[0]}0];{one}=[{_LEAF[1]}0];"
     named = {"0": zero, "1": one}
-    defined, applied = _named(table, run, _NAMES[4:])
+    defined, applied = named_runs(table, run, _NAMES[4:], _USES)
 
     def terms(body: str) -> str:
         return "".join(named.get(name, name) + "." for name in body)
