@@ -142,7 +142,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3220 }
+source = { unit = "chars", value = 509 }
 scale = 1
 budget = 10
 band = "fast"
@@ -153,7 +153,7 @@ notes = "Current replay includes the common in-range print tail; original repair
 kind = "replay"
 baseline_revision = "9cc018fbf2367ba1c2ba5c647a2ea77448439613"
 witness = { arity = 8, rule = "parity" }
-source = { before = 138910, after = 3249, unit = "chars" }
+source = { before = 138910, after = 634, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
@@ -166,7 +166,7 @@ notes = "Replaced the 2 * len(tokens) + 8192 print-bank target in _emit (via sha
 kind = "replay"
 baseline_revision = "c8c32d9fdae62e6fb1773127c321a1877f457adf"
 witness = { arity = 8, rule = "parity" }
-source = { before = 55703, after = 3249, unit = "chars" }
+source = { before = 55703, after = 634, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
@@ -179,7 +179,7 @@ notes = "Minimal spelling, exempt from the 10% bar (CONTRIBUTING.md:181): _chain
 kind = "replay"
 baseline_revision = "1d0657edc926f181ef8c053a4f015c486fac8e71"
 witness = { arity = 8, rule = "parity" }
-source = { before = 49516, after = 3249, unit = "chars" }
+source = { before = 49516, after = 634, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
@@ -192,7 +192,7 @@ notes = "The merge demanded equal hops, so the arm appended a ~253 tuning byte a
 kind = "replay"
 baseline_revision = "2a44b8928fa1b0fcc2072b5b1add4c82a6907153"
 witness = { arity = 12, rule = "parity" }
-source = { before = 49776, after = 3277, unit = "chars" }
+source = { before = 49776, after = 670, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
