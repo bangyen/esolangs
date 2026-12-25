@@ -1,15 +1,19 @@
 """Covers :mod:`esolangs.languages.bfstack.generator`."""
 
+import random
+
 import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.generation.projection import input_weights
 from esolangs.languages.bfstack import generator
 from esolangs.languages.bfstack.descriptor import LANGUAGE
 from esolangs.languages.bfstack.interpreter import _Machine
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
+from tests.support.evaluation import _evaluate
 from tests.support.generator_support import (
     assert_saved_rows,
 )
@@ -43,6 +47,25 @@ def test_the_byte_index_does_not_wrap() -> None:
 def test_every_pattern_of_four_rows_has_one_code() -> None:
     places = [at for at in range(17) if at != 8]
     assert len({generator._PATTERNS[at : at + 4] for at in places}) == 16
+
+
+@pytest.mark.medium
+def test_every_code_of_every_group_is_reached() -> None:
+    """Every row, the last codes of a group included, with an ignored input too."""
+    random_rows = random.Random(37)
+    for bits, ignored in ((6, 0), (8, 0), (8, 3)):
+        kept = "".join(random_rows.choice("01") for _ in range(1 << bits))
+        half = 1 << (bits - 3)
+        table = kept
+        if ignored:
+            table = "".join(
+                kept[at : at + half] * 2 for at in range(0, 1 << bits, half)
+            )
+        inputs = len(table).bit_length() - 1
+        program = generator._popped(*input_weights(table, inputs))
+        assert program is not None
+        assert "[<]<" in program
+        assert _evaluate("bfstack", program, inputs=inputs) == table
 
 
 def test_a_walk_past_a_byte_is_not_tried(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -26,8 +26,8 @@ change of route between n=12 and n=14 distorts it):
 | Bitdeque | 10.1 / 8.3 / 7.7 | artppeice | 6.5 / 3.8 / 2.9 |
 | Vines | 9.6 / 7.7 / 7.1 | Tubes | 6.4 / 5.7 / 5.4 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Lorry | 5.7 / 4.2 / 3.8 |
-| Suffolk | 9.5 / 8.9 / 8.7 | BFStack | 5.6 / 5.1 / 4.9 |
-| Bifunge | 9.3 / 7.7 / 7.2 | Back | 5.4 / 4.9 / 4.8 |
+| Suffolk | 9.5 / 8.9 / 8.7 | Back | 5.4 / 4.9 / 4.8 |
+| Bifunge | 9.3 / 7.7 / 7.2 | bit~ | 5.3 / 4.9 / 4.7 |
 
 Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would

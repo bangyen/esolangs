@@ -18,7 +18,7 @@ folding_constant = "there is no tree to fold; a constant table is its reads and 
 
 [proof_status]
 labels = ["minterms"]
-qualification = "zero-based byte index, where a guarded decrement ladder applies the differences of answers on unwind; or a push of a code for each 4 rows, of which each input pops its weight, and a ladder of fixed size turns the code on top into the answer"
+qualification = "zero-based byte index, where a guarded decrement ladder applies the differences of answers on unwind; or a push of a code for each 4 rows, of which each input pops its weight, by groups up to a 0 for the first ones, and a ladder of fixed size turns the code on top into the answer"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 311, "1" = 330, "2" = 330, "3" = 349, "4" = 324, "5" = 343, "6" = 337, "7" = 342 }, source_units = 156 }
@@ -63,13 +63,25 @@ notes = "A table that few states answer walks them in one loop, so the 49 charac
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 2526, unit = "chars" }
+source = { before = 7786, after = 2351, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "The cell under the index held an answer, and every block of 256 rows read its own last inputs and printed. Now the program pushes a code for each 4 rows, the first last, and an input that is 1 pops its weight in codes, so the row's code is on top. It is the place of the 4 rows in the de Bruijn cycle with a fifth 0 in its run of them, less 8 and never 0. The last two inputs add their places, and a ladder of 19 levels, about 200 chars, puts the answer into the cell below, telling a first visit by its not being 0. It replaced a ladder with a level a code, 5 chars and the difference to the last code, 0.897 of that over the 12 benchmark tables and 0.557 on three random ones at n=12: 4 random rows cost 6.5 chars against about 13. Switched off alone it is 0.730 over the 12 and 0.250 on random tables. Mean chars on three random tables before and after: n=8 1297 / 1155, n=10 3571 / 2494, n=12 13579 / 7600, n=14 54037 / 27631."
+notes = "The cell under the index held an answer, and every block of 256 rows read its own last inputs and printed. Now the program pushes a code for each 4 rows, the first last, and an input that is 1 pops its weight in codes, so the row's code is on top. It is the place of the 4 rows in the de Bruijn cycle with a fifth 0 in its run of them, less 8 and never 0. The last two inputs add their places, and a ladder of 19 levels, about 200 chars, puts the answer into the cell below, telling a first visit by its not being 0. It replaced a ladder with a level a code, 5 chars and the difference to the last code, 0.897 of that over the 12 benchmark tables and 0.557 on three random ones at n=12: 4 random rows cost 6.5 chars against about 13. Switched off alone it is 0.710 over the 36 benchmark tables and 0.222 on random tables at n=12. Mean chars on three random tables before and with groups: n=8 1297 / 1128, n=10 3571 / 2319, n=12 13579 / 6745, n=14 54037 / 23880."
+
+[ablations.code_groups_20261225]
+kind = "replay"
+baseline_revision = "0ac80d0f23a4adf0ffe01628aa5c7ad7c1dfd51e"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 2517, after = 2351, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.bfstack.generator:bfstack_request"
+notes = "An input that is 1 popped its weight one code a character, 1 of the 6.5 chars four random rows cost. A 0 now stands under each group of codes and a 1 under that for the decoder, and the first inputs pop a group with 5 chars, a run to the 0; half the inputs but two pick the group, as one costs 7 chars more and a code in each 1. 0.930 on three random tables at n=10, 0.887 at n=12, 0.864 at n=14, 0.854 at n=16, 0.970 over the 36 benchmark tables, none longer. An n=12 run takes 8,246 commands on average, 7,126 before."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -107,7 +119,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2526
+size = 2351
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -122,7 +134,7 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# T / 4 cells of a byte each hold the codes.
+# T / 4 cells of a byte each hold the codes, two more divide each group from the next.
 growth = "linear"
 unit = "bits"
 

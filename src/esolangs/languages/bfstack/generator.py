@@ -7,14 +7,14 @@ branch instead, and their arms rejoin.
 
 An entry is an answer, where the inputs' own place values or a few weighted sums index
 the table.  Or the program pushes a code for each four rows and each input pops its
-weight in codes, so the row's code is on top: its place in a string holding every such
-pattern, to which the last two inputs add their own (:func:`_popped`).  A table that
-few states answer is one loop that reads each input, the state in the cell on top
-(:func:`_walk`; n=12 two adjacent ones: 180 chars).
+weight in codes, the first inputs by whole groups, so the row's code is on top: its
+place in a string holding every such pattern, to which the last two inputs add their
+own (:func:`_popped`).  A table that few states answer is one loop that reads each
+input, the state in the cell on top (:func:`_walk`; n=12 two adjacent ones: 180 chars).
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 161 chars,
-    n=10 and: 163 chars, n=10 random 1847: 2,526 chars.
+    n=10 and: 163 chars, n=10 random 1847: 2,351 chars.
     Constants: n + 50 + b chars and commands, b the answer.
 
 Decisions:
@@ -113,26 +113,41 @@ def _summed(weights: Sequence[int], table: str) -> str:
     return _answer("0") + _chosen(weights, [*map(int, table)]) + "."
 
 
+def _group_inputs(codes: int) -> int:
+    """How many inputs pick a group: one more costs 7 characters, a code in each 1."""
+    return max(0, codes.bit_length() - 3) // 2
+
+
 def _popped(weights: Sequence[int], table: str) -> str | None:
     """Return the pushes of a code for each four rows, or None for under three inputs.
 
     The first code is pushed last, and a 1 pops its weight in codes, so the row's
     code ends on top.  It is a place in ``_PATTERNS`` less 8, to which the last two
     inputs the table reads add their own; it is never 0.
+
+    A 0 stands under each group of codes but the last, so the first inputs pop a group
+    by running to it, ``[<]<``.  A 1 between the two is what the decoder finds
+    under the group's last code.
     """
     if len(table) < 8:
         return None
+    group = len(table) >> _group_inputs(len(table) // 4)
     pushes = ""
     for row in reversed(range(0, len(table), 4)):
+        if (row + 4) % group == 0 and row + 4 < len(table):
+            pushes += ">>+"
         block = table[row : row + 4]
         code = next(
             at - 8 for at in range(17) if at != 8 and _PATTERNS.startswith(block, at)
         )
         pushes += ">" + ("+" if code > 0 else "-") * abs(code)
-    reads = "".join(
-        f"{_READ}[{'<' * (weight // 4 + 1)}>]<" if weight >= 4 else _index([weight])
-        for weight in weights
-    )
+    reads = ""
+    for weight in weights:
+        if weight < 4:
+            reads += _index([weight])
+        else:
+            groups, rows = divmod(weight, group)
+            reads += f"{_READ}[<{'[<]<' * groups}{'<' * (rows // 4)}>]<"
     # The place counts down on entering a level each.  Leaving, the first level's
     # ``<`` finds the cell under the place, a code or the 1 at the bottom: it turns
     # that into the answer and leaves two 0s on it, so the other levels skip.

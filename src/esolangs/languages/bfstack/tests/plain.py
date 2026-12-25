@@ -25,6 +25,7 @@ ROUTES = {
     ),
     "byte index": ("_BLOCK_INPUTS", 0),
     "popped codes": ("_popped", None),
+    "groups of codes": ("_group_inputs", 0),
     "signed weights": ("signed_lookups", ()),
     "state walk": ("_walk", None),
 }
