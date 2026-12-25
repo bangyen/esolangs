@@ -271,8 +271,9 @@ def test_loop_depth_rule_is_within_the_bar_of_the_measured_best(monkeypatch) -> 
 def test_a_narrow_five_input_lookup_has_an_exact_size() -> None:
     """The single-one table's strip walks every unlooped level's guards in full."""
     table = "0" * 31 + "1"
-    program = esolangs.generate("brainif", table, width=1).source
-    assert len(str(program)) == 3997
+    # ``generate`` returns the default, which is as narrow and 379 characters.
+    program = boolean.brainif(table, 1)
+    assert len(program) == 3997
     assert _evaluate("BrainIf", program, inputs=5) == table
 
 

@@ -296,7 +296,8 @@ def _build(
 ) -> tuple[GeneratedProgram, GenerationRequest, int | None]:
     """Return the program, the request it answers and the width left to wrap to.
 
-    A default that fits is the answer: a layout for the width may be longer.
+    The default is the answer where it fits, or where a layout made for the
+    width is no narrower: that one may be longer.
     """
 
     def build(request: GenerationRequest) -> GeneratedProgram:
@@ -306,28 +307,38 @@ def _build(
 
     if width is None or not backend.layout.constructs_width:
         program = build(request)
-        fits = width is not None and _fits(program, width)
+        fits = width is not None and _columns(program) <= width
         return program, request, None if fits else width
     try:
-        program = build(request)
-        if _fits(program, width):
-            return program, request, None
+        default = build(request)
     except GeneratorCapError:
         # A renderer may take a table only at an explicit width.
-        pass
-    request = replace(request, width=width)
-    return build(request), request, None
+        default = None
+    if default is not None and _columns(default) <= width:
+        return default, request, None
+    laid_out = replace(request, width=width)
+    program = build(laid_out)
+    if default is not None and _columns(program) >= _columns(default):
+        return default, request, None
+    return program, laid_out, None
 
 
-def _fits(program: GeneratedProgram, width: int) -> bool:
-    """Whether a generated program's widest row takes at most ``width``."""
+def _columns(program: GeneratedProgram) -> int:
+    """Return the length of a generated program's widest row, 0 for no program."""
     if _has_backing_type(program, CompressedText):
-        return len(program) <= width
+        # Streamed: the plain text may be past its cap.
+        widest = row = 0
+        for chunk in program.chunks():
+            first, *rest = chunk.split("\n")
+            row += len(first)
+            for piece in rest:
+                widest, row = max(widest, row), len(piece)
+        return max(widest, row)
     if _has_backing_type(program, Raster):
-        return program.dimensions[0] <= width
-    # A malformed layout does not fit; the caller's checks name what is wrong.
-    text = program.source if _has_backing_type(program, TemplateLayout) else program
-    return _has_backing_type(text, str) and grid_width(text) <= width
+        return program.dimensions[0]
+    if _has_backing_type(program, TemplateLayout):
+        return grid_width(program.source)
+    return grid_width(program) if _has_backing_type(program, str) else 0
 
 
 def _backend_options(
