@@ -148,8 +148,8 @@ pixels at n=12 (38 a row, gap 29), before kinks have to fit side by side.
   the wire, so its arm's 3-10 ops run sideways (~30% wider lane).  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
-- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 60,914 chars for a
-  random table at n=12 and 826,844 at n=16.  Two blocks of 256 rows take three I/O
+- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 60,888 chars for a
+  random table at n=12 and 826,788 at n=16.  Two blocks of 256 rows take three I/O
   moduli of 255, where each took two (0.83 at n=12, 2026-12-25): the last input
   before the low eight adds one modulus and 1, which seven doublings make half a
   block.  A second such input would add cells that differ from row to row.

@@ -16,7 +16,7 @@ Where few states read the inputs one at a time, one loop walks them
 Size:
     O(T): seven characters a slot, two slots in three past eight inputs.
     n=8 zero: 119 chars, n=8 parity: 634 chars, n=8 and: 634 chars, n=10 random
-    1847: 20,239 chars, n=12 random 1847: 60,914 chars.
+    1847: 20,229 chars, n=12 random 1847: 60,888 chars.
 """
 
 from collections.abc import Sequence

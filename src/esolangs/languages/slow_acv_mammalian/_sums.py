@@ -103,16 +103,19 @@ def answers(slots: Sequence[str], late: int, st: Sum) -> list[str]:
 
 
 def meet(st: Sum, one: int, other: int) -> None:
-    """Bring the pointer to array 0 from either array, by the fewest tokens."""
-    front: list[tuple[int, int, int, tuple[str, ...]]] = [(one, other, st.seeds, ())]
-    seen = set()
-    for left, right, seeds, path in front:  # pragma: no branch - the heads wrap apart
-        if left == right == 0:
-            st.out += path
-            st.seeds = seeds
-            return
-        if (left, right, seeds) not in seen:
-            seen.add((left, right, seeds))
-            one, other = ((k + head(k, seeds, st.cell)) % ARRAYS for k in (left, right))
-            front.append((one, other, seeds, (*path, "SPRINT")))
-            front.append((left, right, seeds + 1, (*path, "SEED")))
+    """Bring the pointer to array 0 from either array, by two hops.
+
+    From arrays 0 and 1 the first hops land together at 22 SEEDs past a multiple
+    of 23, or at one or two where array 1's head has wrapped.
+    """
+
+    def onto(array: int) -> int:
+        return (array + st.head(array)) % ARRAYS
+
+    while onto(one) != onto(other):
+        st.seed()
+    array = onto(one)
+    st.out.append("SPRINT")
+    while onto(array):
+        st.seed()
+    st.out.append("SPRINT")
