@@ -8,26 +8,26 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 Worst of three random tables' size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; 2D languages and images count area.  Measured 2026-12-25 with
-`notes/counting/gap_area.py` on 106 generators, median 4.1 at n=12.  The top 26,
+`notes/counting/gap_area.py` on 106 generators, median 4.0 at n=12.  The top 26,
 n=12 / n=14 / a row added between them (the growth in size over the growth in the
 floor: fixed overhead drops out, so this is what a better table layout can lower; a
 change of route between n=12 and n=14 distorts it):
 
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
-| Line | 1,114 / 1,018 / 986 | Bifunge | 9.3 / 7.7 / 7.2 |
-| COD | 149 / 145 / 143 | OwO | 8.5 / 7.6 / 7.3 |
+| Line | 1,114 / 1,018 / 986 | OwO | 8.5 / 7.6 / 7.4 |
+| COD | 149 / 144 / 143 | Malbolge | 8.2 / 7.9 / 7.8 |
 | SLOW ACV MAMMALIAN | 62.0 / 54.9 / 52.5 | Markont | 8.1 / 7.8 / 7.7 |
-| Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
+| Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 4.9 |
 | BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
 | Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Malbolge | 8.2 / 7.9 / 7.8 | artppeice | 6.4 / 3.7 / 2.9 |
-| Collatz Multiverse | 15.3 / 10.9 / 9.4 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
-| Chicken | 13.6 / 11.6 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
-| Blindfolded Arithmetic | 9.6 / 9.0 / 8.8 | Tubes | 6.5 / 5.7 / 5.4 |
-| Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.1 / 4.6 / 4.5 |
-| Vines | 9.6 / 7.7 / 7.1 | Lorry | 5.7 / 4.2 / 3.8 |
-| Suffolk | 9.5 / 8.9 / 8.7 | IEBEL | 4.5 / 3.8 / 3.6 |
+| Collatz Multiverse | 14.6 / 10.5 / 9.2 | Circuit Diagram | 7.3 / 4.3 / 3.3 |
+| Chicken | 13.6 / 11.7 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
+| Bitdeque | 10.1 / 8.3 / 7.7 | artppeice | 6.5 / 3.8 / 2.9 |
+| Vines | 9.6 / 7.7 / 7.1 | Tubes | 6.4 / 5.7 / 5.4 |
+| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Lorry | 5.7 / 4.2 / 3.8 |
+| Suffolk | 9.5 / 8.9 / 8.7 | BFStack | 5.6 / 5.1 / 4.9 |
+| Bifunge | 9.3 / 7.7 / 7.2 | Back | 5.4 / 4.9 / 4.8 |
 
 Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
@@ -96,7 +96,11 @@ half of a random n=12 lookup's 286 rows spell the table, 27% are a selector a wi
 19% letters.  No selector serves two widths, as AND leaves one wire and a function may
 not call itself; folding the wire as a queue is estimated at 0.89 at n=12 and 0.93 at
 n=14, in T^2 work (2026-12-25).  Markont: half of a random n=12
-program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  Turing Code: 79% of a
+program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  bit~: 88% of a
+random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
+longer fold.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
+REFRACTRAN: four rows a prime save 1,024 digits of 5,206 and add 64 fractions to the
+decoder, some 900 characters (`notes/gap/remeasure-20261225/`, 2026-12-25).  Turing Code: 79% of a
 random n=12 program is the tape, four rows a cell at 2.5 characters, and the rest its
 rules, two of eleven characters a symbol.  Sixteen rows in three, four or five cells of
 as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
@@ -126,7 +130,7 @@ Gaps against floors that count only useful programs
 
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
-| COD | 1,412 / 5,652 cells | 1.15x | 131 / 127 |
+| COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
 | Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 6.5 / 5.7 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
@@ -268,7 +272,7 @@ Bitdeque 7.1 (from 32.9; six keywords, goto targets up to the command
 count), artppeice 9.2 (from 39.3; a word either names one of V queues or is
 0, 1 or dead) and Backstroke 17.8 (from 39.8; permutations).  The rest keep
 `T / log2(A)`: LaserFuck and Back spend one character an
-operation, any `| BrainIf | 21.1 / 16.7 / 15.3 |` text is a Quassaunt
+operation, any `@@` text is a Quassaunt
 word (syntax alone gives at most 48 against 45), and SendStuff's macros
 paste text, so its names are not counted.
 
@@ -310,7 +314,7 @@ n=12 (2026-12-25), where 41% is table, two characters for four rows.
 
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
 further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
-a 262-char store helper, a 288-char nibble table (`| BrainIf | 21.1 / 16.7 / 15.3 |[_5] | BrainIf | 21.1 / 16.7 / 15.3 |0101 | BrainIf | 21.1 / 16.7 / 15.3 |!` x 16)
+a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)
 and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails);
 the reader now shares one stored step (1,302, 2026-12-25).
 Base-4 digits would trade the table for 72 chars but double the data and
