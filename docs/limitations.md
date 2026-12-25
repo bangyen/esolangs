@@ -200,11 +200,10 @@ bit it reads (`01`) still needs its split: an eastbound wire cod sends a
 copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
 and a trap's exit valve passes only 0, so one arm cannot carry two
 answers (2026-12-18). Qrain's lookup word keeps one empty scratch queue
-per two answer cells: the decoder's `[>>>]` jump exits only on an empty
-queue, and every group start is some address's landing.  Four answers a
-group would cut the word walk 3.2/3.6/6.8% at n = 8/10/12 before its
-two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
-skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
+per two cells: the decoder's `[>>>]` jump exits only on an empty
+queue, and every group start is some address's landing.  A cell holds two rows
+since 2026-12-25; four cells a group would take 1.375 characters a row, not
+1.5, before their two-bit decoder.  Vines spends a `d`/`b` step a row and an
 `@` a one, so a cut there needs cells holding several rows' bits and a new
 reader.  Vines turn only by `/` and `\`, a column a row, and a digit vine
 enters `^` from the right, so the k-th digit tree sits ~8k columns out; writers

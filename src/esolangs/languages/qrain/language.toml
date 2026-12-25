@@ -7,7 +7,7 @@ admitted = 2026-10-29T22:17:36-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each input walks the pointer 3 cells, and 3 a unit of its weight more on a 1, onto the answer of the weighted sum; a prefix may write one word of answer flags for the suffix to address; a table few states answer walks them in one loop"
+qualification = "each input walks the pointer 3 cells, and 3 a unit of its weight more on a 1, onto the answer of the weighted sum; a prefix may write one word of digits, each two rows as 0 to 3 `+`, for the suffix to address; a table few states answer walks them in one loop"
 
 
 [generator_sizes]
@@ -65,7 +65,7 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A word is at most 12n rows of flag cells (2^k < 12n by suffix_bits), prefix
+# A word is at most 12n cells of 4 bits (3 * 2^k / 4 by suffix_bits), prefix
 # inputs fork, and the strip by place value loses to it from n=6: O(n) bits.
 growth = "poly n"
 unit = "bits"
@@ -81,6 +81,19 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/qrain/tests/oracle_checks.py::check_raw_qrain",
 ]
+
+[ablations.two_row_digits]
+kind = "replay"
+baseline_revision = "718276fb163830995973fb6aedd859903672976e"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 9763, after = 7227, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.qrain.generator:qrain_request"
+notes = "A word held an answer a cell, 1.5 steps and half a + a row. A cell now holds a digit of two rows as 0 to 3 +, 1.5 characters a row in all, and a word twice the rows on as many cells. The decoder turns both digits it lands on into answers: 0, 1, 2 and 3 are 00, 10, 11 and 01, so the second row is the first of a digit one lower. Three random tables at n=12 0.74."
 
 [ablations.class_weights]
 kind = "replay"
@@ -98,7 +111,7 @@ notes = "The counted walk stepped 3 cells a read and 3 more on a 1 only when eve
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2845 }
+source = { unit = "chars", value = 2137 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -109,7 +122,7 @@ notes = "Prefix branches set the flags for one word. A shared suffix walks betwe
 [ablations.one_way_words]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2845, unit = "chars" }
+source = { value = 2137, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -120,7 +133,7 @@ notes = "Both arms of a prefix fork finish past the word's last flag, so the pro
 [ablations.wider_word_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2845, unit = "chars" }
+source = { value = 2137, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -131,7 +144,7 @@ notes = "suffix bits min(n-1, bl(3n)+1) from n=4 instead of min(n, bl(3n)-1): wo
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2845, unit = "chars" }
+source = { value = 2137, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
