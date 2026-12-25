@@ -21,7 +21,7 @@ def _machine(states: int, rng: random.Random) -> Machine:
 def test_walks_any_small_machine(resume: str) -> None:
     """Every state count that fits, with ignored inputs before and after."""
     rng = random.Random(1847)
-    for states in range(2, 23):
+    for states in range(2, 12):
         found = _machine(states, rng)
         for n, early, late in ((3, 2, 1), (7, 0, 0), (12, 0, 2)):
             source = walk(found, n, early, late, resume)
@@ -38,7 +38,7 @@ def test_walks_any_small_machine(resume: str) -> None:
 
 
 def test_walk_declines_what_does_not_fit() -> None:
-    """Twenty-three states overrun a slot, and one answer needs no loop."""
-    assert walk(_machine(23, random.Random(1)), 8, 0, 0, "after") is None
+    """Twelve states overrun a slot, and one answer needs no loop."""
+    assert walk(_machine(12, random.Random(1)), 8, 0, 0, "after") is None
     one = Machine(((0, 0), (1, 1)), (True, True), 0)
     assert walk(one, 8, 0, 0, "after") is None

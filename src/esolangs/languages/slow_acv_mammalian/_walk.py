@@ -12,13 +12,10 @@ but one is ``v``, a stub's length, and the last lands on the stub, which jumps
 by state onto a print: an answer's states share a side of ``y`` more SEEDs.
 
 In order: the print arrays' setup and a jump, the print, the stub, the sled
-and the pass, the slots, ``T``'s setup and the first pass.  Past eleven states
-the slots come before the stub, and another index reaches them (``_WIDE``).
+and the pass, the slots, ``T``'s setup and the first pass.
 """
 
-from collections import Counter
 from collections.abc import Callable, Container, Iterable, Sequence
-from copy import deepcopy
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.machine import Machine
@@ -36,18 +33,6 @@ _MERGES = ((22, 2), (21, 5), (8, 2), (12, 4))
 _JUMPS = (1, 3, 8, 17)
 _DOUBLE = ["DIGEST", "EXCRETE"]
 _JUMP = ["DIGEST", "LEAPFROG"]
-#: The index past eleven states: doubled sums wrap the I/O modulus, so its slots
-#: land unevenly over 2,700 addresses.  The four SEED runs and three doubling
-#: counts are the best of 55 million sampled (2026-12-24) by how many of forty
-#: machines their slots hold.  All 959 random machines of 12 to 22 states
-#: tried fit, none of 23.  The SEEDs make array 0's head 28, which routes to 5.
-_WIDE = [
-    *["EXCRETE", *["SEED"] * 22, *_DOUBLE * 3, "ACCEPT", *["SEED"] * 5],
-    *[*_DOUBLE * 5, "SEED", *_DOUBLE * 5, *_JUMP],
-]
-_WIDE_MERGE = 5
-_WIDE_HOLE = 6
-_WIDE_STATES = 22
 
 
 class _Arrays:
@@ -139,20 +124,12 @@ def _merge(
     """
     st.go(array)
     length = max(stub + 1, routes + 2) + n + 1
-    # A landing past 2,000 takes some twenty cells of 127 on average.
-    distant = low > 2000
-    length += 10 * distant
     taken = _pops(length, n)[0]
     # At the pass that pops ``stub``, that is the index of a routing cell too.
     far = _pops(length, n - 1)[1][stub]
     home = range(-array % _ARRAYS or _ARRAYS, _IO, _ARRAYS)
     pops = []
     for at in range(1, length):
-        # Doubled sums are cheap weight toward a far landing.
-        idle = at not in taken and at > routes and at not in (far, length - 1)
-        if distant and idle and st.landing() < low:
-            st.run(_DOUBLE)
-            continue
         if at == taken[n - 2]:
             value = st.append({stub})
         elif at in taken:
@@ -186,10 +163,6 @@ def walk(found: Machine, n: int, early: int, late: int, resume: str) -> str | No
         for array, routes in _MERGES
         if (program := _loop(found, n, early, late, resume, array, routes))
     ]
-    if len(found.answers) > _STATES and (
-        program := _loop(found, n, early, late, resume, _WIDE_MERGE, 3, wide=True)
-    ):
-        programs.append(program)
     return min(programs, key=len, default=None)
 
 
@@ -201,31 +174,18 @@ def _loop(
     resume: str,
     array: int,
     routes: int,
-    *,
-    wide: bool = False,
 ) -> str | None:
     """Return the loop that merges on ``array``, or None where it does not fit."""
-    # The states most moves lead to take the fewest SEEDs.
-    into = Counter(after for half in found.moves for after in half)
-    order = sorted(
-        range(len(found.answers)),
-        key=lambda s: (bool(found.answers[s]), -into[s] if wide else 0),
-    )
-    base = array + _ARRAYS * wide
-    # Code 6 is no state's: its sum on a 1 ends in a 0 cell, where no jump fires.
-    code = {
-        state: base + at + (wide and at >= _WIDE_HOLE) for at, state in enumerate(order)
-    }
+    order = sorted(range(len(found.answers)), key=lambda s: bool(found.answers[s]))
+    code = {state: array + at for at, state in enumerate(order)}
     states = len(order)
     width = 8 if states <= 4 else 16
-    if states > (_WIDE_STATES if wide else _STATES):
+    if states > _STATES:
         return None
 
     # From ``[0]`` and the state in the accumulator to its slot.
     index = ["EXCRETE", *["SEED"] * array, *_DOUBLE, "ACCEPT"]
     index += [*_DOUBLE * (width.bit_length() - 1), *_JUMP]
-    if wide:
-        index = _WIDE
     tokens: dict[int, str] = {}
     size = 0
     for state in order:
@@ -235,10 +195,8 @@ def _loop(
             st.run(index[:-1], bit)
             size = len(st.cells[0]) + 1
             to = found.moves[bit][state]
-            if wide and to is None:
-                continue
             slot = ["DIGEST", "EXCRETE", "SPRINT"]
-            slot += ["SEED"] * (0 if to is None else code[to] - base) + _JUMP
+            slot += ["SEED"] * (0 if to is None else code[to] - array) + _JUMP
             if not _put(tokens, st.landing(), slot):
                 return None
     first, end = min(tokens), max(tokens) + 1
@@ -274,13 +232,11 @@ def _loop(
     if not _put(tokens, at, shown):
         return None
     low, high = at + len(shown) + len(stub), first - len(clear) - len(index)
-    if wide:
-        low, high = end + len(stub), end + 2 * _MODULUS
     programs = []
     for jump in _JUMPS:
         program = _laid(
             setup, jump, tokens, end, (at, low, high), (array, routes, n),
-            (stub, [*clear, *index]), (code[found.start], early, index), resume, wide,
+            (stub, [*clear, *index]), (code[found.start], early, index), resume,
         )  # fmt: skip
         if program is not None:
             programs.append(program)
@@ -297,14 +253,11 @@ def _laid(
     passes: tuple[list[str], list[str]],
     begin: tuple[int, int, list[str]],
     resume: str,
-    wide: bool,  # noqa: FBT001
 ) -> str | None:
     """Jump from array ``jump`` past the slots, and set the merge array up there."""
     st = _Arrays()
     st.run(setup.out)
     st.go(jump)
-    if wide:
-        end = room[1] + _MODULUS + len(passes[1])
     while st.landing() < end or not st.cells[jump][-1]:
         st.run(_DOUBLE)
     st.run(_JUMP[:1])
@@ -318,11 +271,6 @@ def _laid(
     st.run(["EXCRETE"])
     array, routes, n = merge
     stub, body = passes
-    if wide:
-        # An odd array's head stays even: a token more turns the parity asked.
-        trial = deepcopy(st)
-        if _merge(trial, array, routes, n, room[1], room[2], len(stub)) is None:
-            stub = [*stub, "SPRINT"]
     sled = _merge(st, array, routes, n, room[1], room[2], len(stub))
     if sled is None:
         return None
