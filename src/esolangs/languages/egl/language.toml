@@ -6,11 +6,11 @@ backlinks = 2
 admitted = 2026-09-13T09:46:59-04:00
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table reads its inputs into one cell (14/15 chars at n=8), and a constant half is painted like any other: 561/686 chars against 623 for random"
+folding_constant = "there is no tree to fold; a constant table reads its inputs into one cell (14/15 chars at n=8), and a constant half is painted like any other: 477/605 chars against 543 for random"
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one row of cells, two table rows a cell or a cell a weighted sum of the inputs; each input that is 1 walks right by its weight and the last may add 1 to its cell instead; a small state machine is one loop over the inputs if shorter"
+qualification = "cells in blocks of three rows, two table rows a cell or a cell a weighted sum of the inputs; each input that is 1 walks right or down by its weight and the last may add 1 to its cell instead; a small state machine is one loop over the inputs if shorter"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 261, "1" = 264, "2" = 264, "3" = 267, "4" = 264, "5" = 267, "6" = 267, "7" = 270 }, source_units = 94 }
@@ -54,7 +54,7 @@ notes = "The one-block count walked one cell a 1, on a symmetric table only. Inp
 [ablations.paired_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 6719, after = 6465, unit = "chars" }
+source = { before = 6719, after = 4619, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -62,7 +62,20 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.egl.generator:egl_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "two rows a cell, as 0, 1, -1 or 2, against one: a step and one change on average for two rows, where one row took a step and half a change.  The last input adds 1 to the cell, whose two answers are neighbours in a de Bruijn word that four guards walk, 23 or 26 chars.  Now in one row, not folded into blocks: random tables at n=8, 10, 12 cost 609, 1,801 and 6,479 for 864, 2,845 and 10,548 a cell a row."
+notes = "two rows a cell, as 0, 1, -1 or 2, against one: a step and one change on average for two rows, where one row took a step and half a change.  The last input adds 1 to the cell, whose two answers are neighbours in a de Bruijn word that four guards walk, 23 or 26 chars.  Random tables at n=8, 10, 12 cost 543, 1,412 and 4,619 for 663, 1,936 and 6,719 a cell a row."
+
+[ablations.folded_rows]
+kind = "replay"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1826, after = 1412, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.egl.generator:egl_request"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+notes = "One row of cells made a high input walk its whole weight right. The cells are now painted in blocks of three rows, there and back in turn, and a weight past the columns walks down three rows a block; the columns are the power of two for which columns plus five a block is least. Three random tables at n=12 are 0.716 of the characters."
 
 [schemes]
 folds_without_tree = true
@@ -103,7 +116,7 @@ construction = "esolangs.languages.egl.generator:egl_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1826
+size = 1412
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"

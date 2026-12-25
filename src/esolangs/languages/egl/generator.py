@@ -1,8 +1,9 @@
 """EGL Boolean program generator: a painted grid indexed by weighted guards.
 
 The table is painted in the last of three rows, under one for reads and one for
-their counters.  An input's ``(-...)`` guard runs once when the bit is 1 and
-walks right by its weight, with no branch.
+their counters, and folded into blocks of three (:func:`_columns`).  An input's
+``(-...)`` guard runs once when the bit is 1 and walks right by its low weight or
+down by its high one, with no branch.
 Inputs may weigh by a sum that decides the table, of either sign, over a row of
 answers by sum (:func:`_summed`).
 A cell can instead hold two rows, as 0, 1, 2 or -1 (:func:`_paired`): the last
@@ -13,14 +14,14 @@ two adjacent ones at n=12: 8,156 -> 115 chars).
 
 Size:
     O(T) chars: at most one a row, the walks' T/2 and the decoder's, from n=6.
-    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,826 chars.
+    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,412 chars.
 
 Decisions:
     An indexed row is a cell or half of one, with no subtrees to fold or share.
     Three rows a cell cost as much: eight values average 2 in magnitude.
-    Retired for the 12 benchmark tables' bar of 10%: folding the row into blocks
-    saved 9.1% and 2.7% of the steps, two numbers' bits in step 4.5% on one table,
-    a constant half as a guard and two tables in turn nothing.
+    Retired for the 12 benchmark tables' bar of 10%: two numbers' bits in step
+    saved 4.5% on one table, a constant half as a guard and two tables in turn
+    nothing.
 """
 
 from collections.abc import Sequence
@@ -63,16 +64,40 @@ def egl(truth_table: str, width: int | None = None) -> str:
 
 
 def _grid(
-    cells: Sequence[str], moves: Sequence[str], answer: str = "vv=", start: int = 0
+    cells: Sequence[str],
+    columns: int,
+    moves: Sequence[str],
+    answer: str = "vv=",
+    start: int = 0,
 ) -> str:
-    """Paint ``cells`` in a row, make each input's move where it is 1, and answer."""
-    # The last cell is the bottom right corner, so reflecting both ways goes home.
-    paint = f"{len(cells)},3:vv{'>'.join(cells)}%^<"
+    """Paint ``cells`` in blocks, make each input's move where it is 1, and answer.
+
+    A block is three rows, painted there and back in turn.
+    """
+    rows = [
+        ">".join(cells[at : at + columns])
+        if at // columns % 2 == 0
+        else "<".join(reversed(cells[at : at + columns]))
+        for at in range(0, len(cells), columns)
+    ]
+    # An even count of blocks ends in column 0, an odd one in the bottom right
+    # corner: reflecting one way or both goes home.
+    home = "%^<" if len(rows) % 2 else "_^"
+    paint = f"{columns},{3 * len(rows)}:vv{'vvv'.join(rows)}{home}"
     reads = "".join(f"x{_SUB}(-{move})" if move else "x" for move in moves)
     return paint + ">" * start + reads + answer
 
 
-def _move(weight: int) -> str:
+def _columns(size: int) -> int:
+    """The columns that cost least for a power of two of cells: 5 a block."""
+    levels = size.bit_length() - 1
+    return 1 << min(levels, (levels + 3) // 2)
+
+
+def _move(weight: int, columns: int) -> str:
+    """Move right or left, or down three rows a block."""
+    if weight >= columns:
+        return "vvv" * (weight // columns)
     return "<" * -weight + ">" * weight
 
 
@@ -84,7 +109,9 @@ def _units(table: str) -> list[str]:
 def _looked_up(lookup: WeightedLookup) -> str:
     """Paint a cell a row and walk to the inputs' row."""
     weights, table = lookup
-    return _grid(_units(table), [_move(weight) for weight in weights])
+    columns = _columns(len(table))
+    moves = [_move(weight, columns) for weight in weights]
+    return _grid(_units(table), columns, moves)
 
 
 def _paired(lookup: WeightedLookup) -> str | None:
@@ -96,8 +123,11 @@ def _paired(lookup: WeightedLookup) -> str | None:
     if len(table) < 4:
         return None
     cells = [_PAIRS[table[at : at + 2]] for at in range(0, len(table), 2)]
-    moves = ["vv+^^" if weight == 1 else _move(weight // 2) for weight in weights]
-    return _grid(cells, moves, _UNPAIR)
+    columns = _columns(len(cells))
+    moves = [
+        "vv+^^" if weight == 1 else _move(weight // 2, columns) for weight in weights
+    ]
+    return _grid(cells, columns, moves, _UNPAIR)
 
 
 def _summed(lookup: WeightedLookup) -> str | None:
@@ -107,8 +137,8 @@ def _summed(lookup: WeightedLookup) -> str | None:
         return None
     moves = [""] * len(lookup.weights)
     for at, weight in zip(live, found.weights, strict=True):
-        moves[at] = _move(weight)
-    return _grid(_units(found.outputs), moves, start=-found.low)
+        moves[at] = _move(weight, len(found.outputs))
+    return _grid(_units(found.outputs), len(found.outputs), moves, start=-found.low)
 
 
 #: Brainfuck's loop, read and print in EGL.
