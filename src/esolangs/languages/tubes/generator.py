@@ -34,6 +34,7 @@ Size:
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
@@ -234,6 +235,9 @@ def _render(canvas: _Canvas) -> str:
 def tubes(truth_table: str) -> str:
     """Build a Tubes program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        # The cell right of the one the inputs land in is still 0.
+        return "▶" + "◇" * n + "═" + "◉" * int(bit) + "◆▷"
     projected = input_weights(truth_table, n)
     candidates = [SignedSum(projected.weights, 0, projected.table)]
     candidates += signed_sums(projected)

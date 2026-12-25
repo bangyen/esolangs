@@ -25,6 +25,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
+    "constants": ("constant_output", None),
     "ignored inputs": (
         "input_weights",
         lambda table, n: WeightedLookup(tuple(1 << i for i in range(n))[::-1], table),

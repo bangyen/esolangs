@@ -48,7 +48,7 @@ scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
 
 [catalogue]
-folding_constant = "memory keeps a cell a row and the inputs only move the pointer, so no branch skips a span; at n=8 a constant table is 32 chars and one with a constant half 659 or 737, against 659 for random"
+folding_constant = "memory keeps a cell a row and the inputs only move the pointer, so no branch skips a span; at n=8 a constant table is 12 or 13 chars and one with a constant half 659 or 737, against 659 for random"
 
 [ablations]
 version = 1
