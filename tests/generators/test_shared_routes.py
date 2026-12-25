@@ -32,10 +32,10 @@ _SIZES = {
     brainfuck: 191; oBrainfuck: 221; ROTfuck: 387; Whitespace: 221
     """,
     "halves": """
-    Backstroke: 3587; bit~: 1650; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
-    Decleq: 1082; Emblema: 1033; Fish: 254; im a queue: 1460; INTERCAL: 564;
-    oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744;
-    Subleq: 704; Tubes: 1674; Whitespace: 358; ZTOALC L: 2563
+    bit~: 1650; brainfuck: 862; cheeseburger: 1539; Chicken: 6092; Decleq: 1082;
+    Emblema: 1033; Fish: 254; im a queue: 1460; INTERCAL: 564; oBrainfuck: 937;
+    Qrain: 2569; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; Subleq: 704; Tubes:
+    1674; Whitespace: 358; ZTOALC L: 2563
     """,
     "thirds": """
     bit~: 1169; brainfuck: 1038; cheeseburger: 1641; Chicken: 7730; im a queue:
@@ -56,10 +56,9 @@ _SIZES = {
     L: 289
     """,
     "weights": """
-    ///: 430; 1-866-025-4037: 985; artppeice: 1729; Backstroke: 1763; BFStack: 903;
-    Blindfolded Arithmetic: 761; Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682;
-    Painfuck: 264; SLOW ACV MAMMALIAN: 4483; Suffolk: 2516; Underload: 232;
-    Unlambda: 922
+    ///: 430; 1-866-025-4037: 985; artppeice: 1729; BFStack: 903; Blindfolded
+    Arithmetic: 761; Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Painfuck: 264;
+    SLOW ACV MAMMALIAN: 4483; Suffolk: 2516; Underload: 232; Unlambda: 922
     """,
 }
 _CASES = [

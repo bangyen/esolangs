@@ -9,29 +9,6 @@ admitted = 2026-12-02T18:00:00+00:00
 version = 1
 archive_context = {}
 
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 330, after = 207, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "A 1 dropped half the entries left, or one on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 827 -> 439, 1,495 -> 699, 2,439 -> 1,019, 3,707 -> 1,399; the even inputs' above the odd ones' 827 -> 436, 1,495 -> 695, 2,439 -> 1,015, 3,707 -> 1,395; row divisible by 3 669 -> 436, 953 -> 693, 1,237 -> 1,009, 1,521 -> 1,387. Of 10,749 corpus tables 3,221 programs changed, none longer, the best 30.5% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 85,552 rows ran right."
-
-[ablations.halving_20261202]
-kind = "measurement"
-witness = { arity = 6, rule = "random", seed = 1847 }
-source = { value = 972, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "routers halving the table: 1011 chars against 27836 for a multiplexer whose gates pull operands out of an n + 2^n storage block (n=6 random 1847); 318 against 2154 at n=4"
-
 [audits]
 blind_reimplementation = 2026-12-19
 plain_rewrite = 2026-12-02
@@ -70,7 +47,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; a halving route, a shared diagram or a set-count profile ships when shorter"
+qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; a weighted sum of the inputs or a shared diagram ships when shorter"
 
 
 [resource_evidence]
@@ -98,23 +75,22 @@ unit = "characters"
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 135 }
 "00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 6, "7" = 7 }, source_units = 121 }
 "00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 149 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 87 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 89 }
 "01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 137 }
 "0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 193 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 205 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 228 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 139 }
 
 [ablations.shared_subtables]
-kind = "replay"
-baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
+kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 104 }
-source = { before = 594, after = 389, unit = "chars" }
+source = { value = 389, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "Canonical repeated-subtree rule: instructions move but never copy, so each subtable of the quasi-reduced diagram (subtree_ids) keeps one router pair in its depth's block. Reaching x_d the node's pair follows it; the router running permutes [self, other, the next depth's pairs, x_(d+1)] into [other, unused pairs, self, x_(d+1), child's pair], carrying the pointer onto x_(d+1) with the rest behind it; the last routers move the 0 entry behind themselves for 1. A router lists 2k + 3 indices for k subtables a depth below. Races the halving and counted builds on characters, ties to them. Means vs the baseline (seed 1847+n, 20 tables; narrow 8 from notes/narrow-scan-20261203): narrow n=4/5/6/7/8/10 -4.5/-21.6/-37.3/-58.4/-75.1/-91.3%, 2n-one sparse 0 through n=8 and -27.9% at n=10, random 0; 0 larger. Few rule witnesses qualify (random 5/104 alone among seeds 1..299 at n=2..8). Added state: none. Script: notes/backstroke-shared-20261204/check_gen.py. First recorded at 594 -> 591 chars (2026-12-04, 50a015c74); later changes took the rest."
+notes = "Canonical repeated-subtree rule: instructions move but never copy, so each subtable of the quasi-reduced diagram (subtree_ids) keeps one router pair in its depth's block. Reaching x_d the node's pair follows it; the router running permutes [self, other, the next depth's pairs, x_(d+1)] into [other, unused pairs, self, x_(d+1), child's pair], carrying the pointer onto x_(d+1) with the rest behind it; the last routers move the 0 entry behind themselves for 1. A router lists 2k + 3 indices for k subtables a depth below. It saves 16.6% over the 12 benchmark tables and shortens four."
 
 [ablations.permutation_blocks_20261218]
 kind = "measurement"

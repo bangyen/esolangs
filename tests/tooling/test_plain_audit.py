@@ -43,7 +43,6 @@ PENDING = frozenset(
     """
 artppeice
 b_tapemark
-backstroke
 bfstack
 bit_tilde
 brainfuck
