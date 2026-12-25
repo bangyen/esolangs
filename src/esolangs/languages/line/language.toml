@@ -4,7 +4,9 @@
 [deep_arities]
 # Counting n=14 takes 39 s.
 generation_work = 12
-execution = 13
+# Five address inputs are counted from n=11, and at most five: 18.4 commands a
+# table bit there, 17.7 at n=13 and 17.5 at n=15; n=13 alone read the jump as growth.
+execution = 15
 workspace = 7
 
 [catalogue]
