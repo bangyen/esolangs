@@ -93,6 +93,11 @@ the one whose rows start a bit earlier, run right at 0.91 (0.88 at n=10, 0.78 at
 Thue: symbols of five rows and an `M` an input run right at 0.92 (0.87 and 0.79) with
 one rewrite possible at a time, as limitations.md states; with rewrites that never
 overlap but may be drawn in any order, at 0.86 (0.77 and 0.75).
+And three (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck:
+683 of its 894 characters are entries of six rows, and only 94 characters go
+unescaped, so perfect packing saves about 6%.  Taglate: 512 of 919 are eight-row
+leaves and 171 the nine level passes, which cannot loop, as the queue cannot copy a
+digit beside the leaves.  Unary: it stops at nine inputs, so it has no n=12 program.
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
