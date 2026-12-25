@@ -12,6 +12,7 @@ def plain(table: str) -> str:
 _LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 ROUTES = {
+    "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "index": ("_indexed", None),
     "blocks of four": ("_blocked", None),

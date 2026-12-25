@@ -1,11 +1,11 @@
 """Sonata Boolean program generator: rules a row, a unary index or a state walk.
 
 The input is the initial string.  One rule a row answering 1 rewrites it, and a last
-rule answers 0 (:func:`_rows`).  From three inputs a rule with one s-var a bit may keep
-the essential bits and append their table (:func:`_indexed`): each kept bit doubles a
-unary index between ``@`` and ``#`` in one rewrite (``_U_U``, or ``_U_Uu`` for a 1),
-each ``u`` strips a table entry, and ``@#^x_T->=^x`` leaves the answer.  A symbol may
-hold four rows (:func:`_blocked`).
+rule answers 0 (:func:`_rows`); a constant table is that last rule.  From three inputs
+a rule with one s-var a bit may keep the essential bits and append their table
+(:func:`_indexed`): each kept bit doubles a unary index between ``@`` and ``#`` in one
+rewrite (``_U_U``, or ``_U_Uu`` for a 1), each ``u`` strips a table entry, and
+``@#^x_T->=^x`` leaves the answer.  A symbol may hold four rows (:func:`_blocked`).
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is rules
 that eat one bit each, a marker naming the state (:func:`_walk`; n=12 two
@@ -23,6 +23,7 @@ Decisions:
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -54,6 +55,8 @@ def _bits(n: int) -> str:
 def sonata(truth_table: str) -> str:
     """Build a Sonata program whose final string ends in ``truth_table[row]``."""
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        return _rest(n, bit)
     programs = [_rows(truth_table, n)]
     if n >= 3:  # Two s-vars would match the two-character answer again.
         others = _indexed(truth_table, n), _walk(truth_table, n)
@@ -64,12 +67,24 @@ def sonata(truth_table: str) -> str:
 def _rows(table: str, n: int) -> str:
     """Return a rule for each row answering 1, then 0 for the rest.
 
-    The first matching rule rewrites.  At n=2 the last one's guards keep the
-    answer unmatched.
+    The first matching rule rewrites.  An ignored input is an s-var, but at n=2,
+    where a rule with one would match the two-character answer.
     """
-    ones = [f"{row:0{n}b}->=1\n" for row, bit in enumerate(table) if bit == "1"]
+    used = essential_inputs(table, n) if n > 2 else list(range(n))
+    rules = []
+    for row, bit in enumerate(read_at(table, used, n)):
+        if bit == "1":
+            # A row of no inputs still has a digit.
+            read = dict(zip(used, f"{row:0{len(used)}b}", strict=False))
+            pattern = "".join(read.get(i, f"^{_name(i)}") for i in range(n))
+            rules.append(f"{pattern}->=1\n")
+    return "".join(rules) + _rest(n, "0")
+
+
+def _rest(n: int, bit: str) -> str:
+    """Answer ``bit``; at n=2 the guards keep the answer itself unmatched."""
     rest = ("0^a", "1^a") if n == 2 else (_bits(n),)
-    return "".join([*ones, *(f"{bits}->=0\n" for bits in rest)])
+    return "".join(f"{bits}->={bit}\n" for bits in rest)
 
 
 def _indexed(table: str, n: int) -> str | None:

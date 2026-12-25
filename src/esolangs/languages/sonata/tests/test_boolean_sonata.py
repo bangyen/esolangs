@@ -55,12 +55,11 @@ def _check_constants() -> None:
     for witness in construction_boundaries(language.name)["two_input_constant_guard"]:
         table = witness.table()
         artifact = language.generate(table)
-        assert ("0^a->=0\n1^a" in artifact.source) == (witness.arity == 2)
+        assert ("0^a->=1\n1^a" in artifact.source) == (witness.arity == 2)
         assert_saved_rows(language, artifact, table, range(len(table)))
 
     for n, bit, _options, program in constant_programs("Sonata", range(1, 13)):
-        if bit == "0":
-            assert len(program) == (16 if n == 2 else 2 * n + 5)
+        assert len(program) == (16 if n == 2 else 2 * n + 5)
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
             assert output[-1] == bit
@@ -79,7 +78,7 @@ def _check_constants() -> None:
                 total_steps += 1
             assert io.getvalue()[-1] == table[row]
     # Rows take two steps; a few tables walk.
-    assert (total_chars, total_steps) == (10975, 4128)
+    assert (total_chars, total_steps) == (10392, 4096)
 
 
 def test_a_walk_past_52_states_names_none_after_a_bit() -> None:
