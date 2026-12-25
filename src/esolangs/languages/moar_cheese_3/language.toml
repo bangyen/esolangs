@@ -21,7 +21,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the queue holds pairs of answers, written as calls that re-enqueue themselves, with a name for each run of three used three times; doubling calls count dequeues while each input keeps one half, then the last bit decodes the remaining byte; interchangeable inputs drop entries of a count a class; a small state machine's states are named calls that redefine the inputs' own"
+qualification = "a tree nests each input's two calls, the last enqueuing the answer; or the queue holds the answers, written as calls that re-enqueue themselves, with a name for each run of four that recurs, and doubling calls count dequeues while each input keeps one half; or a small state machine's states are named calls that redefine the inputs' own"
 
 [evidence]
 version = 1
@@ -38,7 +38,7 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 1084
+size = 934
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -51,58 +51,52 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "053e747804bffba1942b9d890e9e249259d397f7"
 witness = { arity = 12, rule = "and" }
-source = { before = 275, after = 62, unit = "chars" }
+source = { before = 275, after = 67, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "An input is a call of n or y, and a state's call redefines both and o, the answer (generation.machine, up to 127 states). A state leaves out what every state before it set alike, and one entered from a single place is written there. chars at n=8 / 12: two adjacent ones 426 -> 57 / 1,601 -> 65, contains 101 450 -> 65 / 1,831 -> 73, majority 219 -> 93 / 275 -> 127, a < b in step 390 -> 85 / 1,293 -> 93, a < b 423 -> 237 / 1,013 -> 775. Random tables: 42,214 -> 15,108 over n=3, 17,393 -> 14,984 over sixty at n=6, none from n=7. The shortcut for symmetric tables went: the walk won all 58 random ones at n=6..17, and the count by class writes the same program. An unfolded diagram for the machine wins at n=1 alone. Two numbers' bits come in step: the first's calls are enqueued and dequeued between the second's. Chars at n=10 / 12 / 14: a < b 422 -> 114 / 775 -> 123 / 1,748 -> 132, a = b 378 -> 104 / 718 -> 113 / 1,748 -> 122, a & b not 0 371 -> 99 / 711 -> 108 / 5,993 -> 117. 527 corpus tables: 32 changed, none grew, 76,796 -> 61,213, 128 of their rows right; 250 random machines of up to 35 states forced onto the walk, 3,628 rows right, each with its answers flipped wrong on the row tried."
+notes = "An input is a call of n or y, and a state's name redefines both and o, the answer (generation.machine, up to 83 states). 0.360 of the size over the 12 benchmark tables, seven of them shorter. Chars at n=8 / 12: multiples of three 79 / 87, three 1s in a row 99 / 107, majority 119 / 167, balanced brackets 125 / 166."
 
 [ablations.queued_lookup_20261117]
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 446, after = 242, unit = "chars" }
+source = { before = 446, after = 289, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "The four packed symbols replace individual answers. Shared keep and drop definitions are applied at each half boundary. The final dispatch decodes the sole pair. The popcount queue is shorter whenever it applies. On 64 random tables per arity with seed 1847 + arity, source fell 30.94% at 7 and 38.31% at 8. Arity-3 totals grew from 38068 to 43504 chars and fell from 135840 to 115040 commands. The witness was 352 before shared_runs."
+notes = "The answers are queued as calls that enqueue themselves again, and each input keeps one half, counted by names that double. 0.494 of the size over the 12 benchmark tables against the tree and the walk, six of them shorter."
 
 [ablations.shared_runs]
 kind = "replay"
 baseline_revision = "54db2a24a3e1d5ad7c5680839cbf196c00816d5a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1632, after = 1084, unit = "chars" }
+source = { before = 1632, after = 934, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "K runs before the table, so a byte is its bare call, two characters against four, and a run of three bytes used three times gets a name. On random tables source fell 6.4% at n=4, 11.2%, 17.6%, 25.4%, 33.5% at n=5 to 8, 31.4% at 10, 51.7% at 12 and 62.4% at 14; no table through n=3 grew. It replaces sixteen bytes of four answers each, which with the same calls were level at n=10 (11,220 chars against 11,197 over ten tables) and 18% longer at 12."
+notes = "K runs before the table, so an answer is its bare call, and four in a row that recur get a name. 0.715 of the size over the 12 benchmark tables, six of them shorter."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
 
 [resource_evidence.execution]
-# Each packed pass over two halves of L bytes costs 5L+12 commands, and
-# queueing the bytes by call T+5.  With m>=2 essential inputs the full packed
-# run takes 7*2^m/2+13m+1 plus at most seven commands per ignored input, one
-# per named run and one per use: D runs, each used three times or more, U uses.
-# The symmetric route takes at most 2m^2+11m+17 plus four commands per
-# ignored input.  A walk takes O(n) commands.
+# A pass over two halves of L answers costs O(L) commands, and queueing the table
+# O(T).  The tree and the walk take O(n).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The packed queue holds T/2+1 bytes. Doubling bodies D+15..D+n+12
-# count both as definitions and as pending frames on the first pass.
-# The D named runs, bodies 11..D+10, six decode definitions, F and the
-# root cursor supply the other widths.
+# The queue holds the T answers and an input's byte; the doubling names' pending
+# frames are O(n).
 growth = "linear"
 unit = "bits"
 
@@ -111,14 +105,14 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 22, "5" = 22, "6" = 23, "7" = 24 }, source_units = 44 }
-"00001100" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 19, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 23 }, source_units = 39 }
-"00110110" = { commands_by_row = { "0" = 24, "1" = 22, "2" = 22, "3" = 20, "4" = 22, "5" = 22, "6" = 20, "7" = 20 }, source_units = 67 }
-"0110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19 }, source_units = 47 }
+"00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
+"00001100" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 79 }
+"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 79 }
+"0110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8 }, source_units = 37 }
 "01101001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
 "0110100110010110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 51 }
-"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 27, "2" = 27, "3" = 27, "4" = 25, "5" = 25, "6" = 27, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 27, "13" = 25, "14" = 25, "15" = 25 }, source_units = 75 }
-"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 22, "5" = 22, "6" = 23, "7" = 24 }, source_units = 44 }
+"1101001101101101" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 111 }
+"11111110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
 
 [audits]
 trick_prototype = 2026-11-27

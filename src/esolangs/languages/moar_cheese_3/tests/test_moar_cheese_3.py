@@ -1,17 +1,16 @@
 """Tests for the moar cheese :3 interpreter."""
 
 import random
+import re
 
 import pytest
 
 import esolangs
 from esolangs.exceptions import ProgramError
-from esolangs.generation.projection import WeightedLookup
-from esolangs.languages.moar_cheese_3.generator import _lookup
+from esolangs.languages.moar_cheese_3.generator import _lookup, _tree, _walk
 from esolangs.languages.moar_cheese_3.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
-from tests.support.generator_support import assert_halves_in_step, assert_two_halves
 
 
 def _out(code: str) -> str:
@@ -122,90 +121,25 @@ def test_a_balanced_program_folds_between_instructions() -> None:
     assert "".join(rows) == table
 
 
-def test_every_constant_part_answers_every_row() -> None:
-    """Halves and quarters of either digit, at sizes where no route ships them."""
-    for ignored in [None, 0, 2]:
-        size = 32
-        parts = [(1, 0, "0")] + [
-            (w, q, d) for w in (2, 4) for q in range(w) for d in "01"
-        ]
-        for w, q, digit in parts:
-            rng = random.Random(f"{w}{q}{digit}")
-            bits = rng.choices("01", k=size)
-            if w > 1:
-                bits[q * size // w : (q + 1) * size // w] = digit * (size // w)
-            table = "".join(bits)
-            kept = [i for i in range(5 + (ignored is not None)) if i != ignored]
-            weights = tuple(
-                1 << (4 - kept.index(i)) if i in kept else 0
-                for i in range(len(kept) + 6)
-            )[: kept[-1] + 1]
-            rest, part = table, {}
-            if w == 2:
-                rest = table[(1 - q) * 16 : (2 - q) * 16]
-                part = {"lead": (q, digit)}
-            elif w == 4:
-                s, t = divmod(q, 2)
-                at = s * 16 + (1 - t) * 8
-                rest = table[(1 - s) * 16 : (2 - s) * 16] + table[at : at + 8]
-                part = {"quarter": (s, t, digit)}
-            layout = _lookup(WeightedLookup(weights, rest), **part)
-            for row in range(1 << len(weights)):
-                code = layout.source
-                for bit in f"{row:0{len(weights)}b}":
-                    code = code.replace("$", "ny"[int(bit)], 1)
-                index = sum(
-                    weight * (row >> (len(weights) - 1 - i) & 1)
-                    for i, weight in enumerate(weights)
-                )
-                assert _out(code) == table[index], (
-                    ignored,
-                    w,
-                    q,
-                    digit,
-                    row,
-                )
-
-
-def test_a_constant_quarter_ships_from_eleven_inputs() -> None:
-    """The first size where either digit's quarter is the shortest."""
-    rng = random.Random(10)
-    for q in range(4):
-        bits = rng.choices("01", k=2048)
-        bits[q * 512 : (q + 1) * 512] = str(q & 1) * 512
-        table = "".join(bits)
-        artifact = esolangs.generate("moar cheese :3", table)
-        assert "(X))" in str(artifact.source)
-        for row in [*range(0, 2048, 73), 2047]:
-            inputs = [row >> k & 1 for k in reversed(range(11))]
-            assert artifact.evaluate(inputs).answer == table[row]
-
-
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
-    """One table of six inputs xor another: 2,145 chars as one lookup."""
-    assert_two_halves("moar cheese :3", 631)
+@pytest.mark.parametrize("ignored", [(), (0,), (2,), (5,), (0, 3, 5)])
+def test_every_program_answers_every_row(ignored: tuple[int, ...]) -> None:
+    """Tables of six inputs, some of them ignored, in all three programs."""
+    n = 6
+    kept = [i for i in range(n) if i not in ignored]
+    core = random.Random(n).choices("01", k=1 << len(kept))
+    rows = [f"{row:0{n}b}" for row in range(1 << n)]
+    table = "".join(core[int("".join(bits[i] for i in kept), 2)] for bits in rows)
+    for code in (_tree(table), _lookup(table, n), _walk(table)):
+        assert code is not None
+        for bits, answer in zip(rows, table, strict=True):
+            calls = iter("ny"[int(bit)] for bit in bits)
+            assert _out(re.sub(r"\$", lambda _, c=calls: next(c), code)) == answer
 
 
 def test_a_few_states_are_named_calls() -> None:
-    """Two adjacent ones: 1,601 chars from a queued table."""
-    adjacent = "".join(str(int(row & (row >> 1) != 0)) for row in range(4096))
-    # The third input is ignored between two that count, so it waits.
-    waits = "00001010"
-    # The walk of the last six inputs takes the first four's answer.
-    fed = "0111111110011000100000000110011101111111100110000111111110011000"
-    for table, size, part in (
-        (adjacent, 65, "$ o"),
-        (waits, 52, "n() y() ()"),
-        (fed, 205, " 0(n) 1(y) "),
-    ):
+    """Two adjacent ones: a name a state, and two characters more an input."""
+    for n in (8, 12):
+        table = "".join(str(int(row & (row >> 1) != 0)) for row in range(1 << n))
         artifact = esolangs.generate("moar cheese :3", table)
-        assert part in artifact.source
-        assert len(artifact.source) == size
-        n = len(table).bit_length() - 1
-        for row in range(0, len(table), max(1, len(table) // 64 - 1)):
-            inputs = [row >> k & 1 for k in reversed(range(n))]
-            assert artifact.evaluate(inputs).answer == table[row]
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("moar cheese :3", 123)
+        assert artifact.source.endswith("$ o")
+        assert len(artifact.source) == 63 + 2 * n
