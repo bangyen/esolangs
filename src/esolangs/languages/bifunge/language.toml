@@ -8,11 +8,11 @@ plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-16
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table only discards its inputs and prints a digit, and a constant half pushes as many bits as any: a constant table is 581 chars at n=8, a constant half 3,217, random 3,217"
+folding_constant = "there is no tree to fold; a constant table only discards its inputs and prints a digit, and a constant half pushes as many bits as any: a constant table is 581 chars at n=8, a constant half 3,149, random 3,149"
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "folds each ASCII digit to one bit; two interleaved combs push a chunk of the table and a shared mux picks its bit; a table few states answer is walked, the state's code on the stack over a 1 an input left"
+qualification = "folds each ASCII digit to one bit; two interleaved combs push a chunk of the table and a shared mux picks its bit, a run of drops ORed into one; a table few states answer is walked, the state's code on the stack over a 1 an input left"
 
 [evidence]
 version = 1
@@ -29,7 +29,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7687
+size = 7831
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -38,7 +38,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 22857
+size = 22433
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -51,7 +51,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "843cd730f7f57f6c371027a22945095d0a1992e9"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 67596, after = 27144, unit = "cells" }
+source = { before = 67596, after = 24024, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -60,11 +60,24 @@ audited = 2026-12-16
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "Added path: _bifunge_chunks (raced from n=9, m = u//2-1..u//2+1) pushes each comb leaf's 2^m table bits in one run and selects with one shared mux: per later input a VERTICAL whose 0-arm drops the top half (ZERO AND OR per bit). Added state: up to 2^m+9 stack bits. Area on random 1847 at n=9..16: 1.13x, 1.26x, 1.39x, 1.49x, 1.61x, 1.68x, -, 1.81x smaller; chars 9,513 to 5,931 at n=9, 17,815 to 9,159 at n=10, 67,857 to 26,381 at n=12, 1,055,755 to 306,653 at n=16. Worst path rises 617 to 710 at n=10 and 853 to 932 at n=11. 16,112 rows at n=3..14 (every m, ignored first/last inputs), 0 wrong."
 
+[ablations.packed_mux]
+kind = "replay"
+baseline_revision = "bdbdd0cd74d8c677bf4d1ab0b33c59f9510f2c1b"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 27144, after = 24024, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "The mux took three rows or more a stage, most of them blank, and three commands a dropped bit. Dropped bits are ORed into one first, k + 2 commands for k bits, and the stages stand end to end along a line that turns at the edges, a 1 on the blank row above and a 0 on the drops below: 10 rows for 20 at n=12. Area at n=7 / 8 / 9 / 10 / 11 / 12 / 13 / 14: 1.033, 1.000, 0.961, 0.923, 0.930, 0.885, 0.934, 0.896 of before, the same for every table the lookup draws; 0.964 over the 12 benchmark tables, none larger. Characters, whose blank row ends are free, 0.981 at n=12 and 1.019 at n=10."
+
 [ablations.interleaved_combs]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 45216, after = 27144, unit = "cells" }
+source = { before = 45216, after = 24024, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -116,10 +129,10 @@ tests = [
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 178, "1" = 178, "2" = 178, "3" = 178, "4" = 174, "5" = 174, "6" = 170, "7" = 172 }, source_units = 511 }
-"00001100" = { commands_by_row = { "0" = 146, "1" = 146, "2" = 144, "3" = 144, "4" = 146, "5" = 146, "6" = 144, "7" = 144 }, source_units = 823 }
-"00110110" = { commands_by_row = { "0" = 130, "1" = 128, "2" = 128, "3" = 126, "4" = 132, "5" = 130, "6" = 130, "7" = 128 }, source_units = 957 }
+"00001100" = { commands_by_row = { "0" = 115, "1" = 115, "2" = 115, "3" = 115, "4" = 115, "5" = 115, "6" = 115, "7" = 115 }, source_units = 629 }
+"00110110" = { commands_by_row = { "0" = 121, "1" = 121, "2" = 119, "3" = 119, "4" = 123, "5" = 123, "6" = 121, "7" = 121 }, source_units = 783 }
 "0110" = { commands_by_row = { "0" = 124, "1" = 122, "2" = 124, "3" = 126 }, source_units = 507 }
 "01101001" = { commands_by_row = { "0" = 178, "1" = 176, "2" = 178, "3" = 180, "4" = 180, "5" = 182, "6" = 180, "7" = 178 }, source_units = 511 }
 "0110100110010110" = { commands_by_row = { "0" = 232, "1" = 230, "2" = 232, "3" = 234, "4" = 234, "5" = 236, "6" = 234, "7" = 232, "8" = 236, "9" = 238, "10" = 236, "11" = 234, "12" = 234, "13" = 232, "14" = 234, "15" = 236 }, source_units = 515 }
-"1101001101101101" = { commands_by_row = { "0" = 167, "1" = 165, "2" = 165, "3" = 163, "4" = 165, "5" = 163, "6" = 163, "7" = 161, "8" = 169, "9" = 167, "10" = 167, "11" = 165, "12" = 167, "13" = 165, "14" = 165, "15" = 163 }, source_units = 1175 }
+"1101001101101101" = { commands_by_row = { "0" = 150, "1" = 150, "2" = 150, "3" = 150, "4" = 148, "5" = 148, "6" = 148, "7" = 148, "8" = 152, "9" = 152, "10" = 152, "11" = 152, "12" = 150, "13" = 150, "14" = 150, "15" = 150 }, source_units = 967 }
 "11111110" = { commands_by_row = { "0" = 178, "1" = 178, "2" = 178, "3" = 178, "4" = 174, "5" = 174, "6" = 170, "7" = 172 }, source_units = 511 }

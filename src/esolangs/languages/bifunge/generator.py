@@ -13,7 +13,7 @@ A constant table is one row: the reads, its digit and the tail.
 
 Size:
     O(T) characters, n=4 parity: 515 chars (walk),
-    n=10 random 1847: 7,687 chars, n=12 random 1847: 22,857 chars.
+    n=10 random 1847: 7,831 chars, n=12 random 1847: 22,433 chars.
 """
 
 from esolangs.generation.grid import grid_rank
@@ -97,15 +97,12 @@ def _lookup(truth_table: str) -> _Cells:
         if weights[at]:
             stages.append(pending)
             pending = b""
-    # The drop snake needs a column past the branch to turn in.
-    lane = max(2 * front + 1 + (1 << m), _LANE, *(len(seq) + 3 for seq in stages))
+    lane = max(2 * front + 1 + (1 << m), _LANE)
     base = _west(cells, b"".join(reads[:split]), 0, 1, lane) + 2
     # The snake heads west along its last row: turn into the combs' first split.
     cells[base - 2, 1] = Command.DOWN
     _chunk_comb(cells, table, m, front, base, lane)
-    end = _chunk_mux(cells, stages, base + (1 << front), m, lane) + 1
-    cells[end, 0] = Command.RIGHT
-    _snake(cells, pending + bytes(_TAIL), end, 1, lane)
+    _chunk_mux(cells, stages, pending + bytes(_TAIL), base + (1 << front), lane)
     return cells
 
 
@@ -147,32 +144,65 @@ def _chunk_comb(
     cells[base - 1, 1] = Command.HORIZONTAL
     for side in (0, 1):
         build(side, 0, 0, 1 << levels, 1 - side)
-        # Both buses turn west on the mux's first row.
+        # Both buses turn west on the row above the mux.
         bus = lane - levels - 1 if side == 0 else levels + 1
         cells[base + (1 << front), bus] = Command.LEFT
 
 
-def _chunk_mux(cells: _Cells, stages: list[bytes], y: int, m: int, lane: int) -> int:
-    """Select one chunk bit; return the row whose lane-0 cell turns down last.
+def _drops(count: int) -> bytes:
+    """Return what drops ``count`` bits: OR them into one, AND it to 0, OR it away."""
+    return bytes((Command.OR,) * (count - 1) + _DROP)
 
-    The buses turn west on row ``y`` into lane 0.  Each stage's read runs east
-    from column 1 on the next row and drops into a ``HORIZONTAL``: a 1 goes
-    straight back to lane 0, a 0 east into a snake of drops that ends there.
-    Bits below the selected half are never read again, so the drops leave them.
+
+def _chunk_mux(
+    cells: _Cells, stages: list[bytes], tail: bytes, y: int, lane: int
+) -> None:
+    """Select one chunk bit and print it, in lines that turn at the edges.
+
+    The buses turn west on row ``y`` into lane 0.  A stage reads an input, then a
+    ``VERTICAL`` sends a 1 along the blank row above and a 0 along the row below,
+    which drops the top half; the two meet again on the line.  Bits below the
+    selected half are never read again, so the drops leave them.
     """
-    cells[y, 0] = Command.DOWN
+    flow: list[bytes] = []
     for at, seq in enumerate(stages, 1):
-        y += 1
-        cells[y, 0] = Command.RIGHT
-        cells.update(((y, x), c) for x, c in enumerate(seq, 1))
-        branch = len(seq) + 1
-        cells[y, branch] = Command.DOWN
-        y += 1
-        cells[y, branch] = Command.HORIZONTAL
-        cells[y, 0] = Command.DOWN
-        y = _west(cells, bytes(_DROP) * (1 << (m - at)), y, branch + 1, lane)
-        cells[y, 0] = Command.DOWN
-    return y
+        flow += [*(bytes((command,)) for command in seq), _drops(1 << len(stages) - at)]
+    flow += [bytes((command,)) for command in tail]
+    # A lone command takes a cell, a run of drops two more for its ends.
+    lines: list[list[bytes]] = [[]]
+    room = lane - 1
+    for part in flow:
+        width = len(part) if len(part) == 1 else len(part) + 2
+        if width > room:
+            lines.append([])
+            room = lane - 1
+        lines[-1].append(part)
+        room -= width
+    cells[y, 0] = Command.DOWN
+    x, dx, above = 0, 1, 0
+    for at, line in enumerate(lines):
+        forks = max(map(len, line)) > 1
+        y += 1 + above + forks
+        ahead = Command.RIGHT if dx > 0 else Command.LEFT
+        cells[y, x] = ahead
+        for part in line:
+            x += dx
+            if len(part) == 1:
+                cells[y, x] = part[0]
+                continue
+            cells[y, x] = Command.VERTICAL
+            cells[y - 1, x] = cells[y + 1, x] = ahead
+            cells.update(((y + 1, x + dx * i), c) for i, c in enumerate(part, 1))
+            x += dx * (len(part) + 1)
+            cells[y - 1, x], cells[y, x], cells[y + 1, x] = (
+                Command.DOWN,
+                ahead,
+                Command.UP,
+            )
+        if at < len(lines) - 1:
+            x = lane if dx > 0 else 0
+            cells[y, x] = Command.DOWN
+        dx, above = -dx, forks
 
 
 def _west(cells: _Cells, seq: bytes, y: int, x: int, lane: int) -> int:

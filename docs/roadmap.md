@@ -15,11 +15,11 @@ n=12 / n=14:
 | --- | --- | --- | --- |
 | Line | 1,548 / 1,471 | Blindfolded Arithmetic | 10.9 / 10.3 |
 | COD | 177 / 174 | OwO | 10.5 / 9.9 |
-| SLOW ACV MAMMALIAN | 75.0 / 69.4 | Bifunge | 10.5 / 8.6 |
-| Clockwise | 33.1 / 33.0 | BFStack | 10.2 / 9.9 |
-| Shakespeare | 23.0 / 18.7 | Jumpless Language | 9.7 / 9.1 |
-| BrainIf | 21.1 / 16.7 | Vines | 9.6 / 7.7 |
-| Collatz Multiverse | 19.4 / 14.1 | Suffolk | 9.5 / 8.9 |
+| SLOW ACV MAMMALIAN | 75.0 / 69.4 | BFStack | 10.2 / 9.9 |
+| Clockwise | 33.1 / 33.0 | Jumpless Language | 9.7 / 9.1 |
+| Shakespeare | 23.0 / 18.7 | Vines | 9.6 / 7.7 |
+| BrainIf | 21.1 / 16.7 | Suffolk | 9.5 / 8.9 |
+| Collatz Multiverse | 19.4 / 14.1 | Bifunge | 9.3 / 7.7 |
 | Malbolge | 18.7 / 8.1 | 1 + i | 9.3 / 9.2 |
 | 2D-Reverse | 17.9 / 16.0 | Markont | 9.0 / 8.0 |
 | Bitdeque | 17.5 / 15.8 | Lorry | 8.9 / 7.4 |
