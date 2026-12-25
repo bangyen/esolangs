@@ -6,14 +6,16 @@ bit ahead of the answers it keeps the even ones, and without it the odd ones;
 either way the level ends on the same cell (:func:`_halved`).
 
 Shorter still, a leaf packs eight rows into a cell and the last three inputs
-shift it to its answer (:func:`_packed`).  Inputs of at most 16 weighted sums
-are one leaf, doubled a set input's weight in times (:func:`_counted`):
-majority at n=12 919 -> 85 chars.  Few-state tables are walked by one loop
-(:mod:`.walk`): two adjacent ones at n=12 904 -> 140 chars.
+shift it to its answer; one loop halves by the others (:func:`_packed`).
+Inputs of at most 16 weighted sums are one leaf, doubled a set input's weight
+in times (:func:`_counted`): majority at n=12 675 -> 85 chars.  Few-state
+tables are walked by one loop (:mod:`.walk`): two adjacent ones at n=12 673 ->
+140 chars.
 
 Size:
-    T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
-    75 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
+    T/8 cells and O(n) chars; n=10 random 1847: 283 chars, n=10 parity:
+    75 chars, n=9 random 1847: 216 chars.  An ignored input costs two
+    chars before the first real one and about 24 between two.
 """
 
 import re
@@ -48,6 +50,20 @@ _HALVE = "gyfegz"
 #: and ``f`` a zero; a 0 skips that, is dropped, and the even leaves go.  It
 #: then drops one zero and rotates one, so both end on the same queue.
 _LEVEL = _HALVE + "fgy" + _HALVE + "fegz"
+#: Go round the queue from the pairs to the pairs, which :func:`_packed` lays out.
+_ROUND = "e" + _HOP + "e" + _HOP + "ee"
+#: Halve the packed leaves by the pair ahead, while one is left.  ``b`` leaves the
+#: input's bit, and a round brings it to the front.  A 1 passes the pairs and keeps
+#: the first leaf of each two, and its own cell is a zero then; the pairs and the
+#: constants go by, and nothing else, as a zero is ahead.  A 0 is a zero passed on,
+#: and the second leaves stay.  Both end on the same queue.
+_LOOP = (
+    "gyb"
+    + (_HOP + _ROUND)
+    + ("gyj" + _HOP + "egyefgzgz")
+    + ("e" + _HOP + "egy" + _HALVE + "e" + _HOP + "egz")
+    + "fegz"
+)
 #: The inputs a packed leaf holds: eight rows, the most one character may pack.
 _LEAF_INPUTS = 3
 
@@ -138,16 +154,22 @@ def _packed(table: str, used: list[int], n: int) -> str:
     """Halve to one leaf over all but its last inputs, then shift out its bit.
 
     A leaf sits in the top half of a 16-bit cell: shifted left, its top bit is
-    the answer.  The factors fold while the bits travel.
+    the answer.  The queue is a pair for each input still to halve by, its digit
+    and a ``0``, then a zero, the leaves, a zero, the last inputs' constants and
+    two zeros.
     """
     projected = read_at(table, used, n)
     within = min(_LEAF_INPUTS, len(used))
     levels = len(used) - within
     rows = 1 << within
-    # Every pass keeps the odd leaves for a 0, hence the reversed order.
-    values = [
+    leaves = [
         int(projected[at : at + rows], 2) << 16 - rows
-        for at in reversed(range(0, len(projected), rows))
+        for at in range(0, len(projected), rows)
+    ]
+    # The first input halves first, and a 1 keeps the first of two.
+    values = [
+        leaves[int(f"{at:b}".zfill(levels)[::-1], 2)]
+        for at in reversed(range(len(leaves)))
     ]
     # Only a leaf of zeros needs a base; it is one that no leaf cancels.
     base = 0
@@ -165,19 +187,14 @@ def _packed(table: str, used: list[int], n: int) -> str:
     tail = "".join(kind for kind, _ in cells)
     if not levels:
         return constants + data + "\n" + reads + "e" + _shifted(tail + "v")
-    # Level k takes a zero, and looks two past the leaves' own.
-    seed = "0" * levels + data + "\0" * (levels + 2) + constants
-    inner = set(used[:levels])
-    lead = "".join("he" if i in inner else "h" for i in range(first))
-    digits = "".join("xs" if i in inner else "j" for i in range(first))
-    lap = _HOP + "e" * (levels + 2)
-    parts = [lead, lap, reads, _trip(digits)[0], lap]
-    for left in range(levels - 1, -1, -1):
-        commands, tail = _trip(tail)
-        parts += [commands, "e" * left, _LEVEL]
-        # The last level leaves one zero, which the next trip drops.
-        parts.append("e" * (left + 1) if left else "")
-    return seed + "\n" + "".join(parts) + _shifted(f"0{tail}v0")
+    reached = "".join("he" if i in used else "h" for i in range(first)) + _ROUND
+    # An ignored input read first is ahead now; one between two pairs takes a round.
+    reached += "f" * used[0]
+    if first - used[0] > levels:
+        passed = ("ee" if i in used else "f" for i in range(used[0], first))
+        reached += "".join(passed) + _ROUND
+    seed = "0" * levels + f"\0{data}\0{constants}\0\0"
+    return f"{seed}\n{reached}{_LOOP}fef{reads}ffe{_shifted(tail + 'v')}"
 
 
 def _counted(counted: SignedSum, n: int) -> str:

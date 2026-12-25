@@ -87,11 +87,10 @@ have to go for nothing.
 
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
-And three (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck:
+And two (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
-unescaped, so perfect packing saves about 6%.  Taglate: 512 of 919 are eight-row
-leaves and 171 the nine level passes, which cannot loop, as the queue cannot copy a
-digit beside the leaves.  Unary: it stops at nine inputs, so it has no n=12 program.
+unescaped, so perfect packing saves about 6%.  Unary: it stops at nine inputs, so it
+has no n=12 program.
 Four more at random n=12 (2026-12-25, notes/six-recheck/).  SendStuff: 57% is the
 constant; doubling an argument in place of a run, and tables for the last four
 factors, make it 0.92, run on 120 rows.  Hot: all eight combinators that differ hold
