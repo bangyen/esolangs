@@ -59,7 +59,7 @@ Decisions:
 """
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from functools import lru_cache
 from typing import Any
 
@@ -132,20 +132,15 @@ def _notation(token: str) -> tuple[bool, int, bool, int]:
     return bool(raw), len(bars), bool(star), int(digits)
 
 
-def _address(value: _Number, pointer: int) -> int:
-    number, absolute = value
-    return number if absolute else pointer + number
-
-
-def _evaluate(token: str, pointer: int, read: Callable[[int], _Number]) -> _Number:
+def _evaluate(token: str, pointer: int, memory: Mapping[int, _Number]) -> _Number:
     """Return the number a non-raw value names."""
     raw, depth, absolute, number = _notation(token)
     if raw:
         raise HaltError(f"the raw value {token!r} is used as a number")
-    value: _Number = number, absolute
-    for _ in range(depth):
-        value = read(_address(value, pointer))
-    return value
+    while depth:
+        number, absolute = memory.get(number if absolute else pointer + number, _ZERO)
+        depth -= 1
+    return number, absolute
 
 
 def _target(value: _Number, current: int) -> int:
@@ -162,53 +157,65 @@ def _format(value: _Number) -> str:
 
 
 def _cell(
-    instruction: _Instruction, pointer: int, read: Callable[[int], _Number]
+    instruction: _Instruction, pointer: int, memory: Mapping[int, _Number]
 ) -> int:
     """Return the address of a one-cell instruction's Cell p, checking it."""
     name, args = instruction
     if len(args) != _ARITY[name]:
         raise HaltError(f"{name} takes {_ARITY[name]} arguments, got {len(args)}")
-    return _address(_evaluate(args[0], pointer, read), pointer)
+    number, absolute = _evaluate(args[0], pointer, memory)
+    return number if absolute else pointer + number
 
 
 def _advance(
     core: _Core,
     instruction: _Instruction,
-    read: Callable[[int], _Number],
-    fetch: Callable[[int], _Instruction],
+    memory: Mapping[int, _Number],
+    program: Mapping[int, _Instruction],
     byte: int | None = None,
 ) -> _Effects:
     """Return what one instruction does; memory and program stay untouched.
 
-    Pure: a read arrives as ``byte``, cells and instructions are read through
-    ``read`` and ``fetch``, and writes leave as the return value.
+    Pure: a read arrives as ``byte`` and writes leave as the return value.
+    A generated program takes up to 10^6 steps, mostly the first three.
     """
     current, pointer = core
     name, args = instruction
     if len(args) != _ARITY[name]:
         raise HaltError(f"{name} takes {_ARITY[name]} arguments, got {len(args)}")
     after: _Core = (current + 1, pointer)
+    if name == "Set":
+        cell, absolute = _evaluate(args[0], pointer, memory)
+        if not absolute:
+            cell += pointer
+        number, absolute = _evaluate(args[1], pointer, memory)
+        old, kept = memory.get(cell, _ZERO)
+        return after, ((cell, (number if absolute else old + number, kept)),), (), None
+    if name == "Move":
+        cell, absolute = _evaluate(args[0], pointer, memory)
+        return (current + 1, cell if absolute else pointer + cell), (), (), None
+    if name == "Copy":
+        to = _target(_evaluate(args[0], pointer, memory), current)
+        start = _target(_evaluate(args[1], pointer, memory), current)
+        length, absolute = _evaluate(args[2], pointer, memory)
+        if absolute or length < 0:
+            raise HaltError("Copy needs a relative length of at least 0")
+        block = [program.get(k, _NONE) for k in range(start, start + length)]
+        return after, (), tuple(enumerate(block, to)), None
     if name == "Halt":
         return core, (), (), None
     if name == "None":
         return after, (), (), None
-    if name == "Copy":
-        to, start = (_target(_evaluate(a, pointer, read), current) for a in args[:2])
-        length, absolute = _evaluate(args[2], pointer, read)
-        if absolute or length < 0:
-            raise HaltError("Copy needs a relative length of at least 0")
-        block = tuple(fetch(start + k) for k in range(length))
-        return after, (), tuple((to + k, block[k]) for k in range(length)), None
     if name == "Argument":
-        to = _target(_evaluate(args[0], pointer, read), current)
-        index, absolute = _evaluate(args[1], pointer, read)
-        target_name, target_args = fetch(to)
+        to = _target(_evaluate(args[0], pointer, memory), current)
+        index, absolute = _evaluate(args[1], pointer, memory)
+        target_name, target_args = program.get(to, _NONE)
         if not absolute or not 1 <= index <= len(target_args):
             raise HaltError(f"instruction {to} has no argument {index}")
         if _notation(args[2])[0]:
             token = args[2][1:]
         else:
-            value = _evaluate(args[2], pointer, read)
+            value = _evaluate(args[2], pointer, memory)
             token = _format(value)
             if not value[1]:
                 raw, depth, base_absolute, number = _notation(target_args[index - 1])
@@ -217,25 +224,18 @@ def _advance(
                 token = _format((number + value[0], base_absolute))
         edited = (*target_args[: index - 1], token, *target_args[index:])
         return after, (), ((to, (target_name, edited)),), None
-    cell = _cell(instruction, pointer, read)
-    if name == "Move":
-        return (current + 1, cell), (), (), None
+    cell = _cell(instruction, pointer, memory)
     if name == "Input":
         if byte is None:
             raise HaltError("Input needs a character")
         return after, ((cell, (byte, True)),), (), None
-    held = read(cell)
+    held = memory.get(cell, _ZERO)
     if name == "Output":
         code, absolute = held
         if not absolute or not 0 <= code <= 0x10FFFF or 0xD800 <= code < 0xE000:
             raise HaltError(f"Output of {_format(held)}, which is no character")
         return after, (), (), chr(code)
-    if name == "Toggle":
-        return after, ((cell, (held[0], not held[1])),), (), None
-    number, absolute = _evaluate(args[1], pointer, read)
-    if not absolute:
-        number += held[0]
-    return after, ((cell, (number, held[1])),), (), None
+    return after, ((cell, (held[0], not held[1])),), (), None
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -253,24 +253,14 @@ class _Machine:
         self.memory: dict[int, _Number] = {}
         self.current = 1
         self.pointer = 0
-        self._halted = False
+        self.halted = False
         self._writer = _BufferedOutput()
         self._input_retry = RejectedInput()
-
-    @property
-    def halted(self) -> bool:
-        return self._halted
 
     @property
     def ip(self) -> int:
         """The number of the next instruction."""
         return self.current
-
-    def _read(self, address: int) -> _Number:
-        return self.memory.get(address, _ZERO)
-
-    def _fetch(self, number: int) -> _Instruction:
-        return self.program.get(number, _NONE)
 
     def _number(self) -> int:
         """The instruction number; those past the last instruction are one."""
@@ -305,16 +295,16 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        if self._halted:
+        if self.halted:
             return
-        instruction = self._fetch(self.current)
-        byte = None
-        if instruction[0] == "Input":
+        instruction = self.program.get(self.current, _NONE)
+        name, byte = instruction[0], None
+        if name == "Input":
             # An invalid argument is a Runtime Error before any read.
-            _cell(instruction, self.pointer, self._read)
+            _cell(instruction, self.pointer, self.memory)
             byte = self._input_retry.read(self.io, self.io.input_char)
         core, cells, edits, out = _advance(
-            (self.current, self.pointer), instruction, self._read, self._fetch, byte
+            (self.current, self.pointer), instruction, self.memory, self.program, byte
         )
         if out is not None:
             self._writer.write(self.io, out)
@@ -324,11 +314,12 @@ class _Machine:
             else:
                 self.memory[address] = value
         for number, edited in edits:
-            if edited == _NONE:
+            if edited is _NONE:
                 self.program.pop(number, None)
             else:
                 self.program[number] = edited
-        self._halted = instruction[0] == "Halt"
+        if name == "Halt":
+            self.halted = True
         self.current, self.pointer = core
 
 
