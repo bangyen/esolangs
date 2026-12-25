@@ -25,6 +25,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    essential_inputs,
     input_weights,
     signed_lookups,
 )
@@ -62,8 +63,9 @@ def painfuck(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _constant(n, int(bit))
-    candidates = [_tree(truth_table), *walk_programs(truth_table, n)]
-    if (words := word_lookup(truth_table, n)) is not None:
+    kept = essential_inputs(truth_table, n)
+    candidates = [_tree(truth_table, n - 1 - kept[-1]), *walk_programs(truth_table, n)]
+    if (words := word_lookup(truth_table, n, kept)) is not None:
         candidates.append(words)
     signed = signed_lookups(input_weights(truth_table, n))
     candidates += (_counted(found.table, found.weights) for found in signed)
@@ -74,14 +76,19 @@ def painfuck(truth_table: str) -> str:
 _IMAGE = {"00": "z", "01": "", "10": "sk", "11": "ph"}
 
 
-def _tree(table: str) -> str:
-    """Read at each split. The one arm halts before its loop can repeat."""
+def _tree(table: str, unread: int) -> str:
+    """Read at each split. The one arm halts before its loop can repeat.
+
+    The last ``unread`` inputs, which the table ignores, land beside the answer.
+    """
+    table = table[:: 1 << unread]
     ids = subtree_ids(table)
+    end = ("r" + "i" * unread + "d") * (unread > 0) + "o"
 
     def emit(depth: int, index: int) -> str:
         left = 2 * index
         if depth == len(ids) - 2:
-            return "i" + _IMAGE[table[left : left + 2]] + "o"
+            return "i" + _IMAGE[table[left : left + 2]] + end
         below = ids[depth + 1]
         if below[left] == below[left + 1]:
             return "i" + emit(depth + 1, left)

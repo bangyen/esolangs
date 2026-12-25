@@ -51,7 +51,7 @@ def test_values_build_their_residues() -> None:
 
 def _lookup_answers(table: str, rows: Iterable[int]) -> None:
     n = len(table).bit_length() - 1
-    words = word_lookup(table, n)
+    words = word_lookup(table, n, essential_inputs(table, n))
     assert words is not None
     program = boolean._encode(words)
     for row in rows:
@@ -140,7 +140,8 @@ def test_every_tree_answers_through_three_inputs() -> None:
     for n in (1, 2, 3):
         for mask in range(1 << (1 << n)):
             table = f"{mask:0{1 << n}b}"
-            program = boolean._encode(boolean._tree(table))
+            last = max(essential_inputs(table, n), default=0)
+            program = boolean._encode(boolean._tree(table, n - 1 - last))
             for row, answer in enumerate(table):
                 io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
                 run(program, io)

@@ -16,7 +16,7 @@ qualification = "tree branches read and halt at a leaf; a word of four-answer va
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 7, "7" = 7 }, source_units = 17 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 9, "5" = 9, "6" = 8, "7" = 8 }, source_units = 19 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 17 }
 "00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 9, "3" = 9, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 25 }
 "0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 7, "3" = 7 }, source_units = 10 }
 "01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 7, "7" = 7 }, source_units = 24 }

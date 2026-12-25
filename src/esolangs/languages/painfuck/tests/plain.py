@@ -31,7 +31,7 @@ def _apart(table: str) -> list[range]:
 ROUTES = {
     "constants": ("constant_output", None),
     "shared subtrees": ("subtree_ids", _apart),
-    "ignored inputs": ("lookup.essential_inputs", lambda _, n: list(range(n))),
+    "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "packed words": ("word_lookup", None),
     "signed weights": ("signed_lookups", []),
     "state walk": ("walk_programs", ()),

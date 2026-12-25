@@ -14,10 +14,11 @@ and the skip stays on cell 0, so two cells on lies either an empty cell or
 the marker in cell 2, which starts the zero arm.
 """
 
+from collections.abc import Sequence
 from functools import cache
 
 from esolangs.generation.helpers import subtree_ids
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at
 
 #: The shortest text that builds each residue modulo 16 from zero.
 _VALUES = (
@@ -78,12 +79,11 @@ def _forks(table: str, levels: int, gaps: list[int]) -> str:
     return ("rsd" if levels else "") + arm(0, 0)
 
 
-def word_lookup(truth_table: str, n: int) -> str | None:
-    """Return the lookup, or None below two essential inputs.
+def word_lookup(truth_table: str, n: int, kept: Sequence[int]) -> str | None:
+    """Return the lookup, or None below two ``kept`` inputs.
 
     A word holds at most 4n^2 rows, which keeps the commands poly n.
     """
-    kept = essential_inputs(truth_table, n)
     if len(kept) < 2:
         return None
     gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
