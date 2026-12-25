@@ -10,16 +10,16 @@ backlinks = 158
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose; a table few states answer is walked instead, two rules a state, one rewrite possible at a time"
+qualification = "the table is the starting state, a symbol for up to eight rows, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the first letter left is the answer; an ignored input's digit is deleted; several rewrites may be possible at once but none overlap and one line at most waits to be read, so the language's random choice cannot change the answer; a table few states answer is walked instead, two rules a state"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 99 }
-"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 119 }
+"00001100" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 86 }
+"00110110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 86 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 68 }
 "01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 "0110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 70 }
-"1101001101101101" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 145 }
+"1101001101101101" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39, "8" = 39, "9" = 39, "10" = 39, "11" = 39, "12" = 39, "13" = 39, "14" = 39, "15" = 39 }, source_units = 95 }
 "11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 
 [ablations]
@@ -49,19 +49,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = {  }
 
-[ablations.deep_packing]
+[ablations.markers_20261225]
 kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 735, after = 623, unit = "chars" }
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 4463, after = 3360, unit = "chars" }
 budget = 30
 band = "fast"
-rows = [0, 341, 682, 1023]
+rows = [0, 5461, 16383]
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-25
 seed = 0
 construction = "esolangs.languages.thue.generator:thue_request"
-notes = "Pair symbols pair again, gR::=cdR, so R expands d and then c as it sweeps left: nine characters a distinct pair for half the state, repeated while the program shrinks. Judged at n=7 and 8 in 2026-10 a fixed second level saved nothing. Random tables save 29.5 and 38.7% at n=11 and 12, tables of repeated blocks 22.2% at n=9 and 59.4% at n=12; no sampled table through n=12 grew. Rewrites rise by at most T/2 (2,589 to 2,845 at n=10), and the state never passes its unpacked length."
+notes = "One token read a line, halved the table and walked back to L, eight rules for the four pairs and six to start a round, and expanded symbols as it came back. A marker an input now reads once a letter stands beside it, its digit halves on its own, and symbols expand on their own, k rows each. Random tables at n=4 / 8 / 10 / 12 / 14: 0.559, 0.681, 0.772, 0.856, 0.753; the 12 benchmark tables at n=12 0.920, none longer; balanced side 0.564 to 0.824 at n=3 to 12. With one rewrite possible at a time the same idea takes 0.923 at n=12. The one-symbol tree for tables of eight rows went with it: 2.4, 1.4 and 1.02 times as long at n=1, 2 and 3 and width 1."
 
 [evidence]
 version = 1
@@ -70,7 +70,7 @@ version = 1
 arity = 4
 rule = "random"
 seed = 1847
-size = 170
+size = 95
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -79,7 +79,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 623
+size = 481
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -113,7 +113,7 @@ version = 3
 construction = "esolangs.languages.thue.generator:thue_request"
 
 [resource_evidence.execution]
-# Halving and returning across the survivors cost 2(T-1).
+# A digit takes one rewrite a letter: under 2T in all, and T/2 at most expand.
 growth = "linear"
 unit = "rewrites"
 
@@ -140,18 +140,6 @@ tests = [
     "src/esolangs/languages/thue/tests/test_thue.py::test_a_program_with_no_rules_halts_at_once",
     "src/esolangs/languages/thue/tests/test_thue.py::test_the_pointer_names_the_rule_and_its_offset",
 ]
-
-[ablations.single_entry_chunk_sweep_20261104]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 5, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 219 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.thue.generator:thue_request"
-seed = 0
-notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: correctness repair: a queued single-entry layout now carries R left after chunk expansion, before S reads. All9932 small candidate rows pass with one active rewrite, including the formerly broken LSaRE state; old failure control halts without output. Public default/narrow/balanced source comparisons stay byte-identical; default bounds, pins and anchors unchanged. Fold prose corrected to eight extra rules,78 newline-inclusive chars."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"

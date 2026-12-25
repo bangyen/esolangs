@@ -90,7 +90,6 @@ decimal number, so 10% off would leave 21 characters for twelve reads.  Nybbleis
 is the table, and by count a loop that drops entries leaves 0.93 of the size, digits
 of the row instead of bits 0.90 to 0.91.  Sonata: symbols of five rows, each renamed to
 the one whose rows start a bit earlier, run right at 0.91 (0.88 at n=10, 0.78 at n=14).
-Thue: in limitations.md, 0.92 (0.87 at n=10, 0.79 at n=14).
 And three (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%.  Taglate: 512 of 919 are eight-row

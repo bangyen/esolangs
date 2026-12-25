@@ -189,11 +189,6 @@ digits, which alone is 0.93 of the first; the second would be 0.91 with two
 operations an input, where three are the fewest known.  Names for five rows
 bring `///` to about 0.96, as 32 more rules eat what the table saves, and macros
 for the parts its sixteen definitions share bring Combientièm to about 0.93.
-Thue halves the table with a marker an input and symbols of five rows at 0.856 of
-the size on random n = 12, but several rewrites are then possible at once.  They never
-overlap, but that every order gives one answer is unproved, where one rewrite a state
-needs no proof; keeping that, by a token that expands and returns, takes 0.923
-(2026-12-25, notes/six-second/).
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist
@@ -836,11 +831,12 @@ is silent or contradictory.
 - **Thue.** The language is nondeterministic by specification. Both the rule
   and the position are drawn at random through the shared `randomness` hook.
   A fixed tie-break would change overlapping-rule programs. Use `--seed` for
-  repeatable draws. The generator writes rules that never overlap, so each
-  state it reaches has exactly one rewrite and the draw cannot change the
-  answer; `tests/generators/test_boolean_thue.py` asserts that over every
-  table to three inputs, and checks the answer under three seeds and the
-  unseeded draw.
+  repeatable draws. A generated program may
+  offer several rewrites at once, but no two ever overlap and one line at most
+  waits to be read, so [every order gives the same
+  answer](proofs/thue-order.md). `test_boolean_thue.py` asserts that on every
+  state of a run for every table to three inputs and sampled larger ones, tries
+  every order on every table to two, and rejects rules that do overlap.
 - **Unlambda.** The `@` command reads a Unicode character, including
   newlines. At EOF, it hands its argument `v` and clears the current
   character; `?x` and `|` then take their no-character branch.

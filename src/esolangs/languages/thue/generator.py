@@ -1,156 +1,115 @@
-"""Thue Boolean program generator: nineteen rules that halve one table.
+"""Thue Boolean program generator: a marker an input halves one table.
 
-The table is the starting state, one character an entry; reading a bit
-replaces each adjacent *pair* with one of the two, so the state halves per
-input and the last character is the answer.  Entries are bit-reversed: pairs
-differ in the *least* significant index bit, inputs arrive most significant
-first, and no rewrite can select a half.
+The state is ``L``, a marker an input, and the table, ``a`` or ``b`` a row, or a
+symbol that stands for ``k`` rows and expands.  The last marker reads a line once a
+letter stands beside it.  The digit read walks right: a ``0`` keeps the first of each
+pair and a ``1`` the second, each turning into the other a letter on, and leaves the
+kept ones behind for the next marker.  Rows stand bit-reversed, since pairs differ in
+the *least* significant index bit and inputs arrive most significant first.  A letter
+beside ``L`` is the answer.
 
-Thue draws which rewrite to make; these rules leave nothing to draw (every
-state reached has one rule at one position), so the answer is reproducible
-unpinned, as the classics tests assert to ``n = 3`` under several draws.
-
-From seven inputs table layouts store each entry pair as one symbol (``cdef``)
-that ``R`` expands on its first sweep left: four rules for half the table
-([ablations.pair_packing]).  Symbols pair again, one rule a distinct pair, while
-the program shrinks ([ablations.deep_packing]).
+Thue draws which rewrite to make, and several digits and symbols may move at once.
+No two left sides can share a character and one line at most waits to be read, so
+every order gives the same answer (docs/proofs/thue-order.md).
 
 A table few states answer is walked instead, two rules a state
 (:mod:`esolangs.languages.thue.walk`, [ablations.state_machine]).
 
 Size:
-    ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
-    ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen, a walked table
-    aside; n=4 random 1847: 170 chars, n=10 random 1847: 623 chars, n=10 and:
-    76 chars, n=8 parity: 74 chars, n=8 and: 74 chars.
-    Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
-    Narrow queues expand before reading.
+    O(T/k) symbols and a rule a distinct one, O(n) more; n=4 random 1847: 95 chars,
+    n=10 random 1847: 481 chars, n=10 and: 76 chars, n=8 parity: 74 chars, n=8 and:
+    74 chars.  Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
 """
 
 from __future__ import annotations
 
 from math import isqrt
 from string import ascii_letters
+from typing import NamedTuple
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import (
-    _residual_ids,
-    essential_inputs,
-    read_at,
-)
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.thue.walk import walked
 from esolangs.runtime._program import Program
 
-#: Entries are ``a``/``b`` so a ``0``/``1`` input line is never mistaken for
-#: one; ``L``/``E`` are sentinels, ``M``/``R`` and the read ``0``/``1`` markers.
-_RULES = "\n".join(
-    [
-        # One entry left: print it and empty the state, which halts.
-        "LRaE::=~0",
-        "LRbE::=~1",
-        # Start a round, over two entries so neither print rule above can also
-        # match: one ``LR`` rule collided, and a draw then read an n+1st input.
-        "LRaa::=LMaa",
-        "LRab::=LMab",
-        "LRba::=LMba",
-        "LRbb::=LMbb",
-        "M::=:::",
-        # The line read is the marker: ``0`` keeps the first of each pair, ``1``
-        # the second; the suffix left stays even, so none meets one entry.
-        "0aa::=a0",
-        "0ab::=a0",
-        "0ba::=b0",
-        "0bb::=b0",
-        "0E::=RE",
-        "1aa::=a1",
-        "1ab::=b1",
-        "1ba::=a1",
-        "1bb::=b1",
-        "1E::=RE",
-        # Carry the marker back to the left sentinel for the next round.
-        "aR::=Ra",
-        "bR::=Rb",
-        "::=",
-    ]
+#: Rows are ``a``/``b``, never an input line's ``0``/``1``.
+_RULES = (
+    # ``M`` waits for a letter, so the marker before it has read and passed.
+    "Ma::=Ia",
+    "Mb::=Ib",
+    "I::=:::",
+    "0a::=a1",
+    "0b::=b1",
+    "1a::=0",
+    "1b::=0",
+    "La::=~0",
+    "Lb::=~1",
 )
-
-#: The rules for a queue of rounds between ``L`` and ``R``, the next one
-#: beside ``R``: ``K`` starts a halving round where ``LR`` did, and ``S``
-#: reads a line and deletes it -- the digit lands beside ``R``, never an
-#: entry, so no halving rule can fire on it.
-_QUEUED_RULES = "\n".join(
-    [
-        *(
-            "K" + rule[1:].replace("::=LM", "::=M") if "::=LM" in rule else rule
-            for rule in _RULES.splitlines()[:-1]
-        ),
-        "SR::=MR",
-        "0R::=R",
-        "1R::=R",
-        "::=",
-    ]
-)
-
-
-#: Pair symbols of a packed layout, with the rules expanding each as ``R`` sweeps
-#: left over it: four rules replace half the table.
+#: An ignored input's marker ``S`` puts an ``N`` behind its digit, which drops both.
+_SKIPS = ("Sa::=INa", "Sb::=INb", "0N::=", "1N::=")
 _PAIRS = {"aa": "c", "ab": "d", "ba": "e", "bb": "f"}
-_PACK_RULES = tuple(f"{symbol}R::=R{pair}" for pair, symbol in _PAIRS.items())
 
-
-#: Entries from which pairing them pays for its four rules.
-_PACK_FROM = 64
-
-#: Most distinct symbols a level may name.
-_LEVEL_SYMBOLS = 256
+#: Rows a symbol may stand for.
+_SIZES = range(1, 9)
 #: Symbols past the pairs': no table, control, chunk-name or syntax character.
-_DEEP_SYMBOLS = "23456789!\"#$%&'()*+,-./;<>?@[\\]^_`{|}"
+_SYMBOLS = "23456789!\"#$%&'()*+,-./;<>?@[\\]^_`{|}"
+#: Chunk-name symbols: no table or control symbol.
+_NAMES = "".join(c for c in ascii_letters if c not in "abcdefLMISN")
 
 
-def _packed(entries: str, depth: int | None = None) -> tuple[str, tuple[str, ...], int]:
-    """Return ``(symbols, rules, depth)`` with entries paired ``depth`` times.
+class _Layout(NamedTuple):
+    rules: tuple[str, ...]
+    state: str
 
-    The first pairing takes the fixed :data:`_PAIRS`.  A later one names each
-    distinct pair of symbols, ``gR::=cdR``, so ``R`` goes on to expand ``d``
-    and ``c`` as it sweeps left.  Without ``depth``, pairing repeats while the
-    total shrinks.
+
+def _pairs(rows: str) -> str:
+    """Return ``rows`` with every two as one letter."""
+    return "".join(
+        _PAIRS.get(two := rows[at : at + 2], two) for at in range(0, len(rows), 2)
+    )
+
+
+def _packed(rows: str, size: int) -> _Layout:
+    """Return ``rows`` at ``size`` a symbol, and the rules that expand them.
+
+    The rows past the last that fill its symbol are read by no input.
     """
-    if depth == 0:
-        return entries, (), 0
-    text = "".join(_PAIRS[entries[i : i + 2]] for i in range(0, len(entries), 2))
-    rules, level, issued = _PACK_RULES, 1, 0
-    while level != depth and text[1:]:
-        pairs = [text[i : i + 2] for i in range(0, len(text), 2)]
-        names = {
-            pair: (
-                _DEEP_SYMBOLS[k]
-                if k < len(_DEEP_SYMBOLS)
-                else chr(0x100 + k - len(_DEEP_SYMBOLS))
-            )
-            for k, pair in enumerate(dict.fromkeys(pairs), issued)
-        }
-        # A rule is nine characters with its line break, so stop unless the
-        # state gives up more pairs than that; a symbol carries at most 8 bits.
-        if depth is None and not pairs[9 * len(names) :]:
-            break
-        if len(names) > _LEVEL_SYMBOLS:
-            break
-        issued += len(names)
-        rules += tuple(f"{name}R::={pair}R" for pair, name in names.items())
-        text = "".join(names[pair] for pair in pairs)
-        level += 1
-    return text, rules, level
+    if size == 1:
+        return _Layout((), rows)
+    rows += "a" * (-len(rows) % size)
+    blocks = [rows[at : at + size] for at in range(0, len(rows), size)]
+    names = {
+        block: _SYMBOLS[k] if k < len(_SYMBOLS) else chr(0x100 + k - len(_SYMBOLS))
+        for k, block in enumerate(dict.fromkeys(blocks))
+    }
+    rules = [f"{name}::={_pairs(block)}" for block, name in names.items()]
+    if size == 2:
+        names, rules = _PAIRS, []
+    text = "".join(names[block] for block in blocks)
+    held = text if size == 2 else "".join(map(_pairs, names))
+    rules += [f"{name}::={two}" for two, name in _PAIRS.items() if name in held]
+    return _Layout(tuple(rules), text)
 
 
-#: Chunk-name symbols: no table or control symbol.  A queued layout also
-#: leaves out matched ``K``/``S`` and reserves ``J`` to keep chunk names stable.
-_NAME_ALPHABET = "".join(c for c in ascii_letters if c not in "abLMRECD")
-_QUEUED_NAME_ALPHABET = "".join(c for c in _NAME_ALPHABET if c not in "KSJ")
+def _layouts(truth_table: str) -> list[_Layout]:
+    """Return a layout a symbol size, of every input and of the essential ones."""
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    kinds: list[tuple[tuple[str, ...], str, str]] = [(_RULES, "M" * n, truth_table)]
+    if len(essential) < n:
+        markers = "".join("SM"[i in essential] for i in reversed(range(n)))
+        table = read_at(truth_table, essential, n)
+        kinds.append((_RULES + _SKIPS, markers, table))
+    return [
+        _Layout(rules + packed.rules, f"L{markers}{packed.state}")
+        for rules, markers, table in kinds
+        for packed in (_packed(_thue_entries(table), size) for size in _SIZES)
+    ]
 
 
 def _chunk_marker(index: int, digits: int, alphabet: str) -> str:
@@ -192,18 +151,16 @@ def thue(truth_table: str, width: int | None = None) -> str:
     """Return a Thue program computing ``truth_table``.
 
     Reads ``n`` lines, one ``0``/``1`` per input in table order, and prints
-    the answer digit. Narrow layouts expand named chunks before reading.
-    An ignored input's round reads and halves nothing, so the table is laid
-    out at the rest; the queue's five rules lose below that saving.  Plain
-    and queued layouts compete on every path, nearest the width first.
+    the answer digit.  The layout nearest the width is taken, then the shortest;
+    narrow ones expand named chunks of the state.
     """
     return _render(truth_table, width)
 
 
 def _render(
-    truth_table: str, width: int | None, *, tables: list[_Layout] | None = None
+    truth_table: str, width: int | None, *, layouts: list[_Layout] | None = None
 ) -> str:
-    """Render the best fit, reusing the balanced request's table plan."""
+    """Render the best fit, reusing the balanced request's layouts."""
     n = _validate_truth_table(truth_table)
     limit = _width_limit(width)
     constant = None
@@ -211,141 +168,36 @@ def _render(
         constant = _constant(n, bit, limit)
         if limit is None or n > 3 or grid_width(constant) <= limit:
             return constant
-    used = essential_inputs(truth_table, n)
-    if tables is None:
-        tables = _tables(truth_table)
-    layouts = [_thue_layout(*layout, width) for layout in tables]
-    if (walk := walked(truth_table, n, used)) is not None:
-        layouts.append(walk)
-    if constant is not None:
-        layouts.append(constant)
+    if layouts is None:
+        layouts = _layouts(truth_table)
+    programs = [_written(layout, limit) for layout in layouts]
+    walk = walked(truth_table, n, essential_inputs(truth_table, n))
+    programs += filter(None, (walk, constant))
 
-    def overshoot(layout: str) -> int:
-        return 0 if limit is None else max(0, grid_width(layout) - limit)
+    def overshoot(program: str) -> int:
+        return 0 if limit is None else max(0, grid_width(program) - limit)
 
-    return min(layouts, key=lambda layout: (overshoot(layout), len(layout)))
+    return min(programs, key=lambda program: (overshoot(program), len(program)))
 
 
-#: ``(table, rounds, pairing levels)``.
-_Layout = tuple[str, str | None, int]
+def _written(layout: _Layout, limit: int | None) -> str:
+    """Return the program, its state in named chunks where it is over ``limit``.
 
-
-def _tables(truth_table: str) -> list[_Layout]:
-    """Return the ``(table, rounds, pairing levels)`` layouts.
-
-    Queued only if an input is ignored; each also packed once the table is long
-    enough for its four rules to pay, and as deep as shrinks it.
+    A chunk's name turns into the chunk and the next name.
     """
-    n = _validate_truth_table(truth_table)
-    layouts: list[_Layout] = [(truth_table, None, 0)]
-    essential = essential_inputs(truth_table, n)
-    projected = (
-        read_at(truth_table, essential, n) if len(essential) < n else truth_table
-    )
-    if len(essential) < n:
-        rounds = "".join("K" if i in essential else "S" for i in reversed(range(n)))
-        layouts.append((projected, rounds, 0))
-    deeper = [
-        (*layout[:2], depth)
-        for layout in layouts
-        if len(layout[0]) >= _PACK_FROM
-        for depth in sorted({1, _packed(_thue_entries(layout[0]))[2]})
-    ]
-    return layouts + deeper
-
-
-def _contracted(rules: str, *, queued: bool) -> str:
-    """Return ``rules`` with the start rules shortened to one symbol.
-
-    Only a completed return sweep contracts: ``D`` restores ``L`` before
-    reading, so the shorter start rules cannot fire on ``R`` in the interior.
-    """
-    if queued:
-        # ``KR`` and ``LR`` contract once a sweep completes.
-        short = rules.replace("KR", "C").replace("LR", "C")
-        return short.removesuffix("::=") + "KR::=C\nLR::=C\n::="
-    short = rules.replace("LR", "C").replace("::=LM", "::=D")
-    return short.removesuffix("::=") + "LR::=C\nD::=LM\n::="
-
-
-def _chunked(
-    rules_text: str,
-    entries: str,
-    rounds: str | None,
-    alphabet: str,
-    limit: int,
-) -> str:
-    """Return a program expanding named chunks of ``entries`` before reading."""
-    length = len(entries)
-    digits = _marker_digits(length, len(alphabet))
+    rules, state = layout
+    if limit is None or len(state) <= limit:
+        return "\n".join([*rules, "::=", state])
+    digits = _marker_digits(len(state), len(_NAMES))
     # Payload covers its names' overhead, keeping even the narrowest source O(T).
-    payload = max(digits, limit - digits - max(digits, 2) - 3)
-    rules = rules_text.splitlines()[:-1]
-    for index, offset in enumerate(range(0, length, payload)):
-        marker = _chunk_marker(index, digits, alphabet)
-        following = (
-            _chunk_marker(index + 1, digits, alphabet)
-            if offset + payload < length
-            else "RE"
-        )
-        rules.append(f"{marker}::={entries[offset : offset + payload]}{following}")
-    # No input marker exists until expansion finishes and R sweeps back to L.
-    head = "L" + (rounds or "")
-    return "\n".join([*rules, "::=", head + _chunk_marker(0, digits, alphabet)])
-
-
-def _thue_layout(
-    table: str,
-    rounds: str | None,
-    depth: int,
-    width: int | None,
-) -> str:
-    """Return one layout: plain, or queued with a ``K``/``S`` round per input."""
-    queued = rounds is not None
-    entries = _thue_entries(table)
-    base = _QUEUED_RULES if queued else _RULES
-    if queued and len(entries) == 1:
-        # No essential input: every round is a read-and-delete, so no sweep
-        # or halving rule can fire and only the one printed answer is needed.
-        base = "\n".join(
-            [
-                f"LR{entries}E::=~{'ab'.index(entries)}",
-                # Chunk expansion puts R after the entry, before any read.
-                f"{entries}R::=R{entries}",
-                "SR::=MR",
-                "M::=:::",
-                "0R::=R",
-                "1R::=R",
-                "::=",
-            ]
-        )
-    start, end = (f"L{rounds}R", "E") if queued else ("LM", "E")
-    packing: tuple[str, ...] = ()
-    if depth:
-        # The state is a finished read's: ``R`` expands each pair on its way left.
-        entries, packing, _ = _packed(entries, depth)
-        start, end = f"L{rounds or ''}", "RE"
-    if packing:
-        base = "\n".join([base.removesuffix("\n::="), *packing, "::="])
-    program = f"{base}\n{start}{entries}{end}"
-    limit = _width_limit(width)
-    if limit is None or grid_width(program) <= limit:
-        return program
-    rules_text = _contracted(base, queued=queued)
-    narrow = f"{rules_text}\n{start}{entries}{end}"
-    if grid_width(narrow) <= limit:
-        return narrow
-    # One-symbol nodes fit only bounded arities (-40% at n=3, widths 1-8;
-    # -22% at width 9); larger trees retain chunks.
-    if not queued and len(entries) <= 8 and limit < 10:
-        return _thue_short_tree(table)
-    return _chunked(rules_text, entries, rounds, _alphabet(rounds, depth), limit)
-
-
-def _alphabet(rounds: str | None, depth: int) -> str:
-    """Return the chunk-name symbols no rule of the layout matches."""
-    alphabet = _NAME_ALPHABET if rounds is None else _QUEUED_NAME_ALPHABET
-    return "".join(c for c in alphabet if c not in "cdef") if depth else alphabet
+    payload = max(digits, limit - 2 * digits - 3)
+    chunks = [state[at : at + payload] for at in range(0, len(state), payload)]
+    names = [_chunk_marker(k, digits, _NAMES) for k in range(len(chunks))]
+    lines = [
+        f"{name}::={chunk}{after}"
+        for name, chunk, after in zip(names, chunks, [*names[1:], ""], strict=True)
+    ]
+    return "\n".join([*rules, *lines, "::=", names[0]])
 
 
 def _thue_entries(truth_table: str) -> str:
@@ -364,29 +216,6 @@ def _thue_entries(truth_table: str) -> str:
     return "".join(entries)
 
 
-def _thue_short_tree(truth_table: str) -> str:
-    """Return seven-column interned residuals, consuming every input."""
-    n = _validate_truth_table(truth_table)
-    levels, children, _ = _residual_ids(truth_table, n)
-    nodes = [state for level in levels[:-1] for state in level]
-    names = ascii_letters.replace("I", "")
-    count = len(nodes)
-    ready = dict(zip(nodes, names[:count], strict=True))
-    waiting = dict(zip(nodes, names[count : 2 * count], strict=True))
-    leaves = dict(
-        zip(levels[-1], names[2 * count : 2 * count + len(levels[-1])], strict=True)
-    )
-    rules = ["I::=:::", *(f"{name}::=~{bit}" for bit, name in leaves.items())]
-    for node in nodes:
-        # Ready and waiting symbols differ: a read can never expand twice.
-        rules.append(f"{ready[node]}::={waiting[node]}I")
-        for bit in range(2):
-            child = children[node][bit]
-            target = ready[child] if child in ready else leaves[child]
-            rules.append(f"{waiting[node]}{bit}::={target}")
-    return "\n".join([*rules, "::=", ready[levels[0][0]]])
-
-
 def _marker_digits(length: int, base: int) -> int:
     """Return the name length, in ``base``-letter symbols, covering the table."""
     digits, capacity = 1, base
@@ -397,37 +226,21 @@ def _marker_digits(length: int, base: int) -> int:
 
 
 def balance_thue(truth_table: str, default: str | None = None) -> str:
-    """Balance chunk payloads at their quadratic crossing, plus the small tree.
+    """Balance each layout's chunks at their quadratic crossing.
 
-    H=23+ceil(T/p). Above the rule floor, W=p+2d+3, plus at most one cell for d=1.
-    W=CELL_ASPECT*H is quadratic in p; each layout takes the root. A +-CELL_ASPECT
-    sweep around it saved 8 of 13,486 side over the corpus (0.06%).
-    Each layout (see :func:`_tables`) is tuned at its own rule count.
+    H = R + ceil(S/p) for R fixed lines and S characters of state, and above the
+    rule floor W = p+2d+3.  W = CELL_ASPECT*H is quadratic in p.
     """
-    layouts = _tables(truth_table)
+    layouts = _layouts(truth_table)
     if default is None:
-        default = _render(truth_table, None, tables=layouts)
-    plain = min((_thue_layout(*layout, None) for layout in layouts), key=len)
-    candidates = [default, plain, _render(truth_table, 1, tables=layouts)]
-    cap = max(grid_width(default), grid_width(plain))
-    for table, rounds, depth in layouts:
-        symbols, packing, _ = _packed(_thue_entries(table), depth)
-        size = len(symbols)
-        digits = _marker_digits(size, len(_alphabet(rounds, depth)))
-        base = _RULES if rounds is None else _QUEUED_RULES
-        rules = len(base.splitlines()) + len(packing)
-        offset = CELL_ASPECT * rules - 2 * digits
-        root = (offset + isqrt(offset * offset + 4 * CELL_ASPECT * size)) // 2
-        overhead = digits + max(digits, 2) + 3
-        maximum = max(digits, cap - 1 - overhead)
-        candidates.append(
-            _thue_layout(
-                table,
-                rounds,
-                depth,
-                min(maximum, max(digits, root)) + overhead,
-            )
-        )
+        default = _render(truth_table, None, layouts=layouts)
+    candidates = [default, _render(truth_table, 1, layouts=layouts)]
+    for layout in layouts:
+        size = len(layout.state)
+        overhead = 2 * _marker_digits(size, len(_NAMES)) + 3
+        offset = CELL_ASPECT * (len(layout.rules) + 2) - overhead
+        root = (isqrt(offset * offset + 4 * CELL_ASPECT * size) + offset) // 2
+        candidates += [_written(layout, None), _written(layout, root + overhead)]
     return min(candidates, key=balance_score)
 
 

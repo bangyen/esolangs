@@ -2,22 +2,18 @@
 
 
 def plain(table: str) -> str:
-    """Keep one entry of each pair a read; the last one left is printed.
+    """Keep one letter of each pair a read; the last one left is printed.
 
     Pairs differ in the row's lowest bit and the first input is its highest,
-    so entries stand in bit-reversed order.
+    so rows stand in bit-reversed order.
     """
     n = len(table).bit_length() - 1
-    pairs = ("aa", "ab", "ba", "bb")
-    rules = ["LRaE::=~0", "LRbE::=~1", *(f"LR{two}::=LM{two}" for two in pairs)]
-    rules.append("M::=:::")
-    for bit in (0, 1):
-        rules += [f"{bit}{two}::={two[bit]}{bit}" for two in pairs]
-        rules.append(f"{bit}E::=RE")
-    rules += ["aR::=Ra", "bR::=Rb", "::="]
+    rules = ["Ma::=Ia", "Mb::=Ib", "I::=:::", "0a::=a1", "0b::=b1"]
+    rules += ["1a::=0", "1b::=0", "La::=~0", "Lb::=~1", "::="]
     rows = (int(f"{row:0{n}b}"[::-1], 2) for row in range(len(table)))
-    entries = "".join("ab"[int(table[row])] for row in rows)
-    return "\n".join([*rules, f"LM{entries}E"])
+    return "\n".join(
+        [*rules, "L" + "M" * n + "".join("ab"[int(table[x])] for x in rows)]
+    )
 
 
 def _every_input(table: str, n: int) -> list[int]:
@@ -28,7 +24,6 @@ def _every_input(table: str, n: int) -> list[int]:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", _every_input),
-    "pair packing": ("_PACK_FROM", 1 << 30),
-    "deep packing": ("_LEVEL_SYMBOLS", 0),
+    "rows a symbol": ("_SIZES", (1,)),
     "state walk": ("walked", None),
 }

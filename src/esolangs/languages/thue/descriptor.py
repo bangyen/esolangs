@@ -52,8 +52,7 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         note="Thue draws which rewrite to make, by spec, and the "
-        "interpreter draws too; this program's rules are written so that "
-        "every state it reaches has exactly one, leaving the draw nothing "
-        "to change",
+        "interpreter draws too; this program's rewrites never overlap and "
+        "read one line at a time, so every order gives the same answer",
     ),
 )
