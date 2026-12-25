@@ -325,9 +325,9 @@ def _fits(program: GeneratedProgram, width: int) -> bool:
         return len(program) <= width
     if _has_backing_type(program, Raster):
         return program.dimensions[0] <= width
-    if _has_backing_type(program, TemplateLayout):
-        return grid_width(program.source) <= width
-    return _has_backing_type(program, str) and grid_width(program) <= width
+    # A malformed layout does not fit; the caller's checks name what is wrong.
+    text = program.source if _has_backing_type(program, TemplateLayout) else program
+    return _has_backing_type(text, str) and grid_width(text) <= width
 
 
 def _backend_options(
