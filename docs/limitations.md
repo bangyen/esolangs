@@ -184,6 +184,10 @@ Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist
 within 8 rows, 8 columns and 14-step paths (notes/leads-20261220c, 2026-12-20).
+A cell of two rows, a command `\` runs, would take about 0.55 of the area at
+n = 12.  Always 0, always 1 and the last input itself have one; its negation
+needs a 0 and a 1 in reach of all eight cells a block ends on, which differ in
+column, row and heading, and none was found by hand (2026-12-25).
 REFRACTRAN cannot take FRACTRAN's packed bank: its fractions are decimal
 integer pairs, so the bank's `3^w/5^k` exponents are spelled out
 (2026-12-16).  Its own bank spells an address as a product of input primes.
