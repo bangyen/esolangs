@@ -12,16 +12,11 @@ from tests.support.witness_tables import row_bits
 
 _DRAW = random.Random(3)
 _FIRST, _SECOND = ([_DRAW.randrange(2) for _ in range(64)] for _ in range(2))
-_THIRDS = [[_DRAW.randrange(2) for _ in range(32)] for _ in range(3)]
 _RULES = {
     # One random table of six inputs xor another: two lookups in turn.
     "halves": lambda row: _FIRST[row >> 6] ^ _SECOND[row & 63],
     # Two numbers share a bit: few states once their halves lie in step.
     "held": lambda row: (row >> 6) & row & 63 != 0,
-    # Three random tables of five inputs xored: each lookup reads the last's bit.
-    "thirds": lambda row: (
-        _THIRDS[0][row >> 10] ^ _THIRDS[1][row >> 5 & 31] ^ _THIRDS[2][row & 31]
-    ),
     # Two adjacent ones: a state machine walks the inputs.
     "machine": lambda row: row & row >> 1 > 0,
     # Inputs weigh 1 to 12: 79 sums, or 3,823 of least weights with signs.
@@ -33,9 +28,6 @@ _SIZES = {
     """,
     "halves": """
     Emblema: 1033; Subleq: 704
-    """,
-    "thirds": """
-
     """,
     "machine": """
     1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back: 156; Bifunge:
@@ -65,9 +57,8 @@ _CASES = [
 @pytest.mark.medium
 @pytest.mark.parametrize(("route", "language", "size"), _CASES)
 def test_a_shared_route_ships_its_size(route: str, language: str, size: str) -> None:
-    n = 15 if route == "thirds" else 12
-    table = "".join(str(int(_RULES[route](row))) for row in range(1 << n))
+    table = "".join(str(int(_RULES[route](row))) for row in range(1 << 12))
     artifact = esolangs.generate(language, table)
     assert len(str(artifact.source)) == int(size)
     for row in (0, len(table) - 1, *random.Random(3).sample(range(len(table)), 30)):
-        assert artifact.evaluate(row_bits(row, n)).answer == table[row], row
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
