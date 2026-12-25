@@ -24,7 +24,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=_eval,
         ),
-        template=TemplateSpec(pair=("0=", "`=")),
+        template=TemplateSpec(pair=("0", "`")),
     )
 
 

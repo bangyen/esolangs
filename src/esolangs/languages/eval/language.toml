@@ -7,7 +7,7 @@ admitted = 2020-07-10T17:59:42-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input drops its weight of the answers from one end, the row's place values or the weights of a sum that decides the table, and leaves one, or an entry of two rows that the first input picks from; a table few states answer is walked by a string run once an input"
+qualification = "each input drops its weight of the answers from one end, the row's place values or the weights of a sum that decides the table, and leaves one, or keeps every second entry of two rows by a string that calls itself, and the last input picks a row; a table few states answer is walked by a string run once an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 42, "1" = 44, "2" = 44, "3" = 46, "4" = 44, "5" = 46, "6" = 46, "7" = 48 }, source_units = 47 }
@@ -54,7 +54,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1066
+size = 874
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
@@ -68,7 +68,7 @@ scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table is 2n + 2 chars, and a constant half still pushes its entries: 443 or 315 chars at n=8 against 380 for random"
+folding_constant = "there is no tree to fold; a constant table is n + 2 chars, and a constant half still pushes its entries: 302 or 238 chars at n=8 against 273 for random"
 
 [resource_evidence]
 version = 3
@@ -76,14 +76,14 @@ construction = "esolangs.languages.eval.generator:eval_request"
 
 [resource_evidence.execution]
 # T pushes, two commands to stage an input, eleven and its drops to use it, the
-# print and the frame's end; a string run adds its body and that frame's end.
-# An entry of two rows takes at most two pushes, and picking its answer sixteen.
+# print and the frame's end.  Entries of two rows take at most two pushes and are
+# halved in a string run of 17 commands for each two left, T/2 runs in all.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A frame holds its source and cursor.  Through n=6 no string drops a random table's, so the
-# peak is the source, T+n staged cells, the active-stack bit and the cursor.
+# A frame holds its source and cursor: the first halving nests T/4 of them, each
+# leaving a copy of its string no longer than the one it ran.
 growth = "linear"
 unit = "bits"
 
@@ -99,26 +99,15 @@ tests = [
     "src/esolangs/languages/eval/tests/oracle_checks.py::check_raw_eval",
 ]
 
-[ablations.string_drops]
+[ablations.queue_20261225]
 kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1754, after = 1066, unit = "chars" }
-budget = 30
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 3574, after = 3193, unit = "chars" }
+budget = 60
 band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.eval.generator:eval_request"
-notes = "A string of semicolons on the read stack runs repeatedly, so a half costs about the square root of its entries to drop. On the 12 benchmark tables at n=8, 10 and 12 it saves 8.4% and shortens 7, and on three random ones at n=12 32.6%. A string inside a second string saved 2.7% more there."
-
-[ablations.paired_entries]
-kind = "replay"
-baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1385, after = 1066, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.eval.generator:eval_request"
-notes = "A push held one row. Now an entry is -1, 0, 1 or 2 and holds two: 0 and 1 take one character, the others two. The first input is added to the entry left, and ^?- with a test for zero picks one of two answers. On three random tables at n=12 it saves 24.5%. Pushing an entry off a copy of the last saved 6.9% more there, and swapping the two answers 0.3%."
+notes = "Each input dropped half of the entries left, by strings of semicolons run repeatedly, some 500 characters at n=12. Now one string an input keeps every second entry: the table is a queue, * reaches its other end, and a string within the string calls itself until the marker -2 comes up. An input is 4 characters and the string 35. An entry still holds two rows, now of the last input. Three random tables at n=12: 3,578, 3,539 and 3,553 -> 3,169, 3,143 and 3,134 (0.886, 0.888, 0.882), n=14 0.946, n=10 0.788; the 12 benchmark tables 0.981 at n=12, two of them, sums of the inputs, 26 characters longer: runs of semicolons saved 0.4% there and are gone. Steps at n=12 5,562 -> 38,092, linear. 4,077 rows at n=2 to 14 right, ignored inputs among them; without the turn 3,593 are wrong. Pushing an entry off a copy of the last saved 6.9% more before. Script: notes/eval-queue/."

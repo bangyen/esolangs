@@ -95,7 +95,10 @@ program is the words of its 256 orders, one a count of sixteen rows; a longer co
 random n=12 program is the tape, four rows a cell at 2.5 characters, and the rest its
 rules, two of eleven characters a symbol.  Sixteen rows in three, four or five cells of
 as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
-2.4 (priced 2026-12-25).
+2.4 (priced 2026-12-25).  Stisp: an atom of four rows and the space or bracket after it
+are two characters at least, 2,048 of 2,879 at n=12, and 490 are equations; lists of 16
+atoms, whose fours a frame drops, are 0.958 at n=12 and 0.895 at n=14
+(`notes/stisp-lists/price.py`, 2026-12-25).
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
