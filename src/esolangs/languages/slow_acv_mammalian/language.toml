@@ -108,7 +108,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 
 [ablations.paired_blocks]
 kind = "replay"
-baseline_revision = "eb1a523d50b221d62796486195daa41c8dc10985"
+baseline_revision = "aafa51db854f10987143e337bde4bc307c60b7d9"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 73678, after = 60888, unit = "chars" }
 budget = 30
