@@ -320,7 +320,7 @@ jobs:
 
   # macOS runners stalled past the 10-minute limit in 5 of 15 main runs
   # (49674308480, 49853709047, 49860581216, 49869138141, 49964280557, all
-  # cancelled with no failed step); weekly.yml and release.yml run macOS.
+  # cancelled with no failed step); `just platforms` runs macOS at release.
   platforms:
     uses: ./.github/workflows/platforms.yml
     with:

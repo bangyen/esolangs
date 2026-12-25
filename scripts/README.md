@@ -84,5 +84,6 @@ control and `--speed` to check for regressions. The scripts are
 baseline. Weekly CI retains raw generator timings for manual comparison.
 
 In CI, `scripts/ci/shard.py` shards tests and merges timing artifacts.
+`scripts/ci/platforms_here.py` runs CI's platform jobs on this machine.
 `scripts/ci/release.py` normalizes and smoke-tests a release and prints
 its notes.

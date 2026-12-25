@@ -38,9 +38,10 @@ Make focused commits with short imperative subjects. Use a full Git
 checkout for audit archives and replays that pin earlier commits. Extend a
 shallow checkout with `git fetch --unshallow`.
 
-Run `just test-full` before a release. CI also checks wheels on Linux,
-macOS, and Windows, including examples, CLI I/O, PNG execution, and
-installation with and without the image extra.
+Run `just test-full` before a release, and `just platforms` on a Mac at the
+release commit. CI also checks wheels on Linux and Windows, including
+examples, CLI I/O, PNG execution, and installation with and without the image
+extra; `just platforms` runs the same steps, since no workflow uses macOS.
 
 ## What makes a candidate worth adding
 

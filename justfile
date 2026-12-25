@@ -209,6 +209,12 @@ deadcode *args:
 mutants *args:
     {{PYTHON}} scripts/mutants.py "$@"
 
+# CI's wheel and platform checks on this machine: a release needs them from a Mac
+[group('maintenance')]
+[no-exit-message]
+platforms:
+    {{PYTHON}} scripts/ci/platforms_here.py
+
 # Merge downloaded artifacts, one complete CI run per directory.
 [group('maintenance')]
 [doc('merge downloaded CI timing artifacts, one run per directory')]
