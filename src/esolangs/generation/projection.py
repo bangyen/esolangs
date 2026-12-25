@@ -261,29 +261,6 @@ def reflected_table(table: str, n: int) -> str:
     return read_at(table, tuple(range(n - 1, -1, -1)), n)
 
 
-def interchangeable_runs(table: str) -> tuple[int, ...]:
-    """Return the lengths of the runs of interchangeable neighbouring inputs.
-
-    From the least significant input.  Swapping two neighbours fixes the
-    table iff every block's (0, 1) and (1, 0) quarters agree, and the swaps
-    within a run generate all its orders.
-    """
-    runs = [1]
-    quarter = 1
-    while 4 * quarter <= len(table):
-        same = all(
-            table[at + quarter : at + 2 * quarter]
-            == table[at + 2 * quarter : at + 3 * quarter]
-            for at in range(0, len(table), 4 * quarter)
-        )
-        if same:
-            runs[-1] += 1
-        else:
-            runs.append(1)
-        quarter *= 2
-    return tuple(runs)
-
-
 def _input_classes(table: str, u: int, *, negated: bool = False) -> list[int]:
     """Name each input's class by its first member, from the first input.
 

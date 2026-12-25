@@ -109,17 +109,6 @@ def _packed_block(table: str, bits: int, marks: bytes) -> bytes:
     return words.to_bytes(len(table) // bits, "little")
 
 
-def near_unanimity(table: str, n: int) -> bool:
-    """Whether all but at most one input must be one, or its negation."""
-    bit = "1" if table[0] == "0" else "0"
-    return (
-        n >= 2
-        and table.count(bit) == n + 1
-        and table[-1] == bit
-        and all(table[len(table) - 1 - (1 << i)] == bit for i in range(n))
-    )
-
-
 def de_bruijn(order: int) -> str:
     """Return the least cyclic string holding every ``order``-bit word, unrolled.
 
