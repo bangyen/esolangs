@@ -27,7 +27,7 @@ _SIZES = {
     ROTfuck: 387
     """,
     "halves": """
-    Emblema: 1033; Subleq: 704
+    Emblema: 1028; Subleq: 704
     """,
     "machine": """
     1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back: 156; Bifunge:

@@ -4,8 +4,8 @@ A level has one line.  The input's slot adds 0 or 2 to the code
 (``!!`` or ``++``), and ``!*`` zeroes the other register and counts it up
 through the points code + 0 and code + 2, a label after each, jumping where
 the registers are equal.  The child at the largest point needs no test: it
-is the line's end label.  Codes are the smallest whose points send no point two
-ways, so subtables share points that agree.  A child met at one point whose
+is the line's end label.  Codes send no point two ways, and are taken from 0 up,
+so subtables share points that agree.  A child met at one point whose
 code can be that point is the next line itself, as both registers hold it
 (at the end label only the code does, so ``!`` goes back to it).  Any other
 has a line that sets its code, ``*+...+``.  An input that the table
@@ -27,7 +27,7 @@ Size:
 from __future__ import annotations
 
 import string
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
 from itertools import count, product
 
@@ -75,9 +75,9 @@ def _line(parts: Sequence[TemplateToken]) -> list[TemplateToken]:
     return out
 
 
-def _agrees(points: dict[int, int], point: int, child: int) -> bool:
-    """Say whether a subtable may send ``point`` to ``child``."""
-    return points.get(point, child) == child
+def _sent(points: dict[int, int], code: int) -> tuple[int | None, int | None]:
+    """Return the children that the two points of ``code`` have, None for a free one."""
+    return points.get(code), points.get(code + 2)
 
 
 def _single(points: dict[int, int]) -> dict[int, int]:
@@ -89,26 +89,40 @@ def _single(points: dict[int, int]) -> dict[int, int]:
 def _coded(pairs: _Pairs, wanted: dict[int, int]) -> dict[int, int]:
     """Return each subtable's code, a ``wanted`` one where its points allow.
 
-    The rest take the smallest that fit, those with most points to test first.
+    The codes then go up once, each to a subtable left whose children are those
+    its two points have, a point without one taking any; of several, to that
+    with fewest of the commonest child.
     """
     points: dict[int, int] = {}
     codes: dict[int, int] = {}
-
-    def fits(node: int, code: int) -> bool:
-        zero, one = pairs[node]
-        return _agrees(points, code, zero) and _agrees(points, code + 2, one)
 
     def place(node: int, code: int) -> None:
         codes[node] = code
         points[code], points[code + 2] = pairs[node]
 
     for node, code in wanted.items():
-        if fits(node, code):
+        both = zip(_sent(points, code), pairs[node], strict=True)
+        if all(sent in (None, child) for sent, child in both):
             place(node, code)
     common = Counter(child for pair in pairs for child in pair).most_common(1)[0][0]
-    rest = [node for node in range(len(pairs)) if node not in codes]
-    for node in sorted(rest, key=lambda node: pairs[node].count(common)):
-        place(node, next(code for code in count() if fits(node, code)))
+    waiting = defaultdict(list)
+    # The last of a list goes first.
+    for node in sorted(
+        range(len(pairs)),
+        key=lambda node: (pairs[node].count(common), node),
+        reverse=True,
+    ):
+        zero, one = pairs[node]
+        for key in product((zero, None), (one, None)):
+            waiting[key].append(node)
+    code = 0
+    while len(codes) < len(pairs):
+        nodes = waiting[_sent(points, code)]
+        while nodes and nodes[-1] in codes:
+            nodes.pop()
+        if nodes:
+            place(nodes.pop(), code)
+        code += 1
     return codes
 
 
