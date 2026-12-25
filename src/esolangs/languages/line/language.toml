@@ -10,7 +10,7 @@ execution = 15
 workspace = 7
 
 [catalogue]
-folding_constant = "a constant table reads its inputs and prints, 38,258 pixels at n=8; a constant half still takes a cell a row in the lookup: 586,462 pixels against 635,932 for random"
+folding_constant = "a constant table reads its inputs and prints, 38,258 pixels at n=8; a constant half still takes a cell a row in the lookup: 581,806 pixels against 626,038 for random"
 
 [curation]
 backlinks = 2
@@ -54,7 +54,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "1b5ff8aa1e42227820b5f89b3b6eaca6e70c33c7"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 3608000, after = 247940, unit = "codels" }
+source = { before = 3608000, after = 246554, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -67,7 +67,7 @@ notes = "Drop the move before each inline test read: the fork consumes its bit, 
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 1031610, after = 247940, unit = "codels" }
+source = { before = 1031610, after = 246554, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -80,14 +80,14 @@ notes = "The trees drew a fork and a leaf for each row. One strand now writes th
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2673616, after = 1504688, unit = "codels" }
+source = { before = 2673616, after = 1484278, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.line.generator:line_request"
-notes = "A cell holds two rows as 0 to 3 and the last input picks between them; the first four address inputs are counted into one cell, which hops a sixteenth of the table a pass. Three random tables at n=12: two rows 0.664 of the pixels with the count, the count 0.866 of two rows alone. The complement's entries saved nothing there and stay out. Since 2026-12-25 half the address inputs, at most five, are counted, a run may go on in the next strand, and a full strand leaves two fifths of a unit over, so sideways legs of neighbours miss each other: random n=12 6,376,800 -> 5,384,158, the 12 benchmark tables 0.900. The table's strands may also end up to two kinks short or start late, the cuts chosen in one pass that keeps the three narrowest ways to each: random n=12 5,384,158 -> 4,518,774, n=14 20,192,084 -> 16,597,412, the 12 tables 0.947. Entries of -1 to 2 and three rows a cell drew no less."
+notes = "A cell holds two rows as 0 to 3 and the last input picks between them; the first four address inputs are counted into one cell, which hops a sixteenth of the table a pass. Three random tables at n=12: two rows 0.664 of the pixels with the count, the count 0.866 of two rows alone. The complement's entries saved nothing there and stay out. Since 2026-12-25 half the address inputs, at most five, are counted, a run may go on in the next strand, and a full strand leaves two fifths of a unit over, so sideways legs of neighbours miss each other: random n=12 6,376,800 -> 5,384,158, the 12 benchmark tables 0.900. The table's strands may also end up to two kinks short or start late, the cuts a shortest path over the last strand, at most six to a cut: random n=12 5,384,158 -> 4,454,090 (4,518,774 with the three narrowest ways kept), the 12 tables 0.943. Entries of -1 to 2 and three rows a cell drew no less."
 
 [interpreter_ablations]
 archive_refs = [
@@ -127,7 +127,7 @@ construction = "esolangs.languages.line.generator:line_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 635932
+size = 626038
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"

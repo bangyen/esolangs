@@ -21,7 +21,7 @@ The drawing is one path folded into vertical strands between two lines.  A
 need no straight between them: ``u(1+v)`` pixels down, ``u*v`` across.  Every
 strand leans the same way and is placed as far left as its rows allow.  Where the
 table's strands are cut decides how close they stand (:func:`_packed`; n=12 random:
-5,384,158 -> 4,518,774 pixels).
+5,384,158 -> 4,454,090 pixels).
 """
 
 from __future__ import annotations
@@ -29,7 +29,6 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections.abc import Iterable, Iterator
 from functools import cache
-from heapq import nsmallest
 from itertools import accumulate, count, groupby, pairwise, product
 from math import inf, isqrt
 from operator import itemgetter, sub
@@ -64,10 +63,8 @@ _RIGHT = (">", 1)
 _ANSWERS = "01100"
 #: What prints 0, 1 or 2, and more left: the cell behind was scanned to zero.
 _PRINTS = "o", "+o", "<o"
-#: Kinks a table strand may be short of full, fifths of a unit it may start late,
-#: and ways kept to each cut: 893 pixels a row at 10 inputs, 945 with one way
-#: kept, 984 with no late start either and 1,173 with every strand full.
-_SHORT, _LATE, _KEPT = 2, 2, 3
+#: Kinks a table strand may be short of full, and fifths of a unit it may start late.
+_SHORT, _LATE = 2, 2
 #: Pairs that share a corner: the second kink's first leg bends off the first's
 #: last.  Any other two need a straight between them.
 _JOINED = {"<<", "<+", "+<", ">>"}
@@ -186,8 +183,9 @@ def _packed(
 
     A strand is full or up to ``_SHORT`` kinks short, and starts at once or
     ``_LATE`` fifths of a unit later: its lean and the rows of its sideways legs
-    choose how near the next one stands.  Each end of a strand keeps the
-    ``_KEPT`` narrowest ways there, so the work is linear.  The last heads down.
+    choose how near the next one stands.  That is all the next one depends on, so a
+    shortest path over the last strands, at most six to a cut, is the narrowest way
+    and the work is linear.  The last heads down.
     Past ``limit`` columns it gives up.
     """
     straight, size = _straight(unit), len(cells)
@@ -215,10 +213,10 @@ def _packed(
     ways: dict[tuple[int, bool], list[_Way]] = {}
     ways[0, down] = [(0, -straight, [-_FAR] * len(rows), None)]
     for start, heads in product(range(size), (True, False)):
-        found = nsmallest(_KEPT, ways.pop((start, heads), ()), key=itemgetter(0))
+        found = ways.pop((start, heads), None)
         if not found:
             continue
-        if found[0][0] > limit:
+        if min(column for column, *_ in found) > limit:
             raise TooWideError
         full = min(size - start, (height - 2 * straight) // unit)
         for (lead, above, each, *sides), length in product(
