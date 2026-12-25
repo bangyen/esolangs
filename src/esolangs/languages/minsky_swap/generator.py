@@ -10,13 +10,14 @@ second register, each input's run adds its bit there, and one cascade per input
 jumps to a ladder setting the child (two adjacent ones at n=12: 16,593 -> 216
 chars).
 
-The last two or three inputs may wait until after the jump, so a ``~`` routes
-four or eight rows, by their place in one de Bruijn sequence of answers
-(:func:`_held`; random at n=12: 10,101 -> 4,316 chars).
+The first two or three inputs may wait until after the jump, so a ``~`` routes
+four or eight rows, by their place in one de Bruijn sequence of answers, and the
+next two pick one of four cascades (:func:`_held`; random at n=12: 10,101 ->
+3,758 chars).
 
 Size:
-    O(T): at most a ``~`` every four rows; n=8 random 1847: 583 chars, n=10
-    random 1847: 1,773 chars, n=12 random 1847: 4,316 chars. Constants:
+    O(T): at most a ``~`` every four rows; n=8 random 1847: 458 chars, n=10
+    random 1847: 1,267 chars, n=12 random 1847: 3,758 chars. Constants:
     n=8: 20/23 chars, two/five commands including the dump.
 
 Decisions:
@@ -32,6 +33,7 @@ from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
+    read_at,
     signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -76,8 +78,10 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         resolved = [2 * n + 2 + 3 * bit]
     else:
         routes = [_summed(truth_table, n), _diagram(truth_table)]
-        last = max(essential_inputs(truth_table, n), default=0)
-        routes += [_held(truth_table, n, low) for low in (2, 3) if low <= last]
+        used = essential_inputs(truth_table, n)
+        routes += [
+            _held(truth_table, n, used, low) for low in (2, 3) if low + 2 <= len(used)
+        ]
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
     if width is None:
         return _render(tokens, resolved)
@@ -163,57 +167,85 @@ def _cascade(
     return tokens, [end if t is None else t for t in targets]
 
 
-def _held(truth_table: str, n: int, low: int) -> tuple[list[TemplateToken], list[int]]:
-    """Route ``2**low`` rows a ``~``; the last ``low`` inputs run after it.
+def _held(
+    truth_table: str, n: int, used: list[int], low: int
+) -> tuple[list[TemplateToken], list[int]]:
+    """Route ``2**low`` rows a ``~``; the first ``low`` used inputs run after it.
 
-    A jump of the first cascade leaves the index at 0 and enters a ladder of
-    ``+`` at the place of the rows' answers in a shared sequence.  The last
-    inputs add their row to it, and a second cascade has a leaf for each answer.
+    They stand in front, where jump numbers are short, behind a ladder of ``+``
+    that a jump of the last cascades enters, the index at 0, at the place of the
+    rows' answers in a shared sequence.  The held inputs add their row to it, and
+    a cascade has a leaf for each answer.
+
+    The next two pick one of four such cascades, so they need no weight: a ``~``
+    makes the first's run a 0 or 1, the second's adds 0 or 2.  They run last.
     """
     run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
-    ignored = n - 1 - essential_inputs(truth_table, n)[-1]
-    table = truth_table[:: 1 << ignored]
-    size = 1 << low
-    texts = [table[at : at + size] for at in range(0, len(table), size)]
-    # A text is a character, so they are a table of the other inputs.
-    codes = {text: chr(i) for i, text in enumerate(dict.fromkeys(texts))}
-    weights, index = input_weights(
-        "".join(map(codes.__getitem__, texts)), n - ignored - low
-    )
-    sequence = de_bruijn(size)
-    place = {code: sequence.index(text) for text, code in codes.items()}
+    held, pair, rest = used[:low], used[low : low + 2], used[low + 2 :]
+    table = read_at(truth_table, used, n)
+    span = len(table) >> low
+    texts = [table[at::span] for at in range(span)]
+    # A column has the texts of one row of ``rest``, a cascade each.
+    size = span >> 2
+    columns = [tuple(texts[at::size]) for at in range(size)]
+    # A column is a character, so they are a table of the other inputs.
+    codes = {column: chr(i) for i, column in enumerate(dict.fromkeys(columns))}
+    weights, index = input_weights("".join(map(codes.__getitem__, columns)), len(rest))
+    chosen = [*codes]
+    sequence = de_bruijn(1 << low)
+    place = {text: sequence.index(text) for text in dict.fromkeys(texts)}
     top = max(place.values())
+    answers = sequence[: top + (1 << low)]
     # The leaves are those of :func:`_cascade`.
-    tokens: list[TemplateToken] = ["~~+*~"]
-    targets: list[int | None] = [6, None, None]
+    tokens: list[TemplateToken] = ["~", "~+*~"]
+    # The None targets are one past the end.
+    targets: list[int | None] = [0, None, None]
     pos = 5
+
+    def put(*parts: TemplateToken) -> None:
+        nonlocal pos
+        tokens.extend(parts)
+        pos += sum(map(len, parts))
 
     def stage(weight: int) -> None:
         """Add ``weight`` to the index on a 1."""
-        nonlocal pos
-        pos += len(run) + (4 + weight if weight else 2)
-        tokens.extend([run, "~~", *["*", "+" * weight, "*"] * (weight > 0)])
+        put(run, "~~", *["*", "+" * weight, "*"] * (weight > 0))
         targets.extend([pos + 1] * 2)
 
-    for weight in weights:
-        stage(weight)
-    # The scratch is 0 after a stage: a ``~`` passes the ladder and its cascade.
-    tokens += ["~", "+" * top, "*"]
-    jump = len(targets)
-    targets.append(None)
-    ladder = pos + 2
-    pos += top + 2
-    for place_value in reversed(range(low)):
-        stage(1 << place_value)
-    answers = sequence[: top + size]
-    tokens += ["*", "~" * len(answers)]
+    put(*[run] * held[0])
+    ladder = pos + 1
+    put("+" * top, "*")
+    for at in range(held[0], held[-1] + 1):
+        stage(1 << (low - 1 - held.index(at)) if at in held else 0)
+    put("*", "~" * len(answers))
     targets += [2 + int(answer) for answer in answers]
-    pos += 1 + len(answers)
-    targets[jump] = pos + 1
-    tokens += ["*", "~" * len(index), *[run] * ignored]
-    targets += [ladder + top - place[code] for code in index]
-    end = pos + 1 + len(index) + len(run) * ignored + 1
-    return tokens, [end if target is None else target for target in targets]
+    put(*[run] * (pair[0] - held[-1] - 1))
+
+    pick = pos + 1
+    put(run, "~")
+    targets.append(pos + 1)
+    for _ in range(pair[0] + 1, pair[1]):
+        # An ignored input adds 0 or 2: the odd sums leave a 1 again.
+        put(run, "~~~~+")
+        targets += [pos + 1, pos] * 2
+    put(run, "~~~~")
+    choice = len(targets)
+    targets += [0] * 4
+    put(*[run] * ((rest[0] if rest else n) - pair[1] - 1))
+    targets[0] = pos + 1 if rest else pick
+    if rest:
+        weight_of = dict(zip(rest, weights, strict=True))
+        for at in range(rest[0], rest[-1] + 1):
+            stage(weight_of.get(at, 0))
+        put("~")
+        targets.append(pick)
+    for number, quarter in enumerate((0, 2, 1, 3)):
+        targets[choice + number] = pos + 1
+        put("*", "~" * len(index))
+        targets += [ladder + top - place[chosen[ord(code)][quarter]] for code in index]
+    if rest:
+        put(*[run] * (n - 1 - rest[-1]))
+    return tokens, [pos + 1 if target is None else target for target in targets]
 
 
 def _state_values(count: int) -> list[int]:

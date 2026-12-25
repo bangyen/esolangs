@@ -174,6 +174,28 @@ class TestParameterizedMinskySwap:
                 assert self.run_minsky_swap(program.source) == table[row]
 
 
+def test_ignored_inputs_between_the_held_and_choosing_ones_answer() -> None:
+    """Inputs 0, 3, 5 and 8 are ignored: before, among and after the used ones."""
+    used = (1, 2, 4, 6, 7)
+    word = 0x9E3779B9
+    table = "".join(
+        str(word >> sum((row >> 8 - at & 1) << i for i, at in enumerate(used)) & 1)
+        for row in range(512)
+    )
+    for low in (2, 3):
+        route = boolean._held(table, 9, used, low)
+        with (
+            patch.object(boolean, "_diagram", return_value=route),
+            patch.object(boolean, "_held", return_value=(["~"] * 9999, [1] * 9999)),
+            patch.object(boolean, "_summed", return_value=(["~"] * 9999, [1] * 9999)),
+        ):
+            artifact = esolangs.generate("Minsky Swap", table)
+        assert artifact.source == boolean._render(*route).source
+        for row in range(0, 512, 7):
+            bits = [row >> 8 - at & 1 for at in range(9)]
+            assert artifact.evaluate(bits).answer == table[row]
+
+
 def _check_constant_templates() -> None:
     import esolangs
     from esolangs.languages.minsky_swap.generator import minsky_swap_setters
