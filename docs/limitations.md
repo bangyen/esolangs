@@ -371,11 +371,9 @@ See the [coverage proofs](proofs/index.md).
 Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
-or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-1,018 (n=14, area over 2 colours, 2026-12-25), SLOW ACV MAMMALIAN 32
-(2026-12-25);
-Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
-1.35, Q-BAL 1.39.
+or the largest n measured (2026-12-25, `notes/counting/gap_area.py`): Line
+1,018 (n=14, area over 2 colours), SLOW ACV MAMMALIAN 32, Fish 1.03, Taglate 1.04,
+Q-BAL 1.08, Befunge 1.18 (n=12), Super SNUSP 1.33.
 
 From above, an exhaustive search below the shipped length (89 tables at
 n=1, 2 in 20 languages, every string over the generator's alphabet,

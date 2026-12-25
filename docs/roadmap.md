@@ -8,28 +8,31 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 Worst of three random tables' size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; 2D languages and images count area.  Measured 2026-12-25 with
-`notes/counting/gap_area.py` on 106 generators, median 4.0 at n=12.  The top 26,
+`notes/counting/gap_area.py` on 106 generators, median 3.8 at n=12.  The top 26,
 n=12 / n=14 / a row added between them (the growth in size over the growth in the
 floor: fixed overhead drops out, so this is what a better table layout can lower; a
 change of route between n=12 and n=14 distorts it):
 
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
-| Line | 1,114 / 1,018 / 986 | OwO | 8.5 / 7.6 / 7.4 |
-| COD | 149 / 144 / 143 | Malbolge | 8.2 / 7.9 / 7.8 |
-| SLOW ACV MAMMALIAN | 42.3 / 34.8 / 32.3 | Markont | 8.1 / 7.8 / 7.7 |
-| Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 4.9 |
-| BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
-| Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Collatz Multiverse | 14.6 / 10.5 / 9.2 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
-| Chicken | 13.6 / 11.7 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
-| Bitdeque | 10.1 / 8.3 / 7.7 | artppeice | 6.5 / 3.8 / 2.9 |
-| Vines | 9.6 / 7.7 / 7.1 | Tubes | 6.4 / 5.7 / 5.4 |
-| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Lorry | 5.7 / 4.2 / 3.8 |
-| Suffolk | 9.5 / 8.9 / 8.7 | Back | 5.4 / 4.9 / 4.8 |
-| Bifunge | 9.3 / 7.7 / 7.2 | bit~ | 5.3 / 4.9 / 4.7 |
+| Line | 1,114 / 1,018 / 986 | Suffolk | 8.4 / 7.7 / 7.5 |
+| COD | 149 / 144 / 143 | Markont | 8.1 / 7.8 / 7.7 |
+| SLOW ACV MAMMALIAN | 42.3 / 34.8 / 32.4 | cheeseburger | 8.0 / 5.7 / 4.9 |
+| Clockwise | 27.1 / 27.0 / 27.0 | StackFlow | 7.9 / 6.2 / 5.6 |
+| BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
+| Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 7.9 / 8.2 |
+| Collatz Multiverse | 14.6 / 10.5 / 9.2 | artppeice | 6.5 / 3.8 / 2.9 |
+| Chicken | 13.6 / 11.7 / 11.0 | Tubes | 6.4 / 5.7 / 5.4 |
+| Bitdeque | 10.1 / 8.3 / 7.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
+| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
+| Bifunge | 9.3 / 7.7 / 7.2 | Quassaunt | 5.7 / 2.4 / 1.3 |
+| Vines | 9.1 / 7.0 / 6.4 | Back | 5.4 / 4.9 / 4.8 |
+| OwO | 8.5 / 7.6 / 7.4 | bit~ | 5.3 / 4.9 / 4.7 |
 
-Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
+Five are above 20 at n=12, Line to BrainIf, and Shakespeare to Bitdeque above 10.
+Quassaunt's programs are no longer than before: since a character may name eight rows
+(2026-12-25) they use 306 characters, not 50, which lowers its floor and puts it here
+from 3.9.  Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
 draw 79% smaller, notes/gap-reattempt/line/).  The table takes some 900 pixels a
 row since its strands are cut to stand close (2026-12-25, notes/line-strands/); the
@@ -179,13 +182,13 @@ Gaps against floors that count only useful programs
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
-| Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
+| Clockwise | 1,292 / 5,169 cells | 1x | 27.1 / 27.0 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 4.4 / 3.6 |
-| Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
-| Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.36 / 1.97 |
+| Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
+| Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
 | Blindfolded Arithmetic | 3,787 / 15,150 characters | 3.3x | 2.89 / 2.71 |
 | Bitdeque | 3,515 / 13,076 characters | 4.0x | 2.49 / 2.21 |
-| Suffolk | 2,846 / 11,678 characters | 1.6x | 5.88 / 5.33 |
+| Suffolk | 2,846 / 11,678 characters | 1.6x | 5.22 / 4.68 |
 | Bifunge | 4,084 / 16,370 cells | 1.6x | 5.88 / 4.86 |
 
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
@@ -197,7 +200,7 @@ programs share a quarter.  SLOW ACV MAMMALIAN: its programs are strings of ten w
 bits a character; commands that commute are not merged, since a jump may land
 between them.  Line: strokes counted by their pixels, one blank pixel apart.  The floor
 is partial: strokes that touch are not counted, and strokes that cross bring it to
-4,573 (gap 997).  A table written by moves and adds alone, as shipped, needs 157,091
+4,573 (gap 998).  A table written by moves and adds alone, as shipped, needs 157,091
 pixels at n=12 (38 a row, gap 29), before kinks have to fit side by side.
 
 Shakespeare: a play in its shortest words, no value overwritten unread, two on
@@ -207,7 +210,7 @@ GOTO names one of the commands, 1.13 to 1.24 bits.  Suffolk: a step adds cells i
 1.39 bits; at 8 characters the count is still 1.8 times the distinct effects.  Bifunge:
 only a character's parity counts, one bit.  Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
-Vines 1.16x at n=12 (gap 8.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
+Vines 1.16x at n=12 (gap 7.7), as almost any character is useful where a vine passes, 3.23 bits a cell at
 most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
 its digits alone carry 3.3 bits a character.
 
