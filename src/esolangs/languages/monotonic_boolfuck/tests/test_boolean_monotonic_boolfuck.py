@@ -53,8 +53,9 @@ def _check_constants() -> None:
 
     for n in range(1, 13):
         for bit in "01":
-            # No loop: the leaf after every byte.
-            length = 8 * n + 12
+            # From two inputs a loop reads a byte a pass.
+            length = 20 if n == 1 else 3 * n + 19 + 2 * int(bit)
+            taken = 20 if n == 1 else 14 * n + 9 + 2 * int(bit)
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate(
                     "Monotonic Boolfuck", bit * (1 << n), **options
@@ -64,11 +65,11 @@ def _check_constants() -> None:
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     io = ReadFirstIO(f"{row:0{n}b}" + "Q", expected=n)
                     machine = _Machine(source, io)
-                    assert count_steps(machine, length) == length
+                    assert count_steps(machine, taken) == taken
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 20502
+    assert three_input_corpus_size("Monotonic Boolfuck") == 20488
     check_walks("Monotonic Boolfuck", lambda table, n: [walk(table, n) or ""], 1)
 
 

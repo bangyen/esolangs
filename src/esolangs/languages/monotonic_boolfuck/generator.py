@@ -13,6 +13,7 @@ only the zero-subtree runs.  A leaf prints ``'0'``/``'1'`` (bits ``v 0 0 0 1
 1 0 0``) reading the 1 on its left.  A constant span is a leaf and an input
 whose halves are equal is consumed untested; both read the 1 on the entry
 cell's left, ``<`` then eight ``,`` a byte then ``>``.
+A constant table from two inputs loops over a 1 an input instead.
 
 A tree over the first inputs can instead write one word of rows, which one
 shared reader indexes (:func:`_words`).
@@ -62,6 +63,10 @@ def _test(zero: str, one: str) -> str:
 def _tree(table: str, n: int) -> str:
     """Return the decision tree."""
     constant = constant_span_test(table)
+    if n > 1 and constant(0, 1 << n):
+        # The 1s absorb every byte, one an input, and the loop ends past them.
+        ones = "1" + ">1" * (n - 1) + "<" * (n - 1)
+        return ones + "[,,,,,,,,>]" + _LEAF[table[0]]
 
     def node(depth: int, start: int) -> str:
         size = 1 << (n - depth)
