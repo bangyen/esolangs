@@ -206,6 +206,9 @@ reader needs a pass to double a unary counter or halve the table, one
 word a line.  What remains is ~150-250 chars, under the 20% bar.
 Packed words (2^beta entries naming their expansion queue) ship from
 n=10 and lose 15% at n=8: 2^(2^beta) queues cost ~120 chars each.
+A random n=12 program is 37% table, two characters for four rows, and 28% the
+16 queues' lines; two rows a word save 14% at n=10, 0.992 over the 12 tables,
+and the queues' feeds or quits for free would save 5.5% or 8.1% (2026-12-25).
 
 LaserFuck's per-input
 51-cell bias run has no shared form (2026-12-18): `,` overwrites, and the
