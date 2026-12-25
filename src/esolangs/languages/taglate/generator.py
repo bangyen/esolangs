@@ -289,27 +289,35 @@ def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[
     return "".join(commands), kept
 
 
+#: How far above its target a seed's character may be found.  2 reaches a digit
+#: from the ``2`` of ``%2F`` and 13 from any URL's ``=``, and 13 reaches all that
+#: any distance does.  Counting down costs a pass a unit, so no third one pays:
+#: over 165 seeds these are 0.3% longer than the best of all distances.
+_CAPS = (13, 2)
+
+
 def _seed_commands(seed: str) -> str:
     """Build a generator seed from the empty queue with bounded ASCII passes.
 
     Each cell is the next URL character, or ``a``/``b``/``d`` of an adjacent
     pair, at most ``cap`` above it, then counted down: one pass a unit of
-    ``cap``.  More layers offer more characters but each costs one command,
-    so the layer count stops once the characters alone outweigh the best.
-    One selection at the most passes that could still win rules most layers
-    out: 6.6 -> 1.6 s on a 14-input table of 26 states.
+    ``cap``.  A layer of URL costs a command a character, so each of
+    :data:`_CAPS` takes the fewest that serve the seed, and then the least
+    ``cap`` they allow.
     """
     targets = list(map(ord, seed))
     best = ""
-    for layers in range(1, len(targets) + 2):
-        values = _url_values(layers)
-        if best and len(values) >= len(best):
-            break
-        # A selection is at least a command a value, less one a target.
-        room = len(best) - 1 - layers - len(values) + len(targets)
-        low, high = 0, min(127, room // len(targets)) if best else 127
-        if high < 0 or not _select(values, targets, high)[0]:
+    for cap in _CAPS:
+        for layers in range(1, len(targets) + 2):
+            values = _url_values(layers)
+            # 2 never reaches some characters, and more layers than this lose.
+            if best and len(values) >= len(best):
+                return best
+            if _select(values, targets, cap)[0]:
+                break
+        else:
             continue
+        low, high = 0, cap
         while low < high:
             middle = (low + high) // 2
             low, high = (
@@ -318,17 +326,15 @@ def _seed_commands(seed: str) -> str:
                 else (middle + 1, high)
             )
         selection, kept = _select(values, targets, low)
-        passes = max(k - t for k, t in zip(kept, targets, strict=True))
-        if best and layers + len(selection) + passes * len(targets) >= len(best):
-            continue
         parts = ["t" * layers, selection]
         # Each j/e rotates once, so a complete pass restores FIFO order.
-        for _ in range(passes):
+        while kept != targets:
             for index, target in enumerate(targets):
                 decrement = kept[index] > target
                 parts.append("j" if decrement else "e")
                 kept[index] -= decrement
-        best = "".join(parts)
+        built = "".join(parts)
+        best = min(best or built, built, key=len)
     return best
 
 
