@@ -46,7 +46,6 @@ bfstack
 brainfuck
 combientiem
 decleq
-fish
 intercal
 line
 malbolge

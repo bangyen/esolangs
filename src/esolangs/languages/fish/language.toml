@@ -4,20 +4,23 @@
 [construction_boundaries]
 constant_vertical_to_fold_floor = { tables = [{ arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_fish.py::test_a_constant_uses_one_column_when_narrow" }
 
+[catalogue]
+folding_constant = "not a tree: the row index is a cell's column, so a constant half keeps its cells (124 at n=8 and 267 at n=10, as random); a fold that steered it to one cell saved nothing on the 12 tables"
+
 [curation]
 backlinks = 91
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the inputs form a Horner index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column, the first number's bytes waiting on the stack where two are read in step"
+qualification = "the inputs' weighted sum, a count where they interchange, is an index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 18 }
 "00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 17 }
 "00110110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 18 }
-"0110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8 }, source_units = 15 }
-"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 19 }
-"0110100110010110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 23 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 14 }
+"01101001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 17 }
+"0110100110010110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 20 }
 "1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 20, "13" = 20, "14" = 20, "15" = 20 }, source_units = 28 }
 "11111110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 18 }
 
@@ -50,7 +53,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.fish.generator:fish_request"
-notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  cells at n=8 / 10 / 12: two adjacent ones 124 -> 92, 255 -> 92, 654 -> 92; contains 101 124 -> 95, 267 -> 95, 794 -> 95; runs of ones by threes 124 -> 101, 267 -> 101, 794 -> 101; parity of paired ANDs 114 -> 100, 267 -> 100, 770 -> 100. row % 5 120 -> 98, 191 -> 98, 313 -> 98.  Counts and thresholds keep the summed routes.  Random tables from n=4 are unchanged and none of 933 tables grew; the 77 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
+notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  cells at n=8 / 10 / 12: two adjacent ones 124 -> 92, 255 -> 92, 654 -> 92; contains 101 124 -> 95, 267 -> 95, 794 -> 95; runs of ones by threes 124 -> 101, 267 -> 101, 794 -> 101; parity of paired ANDs 114 -> 100, 267 -> 100, 770 -> 100.  Counts and thresholds keep the summed routes.  Random tables from n=4 are unchanged and none of 933 tables grew; the 77 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -70,7 +73,7 @@ version = 1
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 71
+size = 56
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fish.generator:fish_request"
@@ -89,9 +92,7 @@ version = 3
 construction = "esolangs.languages.fish.generator:fish_request"
 
 [resource_evidence.execution]
-# Beyond n=45 the packed prefix grows, but the symmetric reader
-# already dominates it. Past n=55 only the integer reader remains.
-# A steered fold (half or quarter) is straight-line to ``;``: D*(C+1) commands.
+# Every line is straight to ``;``.  Past n=55 only the integer reader remains.
 growth = "poly n"
 unit = "commands"
 

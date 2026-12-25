@@ -32,8 +32,8 @@ _SIZES = {
     brainfuck: 191; oBrainfuck: 221; ROTfuck: 387
     """,
     "halves": """
-    brainfuck: 862; Decleq: 1082; Emblema: 1033; Fish: 254; INTERCAL: 564;
-    oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; Subleq: 704; Tubes: 1674
+    brainfuck: 862; Decleq: 1082; Emblema: 1033; INTERCAL: 564; oBrainfuck: 937;
+    Qrain: 2569; ROTfuck: 1414; Subleq: 704; Tubes: 1674
     """,
     "thirds": """
     brainfuck: 1038; oBrainfuck: 1136; ROTfuck: 1733
