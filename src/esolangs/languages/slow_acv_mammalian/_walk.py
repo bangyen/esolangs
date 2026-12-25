@@ -82,9 +82,13 @@ class _Arrays:
     def go(self, to: int) -> None:
         """Move to array ``to`` by the current one's head."""
         if self.at != to:
-            while (self.at + self.cells[self.at][0]) % _ARRAYS != to:
-                self.run(["SEED"])
-            self.run(["SPRINT"])
+            head, step = self.cells[self.at][0], self.at + 1
+            seeds = next(
+                seeds
+                for seeds in range(_MODULUS)
+                if (self.at + (head + step * seeds) % _MODULUS) % _ARRAYS == to
+            )
+            self.run(["SEED"] * seeds + ["SPRINT"])
 
     def landing(self) -> int:
         """Return where a jump from the current array lands."""
