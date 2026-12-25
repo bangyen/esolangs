@@ -18,6 +18,7 @@ def plain(table: str) -> str:
 ROUTES = {
     "ignored inputs": ("_same", False),
     "shared subtrees": ("_limits", ()),
+    "two rows a leaf": ("_two_rows", []),
     "lookup": ("lookup", ...),
     "state walk": ("walk", None),
 }

@@ -17,11 +17,11 @@ blind_reimplementation = 2026-12-10
 execution = 12
 
 [catalogue]
-folding_ignored_read = "the lookup makes a real input cheap before it can fold a middle ignored one: at n=8 dense the eighth real input adds 133 chars to the n=7 tree's 511, while an ignored input 3 needs an IGN level (84 chars) and splits the numeral, 162 (the tree's shared fold: 128); a leading or trailing one is a 3- or 5-char ?II read, and from n=10 a middle one is under half (216 against 557)"
+folding_ignored_read = "the lookup makes a real input cheap before it can fold a middle ignored one: at n=8 dense the eighth real input adds 162 chars to the n=7 tree's 255, while an ignored input 3 adds 48 to it by the tree's shared fold; in the lookup it needs an IGN level (84 chars) and splits the chain"
 
 [proof_status]
 labels = ["tree"]
-qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows. A walk keeps the state as a selector that puts its next state ahead of the entries it passed over; the answer prints and one read at the end of input erases what is left"
+qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries, one every two rows, into a closure a level and reads between them; a lookup's E and every V walk all rows. A walk keeps the state as a selector that puts its next state ahead of the entries it passed over; the answer prints and one read at the end of input erases what is left"
 
 [evidence]
 version = 1
@@ -29,7 +29,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 362
+size = 262
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -37,7 +37,7 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 407
+size = 286
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -47,29 +47,28 @@ version = 1
 archive_context = {}
 
 [ablations.lookup]
-kind = "replay"
-baseline_revision = "d41cf84ffe3b79661378509aba46cc492154eff3"
+kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4063, after = 1474, unit = "chars" }
+source = { value = 807, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-25
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
-notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax N STEP FINAL B I then the entries 1/0, one char each; the Church numeral N (by doubling from I and 2 = W B) iterates STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. A leading or trailing ignored input is a ?II read; a middle one folds into a chain abstracted over STEP. T + 283 chars and the numeral on every table using all inputs; the tree wins to n=7. Rewrites and workspace are walked over every row."
+notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax CHAIN STEP B I, then an entry every two rows, one char each, then (?C)C10?C. O m f = f (m f), so CHAIN, O(O(..(CI FINAL))), applies STEP once a level at 3 chars each, where a Church numeral took 119 to 215. STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) starts from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. An entry is I, O, L or ?, which on the terms after it read the last input and then print one of its four functions. A leading ignored input is a ?II read; a middle one is a level of the chain; the last ones are ?II reads after I/C entries, one a row. T/2 + 3n + 265 chars on every table using all inputs; the tree, whose leaves may be the same entries, wins to n=7. Random n=12 was 4,561 chars with an entry a row and the numeral, and is 2,349."
 
 [ablations.root_bindings]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 362, unit = "chars" }
+source = { value = 262, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
-notes = "Binding every repeated subtree at the root, not its immediate dominator, gave random n=8 tables about 30,000 chars against the plain tree's 1,023. Dominator lets with a size cap give mod3_narrow 2,521 chars at n=16 against 262,143."
+notes = "Binding every repeated subtree at the root, not its immediate dominator, gave random n=8 tables about 30,000 chars against the plain tree's 1,023 then. Dominator lets with a size cap give mod3_narrow 2,521 chars at n=16 against 262,143."
 
 [resource_evidence]
 version = 3
@@ -101,11 +100,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 29 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 27 }
-"00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 31 }
+"00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 8 }, source_units = 27 }
+"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 8, "5" = 8, "6" = 9, "7" = 9 }, source_units = 27 }
+"00110110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 8, "3" = 8, "4" = 9, "5" = 8, "6" = 7, "7" = 8 }, source_units = 27 }
 "0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 15 }
-"01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 31 }
-"0110100110010110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 63 }
-"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 63 }
-"11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 29 }
+"01101001" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 9, "7" = 8 }, source_units = 27 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 9, "2" = 8, "3" = 9, "4" = 8, "5" = 9, "6" = 10, "7" = 9, "8" = 8, "9" = 9, "10" = 10, "11" = 9, "12" = 10, "13" = 9, "14" = 8, "15" = 9 }, source_units = 43 }
+"1101001101101101" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 9, "4" = 10, "5" = 10, "6" = 9, "7" = 9, "8" = 10, "9" = 9, "10" = 8, "11" = 9, "12" = 9, "13" = 9, "14" = 10, "15" = 9 }, source_units = 43 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 7, "7" = 8 }, source_units = 27 }

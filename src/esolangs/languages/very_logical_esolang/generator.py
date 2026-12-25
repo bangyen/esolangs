@@ -9,16 +9,15 @@ dominator, as ``([x] body) X``.  The basis has no K, so ``[x]`` uses only
 body, and the ``?`` that drops a branch drops its copy.
 
 An ignored input is ``?II X``, which reads a bit and continues as X: 3
-atoms against ``W ? X``'s 8 (n=8 x1 179 -> 87 chars).  An ignored last input is
-read once behind the leaf instead, each ``O b`` there reading before it prints.
+atoms against ``W ? X``'s 8 (n=8 x1 173 -> 81 chars).  A leaf may also be one of
+four atoms for two rows, which reads the last input itself (:data:`_ENTRIES`).
 A dense table instead stores its entries once (:func:`lookup`).  A state machine
-is walked where shorter (:func:`walk`): two adjacent ones at n=12, 1,329 -> 554
-chars.
+is walked where shorter (:func:`walk`): two adjacent ones at n=12, 403 chars.
 
 Size:
-    Linear in T = 2^n: the plain tree is 4T - 1 chars and races every
-    binding depth; the lookup's T + 283 plus its numeral wins from n=8.
-    n=8 parity: 362 chars; n=16 parity: 407 chars.
+    Linear in T = 2^n: the plain tree is 2T + 9 chars and races every
+    binding depth; the lookup's T/2 + 3n + 265 wins from n=8.
+    n=8 parity: 262 chars; n=16 parity: 286 chars.
 
 Decisions:
     Unlambda syntax, 2 chars an atom less one; CC syntax's parentheses cost
@@ -40,6 +39,8 @@ from esolangs.runtime._program import Program
 
 #: A term: an atom, a bound variable (an int), or an application.
 type _Term = str | int | tuple[_Term, _Term]
+#: The number of each subtree, a level at a time.
+type _Levels = tuple[tuple[int, ...], ...]
 
 #: ``B x y z = x (y z)``, the page's derivation.
 _B: _Term = ("C", (("G", ("C", "C")), ("G", "I")))
@@ -49,6 +50,22 @@ _W: _Term = ("C", (("G", ("C", ("L", "I"))), ("C", "C")))
 
 #: Reads one bit and continues as its argument.
 _SKIP: _Term = (("?", "I"), "I")
+
+
+#: What two rows store, the last input's 0 first, and the terms after it, which it
+#: heads.  With ``r x y`` a read that keeps ``x`` on 1, they go to
+#:   I: r C C 1 0 ?, and C 1 0 ? prints 1,
+#:   O: C (r C C) 1 0 ? = r C C 0 1 ?, which prints 0,
+#:   L: r C (C C) 1 0 ?, and C C 1 0 ? = C 0 1 ? prints 0,
+#:   ?: C 1 0 ? on 0 and on 1 ? C 1 0 ?, a read past the end, so I 0 ?.
+#: The ``C`` at the end completes one read past the end, dropping the other bit.
+_ENTRIES = {"00": "O", "11": "I", "01": "L", "10": "?"}
+_READS: tuple[_Term, ...] = ("?", "C"), "C", "1", "0", "?", "C"
+
+
+def _paired(rows: str) -> str:
+    """Return the entry of every two ``rows``."""
+    return "".join(_ENTRIES[rows[at : at + 2]] for at in range(0, len(rows), 2))
 
 
 class _Abstraction:
@@ -118,7 +135,12 @@ class _Abstraction:
             t, rule = todo.pop()
             if rule == "W":
                 arg, fun = done.pop(), done.pop()
-                done.append(join(_W, join(join("G", fun), arg)))
+                if fun == "I":
+                    done.append(join("O", arg))
+                elif arg == "I":
+                    done.append(join(_W, fun))
+                else:
+                    done.append(join(_W, join(join("G", fun), arg)))
             elif rule == "C":
                 assert isinstance(t, tuple)
                 done.append(join(join("C", done.pop()), t[1]))
@@ -176,14 +198,18 @@ def _node(ab: _Abstraction, one: _Term, zero: _Term) -> _Term:
 
 
 def _build(
-    truth_table: str, depth_limit: int, cap: int, *, skip: bool = False
+    ids: _Levels,
+    leaves: str,
+    after: tuple[_Term, ...],
+    depth_limit: int,
+    cap: int,
 ) -> str | None:
     """Bind each repeated subtree above ``depth_limit`` at its immediate dominator.
 
-    With ``skip`` each leaf ``O b`` reads one more input before it prints.
+    ``ids`` numbers the subtrees a level at a time, down to ``leaves``.  The tree is
+    applied to ``after``, which the leaf picked then heads.
     Return ``None`` once a subtree's term reaches ``cap`` atoms.
     """
-    ids = subtree_ids(truth_table)
     n = len(ids) - 1
     children: dict[tuple[int, int], tuple[tuple[int, int], tuple[int, int]]] = {}
     parents: dict[tuple[int, int], list[tuple[int, int]]] = {}
@@ -195,7 +221,7 @@ def _build(
             children[(d, node)] = pair
             for child in pair:
                 parents.setdefault(child, []).append((d, node))
-    leaf = {node: truth_table[row] for row, node in enumerate(ids[n])}
+    leaf = {node: leaves[row] for row, node in enumerate(ids[n])}
     root: tuple[int, int] = (0, ids[0][0])
     # Immediate dominators, level by level: the parents' common dominator.
     idom: dict[tuple[int, int], tuple[int, int]] = {}
@@ -233,7 +259,7 @@ def _build(
         for node in dict.fromkeys(ids[d]):
             v = (d, node)
             if d == n:
-                made[v] = ("O", leaf[node]) if skip else leaf[node]
+                made[v] = leaf[node]
                 continue
             zero, one = children[v]
             term = _node(ab, ref(one), ref(zero))
@@ -243,29 +269,35 @@ def _build(
                 if ab.atoms(term) >= cap:
                     return None
             made[v] = term
-    return _unlambda((made[root], _SKIP if skip else "I"))
+    whole = made[root]
+    for term in after:
+        whole = whole, term
+    return _unlambda(whole)
 
 
-def _limits(truth_table: str) -> list[int]:
+def _two_rows(ids: _Levels) -> list[tuple[_Levels, str, tuple[_Term, ...]]]:
+    """Return what :func:`_build` takes for the tree with two rows a leaf."""
+    rows = "".join(map(str, ids[-1]))
+    return [(ids[:-1], _paired(rows), _READS)]
+
+
+def _limits(ids: _Levels) -> list[int]:
     """Return each depth limit that binds a subtree the one before does not."""
-    levels = [len(set(row)) for row in subtree_ids(truth_table)]
+    levels = [len(set(row)) for row in ids]
     return [d + 1 for d in range(1, len(levels) - 1) if levels[d] < 2 * levels[d - 1]]
 
 
 def very_logical_esolang(truth_table: str) -> str:
     """Return a program printing ``truth_table[row]`` for each input row."""
     _validate_truth_table(truth_table)
-    n = len(truth_table).bit_length() - 1
-    best = _build(truth_table, 0, 1 << (n + 2))
+    ids = subtree_ids(truth_table)
+    best = _build(ids, truth_table, ("I",), 0, 2 * len(truth_table) + 2)
     assert best is not None
-    races = [(truth_table, limit, False) for limit in _limits(truth_table)]
-    pairs = truth_table[::2]
-    if n > 1 and _same(pairs, truth_table[1::2]):
-        races += [(pairs, limit, True) for limit in (0, *_limits(pairs))]
-    for table, limit, skip in races:
-        built = _build(table, limit, (len(best) + 1) // 2, skip=skip)
-        if built is not None and len(built) < len(best):
-            best = built
+    for levels, leaves, after in ((ids, truth_table, ("I",)), *_two_rows(ids)):
+        for limit in (0, *_limits(levels)):
+            built = _build(levels, leaves, after, limit, (len(best) + 1) // 2)
+            if built is not None and len(built) < len(best):
+                best = built
     if len(set(truth_table)) > 1:
         best = min(best, lookup(truth_table), key=len)
         best = min(best, walk(truth_table, len(best)) or best, key=len)
@@ -276,28 +308,32 @@ def very_logical_esolang(truth_table: str) -> str:
 #: by the bracket abstraction above with ``B`` and ``W`` written out.
 _CC_B = "C(G(CC)(GI))"
 _CC_W = "C(G(C(LI))(CC))"
-#: ``STEP k p s = k (DBL p) (p (λu. p (λv. ? v u) s) s)``: from the
-#: absorber ``p = P_m`` (``P_m k f x_1..x_m = k (f x_1..x_m)``, ``P_1 = B``,
-#: ``DBL p k f = p (λg. p k g) f``) and the selector s it builds ``P_2m``
-#: and the next selector, which packs each half of its entries into a
-#: closure and reads between them.
-_STEP = (
-    "C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI))"
-    "(C(G(CC)(GI))))(C(C(G(CC)(GI)))(C(G(C(LI))(CC))(G(C(G(CC)(GI)))I)))))"
-    "(C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(C(LI))(CC))(G(C(G(CC)"
-    "(GI)))(C(G(CC)(GI))C(C(C(G(CC)(GI)))(C?))))))I)))"
-)
 #: ``FINAL p s = p I s``: the last absorber takes every entry and hands them
 #: to the selector, so nothing is dropped.
 _FINAL = "CII"
-#: ``IGN k p s = k p (p (? I I) s)``: an ignored input's level reads its
-#: bit and passes the selector on.
-_IGNORE = (
-    "C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI)))))"
-    "(CI(?II)))"
-)
-#: Church successor ``λm f x. f (m f x)``.
-_SUCC = "C(G(CC)(GI))(C(G(C(LI))(CC)))(G(C(G(CC)(GI))))"
+
+
+@cache
+def _step() -> str:
+    """``STEP k p s = k (DBL p) (p (u -> p (v -> ? v u) s) s)``.
+
+    From the absorber ``p = P_m`` (``P_m k f x_1..x_m = k (f x_1..x_m)``,
+    ``P_1 = B``, ``DBL p k = p (p k)``) and the selector s it builds ``P_2m``
+    and the next selector, which packs each half of its entries into a
+    closure and reads between them.
+    """
+
+    def step(app: _Join, bind: _Bind) -> _Term:
+        second = bind(3, app(1, bind(4, app("?", 4, 3)), 2))
+        return app(0, bind(5, app(1, app(1, 5))), app(1, second, 2))
+
+    return _close(step, 3)
+
+
+@cache
+def _ignore() -> str:
+    """``IGN k p s = k p (p (? I I) s)``: a level reads its bit and keeps ``s``."""
+    return _close(lambda app, _: app(0, 1, app(1, _SKIP, 2)), 3)
 
 
 def _app(fun: str, arg: str) -> str:
@@ -305,67 +341,57 @@ def _app(fun: str, arg: str) -> str:
     return fun + (arg if len(arg) == 1 else f"({arg})")
 
 
-@cache
-def _numeral(count: int) -> str:
-    """The Church numeral ``count`` >= 1 by doubling, from ``I`` and ``2 = W B``."""
-    if count < 3:
-        return "I" if count == 1 else _app(_CC_W, _CC_B)
-    twice = _app(_app(_CC_B, _numeral(2)), _numeral(count // 2))
-    return _app(_SUCC, twice) if count % 2 else twice
-
-
-def _stored(outputs: str, unread: int) -> str:
-    """Spell the stored ``outputs``, the chosen one printing after ``unread`` reads.
-
-    A bare ``1``/``0`` prints as it is chosen.  ``I``/``C`` instead picks from
-    ``10`` behind the reads, and :func:`_erase` drops the bit not picked: left
-    as an argument it would print too.
-    """
-    if not unread:
-        return outputs
-    picks = outputs.translate(str.maketrans("10", "IC"))
-    return f"{picks}({'?II' * unread}({_erase()}))10"
+def _times(count: int, term: str) -> str:
+    """Return ``f -> f (.. (term f))``, ``count`` of ``f``, as ``O m f = f (m f)``."""
+    return "O(" * (count - 1) + (_app("O", term) if count else term) + ")" * (count - 1)
 
 
 @cache
 def _erase() -> str:
     """``a b = a (? b b)``: ``a``, then a read past the input's end drops ``b``."""
-    return _close(lambda app: app(0, app("?", 1, 1)), 2)
+    return _close(lambda app, _: app(0, app("?", 1, 1)), 2)
 
 
 def lookup(truth_table: str) -> str:
     """Pack the stored entries into closures a level at a time, reading each.
 
-    CC syntax ``N STEP FINAL B I`` then the entries over the essential
-    inputs, ``1``/``0`` one char each: the numeral N iterates
-    :data:`_STEP` from the absorber ``B`` and the selector ``I``, so the
-    result takes every entry, packs each half into a closure and reads
-    with ``? v u``; the chosen bare entry prints.  An ignored input before
-    the first essential one is read by a ``?II`` prefix, one after the
-    last before the entry prints (:func:`_stored`).  Between them the
-    levels, input 0 innermost, are abstracted over STEP: C for a t-free
-    rest, ``W (G N rest)`` for a later run, B for :data:`_IGNORE`.
+    CC syntax ``CHAIN STEP B I``, then an entry for every two rows of the inputs
+    that count, then :data:`_READS`, by which the entry reads the last input.
+    If that is ignored, an entry for every row, then the reads it is behind.
+    CHAIN applies :func:`_step` once a level to :data:`_FINAL` (:func:`_times`),
+    then to the absorber ``B`` and the selector ``I``, so the result takes every
+    entry, packs each half into a closure and reads with ``? v u``.  An ignored
+    input before the first that counts is read by a ``?II`` prefix, one after it is
+    a level of :func:`_ignore`.  Input 0 is the innermost level.
     """
     n = _validate_truth_table(truth_table)
     kept = essential_inputs(truth_table, n)
-    entries = read_at(truth_table, kept, n)
-    first, last = kept[0], kept[-1]
-    chain, i = _FINAL, first
-    while i <= last:
+    rows = read_at(truth_table, kept, n)
+    if kept[-1] == n - 1:
+        levels, end = kept[:-1], n - 1
+        entries, terms = _paired(rows), _READS
+    else:
+        # I or C picks from ``1 0`` behind the reads of the ignored last inputs.
+        levels, end = kept, kept[-1] + 1
+        entries = rows.translate(str.maketrans("01", "CI"))
+        behind: _Term = (("?", "C"), "C")
+        for _ in range(n - 1 - end):
+            behind = (_SKIP, behind)
+        terms = (behind, *_READS[2:])
+    reads = "".join(_app("", _cc(term)) for term in terms)
+    first = kept[0]
+    if not levels:
+        return f"{'?II' * first}{entries}{reads}"
+    chain, i = _app("CI", _FINAL), first
+    while i < end:
         run = i
-        while i in kept:
+        while i in levels:
             i += 1
-        numeral = _numeral(i - run)
-        if chain == _FINAL:
-            chain = _app(_app("C", numeral), chain)
-        else:
-            chain = _app(_CC_W, _app(_app("G", numeral), chain))
-        while i <= last and i not in kept:
-            chain, i = _app(_app(_CC_B, _IGNORE), chain), i + 1
-    head = (
-        _app(_app(_numeral(n), _STEP), _FINAL) if len(kept) == n else _app(chain, _STEP)
-    )
-    return f"{'?II' * first}{head}({_CC_B})I{_stored(entries, n - 1 - last)}"
+        # The first of the last run takes FINAL itself.
+        chain = _times(i - run - (run == first), chain)
+        while i < end and i not in levels:
+            chain, i = _app(_app(_CC_B, _ignore()), chain), i + 1
+    return f"{'?II' * first}{_app(chain, _step())}({_CC_B})I{entries}{reads}"
 
 
 def _cc(term: _Term) -> str:
@@ -376,8 +402,12 @@ def _cc(term: _Term) -> str:
     return term
 
 
-def _close(build: Callable[[Callable[..., _Term]], _Term], names: int) -> str:
-    """Return ``build(app)`` over variables ``0..names - 1`` abstracted, as CC."""
+type _Join = Callable[..., _Term]
+type _Bind = Callable[[int, _Term], _Term]
+
+
+def _close(build: Callable[[_Join, _Bind], _Term], names: int) -> str:
+    """Return ``build(app, bind)`` over variables ``0..names - 1`` abstracted, as CC."""
     ab = _Abstraction()
 
     def app(*terms: _Term) -> _Term:
@@ -386,7 +416,7 @@ def _close(build: Callable[[Callable[..., _Term]], _Term], names: int) -> str:
             term = ab.join(term, arg)
         return term
 
-    term = build(app)
+    term = build(app, ab.abstract)
     for name in reversed(range(names)):
         term = ab.abstract(name, term)
     return _cc(term)
@@ -404,9 +434,10 @@ def _selector(skipped: int) -> str:
 
 
 def walk(truth_table: str, beat: int) -> str | None:
-    """Walk a state machine: ``N STEP BASE start``, a state a selector of entries.
+    """Walk a state machine, a state a selector of entries.
 
-    CC syntax.  ``STEP r s = ? (s r one..) (s r zero..)`` reads a bit, and the
+    CC syntax ``CHAIN STEP start``, CHAIN applying STEP an input to BASE.
+    ``STEP r s = ? (s r one..) (s r zero..)`` reads a bit, and the
     state ``s`` puts its next state behind ``r``, with the entries it passed over.
     The basis has no K, so these pile up as arguments.  ``BASE s`` has the answer
     state pick ``C`` or ``I``, which prints, and a last ``? s s`` at the end of
@@ -419,10 +450,12 @@ def walk(truth_table: str, beat: int) -> str | None:
         return None
     # A move or an answer no row meets is any.
     zero, one = ([_selector(to or 0) for to in half] for half in found.moves)
-    step = _close(lambda app: app("?", app(1, 0, *one), app(1, 0, *zero)), 2)
-    last = _close(lambda app: app(0, _erase(), "1", "0"), 1)
-    base = _close(lambda app: app(0, last, *["CI"[bool(a)] for a in found.answers]), 1)
-    return _app(_app(_app(_numeral(n), step), base), _selector(found.start))
+    step = _close(lambda app, _: app("?", app(1, 0, *one), app(1, 0, *zero)), 2)
+    last = _close(lambda app, _: app(0, _erase(), "1", "0"), 1)
+    base = _close(
+        lambda app, _: app(0, last, *["CI"[bool(a)] for a in found.answers]), 1
+    )
+    return _app(_app(_times(n - 1, _app("CI", base)), step), _selector(found.start))
 
 
 def very_logical_esolang_request(request: GenerationRequest) -> Program:

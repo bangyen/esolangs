@@ -4,7 +4,12 @@ import dataclasses
 import random
 
 import esolangs
-from esolangs.languages.very_logical_esolang.generator import _numeral, lookup, walk
+from esolangs.languages.very_logical_esolang.generator import (
+    _times,
+    lookup,
+    very_logical_esolang,
+    walk,
+)
 from esolangs.languages.very_logical_esolang.interpreter import run as interpret
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
@@ -42,29 +47,31 @@ def test_a_walk_reads_once_past_the_input() -> None:
             assert (io.position(), io.past_end) == (n, 1)
 
 
-def test_a_stored_answer_prints_after_ignored_last_inputs() -> None:
-    """The answer is chosen at input 4, but two bits are still to be read."""
+def test_an_answer_prints_after_the_last_input() -> None:
+    """Entries of two rows, in a lookup and a tree, ignored last inputs or not."""
     table = _by_runs((2, 2), 3)
     padded = "".join(answer * 4 for answer in table)
-    source = lookup(padded)
-    for row in range(1 << 6):
-        io = _LateIO(f"{row:06b}")
-        interpret(source, io)
-        assert (io.getvalue(), io.position()) == (padded[row], 6)
-        assert io.past_end == 1
+    for rows in (table, padded):
+        n = len(rows).bit_length() - 1
+        for source in (lookup(rows), very_logical_esolang(rows)):
+            for row, answer in enumerate(rows):
+                io = _LateIO(f"{row:0{n}b}")
+                interpret(source, io)
+                assert (io.getvalue(), io.position()) == (answer, n)
+                assert io.past_end == 1
 
 
 class _LateIO(ScriptedIO):
     """Fail on output before the last input is read."""
 
     def _write(self, value: str) -> None:
-        assert self.position() == 6
+        assert self.position() == len(self._source)
         super()._write(value)
 
 
-def test_a_numeral_iterates_its_count() -> None:
-    """``N (? I I) 1`` reads N bits before the 1 prints."""
+def test_a_term_is_repeated_by_its_count() -> None:
+    """``N (? I I)`` over a bare 1 reads N bits before the 1 prints."""
     for count in range(1, 18):
         io = ScriptedIO("0" * 20)
-        interpret(f"{_numeral(count)}(?II)1I", io)
+        interpret(f"{_times(count - 1, 'CI(1I)')}(?II)", io)
         assert (io.getvalue(), io.position()) == ("1", count)
