@@ -241,14 +241,6 @@ n = 8) has no reader; its complement half ships as the negated pick
 (2026-12-22).  BrainIf's NAND and NOR are OR plus the 758-char climb: on the all-ones row
 every read leaves 49, and a cell reaches 48 only through 48 increments
 guarded by 0..47, so any table answering 0 there pays it.
-Nybbleist's weights mod 16 come from trying up to 225 for the second and
-third class, not from a rule.  Mixed radix (each weight the product of the
-classes before) always works when the classes have at most 16 combinations,
-but makes every sum distinct, and `_counted` spells a label a sum: the search
-finds weights whose sums collide only where the answers agree.  Radix lost on
-27 of 280 random two- and three-class tables at n = 4..10 (+0.42% in all,
-up to +46.3%), 22 of them where radix fits, and on 2 of 204 named and random
-tables (2026-12-24, notes/nybbleist-radix/).
 Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
 the last input's seven padding bits: skipping them saves about 7 characters
 a program but leaves an input byte half-consumed (ruled 2026-12-22).

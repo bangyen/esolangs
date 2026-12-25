@@ -65,7 +65,6 @@ malbolge
 minsky_swap
 moar_cheese_3
 monotonic_boolfuck
-nybbleist
 obrainfuck
 one_866_025_4037
 owo

@@ -4,7 +4,7 @@ admitted = 2026-11-15T17:46:39-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "packs four answers per pushed nybble, jumps to the block the first inputs name, drops half the front per zero and shifts by the last two essential inputs; affine tables XOR selected inputs; a table symmetric in its essential inputs, the answer a function of their sum mod 16, adds them in X and jumps to the count's label; a table few states answer walks a labelled block a state, counting the inputs in the deque"
+qualification = "packs four answers per pushed nybble, jumps to the block the first inputs name, drops half the front per zero and shifts by the last two essential inputs; a table few states answer walks a labelled block a state, counting the inputs in the deque"
 
 [evidence]
 version = 1
@@ -12,7 +12,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 32
+size = 47
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
@@ -21,7 +21,7 @@ construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 454
+size = 460
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
@@ -29,7 +29,7 @@ construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 46
+size = 51
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
@@ -41,62 +41,39 @@ archive_context = {}
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 454, unit = "chars" }
+source = { value = 460, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "A table at most 15 states answer walks them: the deque holds a token an input, and a state's labelled block answers on an empty deque, else reads an input and jumps. Chars at n=6 / 8 / 10 / 12: two adjacent ones 109 -> 61, 196 -> 63, 454 -> 65, 1,289 -> 67; contains 101 109 -> 72, 196 -> 74, 454 -> 76, 1,345 -> 78; runs of ones by threes 109 -> 74, 196 -> 107, 454 -> 109, 1,345 -> 111; row % 5 109 -> 88, 164 -> 90, 187 -> 92, 234 -> 94. An ignored input's token has the block repeat, 3 chars a state; 168 such tables at n=5..10 22,020 -> 13,731. Random tables from n=5 are unchanged and none of 2,542 tables grew; the 320 changed ones answer every row checked and miss each flipped one (notes/machine-screen/nycheck.py). The witness rules name no table that walks; _check_walks in the language's test pins two."
-
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 68, after = 50, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "X summed the ones mod 16 on a symmetric table. Each class now adds a weight, any that leaves every sum mod 16 one answer. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; the even inputs' above the odd ones' 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; row divisible by 3 109 -> 81, 196 -> 104, 454 -> 127, 1,345 -> 228. Of 10,749 corpus tables 841 programs changed, none longer, the best 52.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 64,368 rows ran right. First recorded at 68 -> 63 chars (2026-12-23, 8ef790b75); later changes took the rest."
-
-[ablations.affine_xor]
-kind = "measurement"
-witness = { arity = 4, rule = "parity" }
-source = { value = 32, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-11-15
-construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "XOR accumulates the essential bits in one register. Deque selection for the same table measured 104 chars."
+notes = "A table at most 127 states answer walks them: the deque holds a token an input, and a state's labelled block answers on an empty deque, else reads an input and jumps. 0.449 of the size over the 12 benchmark tables, seven of them shorter. Chars at n=8 / 12: parity 51 / 55, multiples of three 66 / 70, three 1s in a row 81 / 85, balanced brackets 111 / 145. The witness rules name no table that walks; test_walks_grow_by_a_token_an_input pins two."
 
 [ablations.packed_nybbles]
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 876, after = 196, unit = "chars" }
+source = { before = 876, after = 202, unit = "chars" }
 rows = [0, 1, 2, 3, 252, 253, 254, 255]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-27
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "The deque carries four answers per element. Y holds the selected nybble across the final two reads, which shift it by two or one on zero. A four-row projection loads Y directly. Both cases share the decoder. AND now walks (46 chars), so the witness is random 1847; the baseline is 876 on either."
+notes = "The deque carries four answers an element. Y holds the selected nybble across the final two reads, which shift it by two or one on zero. 0.654 of the size over the 12 benchmark tables, seven of them shorter."
 
 [ablations.block_jump]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 311, after = 196, unit = "chars" }
+source = { before = 311, after = 202, unit = "chars" }
 rows = [0, 1, 2, 3, 252, 253, 254, 255]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "A label read from a register lands inside the pushes, so one jump replaces the first trims and each later input drops on one branch only. The baseline trims either end at every input. Full random tables save 11.7% at n=4, 29.0% at n=7, 50.6% at n=10 and 63.0% at n=14. AND now walks (46 chars), so the witness is random 1847; the baseline is 311 on either."
+notes = "A label read from a register lands inside the pushes, so one jump replaces the first trims and each later input drops on one branch only. 0.761 of the size over the 12 benchmark tables, seven of them shorter. The baseline trims either end at every input."
 
 [audits]
 trick_prototype = 2026-11-27
@@ -108,10 +85,8 @@ version = 3
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 
 [resource_evidence.execution]
-# An all-zero row runs every instruction: 2n reads, 2J to form and take the
-# jump, T/4 pushes, n-2-J tests, H-1 drops, one pop, five shifts and five
-# answer commands.  With no jump (n<=3) two fewer, and n=2 loads Y directly.
-# A walk runs at most seven an input.
+# An all-zero row runs every instruction: the pushes and at most as many drops.
+# A walk runs at most six an input.
 growth = "linear"
 unit = "steps"
 
@@ -134,22 +109,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 36 }
-"00001100" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 16, "3" = 16, "4" = 15, "5" = 15, "6" = 14, "7" = 14 }, source_units = 46 }
-"00110110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 49 }
-"0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9 }, source_units = 18 }
-"01101001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 25 }
-"0110100110010110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 32 }
-"1101001101101101" = { commands_by_row = { "0" = 26, "1" = 25, "2" = 24, "3" = 23, "4" = 25, "5" = 24, "6" = 23, "7" = 22, "8" = 24, "9" = 23, "10" = 22, "11" = 21, "12" = 23, "13" = 22, "14" = 21, "15" = 20 }, source_units = 68 }
-"11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 36 }
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 454, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "The deque holds the inputs in the order the states pop them, or the first number alone, a state popping its bit and the next reading the second's. Chars at n=8 / 10 / 12: a & b not 0 196 -> 74 / 454 -> 80 / 1,069 -> 86, a < b 196 -> 87 / 454 -> 93 / 1,106 -> 99. 1,948 tables: 344 changed, none grew, 4,004 of their rows right, 42 of 42 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
+"00000001" = { commands_by_row = { "0" = 25, "1" = 24, "2" = 24, "3" = 23, "4" = 24, "5" = 23, "6" = 23, "7" = 22 }, source_units = 46 }
+"00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 18, "3" = 18, "4" = 17, "5" = 17, "6" = 16, "7" = 16 }, source_units = 39 }
+"00110110" = { commands_by_row = { "0" = 21, "1" = 20, "2" = 19, "3" = 18, "4" = 20, "5" = 19, "6" = 18, "7" = 17 }, source_units = 55 }
+"0110" = { commands_by_row = { "0" = 17, "1" = 16, "2" = 15, "3" = 14 }, source_units = 35 }
+"01101001" = { commands_by_row = { "0" = 25, "1" = 24, "2" = 24, "3" = 23, "4" = 24, "5" = 23, "6" = 23, "7" = 22 }, source_units = 46 }
+"0110100110010110" = { commands_by_row = { "0" = 32, "1" = 31, "2" = 31, "3" = 30, "4" = 31, "5" = 30, "6" = 30, "7" = 29, "8" = 31, "9" = 30, "10" = 30, "11" = 29, "12" = 30, "13" = 29, "14" = 29, "15" = 28 }, source_units = 47 }
+"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 27, "2" = 26, "3" = 25, "4" = 27, "5" = 26, "6" = 25, "7" = 24, "8" = 26, "9" = 25, "10" = 24, "11" = 23, "12" = 25, "13" = 24, "14" = 23, "15" = 22 }, source_units = 70 }
+"11111110" = { commands_by_row = { "0" = 25, "1" = 24, "2" = 24, "3" = 23, "4" = 24, "5" = 23, "6" = 23, "7" = 22 }, source_units = 46 }
