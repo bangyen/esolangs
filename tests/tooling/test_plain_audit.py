@@ -47,7 +47,6 @@ brainfuck
 combientiem
 line
 malbolge
-one_866_025_4037
 qrain
 slashes
 unary
