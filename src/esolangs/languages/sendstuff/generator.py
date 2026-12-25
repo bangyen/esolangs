@@ -19,7 +19,7 @@ n=12: 69 chars, parity 87).
 Size:
     O(T) size and build time: at most T - 1 diagram nodes, or 5 digits per
     16 rows;
-    n=8 constant zero: 87 chars; n=10 parity: 87 chars, n=10 random 1847: 1,153 chars.
+    n=8 constant zero: 87 chars; n=10 parity: 87 chars, n=10 random 1847: 1,009 chars.
 """
 
 from collections import Counter

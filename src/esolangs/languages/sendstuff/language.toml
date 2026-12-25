@@ -58,7 +58,7 @@ notes = "InputNumber modulo 10^k + 1 is b - a for halves a and b, and modulo 9 t
 [ablations.one_constant_20261220]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 2266, unit = "chars" }
+source = { value = 2093, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -70,7 +70,7 @@ notes = "InputNumber reads all the bits as one decimal number V, and seven sends
 [ablations.ranked_wide_names_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1153, unit = "chars" }
+source = { value = 1009, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -107,10 +107,23 @@ construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1153
+size = 1009
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
+
+[ablations.macro_arguments_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 780, after = 661, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
+notes = "A run of digits writes the one before with its argument doubled, the last four factors are macros the level's zeros name, and an input's node is one macro. The setup shrinks by 119 chars at n=8 and 144 at n=10. Random tables n=8, 10, 12, 14: 0.847, 0.875, 0.924, 0.967. 2,632 rows at n=5 to 10, sparse tables and ignored inputs among them, and 504 of folded programs, 0 wrong."
 
 [resource_evidence]
 version = 3
