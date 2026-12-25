@@ -15,7 +15,7 @@ from collections import Counter
 from math import isqrt
 
 from esolangs.generation.helpers import _ASCII_ZERO
-from esolangs.languages.collatz_multiverse._constants import _PAD, named
+from esolangs.languages.collatz_multiverse._constants import _PAD, _cm_plan, named
 
 #: Names the program spells itself.
 _TAKEN = frozenset("ABDEPQUVegijprstxz")
@@ -122,8 +122,7 @@ class _Lines:
 
     def name(self, target: str, value: int) -> None:
         """Set a zero ``target`` to ``2 b + c``, with ``b`` odd and ``c`` under 4."""
-        rest = (value - 2) % 4
-        half = (value - rest) // 2
+        half, rest = _cm_plan(value)
         self.constant(half)
         self.constant(rest)
         addend = f"k{rest}" if rest else "z"

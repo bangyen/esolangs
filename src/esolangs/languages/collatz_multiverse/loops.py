@@ -63,6 +63,7 @@ class _Setup:
 
         ``b`` is its own line's number, or named where that line is taken.  "0" is
         ``3 * 15 + 3`` where 15 is free or named: few states end before line 23.
+        1 and 2 have names from the start and 3 as the first state.
         """
         if self.has(value):
             return
@@ -70,9 +71,6 @@ class _Setup:
         base, factor = (value - rest) // 2, 2
         if value == _ASCII_ZERO and (15 not in self.pins or self.has(15)):
             base, factor, rest = 15, 3, 3
-        for extra in {factor, rest} - {0}:
-            if not self.has(extra):
-                self.capture(extra)
         name = f"k{value}"
         if base in self.pins or base == 1:
             self.constant(base)
