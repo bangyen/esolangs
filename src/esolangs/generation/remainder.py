@@ -9,14 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from functools import cache
-from math import gcd
-
-#: The first codes tried: every odd number to 64, then 32 to each power of two.
-#: 63 states need no start past 2,625.
-_STARTS = (
-    *range(1, 64, 2),
-    *(part << shift | 1 for shift in range(1, 8) for part in range(32, 64)),
-)
+from math import gcd, prod
 
 
 @cache
@@ -25,30 +18,55 @@ def codes(
 ) -> tuple[int, ...]:
     """Return the states' codes, increasing, the accepting ones last.
 
-    First fit from the least of a fixed list of starts that has room: the odd
-    numbers whose moduli ``2d + offset`` and one more share no factor but 2 with
-    an earlier code's.  Odd codes agree modulo 2, so every table of moves has its
-    ``N``; it holds codes under the least modulus.  Accepting codes stay under
-    twice their first; with ``power``, a power of two lies between them and the
-    rejecting ones.
+    A code's moduli are ``2d + offset`` and one more, and they may share no factor
+    but 2 with another code's: odd codes agree modulo 2, so every table of moves
+    then has its ``N``.  Codes are under the least modulus, and accepting ones
+    under twice their first; with ``power``, a power of two lies between them and
+    the rejecting ones.
+
+    One pass goes up the odd numbers until enough fit, and one back down the codes
+    found gives each the least number that fits beside the rest.
     """
     rejecting = states - accepting
-    for start in _STARTS:
-        middle = 1 << start.bit_length()
-        found: list[int] = []
-        product = 1
-        for code in range(start, 2 * start + offset, 2):
-            if power and (code > middle) != (len(found) >= rejecting):
-                continue
-            moduli = (code + offset // 2) * (2 * code + offset + 1)
-            if gcd(moduli, product) == 1:
-                found.append(code)
-                product *= moduli
-                if len(found) == states:
-                    if code < 2 * found[rejecting]:
-                        return tuple(found)
-                    break
-    raise AssertionError  # pragma: no cover - a test runs every count of states
+
+    def moduli(code: int) -> int:
+        return (code + offset // 2) * (2 * code + offset + 1)
+
+    def fits(found: list[int]) -> bool:
+        first, last = found[rejecting], found[-1]
+        split = 1 << last.bit_length() - 1
+        return (
+            last < 2 * found[0] + offset
+            and last < 2 * first
+            and (not power or found[rejecting - 1] < split <= first)
+        )
+
+    held: list[int] = []
+    found: list[int] = []
+    code = -1
+    while not found:
+        code += 2
+        held = [d for d in held if code < 2 * d + offset]
+        clashes = [d for d in held if gcd(moduli(d), moduli(code)) > 1]
+        # A number takes the place of the one it clashes with, not of more.
+        if len(clashes) > 1:
+            continue
+        held = [d for d in held if d not in clashes] + [code]
+        middle = 1 << code.bit_length() - 1
+        cut = sum(d < middle for d in held) if power else len(held) - accepting
+        chosen = held[max(0, cut - rejecting) : cut + accepting]
+        if len(chosen) == states and cut >= rejecting and fits(chosen):
+            found = chosen
+    for code in reversed(found):
+        rest = [d for d in found if d != code]
+        product = prod(map(moduli, rest))
+        found = next(
+            lower
+            for least in range(1, code + 2, 2)
+            if gcd(moduli(least), product) == 1
+            and fits(lower := sorted([*rest, least]))
+        )
+    return tuple(found)
 
 
 def residues(pairs: Iterable[tuple[int, int]]) -> int:

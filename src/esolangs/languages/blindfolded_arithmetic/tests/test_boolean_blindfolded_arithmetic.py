@@ -17,8 +17,8 @@ def test_every_row_prints_its_answer() -> None:
 
 
 @pytest.mark.medium
-def test_a_listed_start_has_room_for_every_machine_walked() -> None:
-    """``codes`` raises past its fixed starts; no count of states gets there."""
+def test_every_machine_walked_gets_its_codes() -> None:
+    """The pass up the odd numbers ends at every count of states tried."""
     for states in range(2, _STATES + 1):
         for accepting in range(1, states):
             assert len(codes(states, accepting, 0, power=True)) == states

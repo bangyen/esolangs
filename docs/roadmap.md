@@ -329,10 +329,9 @@ generator and the route still clears its bar.
 - **A constant or offset a table:** Collatz Multiverse's quotient cells (25 to
   60,042 at n=12; digits in one base try nothing, but random tables at n=12 were 18%
   longer, before the setup shrank), SendStuff's modulus (9), Blindfolded Arithmetic's
-  first code (5), its and Super SNUSP's start for the state codes (at most 202;
-  fitting outward from a power of two leaves programs up to 28% longer), SLOW ACV
-  MAMMALIAN's `SEED` counts (8 to 256), Taglate's ASCII
-  seed (one pass over the characters makes it 25% longer, 2.4 times at worst).
+  first code (12 at most over 502 starts, 3 the commonest: the least number that
+  shares no factor with a modulus; one spare state code in its place is up to 24%
+  longer), SLOW ACV MAMMALIAN's `SEED` counts (8 to 256).
 - **Walks and padding:** ZTOALC L's loops at
   line 379 (a constant picked offline from a list of starts and bands), Line's
   strand cuts (three kept a cut).

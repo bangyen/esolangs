@@ -188,8 +188,8 @@ def test_stacked_operands_survive_every_layout() -> None:
 
 def test_walks_run_the_loop_once_an_input() -> None:
     for rule, sizes in (
-        (lambda row: row & row >> 1 > 0, (47, 49)),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (68, 68)),
+        (lambda row: row & row >> 1 > 0, (48, 50)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (74, 74)),
     ):
         for n, size in zip((8, 12), sizes, strict=True):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
@@ -207,8 +207,8 @@ def test_walks_run_the_loop_once_an_input() -> None:
 
 
 @pytest.mark.slow
-def test_a_listed_start_has_room_for_every_machine_walked() -> None:
-    """``codes`` raises past its fixed starts; no count of states gets there."""
+def test_every_machine_walked_gets_its_codes() -> None:
+    """The pass up the odd numbers ends at every count of states tried."""
     for states in range(2, _STATES + 1):
         for accepting in range(1, states):
             assert len(codes(states, accepting, 48)) == states
