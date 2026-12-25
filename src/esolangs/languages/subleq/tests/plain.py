@@ -25,7 +25,7 @@ def _unprojected(table: str, n: int) -> tuple[tuple[int, ...], str]:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("input_weights", _unprojected),
-    "row pairs": ("pair_lookup", ...),
+    "packed chunks": ("_chunked", None),
     "state walk": ("walks", ()),
     "summed reads": ("subleq_summed", None),
 }
