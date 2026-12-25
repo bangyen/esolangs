@@ -7,7 +7,7 @@ import pytest
 
 from esolangs.generation.decision import decision_layers
 from esolangs.languages.brainif import generator
-from esolangs.languages.brainif.generator import _brainif_tree, _shared_tree, brainif
+from esolangs.languages.brainif.generator import _shared_tree, brainif
 from esolangs.languages.brainif.interpreter import _Machine as BrainIf
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import count_steps
@@ -28,9 +28,9 @@ def test_residual_dag_worst_case_width_and_size() -> None:
 
 
 @pytest.mark.medium
-def test_brainif_selection_size_and_steps_never_regress() -> None:
+def test_three_input_sizes_and_steps_are_pinned() -> None:
     rng = random.Random(20261002)
-    old_total = new_total = old_steps = new_steps = 0
+    size = steps = 0
     for n in range(1, 7):
         tables = (
             [format(i, f"0{1 << n}b") for i in range(1 << (1 << n))]
@@ -43,26 +43,18 @@ def test_brainif_selection_size_and_steps_never_regress() -> None:
             ]
         )
         for table in tables:
-            old, new = _brainif_tree(table), brainif(table)
-            counts = []
-            for code in (old, new):
-                total = 0
-                for row in range(1 << n):
-                    io = ScriptedIO("".join(format(row, f"0{n}b")))
-                    machine = BrainIf(code.splitlines(), io)
-                    count = count_steps(machine, 10000)
-                    assert io.getvalue() == table[row]
-                    assert io.reads == n
-                    total += count
-                counts.append(total)
-            assert counts[1] <= counts[0]
+            code = brainif(table)
+            total = 0
+            for row in range(1 << n):
+                io = ScriptedIO("".join(format(row, f"0{n}b")))
+                machine = BrainIf(code.splitlines(), io)
+                total += count_steps(machine, 10000)
+                assert io.getvalue() == table[row]
+                assert io.reads == n
             if n == 3:
-                old_total += len(old)
-                new_total += len(new)
-                old_steps += counts[0]
-                new_steps += counts[1]
-    assert (old_total, new_total) == (310_116, 193_284)
-    assert (old_steps, new_steps) == (130_888, 66_034)
+                size += len(code)
+                steps += total
+    assert (size, steps) == (193_284, 66_034)
 
 
 @pytest.mark.medium

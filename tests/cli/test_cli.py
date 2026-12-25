@@ -601,6 +601,8 @@ class TestOutputAndAbridging:
             f"note: --width has no effect on {shown} -- "
             "the generator retains its original layout\n"
         )
+        # IEBEL balances without taking a width, and was told it had not.
+        assert call_both(["generate", "--balance", "iebel", "0110"], capsys)[1] == ""
         bound = scope.bind(text.id)
         result = bound.run(source, stdin=bound.encode_inputs([1])).unwrap()
         assert bound.read_answer(result.output) == "1"

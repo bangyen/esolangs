@@ -704,7 +704,6 @@ def test_a_default_that_fits_the_width_is_returned() -> None:
     ("name", "table", "width"),
     [
         ("B-tapemark", "0100000101001100", 5),
-        ("BrainIf", "0110", 10),
         ("LaserFuck", parity(6), 6),
         ("Piet", "0001", 3),
     ],
@@ -712,7 +711,7 @@ def test_a_default_that_fits_the_width_is_returned() -> None:
 def test_a_layout_no_narrower_than_the_default_is_dropped(
     name: str, table: str, width: int
 ) -> None:
-    """BrainIf at width 10 went from 1,122 characters to 4,151, 16 wide either way."""
+    """B-tapemark at width 5 went from 323 characters to 502, 10 wide either way."""
     default = esolangs.generate(name, table).source
     laid_out = esolangs.generate(name, table, width=width).source
     assert laid_out == default or _widest(laid_out) < _widest(default)

@@ -192,8 +192,6 @@ may take the tree at any arity.
 
 - Container's default also races packed word differences from four inputs.
   Its workspace bound counts the emitted program's live values.
-- BrainIf's tree counts only branched-on inputs. It also competes with its
-  input-forgetting residual DAG, proved below.
 - Suffolk competes with a NOR cofactor DAG within its workspace ledger.
 
 - Befunge reads one grid cell per table entry with `g`, or walks a state machine's.
@@ -355,7 +353,7 @@ alone.
 | Blindfolded Arithmetic | linear lookup | the table read at its inputs' weights is one integer built from the top by shifts and signed register additions, and each weighted bit of the row divides it by 1 + bit squared up to its weight, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step | linear in characters | proved | linear in commands | linear in bits |
 | Boolfuck | linear lookup | one tape cell a row, or a sum where inputs share weights; the first (n-3)//2 essential inputs branch on a half of the table and the rest walk to the answer over zeros past the entries, a byte read whole each; one loop walks a small state machine over the inputs if shorter | linear in characters | proved | sqrt T in commands | linear in bits |
 | brainfuck | linear lookup | raw digits summed into an index, and later inputs by their place, move the head over pairs of rows; a table few values of a weighted sum settle is indexed by it, and one that few states answer is a loop over the inputs | linear in characters | proved | linear in commands | linear in bits |
-| BrainIf | tree | one input cell and a decision tree whose equal subtrees stand once a level, a small state machine walked a block of lines a state, or two kept values and a tree over most inputs into a dictionary of four-row words; width requests retain tree/spatial readers | linear in characters | proved | poly n in commands | poly n in bits |
+| BrainIf | tree | one input cell and a decision tree whose equal subtrees stand once a level, a small state machine walked a block of lines a state, or two kept values and a tree over most inputs into a dictionary of four-row words | linear in characters | proved | poly n in commands | poly n in bits |
 | Bruijndejx | finite lookup | a tree of ? reads through a two-way read combinator Q and an ignoring read I; past a few inputs a list names each distinct tree of the last one or two and each read before them drops the half of the entries the input rules out; interchangeable inputs drop answers by weight; a table few states answer declares each state once | linear in characters | proved | linear in commands | T log T in bits |
 | Caballo | tree | the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it) and `(p+dp-)` (keeps a 0 and pops it) build a tree whose leaves are the empty stack or a 1; where shorter, a lookup folds the inputs into a segment and a row r by Horner's rule, pushes that segment of the table as runs of ones and passes r rows in a loop, or sums the inputs at weights of either sign and walks the runs of the answers by that sum, `(i+-)` beside n pops making the weight an answer; a table few states answer is walked instead, one loop round an input mapping the state on top | linear in characters | proved | linear in commands | linear in bits |
 | cheeseburger | linear lookup | a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 4 or 8 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; or weights of either sign index the answers by their sum | linear in characters | proved | linear in steps | T log T in bits |
@@ -541,16 +539,13 @@ by maximality of `r`; every input-forgetting realization needs that width.
   `Theta(n)`-bit table/index word model. This does not assert linear bit work.
 
   The public generator uses a read chain for constants. For other tables the
-  DAG competes with the suffix-word layout from eight inputs;
-  width requests use the tree/spatial construction. The
+  DAG competes with a state walk and, from six inputs, a word bank. The
   [research tests](../../src/esolangs/languages/brainif/tests/test_brainif_research.py)
-  pin the three-input savings in source characters and executed lines against
-  the tree. They exhaust every row through three inputs and check constants,
-  parity and seeded tables through six inputs. Full-store boundary checks
-  confirm erasure before ordinary input-cell reuse. Every default run consumes
-  `n` inputs. The [generator ledger](#generator-ledger) gives the command
-  bound, and the [Boolean tests](../../src/esolangs/languages/brainif/tests/test_boolean_brainif.py)
-  also check trailing ignored-input layouts.
+  pin the three-input source characters and executed lines. They exhaust every
+  row through three inputs and check constants, parity and seeded tables
+  through six inputs. Full-store boundary checks confirm erasure before
+  ordinary input-cell reuse. Every default run consumes `n` inputs. The
+  [generator ledger](#generator-ledger) gives the command bound.
 
 ## Execution locality
 
