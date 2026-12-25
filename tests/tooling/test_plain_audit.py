@@ -45,7 +45,6 @@ b_tapemark
 bfstack
 brainfuck
 line
-malbolge
 unary
 """.strip().splitlines()
 )

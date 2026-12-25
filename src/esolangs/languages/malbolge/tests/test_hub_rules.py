@@ -45,7 +45,10 @@ def test_operands_answer_both_inputs_exactly() -> None:
             assert reduce(_crazy, values, 48 + x) == answer, (lab, x)
 
 
-def test_every_label_owns_two_hubs() -> None:
-    hubs = digits._hubs()
-    assert sorted(hubs) == sorted(core._T_HUB_LABELS)
-    assert len({v for vs in hubs.values() for v in vs}) == 8
+def test_hubs_are_walked_cells_of_their_own() -> None:
+    hubs = [
+        core._s01(core._chain(g, core._HUB_CHAIN)) for g in core._HUB_SEEDS.values()
+    ]
+    cells = {hub + k for hub in hubs for k in (1, 2)}
+    assert len(cells) == 8
+    assert cells <= set(range(core._WALKED_START, core._ENTRY))

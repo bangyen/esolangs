@@ -155,14 +155,12 @@ def test_a_broken_output_fails_rule_and_build(
     assert s is None or not all(x == _DIGIT for x in s)
     monkeypatch.setattr(digits, "_d_inits", lambda: tuple(map(tuple, inits)))
     digits._readouts.cache_clear()
-    digits._readouts_cells.cache_clear()
     try:
         with pytest.raises(AssertionError, match="collide or wrap"):
             digits._digits.__wrapped__(digits._DIGITS_N)
     finally:
         monkeypatch.undo()
         digits._readouts.cache_clear()
-        digits._readouts_cells.cache_clear()
 
 
 @pytest.mark.medium

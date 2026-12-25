@@ -22,18 +22,18 @@ output_size = "Linear"
 evidence = "docs/proofs/index.md#malbolge-bound"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7777, "1" = 7777, "2" = 7777, "3" = 7777, "4" = 7777, "5" = 7777, "6" = 7667, "7" = 7667 }, source_units = 9503 }
-"00001100" = { commands_by_row = { "0" = 7777, "1" = 7777, "2" = 7777, "3" = 7777, "4" = 7824, "5" = 7824, "6" = 7777, "7" = 7777 }, source_units = 9503 }
-"00110110" = { commands_by_row = { "0" = 7777, "1" = 7777, "2" = 7824, "3" = 7824, "4" = 7667, "5" = 7667, "6" = 7786, "7" = 7786 }, source_units = 9503 }
-"0110" = { commands_by_row = { "0" = 7720, "1" = 7720, "2" = 7839, "3" = 7839 }, source_units = 9503 }
-"01101001" = { commands_by_row = { "0" = 7667, "1" = 7667, "2" = 7786, "3" = 7786, "4" = 7786, "5" = 7786, "6" = 7667, "7" = 7667 }, source_units = 9503 }
-"0110100110010110" = { commands_by_row = { "0" = 7614, "1" = 7614, "2" = 7733, "3" = 7733, "4" = 7733, "5" = 7733, "6" = 7614, "7" = 7614, "8" = 7733, "9" = 7733, "10" = 7614, "11" = 7614, "12" = 7614, "13" = 7614, "14" = 7733, "15" = 7733 }, source_units = 9507 }
-"1101001101101101" = { commands_by_row = { "0" = 7771, "1" = 7771, "2" = 7614, "3" = 7614, "4" = 7724, "5" = 7724, "6" = 7771, "7" = 7771, "8" = 7614, "9" = 7614, "10" = 7733, "11" = 7733, "12" = 7771, "13" = 7771, "14" = 7614, "15" = 7614 }, source_units = 9507 }
-"11111110" = { commands_by_row = { "0" = 7824, "1" = 7824, "2" = 7824, "3" = 7824, "4" = 7824, "5" = 7824, "6" = 7786, "7" = 7786 }, source_units = 9503 }
+"00000001" = { commands_by_row = { "0" = 8470, "1" = 8470, "2" = 8470, "3" = 8470, "4" = 8470, "5" = 8470, "6" = 8360, "7" = 8360 }, source_units = 9883 }
+"00001100" = { commands_by_row = { "0" = 8470, "1" = 8470, "2" = 8470, "3" = 8470, "4" = 8474, "5" = 8474, "6" = 8470, "7" = 8470 }, source_units = 9883 }
+"00110110" = { commands_by_row = { "0" = 8470, "1" = 8470, "2" = 8474, "3" = 8474, "4" = 8360, "5" = 8360, "6" = 8479, "7" = 8479 }, source_units = 9883 }
+"0110" = { commands_by_row = { "0" = 8410, "1" = 8410, "2" = 8529, "3" = 8529 }, source_units = 9883 }
+"01101001" = { commands_by_row = { "0" = 8360, "1" = 8360, "2" = 8479, "3" = 8479, "4" = 8479, "5" = 8479, "6" = 8360, "7" = 8360 }, source_units = 9883 }
+"0110100110010110" = { commands_by_row = { "0" = 8329, "1" = 8329, "2" = 8448, "3" = 8448, "4" = 8448, "5" = 8448, "6" = 8329, "7" = 8329, "8" = 8448, "9" = 8448, "10" = 8329, "11" = 8329, "12" = 8329, "13" = 8329, "14" = 8448, "15" = 8448 }, source_units = 9883 }
+"1101001101101101" = { commands_by_row = { "0" = 8443, "1" = 8443, "2" = 8329, "3" = 8329, "4" = 8439, "5" = 8439, "6" = 8443, "7" = 8443, "8" = 8329, "9" = 8329, "10" = 8448, "11" = 8448, "12" = 8443, "13" = 8443, "14" = 8329, "15" = 8329 }, source_units = 9883 }
+"11111110" = { commands_by_row = { "0" = 8474, "1" = 8474, "2" = 8474, "3" = 8474, "4" = 8474, "5" = 8474, "6" = 8479, "7" = 8479 }, source_units = 9883 }
 
 [catalogue]
-folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (15,260 characters at n=12), and from n=16 every table fills the 59,049-word store"
-folding_ignored = "every nonconstant table from n=16 fills the 59,049-word store; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
+folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (11,666 characters at n=12, 59,049 at n=17)"
+folding_ignored = "every nonconstant table takes 59,043 characters at n=15 and 16; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
 
 [ablations]
 archive_refs = [
@@ -75,7 +75,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 8497
+size = 9883
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
@@ -141,69 +141,9 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 9503 }
+source = { unit = "chars", value = 9883 }
 scale = 1
 budget = 10
 band = "fast"
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Reject negative or wrapped popcount readout addresses before placement or rendering. The shipped 20480 readouts remain in 6565..59040; seventeen-input parity emits identical bytes before/after and four boundary rows execute correctly. Existing proof bounds, pins and Size anchors are unchanged."
-
-[ablations.low_hubs_walked_cells_20261218]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 8497 }
-scale = 1
-budget = 10
-band = "fast"
-rows = [0, 13, 38, 122, 212, 255]
-construction = "esolangs.languages.malbolge.generator:malbolge_request"
-notes = "Through eight inputs the four hubs take K2 K0 seeds 83/88/92/97 to walked cells 162/164/180/182, whose next two cells keep their walked NOPs (v + 2 holds g, the stub j's landing), and the stubs take lane midpoints 36-38 plus the lane past the tables: 13340 -> 9955 chars at every n=1..8 (25.4%). Worst commands fall too: n=1 8844 -> 8013 (exhaustive), n=2 8799 -> 8004, n=8 8445 -> 7650. At nine the hub write's route from 242 back to pointer 35 finds no landing, so n>=9 keeps the 13122 hubs. Unlike low_arity_hub_relocation_20261102 (hubs at 6552+, overlapped main), the hubs sit below the entry."
-
-[ablations.zero_stub_below_tables_20261218]
-kind = "measurement"
-audited = 2026-12-18
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 10200 }
-scale = 1
-budget = 10
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-construction = "esolangs.languages.malbolge.generator:malbolge_request"
-notes = "The 0 stub moves from the lane past the tables to lane 34 below them, so the low-hub layout holds through ten inputs and the source ends two cells past the last table: 13340 -> 10200 chars at n=9, 10 (23.5%), 9955 -> 9503..9714 at n=1..8. Past the tables 0's builder took walked cell 241 from nine inputs, whose hub write back to pointer 35 has no landing; lane 31 fails up to five inputs. Eleven inputs reach lane 36 and leave no walked cell for seed 92, so n>=11 keeps the 13122 hubs."
-
-[ablations.eleven_input_lanes_20261218]
-kind = "measurement"
-audited = 2026-12-18
-witness = { arity = 11, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 10200 }
-scale = 1
-budget = 10
-band = "fast"
-rows = [0, 97, 302, 975, 1692, 2047]
-construction = "esolangs.languages.malbolge.generator:malbolge_request"
-notes = "Eleven inputs' tables start in lane 36, so the stubs take lanes 32-35 and hub seeds 108/95 (hubs 216/186) replace 92/97, which lanes 32/33 need: 13340 -> 10200 chars at n=11 (23.5%), worst commands 8309 -> 7702. The planner's back route now hops through any lower landing when none reaches the target (byte-identical at n=1..17 otherwise); over 1/x hub seeds 81..126 and lane orders of 32-35 (49,680 layouts) it finds 0 without that hop; with it 18,872 build with the 1 seed at most 113 (search budget), all at 10200, minimum 7702. Every one overlaps the longer code of some n<=10, so n<=10 keep their lanes."
-
-[ablations.held_ones_lanes_20261220]
-kind = "measurement"
-audited = 2026-12-20
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 8497 }
-scale = 1
-budget = 10
-band = "fast"
-rows = [0, 13, 38, 122, 212, 255]
-construction = "esolangs.languages.malbolge.generator:malbolge_request"
-notes = "Seven to nine inputs hold the second group from the top at 111, not 000, so the tables start at 8,020 and the stubs fit lanes 31-34 under the eleven hubs; two named lane orders race the compact layout (1:31 n:33 x:34 0:32 builds at n=7, 1:31 n:32 x:33 0:34 at n=8 and 9; neither at n<=6 or 10). 9552 -> 8387 (12.2%) n=7, 9714 -> 8497 (12.5%) n=8, 10200 -> 8742 (14.3%) n=9; every row run at n<=9 on two tables. Worst commands 7590/7523/7475 -> 7734/7734/7686. The 2026-12-20 price that found no four lanes at or below 35 tried only the compact hubs. Scripts: notes/gap-reattempt/malbolge/."
-
-[ablations.twelve_input_low_hubs_20261218]
-kind = "measurement"
-audited = 2026-12-18
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 11997 }
-scale = 1
-budget = 10
-band = "fast"
-rows = [0, 193, 604, 1949, 3383, 4095]
-construction = "esolangs.languages.malbolge.generator:malbolge_request"
-notes = "Twelve inputs take the n=11 hubs below the code and lane stubs 1:44 n:33 x:34 0:43, so the continuation page starts at 10936 past the tables, not 13366 past the 13122 hubs: 15260 -> 11997 chars (21.4%), worst commands 8632 -> 7719. Only lanes 33-35 have table-free midpoints; 42 never builds (0 of 49,680 layouts: 1/x hub seeds 81..126, stubs in 33-35 and 42); best of 1,680 over 33-35 and 42-46 with either hub set; the 14,016 that build with stubs in 33-35 and 43 (search budget) end at 12,132 or more. n=13's tables reach 13113, leaving ~250 chars."

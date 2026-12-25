@@ -28,8 +28,9 @@ from tests.support.witness_tables import (
 #: Length comparisons that are not a choice between two right programs.
 _GUARDS = {
     ("languages/clockwise/generator.py", "_command_ring"),
-    # A shorter hop between code cells of one fixed layout.  Refusing every hop
-    # at n=11 grows the code into the tables, and _merge_code aborts.
+    # The shortest walk between cells of one fixed layout: a longer one runs the
+    # code past its page, and the build aborts.
+    ("languages/malbolge/generator/emitter.py", "_Planner._hop"),
     ("languages/malbolge/generator/emitter.py", "_Planner._route"),
 }
 

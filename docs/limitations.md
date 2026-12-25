@@ -171,9 +171,9 @@ generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 
-Malbolge keeps a breadth-first `goto` through sixteen inputs: the cheapest
-closed-form navigation needs 11,364 commands at n = 1 against the search's
-3,539 plus 1,531 slack, the gap in the label phase (2026-10-21). At
+Malbolge's cheapest closed-form navigation needs 11,364 commands at n = 1
+against a breadth-first search's 3,539 plus 1,531 slack, the gap in the label
+phase (2026-10-21). At
 seventeen a per-trit symbolic planner works (8,366 against static taint's
 8,608) but saves no characters. Line's per-operation outline packing
 lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
@@ -249,13 +249,11 @@ See the archived measurements for the other trials.
 
 ### Searches
 
-Malbolge routes the data pointer through fixed landing intervals. Each
-interval is read from cumulative bit masks indexed by landing, and the
-lowest eligible source bit gives the jump. The largest gap between legal
-encodings supplies the initial walk budget. Successive intervals halve it
-until it fits within the reset's alignment walk, then try the exact landing. A fixed reset handles
-backward walks. Continuation pages occupy gaps between readout blocks.
-The earlier scan-greedy router and its fixed-probe lower bounds are
+Malbolge moves the data pointer by the shortest walk with at most one jump
+through a cell whose word is known. Up to twelve inputs a few moves need two
+jumps. Code that runs out of room goes on in the next 729-cell block no
+table cell enters.
+The earlier routers and their fixed-probe lower bounds are
 recorded in the history of this section.
 
 The historical 420-cell routing graph admits an algebraic optimal first
@@ -289,9 +287,8 @@ fixed-probe bound. The
 [executable replay](../src/esolangs/languages/malbolge/tests/proof_navigation.py)
 checks all 10,000 four-cell graph and endpoint combinations.
 
-Short-layout hubs use ternary masks, and stubs use the gaps left by
-held reads. The hub and stub layout checks every occupied cell against the
-readout set.
+The hubs sit on walked cells below the code and the stubs in the first free
+block past it. The build checks every occupied cell against the readout set.
 
 ### Largest input counts
 

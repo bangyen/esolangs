@@ -15,7 +15,7 @@ notes/gap-reattempt/line/), but the wiki's two examples are drawn on the
 20-pixel grid and read no ops at unit 8, and a diagonal's units are
 `+`/`-`'s count.  Margins and blank pixels are under 13%. Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
-Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
+Malbolge 18.7 (2026-12-24), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
 OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 8.9 (2026-12-22, words and numbers now spaced),
 Shakespeare 20.3 (2026-12-20),
@@ -117,7 +117,7 @@ rows, counts against brute force).
 The same ratio at n=8 (median 10.6 over 101 generators), re-measured
 2026-12-20 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Malbolge 217.5 / 19.2 (after its held-1 lanes, 2026-12-20), Collatz Multiverse 64.0 / 19.0,
+Malbolge 253.0 / 18.7 (one layout for all arities, 2026-12-24), Collatz Multiverse 64.0 / 19.0,
 StackFlow 45.2 / 8.8 (after its Horner counter, 2026-12-20) and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8.  The n=2
@@ -127,12 +127,9 @@ keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
 is sharing and packing that grow with n (notes/counting/small-n/curve.py).
 Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
-Malbolge's n=8 is setup: 9,503 characters from n=2, with about 1,000 live
-code cells spread to address ~7,700, so the tables cannot start at 6,562 (the
-overflow goes to continuation pages: 9,948 at n=8).  Holding the fourth
-group at `111` starts them at 8,020; under the eleven-input hubs the stubs
-fit lanes 31-34, shipped at n=7-9 (8,387 / 8,497 / 8,742, 12-14%,
-2026-12-20, notes/gap-reattempt/malbolge/).
+Malbolge's n=8 is setup: 9,883 characters from n=1, with about 1,000 live
+code cells spread to address ~8,000, so the stubs sit past it.  A layout for
+each arity saved 4% over the 12 benchmark tables (2026-12-24).
 Collatz Multiverse's n=8 has no lever over the bar either (2026-12-20,
 notes/cm-price-*.py): every line pays 11 characters of `,NOT PRINT.`
 (54% of n=8), and its 2,723 characters are a 23-line frame (25%), a
