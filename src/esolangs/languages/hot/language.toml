@@ -2,8 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table is a sum of weight 0 (43 chars at n=10), and a constant half still takes its digits: 306 chars at n=8, as for random"
-folding_ignored_read = "a dropped read costs 42 chars before the first input, 111 between and 8 after the last, at n=8 to 10 on random tables; its cost stays fixed while a real input doubles the list"
+folding_constant = "there is no tree to fold; a constant table is a sum of weight 0 (43 chars at n=10), and a constant half still takes its digits: 271 chars at n=8, as for random"
+folding_ignored_read = "a dropped read costs 12 chars before the first input or the last, 51 to 95 between and 8 after, at n=8 to 10 on random tables; its cost stays fixed while a real input doubles the list"
 
 [curation]
 backlinks = 11
@@ -60,7 +60,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 712
+size = 633
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.hot.generator:hot_request"
@@ -97,7 +97,7 @@ notes = "Each input that is 1 adds its weight to an index into a flat list, one 
 kind = "replay"
 baseline_revision = "3c9b815f8e723ea08b5bbfbe7525149e4bccf801"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1857, after = 306, unit = "chars" }
+source = { before = 1857, after = 271, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -110,7 +110,7 @@ notes = "A stored lookup races the tree and shared routes: D prints the frame, t
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1223, after = 712, unit = "chars" }
+source = { before = 1223, after = 633, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -134,7 +134,7 @@ notes = "The marker in AA0 lets the input bit choose the branch. Eight-input maj
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 712, unit = "chars" }
+source = { value = 633, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -142,6 +142,19 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.hot.generator:hot_request"
 notes = "A table at most 15 states answer walks them: STEP x = x T_1 .. T_k, T_j = AA0 h l with the selectors of the states a 1 and a 0 go to, repeated by a Church numeral and applied to the start's selector and an answer a state. On the 12 benchmark tables at n=8, 10 and 12 it saves 11.7% and shortens 2. The witness rules name no such table, so the generator test pins two adjacent ones."
+
+[ablations.reversed_levels_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 306, after = 271, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.hot.generator:hot_request"
+notes = "A level drops its entries after the selector below it is built, so input 0 is outermost, drops one entry and the rows come in the order of their bits reversed; STEP y d = AA0 u (d u) with u = y (S B I d) takes 44 chars for 76, and an ignored input's level S(K(A0A0)) 10 for 42. A Church numeral that is a power is spelled as one: 9 is 2 3, 39 chars for 90. Random tables n=8, 10, 12, 14: 0.886, 0.889, 0.965, 0.991. 2,912 rows at n=1 to 10, sparse tables and ignored inputs among them, 0 wrong."
 
 [resource_evidence]
 version = 3

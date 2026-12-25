@@ -5,18 +5,19 @@ subtrees; equal halves use ``A0`` twice and keep one (:func:`_tree`).  A stored
 list drops half its entries at a 0 (:func:`lookup`), or as many as the input
 weighs in a sum few of whose values decide the table (:func:`_counted`).  A table
 few states answer (:mod:`esolangs.generation.machine`) walks them, one row of
-reading terms repeated (:func:`_walk`; n=12 two adjacent ones: 215 chars).
+reading terms repeated (:func:`_walk`; n=12 two adjacent ones: 164 chars).
 All programs emit the framed output after the last read.
 
 Size:
-    Worst 13, 32, 67 and 141 chars at n=1..4, then the lookup's T/2+11n+90.
-    n=10 random 1847: 712 chars.
+    Worst 13, 32, 67 and 114 chars at n=1..4, then the lookup's T/2+11n+62 at most.
+    n=10 random 1847: 633 chars.
     n=8 majority: 92 chars, n=8 zero: 35 chars.
 """
 
 from collections.abc import Sequence
 from itertools import groupby
 
+from esolangs.generation.church import numeral
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
@@ -56,15 +57,6 @@ def _alike(zero: str, one: str) -> bool:
     return zero == one
 
 
-#: The Church successor ``S B``.
-_SUCC = "S(S(KS)K)"
-
-
-def _numeral(count: int) -> str:
-    """The Church numeral ``count`` >= 1, up from ``I``."""
-    return f"{_SUCC}(" * (count - 1) + "0K" + ")" * (count - 1)
-
-
 def _dropper(weight: int) -> str:
     """``d s x_1 .. x_weight = s``: ``S (K K)`` adds a dropped argument."""
     return "S(KK)(" * (weight - 1) + "K" + ")" * (weight - 1)
@@ -86,13 +78,12 @@ def _counted(classed: SignedSum) -> str:
     return f"D{text}{stored}"
 
 
-#: ``STEP k d s = k (W d) (AA0 s (d s))`` with ``W d f = d (d f)``: from
-#: ``(d, s) = (D_m, Sel)`` it builds the next level's dropper ``D_2m``
-#: and selector, which reads a bit and on 0 drops the m-entry high half.
-_STEP = "S(S(KS)(S(K(S(KS)))(S(K(S(KK)))(S(S(KS)K)(K(S(S(KS)K)(0K)))))))(K(S(AA0)))"
-#: ``IGN k d s = k d (A0A0 s)``: an ignored input's level reads a bit and
-#: keeps the dropper.
-_IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(K(A0A0)))"
+#: ``STEP y d = AA0 u (d u)`` with ``u = y (S B I d)``: reads a bit, which on 0
+#: drops what ``d`` does, and goes on with a dropper of twice as many.
+_STEP = "S(K(S(S(AA0))))(S(S(KS)K)(K(S(S(KS)K)(0K))))"
+#: ``IGN y d = A0A0 (y d)``: an ignored input's level reads a bit and keeps the
+#: dropper.
+_IGNORE = "S(K(A0A0))"
 
 #: The two answers of a pair, at last input 0 then 1, as one combinator.
 _PAIRS = {"00": "C", "01": "B", "10": "0", "11": "D"}
@@ -106,27 +97,29 @@ _PAIR_LOW = "S(S(KB))(CC)"
 def lookup(truth_table: str) -> str | None:
     """Print the frame, then select the indexed entry from a stored list, if any.
 
-    ``D N STEP 0 K c`` then every entry over the essential inputs, high index
-    first: the numeral N iterates :data:`_STEP` from the dropper ``K`` and the
-    continuation ``c``.  An entry is a :data:`_PAIRS` code for two rows, and ``c``
-    reads the last input to pick the code's reader.  Input 0's level is
-    innermost, and an ignored input's is :data:`_IGNORE`.
+    ``D N STEP (K c) K`` then every entry over the essential inputs: the numeral
+    N iterates :data:`_STEP` onto the continuation ``c``, and the first dropper is
+    ``K``.  An entry is a :data:`_PAIRS` code for two rows, and ``c`` reads the last
+    input to pick the code's reader.  Input 0's level is outermost and drops
+    one entry, so the rows come in the order of their bits reversed, high first;
+    an ignored input's is :data:`_IGNORE`.
     """
     n = _validate_truth_table(truth_table)
     kept = essential_inputs(truth_table, n)
     if not kept:
         return None
     entries = read_at(truth_table, kept, n)
-    pairs = (entries[at : at + 2] for at in range(len(entries) - 2, -1, -2))
-    levels, last = "0", kept[-1]
-    for wanted, run in groupby(range(last), kept.__contains__):
-        count = len(list(run))
-        steps = [f"{_numeral(count)}({_STEP})"] if wanted else [_IGNORE] * count
-        for step in steps:
-            levels = step + _group(levels)
+    last = kept[-1]
     skip = "A0A0" * (n - 1 - last)
-    reader = f"(AA0({skip}{_PAIR_HIGH})({skip}{_PAIR_LOW}))"
-    return f"D{levels}K{reader}" + "".join(_PAIRS[pair] for pair in pairs)
+    levels = f"K(AA0({skip}{_PAIR_HIGH})({skip}{_PAIR_LOW}))"
+    for wanted, run in groupby(reversed(range(last)), kept.__contains__):
+        count = len(list(run))
+        steps = [f"{numeral(count, '0K')}({_STEP})"] if wanted else [_IGNORE] * count
+        for step in steps:
+            levels = f"{step}({levels})"
+    width = len(kept) - 1
+    rows = (int(f"{at:0{width}b}"[::-1], 2) for at in reversed(range(1 << width)))
+    return f"D{levels}K" + "".join(_PAIRS[entries[2 * at : 2 * at + 2]] for at in rows)
 
 
 def _walk(table: str, used: list[int]) -> str | None:
@@ -151,7 +144,7 @@ def _walk(table: str, used: list[int]) -> str | None:
     keep = _step([f"A0A0({state})" for state in states])
     walk = states[found.start]
     for wanted, run in groupby(range(n), used.__contains__):
-        walk = f"{_numeral(len(list(run)))}({step if wanted else keep})({walk})"
+        walk = f"{numeral(len(list(run)), '0K')}({step if wanted else keep})({walk})"
     return walk + "".join(f"({_LEAVES[str(int(bool(a)))]})" for a in found.answers)
 
 
