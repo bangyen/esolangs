@@ -20,5 +20,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "weighted sums": ("_summed", None),
     "state walk": ("_walked", None),
-    "six-bit cells": ("_packed_befunge", ...),
+    "packed cells": ("_packed_befunge", ...),
+    "narrower grids": ("_narrowed", []),
 }

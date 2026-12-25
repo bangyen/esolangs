@@ -10,7 +10,7 @@ execution = 13
 
 [proof_status]
 labels = ["exception"]
-qualification = "a row below the code through eighty answers, then rows of eighty or six-bit ASCII; where few weighted sums of the inputs decide the table, one answer a sum; a table few states answer walks their cells, a state being its cells' column; ships through thirteen inputs; the byte grid excludes some fourteen-input tables"
+qualification = "a row below the code through eighty answers, then rows cut to the least area, an answer or seven a character; where few weighted sums of the inputs decide the table, one answer a sum; a table few states answer walks their cells, a state being its cells' column; ships through thirteen inputs; the byte grid excludes some fourteen-input tables"
 
 [proof_status.audit]
 totality = "Exception"
@@ -36,7 +36,7 @@ folding_constant = "the grid is a table read by row number, with no subtree to f
 "01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 16 }
 "0110100110010110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 22 }
 "01101001100101101001011001101001100101100110100101101001100101101001011001101001011010011001011001101001100101101001011001101001" = { commands_by_row = { "0" = 19, "1" = 19, "64" = 19, "127" = 19 }, source_units = 28 }
-"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 48, "1" = 48, "64" = 48, "127" = 48 }, source_units = 178 }
+"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 69, "1" = 69, "64" = 69, "127" = 69 }, source_units = 108 }
 "1101001101101101" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 17, "9" = 17, "10" = 17, "11" = 17, "12" = 17, "13" = 17, "14" = 17, "15" = 17 }, source_units = 34 }
 "11111110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 14 }
 
@@ -56,17 +56,31 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.packed_cells]
+kind = "replay"
+baseline_revision = "5c7f95ec81e9dbcf457576a998efb32e06d6e923"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 880, after = 690, unit = "cells" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+seed = 0
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.befunge.generator:befunge_request"
+notes = "A cell held six answers at printable ASCII and the default grid was 80 wide. It now holds seven, in every bit but bit 5, so each byte has a partner and one of the two is no control and no line break (U+0085 is one to str.splitlines). The seven divisors are looked up, not computed: the header is 19 characters shorter. The default takes the width with the least area, of 4 to 80. Area at random n=12: seven answers alone 800, width alone 798, both 690."
+
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 240, unit = "cells" }
+source = { value = 126, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.befunge.generator:befunge_request"
-notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  It saves 18.4% over the 12 benchmark tables and shortens three: select, 111 in a row and brackets, the last 880 -> 114 cells at n=12.  Counts and comparisons keep their weighted sums, and random tables, as this witness is, their lookup."
+notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  It saves 18.4% over the 12 benchmark tables and shortens three: select, 111 in a row and brackets, the last 880 -> 114 cells at n=12 (690 -> 114 since cells hold seven answers).  Counts and comparisons keep their weighted sums, and random tables, as this witness is, their lookup."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -96,7 +110,7 @@ construction = "esolangs.languages.befunge.generator:befunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 335
+size = 236
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.befunge.generator:befunge_request"
@@ -105,7 +119,7 @@ construction = "esolangs.languages.befunge.generator:befunge_request"
 arity = 13
 rule = "random"
 seed = 1847
-size = 1545
+size = 1317
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.befunge.generator:befunge_request"

@@ -16,6 +16,7 @@ from esolangs.languages.befunge.generator import (
     _BOUND_PACKED,
     _BOUND_WIDE,
     _min_columns,
+    _packed_count,
     _plain_befunge,
     balance_befunge,
     befunge,
@@ -66,7 +67,7 @@ def test_befunge_keeps_a_header_that_already_fits() -> None:
 def test_eighty_answers_are_one_row_and_more_are_packed() -> None:
     _check_walks()
     assert befunge(_seeded(6)).count("\n") == 1
-    assert befunge(_seeded(7)).count("\n") == 2
+    assert befunge(_seeded(7)).count("\n") > 1
     assert befunge(_seeded(9)).splitlines()[0].endswith("v")
 
 
@@ -89,12 +90,14 @@ def test_befunge_refuses_a_table_larger_than_the_torus(width: int | None) -> Non
 @pytest.mark.slow
 @pytest.mark.parametrize("inputs", [11, 12, 13])
 @pytest.mark.parametrize("width", [1, None])
-def test_packed_ascii_lookup_answers_every_row(inputs: int, width: int | None) -> None:
+def test_packed_lookup_answers_every_row(inputs: int, width: int | None) -> None:
     rng = random.Random(inputs)
     table = "".join(str(rng.randrange(2)) for _ in range(1 << inputs))
     program = esolangs.generate("Befunge", table, width=width).source
-    assert program.isascii()
-    assert set(' "?@\\') <= set(program)
+    # Each cell is a byte, and none breaks a line or controls a terminal.
+    assert max(program) <= "\xff"
+    assert len(program.splitlines()) == program.count("\n") + 1
+    assert all(c.isprintable() or c in "\n\xa0\xad" for c in program)
     prepared = esolangs.prepare("Befunge", program)
     limits = esolangs.ExecutionLimits(max_steps=500)
     for row, expected in enumerate(table):
@@ -107,13 +110,13 @@ def test_packed_ascii_lookup_answers_every_row(inputs: int, width: int | None) -
 
 @pytest.mark.parametrize("inputs", [11, 12, 13])
 @pytest.mark.parametrize("kind", ["zero", "one", "parity"])
-def test_packed_ascii_lookup_controls_and_balance(inputs: int, kind: str) -> None:
+def test_packed_lookup_controls_and_balance(inputs: int, kind: str) -> None:
     table = "".join(
         str(row.bit_count() % 2) if kind == "parity" else str(int(kind == "one"))
         for row in range(1 << inputs)
     )
     program = esolangs.generate("Befunge", table, balance=True).source
-    assert program.isascii()
+    assert max(program) <= "\xff"
     assert len(program.splitlines()) <= 25
     assert max(map(len, program.splitlines())) <= 80
     for row in (0, 1, 5, 6, 479, 480, len(table) - 1):
@@ -161,7 +164,7 @@ def test_balance_crossing_neighbours_match_the_wider_sweep(inputs: int) -> None:
     count = 1 << inputs
     layouts = [(5 * inputs + _BOUND_NARROW, 4, 9), (5 * inputs + _BOUND_WIDE, 10, 80)]
     if inputs > 10:
-        count = (count + 5) // 6
+        count = _packed_count(count)
         layouts = [(5 * inputs + _BOUND_PACKED, 10, 80)]
     for bound, low, high in layouts:
         floor = max(low, _min_columns(count, bound))
@@ -194,9 +197,9 @@ def _shape(program: str) -> tuple[int, int, int]:
     [
         (1, 11, (5, 1, 5)),  # this seed is constant; no lookup header
         (4, 20, (34, 2, 17)),
-        (7, 1, (150, 17, 8)),  # the packed row floor of the narrowest request
-        (11, 1, (495, 22, 22)),  # the packed count's ceiling sets 22 columns
-        (13, 1, (1522, 23, 67)),  # the packed lookup's row floor
+        (7, 1, (141, 18, 7)),  # the seven divisors in one row
+        (11, 1, (415, 21, 19)),  # the packed count's ceiling sets 19 columns
+        (13, 1, (1316, 23, 58)),  # the packed lookup's row floor
     ],
 )
 def test_requested_width_builds_the_exact_grid(
@@ -211,9 +214,9 @@ def test_requested_width_builds_the_exact_grid(
     [
         ("1" * 16, (20, 3, 6)),
         ("0010001010001001", (53, 6, 8)),
-        (_seeded(6), (113, 7, 16)),  # ties the packed grid's area
-        (_seeded(7), (131, 8, 17)),
-        (_seeded(11), (473, 16, 29)),
+        (_seeded(6), (98, 7, 15)),
+        (_seeded(7), (111, 8, 13)),
+        (_seeded(11), (402, 13, 30)),
     ],
 )
 def test_balanced_grid_is_the_smallest_square(
@@ -232,8 +235,8 @@ def test_the_plain_build_never_exceeds_the_torus_width() -> None:
 
 
 def test_the_packed_grid_wins_wherever_it_fits_the_request() -> None:
-    # The plain grid is 17 rows of 77, so a width of 80 takes 4 packed rows of 80.
-    assert _shape(befunge(_seeded(9), 80))[1:] == (4, 80)
+    # The plain grid is 17 rows of 77, so a width of 80 takes 3 packed rows of 80.
+    assert _shape(befunge(_seeded(9), 80))[1:] == (3, 80)
 
 
 def test_a_header_exactly_as_wide_as_the_request_stays_plain() -> None:

@@ -1,16 +1,16 @@
 """Befunge Boolean program generator: the grid is the lookup table.
 
 The inputs add up to a cell's place, and ``g`` reads it.  Up to 80 answers are
-the row below the code; more are cut into rows of 80 and found by a division,
-or packed six to a character (:func:`_packed_befunge`; random at n=12: 2,800
-cells to 880).  Where few weighted sums of the inputs decide the table, the
-answers are one a sum (majority at n=12: 54 cells), and a table that few
-states answer walks their cells, four commands an input (:func:`_walked`;
-two adjacent ones at n=12: 114).
+the row below the code; more are cut into rows and found by a division, or
+packed seven to a character (:func:`_packed_befunge`), at the width with the
+least area (random at n=12: 690 cells).  Where few weighted sums of the inputs
+decide the table, the answers are one a sum (majority at n=12: 54 cells), and
+a table that few states answer walks their cells, four commands an input
+(:func:`_walked`; two adjacent ones at n=12: 114).
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 22
-    chars, n=10 random 1847: 335 chars, n=13 random 1847: 1,545 chars.
+    chars, n=10 random 1847: 236 chars, n=13 random 1847: 1,317 chars.
     Constants use 2n+3 cells/commands in one row, with
     2+bl(2n+2)+bl(2n-1) written bits. Narrow requests fold within 80x25.
 
@@ -27,7 +27,7 @@ from collections.abc import Callable, Sequence
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, packed_cells
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
@@ -43,14 +43,24 @@ from esolangs.languages.befunge.descriptor import check_arity as _check_cap
 from esolangs.runtime._program import Program
 
 _END = ".@"
+#: The fewest columns a folded header has: its turns and two commands.
+_LEAST = 4
 #: A table cell is its answer's character.
 _END_CELL = ",@"
 
 #: Header cells beyond the input reads: narrow (single-digit columns), wide
-#: (two-digit columns), packed (two-digit columns plus the six-bit decode).
+#: (two-digit columns), packed (two-digit columns plus the seven-bit decode).
 _BOUND_NARROW = 18
 _BOUND_WIDE = 30
-_BOUND_PACKED = 64
+_BOUND_PACKED = 41
+
+#: The bits of a packed cell that hold answers.  Without bit 5 each byte has a
+#: partner, and one of the two is no control character or line break.
+_BITS = (0, 1, 2, 3, 4, 6, 7)
+_WORD = len(_BITS)
+#: The cells before the packed ones: what divides a cell for each answer it holds,
+#: printable at 40 over.
+_DIVISORS = "".join(chr(40 + (1 << bit)) for bit in _BITS)
 
 
 def _min_columns(count: int, bound: int) -> int:
@@ -90,6 +100,8 @@ def befunge(truth_table: str, width: int | None = None) -> str:
     lookup = _lookup(table, _row_number(weights), width)
     if width is not None:
         return lookup
+    # Fewer columns may leave less of the last rows empty.
+    lookup = min([lookup, *_narrowed(table, _row_number(weights))], key=_area)
     others = (_summed(weights, table), _walked(weights, table))
     return min([lookup, *(grid for grid in others if grid is not None)], key=_area)
 
@@ -110,6 +122,13 @@ def _lookup(table: str, reads: str, width: int | None) -> str:
     plain = _plain_befunge(table, reads, width)
     packed = _packed_befunge(table, reads, width)
     return packed if _wins(packed, plain, width or 0) else plain
+
+
+def _narrowed(table: str, reads: str) -> list[str]:
+    """Return the lookup at every width under the grid's own, or none on one row."""
+    if len(table) <= 80:
+        return []
+    return [_lookup(table, reads, width) for width in range(_LEAST, 80)]
 
 
 def _summed(weights: Sequence[int], table: str) -> str | None:
@@ -266,31 +285,53 @@ def _fold_header(build: Callable[[str], str], columns: int) -> list[str]:
 
 
 def _packed_befunge(truth_table: str, reads: str, width: int | None) -> str:
-    """Return a six-bit printable-ASCII lookup within the fixed torus."""
-    count = (len(truth_table) + 5) // 6
-    # Two-digit columns and a single-digit header offset cost 64 cells
+    """Return a lookup of seven answers a cell within the fixed torus.
+
+    Row ``r``'s cell is ``r // 7`` past the divisors, which are the first cells
+    below the header; the one at ``r % 7`` brings the answer to the cell's low bit.
+    """
+    count = _packed_count(len(truth_table))
+    # Two-digit columns and a single-digit header offset cost 41 cells
     # beyond the input fold. Narrow layouts reserve the longer offset below;
     # the floor keeps header plus payload within the 25-row torus.
     bound = len(reads) + _BOUND_PACKED
-    requested = 80 if width is None else width
+    # The divisors share a row.
+    requested = 80 if width is None else max(width, _WORD)
     columns = min(80, max(requested, _min_columns(count, bound)))
     header_rows = _header_rows(bound, columns)
     if header_rows >= 10:
-        # A two-digit offset needs six more cells; otherwise data starts
+        # A two-digit offset needs six more cells, twice; otherwise data starts
         # one row below the address encoded in g (n=8 parity, width=10).
-        bound += len(_literal(header_rows)) - 1
+        bound += 2 * (len(_literal(header_rows)) - 1)
         columns = min(80, max(requested, _min_columns(count, bound)))
     literal = _literal(columns)
-    # For u = row % 6, its binary digits build 2**u without a loop:
-    # (1+u%2)*(1+3*((u//2)%2))*(1+15*(u//4)).
-    decode = (
-        reads + ":6%:2%1+\\:2/2%3*1+\\4/35**1+**\\6/:" + literal + "%\\" + literal + "/"
+    # 58* is 40, the divisors' offset.
+    folded = _fold_header(
+        lambda rows: (
+            f"{reads}:{_WORD}%{rows}g58*-\\{_WORD}/{_WORD}+"
+            f":{literal}%\\{literal}/{rows}+g\\/2%{_END}"
+        ),
+        columns,
     )
-    # 48* is 32, the packed chr offset.
-    folded = _fold_header(lambda rows: f"{decode}{rows}+g48*-\\/2%{_END}", columns)
-    data = packed_cells(truth_table, 6, offset=32)
+    data = _DIVISORS + _packed_cells(truth_table)
     folded.extend(data[base : base + columns] for base in range(0, count, columns))
     return "\n".join(folded)
+
+
+def _packed_count(answers: int) -> int:
+    """Return the cells ``answers`` take packed, the divisors among them."""
+    return _WORD - (-answers // _WORD)
+
+
+def _packed_cells(table: str) -> str:
+    """Return a cell for every seven answers, the first in the low bit."""
+    cells = []
+    for start in range(0, len(table), _WORD):
+        word = table[start : start + _WORD]
+        cell = sum(1 << bit for bit, at in zip(_BITS, word, strict=False) if at == "1")
+        # Bit 5 is not read: it lifts 0 to 31 and 128 to 159 off the controls.
+        cells.append(chr(cell if cell & 64 else cell | 32))
+    return "".join(cells)
 
 
 def _literal(value: int) -> str:
@@ -326,10 +367,10 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
     candidates = [befunge(truth_table) if default is None else default]
     bound = 5 * n + _BOUND_WIDE
     if n > 10:
-        count = (count + 5) // 6
+        count = _packed_count(count)
         bound = 5 * n + _BOUND_PACKED
     floor = max(10, _min_columns(count, bound))
-    # n <= 13 caps packed count+bound at 1495, hence floor <= 67 < 80.
+    # n <= 13 caps packed count+bound at 1284, hence floor <= 58 < 80.
     side = isqrt(CELL_ASPECT * (count + bound) - 1) + 1
     # H >= (B+T)/W and H <= (B+T)/(W-2)+2. Over 192 layouts (n=1..13),
     # offsets -1..2 from the crossing won every one (test oracle).
