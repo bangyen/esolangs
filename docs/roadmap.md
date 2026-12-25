@@ -58,7 +58,10 @@ the value; priced 2026-12-25 on random tables, a character for every word is
 0.91 and a scene that reads every input 0.96; together with the two commonest
 words on stage as `I` and `you` 0.86, no part 10% alone.  A loop has nothing to
 repeat: a word costs ten characters and a name, and a second name in it 21 for
-five rows more against 16.  Vertical bar: 74% of a random
+five rows more against 16.  The floors hold for any play of pushed names: a name costs
+at least 48 characters to cast, enter and set by `twice I`, which puts five rows a
+word at 0.91 and six at 0.90, and `twice` makes no odd value; setting odd ones too,
+six is about 0.94 (2026-12-25).  Vertical bar: 74% of a random
 n=12 program is the table, 1.5 cells a row, in 32 of 41 rows.  Clearing the
 cells to the last input would let `0`, `1` or nothing write two rows in 1.67,
 but its negation has no character, and three cells for four rows need a
@@ -256,7 +259,10 @@ length and the last two inputs 1,570 more: about 2%, 15% at n=14.
 An offset into a de Bruijn run costs its value in words: 128 characters a row
 for eight rows on one line.  Spread over lines it takes 3.98 for four rows and
 3.65 for eight (ten lines), no better than the run of blanks, and the lines
-must still be turned into the offset.
+must still be turned into the offset.  An answer that is its cell XOR a flip shared by
+its block is as cheap to read as a code gets: one flip takes 3.97 a row at best, 10.2%
+with 40 characters left for the second load, and a flip a row and a column of 4 x 4
+takes 3.83, 13% with 640 left for two loads of at least 330 (2026-12-25).
 No further lever at n=8 (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
 row; a line's value is its chicken count, so packing two rows costs 6.5
 a row), 224 alignment lines and ~2,000 of loop code at 8 chars a
