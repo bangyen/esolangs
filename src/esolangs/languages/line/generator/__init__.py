@@ -17,7 +17,7 @@ kept, none saved 10% on two of the 12 benchmark tables or on random ones.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    690,252 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
+    635,932 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
 """
 
 from __future__ import annotations
@@ -83,6 +83,9 @@ def _smallest(projection: InputProjection, unit: int) -> _Drawing:
     """Return the drawing of least area."""
     root = tree_graph(projection)
     best: _Drawing = tree_plan(root, unit), root
+    # The walk first: a lookup gives up where it is past the least so far.
+    if walk := state_walk(projection, unit, _area(best)):
+        best = min(best, walk, key=_area)
     for lookup in tape_lookups(projection):
         height = tall(lookup, unit)
         try:
@@ -91,8 +94,7 @@ def _smallest(projection: InputProjection, unit: int) -> _Drawing:
         except TooWideError:
             continue
         best = min(best, (plan, lookup), key=_area)
-    walk = state_walk(projection, unit, _area(best))
-    return min(best, walk, key=_area) if walk else best
+    return best
 
 
 def _squarest(projection: InputProjection, unit: int) -> _Drawing:

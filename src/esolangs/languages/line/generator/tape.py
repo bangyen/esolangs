@@ -13,22 +13,26 @@ address inputs, at most five, are counted into one cell, which hops one stride a
 pass: at n=12 three runs of 64 moves drawn instead of 1,984 moves.
 
 A place value an input is the plain lookup.  Weights whose sum decides the
-table leave only the outputs by sum (n=12 majority 9,199,868 -> 182,106
+table leave only the outputs by sum (n=12 majority 9,199,868 -> 175,272
 pixels); a start that many cells left makes room for the negative ones.
 
 The drawing is one path folded into vertical strands between two lines.  A
 ``<`` ends on a sideways leg and a ``+`` run on a diagonal, so table cells
 need no straight between them: ``u(1+v)`` pixels down, ``u*v`` across.  Every
-strand leans the same way and is placed as far left as its rows allow.
+strand leans the same way and is placed as far left as its rows allow.  Where the
+table's strands are cut decides how close they stand (:func:`_packed`; n=12 random:
+5,384,158 -> 4,518,774 pixels).
 """
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Iterable, Iterator
 from functools import cache
-from itertools import count, groupby, pairwise
-from math import isqrt
-from operator import sub
+from heapq import nsmallest
+from itertools import accumulate, count, groupby, pairwise, product
+from math import inf, isqrt
+from operator import itemgetter, sub
 from typing import NamedTuple
 
 from esolangs.generation.projection import InputProjection, WeightedLookup
@@ -39,6 +43,10 @@ from .render import _UNIT, CanvasPlan, stroke_plan
 type Point = tuple[int, int]
 type Stroke = list[Point]
 type Token = tuple[str, int]
+#: The strands cut so far, last first: the ones before, its kinks, its late start.
+type _Cuts = tuple[_Cuts, str, int] | None
+#: The column a way ends in, how far its last strand is moved and that one's edge.
+type _Way = tuple[int, int, list[int], _Cuts]
 
 #: Past any column.
 _FAR = 1 << 40
@@ -56,6 +64,10 @@ _RIGHT = (">", 1)
 _ANSWERS = "01100"
 #: What prints 0, 1 or 2, and more left: the cell behind was scanned to zero.
 _PRINTS = "o", "+o", "<o"
+#: Kinks a table strand may be short of full, fifths of a unit it may start late,
+#: and ways kept to each cut: 893 pixels a row at 10 inputs, 945 with one way
+#: kept, 984 with no late start either and 1,173 with every strand full.
+_SHORT, _LATE, _KEPT = 2, 2, 3
 #: Pairs that share a corner: the second kink's first leg bends off the first's
 #: last.  Any other two need a straight between them.
 _JOINED = {"<<", "<+", "+<", ">>"}
@@ -167,6 +179,89 @@ def _cut(tokens: Iterable[Token], room: int, unit: int) -> list[list[Token]]:
     return parts
 
 
+def _packed(
+    cells: str, height: int, unit: int, *, down: bool, limit: float
+) -> list[tuple[str, int]]:
+    """Cut ``cells`` into strands that stand close, the first heading ``down``.
+
+    A strand is full or up to ``_SHORT`` kinks short, and starts at once or
+    ``_LATE`` fifths of a unit later: its lean and the rows of its sideways legs
+    choose how near the next one stands.  Each end of a strand keeps the
+    ``_KEPT`` narrowest ways there, so the work is linear.  The last heads down.
+    Past ``limit`` columns it gives up.
+    """
+    straight, size = _straight(unit), len(cells)
+    leads = straight, straight + _LATE * unit // 5
+    # Two strands come nearest where a kink of either ends: these rows, the same
+    # when turned half round, with as many in each unit.
+    ends = {row % unit for lead in leads for row in (lead, height - lead)}
+    rows = [y for y in range(straight, height - straight + 1) if y % unit in ends]
+    # The columns of the path if it were one strand, from one kink to the next.
+    base = [0, *accumulate(-unit * (op == "+") for op in cells)]
+    edges = []
+    for lead in leads:
+        offsets = [y - lead for y in rows if lead < y <= lead + unit]
+        right = [
+            at + (y if op == "<" else -y)
+            for at, op in zip(base, cells, strict=False)
+            for y in offsets
+        ]
+        # A ``<`` comes back along its last row.
+        left = [
+            at - unit * (y == unit) if op == "<" else at
+            for at, (op, y) in zip(right, product(cells, offsets), strict=True)
+        ]
+        edges.append((lead, bisect_right(rows, lead), len(offsets), left, right))
+    ways: dict[tuple[int, bool], list[_Way]] = {}
+    ways[0, down] = [(0, -straight, [-_FAR] * len(rows), None)]
+    for start, heads in product(range(size), (True, False)):
+        found = nsmallest(_KEPT, ways.pop((start, heads), ()), key=itemgetter(0))
+        if not found:
+            continue
+        if found[0][0] > limit:
+            raise TooWideError
+        full = min(size - start, (height - 2 * straight) // unit)
+        for (lead, above, each, *sides), length in product(
+            edges, range(max(1, full - _SHORT), full + 1)
+        ):
+            if lead + length * unit + straight > height:
+                continue
+            stop, inked = start + length, slice(start * each, (start + length) * each)
+            below = len(rows) - above - length * each
+            left, right = (
+                [base[start]] * above + side[inked] + [base[stop]] * below
+                for side in sides
+            )
+            first, end = base[start], base[stop]
+            if not heads:
+                left, right = [-x for x in right[::-1]], [-x for x in left[::-1]]
+                first, end = -first, -end
+            shift, cuts = min(
+                (
+                    (
+                        max(
+                            column + straight - first,
+                            moved + _gap(unit) + max(map(sub, edge, left)),
+                        ),
+                        cuts,
+                    )
+                    for column, moved, edge, cuts in found
+                ),
+                key=itemgetter(0),
+            )
+            cut = cuts, cells[start:stop], lead - straight
+            ways.setdefault((stop, not heads), []).append(
+                (shift + end, shift, right, cut)
+            )
+    last = ways.get((size, False)) or ways[size, True]
+    rest = min(last, key=itemgetter(0))[-1]
+    strands = [] if (size, False) in ways else [("", 0)]
+    while rest is not None:
+        rest, ops, late = rest
+        strands.append((ops, late))
+    return strands[::-1]
+
+
 def _extents(strokes: list[Stroke]) -> tuple[int, list[int], list[int]]:
     """The top row, and the leftmost and rightmost column inked in each from it."""
     rows = [y for stroke in strokes for y, _ in stroke]
@@ -272,10 +367,19 @@ class Band:
         self.strokes += [[(y, x + shift) for y, x in stroke] for stroke in strokes]
         return shift
 
-    def strand(self, tokens: Iterable[Token], top: int, low: int, *, down: bool) -> int:
+    def strand(
+        self,
+        tokens: Iterable[Token],
+        top: int,
+        low: int,
+        *,
+        down: bool,
+        late: int = 0,
+    ) -> int:
         """Draw ``tokens`` from the path's end to the other line; its column."""
         start, stop, heading = (top, low, _DOWN) if down else (low, top, _UP)
-        stroke = _draw(tokens, (start, 0), heading, self.unit)
+        stroke = _draw(tokens, (start + late * heading[0], 0), heading, self.unit)
+        stroke[0] = start, 0
         assert (stop - stroke[-1][0]) * heading[0] >= 0
         stroke.append((stop, stroke[-1][1]))
         if not self.strokes:
@@ -297,6 +401,14 @@ class Band:
             parts.append([])
         for part in parts:
             self.strand(part, 0, self.height, down=down)
+            down = not down
+
+    def table(self, cells: str, *, down: bool) -> None:
+        """Draw ``cells``, only ``<`` and ``+``, in strands that stand close."""
+        limit = inf if self.limit is None else self.limit - self.column
+        strands = _packed(cells, self.height, self.unit, down=down, limit=limit)
+        for ops, late in strands:
+            self.strand(_tokens(ops), 0, self.height, down=down, late=late)
             down = not down
 
     def loop(self, body: str, carry: int, top: int = 0, foot: int = 0) -> None:
@@ -451,14 +563,14 @@ def _loops(lookup: Tape, kept: tuple[int, ...]) -> Iterator[tuple[str, str, int]
             yield ">", "-", stride
 
 
-def _after(lookup: Tape, projection: InputProjection) -> tuple[str, str]:
-    """What marks the cell reached, and what writes the strand from cell 0."""
+def _after(lookup: Tape, projection: InputProjection) -> tuple[str, str, str]:
+    """What marks the cell reached, reads into cell 0 and writes the table from it."""
     n, kept, _ = projection
     last = list(reads(kept))[-1] if lookup.paired else 0
     mark = "i" * last + "+" * (4 if lookup.paired else 2) + ">"
     # Cell 0 has done its work, so the trailing ignored inputs land there.
     cells = "".join("<" + "+" * cell for cell in lookup.cells)
-    return mark, "i" * (n - 1 - kept[-1]) + cells
+    return mark, "i" * (n - 1 - kept[-1]), cells
 
 
 def tape_plan(
@@ -476,9 +588,11 @@ def tape_plan(
     for before, body, carry in _loops(lookup, projection.kept):
         band.flow(before, down=True, end_down=True)
         band.loop(body, carry)
-    mark, cells = _after(lookup, projection)
+    mark, ignored, cells = _after(lookup, projection)
     band.mark(mark)
-    band.flow(cells, down=False, end_down=True)
+    if ignored:
+        band.flow(ignored, down=False, end_down=False)
+    band.table(cells, down=bool(ignored))
     band.scan(paired=lookup.paired)
     return band.plan()
 
@@ -488,11 +602,11 @@ def tall(lookup: Tape, unit: int) -> int:
 
     The best is near ``sqrt(cells) / 5`` units over the least: 3 at 255 cells,
     5 to 8 at 1,000 and 12 at 3,000.  More would not keep the area linear: strands
-    of ones and of zeros in turn do not nest, and take 6,924 pixels a row at 15
-    inputs, 3,836 with the bound (docs/proofs/line-sharing.md).  Two rows a cell
+    of ones and of zeros in turn do not nest, and take 3,491 pixels a row at 15
+    inputs, 2,283 with the bound (docs/proofs/line-sharing.md).  Two rows a cell
     are best near the least.  Each height leaves a full strand two fifths of a unit
     over: strands drawn down and up then have their sideways legs on different rows
-    (n=12 random: 5,384,158 pixels, 6,280,650 with nothing over).
+    (n=12 majority: 175,272 pixels, 216,306 with nothing over).
     """
     least = least_height(unit, paired=lookup.paired)
     least += (2 * unit // 5 + 2 * _straight(unit) - least) % unit
@@ -553,9 +667,9 @@ def tape_graph(lookup: Tape, projection: InputProjection) -> Node:
         scan = _scan(Node("-", next=then), 4)
     else:
         scan = _scan(chain("-", "o"), 2)
-    mark, cells = _after(lookup, projection)
+    mark, ignored, cells = _after(lookup, projection)
     # Move right to the first cell that is not zero.
-    home = Node("?", nonzero=follow(cells, scan))
+    home = Node("?", nonzero=follow(ignored + cells, scan))
     home.zero = Node(">", goto=home)
     rest = follow(mark, home)
     for before, body, carry in reversed([*_loops(lookup, projection.kept)]):

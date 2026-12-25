@@ -74,7 +74,13 @@ The lookup is at most 374 rows high with its margins: 134 at the least, and up
 to 12 units more, or 314 with two rows a cell. Each of these heights leaves two
 fifths of a unit over in a full strand, so the sideways legs of a strand drawn down
 and of the next, drawn up, lie on different rows and the two can stand closer.
-A run of one cell may go on in the next strand. Every drawn part starts at most one straight, 16 pixels, right
+A run of one cell may go on in the next strand.
+
+A strand of the table may also be one or two kinks short, or start two fifths of a
+unit late: its lean and the rows of its legs decide how near the next stands. The
+cuts are chosen in one pass over the table's kinks that keeps the three narrowest
+ways to each, so choosing takes $O(T)$ steps. Only the drawing depends on them, not
+the program: every strand is placed by the same rule as before. Every drawn part starts at most one straight, 16 pixels, right
 of all earlier ink, so the width is at most the sum of the parts' own widths and
 gaps. A cell leans at most 60 pixels and a full strand holds at least one, so the
 table's strands take $O(T)$ columns. The moves of a weight take a strand for
@@ -84,9 +90,9 @@ Each input adds a reading strand, a stem and at most two
 part-filled strands. So the area is $O(T)$, and the race keeps the least.
 
 The bound on the height is what keeps this linear. At $\sqrt T/5$ units without
-it, tables whose strands are all ones and all zeros in turn take up to 3,425, 4,640,
-5,309 and 6,924 pixels a row at 11, 13, 14 and 15 inputs, since strands that
-lean differently do not nest. With it that is 3,425, 3,882, 3,850 and 3,836.
+it, tables whose strands are all ones and all zeros in turn take up to 2,199, 2,630,
+2,740 and 3,491 pixels a row at 11, 13, 14 and 15 inputs, since strands that
+lean differently do not nest. With it that is 2,199, 2,324, 2,298 and 2,283.
 
 ## Execution and written workspace
 

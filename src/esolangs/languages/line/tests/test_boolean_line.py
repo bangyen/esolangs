@@ -3,13 +3,14 @@
 import random
 from dataclasses import replace
 from itertools import product
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs.generation.projection import InputProjection, WeightedLookup
 from esolangs.generation.requests import TruthTable, project_inputs
-from esolangs.languages.line.generator import line, tape_lookups
+from esolangs.languages.line.generator import line, tape, tape_lookups
 from esolangs.languages.line.generator.layout import Node, chain
 from esolangs.languages.line.generator.render import CanvasPlan
 from esolangs.languages.line.generator.tape import (
@@ -237,3 +238,30 @@ def test_an_unreadable_unit_is_refused(unit: int) -> None:
 @pytest.mark.medium
 def test_the_accounting_matches_the_oracle() -> None:
     check_accounting_line()
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_a_table_cut_anywhere_draws_the_same_program(seed: int) -> None:
+    """The planner only picks among these cuts, so it cannot change an answer."""
+    rng, table = random.Random(seed), _random(seed, 7)
+    projection = project_inputs(TruthTable(table))
+
+    def cuts(
+        cells: str, height: int, unit: int, *, down: bool, **_limit: float
+    ) -> list[tuple[str, int]]:
+        most = (height - 2 * tape._straight(unit)) // unit
+        strands, at = [], 0
+        while at < len(cells) or down != (len(strands) % 2 == 1):
+            length = rng.randint(1, most)
+            free = height - 2 * tape._straight(unit) - length * unit
+            strands.append((cells[at : at + length], rng.randint(0, free)))
+            at += length
+        return strands
+
+    lookups = list(tape_lookups(projection))[:2]
+    assert [lookup.paired for lookup in lookups] == [False, True]
+    for lookup in lookups:
+        height = least_height(20, paired=lookup.paired) + rng.randrange(20)
+        with patch.object(tape, "_packed", cuts):
+            plan = tape_plan(lookup, projection, height, 20)
+        _check(plan, tape_graph(lookup, projection), table)

@@ -15,7 +15,7 @@ change of route between n=12 and n=14 distorts it):
 
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
-| Line | 1,354 / 1,236 / 1,196 | Bifunge | 9.3 / 7.7 / 7.2 |
+| Line | 1,114 / 1,018 / 986 | Bifunge | 9.3 / 7.7 / 7.2 |
 | COD | 177 / 174 / 173 | OwO | 8.5 / 7.6 / 7.3 |
 | SLOW ACV MAMMALIAN | 75.0 / 69.4 / 67.5 | Markont | 8.1 / 7.8 / 7.7 |
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
@@ -31,11 +31,13 @@ change of route between n=12 and n=14 distorts it):
 
 Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
-draw 79% smaller, notes/gap-reattempt/line/), but strands are not packed as close as
-they could be: the best code on `+`, `-`, `<` and `>` in strands up to 112 rows
-high needs about 510 pixels a bit, on `+` and `<` 650, and the table takes some
-1,100 a row now (2026-12-25, notes/line-strands/).  A step a row, `+` for a 1
-and `<` for a 0, is 962, but its reader has to count the ones before a row.  Against grammar
+draw 79% smaller, notes/gap-reattempt/line/).  The table takes some 900 pixels a
+row since its strands are cut to stand close (2026-12-25, notes/line-strands/); the
+best code on `+`, `-`, `<` and `>` in strands up to 112 rows high needs about 510
+a bit, on `+` and `<` 650.  Under the same cuts a step a row, `+` for a 1 and `<`
+for a 0, saves 6% of the table at this height and 11% in strands half as high, and
+its reader has to count the ones before a row; signed entries and three rows a cell
+take 9% to 27% more.  Against grammar
 floors StackFlow is 2.4 (2026-12-20) and BrainIf 5.8.
 Of 24 languages closed as "nothing clears", 14 had a saving when looked at again on
 2026-12-25, so a price below holds for the constructions it names, not for the language.
@@ -108,7 +110,7 @@ The four largest gaps against floors that count only useful programs
 | COD | 1,412 / 5,652 cells | 1.15x | 155 / 152 |
 | Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 7.8 / 7.2 |
-| Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 303 / 276 |
+| Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
 
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
 has at most two open neighbours.  Four-column grids set the floor; for grids of 12
@@ -119,8 +121,8 @@ programs share a quarter.  SLOW ACV MAMMALIAN: its programs are strings of ten w
 bits a character; commands that commute are not merged, since a jump may land
 between them.  Line: strokes counted by their pixels, one blank pixel apart.  The floor
 is partial: strokes that touch are not counted, and strokes that cross bring it to
-4,573 (gap 1,212).  A table written by moves and adds alone, as shipped, needs 157,091
-pixels at n=12 (38 a row, gap 35), before kinks have to fit side by side.
+4,573 (gap 997).  A table written by moves and adds alone, as shipped, needs 157,091
+pixels at n=12 (38 a row, gap 29), before kinks have to fit side by side.
 
 - **COD 177:** 53 cells an entry at n=12 since the wire folds again
   (2026-12-25), from 60, and from 68 when the shared blocks'
@@ -312,8 +314,9 @@ generator and the route still clears its bar.
 - **A constant or offset a table:** Collatz Multiverse's constants (354 to
   58,738 at n=12), SendStuff's modulus (9), Blindfolded Arithmetic's first code
   (5), SLOW ACV MAMMALIAN's `SEED` counts (8 to 256), Taglate's ASCII seed.
-- **Walks and padding:** ZTOALC L's walks and loop pairs (90,928 at n=12) and its
-  coprime step (73), ROTfuck's pads (4), Malbolge's lookup phase.
+- **Walks and padding:** ZTOALC L's walks and loop pairs (90,928 at n=12) and
+  its coprime step (73), ROTfuck's pads (4), Malbolge's lookup phase, Line's
+  strand cuts (three kept a cut).
 
 ## Scaling-removed languages
 
