@@ -21,5 +21,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "shared subtrees": ("_agree", False),
     "eight rows a byte": ("_packed", None),
+    "chained bytes": ("_chained", None),
     "signed sums": ("_summed", None),
 }

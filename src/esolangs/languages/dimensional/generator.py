@@ -7,10 +7,11 @@ a *coordinate* (its ``{`` arm), so a node runs the child whose coordinate is 1.
 
 Where shorter, a byte holds eight entries (:func:`_packed`) and one loop of reads
 doubles a coordinate to index it, or the inputs each step it by 1 or -1 along the
-answers by their sum (:func:`_summed`).
+answers by their sum (:func:`_summed`).  From 13 inputs, or where few bytes differ, each
+byte also names the dimension the next one is along (:func:`_chained`).
 
 Size:
-    O(T): four characters a byte; n=10 random 1847: 660 chars,
+    O(T): four characters a byte, then three; n=10 random 1847: 660 chars,
     n=10 and: 93 chars, n=10 majority: 93 chars, n=11 random 1847: 1,172 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
@@ -77,7 +78,11 @@ def _program(truth_table: str, width: int | None) -> str:
     # The ignored inputs before each live one, and after the last; the next
     # read overwrites the byte of an ignored one.
     skips = ["d" * (b - a - 1) for a, b in pairwise([-1, *used, n])]
-    programs = [_tree(table, skips), _packed(table, skips), _summed(table, skips)]
+    routes = [_tree, _packed, _summed]
+    # A chain's ``!255`` does not break.
+    if width is None or width >= 4:
+        routes.append(_chained)
+    programs = [route(table, skips) for route in routes]
     return min((program for program in programs if program is not None), key=len)
 
 
@@ -123,6 +128,30 @@ def _packed(table: str, skips: Sequence[str]) -> str | None:
     paint = _cells([chr(_BYTE_BASE + v) if v else "" for v in _bytes(table)])
     decode = _decode(skips[n - 2 :])
     return f"{paint}{_index(skips[: n - 3])}{skips[n - 3]}>{_PLANE}{decode}."
+
+
+def _chained(table: str, skips: Sequence[str]) -> str | None:
+    """Store eight entries a byte that also names the dimension the next is along.
+
+    That is a character a byte less, at up to four for each of 256 coordinates to
+    clear for the way back to the first: shorter from 13 inputs, or at fewer
+    where few bytes differ.  The index
+    counts steps on a second tape, whose moves leave the chain where it is, and
+    takes the byte over to decode.  None below four inputs.
+    """
+    n = len(skips) - 1
+    if n < 4:
+        return None
+    values = _bytes(table)
+    chain = ">".join(f":{chr(_BYTE_BASE + v)}" for v in values)
+    clear = "".join(f"!{v}" for v in sorted(set(values[:-1])))
+    away, back = f"$3>{_INDEX}$2", f"$3<{_INDEX}$2"
+    follow = f"{{{_INDEX}<{_INDEX}{back}>{away}}}"
+    take = f">{_PLANE}{back}[-{away}+{back}]{away}"
+    return (
+        f"{chain}{clear}{away}{_index(skips[: n - 3])}{follow}{skips[n - 3]}"
+        f"{take}{_decode(skips[n - 2 :])}."
+    )
 
 
 def _index(skips: Sequence[str]) -> str:

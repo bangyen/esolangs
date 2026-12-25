@@ -146,14 +146,11 @@ are two characters at least, 2,048 of 2,879 at n=12, and 490 are equations; list
 atoms, whose fours a frame drops, are 0.958 at n=12 and 0.895 at n=14
 (`notes/stisp-lists/price.py`, 2026-12-25).
 Smallfuck: `<` a row and `*` a 1 are 6,139 of 6,482 at n=12, and the best code of those
-two symbols, with nothing else in the program, is 0.91.  Dimensional: a byte and the move
-past it are four characters, 2,044 of 2,198.  The byte can name the dimension moved along
-instead, three characters, but no way back to the start was found; the step could hold
-three more rows, but its reader finds the next byte only if it is not 0, and from n=14
-hardly any value is unused.  6-5: a move and two
-characters a value hold four rows, 3,075 of 3,476; five rows a cell come to 0.97, six to
-1.04, and eight rows over two cells to 0.89 to 0.90, if they cost no more to decode than
-four do, where they need 256 values and a test names 36
+two symbols, with nothing else in the program, is 0.91.  6-5: a move and two
+characters a value hold four rows, 3,075 of 3,476 at n=12.  Eight rows over two cells, on
+the 256 cheapest pairs and with no more decoder than now, are 0.94, 0.90, 0.90 and 0.885 of the size
+at n=8, 10, 12 and 14.  At n=14 that leaves 196 characters to tell the pairs apart, where a
+test takes six and names one value of one cell; with a decoder a cell it is 0.94
 (`notes/table-floors/price.py`, 2026-12-25).
 
 A language that rejects a malformed line only when it reaches it has a
