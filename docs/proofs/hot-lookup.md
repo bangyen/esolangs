@@ -49,6 +49,29 @@ reads the bit and keeps the dropper, and each run of essential inputs has a
 numeral and STEP of its own. `c` reads the ignored inputs past the last essential
 one.
 
+## Eight rows in three entries
+
+`A` reads an input when it runs, and here every input is read before an entry runs. So
+an entry is one of seven atoms. The first holds rows 0, 2 and 4 of a block, the
+second rows 1, 3 and 5, and the third rows 6 and 7 and a flag. The first dropper
+takes three entries, and `c` reads the last three inputs to apply the reader of one
+row. A reader hands the atom a fixed list of arguments; the outputs for each atom:
+
+| Reader | `C` | `D` | `K` | `S` | `F` | `B` | `0` | `K0` | `SB` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| rows 0, 1 | 0 | 1 | flag | 0 | 1 | 1 | 0 | 0 | 1 |
+| rows 2, 3 | 0 | 1 | 0 | 1 | 0 | 1 | 1 | 0 | 0 |
+| rows 4, 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 1 | 1 |
+| row 6 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | | 1 |
+| row 7 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | | 1 |
+| flag | 0 | 1 | 1 | 1 | 0 | 1 | 0 | | 0 |
+
+For `K` the first reader goes on to the third entry's flag. The seven atoms and the
+flag give all eight codes of three bits. A block with both 001 and 101 writes one of
+them as the group `(K0)` or `(SB)`, and so does the third entry for 110, which no
+atom there gives. An entry has at most four characters, so the list has at most
+12T/8 and the whole stays linear; over all 256 blocks the mean is 0.41T.
+
 ## Sums
 
 Where few values of a weighted sum decide the table, `_counted` stores one entry

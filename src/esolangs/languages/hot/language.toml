@@ -11,7 +11,7 @@ admitted = 2026-10-16T17:25:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "AA0 branches on one framed input. Equal halves use A0A0, and a sum of weighted inputs can index a [list of outputs](hot-lookup.md#sums). A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each; a table [few states answer](hot-lookup.md#states) repeats one row of reads over its states"
+qualification = "AA0 branches on one framed input. Equal halves use A0A0, and a sum of weighted inputs can index a [list of outputs](hot-lookup.md#sums). A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each, or three for eight rows; a table [few states answer](hot-lookup.md#states) repeats one row of reads over its states"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 42 }
@@ -155,6 +155,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.hot.generator:hot_request"
 notes = "A level drops its entries after the selector below it is built, so input 0 is outermost, drops one entry and the rows come in the order of their bits reversed; STEP y d = AA0 u (d u) with u = y (S B I d) takes 44 chars for 76, and an ignored input's level S(K(A0A0)) 10 for 42. A Church numeral that is a power is spelled as one: 9 is 2 3, 39 chars for 90. Random tables n=8, 10, 12, 14: 0.886, 0.889, 0.965, 0.991. 2,912 rows at n=1 to 10, sparse tables and ignored inputs among them, 0 wrong."
+
+[ablations.eight_rows_in_three_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 8436, after = 7264, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 5461, 10922, 16383]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.hot.generator:hot_request"
+notes = "The lookup's atoms held two rows each. Eight rows now race in three: seven atoms, as A reads an input when it runs and none is left, so one atom stands for two of the eight codes of three bits and a flag in the third entry says which; a group of two atoms stands for the other where one block has both. Against the lookup of pairs, which is still shorter through n=12: 0.871 on three random tables at n=14. No row reads past its input. Script: notes/hot-triples/."
 
 [resource_evidence]
 version = 3

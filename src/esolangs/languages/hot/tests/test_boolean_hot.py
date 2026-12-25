@@ -2,6 +2,9 @@
 
 import pytest
 
+from esolangs.languages.hot.generator import lookup
+from esolangs.languages.hot.interpreter import run
+from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import (
     assert_every_row,
 )
@@ -14,6 +17,32 @@ def test_every_row_prints_its_answer() -> None:
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         assert_every_row("Hot", table)
     _check_selectors()
+
+
+class _Counted(ScriptedIO):
+    """Input that fails the test when it is read past its end."""
+
+    def input_char(self, prompt: str = "Input: ") -> int:
+        try:
+            return super().input_char(prompt)
+        except EOFError:
+            pytest.fail("read past the input")
+
+
+@pytest.mark.medium
+def test_eight_rows_in_three_entries() -> None:
+    """Every block of eight rows, and inputs ignored before and among the last three."""
+    tables = [f"{block:08b}" for block in range(256)]
+    tables += ["01101001" * 2, "0011010111001010" * 4, "0110" * 4 + "1101" * 4]
+    for table in tables:
+        program = lookup(table, 8)
+        if program is None:
+            continue
+        n = len(table).bit_length() - 1
+        for row, answer in enumerate(table):
+            io = _Counted(f"{row:0{n}b}")
+            run(program, io)
+            assert io.getvalue() == answer, (table, row)
 
 
 def _check_selectors() -> None:
