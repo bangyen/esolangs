@@ -81,6 +81,13 @@ def _lookup(truth_table: str, n: int) -> str:
     return code.lstrip(">")
 
 
+def _constant(truth_table: str, n: int) -> str | None:
+    """Read every input into one cell and print from the next, if constant."""
+    if len(set(truth_table)) > 1:
+        return None
+    return f"{',' * n}>++++++[>++++++++<-]>{'+' * int(truth_table[0])}."
+
+
 def _weighted(summed: SignedSum) -> str:
     """Move an answer a value of the sum, counted from the raw digits."""
     offset, reads = 0, ""
@@ -144,6 +151,8 @@ def obrainfuck(truth_table: str) -> str:
         # The index and its start fit a byte.
         if len(summed.outputs) < 256
     ]
+    if fixed := _constant(truth_table, n):
+        programs.append(fixed)
     if found := machine(truth_table):
         programs.append(_walk(found, n))
     # Two parts meet on moves that undo each other.
