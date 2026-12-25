@@ -114,7 +114,7 @@ Gaps against floors that count only useful programs
 
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
-| COD | 1,412 / 5,652 cells | 1.15x | 129 / 126 |
+| COD | 1,412 / 5,652 cells | 1.15x | 131 / 127 |
 | Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 6.5 / 5.7 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
@@ -126,7 +126,7 @@ Gaps against floors that count only useful programs
 
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
 has at most two open neighbours.  Four-column grids set the floor; for grids of 12
-rows, as shipped, it is 1,644 and the gap 133.  Clockwise gains nothing: runs can
+rows it is 1,644, and 11 ship.  Clockwise gains nothing: runs can
 join only at a cell entered in two headings, and in a grid crossed everywhere any
 character is useful.  A gain needs a bound on how many cells runs can share; shipped
 programs share a quarter.  SLOW ACV MAMMALIAN: its programs are strings of ten words, 0.434

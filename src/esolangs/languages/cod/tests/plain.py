@@ -103,7 +103,6 @@ def plain(table: str) -> str:
 ROUTES = {
     "constants": ("_is_constant", lambda _: False),
     "ignored inputs": ("_is_ignored", lambda *_: False),
-    "folded wire": ("_FOLD", 0),
     "shared blocks": ("_cuts", ()),
     "reused codes": ("_Tree.windowed", None),
     "renumbered codes": ("_Tree.renumbered", None),
