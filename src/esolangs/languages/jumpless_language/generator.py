@@ -4,13 +4,13 @@ No instruction branches, so the program is straight-line.  Cell 48 holds 0 and
 cell 49 an input's weight, both relative, so ``Set 1 ||0`` adds the one that the
 digit read into cell 0 names, and cell 1 ends at the row's entry.
 Inputs may weigh by a signed sum that decides the table (:func:`_summed`).
-A line past ``Halt`` can instead answer 16 rows (:func:`_windowed`).
+A line past ``Halt`` can instead answer 32 rows (:func:`_windowed`).
 A table that few states answer walks them (:func:`_walked`).
 
 Size:
-    O(T): up to 5n lines for the reads, then about 11 chars a block of 16 entries;
+    O(T): up to 5n lines for the reads, then about 16 chars a block of 32 entries;
     a walk is about 30 chars a state and O(log^2 n) copying ones;
-    n=4 parity: 134 chars, n=12 random 1847: 3,385 chars.
+    n=4 parity: 134 chars, n=12 random 1847: 2,808 chars.
 
 Decisions:
     There is no branch to skip a subtree.  Retired for the 12 benchmark tables'
@@ -104,23 +104,45 @@ def _string() -> str:
 
 
 def _windowed(lookup: WeightedLookup) -> str | None:
-    """Store a line a block of 16 rows, or None for a single block.
+    """Store a line a block of 32 rows, or None for a single block.
 
-    Every block is a window of a string that a loop writes into the cells below 0,
-    one digit a pass, right to left (:func:`_string`).  Cell 1 is the number of
-    the block's line, a ``Move`` to its window, and cell 2 the row within it.
+    A half block is a window of a string that a loop writes into the cells below 0,
+    one digit a pass, right to left (:func:`_string`).  Cell 1 is the number of the
+    block's line, a ``Move`` that holds both windows: it goes to the first and up by
+    as many hops as the second is below 0.  Another loop hops down to the string,
+    whose cells alone are not 0 there, and counts in cell 4.  Cell 5 names the cell
+    that leads to the row's digit: cell 2 from the pointer, cell 4 from 0.
     """
     weights, table = lookup
-    if len(table) <= 16:
+    if len(table) <= 32:
         return None
     string = _string()
     blocks = [table[at : at + 16] for at in range(0, len(table), 16)]
     passes = max(string.index(block[::-1]) for block in blocks) + 16
     # As the cells hold it, from the last pass's digit rightwards.
     written = string[:passes][::-1]
-    setup = _reads((2, w) if w < 16 else (1, w // 16) for w in weights)
-    setup += ["Toggle 2", "Set 48 2", "Set 49 2"]
+    setup = _reads(
+        (2, w) if w < 16 else (5, 2) if w == 16 else (1, w // 32) for w in weights
+    )
+    setup += ["Set 5 2", "Toggle 2", "Set 48 2", "Set 49 2"]
     setup += ["Set 50 *48", "Set 51 *49", "Set 52 *48"]
+    # Six lines more; the loop's cell must not be one of 48 to 52.
+    start = len(setup) + 7
+    if 48 <= start <= 52:
+        setup += [""] * (53 - start)
+        start = 53
+    # A hop from the string goes past every other cell in use.
+    end = passes + _LAG
+    hop = end + start + 1
+    # ``Copy 1 ||0 8`` copies the loop: an empty cell leads by cell 0 to the lines from
+    # 2 before it on.  A digit leads by cell 48 or 49 to those from 2 or 3 after it
+    # on, past the first blank or both.
+    # The first loop copies five lines a pass, so the tail's fifth copies the rest.
+    far = start + 5 * passes + 5
+    tail = ["Copy 1 |*1 1", "", "Set *0 *-2", "Toggle *0", f"Copy 1 *{far + 5} 8"]
+    tail += [f"Move -{hop}", "Set *4 -1", "Copy 1 ||0 8", "", ""]
+    tail += ["Set *4 |*2", "Output ||*5", "Halt"]
+    size = len(tail)
     # Digits u and v lead by cell 48 or 49, now a relative 2 or 3, to the cell
     # u + 2 + v - 48, from 50 to 52: their xor.  An unwritten digit is 0 and leads
     # by cell 0 to the loop's line number, whose cell holds the first digits, 1.
@@ -133,19 +155,16 @@ def _windowed(lookup: WeightedLookup) -> str | None:
         f"Set -{_LAG} ||-{_LAG}",
         f"Copy 1 ||-{_LAG + 1} 5",
     ]
-    tail = ["Copy 1 |*1 1", "", "Output |*2", "Halt"]
-    tail += [f"Move {written.index(block) - _LAG}" for block in blocks]
-    # Six lines more; the loop's cell must not be one of 48 to 52.
-    start = len(setup) + 7
-    if 48 <= start <= 52:
-        setup += [""] * (53 - start)
-        start = 53
+    at = [written.index(block) for block in blocks]
+    moves = [
+        f"Move {first - _LAG + (end - second) * hop}"
+        for first, second in zip(at[::2], at[1::2], strict=True)
+    ]
     # The loop writes over what follows it, so the tail moves past it first.
-    far = start + 5 * passes + 5
-    setup += [f"Set 1 {far + 4}", f"Set 0 *{start}", f"Set {start} *49"]
-    setup += [f"Set 3 *{far}", f"Set -{passes + _LAG + 1} *3"]
-    setup.append(f"Copy *{far} 6 {len(tail)}")
-    return "\n".join([*setup, *loop, *tail])
+    setup += [f"Set 1 {far + size}", f"Set 0 *{start}", f"Set {start} *49"]
+    setup += [f"Set 3 *{far}", f"Set -{end + 1} *3"]
+    setup.append(f"Copy *{far} 6 {size + len(moves)}")
+    return "\n".join([*setup, *loop, *tail, *moves])
 
 
 def _walked(table: str, n: int) -> str | None:

@@ -49,9 +49,9 @@ def test_every_table_form_answers(seed: int) -> None:
 
 @pytest.mark.medium
 def test_the_loop_writes_every_block() -> None:
-    """Each block of 16 is in the string, and rows of several lines answer.
+    """Each block of 16 is in the string, and rows of both halves of lines answer.
 
-    A run writes up to 131,088 digits, over a second, so few rows run.
+    A run writes up to 131,088 digits and hops down as often, 2 s, so few rows run.
     """
     string = _string()
     assert len({string[at : at + 16] for at in range(len(string) - 15)}) == 1 << 16

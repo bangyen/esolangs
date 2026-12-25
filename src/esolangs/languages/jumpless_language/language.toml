@@ -15,7 +15,7 @@ folding_constant = "there is no branch to skip a span; a constant table reads it
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "cell 49 holds an input's weight and cell 48 a 0, both relative, so the digit read names what to add to the index in cell 1, and the indexed cell, a 1 where the answer is one, is added to 48 and printed. A table line can answer a block of 16 entries: a loop that copies itself writes a string holding each such block, bit by bit as the xor of two before, Copy 1 |*1 1 runs line I, a Move to the block's window, and Output |*2 adds the last four inputs. Inputs may weigh by a signed sum that decides the table; a table few states answer walks them, the pointer being the state and Copy repeating an input's lines"
+qualification = "cell 49 holds an input's weight and cell 48 a 0, both relative, so the digit read names what to add to the index in cell 1, and the indexed cell, a 1 where the answer is one, is added to 48 and printed. A table line can answer a block of 32 entries: a loop that copies itself writes a string holding each block of 16, bit by bit as the xor of two before, and Copy 1 |*1 1 runs line I, a Move that holds the windows of both halves, one as whole hops above the other. A second loop hops down to the string and counts, the fifth last input picks the pointer or the count, and Output ||*5 adds the last four inputs. Inputs may weigh by a signed sum that decides the table; a table few states answer walks them, the pointer being the state and Copy repeating an input's lines"
 
 [ablations]
 version = 1
@@ -25,14 +25,27 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "e807cde5df1d3e20461dab21fd994cf58c651c62"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4583, after = 1226, unit = "chars" }
+source = { before = 4583, after = 1137, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
-notes = "A table instruction answered one entry: a newline for the majority, Move 1 for the minority, about 4 chars an entry on random tables. In cells that hold a string with every block of 16 among its windows, one Move answers 16. Written out, a string costs a line a bit, so only blocks of 4 paid (random 1847 at n=12: 7727). A loop writes it instead: a bit is the xor of those 17 and 14 before it, looked up at the sum of two digits, and the loop's last line copies the loop after itself until it finds a mark past the string. The string is 131,088 bits at most, so a run takes up to 660,000 steps, 1.4 s, whatever n is; blocks of 8 would take 511 bits and 0.63 of 7727 for 0.43. Against blocks of 4: 0.431 on three random tables at n=12 and 0.88 over the 12 benchmark tables, none longer. Mean chars on random tables before and after: n=6 515 / 456, n=8 954 / 644, n=10 2363 / 1225, n=12 7845 / 3379, n=14 29278 / 11805. Every block is in the string by test; notes/gap-ad/chkj.py checks rows at n=3 to 12."
+notes = "A table instruction answered one entry: a newline for the majority, Move 1 for the minority, about 4 chars an entry on random tables. In cells that hold a string with every block of 16 among its windows, one Move answers 16. Written out, a string costs a line a bit, so only blocks of 4 paid (random 1847 at n=12: 7727). A loop writes it instead: a bit is the xor of those 17 and 14 before it, looked up at the sum of two digits, and the loop's last line copies the loop after itself until it finds a mark past the string. The string is 131,088 bits at most, so a run takes up to 660,000 steps, 1.4 s, whatever n is; blocks of 8 would take 511 bits and 0.63 of 7727 for 0.43. Against blocks of 4: 0.431 on three random tables at n=12 and 0.88 over the 12 benchmark tables, none longer. Mean chars on random tables before and after: n=6 515 / 456, n=8 954 / 644, n=10 2363 / 1225, n=12 7845 / 3379, n=14 29278 / 11805. Every block is in the string by test; notes/gap-ad/chkj.py checks rows at n=3 to 12. Since two_windows_20261225 a line holds two blocks."
+
+[ablations.two_windows_20261225]
+kind = "replay"
+baseline_revision = "0d8a9f51fee1bfbfc7f826e4397f126d3d474461"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1226, after = 1137, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
+notes = "A line of 16 rows took 6 chars for Move and the newline and 5 for the window. One number now holds two windows: the pointer goes to the first and up by a hop past the string for each cell that the second is below 0, and a loop hops down until a cell is not 0, counting. 0.940 on three random tables at n=10, 0.829 at n=12, 0.782 at n=14, 0.981 over the 36 benchmark tables: 7 shorter, 6 longer, by 59 chars at most. Beside it a line of 16 rows saves 0.7% over the 36, so it went; random tables grow 16% at n=6 and 8% at n=8. Mean chars on five random tables before and after: n=6 457 / 528, n=8 643 / 695, n=10 1224 / 1151, n=12 3374 / 2799, n=14 11789 / 9239. A run takes up to 1,050,000 steps, 660,000 before, whatever n is; a line that fetches the second loop costs 16 chars and saves a sixth of the time. Three windows in a number would need 2^34 hops."
 
 [ablations.state_machine]
 kind = "replay"
@@ -64,7 +77,7 @@ construction = "esolangs.languages.jumpless_language.generator:jumpless_language
 arity = 12
 rule = "random"
 seed = 1847
-size = 3385
+size = 2808
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
@@ -75,16 +88,17 @@ construction = "esolangs.languages.jumpless_language.generator:jumpless_language
 
 [resource_evidence.execution]
 # At most 3n lines of reads and one a stored cell, then the offsets and the
-# answer.  The stored cells are the ones of the table until blocks of 16 replace
-# them: their string takes 5 lines a bit, 131,088 bits at most.  A walk sets
-# three cells a state, 127 states at most, and runs 4n lines and O(log n) copies
-# of O(n) lines.
+# answer.  The stored cells are the ones of the table until blocks of 32 replace
+# them: their string takes 5 lines a bit, 131,088 bits at most, and as many hops
+# of 3 lines.  A walk sets three cells a state, 127 states at most, and runs 4n
+# lines and O(log n) copies of O(n) lines.
 growth = "poly n"
 unit = "steps"
 
 [resource_evidence.workspace]
 # The stored instructions are state: up to T lines, plus the string, of bounded
-# length, and O(n) cells holding numbers below 2^n + 700,000.
+# length, and O(n) cells holding numbers below 2^n + 1,100,000; the pointer and the
+# number in a line of 32 rows are below 2^35.
 growth = "linear"
 unit = "bits"
 
