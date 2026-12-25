@@ -1,20 +1,21 @@
-"""The simplest Bruijndejx generator: a full decision tree of ``?`` reads."""
-
-from esolangs.languages.bruijndejx.generator import _BRANCH, _LEAF
+"""The simplest Bruijndejx generator: a tree of reads, each leaf an answer."""
 
 
 def plain(table: str) -> str:
-    def node(span: str) -> str:
-        if len(span) == 1:
-            return _LEAF[int(span)]
-        middle = len(span) // 2
-        return f"{node(span[middle:])}{node(span[:middle])}Q:"
+    def tree(rows: str) -> str:
+        if len(rows) == 1:
+            return "*\\." if rows == "1" else "*/."
+        half = len(rows) // 2
+        return tree(rows[half:]) + tree(rows[:half]) + "Q:"
 
-    return _BRANCH + node(table)
+    # Q takes the term for a 1 and the term for a 0; an expression's last dots
+    # may be left out.
+    return "Q=[[1 0 1?]];" + tree(table).rstrip(".:")
 
 
 ROUTES = {
-    "ignored inputs": ("_read", "{1}{0}Q:".format),
-    "shared subtrees": ("_repeated", lambda _parents: []),
+    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "list of trees": ("_LAST", ()),
+    "signed weights": ("signed_sums", ()),
     "state walk": ("machine", None),
 }

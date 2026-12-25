@@ -7,23 +7,28 @@ backlinks = 3
 admitted = 2026-11-17T12:00:00-05:00
 
 [proof_status]
-labels = ["tree"]
-qualification = "decision tree of ? reads through a two-way read combinator Q and an ignoring read I; multi-parent residuals are named once; a table few states answer declares each state once and applies the start to one token an input"
+labels = ["finite lookup"]
+qualification = "a tree of ? reads through a two-way read combinator Q and an ignoring read I; past a few inputs a list names each distinct tree of the last one or two and each read before them drops the half of the entries the input rules out; interchangeable inputs drop answers by weight; a table few states answer declares each state once"
+
+[catalogue]
+folding_constant = "each read before the last two drops half of a list with an entry a tree of the last two, so no branch skips a span; at n=8 a constant table is 29 chars and one with a constant half 361, as for random"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.named_sharing_20261117]
-kind = "measurement"
+[ablations.packed_list]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1218, unit = "chars" }
+source = { before = 1218, after = 899, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
-notes = "Multi-parent residuals named: this size. The all-inline tree emits 3,875 and naming every residual but the root 2,594 (64 sampled rows correct). A diagram of O(T/n) nodes with names of O(n) characters is O(T)."
+notes = "The shared tree spends about a character a row. Missing dots are added at the end, so a bare sequence of names applies the last item to every one: the list names each distinct tree of the last one or two inputs and one STEP term, two characters a level, reads a bit and drops half the entries left on 1. Transitions are linear in T. Until 2026-12-24 a shared tree and three last inputs raced it: 744 chars here."
 
 [evidence]
 version = 1
@@ -31,7 +36,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 68
+size = 44
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
@@ -40,7 +45,7 @@ construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1218
+size = 899
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
@@ -50,15 +55,14 @@ version = 3
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 
 [resource_evidence.execution]
-# One path of the tree, or one state a token: a bounded number of transitions
-# an input.
-growth = "poly n"
+# A list drops half its remaining entries at each read: O(T) transitions.
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The Krivine stack holds a few argument cells an input read or a token left,
-# each a term index of O(n) bits.
-growth = "poly n"
+# The list queues T/4 argument cells on the Krivine stack, each holding a
+# term index of log T bits.
+growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
@@ -74,16 +78,27 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 32, "5" = 32, "6" = 33, "7" = 33 }, source_units = 54 }
-"00001100" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 31, "5" = 31, "6" = 32, "7" = 32 }, source_units = 51 }
-"00110110" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 60 }
-"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 33 }
-"01101001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 51 }
-"0110100110010110" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 69, "5" = 69, "6" = 69, "7" = 69, "8" = 69, "9" = 69, "10" = 69, "11" = 69, "12" = 69, "13" = 69, "14" = 69, "15" = 69 }, source_units = 68 }
-"1101001101101101" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 45, "3" = 45, "4" = 41, "5" = 41, "6" = 42, "7" = 42, "8" = 44, "9" = 44, "10" = 43, "11" = 43, "12" = 43, "13" = 43, "14" = 45, "15" = 45 }, source_units = 87 }
-"11111110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 32, "5" = 32, "6" = 33, "7" = 33 }, source_units = 54 }
+"00000001" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48 }, source_units = 39 }
+"00001100" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 31, "5" = 31, "6" = 31, "7" = 31 }, source_units = 49 }
+"00110110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 50 }
+"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 30 }
+"01101001" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48 }, source_units = 39 }
+"0110100110010110" = { commands_by_row = { "0" = 57, "1" = 58, "2" = 58, "3" = 59, "4" = 58, "5" = 59, "6" = 59, "7" = 60, "8" = 58, "9" = 59, "10" = 59, "11" = 60, "12" = 59, "13" = 60, "14" = 60, "15" = 61 }, source_units = 44 }
+"1101001101101101" = { commands_by_row = { "0" = 62, "1" = 63, "2" = 60, "3" = 61, "4" = 64, "5" = 65, "6" = 62, "7" = 63, "8" = 60, "9" = 61, "10" = 58, "11" = 59, "12" = 62, "13" = 63, "14" = 60, "15" = 61 }, source_units = 82 }
+"11111110" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48 }, source_units = 39 }
 
 [audits]
 trick_prototype = 2026-11-27
 plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-27
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 899, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
+notes = "On the 12 benchmark tables at n=8, 10 and 12 one inline tree of reads is the base; each kept route switched off alone: the list of trees 0.579 (4 tables shorter), signed weights 0.866 (5), the state walk 0.695 (5). Gone, priced beside those: the shared tree 0.935, trees named inside the listed ones 0.929, both 0.896 but neither passes beside the other; the walk over two numbers in step 0.906, which in place of signed weights passes and is 0.3% longer in all; lists by three last inputs 0.992."

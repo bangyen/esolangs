@@ -1,11 +1,9 @@
 """Tests for the Bruijndejx interpreter."""
 
 import random
-import re
 
 import pytest
 
-import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.languages.bruijndejx.interpreter import run
 from esolangs.runtime.io import ScriptedIO
@@ -56,12 +54,27 @@ def test_deep_lambda_declaration() -> None:
     assert _out("unused=" + "[" * 2000 + "0" + "]" * 2000 + ";main=*;") == ""
 
 
-def test_a_line_break_never_splits_a_two_character_name() -> None:
-    """Fifteen inputs name all 256 three-input residuals, past 51 short names."""
-    rng = random.Random(0)
-    table = "".join(rng.choices("01", k=1 << 15))
-    assert re.search(r";\w\w=", str(esolangs.generate("Bruijndejx", table)))
-    for options in ({"width": 1}, {"width": 40}, {"balance": True}):
-        program = esolangs.generate("Bruijndejx", table, **options)
-        for row in rng.sample(range(len(table)), 2):
-            assert program.evaluate(row_bits(row, 15)).answer == table[row]
+@pytest.mark.medium
+def test_the_flat_list_answers_at_every_cut() -> None:
+    """Every row at one to three last inputs, with an ignored one at each place."""
+    from esolangs.generation.projection import essential_inputs, read_at
+    from esolangs.languages.bruijndejx.generator import _BRANCH, _IGNORE, _list
+
+    rng = random.Random(4)
+    dense = "".join(rng.choices("01", k=1 << 4))
+    tables = [
+        "".join(
+            dense[(r >> (low + 1) << low) | (r & ((1 << low) - 1))] for r in range(32)
+        )
+        for low in range(5)
+    ]
+    for table in ("".join(rng.choices("01", k=32)), *tables):
+        kept = essential_inputs(table, 5)
+        reads = [at in kept for at in range(5)]
+        for last in (1, 2, 3):
+            listed = _list(read_at(table, kept, 5), reads, last)
+            program = _BRANCH + _IGNORE + listed
+            answers = [
+                _out(program, "".join(map(str, row_bits(r, 5)))) for r in range(32)
+            ]
+            assert "".join(answers) == table

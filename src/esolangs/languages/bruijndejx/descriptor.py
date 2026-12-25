@@ -9,14 +9,14 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-#: Past 51 shared residuals, from eleven inputs, a name has two characters.
-_TOKEN = r"[A-Za-z_][A-Za-z_0-9']*|[\s\S]"
+#: An index past 9 has two digits; every name is one letter.
+_TOKEN = r"[0-9]+|[\s\S]"
 
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.wrap import TokenWrapper
-    from esolangs.registry._backend import BooleanBackend, SourceLayout
+    from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -27,6 +27,8 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=TokenWrapper(_TOKEN),
         ),
+        # A list of small trees, of answers or of states.
+        shape=Shape.REDUCING,
     )
 
 
