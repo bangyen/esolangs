@@ -69,7 +69,7 @@ def test_fractran_shares_equal_subtables() -> None:
     # A root, two nodes a level below it: two fractions a node.
     assert len(parity.split()) - 1 == 2 * (2 * 5 - 1)
     tables = [format(i, "08b") for i in range(256)]
-    assert sum(len(boolean.fractran(t)) for t in tables) == 11_402
+    assert sum(len(boolean.fractran(t)) for t in tables) == 11_386
 
 
 def _fractran_steps(template: str, n: int) -> int:
@@ -172,7 +172,7 @@ def _check_native_constants() -> None:
 
     for n, bit, _options, template in constant_artifacts("FRACTRAN", range(1, 13)):
         assert len(runs(template.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n)) == n
-        assert len(template.source.split()) == n + 1
+        assert len(template.source.split()) == 2
         peak = 0
         sizes = set()
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):

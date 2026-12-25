@@ -10,7 +10,7 @@ chars).
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 120 chars,
-    n=10 random 1847: 1,274 chars. Constants at n=8 take 71/75 chars.
+    n=10 random 1847: 1,274 chars. Constants at n=8 take 35/37 chars.
 """
 
 from __future__ import annotations
@@ -24,7 +24,6 @@ from esolangs.generation.fraction_templates import fraction_template, wrap_fract
 from esolangs.generation.helpers import (
     _validate_truth_table,
 )
-from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     essential_inputs,
     read_at,
@@ -136,7 +135,8 @@ def _diagram(truth_table: str, n: int, *, small_root: bool = False) -> TemplateL
         for entry in nodes
     ]
     if small_root:
-        first = next(i for i, entry in enumerate(nodes) if isinstance(entry, _Node))
+        # A constant has no node, only its leaf.
+        first = next((i for i, e in enumerate(nodes) if isinstance(e, _Node)), -1)
         states[first], states[-1] = states[-1], states[first]
     fractions = _nodes(nodes, states, inputs)
     unread = _unread(nodes, n)
@@ -156,13 +156,6 @@ def fractran(truth_table: str, width: int | None = None) -> str:
 
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
-    if (digit_value := constant_output(truth_table)) is not None:
-        bit = int(digit_value)
-        inputs = _primes(n + bit)[bit:]
-        layout = fraction_template(
-            inputs, [f"1/{prime}" for prime in inputs], root="2" if bit else ""
-        )
-        return wrap_fractions(layout, width)
     layout = _diagram(truth_table, n)
     if width is not None and (floor := _widest(layout.source)) > width:
         narrow = _diagram(truth_table, n, small_root=True)
