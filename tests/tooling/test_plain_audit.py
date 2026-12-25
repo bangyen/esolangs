@@ -46,7 +46,6 @@ bfstack
 brainfuck
 bruijndejx
 cheeseburger
-chicken
 combientiem
 decleq
 eval
