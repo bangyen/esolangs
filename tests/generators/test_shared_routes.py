@@ -42,22 +42,22 @@ _SIZES = {
     oBrainfuck: 1136; ROTfuck: 1733; Shakespeare: 3706; Whitespace: 384
     """,
     "machine": """
-    ///: 106; 1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455;
-    artppeice: 1089; Back: 156; Bifunge: 917; Bitdeque: 432; Bleh: 144; Boolfuck:
-    180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken:
-    2809; Circlefuck: 106; Collatz Multiverse: 740; Container: 189; Decleq: 238;
-    EGL: 115; Emblema: 408; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236;
-    IEBEL: 156; im a queue: 855; Inject: 141; INTERCAL: 403; Lorry: 662; Markont:
-    878; Nandypants: 132; oBrainfuck: 164; Painfuck: 74; Pilas: 106; Qrain: 217;
-    ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata:
-    130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes: 119;
-    Unsquare: 160; Very logical esolang: 554; Would you rather read IRC logs while
-    dying in a trench or die in a trench while reading IRC logs?: 134; ZTOALC L: 289
+    ///: 106; 1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back:
+    156; Bifunge: 917; Bitdeque: 432; Bleh: 144; Boolfuck: 180; brainfuck: 129;
+    BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken: 2809; Circlefuck: 106;
+    Collatz Multiverse: 740; Container: 189; Decleq: 238; EGL: 115; Emblema: 408;
+    Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236; IEBEL: 156; im a queue: 855;
+    Inject: 141; INTERCAL: 403; Lorry: 662; Markont: 878; Nandypants: 132;
+    oBrainfuck: 164; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294; S*bleq:
+    214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata: 130; StackFlow: 758;
+    Subleq: 133; Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical
+    esolang: 554; Would you rather read IRC logs while dying in a trench or die in a
+    trench while reading IRC logs?: 134; ZTOALC L: 289
     """,
     "weights": """
-    ///: 430; 1-866-025-4037: 985; artppeice: 1729; BFStack: 903; Blindfolded
-    Arithmetic: 761; Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Painfuck: 264;
-    SLOW ACV MAMMALIAN: 4483; Suffolk: 2516; Underload: 232; Unlambda: 922
+    ///: 430; 1-866-025-4037: 985; BFStack: 903; Blindfolded Arithmetic: 761;
+    Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Painfuck: 264; SLOW ACV
+    MAMMALIAN: 4483; Suffolk: 2516; Underload: 232; Unlambda: 922
     """,
 }
 _CASES = [

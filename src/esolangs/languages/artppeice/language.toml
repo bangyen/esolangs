@@ -29,7 +29,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 587
+size = 901
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -38,26 +38,17 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3037
+size = 3593
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 
+[catalogue]
+folding_constant = "not a tree: the table is a queue read in step with a counter, with no subtree to fold; a constant table keeps one entry"
+
 [ablations]
 version = 1
 archive_context = {}
-
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 653, after = 593, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "The counter's words a 1 sends were binary places, or 1 each on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 1,161 -> 884, 1,755 -> 1,056, 2,507 -> 1,353, 4,345 -> 1,549; the even inputs' above the odd ones' 1,161 -> 884, 1,755 -> 1,056, 2,507 -> 1,353, 4,345 -> 1,549; row divisible by 3 1,161 -> 884, 1,755 -> 1,056, 2,409 -> 1,353, 4,247 -> 1,549. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 43.8% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right."
 
 [ablations.counter_lookup_20261117]
 kind = "measurement"
@@ -68,28 +59,27 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "Shipped (skip counter beside the table, ceil(n/4) entries a pass): 1,172 chars; the screening probe's loop-free gate tree emits 153,124 (32 sampled rows correct each under this interpreter; notes/ablations/art_probe_compare.py)."
+notes = "A skip counter beside the table: 1,161 chars; the screening probe's loop-free gate tree emits 153,124 (32 sampled rows correct each under this interpreter; notes/ablations/art_probe_compare.py)."
 
 [ablations.grouped_lookup]
-kind = "replay"
-baseline_revision = "59efbb5ad66486f673de5b85ff23cd6c60e3f998"
+kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5486, after = 3037, unit = "chars" }
+source = { value = 3593, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each copy dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. Seeded random tables (notes/art/bar.py) fall 9.1% at n=7 (200), 16.0% at n=8 (200), 34.5% at n=10, 42.9% at n=12, 47.1% at n=14: still growing at n=8, so judged through the peak. n=16 random 1847: 264,095 -> 135,547. The constant-quarter fold (_quarter, _matched, _quarters) is retired: on 240 constant-quarter tables at n=4..13 it never shipped, split wins every n=3/4 table, and with three essential inputs its doubled copies lose to split. Executed: every table through n=3 and sampled tables to n=12, 12,440 runs, 0 wrong; an unreversed-group mutant fails 29/60 rows. First recorded at 5,486 -> 3,593 chars (2026-12-16, 590a68dc9); later changes took the rest."
+notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 10.2% over the 12 benchmark tables and shortens five; the random one at n=12 falls from 17,481 to 10,223."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 
 [resource_evidence.execution]
-# From n=6 the grouped lookup runs 2^(n-k) passes of 3n+23+2^k lines, k =
-# floor((n-2)/2): O(T).  Smaller routes run fewer passes.
+# The grouped lookup runs 2^(n-k) passes of 3n+22+2^k lines, k =
+# floor((n-2)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
 growth = "linear"
 unit = "commands"
 
@@ -103,14 +93,14 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 40, "1" = 63, "2" = 63, "3" = 86, "4" = 63, "5" = 86, "6" = 86, "7" = 109 }, source_units = 522 }
-"00001100" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 57, "3" = 57, "4" = 78, "5" = 78, "6" = 99, "7" = 99 }, source_units = 490 }
-"00110110" = { commands_by_row = { "0" = 40, "1" = 86, "2" = 63, "3" = 109, "4" = 86, "5" = 132, "6" = 109, "7" = 155 }, source_units = 534 }
-"0110" = { commands_by_row = { "0" = 34, "1" = 54, "2" = 54, "3" = 74 }, source_units = 457 }
-"01101001" = { commands_by_row = { "0" = 40, "1" = 63, "2" = 63, "3" = 86, "4" = 63, "5" = 86, "6" = 86, "7" = 109 }, source_units = 522 }
-"0110100110010110" = { commands_by_row = { "0" = 46, "1" = 72, "2" = 72, "3" = 98, "4" = 72, "5" = 98, "6" = 98, "7" = 124, "8" = 72, "9" = 98, "10" = 98, "11" = 124, "12" = 98, "13" = 124, "14" = 124, "15" = 150 }, source_units = 587 }
-"1101001101101101" = { commands_by_row = { "0" = 46, "1" = 72, "2" = 150, "3" = 176, "4" = 98, "5" = 124, "6" = 202, "7" = 228, "8" = 150, "9" = 176, "10" = 254, "11" = 280, "12" = 202, "13" = 228, "14" = 306, "15" = 332 }, source_units = 629 }
-"11111110" = { commands_by_row = { "0" = 40, "1" = 63, "2" = 63, "3" = 86, "4" = 63, "5" = 86, "6" = 86, "7" = 109 }, source_units = 522 }
+"00000001" = { commands_by_row = { "0" = 43, "1" = 69, "2" = 69, "3" = 95, "4" = 69, "5" = 95, "6" = 95, "7" = 121 }, source_units = 579 }
+"00001100" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 63, "3" = 63, "4" = 87, "5" = 87, "6" = 111, "7" = 111 }, source_units = 547 }
+"00110110" = { commands_by_row = { "0" = 43, "1" = 69, "2" = 95, "3" = 121, "4" = 147, "5" = 173, "6" = 199, "7" = 225 }, source_units = 595 }
+"0110" = { commands_by_row = { "0" = 37, "1" = 60, "2" = 83, "3" = 106 }, source_units = 520 }
+"01101001" = { commands_by_row = { "0" = 43, "1" = 69, "2" = 95, "3" = 121, "4" = 147, "5" = 173, "6" = 199, "7" = 225 }, source_units = 595 }
+"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 64, "2" = 101, "3" = 101, "4" = 138, "5" = 138, "6" = 175, "7" = 175, "8" = 212, "9" = 212, "10" = 249, "11" = 249, "12" = 286, "13" = 286, "14" = 323, "15" = 323 }, source_units = 901 }
+"1101001101101101" = { commands_by_row = { "0" = 64, "1" = 64, "2" = 101, "3" = 101, "4" = 138, "5" = 138, "6" = 175, "7" = 175, "8" = 212, "9" = 212, "10" = 249, "11" = 249, "12" = 286, "13" = 286, "14" = 323, "15" = 323 }, source_units = 901 }
+"11111110" = { commands_by_row = { "0" = 43, "1" = 69, "2" = 69, "3" = 95, "4" = 69, "5" = 95, "6" = 95, "7" = 121 }, source_units = 579 }
 
 [audits]
 trick_prototype = 2026-11-27
