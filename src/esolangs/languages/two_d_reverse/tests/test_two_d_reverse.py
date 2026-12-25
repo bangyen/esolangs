@@ -108,6 +108,7 @@ def test_every_route_answers_every_row() -> None:
     from esolangs.languages.two_d_reverse.generator import (
         _diagram,
         _lookup,
+        _paired,
         _render,
         _summed,
     )
@@ -125,7 +126,7 @@ def test_every_route_answers_every_row() -> None:
             if len(set(table)) == 1:
                 continue
             used = essential_inputs(table, n)
-            routes = (_lookup(table, n, used), _summed(table, n, used))
+            routes = [route(table, n, used) for route in (_lookup, _paired, _summed)]
             for canvas in filter(None, (*routes, _diagram(table, n, 1 << 30))):
                 _answers(str(_render(canvas).source).split("\n"), table)
 

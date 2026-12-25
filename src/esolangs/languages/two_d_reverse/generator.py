@@ -22,6 +22,10 @@ on the row's cell.  ``s`` swaps it to memory 1; ``X`` sends nonzero to a
 are embedded and stepped over but never tested; a constant table is the
 input row and its bit.
 
+Paired: a cell holds two rows, as a horizontal 0, 1 or 2 or a vertical 1.  The
+first input read is reached last on the line and picks one of two lanes, each
+swapping the pair in and testing its own answer out of it (:func:`_paired`).
+
 Diagram: the quasi-reduced diagram (:func:`subtree_ids`) flows east, level d
 testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
 sends 0 north and 1 south; a ``1`` per level steps the pointer on.  The
@@ -36,10 +40,10 @@ each: 1,677 cells).
 
 Size:
     The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, its rows
-    as wide as the longest; a diagram a few columns a level and three rows a
-    node.
+    as wide as the longest; paired, a ``2`` and at most three commands for two
+    rows; a diagram a few columns a level and three rows a node.
     n=4 parity: 47 chars; n=10 random 1847: 2,589 chars, 6,020 cells.
-    n=14 random 1847: 34,869 chars, 88,672 cells.
+    n=14 random 1847: 26,578 chars, 66,483 cells.
 
 Decisions:
     All race on cells, then characters.
@@ -86,6 +90,32 @@ def _table(n: int, used: list[int]) -> tuple[list[int], list[int], list[list[int
     return vert, horiz, cells
 
 
+#: What writes a cell of the first input's two answers: (0, 0), (0, -1), (+-2, 0)
+#: and (+-1, 0), the sign being the row's heading.
+_CODES = {"00": "", "01": "+Cs", "10": "++s", "11": "+s"}
+#: The paired decoder, from the row above the index line, left of its blocks.
+#: The last tested input's ``X`` sends 0 down column 3 and 1 down column 1; each
+#: lane swaps the pair in on a fresh cell and tests its own answer out of it.  The
+#: second tells +-1 from +-2 by adding 1 eastward, then 2 westward.  A lane ends on
+#: ``+`` or ``.``, east: the cell there is (0, 0).
+_DECODER = (
+    " / \\",
+    " 1 X1",
+    " s 1",
+    "   s",
+    "  /x1.@",
+    "  1",
+    "  \\+@",
+    "   /+@",
+    "   x++\\",
+    "  /  +x",
+    "/Xx1  \\+@",
+    "  1\\.@",
+    "  \\+@",
+    "\\.@",
+)
+
+
 def _put(canvas: _Canvas, x: int, y: int, text: str) -> None:
     for k, ch in enumerate(text):
         canvas[(x + k, y)] = ch
@@ -119,11 +149,10 @@ def _write(canvas: _Canvas, stored: list[list[str]], width: int) -> int:
 
 
 def _index(
-    canvas: _Canvas, n: int, vert: list[int], horiz: list[int], line: int
+    canvas: _Canvas, inputs: range, vert: list[int], horiz: list[int], x: int, line: int
 ) -> None:
-    """The inputs' blocks on the index line, left to right."""
-    x = 3
-    for i in range(n):
+    """The blocks of ``inputs`` on the index line, left to right from ``x``."""
+    for i in inputs:
         if i in horiz:
             span = 1 << horiz.index(i)
             _put(canvas, x, line, "x" + " " * span + "X")
@@ -150,6 +179,7 @@ def _layout(truth_table: str) -> TemplateLayout:
     raced = (
         _constant(truth_table, n),
         lookup,
+        _paired(truth_table, n, used),
         _diagram(truth_table, n, area),
         _summed(truth_table, n, used),
     )
@@ -188,24 +218,61 @@ def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
     """The table in memory 2 and its index line."""
     vert, horiz, cells = _table(n, used)
     stored = [["+s" * int(truth_table[i]) for i in row] for row in cells]
-    canvas: _Canvas = {}
-    width = 4 + n
-    width += sum(2 if i in vert else (1 << horiz.index(i)) + 2 for i in used)
-    right = _write(canvas, stored, max(width, 2 * n + 5))
-    line = 2 * len(stored) + 1
-    # The input row, turning north into the serpentine's first row.  It wraps
-    # onto the / at column 0; the serpentine's top row's exit wraps north from
-    # row 0 to the line.  Exits: nonzero north to a + on a fresh cell, zero
-    # south to @.
-    _put(canvas, 0, line - 2, "/+@$")
-    for i in range(n):
-        canvas[(4 + 2 * i, line - 2)] = _INPUT
-        canvas[(5 + 2 * i, line - 2)] = "1"
+    canvas, line = _stored(stored, n, 3, range(n), vert, horiz)
+    # Exits: nonzero north to a + on a fresh cell, zero south to @.
+    _put(canvas, 1, line - 2, "+@")
     canvas[(0, line - 1)] = "1"
-    _put(canvas, 0, line, "Xs1" + "." * (right - 3) + "\\")
+    _put(canvas, 0, line, "Xs1")
     canvas[(0, line + 1)] = "@"
-    _index(canvas, n, vert, horiz, line)
     return canvas
+
+
+def _paired(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
+    """The lookup with two rows a cell, which the first input read picks from.
+
+    The line reaches that input last.
+    """
+    if len(used) < 3:
+        return None
+    first, *rest = used
+    half = 1 << (n - 1 - first)
+    vert, horiz, cells = _table(n, rest)
+    stored = [
+        [_CODES[truth_table[i] + truth_table[i | half]] for i in r] for r in cells
+    ]
+    canvas, line = _stored(stored, n, 5, range(first + 1, n), vert, horiz)
+    for y, text in enumerate(_DECODER, line - 1):
+        canvas.update({(x, y): ch for x, ch in enumerate(text) if ch != " "})
+    return canvas
+
+
+def _stored(
+    stored: list[list[str]],
+    n: int,
+    start: int,
+    inputs: range,
+    vert: list[int],
+    horiz: list[int],
+) -> tuple[_Canvas, int]:
+    """Draw the cells, the input row, and the index line from column ``start``.
+
+    Return its row too.
+    """
+    canvas: _Canvas = {}
+    width = start + len(inputs) + 2 * (len(vert) + len(horiz)) + (1 << len(horiz))
+    edge = 3 if start == 3 else 1
+    right = _write(canvas, stored, max(width, 2 * n + 2 + edge))
+    line = 2 * len(stored) + 1
+    # The input row wraps onto the / at column 0, turning north into the
+    # serpentine's first row; its top row's exit wraps north from row 0 to the line.
+    canvas[(0, line - 2)] = "/"
+    _put(canvas, edge, line - 2, "$")
+    for i in range(n):
+        canvas[(edge + 1 + 2 * i, line - 2)] = _INPUT
+        canvas[(edge + 2 + 2 * i, line - 2)] = "1"
+    _put(canvas, start, line, "." * (right - start) + "\\")
+    _index(canvas, inputs, vert, horiz, start, line)
+    return canvas, line
 
 
 def _diagram(truth_table: str, n: int, most: int) -> _Canvas | None:
