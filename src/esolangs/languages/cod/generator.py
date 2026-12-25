@@ -412,8 +412,10 @@ def _freed(drawn: list[_Block], start: int, stop: int) -> list[_Block]:
     """Let the west copies of labels ``start`` to ``stop - 1`` run to the wire's end.
 
     An op adds the same either way, so a tap ``k`` below the join sees the label
-    ``2 * k`` larger; under ``stop`` it is still one that every tap kills.  A
-    copy may not enter a trap that holds another.  The last there turned in as
+    ``2 * k`` larger; under ``stop`` it is still one that every tap kills.  Up an
+    arm of label m to the west it reaches the trap as m + label + 2 * offset,
+    where 0 and up die and a value below 0 circles for ever.
+    A copy may not enter a trap that holds another.  The last there turned in as
     the cod swam east to a tap: a copy of value v stays v laps, and the one
     that comes back has swum every column between twice, and up to row 2 and down.
     """
@@ -421,16 +423,23 @@ def _freed(drawn: list[_Block], start: int, stop: int) -> list[_Block]:
     # Ticks, a column counting 2: when each trap so far is empty of a label 0,
     # and when all are of the labels tapped so far.
     x = clear = due = 0
+    # The least label joined so far.
+    low = stop
     for block in drawn:
         at = _layout(block._replace(free=True))
         labels = [label for label in (block.south, block.east) if label is not None]
         seen = [label + 2 * (block.rest(label) - block.floor) for label in labels]
+        climbs = []
+        for label in labels:
+            climbs.append(low + label + 2 * block.rest(label))
+            low = min(low, label)
         if block.feed == "wire":
             due = max(due, clear + _LAP * block.code)
         if (
             block.code not in range(start, stop)
             and min(labels) >= start
             and max(seen) < stop
+            and min(climbs) >= 0
             and due <= 2 * (x + at.south + _WIRE + 2)
         ):
             out.append(block._replace(free=True))
