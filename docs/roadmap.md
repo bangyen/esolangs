@@ -51,6 +51,10 @@ swaps, the forks or all the rest for free would save 5.5%, 3.6% or 5.5% (2026-12
 Bitdeque: 75% of a random n=12 program is the jumps of the eight-row words, 13
 characters each, and 15% the 256 pushes they enter (2026-12-25); nine rows a word
 would double the pushes to save a ninth of the jumps.
+BrainIf: 62% of a random n=12 program is the jumps, 13 characters for four rows, 12%
+the lines that pick a group and 12% the words (`notes/brainif-data/`).  A jump lands
+with the kept value still in the cell, so a word needs a line for each value: words of
+eight rows would take 2,048.  A second value at its least cost saves 6.5% (2026-12-25).
 IEBEL: 72% of a random n=12 program is 512 loads.  Ordering a bank's loads,
 one-digit registers and banks that run on into the next save 6.5%, 5.2% and 7.2% at
 most alone, and 0.889 together (built, 2026-12-25), no part at 10%.  A de Bruijn run
