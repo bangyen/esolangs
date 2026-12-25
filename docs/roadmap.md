@@ -9,23 +9,25 @@ Worst of three random tables' size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; 2D languages and images count area.  Measured 2026-12-25 with
 `notes/counting/gap_area.py` on 106 generators, median 4.1 at n=12.  The top 26,
-n=12 / n=14:
+n=12 / n=14 / a row added between them (the growth in size over the growth in the
+floor: fixed overhead drops out, so this is what a better table layout can lower; a
+change of route between n=12 and n=14 distorts it):
 
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
-| Line | 1,354 / 1,236 | Bifunge | 9.3 / 7.7 |
-| COD | 177 / 174 | OwO | 8.5 / 7.6 |
-| SLOW ACV MAMMALIAN | 75.0 / 69.4 | Markont | 8.1 / 7.8 |
-| Clockwise | 30.5 / 30.4 | cheeseburger | 8.0 / 5.7 |
-| Shakespeare | 23.0 / 18.7 | StackFlow | 7.9 / 6.2 |
-| BrainIf | 21.1 / 16.7 | Backstroke | 7.8 / 7.0 |
-| Malbolge | 18.7 / 8.1 | artppeice | 7.8 / 4.3 |
-| Collatz Multiverse | 17.1 / 11.7 | Circuit Diagram | 7.2 / 4.3 |
-| Chicken | 15.2 / 14.0 | 2D-Reverse | 7.2 / 6.3 |
-| Blindfolded Arithmetic | 10.9 / 10.3 | Tubes | 6.5 / 5.7 |
-| Bitdeque | 10.1 / 8.3 | Monotonic Boolfuck | 5.9 / 5.3 |
-| Vines | 9.6 / 7.7 | Lorry | 5.7 / 4.2 |
-| Suffolk | 9.5 / 8.9 | IEBEL | 5.6 / 5.2 |
+| Line | 1,354 / 1,236 / 1,196 | Bifunge | 9.3 / 7.7 / 7.2 |
+| COD | 177 / 174 / 173 | OwO | 8.5 / 7.6 / 7.3 |
+| SLOW ACV MAMMALIAN | 75.0 / 69.4 / 67.5 | Markont | 8.1 / 7.8 / 7.7 |
+| Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
+| Shakespeare | 23.0 / 18.7 / 17.3 | StackFlow | 7.9 / 6.2 / 5.6 |
+| BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
+| Malbolge | 18.7 / 8.1 / 4.5 | artppeice | 7.8 / 4.3 / 3.1 |
+| Collatz Multiverse | 17.1 / 11.7 / 9.9 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
+| Chicken | 15.2 / 14.0 / 13.6 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
+| Blindfolded Arithmetic | 10.9 / 10.3 / 10.1 | Tubes | 6.5 / 5.7 / 5.4 |
+| Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.9 / 5.3 / 5.2 |
+| Vines | 9.6 / 7.7 / 7.1 | Lorry | 5.7 / 4.2 / 3.8 |
+| Suffolk | 9.5 / 8.9 / 8.7 | IEBEL | 5.6 / 5.2 / 5.1 |
 
 Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
