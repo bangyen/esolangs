@@ -10,7 +10,7 @@ admitted = 2026-12-21T16:10:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a decision tree folded square; where smaller, the outputs of a signed sum, or the page of the table that the first inputs pick among pairs of rows, are written complemented, one cell each, a page as marks on cleared cells, below the inputs' start; each input of weight w, of either sign, writes its bit and, on a 1, detours through the second row to move the pointer w cells down, and the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape"
+qualification = "a decision tree folded square; where smaller, the outputs of a signed sum, written complemented, one cell each, below the inputs' start, or the page of the table that the next inputs pick among pairs of rows, as marks on cells set to the first input, three cells to four rows, whose answer is whether two neighbours agree; each input of weight w, of either sign, writes its bit and, on a 1, detours through the second row to move the pointer w cells down, and the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape"
 
 [catalogue]
 folding_constant = "not a tree: a constant table is one cell, and each input only writes its bit"
@@ -26,14 +26,14 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 16590, after = 8400, unit = "chars" }
+source = { before = 16590, after = 7320, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "The table one cell an index took 4T+16n+14 cells: half were its writes, folded on two rows, and half the detours, whose moves sum to T. Now f inputs pick one of 2^f row pairs, which alone is written, and the detours sum to 2^f + T/2^f. Three rows clear a page first, so a pair steps down its cells and marks only the 0s. Random 1847 by area at n=8 / 10 / 12 / 14 with every cell of a page written, then with marks: 1,204 -> 1,252, 2,904 -> 3,150, 9,880 -> 8,364, 34,840 -> 29,346. On three random tables at n=12 the marks read 0.848 of the writes, on the 12 benchmark tables 1.018. Switched off alone the pages read 0.858 on the 12. The two rows for the whole table then save 0.3%, so they went. From tapes of 0s, of 1s and at random, 912 rows at n=3..11 answer; with half a clearing row blank 107 fail."
+notes = "The table one cell an index took 4T+16n+14 cells: half were its writes, folded on two rows, and half the detours, whose moves sum to T. Now f inputs pick one of 2^f row pairs, which alone is written, and the detours sum to 2^f + T/2^f. Three rows clear a page first, so a pair steps down its cells and marks only the 0s. Random 1847 by area at n=8 / 10 / 12 / 14 with every cell of a page written, then with marks: 1,204 -> 1,252, 2,904 -> 3,150, 9,880 -> 8,364, 34,840 -> 29,346. On three random tables at n=12 the marks read 0.848 of the writes, on the 12 benchmark tables 1.018. Switched off alone the pages read 0.858 on the 12. The two rows for the whole table then save 0.3%, so they went. Since 2026-12-25 the first input sets the page, so that a 0, a 1 or no mark are three symbols; three cells hold the four rows of the first input and the last, 4.69 characters against 6, for four grid rows more and a last test of two cells. Area 1,252 -> 1,252, 3,150 -> 2,726, 8,364 -> 7,290, 29,346 -> 24,486 at n=8 / 10 / 12 / 14; the three random tables at n=12 0.868, the 12 tables 0.964, 10 of 36 smaller and none larger. Off, the pages read 0.827 on the 12 and 0.343 on the random three. 1,639 rows at n=7..14 answer, with every set of ignored inputs at n=8 and 9, and test no cell before writing it. The pages need seven inputs now, not three: the mean over 40 random tables at n=6 is 409.75 -> 444.2, and random 1847 at n=5 598 -> 1,092."
 
 [audits]
 blind_reimplementation = 2026-12-21

@@ -16,9 +16,10 @@ Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
 The weights are those of a sum of either sign that decides the table (n=12
-majority 284 cells).  Any table is read in pages (:func:`_paged`): the first
-inputs pick the one page of rows whose 0s are marked on cleared cells, and the
-others weigh their places in it (n=12 random 171,720 -> 8,364 cells).
+majority 284 cells).  Any table is read in pages (:func:`_paged`): inputs pick
+the one page of rows that is marked on cells set to the first input, three cells
+to four rows, and the others weigh their places in it (n=12 random 171,720 ->
+7,290 cells).
 
 A decision tree folded square (:func:`_tree`) serves small tables, and balances
 the rows.
@@ -27,10 +28,11 @@ A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
 480 cells).
 
 Size:
-    O(T) cells: 112 at n=4 parity, 3,150 at n=10 random 1847; n=4 parity: 110 chars.
+    O(T) cells: 112 at n=4 parity, 2,726 at n=10 random 1847; n=4 parity: 110 chars.
 """
 
 from collections.abc import Sequence
+from itertools import count, pairwise, product
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
@@ -138,57 +140,114 @@ def _text(part: _Part) -> tuple[str, str]:
     return "".join(p if isinstance(p, str) else "$" for p in top), "".join(bottom)
 
 
-def _marks(page: str) -> str:
-    """Step down a cleared cell a row, the last row first, and set each 0's to 1."""
-    return "".join("<" if row == "1" else "<1" for row in page[::-1])
+def _codes() -> dict[str, str]:
+    """Return the shortest marks for each four answers, by a first input and a last.
+
+    A group is three cells, each left at the first input or set to 0 or 1.  The
+    last input picks two neighbours, and the answer is whether they agree.
+    """
+    found: dict[str, str] = {}
+    for cells in sorted(
+        product(("", "0", "1"), repeat=3), key=lambda c: len("".join(c))
+    ):
+        answers = ""
+        for first in "01":
+            low, middle, high = (cell or first for cell in cells)
+            answers += str(int(low == middle)) + str(int(middle == high))
+        found.setdefault(answers, "".join("<" + cell for cell in reversed(cells)))
+    return found
+
+
+_CODES = _codes()
+
+#: The ends of rows 10 to 12, leftward.  A cell of 1 climbs from the last row and
+#: tests its neighbour on the first, where a 1 drops to the second; from a cell of
+#: 0 the last row goes on to test the neighbour.
+_ENDS = (
+    " ?10?0?>? ? ?",
+    " ?  ? ?  0?1??10?0 ??1?",
+    "       >?    ?  ? >??1?",
+)
 
 
 def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
     """Branch to one of the grid's row pairs, which marks its own rows' cells.
 
-    Rows 0 to 2 clear a page of cells and row 4 writes a strip above them, whose
-    lowest cell alone is 1.  The first inputs step the pointer into the strip.  A
-    stem goes up a row pair for each cell until it reads that 1, the same cell
-    for every pair, and turns right: the pair is its page's marks, folded.  The
-    pages leave by one column, up to the other inputs: the first of those runs
-    right on row 5 and the rest left on row 8, up to the cell they reach.  None
-    below three inputs.
+    The first input sets a page of cells to itself, a 0 on rows 0 to 2 and a 1 on
+    rows 3 to 5.  Row 7 writes a strip above them, whose lowest cell alone is 1.
+    The next inputs step the pointer into the strip.  A stem goes up a row pair
+    for each cell until it reads that 1, the same cell for every pair, and turns
+    right: the pair is its page's marks, folded, three cells to four rows.  The
+    pages leave by one column, up to the other inputs: the first two of those run
+    right on row 8 and the rest left on row 12, up to the group they reach.  None
+    below seven inputs.
     """
-    if len(used) < 3:
+    pages = [_pages(table, used, n, front) for front in range(2, len(used) - 4)]
+    return min(filter(None, pages), key=lambda at: grid_rank(at.source), default=None)
+
+
+def _pages(
+    table: str, used: Sequence[int], n: int, front: int
+) -> TemplateLayout | None:
+    """Draw 2 ** ``front`` pages at the least width that holds them."""
+    k = len(used)
+    pages = 1 << front
+    groups = len(table) // 4 // pages
+    # The slots of a row may not wrap, so the wide row starts with a small weight.
+    places = [groups >> i for i in range(1, groups.bit_length())]
+    places = [places[2], places[0], places[1], *places[3:]]
+    steps = [pages >> i for i in range(1, front + 1)] + [3 * at for at in places] + [1]
+    weights = [0] * n
+    for at, step in zip(used[1:], steps, strict=True):
+        weights[at] = step
+    cuts = used[0] + 1, used[front + 1], used[front + 3], n
+    (head_top, head_low), wide, rest = (
+        _text(_reads(weights[a:b][:: 1 - 2 * (a == cuts[1])]))
+        for a, b in pairwise(cuts)
+    )
+    if wide[0].rindex("$") >= len(head_top):
         return None
-    options = []
-    for front in range(1, len(used) - 1):
-        pages = 1 << front
-        size = len(table) // pages
-        weights = [0] * n
-        for i, at in enumerate(used):
-            weights[at] = 1 << ((front if i < front else len(used)) - 1 - i)
-        cut = used[front]
-        groups = weights[:cut], weights[cut : cut + 1], weights[cut + 1 :]
-        parts = [_text(_reads(group)) for group in groups]
-        head, wide, rest = (len(top) for top, _ in parts)
-        starts = range(0, len(table), size)
-        most = max(table.count("0", start, start + size) for start in starts)
-        width = max(
-            (size + most + 3) // 2 + 5,
-            (2 * size + 2 * pages + 20) // 3,
-            2 * pages + head + 8,
-            wide + 4,
-            rest + 14,
-            # The slots of row 8 may not wrap: that would change their order.
-            head + parts[2][0].rindex("$") + 3,
-        )
-        options.append((width * (9 + 2 * pages), front, width, parts))
-    _, front, width, parts = min(options)
-    head_top, head_low = parts[0]
     # The cells read lie above the pointer here, not below.
     turned = str.maketrans("<>", "><")
-    (wide_top, wide_low), (rest_top, rest_low) = (
-        (top.translate(turned), low.translate(turned)) for top, low in parts[1:]
+    wide_top, wide_low, rest_top, rest_low = (
+        row.translate(turned) for row in (*wide, *rest)
     )
-    pages = 1 << front
-    size = len(table) // pages
-    height = 9 + 2 * pages
+    ranked = sorted(range(len(places)), key=lambda i: -places[i])
+    order = [*range(1, front + 1), *(front + 1 + i for i in ranked), 0, k - 1]
+    rows = read_at(table, order, k)
+    marks = []
+    # The fewest steps down the strip are the most to its 1.
+    for end in range(len(rows), 0, -4 * groups):
+        fours = range(end - 4, end - 4 * groups - 4, -4)
+        marks.append("".join(_CODES[rows[at : at + 4]] for at in fours) + "<")
+    least = max(
+        (max(map(len, marks)) + 3) // 2 + 5,
+        2 * pages + max(len(head_top) + 8, 12),
+        len(wide_top) + 4,
+        len(rest_top) + 26,
+        len(head_top) + rest_top.rindex("$") + 3,
+    )
+    parts = (head_top, head_low, wide_top, wide_low, rest_top, rest_low)
+    drawn = (
+        _page_grid(width, 3 * groups, used[0], marks, parts) for width in count(least)
+    )
+    first, *others = next(filter(None, drawn)).split("$")
+    return layout_fragments(
+        (first, *(token for text in others for token in (_INPUT, text)))
+    )
+
+
+def _page_grid(
+    width: int, cells: int, ignored: int, marks: Sequence[str], parts: Sequence[str]
+) -> str | None:
+    """Draw the pages ``width`` wide, or None where a row would not hold its part.
+
+    ``ignored`` is the number of inputs before the first one read.
+    """
+    head_top, head_low, wide_top, wide_low, rest_top, rest_low = parts
+    height = 13 + 2 * len(marks)
+    stem = width - len(head_top) - 2
+    strip = 2 * len(marks)
     grid = [[" "] * width for _ in range(height)]
 
     def put(row: int, column: int, text: str, step: int = 1) -> None:
@@ -196,63 +255,70 @@ def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
             if char != " ":
                 grid[row][(column + step * at) % width] = char
 
-    stem = width - len(head_top) - 2
-    strip = 2 * pages
-    # Row 0 runs right and the others left, row 2 wrapping.  Three turns in a
-    # square take row 1 down at the left edge, and row 2 to the strip.  The
-    # square's top is passed on a 0, and a row is left on a cell not yet cleared.
-    bends = {(0, 1), (0, 2), (1, strip - 1), (1, strip)}
-    last = {
-        (0, width - 4): ">",
-        (1, strip + 1): "0",
-        (1, 3): ">",
-        (2, strip + 1): ">",
-    }
-    runs = (
-        range(width - 3),
-        range(width - 3, 2, -1),
-        (1, 0, *range(width - 1, strip, -1)),
-    )
-    clear = "0"
-    for row, columns in enumerate(runs):
-        for column in columns:
-            if (row, column) in bends:
-                put(row, column, "?")
-            elif column != stem and last.get((row, column), clear) == clear:
-                put(row, column, clear)
-                clear = ">" if clear == "0" else "0"
-    put(0, width - 3, "1?")
-    put(1, width - 2, "?")
+    # The counter starts on the first input.  Three turns in a square take a row
+    # that runs left down; their top is passed on a 0, and a row is left on a cell
+    # not yet set.  Both squares over the strip go down its column.
+    put(0, width - 1, "$")
+    put(0, 0, "???")
     put(1, 1, "?1")
     put(2, 2, "?")
-    put(2, strip - 1, "?1")
-    put(4, strip, "?" + _writes("1" * (pages - 1) + "0") + head_top + "1?", -1)
-    put(3, -1, head_low, -1)
-    for page in range(pages):
-        # The fewest steps down the strip are the most to its 1.
-        start = len(table) - (page + 1) * size
-        marks = _marks(table[start : start + size]) + "<"
+    put(0, width - 3, "1?")
+    put(1, width - 2, "?")
+    put(4, 0, "??1")
+    put(3, 1, "?")
+    put(3, width - 2, "1?")
+    put(5, width - 1, "?")
+    for row in (1, 4):
+        put(row, strip - 1, "??0")
+        put(row + 1, strip - 1, "?1")
+    put(3, strip, "0")
+    held = {(0, width - 4), (1, 3), (2, strip + 1), (3, strip - 1), (4, strip + 2)}
+    held.add((5, strip + 1))
+    zero = [(0, c) for c in range(3, width - 3)]
+    zero += [(1, c) for c in range(width - 3, 2, -1)]
+    zero += [(2, c) for c in (1, *range(width - 1, strip, -1))]
+    one = [(4, c) for c in range(width - 2, 2, -1)]
+    one += [(3, c) for c in range(2, width - 2)]
+    one += [(5, c) for c in range(width - 2, strip, -1)]
+    for path, code in ((zero, "$0" * ignored + "0>" * cells), (one, "1>" * cells)):
+        left = code
+        for row, column in path:
+            if not left:
+                break
+            if column == stem or grid[row][column] != " ":
+                continue
+            if left[0] == ">" or (row, column) not in held:
+                put(row, column, left[0])
+                left = left[1:]
+        if left:
+            return None
+    ones = _writes("1" * (len(marks) - 1) + "0")
+    put(7, strip, "?" + ones + head_top + "1?", -1)
+    put(6, -1, head_low, -1)
+    for page, line in enumerate(marks):
         # The fold's 1 lands on a new cell, whose own value follows.
-        fold = marks.rindex("<", 0, width - 4) + 1
-        back = marks[fold:] if marks[fold : fold + 1] == "1" else "0" + marks[fold:]
+        folds = [
+            at + 1
+            for at, char in enumerate(line[: width - 4])
+            if char == "<" and line[at + 1 : at + 2] != "<"
+        ]
+        if not folds or len(line) - folds[-1] > width - 5:
+            return None
         low = height - 1 - 2 * page
-        put(low - 1, stem, "?0" + marks[:fold])
+        put(low - 1, stem, "?0" + line[: folds[-1]])
         put(low - 1, stem - 2, "1?")
-        put(low, stem - 1, "?" + back, -1)
+        put(low, stem - 1, "?" + line[folds[-1] :], -1)
         put(low, stem + 2, "1?<", -1)
-    put(6, stem + 1, "1")
-    put(5, stem + 1, "?" + wide_top)
-    put(6, stem + 2, wide_low)
-    put(5, stem - 1, "1?")
-    # A 0 turns up into a leaf as the tree's; a 1 is written by the square.
-    put(8, stem, "?" + rest_top + " ?  ? >??1?", -1)
-    put(7, stem - 1, rest_low + " ?10?0 ??1?", -1)
-    first, *others = "\n".join(
-        ["".join(grid[0]), *("".join(row).rstrip() for row in grid[1:])]
-    ).split("$")
-    return layout_fragments(
-        (first, *(token for text in others for token in (_INPUT, text)))
-    )
+    put(9, stem + 1, "1")
+    put(8, stem + 1, "?" + wide_top)
+    put(9, stem + 2, wide_low)
+    put(8, stem - 1, "1?")
+    blank = " " * len(rest_low)
+    put(12, stem, "?" + rest_top + _ENDS[2], -1)
+    put(11, stem - 1, rest_low + _ENDS[1], -1)
+    put(10, stem - 1, blank + _ENDS[0], -1)
+    # The first row is full: the counter starts on its last cell.
+    return "\n".join("".join(row).rstrip() for row in grid)
 
 
 def vertical_bar(truth_table: str) -> str:
