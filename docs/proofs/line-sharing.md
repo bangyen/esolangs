@@ -31,11 +31,11 @@ tests print entry $x+v_a$ of $0,1,1,0,0$. Its four neighbouring pairs are
 distinct, so $v_j$ names the two answers of address $j$. The cell behind, blank or
 scanned to zero, supplies the last 0.
 
-There the first four address inputs are read one cell further left, each loop
-adding its weight of 8 to 1 to cell $-1$. With $W=M/16$, a loop on the count $c$
-subtracts 1, an inner loop carries what is left $W$ cells on, and the pointer
-follows. It ends $c$ strides left on a zero, as the fifteen strides of four plain
-loops would.
+There the first $k=\min(5,\lfloor(m-1)/2\rfloor)$ address inputs are read one cell
+further left, each loop adding its weight of $2^{k-1}$ to 1 to cell $-1$. With
+$W=M/2^k$, a loop on the count $c$ subtracts 1, an inner loop carries what is left
+$W$ cells on, and the pointer follows. It ends $c$ strides left on a zero, as the
+$2^k-1$ strides of $k$ plain loops would.
 
 An ignored input read before an essential one is overwritten by it. So every
 row reads each input once, in order, and prints its entry. Every loop jumps
@@ -70,20 +70,23 @@ it can.
 
 ## Linear area
 
-The lookup is at most 362 rows high with its margins: 122 at the least, and up
-to 12 units more, or 300 with two rows a cell. Every drawn part starts at most one straight, 16 pixels, right
+The lookup is at most 374 rows high with its margins: 134 at the least, and up
+to 12 units more, or 314 with two rows a cell. Each of these heights leaves two
+fifths of a unit over in a full strand, so the sideways legs of a strand drawn down
+and of the next, drawn up, lie on different rows and the two can stand closer.
+A run of one cell may go on in the next strand. Every drawn part starts at most one straight, 16 pixels, right
 of all earlier ink, so the width is at most the sum of the parts' own widths and
 gaps. A cell leans at most 60 pixels and a full strand holds at least one, so the
 table's strands take $O(T)$ columns. The moves of a weight take a strand for
 every few cells, and no sum has more cells than the $T$ of place values, whose
-weights add to $T-1$. The counter's hop and its way back take $T/8$ moves.
+weights add to $T-1$. The counter's hop, its way back and the pointer's take $3W<T/2$ moves.
 Each input adds a reading strand, a stem and at most two
 part-filled strands. So the area is $O(T)$, and the race keeps the least.
 
 The bound on the height is what keeps this linear. At $\sqrt T/5$ units without
-it, a table whose strands are all ones and all zeros in turn takes 2,473, 2,675,
-3,148 and 3,571 pixels a row at 11, 13, 14 and 15 inputs, since strands that
-lean differently do not nest. With it that is 2,473, 2,449, 2,422 and 2,409.
+it, tables whose strands are all ones and all zeros in turn take up to 3,425, 4,640,
+5,309 and 6,924 pixels a row at 11, 13, 14 and 15 inputs, since strands that
+lean differently do not nest. With it that is 3,425, 3,882, 3,850 and 3,836.
 
 ## Execution and written workspace
 
@@ -94,7 +97,8 @@ moves, at most one a cell, the eighth: at most $8T+O(n)$ commands.
 With two rows a cell an entry is written in at most two commands and passed in
 $v+1$ tests, $v$ decrements, a move and $v+1$ jumps: $3v+3$. With $v=3$
 everywhere that is 14 a cell, $7T$ in all. A count of $c$ hops carries
-$c(c-1)/2$ units, each $2W+5$ commands, at most $105(T/16+5)$: $O(T)$.
+$c(c-1)/2$ units, each $2W+5$ commands. As $c\le31$ that is at most $465(2W+5)$,
+$O(T)$; counting half the inputs, however many, would take $T^{3/2}$.
 
 At its peak the lookup holds the whole table. Cell $-c$ for $1\le c\le T$ takes
 $\operatorname{bl}(c)$ address bits, a sign and a value bit, or half as many cells

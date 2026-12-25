@@ -8,12 +8,12 @@ two decrements leave the answer.
 
 From six inputs a cell can hold two rows (:func:`paired`), as 0 to 3.  The last
 input ``x`` stays in the cell reached, which gains 4, so three decrements leave
-``x`` plus the entry, whose answer is ``_ANSWERS`` there.  The first four address
-inputs are counted into one cell, which hops a sixteenth of the table a pass:
-five strides drawn instead of fifteen.
+``x`` plus the entry, whose answer is ``_ANSWERS`` there.  The first half of the
+address inputs, at most five, are counted into one cell, which hops one stride a
+pass: at n=12 three runs of 64 moves drawn instead of 1,984 moves.
 
 A place value an input is the plain lookup.  Weights whose sum decides the
-table leave only the outputs by sum (n=12 majority 9,199,868 -> 221,674
+table leave only the outputs by sum (n=12 majority 9,199,868 -> 182,106
 pixels); a start that many cells left makes room for the negative ones.
 
 The drawing is one path folded into vertical strands between two lines.  A
@@ -56,8 +56,6 @@ _RIGHT = (">", 1)
 _ANSWERS = "01100"
 #: What prints 0, 1 or 2, and more left: the cell behind was scanned to zero.
 _PRINTS = "o", "+o", "<o"
-#: Address inputs counted into one cell: 4 beats 0, 2, 3 and 5 from n=9 to 12.
-COUNTED = 4
 #: Pairs that share a corner: the second kink's first leg bends off the first's
 #: last.  Any other two need a straight between them.
 _JOINED = {"<<", "<+", "+<", ">>"}
@@ -80,7 +78,7 @@ def one_row(lookup: WeightedLookup) -> Tape:
 def paired(lookup: WeightedLookup) -> Tape | None:
     """Write two rows of a lookup by place value a cell; None for a small table."""
     weights, table = lookup
-    if len(weights) < COUNTED + 2:
+    if len(weights) < 6:
         return None
     rows = (table[at : at + 2] for at in range(0, len(table), 2))
     return Tape(
@@ -149,18 +147,23 @@ def _draw(tokens: Iterable[Token], at: Point, heading: Point, unit: int) -> Stro
 
 
 def _cut(tokens: Iterable[Token], room: int, unit: int) -> list[list[Token]]:
-    """Cut ``tokens`` into strands of at most ``room`` rows."""
+    """Cut ``tokens`` into strands of at most ``room`` rows, a run where one is full."""
     parts: list[list[Token]] = [[]]
     used, before = 2 * _straight(unit), ""
-    for token in tokens:
-        joined = before + token[0] in _JOINED or not parts[-1]
-        rows = _rows(token, unit) + (0 if joined else _straight(unit))
-        if parts[-1] and used + rows > room:
-            parts.append([])
-            used, rows = 2 * _straight(unit), _rows(token, unit)
-        parts[-1].append(token)
-        used += rows
-        before = token[0]
+    for op, times in tokens:
+        left = times
+        while left:
+            joined = before + op in _JOINED or not parts[-1]
+            start = used + (0 if joined else _straight(unit))
+            fit = min(left, (room - start) // unit) if op == "+" else left
+            if parts[-1] and (fit < 1 or start + _rows((op, fit), unit) > room):
+                parts.append([])
+                used, before = 2 * _straight(unit), ""
+                continue
+            fit = max(fit, 1)
+            parts[-1].append((op, fit))
+            used, before = start + _rows((op, fit), unit), op
+            left -= fit
     return parts
 
 
@@ -418,9 +421,17 @@ def reads(kept: tuple[int, ...]) -> Iterator[int]:
         yield at - before
 
 
+def _counted(inputs: int) -> int:
+    """How many of the first address inputs are counted into one cell.
+
+    Six would draw 1% less at n=14, but carrying a count takes its square in passes.
+    """
+    return min(5, inputs // 2)
+
+
 def _loops(lookup: Tape, kept: tuple[int, ...]) -> Iterator[tuple[str, str, int]]:
     """What runs before each loop on an address input, its body and its carry."""
-    counted = COUNTED if lookup.paired else 0
+    counted = _counted(len(lookup.weights)) if lookup.paired else 0
     # Cell 0 is set, and what the negative weights take off is left of it.
     before = "+<" + "<" * -sum(weight for weight in lookup.weights if weight < 0)
     if counted:
@@ -477,11 +488,14 @@ def tall(lookup: Tape, unit: int) -> int:
 
     The best is near ``sqrt(cells) / 5`` units over the least: 3 at 255 cells,
     5 to 8 at 1,000 and 12 at 3,000.  More would not keep the area linear: strands
-    of ones and of zeros in turn do not nest, and take 3,571 pixels a row at 15
-    inputs, 2,409 with the bound (docs/proofs/line-sharing.md).  Two rows a cell
-    need 302 rows, already within 1% of the best at 12 inputs.
+    of ones and of zeros in turn do not nest, and take 6,924 pixels a row at 15
+    inputs, 3,836 with the bound (docs/proofs/line-sharing.md).  Two rows a cell
+    are best near the least.  Each height leaves a full strand two fifths of a unit
+    over: strands drawn down and up then have their sideways legs on different rows
+    (n=12 random: 5,384,158 pixels, 6,280,650 with nothing over).
     """
     least = least_height(unit, paired=lookup.paired)
+    least += (2 * unit // 5 + 2 * _straight(unit) - least) % unit
     if lookup.paired:
         return least
     return least + min(12, isqrt(len(lookup.cells)) // 5) * unit

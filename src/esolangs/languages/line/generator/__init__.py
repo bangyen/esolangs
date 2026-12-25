@@ -17,7 +17,7 @@ kept, none saved 10% on two of the 12 benchmark tables or on random ones.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    772,500 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
+    690,252 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
 """
 
 from __future__ import annotations

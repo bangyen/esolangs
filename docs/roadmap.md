@@ -13,7 +13,7 @@ n=12 / n=14:
 
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
-| Line | 1,548 / 1,471 | Blindfolded Arithmetic | 10.9 / 10.3 |
+| Line | 1,354 / 1,236 | Blindfolded Arithmetic | 10.9 / 10.3 |
 | COD | 177 / 174 | OwO | 10.5 / 9.9 |
 | SLOW ACV MAMMALIAN | 75.0 / 69.4 | BFStack | 10.2 / 9.9 |
 | Clockwise | 28.9 / 28.7 | Jumpless Language | 9.7 / 9.1 |
@@ -27,12 +27,13 @@ n=12 / n=14:
 | Back | 13.3 / 10.9 | Caballo | 8.8 / 8.7 |
 | Backstroke | 12.1 / 10.7 | cheeseburger | 8.8 / 6.0 |
 
-Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: a
-stroke keeps two blank pixels and 20-pixel units.  The unit is a wall: unit 8
-would draw the same construction 78.9/79.6/78.8% smaller at n=7/8/12
-(2026-12-21, notes/gap-reattempt/line/), but the wiki's two examples are drawn
-on the 20-pixel grid and read no ops at unit 8, and a diagonal's units are
-`+`/`-`'s count.  Margins and blank pixels are under 13%.  Against grammar
+Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
+20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
+draw 79% smaller, notes/gap-reattempt/line/), but strands are not packed as close as
+they could be: the best code on `+`, `-`, `<` and `>` in strands up to 112 rows
+high needs about 510 pixels a bit, on `+` and `<` 650, and the table takes some
+1,100 a row now (2026-12-25, notes/line-strands/).  A step a row, `+` for a 1
+and `<` for a 0, is 962, but its reader has to count the ones before a row.  Against grammar
 floors StackFlow is 2.4 (2026-12-20) and BrainIf 5.8.
 Rows under 20 were reattempted 2026-12-21 (notes/gap-reattempt/round2/):
 only Markont's held lever clears 10%, now shipped.  Refreshed 2026-12-22
