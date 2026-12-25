@@ -47,9 +47,14 @@ def check(paths: list[Path], corpus: list[str], marker: str, shards: int) -> Non
         if set(record["collected"]) != expected:
             raise ValueError("shard collection differs from current corpus")
         run = record.get("run")
-        if not isinstance(run, dict) or (identity is not None and run != identity):
+        if not isinstance(run, dict):
+            raise ValueError("missing shard run identity")
+        # Not the attempt: rerunning one failed shard leaves the others at the
+        # first, so no rerun could pass (run 51818925589, shard 0).
+        source = run.get("id"), run.get("commit")
+        if identity is not None and source != identity:
             raise ValueError("mixed shard run identities")
-        identity = run
+        identity = source
         omissions = set(record["excluded"])
         if not omissions <= expected or (
             excluded is not None and omissions != excluded
