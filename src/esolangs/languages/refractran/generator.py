@@ -19,7 +19,7 @@ Size:
 
 from collections.abc import Iterator
 from itertools import islice
-from math import gcd, prod
+from math import prod
 
 from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
@@ -117,8 +117,10 @@ def _bank(table: str, n: int) -> TemplateLayout:
     # 16; the log bounds a chunk's digits.
     low = max(1, min((len(used) - 1) // 2, len(used).bit_length() + 1))
     width = 1 << low
-    primes = _primes(9 + len(used) + 2 * width)
-    names = iter(primes[1:])
+    named = 9 + len(used) + 2 * width
+    primes = _primes(named + len(table) // width)
+    # A guard shares no factor with a name: the primes after them, in order.
+    names, guards = iter(primes[1:named]), iter(primes[named:])
     # The least primes go to what the bank and the decoder repeat most.
     z, r0, r1, t = islice(names, 4)
     highs = list(islice(names, len(used) - low))
@@ -134,7 +136,6 @@ def _bank(table: str, n: int) -> TemplateLayout:
     fractions += [f"{y}/{q * z}", f"{y}/{t * z}", f"{v}/{p}"]
     fractions += [f"{v**4}/{z * last * r1}", f"{2 * v**3}/{z * last}"]
     fractions += [f"{v**2}/{z * r0}", f"{2 * v}/{z}"]
-    named, guard = prod(primes), 1
     bank: list[str] = []
     seen: list[int] = []
     for s in range(len(table) // width):
@@ -147,10 +148,7 @@ def _bank(table: str, n: int) -> TemplateLayout:
         head = _product(highs, s) if s else t
         value = _product(classes, marks)
         if any(marks & ~other == 0 for other in seen):
-            guard += 1
-            while gcd(guard, named) > 1:
-                guard += 1
-            value *= guard
+            value *= next(guards)
         seen.append(marks)
         bank.append(f"{value}/{head}")
     slots = [1] * n
