@@ -331,7 +331,9 @@ generator and the route still clears its bar.
 - **A constant or offset a table:** Blindfolded Arithmetic's
   first code (12 at most over 502 starts, 3 the commonest: the least number that
   shares no factor with a modulus; one spare state code in its place is up to 24%
-  longer), SLOW ACV MAMMALIAN's `SEED` counts (8 to 256).
+  longer), SLOW ACV MAMMALIAN's cells for each input past the eighth (the same for
+  every table; the pools it picks show no pattern, and the rules tried are 34% longer
+  at n=9 for one pool filled by arithmetic, 3% at n=12 for one stop a lap).
 - **Walks and padding:** ZTOALC L's loops at
   line 379 (a constant picked offline from a list of starts and bands), Line's
   strand cuts (three kept a cut).

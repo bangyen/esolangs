@@ -27,14 +27,16 @@ _ONCE = ["EXCRETE", "DIGEST", "EXCRETE", *["CONSUME"] * 3]
 
 
 def ringed(lookup: WeightedLookup, moduli: MammalianModuli) -> str | None:
-    """Return the shortest program that indexes by the ring's sum, or None."""
+    """Return the program that indexes by the ring's sum, or None.
+
+    Its SEEDs are the fewest that leave room: more were shorter for no lookup.
+    """
     if (moduli.cell_modulus, moduli.io_modulus) != (256, 255):
         return None
     weights, table = lookup
     if len(table) >= moduli.io_modulus:
         return None
     late = next(k for k, weight in enumerate(reversed(weights)) if weight)
-    programs = []
     # The table runs with array 0's head, the SEEDs so far, a multiple of 23.
     for seeds in range(ARRAYS, moduli.cell_modulus, ARRAYS):
         st = Sum(moduli)
@@ -55,8 +57,8 @@ def ringed(lookup: WeightedLookup, moduli: MammalianModuli) -> str | None:
         tokens += ["SPRINT"] * (opening[1] - len(tokens))
         hops = len(_CYCLE) - _CYCLE.index(opening[2])
         tokens += ["EXCRETE", *["SPRINT"] * hops, *st.out[1:], "DIGEST", "LEAPFROG"]
-        programs.append(" ".join(tokens))
-    return min(programs, key=len, default=None)
+        return " ".join(tokens)
+    return None
 
 
 def _opening(array: int, end: int) -> tuple[list[str], int, int]:
