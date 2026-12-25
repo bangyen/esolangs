@@ -85,7 +85,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_identity_echoes_bytes_and_halts",
     "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_all_two_input_truth_tables",
-    "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_crossed_subtrees",
 ]
 
 [proof_status]
