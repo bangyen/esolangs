@@ -18,8 +18,8 @@ from eight essential inputs the table may be stored by chunks
 Size:
     2^(n+1) characters of weights and at most 12 a row, or from e = 8 chunks of 16
     to 64 rows: a chunk is digits of two rows, and each trip writes the next one
-    on its way across; n=4 parity: 132 chars;
-    n=10 random 1847: 4,203 chars; n=12 random 1847: 10,972 chars.
+    on its way across, on fuel the digits held; n=4 parity: 132 chars;
+    n=10 random 1847: 3,696 chars; n=12 random 1847: 8,988 chars.
     Steps: O(T).
 
 Decisions:
@@ -28,7 +28,6 @@ Decisions:
 
 from collections.abc import Sequence
 from itertools import pairwise
-from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine, ranked
@@ -39,6 +38,7 @@ from esolangs.generation.projection import (
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.runtime._linked_stack import Stack, values
 from esolangs.runtime._program import Program
 
 #: From home with an empty tank: add one to depot 1 / depot 2, take one
@@ -49,6 +49,8 @@ _INC1, _INC2, _DEC2 = "--->+<", "----->>+<<", "---->>-<<+"
 _LAST = "[-->+]"
 #: A loop at home emptying depot 1 one unit per pass.
 _DRAIN = "-[-->-<]"
+#: Tank levels a trip is planned over; twice as many save nothing.
+_TANK = 12
 #: Fewest essential inputs whose table is also stored by chunks.
 _CHUNKED = 8
 
@@ -239,23 +241,40 @@ def _trip_deltas(deltas: Sequence[int], base_depot: int = 2) -> str:
     return "-" * fuel + "".join(ops) + burn
 
 
-def _one_way(moves: Sequence[int]) -> tuple[str, int]:
-    """Step right once a move, adding it there, then once more; also the fuel.
+def _one_way(changes: Sequence[int]) -> tuple[str, tuple[int, ...]]:
+    """Step right once a change, making it there mod 4; also the units moved.
 
-    The tank starts and ends empty.  Called for the way left, too, mirrored.
+    A change c is c units more or 4 - c fewer: what is withdrawn is the fuel of the
+    steps after it, so the fewest characters win.  The tank starts and ends empty.
+    Called for the way left, too, mirrored.
     """
-    tank = low = 0
-    out = []
-    for move in (*moves, 0):
-        out.append(">" + ("+" if move > 0 else "-") * abs(move))
-        # A withdrawal comes after the step there, a deposit needs both.
-        low = min(low, tank - 1, tank - 1 - move)
-        tank -= 1 + move
-    burn = "[]" if tank > low else ""
-    return "-" * -low + "".join(out) + burn, -low
+    # The fewest characters to each tank, and the last move with those before.  A
+    # unit more from the start costs one whenever the need shows.
+    tanks: dict[int, tuple[int, Stack[int]]] = {0: (0, None)}
+    for change in changes:
+        after: dict[int, tuple[int, Stack[int]]] = {}
+        for tank, (cost, before) in tanks.items():
+            for move in {change, change and change - 4}:
+                need = max(tank, 1, 1 + move)
+                left = need - 1 - move
+                spent = cost + need - tank + 1 + abs(move)
+                if left < _TANK and (left not in after or spent < after[left][0]):
+                    after[left] = spent, (move, before)
+        tanks = after
+    left = min(tanks, key=lambda tank: (tanks[tank][0] + 2 * (tank > 0), tank))
+    moves = values(tanks[left][1])
+    steps = "".join(">" + ("+" if move > 0 else "-") * abs(move) for move in moves)
+    fuel = left + len(moves) + sum(moves)
+    return "-" * fuel + steps + ("[]" if left else ""), moves
 
 
 _MIRROR = str.maketrans("<>", "><")
+
+
+def _reduced(limit: int) -> str:
+    """Take fours off the depot under an empty tank until it holds under ``limit``."""
+    test = "-" * limit + "+" * (limit - 1)
+    return f"{test}[---[]{test}]"
 
 
 def _chunked(table: str, n: int, essential: list[int]) -> str:
@@ -263,7 +282,8 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
 
     Each trip turns the digits into the next chunk's and ends at the other end,
     where an index and fuel wait too: an index of ``i`` is ``i`` trips, the
-    first, third, ... tested at home and the others at the far end.
+    first, third, ... tested at home and the others at the far end.  Digits
+    count mod 4 over a reserve, whose units fuel the trips.
     """
     # The cap keeps the depots, and so the workspace, polynomial in n.
     b = min(6, (len(essential) + 5) // 3)
@@ -271,7 +291,7 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
     high, low = essential[:-b], essential[-b:]
     # No depot past the digits may still hold an input.
     far = max(n, digits + 1) + 1
-    fuel, which, offset = far + 1, far + 2, far + 3
+    fuel, which, offset, passes = range(far + 1, far + 5)
 
     code = [_test(k) + "[]" for k in range(1, n + 1) if k not in essential]
     for at, k in enumerate(high, 1):
@@ -288,34 +308,56 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
         for at in range(0, len(table), 2)
     ]
     chunks = [levels[at : at + digits] for at in range(0, len(levels), digits)]
-    blank = [0] * (far - digits - 2)
+    blank = [0] * (far - digits - 1)
     trips = []
+    held = [0] * digits
+    lowest = 0
     spent = fuel
     for at, (old, new) in enumerate(pairwise(chunks)):
-        moves = [0, *(b - a for a, b in zip(old, new, strict=True)), *blank]
+        changes = [(b - a) % 4 for a, b in zip(old, new, strict=True)]
         # Take one off the end's index and enter if there was one.
-        trip, burned = _one_way([*moves, 0] if at % 2 == 0 else [0, *reversed(moves)])
-        trip = "-->-<[" + trip
-        if at % 2:
-            trip = trip.translate(_MIRROR)
-            spent += burned + 2
-        trips.append(trip)
-    # The fuel the far end burns, a square's side a pass.
-    side = isqrt(spent) + 1
-    code.append(_trip_deltas([side], 2))
-    code.append(f"{_test(2)}[{_trip_deltas([side], fuel)}{_test(2)}]")
-    code.append(_trip_deltas(chunks[0]))
+        if at % 2 == 0:
+            trip, moves = _one_way([0, *changes, *blank, 0])
+            moves = moves[1 : digits + 1]
+            trips.append("-->-<[" + trip)
+        else:
+            trip, moves = _one_way([*blank, *reversed(changes), 0, 0])
+            moves = moves[len(blank) : len(blank) + digits][::-1]
+            trips.append(("-->-<[" + trip).translate(_MIRROR))
+            spent += 2 + len(trip) - len(trip.lstrip("-"))
+        held = [old + move for old, move in zip(held, moves, strict=True)]
+        lowest = min(lowest, *held)
+
+    # A digit read holds enough for the way home from the last one.
+    limit = digits + 6
+    # The passes that stock the digits, and the fuel the far end burns.
+    stocks = []
+    for units in range(1, 9):
+        times = -((lowest - limit + 4) // units)
+        load = [units] * digits + [0] * len(blank) + [-(-spent // times)]
+        test = _test(passes)
+        fill = f"{_trip_deltas([times], passes)}{test}[{_trip_deltas(load)}{test}]"
+        # A digit answers for the level it holds past its own depot, less one.
+        base = 1 - units * times
+        first = [(lv + base + at) % 4 for at, lv in enumerate(chunks[0], 2)]
+        stocks.append(fill + _trip_deltas(first))
+    code.append(min(stocks, key=len))
     code += [*trips, "]" * len(trips)]
     # Home from the far end; at home already, ``<`` burns nothing.
     code.append("-" * fuel + "<" * fuel + "[]")
 
-    # The wanted digit moves to depot 2, a depot a pass.
-    drop = "---->>---<<[]" + _moved_down(3, digits + 1, 3)
-    code.append(f"{_test(which)}[{drop}{_test(which)}]")
+    # The wanted digit's index and 2 for the tank, which gives out at its depot.
+    code.append("-" * (2 * which + 2) + ">" * which)
+    code.append("-" * (digits - 1) + "<" * which + ">" * (digits + 1))
+    # Its units come home less a unit a depot, and leave the level in depot 1.
+    code.append(_reduced(limit) + "-" * (limit - 1) + "<" * (digits + 1))
+    code.append("->" + "+" * (limit - 3) + _reduced(5) + "-<")
+    # Depot 2 held a digit.
+    code.append(f"{_test(2)}[{_test(2)}]")
     # A level less the second row's 1 answers 1 at 1 and 2.
-    code.append(f"{_test(offset)}[---->>-<<[]]")
-    unit, back = "--->+<", "-->-<[]"
-    code.append(f"{_test(2)}[{unit}{_test(2)}[{_test(2)}[{back}]]]")
+    code.append(f"{_test(offset)}[-->-<[]]")
+    unit = _test(1)
+    code.append(f"{unit}[{_INC2}{unit}[{unit}[{_DEC2}]]]{_test(2)}{_LAST}")
     return "".join(code)
 
 

@@ -67,7 +67,8 @@ at least 48 characters to cast, enter and set by `twice I`, which puts five rows
 word at 0.91 and six at 0.90, and `twice` makes no odd value; setting odd ones too,
 six is about 0.94 (2026-12-25).  Vertical bar: three cells
 hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
-since 2026-12-25, on digits of two rows.  OwO: a cell holds two
+since 2026-12-25, on digits of two rows whose
+reserve is the fuel.  OwO: a cell holds two
 rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
 the windows, a cell each since 2026-12-25.  Back: 76% of a

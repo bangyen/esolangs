@@ -15,7 +15,7 @@ archive_context = {}
 [ablations.change_rides_guard_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1795, unit = "chars" }
+source = { value = 1705, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -26,7 +26,7 @@ notes = "each answer change rides the first guard past its row: the guard carrie
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4203, unit = "chars" }
+source = { value = 3696, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -38,7 +38,7 @@ notes = "the 16-row chunked lookup races the unary chain from e = 9 (it was alon
 [ablations.gray_levels_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 17362, after = 10972, unit = "chars" }
+source = { before = 17362, after = 8988, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -64,7 +64,7 @@ notes = "Every table paid its full row index, 2^e values. Inputs the table canno
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14130, after = 10972, unit = "chars" }
+source = { before = 14130, after = 8988, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -72,6 +72,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "Each chunk was written on a round trip whose way back did nothing, two characters a depot. The index is now split over both ends, and a depot past the digits holds the fuel the far end burns, so a trip writes on its way across and the next one on its way back. With travel halved, digits of two rows beat four: a change averages 1.25 units, not 5.3, and the decoder needs no Gray table. The old digits with one-way trips read 0.91 to 0.92, two-row digits on round trips 0.97 to 0.99."
+
+[ablations.reserve_digits_20261225]
+kind = "replay"
+baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 10972, after = 8988, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.lorry.generator:lorry_request"
+notes = "A trip loaded a unit of fuel at home for each step, and moved each digit between levels 0 to 3. One loop now stocks the digits with a reserve and they count mod 4, so three units more may be one fewer, and what a trip withdraws is its fuel: the least characters over the tank's levels. A digit costs 3.7 characters a trip for 4.5 at n=12, fuel included. The wanted digit is reached by walking until the tank, its index, gives out, where every digit was shifted down a depot a pass. 0.822 on three random tables at n=12, 0.767 at n=14, 0.965 over the 12 benchmark tables."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -93,7 +106,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4203
+size = 3696
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -102,7 +115,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 10972
+size = 8988
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
