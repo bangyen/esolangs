@@ -75,3 +75,13 @@ def _laserfuck_join(marks: list[tuple[int, str]]) -> str:
         parts.append(" " * (col - cursor) + text)
         cursor = col + len(text)
     return "".join(parts)
+
+
+def _render_cells(grid: dict[tuple[int, int], str]) -> str:
+    """Join sparse cells into lines, every row of them holding one."""
+    rows: list[dict[int, str]] = [{} for _ in range(max(r for r, _ in grid) + 1)]
+    for (r, c), ch in grid.items():
+        rows[r][c] = ch
+    return "\n".join(
+        "".join(cells.get(c, " ") for c in range(max(cells) + 1)) for cells in rows
+    )

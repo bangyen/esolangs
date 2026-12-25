@@ -11,6 +11,7 @@ Cells start at -_BIAS and stay negative, out of the final print.
 from itertools import groupby, pairwise
 
 from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.languages.laserfuck._layout import _render_cells
 from esolangs.languages.laserfuck._reader import _LASER_BIAS
 
 #: The run length a cell at -1, -2, ... stands for: the commonest at -_BIAS, so
@@ -79,15 +80,6 @@ class _Grid:
             col = self.reader(row, self.run(row, col, "," * skip, step), step, ahead)
             row, step = row + 2, -step
         return row, col, step
-
-    def render(self) -> str:
-        rows: dict[int, dict[int, str]] = {}
-        for (row, col), char in self.cells.items():
-            rows.setdefault(row, {})[col] = char
-        return "\n".join(
-            "".join(rows[row].get(col, " ") for col in range(max(rows[row]) + 1))
-            for row in range(len(rows))
-        )
 
 
 def _text(answers: str) -> tuple[int, str]:
@@ -168,7 +160,7 @@ def laserfuck_runs(truth_table: str, n: int) -> str:
         row += 3
         col = grid.run(row, col, "}")
     _decode(grid, row, grid.run(row, col, "<++<+>>>"))
-    return grid.render()
+    return _render_cells(grid.cells)
 
 
 def _decode(grid: _Grid, row: int, join: int) -> None:

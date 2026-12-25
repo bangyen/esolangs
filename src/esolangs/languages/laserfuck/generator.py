@@ -49,6 +49,7 @@ from esolangs.languages.laserfuck._layout import (
     _laserfuck_flip,
     _laserfuck_join,
     _laserfuck_rotate,
+    _render_cells,
 )
 from esolangs.languages.laserfuck._reader import (
     _LASER_BIAS,
@@ -69,16 +70,6 @@ def _arm(weight: int) -> str:
 
 #: The fewest essential inputs for which :mod:`._runs` races.
 _RUNS_FROM = 8
-
-
-def _render_cells(grid: dict[tuple[int, int], str]) -> str:
-    """Join sparse cells into lines, every row of them holding one."""
-    rows: list[dict[int, str]] = [{} for _ in range(max(r for r, _ in grid) + 1)]
-    for (r, c), ch in grid.items():
-        rows[r][c] = ch
-    return "\n".join(
-        "".join(cells.get(c, " ") for c in range(max(cells) + 1)) for cells in rows
-    )
 
 
 def _snake_width(run: int, rows: int, *, square: bool) -> int:
