@@ -52,6 +52,8 @@ _SPENT = (1 << _ROWS) - 1
 _UNIT = "{<<}[>]}[{]{<{>-[->+<[->->+<]<]}<[>]}>>-"
 #: Bits a digit holds: a planted digit is a cell, and 2**8 would wrap to nothing.
 _DIGIT = 7
+#: Most bits of the low digit, which is not planted.
+_LOW = 8
 
 
 def _byte(value: int) -> str:
@@ -140,7 +142,10 @@ def _reader(n: int, digits: list[list[int]]) -> tuple[str, str]:
 def _packed(table: str, n: int, used: list[int]) -> str:
     """Index six rows a character by high digits and a low one."""
     rows = read_at(table, used, n)
-    high = max(0, len(used) - _DIGIT)
+    # Eight bits spare a digit at eight inputs.  Under a high digit they plant 43
+    # characters a block, not 22, and save one per 256 rows: from 13 inputs.
+    low = _LOW if len(used) == _LOW or len(used) > 12 else _DIGIT
+    high = max(0, len(used) - low)
     digits = [used[at : min(high, at + _DIGIT)] for at in range(0, high, _DIGIT)]
     count = len(digits)
     digits.append(used[high:])
@@ -154,15 +159,18 @@ def _packed(table: str, n: int, used: list[int]) -> str:
         deletes.append(step)
     # The digits end up beside the front entry, an empty cell between them.
     code += "}" + "<" * len(digits) + "}".join(deletes) + ("{>>" if count else "")
+    # A full byte is 256 units from zero, so it starts a unit in, and there a block
+    # ends with its row 0; a shorter digit is one unit behind.
+    full = block == 1 << 8
+    blocks = [rows[start : start + block] for start in range(0, len(rows), block)]
     entries = "".join(
-        chr(_SPENT + int(rows[start : start + block][at : at + _ROWS][::-1], 2))
-        for start in range(0, len(rows), block)
+        chr(_SPENT + int(span[at : at + _ROWS][::-1], 2))
+        for span in ([each[1:] + each[0] for each in blocks] if full else blocks)
         for at in range(0, block, _ROWS)
     )
     entries = entries[::-1].replace("\\", "\\\\")
-    # A digit is one unit behind: the first one halves out row 0.
     tail = ("" if count else "x\\0") + "\\0" + counters
-    return f"0{code}+[{_UNIT}]<<[->>>+<<<]>>>.@{entries}{tail}"
+    return f"0{code}{'#' if full else '+'}[{_UNIT}]<<[->>>+<<<]>>>.@{entries}{tail}"
 
 
 def circlefuck_request(request: GenerationRequest) -> Program:

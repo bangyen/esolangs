@@ -15,5 +15,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "signed weights": ("signed_sums", ()),
     "packed rows": ("_packed", None),
+    "eight-bit low digit": ("_LOW", 7),
     "state walk": ("_walk", None),
 }
