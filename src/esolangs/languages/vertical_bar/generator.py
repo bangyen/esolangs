@@ -25,7 +25,7 @@ A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
 17,956 -> 480 cells).
 
 Size:
-    O(T) cells: n=4 parity: 112, n=10 random 1847: 5,624.
+    O(T) cells: 112 at n=4 parity, 5,624 at n=10 random 1847; n=4 parity: 110 chars.
 """
 
 from collections.abc import Sequence
