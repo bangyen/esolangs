@@ -94,7 +94,6 @@ shakespeare
 slashes
 slow_acv_mammalian
 smu
-sonata
 stisp
 super_snusp
 trml

@@ -3,7 +3,7 @@
 
 [construction_boundaries]
 two_input_constant_guard = { tables = [{ arity = 1, rule = "one" }, { arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_sonata.py::test_every_row_prints_its_answer" }
-doubling_to_paired_lookup = { tables = [{ arity = 6, rule = "dense" }, { arity = 7, rule = "dense" }], benchmark = false, test = "test_boolean_sonata.py::test_pair_table_prints_its_answer" }
+stored_to_blocked_lookup = { tables = [{ arity = 8, rule = "dense" }, { arity = 9, rule = "dense" }], benchmark = false, test = "test_boolean_sonata.py::test_four_rows_a_symbol_answer" }
 
 [curation]
 backlinks = 2
@@ -11,7 +11,7 @@ admitted = 2026-10-21T23:43:42-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one rule a minority row answers through four inputs, a constant the rest; beyond, the essential input bits double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them; an entry may be a symbol that a rule rewrites to its four or eight rows, indexed the same way. At the Unicode name boundary, a fixed-name mask reads the same bits"
+qualification = "one rule a row answering 1 and one for the rest; from three inputs the essential input bits may double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them; an entry may be a symbol that a rule rewrites to its four rows, indexed the same way; a table few states answer is rules that eat a bit each"
 
 [ablations]
 archive_refs = [
@@ -38,19 +38,19 @@ budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.sonata.generator:sonata_request"
-notes = "A symbol holds four or eight rows and one rule a distinct block writes them out, c_I->_I@#rows, so the index loop that found the symbol also finds the row. Judged at n=7 and 8 in 2026-11 the rules outweighed the table; random tables save 7.5, 25.9, 37.0 and 43.2% at n=10 to 13 and 60.7% at n=16, where eight rows take over. A table with a constant half saves 25.2% at n=12 and 48.1% at n=16; no sampled table grew. Strips fall from one a row pair to one a block."
+notes = "A symbol holds four rows and one rule a distinct block writes them out, c_I->_I@#rows, so the index loop that found the symbol also finds the row. On the 12 benchmark tables at n=8, 10 and 12 it saves 23.4% and shortens 7. Symbols of eight rows as well saved 3.3% more there, pairs of rows 1.7%."
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 19 }
-"00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 20 }
+"00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 27 }
 "00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 43 }
-"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 27 }
+"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 30 }
 "01101001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 43 }
 "0110100110010110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7, "8" = 7, "9" = 7, "10" = 7, "11" = 7, "12" = 7, "13" = 7, "14" = 7, "15" = 7 }, source_units = 72 }
-"1101001101101101" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 67 }
-"11111110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 19 }
+"1101001101101101" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 103 }
+"11111110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 67 }
 
 [schemes]
 folds_without_tree = true
@@ -95,7 +95,7 @@ version = 3
 construction = "esolangs.languages.sonata.generator:sonata_request"
 
 [resource_evidence.execution]
-# Row rules through n=4: one rewrite, then the halt.
+# A unary index strips an entry a step, T of them or T/4; rows take one rewrite.
 growth = "linear"
 unit = "steps"
 
