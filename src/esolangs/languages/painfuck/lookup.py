@@ -87,7 +87,7 @@ def word_lookup(truth_table: str, n: int, kept: Sequence[int]) -> str | None:
     if len(kept) < 2:
         return None
     gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
-    table = read_at(truth_table, kept, n)
+    table = read_at(truth_table, [*kept], n)
     width = min(len(kept), (4 * n * n).bit_length() - 1)
     levels = len(kept) - width
     reads = ["i" * (gap + 1) + "a" for gap in gaps[levels:-1]]
