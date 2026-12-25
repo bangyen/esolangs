@@ -103,10 +103,17 @@ def suffolk(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _constant(n, int(bit))
     projected = input_weights(truth_table, n)
-    counted = [projected, *signed_lookups(projected)]
-    best = min((_counted(found.table, found.weights) for found in counted), key=len)
-    others = halved_sweep(projected), walk(truth_table, n)
-    return min((best, *(code for code in others if code is not None)), key=len)
+    others = [halved_sweep(projected), walk(truth_table, n)]
+    built = [code for code in others if code is not None]
+    least = min(map(len, built))
+    # A sweep takes four characters a round and four a step, the first round
+    # apart: one that cannot win is not drawn, T characters each of up to five.
+    counted = [
+        _counted(table, weights)
+        for weights, table in (projected, *signed_lookups(projected))
+        if 4 * (len(table) + table.count("01") + table.count("10") - 1) <= least
+    ]
+    return min((*counted, *built), key=len)
 
 
 def _constant(n: int, bit: int) -> str:
