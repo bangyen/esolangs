@@ -144,7 +144,7 @@ def test_constants_read_every_input() -> None:
             assert machine.state.reads == 8 * n
             assert io.getvalue() == bit
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 35236
+    assert three_input_corpus_size("Forbin") == 32950
 
 
 @pytest.mark.medium

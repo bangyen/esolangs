@@ -2,8 +2,8 @@
 
 
 def plain(table: str) -> str:
-    names = "bcdefghijklmnopq"[: len(table).bit_length() - 1]
-    answer = chr(ord("b") + len(names))
+    names = "cdefghijklmnopqr"[: len(table).bit_length() - 1]
+    answer = chr(ord("c") + len(names))
 
     def tree(entries: str, left: str) -> str:
         if not left:
@@ -12,13 +12,19 @@ def plain(table: str) -> str:
         zero, one = tree(entries[:half], left[1:]), tree(entries[half:], left[1:])
         return f"for _:{x}..0{{{zero}}}for _:1..{x}{{{one}}}"
 
-    # A byte's low bit is its digit.
-    reads = ",".join(f"a,a,a,a,a,a,a,{x}" for x in names)
+    # A byte's low bit is its digit.  ``a`` is left to the called reads.
+    reads = ",".join(f"b,b,b,b,b,b,b,{x}" for x in names)
     body = tree(table, names)
     return f"main{{{reads}=(in 0);{answer}=0;{body}out 0,0,1,1,0,0,0,{answer};}}"
 
 
+def _inline(registers, junk, _reader):
+    targets = ",".join(name for each in registers for name in [junk] * 7 + [each])
+    return f"main{{{targets}=(in 0);"
+
+
 ROUTES = {
+    "called reads": ("_reads", _inline),
     "constants": ("constant_span_test", lambda _: lambda row, end: end - row == 1),
     "ignored inputs": (
         "input_weights",

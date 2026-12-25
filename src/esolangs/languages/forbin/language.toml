@@ -10,14 +10,14 @@ labels = ["finite lookup"]
 qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, and a loop over a list of them counts the other inputs down to the one that answers; a loop reads an input and steps a small machine's state"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
-"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 115 }
-"00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
+"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 106 }
+"00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
 "0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 12, "3" = 12 }, source_units = 99 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
 "0110100110010110" = { commands_by_row = { "0" = 41, "1" = 40, "2" = 40, "3" = 37, "4" = 40, "5" = 37, "6" = 37, "7" = 36, "8" = 40, "9" = 37, "10" = 37, "11" = 36, "12" = 37, "13" = 36, "14" = 36, "15" = 33 }, source_units = 150 }
-"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 187 }
-"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
+"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 164 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
 
 [schemes]
 folds_without_tree = true
@@ -64,7 +64,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 993
+size = 886
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -73,7 +73,7 @@ construction = "esolangs.languages.forbin.generator:forbin_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 2595
+size = 2460
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -115,7 +115,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 115 }
+source = { unit = "chars", value = 106 }
 scale = 1
 budget = 10
 band = "fast"
@@ -126,7 +126,7 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 993 }
+source = { unit = "chars", value = 886 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -145,3 +145,16 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.forbin.generator:forbin_request"
 notes = "An input cost 20 characters of the opening assignment and a call; a loop over a list of stars reads them for one an input, stepping a small machine's state. Without the walk the 12 benchmark tables are 1.53 times as long, 6 of them shorter with it."
+
+[ablations.called_reads_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 543, after = 464, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.forbin.generator:forbin_request"
+notes = "An input took seven scratch targets and its register, 16 chars of one assignment; a function that reads a byte is called once a target for 2. Random tables n=8, 10, 12, 14: 0.854, 0.892, 0.948, 0.983. 4,824 rows at n=1 to 10, sparse tables, ignored inputs, narrow and balanced programs among them, 0 wrong. The archived reader_function was refused by a 20% bar."
