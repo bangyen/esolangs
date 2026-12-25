@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# The difference ratio reads 4.8 at n=12 and 13, 4.2 at 14 and 4.0 at 15 and 16.
+linearity = 14
+
 [curation]
 # Wiki page "Vertical bar" (titled |), rev. 207943; 1 backlink
 # (User:Dragoneater67) on 2026-12-21.  Tagged Unimplemented in both

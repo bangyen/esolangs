@@ -449,10 +449,10 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 81 non-`poly n` workspace rows in the
+Of the 80 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
 `B-tapemark`, `cheeseburger`, `Line`, `SendStuff` and `Tubes` `T log T`,
-`A Painter Ant` `sqrt T`, 74 `linear`), 43 are forced by mutable
+`A Painter Ant` `sqrt T`, 73 `linear`), 43 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
@@ -461,10 +461,10 @@ program/tape/grid state or string/term/queue rewriting (`///`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
 `Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`), and
-the remaining 38 (`1 + i`, `3x`, `6-5`, `Algebraic Programming Language`,
+the remaining 37 (`1 + i`, `3x`, `6-5`, `Algebraic Programming Language`,
 `Back`, `Bifunge`, `Blindfolded Arithmetic`, `Boolfuck`, `Caballo`,
 `cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
-`Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`, `INTERCAL`,
+`Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`,
 `Jumpless Language`, `kxgxyo`, `Line`, `Markont`, `Monotonic Boolfuck`,
 `Nybbleist`, `Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
 `SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Super SNUSP`, `Unsquare`,
