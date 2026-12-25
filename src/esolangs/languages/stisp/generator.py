@@ -111,7 +111,7 @@ def _walk(table: str, n: int) -> TemplateLayout | None:
     for state, answer in enumerate(found.answers):
         if answer is not None:
             equations += f"{_STATES[state]}->f[]={int(answer)};"
-    frames = ["->s[", _INPUT, "]"] * n
+    frames: list[TemplateToken] = ["->s[", _INPUT, "]"] * n
     return layout_fragments((equations + _STATES[found.start], *frames, "->f[]"))
 
 
