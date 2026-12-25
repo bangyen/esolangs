@@ -3,8 +3,8 @@
 A cell is the number ``N`` whose bits are its rows.  ``t = a x + b`` run on an odd
 ``t`` spells ``a t + b``, so ``N`` is spelled backwards from any ``a`` and ``b`` that
 leave an odd quotient.  Both names then carry bits.  A constant is the number of its
-own line, and a loop fills an array a line, named as the constant it multiplies by
-(:func:`_fill`; n=12 random 1847: 11,266 -> 10,040 chars).
+own line, or 2 over the last in a loop that runs twice, and a loop fills an array a
+line (:func:`_fill`; n=12 random 1847: 11,266 -> 9,267 chars).
 
 An assignment halves an even value and cannot clear it, so each step of the
 reading loop takes fresh cells.  Of ``t`` and ``t - 1`` one is odd: assigning zero
@@ -12,7 +12,9 @@ clears that one and halves the other, and their sum is ``t // 2``.
 """
 
 from collections import Counter
-from math import isqrt
+from collections.abc import Iterable, Iterator
+from itertools import batched, islice, pairwise
+from math import gcd, prod
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.languages.collatz_multiverse._constants import _PAD, _cm_plan, named
@@ -23,10 +25,18 @@ _TAKEN = frozenset("ABDEPQUVegijprstxz")
 #: Over a cell's rows: 6, so that no prefix is 3 or the loop's last index.
 _TOP = "110"
 
-#: How far apart the arrays' indices stand in value.  Any even step from 80 to 100
-#: is within 1% at n=10 to 14.  It may not grow with the table: the values would
-#: outgrow their number, and a digit try ever more factors.
-_STEP = 100
+#: Lines of a pass of the constants' loop, over its base: twice three.
+_PASS = 6
+
+#: Even constants the program needs, as lines run twice, for a base under them.
+_EVEN = {4: "k4=k3 x+k1", _PASS: f"k{_PASS}=k1 x+k3"}
+
+#: The base from 4,096 rows on.  More names spell shorter, but a digit tries them all,
+#: which would not stay linear in the table.
+_MOST = 9
+
+#: Digits tried at a time among the arrays.  One is 2 to 3% longer at n=12 to 14.
+_FITS = 4
 
 #: What the loop reads.
 _FIRST = ("E[k3]=z x+k1", "i=z x+k1", "j=z x+k3", "E=z x+k1")
@@ -66,8 +76,8 @@ def cell_bits(n: int) -> int:
 class _Lines:
     """The program's lines, some of them at numbers of their own."""
 
-    def __init__(self, start: int, spare: list[str]) -> None:
-        """Name the numbers up to the loop, which follows line ``start``, an even one.
+    def __init__(self, start: int, last: int, spare: list[str]) -> None:
+        """Name the numbers to ``last``; the loop follows line ``start``, an even one.
 
         Its exit lands ``start`` lines past its jump, and the lines between end in a
         jump over the last four.
@@ -85,7 +95,7 @@ class _Lines:
         ):
             self.own |= dict(enumerate(lines, first))
         self.end = leave + len(_LAST)
-        for value in range(1, start - len(_FIRST) + 1):
+        for value in range(1, last + 1):
             self.capture(value)
 
     def capture(self, value: int) -> None:
@@ -130,75 +140,135 @@ class _Lines:
 
 
 class _Speller:
-    """Spell odd numbers from named values, the largest factor that fits first.
+    """Spell odd numbers from named values, by the largest factors that fit.
 
     Under the largest value only ``constants`` are tried as factors, or the end
     of each cell might try every entry.
     """
 
-    def __init__(self, names: dict[int, str], constants: set[int]) -> None:
+    def __init__(self, names: dict[int, str], constants: set[int], fits: int) -> None:
         self.names = names
-        self.factors = sorted(names.keys() - {1}, reverse=True)
-        self.constants = sorted(constants - {1}, reverse=True)
-        self.top = self.factors[0]
+        self.fits = fits
+        self.top = max(names)
+        self.factors = self._groups(names.keys())
+        self.constants = self._groups(constants)
 
-    def _addend(self, factor: int, number: int) -> int | None:
-        """Return the least value that leaves an odd quotient, if any does."""
-        # An odd quotient fixes the number modulo twice the factor.
-        first = (number - factor) % (2 * factor)
-        fits = range(first, min(number, self.top + 1), 2 * factor)
-        return next((value for value in fits if value in self.names), None)
+    @staticmethod
+    def _groups(factors: Iterable[int]) -> list[tuple[int, tuple[int, ...]]]:
+        """Return factors from the largest, by 128, each with twice them multiplied.
+
+        A long number is divided once a group, or the work would not be linear.
+        """
+        groups = batched(sorted({*factors} - {1}, reverse=True), 128)
+        return [(prod(2 * factor for factor in group), group) for group in groups]
+
+    def _digits(self, number: int) -> Iterator[tuple[int, str]]:
+        """Yield each odd quotient left by a factor and its least addend, and them."""
+        for product, group in self.factors if number > self.top else self.constants:
+            rest = number % product
+            for factor in group:
+                # An odd quotient fixes the number modulo twice the factor.
+                first = (rest % (2 * factor) - factor) % (2 * factor)
+                for addend in range(first, min(number, self.top + 1), 2 * factor):
+                    if addend in self.names:
+                        line = f"{self.names[factor]} x+{self.names[addend]}"
+                        yield (number - addend) // factor, line
+                        break
+
+    def _next(self, number: int) -> int:
+        """Return what the first digit leaves of ``number``, zero if it has a name."""
+        return 0 if number in self.names else next(self._digits(number))[0]
 
     def lines(self, target: str, number: int) -> list[str]:
-        """Set ``target``, odd or zero, to ``number``; 2 x + 1 or 3 always fits."""
+        """Set ``target``, odd or zero, to ``number``; 2 x + 1 or 3 always fits.
+
+        Of the first few digits it takes the one that leaves least after the next.
+        """
         steps = []
         while number not in self.names:
-            factor, addend = next(
-                (factor, addend)
-                for factor in (self.factors if number > self.top else self.constants)
-                if (addend := self._addend(factor, number)) is not None
-            )
-            steps.append(f"{target}={self.names[factor]} x+{self.names[addend]}")
-            number = (number - addend) // factor
+            digits = islice(self._digits(number), self.fits)
+            number, line = min(digits, key=lambda digit: self._next(digit[0]))
+            steps.append(f"{target}={line}")
         return [f"{target}=z x+{self.names[number]}", *reversed(steps)]
 
 
-def _arrays(bits: int) -> int:
-    """Return how many arrays spell ``bits`` of cells; under 512 repay none.
+def _base(bits: int, cells: int) -> int:
+    """Return the odd line the constants' loop follows, or 0 where arrays do not pay.
 
-    About as many constants index them, so they fill in O(bits) steps.
+    It grows with the ``bits`` to spell, and the constants reach ``2 cells + 1``.
     """
-    return isqrt(bits) // 2 if bits >= 512 else 0
+    if bits < 512:
+        return 0
+    return max(min(_MOST, 2 * bits.bit_length() - 17), (2 * cells + 11) // 13 | 1)
 
 
-def _fill(out: _Lines, count: int) -> dict[int, str]:
-    """Add the loop filling ``count`` arrays, and return each entry by its value.
+def _constants(out: _Lines, base: int) -> tuple[list[int], int, int]:
+    """Name the odd numbers over ``base`` by lines run twice.
 
-    It meets each odd index ``U`` twice, first with ``g`` one.  ``c[U]=c x+V`` sets
-    ``V`` and then ``V (c + 1)``, and ``V`` goes up by :data:`_STEP` an index.  The last
-    constant ends the loop.  The registers are left odd or zero.
+    Return them, a step and a first value.  Every register is ``p``, one, after a
+    first pass, and 2 over the last after the second; ``g`` jumps to ``base`` and
+    then to its own line.
     """
-    out.constant(_STEP)
-    pool = sorted(out.known - {2, _STEP})
-    *indices, last = (value for value in pool if value % 2)
-    factors = pool[-count:]
+    small = [line for value, line in _EVEN.items() if value > base]
+    odd = [base + 2 * at for at in range(1, _PASS * base - 4 - len(small))]
+    # A step that shares a small factor with every factor leaves digits that never fit.
+    used = odd[: _PASS * _MOST - 4]
+    top, even = used[-1], base - 1
+    other = next(value for value in reversed(used) if gcd((top + value) // 2, 210) == 1)
     lines = [
+        f"p=k{even} x+k1",
+        f"k{odd[0]}=k2 x+p",
+        *(f"k{value}=k2 x+k{last}" for last, value in pairwise(odd)),
+        f"k{top + other}=k{top} x+k{other}",
+        f"V=k{even} x+k{top}",
+        *small,
+        f"g=k{_PASS} x+k{base}",
+        "lineNumber=z x+g",
+    ]
+    out.own |= dict(enumerate(lines, base + 1))
+    out.known |= {*odd, top + other, *_EVEN}
+    out.add(out.spare.pop(), f"V=k{top} x+k{even}")
+    return used, top + other, top * (top + even) + even
+
+
+def _fill(out: _Lines, base: int) -> dict[int, str]:
+    """Add the loops naming constants and filling arrays; return entries by value.
+
+    The second meets each odd index ``U`` twice, first with ``g`` one, and ``V``
+    goes up a step an index.  ``c[U]=c x+V`` sets ``V`` and then ``V (c + 1)``, odd
+    for an even ``c``.  Half the entries are to be odd, so other lines add ``A[U]``,
+    ``V`` and then ``2 V``, for ``V (c + 2)``.  The last constant ends the loop.  The
+    registers are left odd or zero.
+    """
+    odd, step, first = _constants(out, base)
+    base = min(base, _MOST)
+    *indices, last = [*range(1, base + 1, 2), *odd]
+    # Not the step or 2: the loop reads both at index 1, which must stay zero.
+    even = range(4, max(base, _PASS + 1), 2)
+    half = 5 * (base - 1) // 2
+    doubled = odd[: half - len(even)]
+    factors = [*even, *odd[-half:]]
+    lines = [
+        "A[U]=k1 x+V",
         *(f"k{factor}[U]=k{factor} x+V" for factor in factors),
+        *(f"k{factor}[U]=k{factor} x+A[U]" for factor in doubled),
         "U=k1 x+k2[g]",
-        f"V=k1 x+k{_STEP}[g]",
+        f"V=k1 x+k{step}[g]",
         "g=negativeOne x+k1",
-        "t=z x+A[U]",
+        "t=z x+e[U]",
         "lineNumber=k1 x+Q[t]",
     ]
     out.constant(len(lines))
-    out.add(f"A[k{last}]=z x+k1", "Q=z x+negativeOne", f"Q=k{len(lines)} x+z")
-    out.add(*(f"{name}=z x+k1" for name in "UVg"))
+    out.add(f"e[k{last}]=z x+k1", "Q=z x+negativeOne", f"Q=k{len(lines)} x+z")
+    out.add("U=z x+k1", "g=z x+k1")
     out.jumping(lines)
-    return {
-        (1 + index // 2 * _STEP) * (factor + 1): f"k{factor}[k{index}]"
-        for index in indices
-        for factor in factors
-    }
+    entries = {}
+    for index in indices:
+        value = first + index // 2 * step
+        entries[2 * value] = f"A[k{index}]"
+        entries |= {value * (c + 1): f"k{c}[k{index}]" for c in factors}
+        entries |= {value * (c + 2): f"k{c}[k{index}]" for c in doubled}
+    return entries
 
 
 def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
@@ -213,21 +283,18 @@ def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
         int(_TOP + table[at : at + rows] + "1", 2) for at in range(0, len(table), rows)
     ]
     uses = Counter(cells)
-    bits = len(uses) * rows
 
     # Cell k of the table is at index 2 k + 3, a constant from before the loop.
-    start = max(20, (2 << high) + 6)
-    out = _Lines(start, [*_DIGITS, *["s=z x+k3"] * bool(high)][::-1])
-    entries: dict[int, str] = {}
-    if count := _arrays(bits):
-        free = (at for at in range(start, 4 * count + 2 * start) if at not in out.own)
-        for _ in range(count + 3 - len(out.known)):
-            out.capture(next(free))
-        out.add()
-        entries = _fill(out, count)
+    base = _base(len(uses) * rows, 1 << high)
+    start = (_PASS + 1) * base + 5 if base else max(20, (2 << high) + 6)
+    spare = [*_DIGITS, *["s=z x+k3"] * bool(high)][::-1]
+    out = _Lines(start, base or start - len(_FIRST), spare)
+    entries = _fill(out, base) if base else {}
     out.name("r", start)
     speller = _Speller(
-        entries | {value: f"k{value}" for value in out.known}, set(out.known)
+        entries | {value: f"k{value}" for value in out.known},
+        set(out.known),
+        _FITS if base else 1,
     )
 
     names: dict[int, str] = {}

@@ -21,8 +21,8 @@ change of route between n=12 and n=14 distorts it):
 | Clockwise | 23.9 / 23.8 / 23.8 | StackFlow | 7.9 / 6.2 / 5.6 |
 | BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
 | Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 7.9 / 8.2 |
-| Collatz Multiverse | 14.6 / 10.5 / 9.2 | artppeice | 6.5 / 3.8 / 2.9 |
-| Chicken | 13.6 / 11.7 / 11.0 | Tubes | 6.4 / 5.7 / 5.4 |
+| Chicken | 13.6 / 11.7 / 11.0 | artppeice | 6.5 / 3.8 / 2.9 |
+| Collatz Multiverse | 13.5 / 9.3 / 8.6 | Tubes | 6.4 / 5.7 / 5.4 |
 | Bitdeque | 10.1 / 8.3 / 7.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
 | Bifunge | 9.3 / 7.7 / 7.2 | Quassaunt | 5.7 / 2.4 / 1.3 |
@@ -300,7 +300,7 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Line | 2,499 | 1,114 | 7% |
 | COD | 248 | 149 | 3% |
 | BrainIf | 86.3 | 21.1 | 21% |
-| Collatz Multiverse | 57.1 | 14.6 | 18% |
+| Collatz Multiverse | 57.1 | 13.5 | 18% |
 | Shakespeare | 49.0 | 20.0 | 20% |
 | SLOW ACV MAMMALIAN | 45.5 | 37.6 | 16% |
 | Chicken | 39.2 | 13.6 | 26% |
@@ -316,9 +316,9 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 From n=8 to 12 the table grows 16x.  Clockwise grows 15x, SLOW ACV MAMMALIAN 13x and COD
 9.6x; the other twelve 7.1x or less, so their gaps fall most.  Malbolge's n=8 is all setup:
 1,297 characters at each of n=5 to 8.  Collatz Multiverse's n=8 is 122 lines that end in
-the 11 characters of `,NOT PRINT.`, half the program; at n=12 that is 45%, and 280 lines
-that set a table cell, 14.6 rows each, are 68%.  10% off by those lines alone needs 17.1
-rows each, and all pairs of the 350 values they name give 16.9 bits (2026-12-25).
+the 11 characters of `,NOT PRINT.`, half the program.  At n=12 a line that
+set a table cell held 14.6 rows, as it named two of 350 values; some 2,000 values, whose
+constants cost 19 characters and not 28, took 12% off at n=14 (2026-12-25).
 
 Against grammar floors at n=8 (`notes/counting/grammar/small.py`): Chicken 4.2, Bitdeque
 7.7, artppeice 9.2.
@@ -359,8 +359,8 @@ Looked at and staying (2026-12-25, notes/search-rules/):
   taken, 21 to 104 times in 534.
 - Underload's first marker pair, a constant; the second has a rule. The rule's mirror
   for the first fails a row under each of 96 labellings.
-- Collatz Multiverse's quotient cells, 25 to 60,042 tries at n=12: the factor that fits
-  is spread evenly over some 500, and digits in one base, each named by its residue,
+- Collatz Multiverse's quotient cells, the best of the first four digits that fit:
+  the factor that fits is spread evenly over the names, and digits in one base, each named by its residue,
   are 19% longer at n=10 and 36% at n=12 (notes/gap/rules-8d8c/).
 - SendStuff's modulus, 2 to 10: 2, 3, 5 and 10 alone are still a list, and take four of
   1,947 count and remainder tables from 97 characters to 359 or 395.

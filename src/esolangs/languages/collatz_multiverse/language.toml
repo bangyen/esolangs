@@ -101,7 +101,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 10
 rule = "random"
 seed = 1847
-size = 4634
+size = 4280
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -118,7 +118,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 16
 rule = "random"
 seed = 1847
-size = 96643
+size = 90079
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -126,7 +126,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [ablations.quotient_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 23611, after = 10040, unit = "chars" }
+source = { before = 23611, after = 9267, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -139,7 +139,7 @@ notes = "A cell is a plain binary number spelled backwards as a q + b with both 
 [ablations.numbered_constants_20261225]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 11266, after = 10040, unit = "chars" }
+source = { before = 11266, after = 9267, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -149,13 +149,26 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 baseline_revision = "a05738e61b5dc9f459bdb2549b5a583a3abdd9a8"
 notes = "Beside its cells' digits a program spent 4,000 of its characters on constants, two lines each, and on two lines an input besides its weight. Nearly every constant is now the number of its own line, one line, before and between the jumps; an array bears the name of the constant it multiplies by, so most names are a letter; and an input is one line, i = 2 i + D[input] with D -3 and -1, which keeps i odd and needs no weight. 0.905 on three random tables at n=10, 0.894 at n=12, 0.928 at n=14, 0.965 on one at n=16 and 0.977 over the 12 benchmark tables, none longer; an n=12 run takes 11,373 steps, 33,856 before. A step between the arrays' indices that grew as sqrt(T) saved 10% at n=14 and 16 too, but tried ever more factors a digit."
 
+[ablations.twice_run_constants_20261225]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 10040, after = 9267, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+baseline_revision = "4c8f9b8c4cb12c9ad8a5507b595db2003a071c3a"
+notes = "A line that sets a cell names two values, so more values hold more rows a line. The odd constants are lines k = 2 k + last run twice, 19 characters where a line's own number takes 28; the loop's jump goes to 7 b after b, so it needs no counter. They index 41 arrays at 53 places, and a digit is the one of the first four that fit which leaves least after the next. 0.936 on 12 random tables at n=10, 0.923 on three at n=12, 0.883 on three at n=14, none longer at n=3 to 14; the first fit alone is 2 to 3% longer. The arrays stop growing at 4,096 rows, since a digit tries every entry: a base of 11 saves under 1% more at n=14."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 
 [resource_evidence.execution]
 # Every line of a table runs once; a quotient loop runs over one cell, and
-# sqrt(T) / 2 arrays fill in about as many laps: O(T).
+# 41 arrays at most fill in as many laps as there are constants: O(sqrt(T)).
 growth = "linear"
 unit = "lines"
 
