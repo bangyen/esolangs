@@ -10,16 +10,16 @@ admitted = 2026-10-16T17:25:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "AA0 branches on one framed input. Equal halves use A0A0, and interchangeable inputs can index a [list of outputs by their counts](hot-lookup.md#counts-by-class). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list. A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each; a table [few states answer](hot-lookup.md#states) repeats one row of reads over the states"
+qualification = "AA0 branches on one framed input. Equal halves use A0A0, and a sum of weighted inputs can index a [list of outputs](hot-lookup.md#sums). A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each; a table [few states answer](hot-lookup.md#states) repeats one row of reads over its states"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 42 }
 "00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 18, "5" = 18, "6" = 19, "7" = 19 }, source_units = 39 }
-"00110110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 18, "3" = 18, "4" = 19, "5" = 20, "6" = 20, "7" = 21 }, source_units = 61 }
-"0110" = { commands_by_row = { "0" = 15, "1" = 16, "2" = 16, "3" = 17 }, source_units = 29 }
+"00110110" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 28, "3" = 28, "4" = 31, "5" = 31, "6" = 28, "7" = 28 }, source_units = 52 }
+"0110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21 }, source_units = 32 }
 "01101001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 42 }
 "0110100110010110" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35, "8" = 35, "9" = 35, "10" = 35, "11" = 35, "12" = 35, "13" = 35, "14" = 35, "15" = 35 }, source_units = 52 }
-"1101001101101101" = { commands_by_row = { "0" = 40, "1" = 37, "2" = 40, "3" = 37, "4" = 41, "5" = 38, "6" = 41, "7" = 38, "8" = 40, "9" = 37, "10" = 40, "11" = 37, "12" = 41, "13" = 38, "14" = 41, "15" = 38 }, source_units = 72 }
+"1101001101101101" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 46, "3" = 46, "4" = 39, "5" = 39, "6" = 43, "7" = 43, "8" = 46, "9" = 46, "10" = 50, "11" = 50, "12" = 43, "13" = 43, "14" = 47, "15" = 47 }, source_units = 102 }
 "11111110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 42 }
 
 [ablations]
@@ -59,7 +59,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 661
+size = 712
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.hot.generator:hot_request"
@@ -67,7 +67,7 @@ construction = "esolangs.languages.hot.generator:hot_request"
 [[evidence.anchors]]
 arity = 8
 rule = "majority"
-size = 80
+size = 92
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.hot.generator:hot_request"
@@ -84,19 +84,19 @@ construction = "esolangs.languages.hot.generator:hot_request"
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 109, after = 62, unit = "chars" }
+source = { before = 109, after = 82, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.hot.generator:hot_request"
-notes = "Church pairs held the outputs by count of ones on a symmetric table alone. A flat list, one atom an output, now drops a weight an input 0, symmetric tables included. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 196 -> 120, 314 -> 156, 720 -> 194, 1,731 -> 234; the even inputs' above the odd ones' 196 -> 150, 314 -> 228, 720 -> 322, 1,793 -> 432; row divisible by 3 196 -> 150, 305 -> 228, 399 -> 322, 493 -> 432. Of 10,749 corpus tables 2,316 programs changed, none longer, the best 62.2% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 102,888 rows ran right. First recorded at 109 -> 82 chars (2026-12-23, 8ef790b75); later changes took the rest."
+notes = "Each input that is 1 adds its weight to an index into a flat list, one atom an output, and an input 0 drops that many entries: a count a class, or signed sums few of whose values decide the table. On the 12 benchmark tables at n=8, 10 and 12 the sums save 18.5% and shorten 5."
 
 [ablations.lookup]
 kind = "replay"
 baseline_revision = "3c9b815f8e723ea08b5bbfbe7525149e4bccf801"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1857, after = 294, unit = "chars" }
+source = { before = 1857, after = 306, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -109,7 +109,7 @@ notes = "A stored lookup races the tree and shared routes: D prints the frame, t
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1223, after = 661, unit = "chars" }
+source = { before = 1223, after = 712, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -121,48 +121,33 @@ notes = "The lookup stored D or C a row. C, B, 0 and D now hold two rows each an
 [ablations.native_reader]
 kind = "measurement"
 witness = { arity = 8, rule = "majority" }
-source = { value = 80, unit = "chars" }
+source = { value = 92, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 10
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.hot.generator:hot_request"
-notes = "The marker in AA0 lets the input bit choose the branch. Eight-input majority uses the set-count list and fell from 1999 to 228 characters. Three-input programs total 13524 characters, down from 98234."
+notes = "The marker in AA0 lets the input bit choose the branch. Eight-input majority uses the list by count and fell from 1999 to 92 characters. Three-input programs total 12798 characters, down from 98234."
 
 [ablations.state_machine]
-kind = "replay"
-baseline_revision = "e297f42564f766416f935446d7f9954108ff8c11"
-witness = { arity = 10, rule = "parity" }
-source = { before = 112, after = 83, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 341, 682, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.hot.generator:hot_request"
-notes = "A table at most 15 states answer walks them: STEP x = x T_1 .. T_k, T_j = AA0 h l with the selectors of the states a 1 and a 0 go to, repeated by a Church numeral and applied to the start's selector and an answer a state. With the shorter numerals, chars at n=6 / 8 / 10 / 12: two adjacent ones 196 -> 126, 290 -> 130, 378 -> 131, 466 -> 141; contains 101 196 -> 181, 314 -> 187, 651 -> 188, 831 -> 198; runs of ones by threes 196 -> 181, 314 -> 294, 720 -> 388, 1,793 -> 398. 168 tables with ignored inputs at n=5..10 40,523 -> 32,297. Row % 5, a < b and carry are unchanged at n=12. A loop that stops at the input's end marker is the same size at any n and was longer on every table tried. None of the 2,542 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/hotcheck.py)."
-
-[ablations.numerals]
-kind = "replay"
-baseline_revision = "e297f42564f766416f935446d7f9954108ff8c11"
+kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 720, after = 661, unit = "chars" }
+source = { value = 712, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.hot.generator:hot_request"
-notes = "A Church numeral was (S B)^k 0, 11 characters a count. It is now the shortest of a successor, a product S (K a) b and a square 2 a: 10 takes 50, 11 61, 16 43. Every lookup repeats its step by one: random tables lose 15 to 20 characters at n=5..8 and 59 at n=10 and 12 (8.9% at n=5, 6.4% at n=8, 8.2% at n=10, 2.6% at n=12). Rewrites of the lookup stay within 4T + 24n + 2, from 4T + 24n - 15."
+notes = "A table at most 15 states answer walks them: STEP x = x T_1 .. T_k, T_j = AA0 h l with the selectors of the states a 1 and a 0 go to, repeated by a Church numeral and applied to the start's selector and an answer a state. On the 12 benchmark tables at n=8, 10 and 12 it saves 11.7% and shortens 2. The witness rules name no such table, so the generator test pins two adjacent ones."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.hot.generator:hot_request"
 
 [resource_evidence.execution]
-# A shared program reads and selects once a level, O(n + sum of level widths);
-# a lookup's chains drop half the entries a step: O(T).
+# A lookup's chains drop half the entries a step: O(T).
 growth = "linear"
 unit = "rewrites"
 
@@ -183,14 +168,3 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/hot/tests/oracle_checks.py::check_raw_hot",
 ]
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 661, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.hot.generator:hot_request"
-notes = "Each bit of the first number adds to a chain the step that reads the second's bit beside it, so the chain is the second number's walk (hot/walk.py paired_walk). Chars at n=10 / 12 / 14: a < b 594 -> 226 / 1,124 -> 232 / 2,166 -> 243, a = b 594 -> 170 / 1,124 -> 176 / 2,166 -> 187, a & b not 0 661 -> 168 / 2,219 -> 174 / 8,373 -> 185. 284 corpus tables: 21 changed, none grew, 69,845 -> 59,268, 1,086 of their rows right; random machines forced onto the walk, 1,855 programs, 13,836 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."

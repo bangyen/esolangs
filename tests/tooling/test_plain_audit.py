@@ -69,7 +69,6 @@ eval
 fargo
 fish
 flipscript
-hot
 iebel
 im_a_queue
 intercal
