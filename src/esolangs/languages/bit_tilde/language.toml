@@ -7,20 +7,23 @@ admitted = 2026-08-13T17:57:16-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the first input partitions planting, then weighted jumps, the first of them runs to marks, and one selector address a three-cell pair; a table symmetric in its essential inputs moves the tested bit of one read window 3 cells a 1 onto its output by one-count"
+qualification = "a weighted sum of the inputs, few sums or the row number, moves the tested bit of one read window 3 cells a unit onto its output; blocks of three cells a pair race it, the first inputs running to marks, the next stepping and the last selecting in a pair; a table few states answer is walked by one loop"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 127, "1" = 127, "2" = 127, "3" = 127, "4" = 127, "5" = 127, "6" = 127, "7" = 144 }, source_units = 136 }
-"00001100" = { commands_by_row = { "0" = 71, "1" = 71, "2" = 71, "3" = 71, "4" = 67, "5" = 67, "6" = 67, "7" = 67 }, source_units = 116 }
-"00110110" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 45, "3" = 45, "4" = 44, "5" = 44, "6" = 44, "7" = 44 }, source_units = 67 }
-"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 11 }
-"01101001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 4 }
-"0110100110010110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13, "8" = 13, "9" = 13, "10" = 13, "11" = 13, "12" = 13, "13" = 13, "14" = 13, "15" = 13 }, source_units = 13 }
+"00001100" = { commands_by_row = { "0" = 121, "1" = 121, "2" = 121, "3" = 121, "4" = 138, "5" = 138, "6" = 121, "7" = 121 }, source_units = 130 }
+"00110110" = { commands_by_row = { "0" = 137, "1" = 137, "2" = 155, "3" = 155, "4" = 137, "5" = 154, "6" = 155, "7" = 138 }, source_units = 146 }
+"0110" = { commands_by_row = { "0" = 105, "1" = 122, "2" = 122, "3" = 105 }, source_units = 114 }
+"01101001" = { commands_by_row = { "0" = 129, "1" = 146, "2" = 146, "3" = 129, "4" = 146, "5" = 129, "6" = 129, "7" = 146 }, source_units = 138 }
+"0110100110010110" = { commands_by_row = { "0" = 154, "1" = 171, "2" = 171, "3" = 154, "4" = 171, "5" = 154, "6" = 154, "7" = 171, "8" = 171, "9" = 154, "10" = 154, "11" = 171, "12" = 154, "13" = 171, "14" = 171, "15" = 154 }, source_units = 163 }
 "1101001101101101" = { commands_by_row = { "0" = 195, "1" = 195, "2" = 179, "3" = 196, "4" = 177, "5" = 177, "6" = 195, "7" = 195, "8" = 179, "9" = 196, "10" = 197, "11" = 180, "12" = 195, "13" = 195, "14" = 179, "15" = 196 }, source_units = 186 }
 "11111110" = { commands_by_row = { "0" = 146, "1" = 146, "2" = 146, "3" = 146, "4" = 146, "5" = 146, "6" = 146, "7" = 129 }, source_units = 138 }
 
 [schemes]
 folds_without_tree = true
+
+[catalogue]
+folding_constant = "not a tree: a table is a sum, a row of marked blocks or a state machine, each with no subtree to fold; a constant table reads its inputs and prints a literal"
 
 [ablations]
 archive_refs = [
@@ -58,7 +61,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2583
+size = 2624
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
@@ -66,7 +69,7 @@ construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 216
+size = 233
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
@@ -76,7 +79,7 @@ version = 3
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
 
 [resource_evidence.execution]
-# A walk over a half passes every group's head, mark and flag.
+# A walk passes every group's pairs, mark and flag.
 growth = "linear"
 unit = "commands"
 
@@ -98,38 +101,14 @@ tests = [
     "src/esolangs/languages/bit_tilde/tests/oracle_checks.py::check_raw_bit_tilde",
 ]
 
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "ee785e3cb9466b80d4dae87ff1452ac6d290f7fa"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 222, after = 185, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
-notes = "The counted walk moved the tested bit 3 cells a 1 only when every essential input was interchangeable. A 1 now moves it 3 cells a unit of its input's weight (generation.projection.counted_lookup); the landing cell is ahead of every read so far and still zero, and what reads leave behind stays below the index. The lane and table run to the last index, the answers by a count a class. One class is the old walk, byte-identical, and a lone essential input keeps it. chars at n=6 / 8 / 10 / 12: first half's count above the second's 387 -> 276, 882 -> 377, 2470 -> 493, 8451 -> 624; even inputs' count above the odd ones' 377 -> 276, 847 -> 377, 2344 -> 493, 7989 -> 624; row divisible by 3 394 -> 276, 912 -> 376, 2601 -> 490, 9014 -> 620; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/bittilde-classes/changed_check.py, step 7): 10,749 tables, 3,318 programs changed, their 77,128 rows right, 3,318 shorter (best 46.7%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; a lane one cell an input, not an entry, reads 00001000 row 7 wrong."
-
-[ablations.group_marks]
-kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+[ablations.marked_blocks]
+kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3104, after = 2583, unit = "chars" }
+source = { value = 2624, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
-notes = "A quarter of the program was strides. A planted 1 on the sentinel lane now heads each group of pairs, so a seven-character run crosses one; its flag tells the final walk to pass. Full random tables save 5.9% at n=8, 11.9% at n=9, 16.7% at n=10, 22.4% at n=12 and 23.9% at n=13. First recorded at 3,104 -> 2,586 chars (2026-12-19, 7441127af); later changes took the rest."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2583, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
-notes = "A frame holds two read windows a cell apart, the first number's read as the flags are planted. A digit leaves its two first cells alone and its bit is the last, so both fit in nine cells, two of them states'. Chars at n=10 / 12 / 14: a < b 703 -> 279 / 1,218 -> 292 / 2,213 -> 305, a = b 673 -> 233 / 1,156 -> 245 / 2,087 -> 257, a & b not 0 1,710 -> 210 / 4,338 -> 222 / 11,476 -> 234. 284 corpus tables: 24 changed, none grew, 145,134 -> 124,077, 1,086 of their rows right; random machines forced onto the walk, 1,302 programs, 9,720 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."
+notes = "An entry pair takes three cells, and a planted 1 on the sentinel lane heads each group of pairs, so a seven-character run crosses one; its flag tells the final walk to pass. The blocks save 30.6% over the 12 benchmark tables and shorten five; without the marks they are 14.1% longer. Reading the first input between planting the halves saved 1% beside them."

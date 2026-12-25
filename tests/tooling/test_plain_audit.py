@@ -44,7 +44,6 @@ PENDING = frozenset(
 artppeice
 b_tapemark
 bfstack
-bit_tilde
 brainfuck
 bruijndejx
 cheeseburger

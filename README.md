@@ -68,10 +68,10 @@ covers the 2.5 execution and planning changes.
 
 <!-- XOR-EXAMPLE:START -->
 
-`esolangs generate 'bit~' 0110` emits 11 characters computing XOR:
+`esolangs generate 'bit~' 0110` emits 114 characters computing XOR:
 
 ```
-))>>~>~<<<(
+~<<<<~<~<<<<<<<<~<~<<<<~<<<~<<<<<<~<~<<~<<<~<~<<<<<<<<)>>>>>>>~{>>>}<<<<<<<)>>>>>>>{>>>}>{>{>>>}~<}>{>>>}>>>>>>>>(
 ```
 
 Feeding it the two adjacent input characters prints their XOR.
