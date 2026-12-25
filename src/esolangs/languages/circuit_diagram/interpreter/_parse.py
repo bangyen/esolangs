@@ -3,6 +3,7 @@
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import lru_cache
 from types import MappingProxyType
 from typing import Final, Literal, cast
 
@@ -64,6 +65,9 @@ _LABEL_NAME = re.compile(r"[A-Za-z]+")
 #: The wire cells ``_build_wirings`` hunts for, so that it need not visit the
 #: blanks -- which are most of a diagram.
 _WIRE_CELL = re.compile(r"[-|/\\.]")
+
+#: Every cell that neither is a wire nor passes one on.
+_NO_WIRE = re.compile(r"[^-|/\\.=]")
 
 _WIRES = frozenset(_WIRE_DIRECTIONS)
 _CROSSOVER = "="
@@ -238,6 +242,34 @@ class _Connections:
         return found
 
 
+def _wire_groups(rows: tuple[str, ...]) -> tuple[frozenset[tuple[int, int]], ...]:
+    """Group every wire cell into maximal connected components."""
+    links = _Connections(_Grid(list(rows)))
+    seen: set[tuple[int, int]] = set()
+    groups = []
+    for row, line in enumerate(rows):
+        for match in _WIRE_CELL.finditer(line):
+            if (row, match.start()) in seen:
+                continue
+            stack = [(row, match.start())]
+            group: set[tuple[int, int]] = set()
+            while stack:
+                cell = stack.pop()
+                if cell in group:
+                    continue
+                group.add(cell)
+                stack.extend(links.neighbours(*cell))
+            seen |= group
+            groups.append(frozenset(group))
+    return tuple(groups)
+
+
+#: Cells of a drawing whose wires are remembered: a body is drawn anew at every
+#: width, and only its digits change (random n=12: 1,364 widths of one body).
+_SMALL_DRAWING = 4096
+_small_groups = lru_cache(maxsize=64)(_wire_groups)
+
+
 @dataclass(frozen=True, slots=True, eq=False, repr=False)
 class _Gate:
     """A gate with its ports in top-to-bottom order."""
@@ -329,25 +361,13 @@ class _Parser:
                 )
 
     def _build_wirings(self) -> list[_Wiring]:
-        """Group every wire cell into maximal connected components."""
-        seen: set[tuple[int, int]] = set()
-        wirings = []
-        for row, line in enumerate(self.grid.rows):
-            for match in _WIRE_CELL.finditer(line):
-                col = match.start()
-                if (row, col) in seen:
-                    continue
-                stack = [(row, col)]
-                group: set[tuple[int, int]] = set()
-                while stack:
-                    cell = stack.pop()
-                    if cell in group:
-                        continue
-                    group.add(cell)
-                    stack.extend(self.links.neighbours(*cell))
-                seen |= group
-                wirings.append(_Wiring(frozenset(group)))
-        return wirings
+        """Return an unlabelled wiring for each group of connected wires."""
+        grid = self.grid
+        small = grid.width * grid.height <= _SMALL_DRAWING
+        groups = (_small_groups if small else _wire_groups)(
+            tuple(_NO_WIRE.sub(" ", row) for row in grid.rows)
+        )
+        return [_Wiring(group) for group in groups]
 
     def _wiring_at(self, cell: tuple[int, int]) -> _Wiring | None:
         """Return the wiring covering ``cell``, if any.

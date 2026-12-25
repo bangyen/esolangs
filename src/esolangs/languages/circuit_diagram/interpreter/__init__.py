@@ -84,14 +84,16 @@ Decisions:
 
 from collections import OrderedDict
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cached_property
+from itertools import chain
 from threading import Lock
 from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from esolangs.languages.circuit_diagram.interpreter._functions import (
     _BufferedClock,
-    _BundleIO,
     _ClockNeededError,
     _ClockStream,
     _evaluate_function,
@@ -123,7 +125,24 @@ from esolangs.runtime.io import IO, _BufferedOutput
 # sixteen inputs) and ``PRIME_TESTER_AS_DRAWN`` (silence pinned).
 
 
-class _Topology(NamedTuple):
+class _Firings(NamedTuple):
+    """What a function's body does at each call, whatever its bits.
+
+    A gate fires on the arrival of values, not on what they are, so the order is
+    the diagram's.  Values are numbered as they appear: the input rows', the
+    constants', then each step's.  A step is a gate, or None for an XOR of drivers,
+    and the values it takes.
+    """
+
+    takes: tuple[int, ...]
+    constants: tuple[tuple[int, ...] | None, ...]  # None: the clock.
+    steps: tuple[tuple[_Gate | None, tuple[int, ...]], ...]
+    printed: tuple[int, ...]
+    width: int
+
+
+@dataclass(frozen=True)
+class _Topology:
     """The validated, read-only diagram shared by public runs.
 
     ``wire_index`` maps ``id(wiring)`` to its position; ``consumers`` lists, per
@@ -137,6 +156,79 @@ class _Topology(NamedTuple):
     wire_index: Mapping[int, int]
     by_cell: Mapping[tuple[int, int], _Wiring]
     consumers: tuple[tuple[tuple[int, int], ...], ...]
+
+    def input_wires(self) -> list[int]:
+        """Return the wiring of each row with a leading dash, top to bottom."""
+        wires = []
+        for row, line in enumerate(self.grid.rows):
+            stripped = line.lstrip()
+            if stripped.startswith("-"):
+                wiring = self.by_cell[row, len(line) - len(stripped)]
+                wires.append(self.wire_index[id(wiring)])
+        return wires
+
+    @cached_property
+    def firings(self) -> _Firings | None:
+        """The steps of this diagram as a function's body; None if it never settles."""
+        rows = self.input_wires()
+        arrived: dict[int, list[int]] = {}
+        for value, wire in enumerate(rows):
+            arrived.setdefault(wire, []).append(value)
+        constants: list[tuple[int, ...] | None] = []
+        for gate in self.gates:
+            if gate.kind in (_ZERO, _ONE, _CLOCK):
+                wire = self.wire_index[id(gate.outputs[0])]
+                arrived.setdefault(wire, []).append(len(rows) + len(constants))
+                bits = (int(gate.kind == _ONE),) * gate.outputs[0].width
+                constants.append(None if gate.kind == _CLOCK else bits)
+        count = len(rows) + len(constants)
+        steps: list[tuple[_Gate | None, tuple[int, ...]]] = []
+        outputs = [
+            self.wire_index[id(gate.inputs[0])]
+            for gate in self.gates
+            if gate.kind == _OUTPUT
+        ]
+        latches: dict[int, dict[int, int]] = {}
+        printed: list[int] = []
+        width = filled = 0
+        seen: set[tuple[frozenset[int], int]] = set()
+        while arrived:
+            live: dict[int, int] = {}
+            for wire, values in arrived.items():
+                if len(values) > 1:
+                    steps.append((None, tuple(values)))
+                    count += 1
+                live[wire] = values[0] if len(values) == 1 else count - 1
+            # A latch stays filled, so the live wires and how many latches are
+            # filled decide every later firing.
+            key = frozenset(live), filled
+            if key in seen:
+                return None
+            seen.add(key)
+            for wire in outputs:
+                if wire in live:
+                    printed.append(live[wire])
+                    width += self.wirings[wire].width
+            fed = set()
+            for wire, value in live.items():
+                for position, slot in self.consumers[wire]:
+                    slots = latches.setdefault(position, {})
+                    filled += slot not in slots
+                    slots[slot] = value
+                    fed.add(position)
+            arrived = {}
+            # Gate order, as in a generation: clock reads depend on it.
+            for position in sorted(fed):
+                gate, slots = self.gates[position], latches[position]
+                if len(slots) < len(gate.inputs):
+                    continue
+                steps.append((gate, tuple(slots[at] for at in range(len(slots)))))
+                for wiring in gate.outputs:
+                    wire = self.wire_index[id(wiring)]
+                    arrived.setdefault(wire, []).append(count)
+                    count += 1
+        takes = tuple(self.wirings[wire].width for wire in rows)
+        return _Firings(takes, tuple(constants), tuple(steps), tuple(printed), width)
 
 
 def _parse_topology(code: tuple[str, ...]) -> _Topology:
@@ -167,7 +259,7 @@ _MAX_CACHED_TEXT = 16_000_000
 
 #: How many programs the compile cache retains at once.  A drawn function's body
 #: at one width is one: a row of a random n=14 table compiles 7,543 (1.5M
-#: characters, 150 MB), 7.8 s, and with them kept the next row takes 1.8 s.
+#: characters, 150 MB), 3.4 s, and with them kept the next row takes 1.0 s.
 _MAX_CACHED_PROGRAMS = 8192
 
 
@@ -302,6 +394,35 @@ def _drive(
     return [(gate.outputs[0], _apply_gate(gate.kind, inputs))]
 
 
+def _clock_bits(seconds: int) -> tuple[int, ...]:
+    return tuple(int(bit) for bit in f"{seconds:032b}")
+
+
+def _run_firings(
+    firings: _Firings, inputs: tuple[tuple[int, ...], ...], clock: _ClockStream
+) -> tuple[int, ...]:
+    """Return the bits a body prints for ``inputs``."""
+    values = list(inputs)
+    if tuple(map(len, inputs)) != firings.takes:
+        # A row wired to a wider one reads on into the next row's bits.
+        bits, at = tuple(chain.from_iterable(inputs)), 0
+        values = []
+        for width in firings.takes:
+            values.append(bits[at : at + width])
+            at += width
+    # One read serves every clock of the diagram.
+    ticks = _clock_bits(clock.read()) if None in firings.constants else ()
+    values += [ticks if bits is None else bits for bits in firings.constants]
+    for gate, taken in firings.steps:
+        arrived = [values[at] for at in taken]
+        if gate is None:
+            values.append(_merge(arrived))
+        else:
+            values += [value for _, value in _drive(gate, arrived, clock)]
+    printed = [values[at] for at in firings.printed]
+    return printed[0] if len(printed) == 1 else tuple(chain.from_iterable(printed))
+
+
 def _seconds_since_2000() -> int:
     """Return the current UTC second counted from 2000-01-01."""
     epoch = datetime(2000, 1, 1, tzinfo=UTC)
@@ -426,11 +547,9 @@ class _Machine:
     #: out which.
     eof_is_a_value = True
 
-    def __init__(
-        self, code: list[str] | _Topology, io: IO, *, clock: _ClockStream | None = None
-    ) -> None:
+    def __init__(self, code: list[str] | _Topology, io: IO) -> None:
         """Parse ``code`` and read the input its ``-n-`` ports call for."""
-        self.clock = clock if clock is not None else _ClockStream()
+        self.clock = _ClockStream()
         self.io = io
         self.topology = _compile(tuple(code)) if isinstance(code, list) else code
         self.halted = False
@@ -474,24 +593,11 @@ class _Machine:
         As many bits as the port is wide, MSB first, ports in reading
         order, in generation zero only.
         """
-        for row in range(self.grid.height):
-            line = self.grid.rows[row]
-            stripped = line.lstrip()
-            if not stripped.startswith("-"):
-                continue
-            col = len(line) - len(stripped)
-            wiring = self.topology.by_cell.get((row, col))
-            # Every leading dash belongs to a wiring. Connected input rows
-            # still consume separate bundles before their drivers are XORed.
-            if wiring is None:  # pragma: no cover - see above
-                continue
-            position = self.index[id(wiring)]
-            value = (
-                self.io.input_bundle(wiring.width)
-                if isinstance(self.io, _BundleIO)
-                else tuple(self._read_bit() for _ in range(wiring.width))
-            )
-            self._drive_wiring(position, value)
+        for position in self.topology.input_wires():
+            # Connected input rows still consume separate bundles before their
+            # drivers are XORed.
+            width = self.wirings[position].width
+            self._drive_wiring(position, tuple(self._read_bit() for _ in range(width)))
 
     def _drive_wiring(self, position: int, value: tuple[int, ...]) -> None:
         """XOR ``value`` into the wiring at ``position``.
@@ -525,7 +631,7 @@ class _Machine:
                 continue
             wiring = gate.outputs[0]
             if gate.kind == _CLOCK:
-                value = tuple(int(bit) for bit in f"{seconds:032b}")
+                value = _clock_bits(seconds)
             else:
                 bit = int(gate.kind == _ONE)
                 value = (bit,) * wiring.width
@@ -554,20 +660,6 @@ class _Machine:
         """
         return [bit for value in self.values if value is not None for bit in value]
 
-    def _generate(self, clock: _ClockStream) -> bool:
-        """Advance one generation through the worker transition.
-
-        Nested function evaluation runs here rather than through
-        :meth:`step`, so the clock is the explicit value source the caller
-        passes and the shell's wall clock is never touched.
-        """
-        (self.values, self.latches), halted = _generation(
-            (self.values, self.latches), self.topology, clock
-        )
-        if halted:
-            self.halted = True
-        return halted
-
     def step(self) -> None:
         """Advance one generation: latch arrivals, fire, then re-drive wires.
 
@@ -581,7 +673,11 @@ class _Machine:
             self._emitted_count += 1
         while True:
             try:
-                self._generate(_BufferedClock(tuple(self._clock_samples)))
+                (self.values, self.latches), self.halted = _generation(
+                    (self.values, self.latches),
+                    self.topology,
+                    _BufferedClock(tuple(self._clock_samples)),
+                )
                 break
             except _ClockNeededError:
                 self._clock_samples.append(self.clock.read())

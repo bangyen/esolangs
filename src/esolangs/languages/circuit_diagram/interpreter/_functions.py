@@ -5,12 +5,10 @@ from __future__ import annotations
 import re
 from collections import OrderedDict
 from contextvars import ContextVar
-from itertools import chain
 from threading import Lock
 from typing import TYPE_CHECKING
 
 from esolangs.languages.circuit_diagram.interpreter._hints import Hint
-from esolangs.runtime.io import ScriptedIO
 
 if TYPE_CHECKING:
     from esolangs.languages.circuit_diagram.interpreter import _Topology
@@ -273,8 +271,12 @@ class _FunctionEvaluation:
                 key = (gate.kind, tuple(map(len, inputs)))
                 if key not in self.bodies:
                     self.bodies[key] = _compile_function_body(gate, inputs)
-                output = _run_function_machine(
-                    gate, self.bodies[key], inputs, frame.clock
+                output = _run_function(
+                    gate,
+                    self.bodies[key],
+                    inputs,
+                    frame.clock,
+                    type_only=frame.request.type_only,
                 )
             except _NeedFunctionError as dependency:
                 dependency.__traceback__ = None
@@ -423,59 +425,25 @@ def _expand_function_body(
     return expanded
 
 
-class _BundleIO(ScriptedIO):
-    """Hand a body its input bits without spelling them as text."""
-
-    def __init__(self, inputs: tuple[tuple[int, ...], ...]) -> None:
-        super().__init__("")
-        self._bits = (
-            inputs[0] if len(inputs) == 1 else tuple(chain.from_iterable(inputs))
-        )
-        self._at = 0
-
-    def input_bundle(self, width: int) -> tuple[int, ...]:
-        """Return the next ``width`` bits, a whole input without copying it."""
-        self._at += width
-        return self._bits[self._at - width : self._at]
-
-
-def _run_function_machine(
+def _run_function(
     gate: _Gate,
     topology: _Topology,
     inputs: tuple[tuple[int, ...], ...],
-    clock: _ClockStream | None,
+    clock: _ClockStream,
+    *,
+    type_only: bool,
 ) -> tuple[int, ...]:
-    """Run the compiled body atomically and return its emitted bits."""
-    from esolangs.languages.circuit_diagram.interpreter import _Machine
+    """Return a compiled body's bits, or as many of any where only a width counts."""
+    from esolangs.languages.circuit_diagram.interpreter import _run_firings
 
-    printed = [
-        topology.wire_index[id(gate.inputs[0])]
-        for gate in topology.gates
-        if gate.kind == ":"
-    ]
-    machine = _Machine(topology, _BundleIO(inputs), clock=clock)
-    seen: set[tuple[object, ...]] = set()
-    emitted: list[tuple[int, ...]] = []
-    while not machine.halted:
-        # Signal presence and filled latches alone determine future firing;
-        # clock data may change, but cannot make an activity cycle settle.
-        snapshot = (
-            tuple(value is not None for value in machine.values),
-            tuple(
-                tuple(slot is not None for slot in slots) for slots in machine.latches
-            ),
-        )
-        if snapshot in seen:
-            raise Hint.SETTLED_FUNCTION.error(f"function {gate.kind!r} does not settle")
-        seen.add(snapshot)
-        values = (machine.values[wire] for wire in printed)
-        emitted.extend(value for value in values if value is not None)
-        # Drive the atomic machine through the pure transition with the
-        # clock the caller passed; its shell ``step`` would read wall time.
-        machine._generate(machine.clock)  # noqa: SLF001 -- the function evaluation core
-    if not any(emitted):
+    firings = topology.firings
+    if firings is None:
+        raise Hint.SETTLED_FUNCTION.error(f"function {gate.kind!r} does not settle")
+    if not firings.printed:
         raise Hint.RETURN_BITS.error(f"function {gate.kind!r} did not return bits")
-    return emitted[0] if len(emitted) == 1 else tuple(chain.from_iterable(emitted))
+    if type_only and tuple(map(len, inputs)) == firings.takes:
+        return (0,) * firings.width
+    return _run_firings(firings, inputs, clock)
 
 
 def _compile_function_body(
