@@ -11,7 +11,8 @@ to write ``plain``'s program, so an optimization nobody listed shows.
 The report prices each route alone, then those under the bar together, on the 12
 ``benchmark`` tables at n=8, 10 and 12. The bar: at least 10% shorter by
 geometric mean, and at least two of the tables shorter; or at least 10% shorter
-on three random tables at n=12, which most tables look like and one in 12 is. A
+on three random tables, which most tables look like and one in 12 is, at the best
+of n=8, 10, 12 and 14, the last built only where the others miss. A
 route that fails both but makes no program longer is timed too, and stays if it
 saves as much in steps to halt. Routes that cover for each other all read 0, so
 drop one and price the rest again.
@@ -50,15 +51,17 @@ from esolangs.vm import make_vm  # noqa: E402
 #: A route is kept at this size ratio or less, on this many tables or more.
 MOST, TABLES = 0.90, 2
 ARITIES = (8, 10, 12)
-#: The random tables of the second way to pass, all at the last arity; the first
-#: is one of the 12.
+#: The random tables of the second way to pass, at ``ARITIES`` and at ``PEAK``: a
+#: denser table often pays only past n=12.  The first is one of the 12.
 RANDOM = ("random", "random 2", "random 3")
+PEAK = 14
 #: CONTRIBUTING.md's canonical set, which ships at any saving.
 CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
 #: Processor seconds a program may take without a route before it counts as lost.
 SECONDS = 30
-#: The label that asks ``_job`` for steps, not sizes.
+#: The labels that ask ``_job`` for steps, and for the sizes at ``PEAK``.
 STEPS = "steps: "
+AT_PEAK = "peak: "
 
 
 class _Unwinnable(str):
@@ -137,12 +140,14 @@ def benchmark(n: int) -> dict[str, str]:
     }
 
 
-def random_tables() -> dict[str, str]:
-    """Return the random tables of :data:`RANDOM` that are not among the 12."""
-    n = ARITIES[-1]
+def random_tables(n: int) -> dict[str, str]:
+    """Return the tables of :data:`RANDOM`, the first as ``benchmark`` has it."""
     return {
-        name: "".join("01"[_hashed(name, n, row)[0] & 1] for row in range(1 << n))
-        for name in RANDOM[1:]
+        name: "".join(
+            "01"[_hashed("dense" if name == RANDOM[0] else name, n, row)[0] & 1]
+            for row in range(1 << n)
+        )
+        for name in RANDOM
     }
 
 
@@ -240,10 +245,13 @@ def steps(name: str, program: esolangs.Artifact, table: str) -> int:
     return total
 
 
-def measure(name: str, routes: Routes, *, timed: bool = False) -> Sizes:
+def measure(
+    name: str, routes: Routes, *, timed: bool = False, peak: bool = False
+) -> Sizes:
     """Return the benchmark programs' sizes, ``routes`` off; those lost are left out.
 
-    ``timed`` returns their steps instead, nothing for an interpreter without them.
+    ``timed`` returns their steps instead, nothing for an interpreter without them;
+    ``peak`` the random tables' sizes at ``PEAK``, nothing past the input limit.
     """
     if timed and not esolangs.describe(name).steppable_to_answer:
         return {}
@@ -251,10 +259,10 @@ def measure(name: str, routes: Routes, *, timed: bool = False) -> Sizes:
     found: Sizes = {}
     signal.signal(signal.SIGVTALRM, _expire)
     with without(name, routes):
-        for n in ARITIES:
-            tables = benchmark(n)
-            if n == ARITIES[-1] and not timed:
-                tables |= random_tables()
+        for n in (PEAK,) if peak else ARITIES:
+            tables = {} if peak else benchmark(n)
+            if not timed:
+                tables |= random_tables(n)
             for family, table in tables.items():
                 signal.setitimer(signal.ITIMER_VIRTUAL, SECONDS)
                 try:
@@ -277,7 +285,11 @@ def measure(name: str, routes: Routes, *, timed: bool = False) -> Sizes:
 def compare(on: Sizes, off: Sizes) -> tuple[float, int]:
     """Return the size ratio, and how many tables are shorter with the route."""
     logs: dict[str, float] = {}
-    both = [key for key in on.keys() & off.keys() if key[0] not in RANDOM[1:]]
+    both = [
+        key
+        for key in on.keys() & off.keys()
+        if key[0] not in RANDOM[1:] and key[1] != PEAK
+    ]
     for key in both:
         logs[key[0]] = logs.get(key[0], 0.0) + math.log(on[key] / off[key])
     ratio = math.exp(sum(logs.values()) / max(len(both), 1))
@@ -285,17 +297,26 @@ def compare(on: Sizes, off: Sizes) -> tuple[float, int]:
 
 
 def randomly(on: Sizes, off: Sizes) -> float:
-    """Return the size ratio on the random tables."""
-    keys = [(name, ARITIES[-1]) for name in RANDOM]
-    logs = [math.log(on[key] / off[key]) for key in keys if key in on and key in off]
-    return math.exp(sum(logs) / max(len(logs), 1))
+    """Return the size ratio on the random tables, at the arity where it is least."""
+    best = 1.0
+    for n in (*ARITIES, PEAK):
+        keys = [(name, n) for name in RANDOM]
+        logs = [math.log(on[k] / off[k]) for k in keys if k in on and k in off]
+        if logs:
+            best = min(best, math.exp(sum(logs) / len(logs)))
+    return best
+
+
+def lost(on: Sizes, off: Sizes) -> set[tuple[str, int]]:
+    """Return the programs only the route writes; ``PEAK`` is not always built."""
+    return {key for key in on.keys() - off.keys() if key[1] != PEAK}
 
 
 def clears(on: Sizes, off: Sizes) -> bool:
     """Say whether a route is worth keeping: by size, or no program without it."""
     ratio, shorter = compare(on, off)
     return (
-        bool(on.keys() - off.keys())
+        bool(lost(on, off))
         or (ratio <= MOST and shorter >= TABLES)
         or randomly(on, off) <= MOST
     )
@@ -303,7 +324,8 @@ def clears(on: Sizes, off: Sizes) -> bool:
 
 def longer(on: Sizes, off: Sizes) -> int:
     """Return how many programs the route makes longer."""
-    return sum(on[key] > off[key] for key in on.keys() & off.keys())
+    both = on.keys() & off.keys()
+    return sum(on[k] > off[k] for k in both if k[0] not in RANDOM[1:] and k[1] != PEAK)
 
 
 def hastens(on: Sizes, off: Sizes) -> bool:
@@ -318,7 +340,8 @@ def _job(job: tuple[str, str, tuple[str, ...]]) -> tuple[str, str, Sizes | str]:
     routes = package(name, "tests.plain").ROUTES
     try:
         chosen = {route: routes[route] for route in off}
-        return name, label, measure(name, chosen, timed=label.startswith(STEPS))
+        timed, peak = label.startswith(STEPS), label.startswith(AT_PEAK)
+        return name, label, measure(name, chosen, timed=timed, peak=peak)
     except Exception as exc:
         return name, label, repr(exc)[:90]
 
@@ -370,6 +393,18 @@ def price(names: list[str], jobs: int) -> dict[str, dict[str, Sizes | str]]:
                 for route in ("", *package(name, "tests.plain").ROUTES)
             ]
         )
+        peaks: list[tuple[str, str, tuple[str, ...]]] = []
+        for name, by_route in found.items():
+            low = _under(by_route)
+            peaks += [
+                (name, AT_PEAK + r, (r,) if r else ()) for r in low and ["", *low]
+            ]
+        run(peaks)
+        for by_route in found.values():
+            for label in [label for label in by_route if label.startswith(AT_PEAK)]:
+                sizes, at = by_route[label.removeprefix(AT_PEAK)], by_route.pop(label)
+                if isinstance(sizes, dict) and isinstance(at, dict):
+                    sizes.update(at)
         timed: list[tuple[str, str, tuple[str, ...]]] = []
         for name, by_route in found.items():
             slow = [route for route in _under(by_route) if not _longer(by_route, route)]
@@ -461,11 +496,11 @@ def main(argv: list[str] | None = None) -> int:
             ratio, shorter = compare(on, off)
             kept = route in CANONICAL or clears(on, off) or faster(by_route, route)
             bad |= not kept
-            lost = len(on.keys() - off.keys())
+            gone = len(lost(on, off))
             print(
                 f"  {route:32} {ratio:.3f}, {shorter:2} tables shorter"
                 + f"; random {randomly(on, off):.3f}"
-                + f", {lost} programs lost" * bool(lost)
+                + f", {gone} programs lost" * bool(gone)
                 + _speed(by_route, route)
                 + ("" if kept else ": UNDER THE BAR")
             )

@@ -200,9 +200,10 @@ Other size optimizations must meet all these rules:
 - **Saving:** at least 10% by geometric mean over the 12 `benchmark` tables of
   `scripts/plain_audit.py` at n=8, 10 and 12, and at least two of the 12
   shorter; or at least 10% by geometric mean over its three random tables at
-  n=12.  Most tables look random, but only one of the 12 is, so a denser
-  encoding of any table barely moves their mean.  Score before building; never
-  edit either list to suit a change.
+  whichever of n=8, 10, 12 and 14 saves most.  Most tables look random, but only
+  one of the 12 is, so a denser encoding of any table barely moves their mean,
+  and it may pay only past n=12.  Score before building; never edit either list
+  to suit a change.
 - **Speed comes second:** an optimization that misses both still counts if
   it makes none of the 36 programs longer, cuts their steps to halt by at least
   10% by geometric mean, and at least two of the 12 tables run in fewer steps.

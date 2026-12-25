@@ -241,6 +241,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   An ignored input costs a bare `;`.
 - Inject: Halves one table string per input in a loop, 92 characters past the
   table. From n=8 a symbol of the string holds five rows.
+- Globe: Halves all the table's rows by one input at a time in one state, and
+  prints from the row left.
 - INTERCAL: Takes a bit of each two sixteen-row literals, then one of 32 such
   bits, with a mask for each five inputs.
 - Jumpless Language: No instruction branches: it stores one cell a 1 row, or one
