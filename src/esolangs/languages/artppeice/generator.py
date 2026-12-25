@@ -21,15 +21,16 @@ few sums decide the table.  A negative weight's words go to the counter on a
 From four essential inputs the k = floor((m-2)/2) lowest instead offset the table
 by their index, and each pass dequeues a group of 2^k entries, so the
 counter shrinks to T/2^k words.  Or a table word holds four entries, naming the
-queue that expands it (:func:`_packed`; shorter on random tables from n=11).
+queue that expands it, which refills itself, and two inputs pick the entry
+(:func:`_packed`; shorter on random tables from n=10).
 A table a small state machine answers may
 instead read one input a pass (:mod:`.walk`): at n=12, "11 occurs" takes 1,089
-against 4,247.
+against 4,341.
 
 Size:
     2 characters per entry or per four, about 60 per input: O(T) characters;
-    n=4 parity: 901 chars, n=10 random 1847: 3,593 chars,
-    n=12 random 1847: 5,521 chars
+    n=4 parity: 901 chars, n=10 random 1847: 3,115 chars,
+    n=12 random 1847: 4,949 chars
 
 Decisions:
     The screening probe's gate tree, with no executed back-edge, emitted
@@ -54,7 +55,7 @@ def _name(i: int) -> str:
 
 
 def _named(kind: str, before: str) -> list[str]:
-    """Rename queues for an input: ``0`` counts a 0, ``T`` or ``M`` is offset.
+    """Rename queues for an input: ``0`` counts a 0, ``T`` is offset.
 
     The words a 1 sends go to queue ``1``, those of a 0 to ``0``.
     """
@@ -139,58 +140,98 @@ def _lookup(weights: Sequence[int], table: str, k: int = 0) -> str:
     return "\n".join("00:00:00 " + line for line in lines)
 
 
-#: Names for the queues of :func:`_packed`'s words, clear of every fixed name.
-_WORDS = "ABCFHIJKLNOQRSWZ"
+#: Names for the queues of :func:`_packed`'s words past its inputs', at most twelve.
+_WORDS = "ABFGHIJKLNOQ"
 
 
 def _packed(weights: Sequence[int], table: str) -> str | None:
     """Emit a lookup whose table words hold four entries each, from four inputs.
 
-    A word names one of the queues its entry patterns get, so ``<T> M``
-    enqueues ``M`` into the indexed word's queue; every queue then gets a
-    ``0``, and dequeuing each sends its own pattern after ``M`` to ``M``
-    or to the sink, so only the indexed word expands into ``M``.  The two
-    lowest inputs offset ``M`` as the next ``k`` offset ``T``, patterns
-    stored reversed; ``k`` balances counter words against the ``2^k - 1``
-    dequeues a pass.  The word queues are joined and quit every pass, as
-    the indexed one keeps its ``0``.
+    A word names one of the queues its entry patterns get, so ``<T> M`` enqueues
+    ``M`` there; dequeuing each queue then sends its own pattern after ``M`` to
+    ``M`` or to the sink, so only the indexed word expands into ``M``.
+
+    A queue ``a`` holds its own name, ``a``: ``<a> 0 a`` turns that into a ``0``
+    for the pattern to follow, and ``<a> a`` puts the name back or, behind an
+    ``M``, drops the ``0`` left over.  An input's queue is a word's too, with a
+    ``0`` between passes for its read to take, and ``E`` feeds it its name.
+
+    The first ``k`` inputs offset ``T``, named ``1`` while they are read, as the
+    counter is from then on.  Each word of the last two is an ``M`` in the counter:
+    a pass like the others, and a filler that offsets ``M``.  So group ``g`` holds
+    the rows whose counts of ``M`` and of ``0`` add up to ``g``.
     """
-    if (k := (len(table).bit_length() - 5) // 2) < 0:
+    m = len(table).bit_length() - 1
+    if m < 4:
         return None
-    unit = 4 << k
-    groups = (table[at : at + unit] for at in range(0, len(table), unit))
-    stream = [group[at : at + 4] for group in groups for at in range(unit - 4, -1, -4)]
-    queues = dict(zip(sorted(set(stream)), _WORDS, strict=False))
-    weighted = "".join(f"{_name(i)} " for i, weight in enumerate(weights) if weight)
-    refill = f"G {' '.join(queues.values())} D E"
+    k = max(0, (m - 5) // 2)
+    counts = 1 << (m - 2 - k)
+
+    def word(group: int, offset: int) -> str:
+        """Return a word's entries, the nearest row's where the sum has none."""
+        rows = (
+            offset * 4 * counts + 4 * min(max(group - shift, 0), counts - 1) + shift
+            for shift in range(4)
+        )
+        return "".join(table[row] for row in rows)
+
+    stream = [
+        word(group, offset)
+        for group in range(counts + 3)
+        for offset in reversed(range(1 << k))
+    ]
+    inputs = [_name(i) for i, weight in enumerate(weights) if weight]
+    patterns = sorted(set(stream))
+    queues = dict(zip(patterns, [*inputs, *_WORDS], strict=False))
+    # A read's words, for ``T``, then for the counter, where the last weigh in ``M``.
+    words = [" ".join("0" * (1 << i)) for i in reversed(range(k))]
+    words += [" ".join("0" * (1 << i)) for i in reversed(range(m - 2 - k))]
+    read = dict(zip(inputs, [*words, "M M", "M"], strict=True))
+    fed = " ".join(inputs)
     lines = [
         "-!- 0 has joined. ()",
         "-!- 1 has joined. ()",
-        f"-!- E has joined. ({weighted}1 {refill})",
-        "-!- T has joined. ()",
+        "-!- C has joined. ()",
         "-!- M has joined. ()",
-        *_reads(weights, {"M": 1, "T": 4, "1": unit}),
-        "-!- G has joined. (T)",
-        f"<G> {' '.join(map(queues.__getitem__, stream))}",
-        "<E> 0",
+        f"-!- E has joined. ({fed} T 1 E)",
+        "-!- D has joined. (D)",
+        *[f"-!- {q} has joined. ({q})" for q in queues.values() if q not in read],
+    ]
+    turn = ["-!- 1 has changed nick to T.", "-!- C has changed nick to 1."]
+    for i, weight in enumerate(weights):
+        name = _name(i)
+        if name == inputs[k]:
+            lines += turn
+        lines.append(f"-!- {name} has joined.")
+        if weight:
+            feed = name if name in queues.values() else "0"
+            lines += [f"<{name}> {read[name]}", f"<E> {feed}"]
+    lines += [
+        f"<E> {' '.join(map(queues.__getitem__, stream))}",
+        "<E> P",
         "-!- P has joined. ()",
-        "-!- D has joined. ()",
-        *[f"-!- {queue} has joined. ()" for queue in queues.values()],
         "<1> 0",
         *["<T>"] * ((1 << k) - 1),
         "<T> M",
-        *["<E> 0"] * len(queues),
-        *[f"<{queue}> {_digits(word[::-1])}" for word, queue in queues.items()],
+    ]
+    for pattern, queue in queues.items():
+        expand = f"<{queue}> {_digits(pattern[::-1])}"
+        lines += [f"<{queue}> 0 {queue}", expand, f"<{queue}> {queue}"]
+        if queue in read:
+            lines.append(f"<{queue}> 0")
+    lines += [
         *["<M>"] * 3,
-        "<M> P",
-        "<E> 0 P",
-        "<D> 0",
+        "<M> 0",
+        # ``D`` holds its name too: it is left at once by a 1, a word late by a 0.
+        "<D> P 0 D",
         "<D> 1",
+        "<D> 0",
+        "<D> D",
         "<P>",
         "-!- P has quit.",
-        "-!- D has quit. ()",
-        *[f"-!- {queue} has quit. ()" for queue in queues.values()],
-        f"<E> {weighted}0 {refill}",
+        f"<E> {fed} 0 0 E",
+        "-!- 1 has changed nick to C.",
+        "-!- T has changed nick to 1.",
         "-!- 0 has quit. ()",
     ]
     return "\n".join("00:00:00 " + line for line in lines)

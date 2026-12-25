@@ -211,6 +211,29 @@ def test_a_grouped_lookup_reads_the_offset_entry() -> None:
 
 
 @pytest.mark.medium
+def test_a_packed_lookup_shares_the_inputs_queues() -> None:
+    """Every row at 4 to 8 inputs, an ignored one between and few patterns too."""
+    import random
+
+    from esolangs.generation.projection import input_weights
+    from esolangs.languages.artppeice import generator
+    from tests.support.evaluation import _evaluate
+
+    rng = random.Random(31)
+    tables = [
+        "".join(rng.choice("01") for _ in range(1 << bits)) for bits in (4, 5, 7, 8)
+    ]
+    # Input 2 of 6 is ignored; the last table has two patterns of four entries.
+    tables.append("".join(tables[1][at : at + 8] * 2 for at in range(0, 32, 8)))
+    tables.append("0110" * 7 + "1001" + "0110" * 8)
+    for table in tables:
+        bits = len(table).bit_length() - 1
+        program = generator._packed(*input_weights(table, bits))
+        assert program is not None
+        assert _evaluate("artppeice", program, inputs=bits) == table
+
+
+@pytest.mark.medium
 def test_negative_weights_count_the_zeros() -> None:
     """a < b takes b's bits off a's, an ignored input before and between."""
     from esolangs.generation.projection import input_weights

@@ -21,7 +21,7 @@ tests = [
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the first pass routes w counter words per set input of weight w into a counter queue closed by P, beside a queue holding the essential inputs' table, a word an entry, or a word four, which names the queue that expands it; each pass dequeues both in step, and only the closing P puts a word ahead of the entry's digit in the printed queue, whose first word is then dropped; an ignored input is a bare read"
+qualification = "the first pass routes w counter words per set input of weight w into a counter queue closed by P, beside a queue holding the essential inputs' table, a word an entry, or a word four, which names the queue that expands it, the last two inputs' words then being passes of their own that also pick the entry; each pass dequeues both in step, and only the closing P puts a word ahead of the entry's digit in the printed queue, whose first word is then dropped; an ignored input is a bare read"
 
 [evidence]
 version = 1
@@ -38,7 +38,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3593
+size = 3115
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -47,7 +47,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 5521
+size = 4949
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -72,15 +72,28 @@ notes = "A skip counter beside the table: 1,161 chars; the screening probe's loo
 
 [ablations.grouped_lookup]
 kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 1755, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.artppeice.generator:artppeice_request"
+notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 13.3% of the steps over the 36 benchmark tables, three of them faster, and 0.6% of their size; no program is longer."
+
+[ablations.shared_queues_20261225]
+kind = "replay"
+baseline_revision = "5aaf6ab4d7ffa9c74e9634462fca4159f5bbb089"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3593, unit = "chars" }
+source = { before = 3593, after = 3115, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 20.9% of the steps over the 12 benchmark tables, five of them faster, and 1.1% of their size; no program is longer."
+notes = "The 16 queues that expand a word of four entries each joined, quit and were named in both of E's refills. Each now holds its own name and puts it back in three lines, inputs' queues serve as word queues, and the last two inputs count in M, whose words are passes and fillers at once. 0.867 on three random tables at n=10, 0.896 at n=12, 0.955 at n=14, 0.988 at n=16, 0.975 over the 36 benchmark tables, none longer. An n=12 run takes 6,953 commands on average, 4,468 before."
 
 [resource_evidence]
 version = 3
@@ -88,8 +101,8 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 
 [resource_evidence.execution]
 # The grouped lookup runs 2^(n-k) passes of 3n+22+2^k lines, k =
-# floor((n-2)/2): O(T); with four entries a word, 2^(n-2-k) passes of O(n+2^k)
-# lines, k = floor((n-4)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
+# floor((n-2)/2): O(T); with four entries a word, at most 2^(n-2-k)+3 passes of
+# O(n+2^k) lines, k = floor((n-5)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
 growth = "linear"
 unit = "commands"
 

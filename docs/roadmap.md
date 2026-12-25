@@ -21,7 +21,7 @@ change of route between n=12 and n=14 distorts it):
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
 | BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
 | Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Malbolge | 8.2 / 7.9 / 7.8 | artppeice | 7.8 / 4.3 / 3.1 |
+| Malbolge | 8.2 / 7.9 / 7.8 | artppeice | 6.4 / 3.7 / 2.9 |
 | Collatz Multiverse | 15.3 / 10.9 / 9.4 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
 | Chicken | 13.6 / 11.6 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.8 | Tubes | 6.5 / 5.7 / 5.4 |
@@ -286,7 +286,7 @@ the next guard's trip (24.5% at n=8 on 200 tables).
 Bifunge left the list at 24.3.  Two combs filling each other's rows cut its
 area 40.0% at n=12 (2026-12-20).
 
-artppeice is fixed setup with no known cut (2026-12-17): n=8's 1,755
+artppeice at n=8 is fixed setup with no known cut (2026-12-17): its 1,755
 chars are a 525-char table, 531 of per-input lines (join, weight route,
 `E` refill) and ~700 fixed, every line paying the mandatory 9-char
 timestamp.  The group size formula is already the best k at n=6..12;
@@ -295,10 +295,9 @@ back lands on an existing queue in pass 2 and halts); and a one-loop
 reader needs a pass to double a unary counter or halve the table, one
 word a line.  What remains is ~150-250 chars, under the 20% bar.
 Packed words (2^beta entries naming their expansion queue) ship from
-n=10 and lose 15% at n=8: 2^(2^beta) queues cost ~120 chars each.
-A random n=12 program is 37% table, two characters for four rows, and 28% the
-16 queues' lines; two rows a word save 14% at n=10, 0.992 over the 12 tables,
-and the queues' feeds or quits for free would save 5.5% or 8.1% (2026-12-25).
+n=10; at n=8 their 2^(2^beta) queues cost more than they save.  Queues that
+put their own name back and share the inputs' took 10.4% off random tables at
+n=12 (2026-12-25), where 41% is table, two characters for four rows.
 
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
 further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
