@@ -191,7 +191,7 @@ wheels = [
 
 [[package]]
 name = "esolangs"
-version = "2.9.0"
+version = "2.9.1"
 source = { editable = "." }
 
 [package.optional-dependencies]

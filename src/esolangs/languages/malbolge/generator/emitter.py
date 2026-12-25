@@ -23,7 +23,8 @@ class _Planner:
 
     def __init__(self, start: int, d: int, mem: list[int | None], limit: int) -> None:
         self.code: dict[int, str] = {}
-        self.c, self.d, self.a = start, d, 0
+        self.c, self.d = start, d
+        self.a: int | None = 0
         self.mem, self.limit = mem, limit
         self.pages: list[_Page] = []
 
