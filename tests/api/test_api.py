@@ -196,7 +196,7 @@ def test_describe_structured_summary() -> None:
     info = esolangs.describe(REFERENCE)
     assert info.name == REFERENCE
     assert info.state_model == "tape"
-    assert info.generator_shape == "tree"
+    assert info.generator_shape == "lookup"
     assert info.boolean_generator is True
     assert info.wiki_url == "https://esolangs.org/wiki/brainfuck"
 
