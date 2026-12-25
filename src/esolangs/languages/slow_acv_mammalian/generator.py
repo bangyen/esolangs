@@ -80,6 +80,13 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
     reads = [i for i, weight in enumerate(weights) if weight]
     gaps = [i - before - 1 for before, i in pairwise([-1, *reads])]
     high = [weights[i] >> _LOW for i in reads if weights[i] >> _LOW]
+    if high:
+        # The first high input read adds the least.  An input doubles the zeros
+        # the next one pops, a pop a cell it adds: adding the most first, six
+        # high inputs popped 65 where there were 52.
+        order = [*reversed(range(len(high))), *range(len(high), len(reads))]
+        table = read_at(table, order, len(reads))
+        high.reverse()
     low = [weights[i].bit_length() for i in reads[len(high) :]]
     turns = [one - other for one, other in pairwise(low)]
     late = len(weights) - 1 - reads[-1]

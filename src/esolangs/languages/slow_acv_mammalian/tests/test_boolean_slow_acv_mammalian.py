@@ -84,6 +84,16 @@ def test_inputs_past_eight_add_whole_moduli(moduli) -> None:
         _check(source, table, rows, moduli)
 
 
+@pytest.mark.parametrize(("n", "io"), [(14, 255), (15, 256)])
+def test_no_input_pops_more_cells_than_the_zeros_before_it(n: int, io: int) -> None:
+    """The least arities where the pops ran past the zeros into the sum."""
+    moduli = MammalianModuli(256, io)
+    table = _dense(n)
+    source = boolean._doubled(input_weights(table, n), moduli)
+    rows = random.Random(n).sample(range(1 << n - 1, 1 << n), 8)
+    _check(source, table, [0, *rows], moduli)
+
+
 @pytest.mark.medium
 def test_a_high_input_leaves_one_sum_length_and_place() -> None:
     """Only the sum tells a 1 from a 0 once an input past eight is added."""
