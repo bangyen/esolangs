@@ -188,7 +188,8 @@ needs three known digits beside the pointer, which the packed rows do not have.
 No path was found by hand and none was searched for (2026-12-25).
 REFRACTRAN cannot take FRACTRAN's packed bank: its fractions are decimal
 integer pairs, so the bank's `3^w/5^k` exponents are spelled out
-(2026-12-16).  Its own bank spells an address as a product of input primes.
+(2026-12-16).  Its own bank spells an address as a product of input primes,
+and what two rows answer as one of three primes or none (2026-12-25).
 Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to

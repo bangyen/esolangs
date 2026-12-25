@@ -3,8 +3,8 @@ backlinks = 2
 admitted = 2026-11-01T16:02:12-05:00
 
 [deep_arities]
-# The bank's chunk widens at n=16, so its size per entry saws (1.89 at n=12,
-# 2.04 at 15, 1.61 at 16); n=12 reads the rise alone as 4.46.
+# The bank's chunk widens at n=16, so its size per entry saws (1.27 at n=12,
+# 1.17 at 15, 1.10 at 16).
 linearity = 17
 
 [proof_status]
@@ -43,7 +43,7 @@ archive_context = { audited = "2026-11-02", n3_source_units = 74510, n3_commands
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7588, after = 6541, unit = "chars" }
+source = { before = 7588, after = 5217, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -52,6 +52,19 @@ audited = 2026-12-24
 construction = "esolangs.languages.refractran.generator:refractran_request"
 notes = "The bank splits the inputs in half up to one above their bit length, not at their bit length. Three random tables at n=12: 0.867; 12 benchmark tables 0.961, none longer. Naming the columns by the least primes saves another 6%, least guards 2%, a column's rarer answer 3%: not kept."
 
+
+[ablations.paired_rows]
+kind = "replay"
+baseline_revision = "6e1143a7c865dfdf3851ba6b4329db3c4c40d3a9"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 6541, after = 5217, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.refractran.generator:refractran_request"
+notes = "A chunk names what each two rows answer, one of three primes or none, where it named each row that answers one: 0.375 primes a row and not 0.5. The decoder leaves the pair's one or two rows as primes of their own, and four fractions read the last input against them. Classes take the least primes, and only a chunk whose classes a later one has too takes a guard. Random tables: 0.91 at n=8, 0.83 at n=10, 0.80 at n=12, 0.75 at n=14; the 12 tables 0.984 in all. The mean random table grows at n=4 to 7, by 6, 22, 9 and 1%: the decoder is longer."
 
 [audits]
 plain_rewrite = 2026-11-27
@@ -62,7 +75,7 @@ blind_reimplementation = 2026-11-01
 kind = "replay"
 baseline_revision = "c1667dbdf5c9fd036dd24380fb68892bafa588c8"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5286, after = 2030, unit = "chars" }
+source = { before = 5286, after = 1678, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -74,7 +87,7 @@ notes = "One fraction holds a chunk of rows: its numerator is the product of the
 [ablations.named_orders_20261223]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2030, unit = "chars" }
+source = { value = 1678, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -99,7 +112,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2030
+size = 1678
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.refractran.generator:refractran_request"
@@ -116,7 +129,7 @@ unit = "commands"
 
 [resource_evidence.workspace]
 # The register is one integer: input primes, one counter and <= n markers,
-# each a prime of O(n) bits; a bank holds O(n) column primes: O(n^2) bits.
+# each a prime of O(n) bits; a bank holds O(n) class primes: O(n^2) bits.
 growth = "poly n"
 unit = "bits"
 

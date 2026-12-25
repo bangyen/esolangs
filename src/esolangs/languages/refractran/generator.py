@@ -8,16 +8,17 @@ A node divides by its input's prime, so the levels may test the inputs in any
 order: as given or with their halves in step, from either end, the one of
 fewest nodes (n=12 a < b: 5,034 -> 438 chars).
 
-:func:`_bank` holds a chunk of rows a fraction, and :func:`_counted` spends a
-fraction a sum of the inputs.
+:func:`_bank` holds a chunk of rows a fraction, two rows a prime, and
+:func:`_counted` spends a fraction a sum of the inputs.
 A constant table is one product, with no fraction.
 
 Size:
     O(T) characters: the diagram has O(T/n) nodes of O(n) digits, about 5 an entry
-    at n=13 to 18; n=10 random 1847: 2,030 chars.
+    at n=13 to 18; n=10 random 1847: 1,678 chars.
 """
 
 from collections.abc import Iterator
+from itertools import islice
 from math import gcd, prod
 
 from esolangs.generation.decision import reduced_diagram
@@ -88,53 +89,72 @@ def _product(primes: list[int], chosen: int) -> int:
 def _bank(table: str, n: int) -> TemplateLayout:
     """Hold a chunk of rows a fraction, picked by the high inputs' primes.
 
-    Writing ``s`` for the high inputs and ``j`` for the low ones, the list is
+    Writing ``s`` for the high inputs, ``g`` for the low ones but the last and
+    ``e`` for the last one's prime, the list is
 
-        decoder   per column ``j``, ascending, ``L_j/(2*k*z)`` then
-                  ``L_j*d_j/(k'*z)``, ``L_j`` the low input primes of ``j``,
-                  ``d_j`` the column's prime and ``k``, ``k'`` primes of their own
-        turn      ``y/q y/(t*z)``
-        bank      per chunk ``s``, descending, ``N_s*g/A_s``: ``N_s`` the primes
-                  of the columns it marks, ``A_s`` the high input primes of ``s``
+        decoder   per pair of rows ``g``, ascending, ``L_g/(z*k)`` and
+                  ``L_g*c/(z*k*a)`` for each of its classes ``c``, ``L_g`` the low
+                  input primes of ``g``, ``k`` a prime of its own and ``a`` the
+                  ``r0``, ``r1`` or both of the rows that answer one
+        turn      ``y/(q*z) y/(t*z) v/p``
+        answer    ``v^4/(z*e*r1) 2*v^3/(z*e) v^2/(z*r0) 2*v/z``
+        bank      per chunk ``s``, descending, ``N_s/A_s``: ``N_s`` the primes
+                  of its pairs' classes, ``A_s`` the high input primes of ``s``
 
+    A pair that answers 0 twice has no class, so 32 rows take 12 primes and not 16.
     The scan meets a set's supersets first, so the first denominator it can
     divide out is ``A_s`` itself.  Going back it meets the decoder the same way
-    and takes column ``j``'s marked or unmarked fraction, odd for answer one.
+    and takes the pair's class.  Forward again, the first answer to divide is the
+    row's; the powers of ``v`` fall, so none before it divides on the way to ``v/p``.
     It then leaves forward.  Chunk 0 has no high prime and takes the root's
     ``t``; the turn strips ``t`` from the other runs, which would fire chunk 0 as
-    they leave.  ``g`` exceeds that of every later chunk, so no fraction just
-    passed fires on the way back.
+    they leave.  A chunk whose classes a later one has too takes a guard above
+    every later chunk's, so no fraction just passed fires on the way back.
     """
     used = essential_inputs(table, n)
     table = read_at(table, used, n)
-    # Half the inputs is within 7% of the best split of random tables at n=3..14;
-    # the log bounds a chunk's digits.
-    low = min((len(used) - 1) // 2, len(used).bit_length() + 1)
+    # Half the inputs is within 1% of the best split of a random table at n=8 to
+    # 16; the log bounds a chunk's digits.
+    low = max(1, min((len(used) - 1) // 2, len(used).bit_length() + 1))
     width = 1 << low
-    primes = _primes(5 + len(used) + 3 * width)
-    t, z, y, q = primes[1:5]
-    inputs, rest = primes[5 : 5 + len(used)], primes[5 + len(used) :]
-    lows, highs = inputs[:low], inputs[low:]
-    columns, tags = rest[:width], iter(rest[width:])
+    primes = _primes(9 + len(used) + 2 * width)
+    names = iter(primes[1:])
+    # The least primes go to what the bank and the decoder repeat most.
+    z, r0, r1, t = islice(names, 4)
+    highs = list(islice(names, len(used) - low))
+    classes = list(islice(names, 3 * width // 2))
+    last, *lows = islice(names, low)
+    y, q, v, p = islice(names, 4)
     fractions = []
-    for j, column in enumerate(columns):
-        taken = _product(lows, j)
-        fractions += [
-            f"{taken}/{2 * next(tags) * z}",
-            f"{taken * column}/{next(tags) * z}",
-        ]
-    fractions += [f"{y}/{q}", f"{y}/{t * z}"]
+    for g, tag in enumerate(names):
+        taken = _product(lows, g)
+        fractions.append(f"{taken}/{z * tag}")
+        for name, ones in zip(classes[3 * g :], (r0, r1, r0 * r1), strict=False):
+            fractions.append(f"{taken * name}/{z * tag * ones}")
+    fractions += [f"{y}/{q * z}", f"{y}/{t * z}", f"{v}/{p}"]
+    fractions += [f"{v**4}/{z * last * r1}", f"{2 * v**3}/{z * last}"]
+    fractions += [f"{v**2}/{z * r0}", f"{2 * v}/{z}"]
     named, guard = prod(primes), 1
-    bank = []
+    bank: list[str] = []
+    seen: list[int] = []
     for s in range(len(table) // width):
-        marks = int(table[s * width : (s + 1) * width][::-1], 2)
-        while gcd(guard, named) > 1:
-            guard += 1
+        chunk = table[s * width : (s + 1) * width]
+        marks = 0
+        for g in range(width // 2):
+            # Its last row's bit is the high one: classes 01, 10 and 11 are 2, 1, 3.
+            if kind := int(chunk[2 * g : 2 * g + 2][::-1], 2):
+                marks |= 1 << (3 * g + kind - 1)
         head = _product(highs, s) if s else t
-        bank.append(f"{_product(columns, marks) * guard}/{head}")
-        guard += 1
+        value = _product(classes, marks)
+        if any(marks & ~other == 0 for other in seen):
+            guard += 1
+            while gcd(guard, named) > 1:
+                guard += 1
+            value *= guard
+        seen.append(marks)
+        bank.append(f"{value}/{head}")
     slots = [1] * n
-    for i, prime in zip(reversed(used), inputs, strict=True):
+    for i, prime in zip(reversed(used), [last, *lows, *highs], strict=True):
         slots[i] = prime
     return fraction_template(slots, fractions + bank[::-1], root=str(t))
 
