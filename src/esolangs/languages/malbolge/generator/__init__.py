@@ -4,20 +4,19 @@
 sixteen inputs, the first ``n - 1`` bits fold positionally into a readout word,
 three bits per two-trit digit (:mod:`esolangs.languages.malbolge.generator.digits`), so
 every row pair owns a distinct table cell; that cell holds a source
-character naming the answer as a function of the last input, which the
-answer stub reads. For nonconstants the whole source is the program: constants,
-labels and stubs are all source characters, so there is no initializer.
-Fewer than sixteen inputs hold the unused reads at fixed digits, so every
-arity's cells are a subset of sixteen's and one rule places the stubs and the
-code's further pages in the blocks its tables leave free; the source stops at
-its highest live cell.  Seventeen inputs use the packed decoder: a shared
+character naming the answer as a function of the last input, and source characters
+alone lead from it to one of four answer cells
+(:mod:`esolangs.languages.malbolge.generator.pointers`). For nonconstants the whole
+source is the program: nothing but the constants and the input's words is written.
+Each arity takes the lowest table that lies past its code, and the source stops at
+the table's last cell.  Seventeen inputs use the packed decoder: a shared
 spill word supplies the fourth answer for each triple.
 
 Size:
-    n=8 random 1847: 9,883 chars, shared by every nonconstant table to n=8.
-    n=10 random 1847: 10,200 chars, shared with n=9 and n=11.
-    Nonconstants use 11,666 at n=12, 14,434 at n=13, 20,144 at n=14 and
-    59,043 at n=15 and 16. Constants use 88/86 chars for zero/one.
+    n=8 random 1847: 1,702 chars, shared by every nonconstant table of the arity.
+    n=10 random 1847: 2,188 chars, shared too.
+    Nonconstants use 3,646 at n=11, 5,104 at n=12, 13,123 at n=13, 19,675 at n=14,
+    39,367 at n=15 and 59,041 at n=16. Constants use 88/86 chars for zero/one.
     n=17 random 68002: 59,049 chars. Packed programs take at most 9,075 commands.
 
 Raises:

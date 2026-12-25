@@ -181,7 +181,7 @@ pixels at n=12 (38 a row, gap 29), before kinks have to fit side by side.
 The same ratio at n=8 (median 10.6 over 101 generators), re-measured
 2026-12-20 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Malbolge 253.0 / 18.7 (one layout for all arities, 2026-12-24), Collatz Multiverse 64.0 / 19.0,
+Collatz Multiverse 64.0 / 19.0,
 StackFlow 45.2 / 8.8 (after its Horner counter, 2026-12-20) and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8.  The n=2
@@ -191,9 +191,8 @@ keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
 is sharing and packing that grow with n (notes/counting/small-n/curve.py).
 Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
-Malbolge's n=8 is setup: 9,883 characters from n=1, with about 1,000 live
-code cells spread to address ~8,000, so the stubs sit past it.  A layout for
-each arity saved 4% over the 12 benchmark tables (2026-12-24).
+Malbolge's n=8 is setup: 1,702 characters (1,540 at n=5), of which
+1,174 are code and 86% of that walks the data pointer (2026-12-25).
 Collatz Multiverse's n=8 has no lever over the bar either (2026-12-20,
 notes/cm-price-*.py): every line pays 11 characters of `,NOT PRINT.`
 (54% of n=8), and its 2,723 characters are a 23-line frame (25%), a

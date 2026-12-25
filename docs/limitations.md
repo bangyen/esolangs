@@ -269,9 +269,7 @@ See the archived measurements for the other trials.
 ### Searches
 
 Malbolge moves the data pointer by the shortest walk with at most one jump
-through a cell whose word is known. Up to twelve inputs a few moves need two
-jumps. Code that runs out of room goes on in the next 729-cell block no
-table cell enters.
+through a cell whose word is known. A few moves need two jumps.
 The earlier routers and their fixed-probe lower bounds are
 recorded in the history of this section.
 
@@ -306,8 +304,9 @@ fixed-probe bound. The
 [executable replay](../src/esolangs/languages/malbolge/tests/proof_navigation.py)
 checks all 10,000 four-cell graph and endpoint combinations.
 
-The hubs sit on walked cells below the code and the stubs in the first free
-block past it. The build checks every occupied cell against the readout set.
+The label graph is a repair, not a search: each pointer cell in turn takes the
+target that leaves the fewest answers missing, and 26 rounds close it. It can set
+five cells aside for work; annealing found no cover with nine (2026-12-25).
 
 ### Largest input counts
 

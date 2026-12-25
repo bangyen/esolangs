@@ -74,7 +74,9 @@ def _private_orbit(rank: int) -> tuple[int, int, int]:
 def main() -> int:
     """Check every block, collision pair, and private orbit."""
     owners: defaultdict[tuple[int, int, int], list[int]] = defaultdict(list)
-    for row, readout in enumerate(_readouts(15, (ord("0"),) * 3)):
+    # The spill word takes the last group's first read, so its two halves pair up.
+    half = [readout for row, readout in enumerate(_readouts()) if not row & 4]
+    for row, readout in enumerate(half):
         owners[_orbit(readout)].append(row)
 
     counts: defaultdict[int, int] = defaultdict(int)

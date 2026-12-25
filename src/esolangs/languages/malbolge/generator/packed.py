@@ -14,7 +14,6 @@ from functools import cache
 from typing import NamedTuple
 
 from esolangs.languages.malbolge.descriptor import (
-    _DIGITS_N,
     _PACKED_COMMAND_BOUND,
     MAX_INPUTS,
 )
@@ -243,7 +242,7 @@ def _decoder() -> _Decoder:
     for pc, glyph in enumerate(source):
         if not glyph:
             source[pc] = _char_for("o", pc)
-    readouts = _readouts(_DIGITS_N)
+    readouts = _readouts()
     _write_high_dispatch(source, readouts)
     locations, occupied, columns = _allocate_payloads(source, readouts, markers)
     _write_column_returns(source, columns, markers)

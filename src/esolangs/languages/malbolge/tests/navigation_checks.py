@@ -20,7 +20,7 @@ def check_navigation() -> None:
         (240, 40, sparse),
     )
     for start, target, known in routes:
-        planner = _Planner(700, start, known.copy(), 2000)
+        planner = _Planner(700, start, known.copy())
         planner.goto(target)
         mem = list(_initial_memory(_render(_program(planner.code), planner.c)))
         for address, value in enumerate(known):

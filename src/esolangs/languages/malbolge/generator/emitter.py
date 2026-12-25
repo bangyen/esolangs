@@ -2,35 +2,20 @@
 
 from __future__ import annotations
 
-from typing import NamedTuple
-
 from .isa import _SOURCE_BYTES, _known_write
-
-#: The end jump, over the table cell, its pointer cell, its hub and the stub.
-_DISPATCH = "jjji"
-#: Room kept at the end of a page: an operation, a read and the turn.
-_TURN = 100
-
-
-class _Page(NamedTuple):
-    pointer: int
-    start: int
-    limit: int
 
 
 class _Planner:
     """Emit known D transitions and track words written through D."""
 
-    def __init__(self, start: int, d: int, mem: list[int | None], limit: int) -> None:
+    def __init__(self, start: int, d: int, mem: list[int | None]) -> None:
         self.code: dict[int, str] = {}
         self.c, self.d = start, d
         self.a: int | None = 0
-        self.mem, self.limit = mem, limit
-        self.pages: list[_Page] = []
+        self.mem = mem
 
     def raw(self, op: str) -> None:
         """Emit an instruction and update the tracked data word and A."""
-        assert self.c < self.limit, f"code crosses page boundary at {self.limit}"
         self.code[self.c] = op
         self.c += 1
         cell, self.d = self.d, self.d + 1
@@ -61,32 +46,13 @@ class _Planner:
                     routes.append("o" * (source - self.d) + "j" + rest)
         return min(routes, key=len)
 
-    def _walk(self, target: int) -> None:
+    def goto(self, target: int) -> None:
+        """Move D to target."""
         for op in self._route(target):
             self.raw(op)
         self.d = target
-
-    def goto(self, target: int) -> None:
-        """Move D to target, on the next page once this one runs out of room."""
-        if self.pages and self.c + len(self._route(target)) + _TURN > self.limit:
-            page = self.pages.pop(0)
-            self._walk(page.pointer)
-            self.raw("i")
-            self.c, self.limit = page.start, page.limit
-        self._walk(target)
 
     def op(self, op: str, target: int) -> None:
         """Move D to target and emit the operation."""
         self.goto(target)
         self.raw(op)
-
-    def dispatch(self, readout: int) -> None:
-        """Jump through the table, pointer and hub to the answer stub."""
-        self.goto(readout)
-        self.code.update(enumerate(_DISPATCH, self.c))
-
-    def hub(self, pointer: int, value: int) -> None:
-        """Jump through a pointer holding value to the hub at value + 1."""
-        self.goto(pointer)
-        self.raw("j")
-        self.d = value + 1

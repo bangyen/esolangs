@@ -34,6 +34,10 @@ _GUARDS = {
     # code past its page, and the build aborts.
     ("languages/malbolge/generator/emitter.py", "_Planner._hop"),
     ("languages/malbolge/generator/emitter.py", "_Planner._route"),
+    # Where work cells lie: a farther one runs the code into the table.
+    ("languages/malbolge/generator/digits.py", "_allocate"),
+    ("languages/malbolge/generator/digits.py", "_allocate.<locals>.lowest"),
+    ("languages/malbolge/generator/digits.py", "_allocate.<locals>.take"),
 }
 
 #: Races whose every candidate a cheaper test runs exhaustively, each named.

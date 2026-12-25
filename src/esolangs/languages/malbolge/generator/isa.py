@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-
 from esolangs.languages.malbolge.interpreter import _XLAT1, _XLAT2, _crazy
 
 _ENCODING_PERIOD = len(_XLAT1)
@@ -76,39 +74,6 @@ def _progression(value: int, lo: int, hi: int) -> range:
     return range(
         lo + (_G_ADDRESSES[value][0] - lo) % _ENCODING_PERIOD, hi, _ENCODING_PERIOD
     )
-
-
-def _first_free(
-    value: int | None, lo: int, hi: int, blocked: Iterable[int] = ()
-) -> int:
-    """Take the low available bit of a contiguous or periodic address mask."""
-    if value is None:
-        candidates = ((1 << (hi - lo)) - 1) << lo
-    else:
-        members = _progression(value, lo, hi)
-        # A geometric series puts a bit at each step of the progression.
-        stride = 1 << members.step
-        candidates = ((stride ** len(members) - 1) // (stride - 1)) << members.start
-    unavailable = 0
-    for address in blocked:
-        if lo <= address < hi:
-            unavailable |= 1 << address
-    free = candidates & ~unavailable
-    if not free:
-        raise AssertionError(f"no address for value {value}")
-    return (free & -free).bit_length() - 1
-
-
-def _printable_slot(prefix: int, slots: dict[int, int]) -> int:
-    """Assign trits 0 and 4 to the next cell sharing trits 1 through 3."""
-    slot = slots.get(prefix, 0)
-    upper, bottom = divmod(slot, 2)
-    word: int = (
-        prefix + bottom + 3**_ASCII_BIT_TRITS * (upper + (prefix < _SOURCE_BYTES.start))
-    )
-    assert word in _SOURCE_BYTES, (prefix, slot)
-    slots[prefix] = slot + 1
-    return word
 
 
 def _rot(value: int) -> int:

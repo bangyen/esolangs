@@ -10,16 +10,8 @@ import pytest
 import esolangs
 from esolangs.exceptions import GeneratorCapError
 from esolangs.languages.malbolge import generator as boolean
-from esolangs.languages.malbolge.generator.core import (
-    _HUB_CHAIN,
-    _HUB_SEEDS,
-    _chain,
-    _s01,
-)
-from esolangs.languages.malbolge.generator.isa import _first_free, _g
 from esolangs.languages.malbolge.interpreter import (
     _XLAT1,
-    _crazy,
     _initial_memory,
     prepare_machine,
     run,
@@ -82,13 +74,6 @@ def test_wrapping_preserves_loaded_addresses_and_output(
                     assert io.reads == n
 
 
-def test_hub_cells_pair_under_the_all_one_reswap() -> None:
-    """Hubs without 0 trits let ``p`` under all-1 re-swap the pointer cells."""
-    for seed in _HUB_SEEDS.values():
-        hub = _chain(seed, _HUB_CHAIN)
-        assert _crazy(29524, hub) == _s01(hub)
-
-
 @pytest.mark.weekly
 @pytest.mark.cost_evidence(
     "fifteen/sixteen-input digit readout samples both halves of answer pairs"
@@ -149,19 +134,6 @@ def test_a_value_meaning_needs_sixteen_characters() -> None:
         assert witness & {(i - h) % 94 for i in indices}
 
 
-@pytest.mark.medium
-def test_first_free_matches_the_cell_scan() -> None:
-    """The arithmetic progression equals the old first-fit scan over cells."""
+def test_the_planner_reaches_its_targets() -> None:
+    """Routes with no landing on the way, one or two end where they should."""
     check_navigation()
-    for value in range(33, 127):
-        for lo, hi in ((34, 128), (128, 420), (150, 420)):
-            for blocked in (frozenset(), frozenset(range(lo, lo + 94))):
-                scan = next(
-                    (a for a in range(lo, hi) if _g(a) == value and a not in blocked),
-                    None,
-                )
-                if scan is None:
-                    with pytest.raises(AssertionError):
-                        _first_free(value, lo, hi, blocked)
-                else:
-                    assert _first_free(value, lo, hi, blocked) == scan
