@@ -213,24 +213,20 @@ answers (2026-12-18). Qrain's lookup word keeps one empty scratch queue
 per two cells: the decoder's `[>>>]` jump exits only on an empty
 queue, and every group start is some address's landing.  A cell holds two rows
 since 2026-12-25; four cells a group would take 1.375 characters a row, not
-1.5, before their two-bit decoder.  Vines spends a `d`/`b` step a row and an
-`@` a one, 1.5 cells a row and 68% of a random n=12 program (83% at n=14).  A
-vine that writes four rows a memory cell needs a column for its leaves: at
-least 1.35 cells a row, or 1.36 for two vines sharing one, so at most 7% of the
-area (9% at n=14) before a reader that picks the bit (2026-12-25).  Without leaves
-`o` flips a vine's value, so a cell can hold nothing, the value or its flip, and
-four rows take three cells at 1.28 a row: 0.90 of a random n = 12 program before the
-three reads and their decoder (`notes/vines-count/three_values.py`).  Vines turn only by `/` and `\`, a column a row, and a digit vine
-enters `^` from the right, so the k-th digit tree sits ~8k columns out; writers
-stand over that blank since 2026-12-25.  With them beside it, moving the
-memory-size stems right of the trees and the reader beside the writers saved
-14.4/10.6/6.8/2.5% of the characters at n = 7/8/10/12, under the bar.
+1.5, before their two-bit decoder.  Vines spent a `d`/`b` step a row and an
+`@` a one, 1.5 cells a row and 68% of a random n=12 program (83% at n=14).  Four rows
+now take three cells, each a value, its flip by `o` or nothing, at 1.28 a row; with
+the three reads, their look-up and digits kept in cells a random table is 0.916 of
+the area at n=12 and 0.882 at n=14 (2026-12-25).  A vine that writes four rows a
+memory cell needs a column for its leaves: at least 1.35 cells a row, or 1.36 for two
+vines sharing one.
 Counting on the pointer's overflow (with 30 cells `^` appends mod 15)
 answers a symmetric table of up to 14 inputs, majority in 566 characters at
 n = 12 (`notes/vines-count/price.py`), but the page (rev. 203360) says "Going
 too far along the memory plane will cause it to wrap around" only beside the
-`b`/`d` buds, so the wrap on `^` is this interpreter's reading.  The shipped
-walk needs no such wrap and takes 769 (2026-12-24).
+`b`/`d` buds, so the wrap on `^` is this interpreter's reading.  A walk by a
+machine of up to 15 states needs no such wrap; it is 0.942 over the 12 fixed tables
+since the look-up shrank, under the bar, and is gone (2026-12-25).
 Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
 most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46.  Its

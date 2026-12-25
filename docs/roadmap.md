@@ -74,13 +74,13 @@ all as long as their mean would save 7%.  Backstroke: 78% is blocks, 64 rows in 
 orders of 16 indices; an index of 256 for eight times the rows makes its routers'
 lists longer than the program.  StackFlow: a symbol is four rows in four characters,
 its shortest; one of eight needs up to 256 rules of 27 to 42 characters.
-Three more at random n=12 (2026-12-25, notes/five-41-75/).  Forbin: 79% is a name and
-a comma for four rows, and the other 547 characters are the reads, the countdown and
-the masks; eight rows an item take up to 256 names.  !dragon!eater!67!loves!eating!children!:
-chunks of 32 or 128 items are 1.08 and 1.01 of the 64 shipped, and edits free to run
-sixteen items ahead 0.98.  Container: 64% is a line for 32 rows, 26% the two lists of
-powers that strip the word and mark the row; the mark's alone is 10%, so it would
-have to go for nothing.
+Three more, judged at the best of n=8, 10, 12 and 14 (2026-12-25, notes/best-size-6f/).
+!dragon!eater!67!loves!eating!children!: chunks of 32 or 128 items are longer than the
+64 shipped, and edits free to run sixteen items ahead are 0.957 at n=14, 0.99 at 8 and
+10.  Container: 64% is a line for 32 rows, 26% the two lists of powers that strip the
+word and mark the row; the shipped word is the best size at n=8, 10 and 12, and words
+of 64 rows are 0.97 at n=14.  Whitespace: 97% is one binary number, and at n=8, where
+it is least, only 96 of 357 characters are anything else.
 
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
@@ -88,14 +88,6 @@ And two (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%.  Unary: it stops at nine inputs, so it
 has no n=12 program.
-Four more at random n=12 (2026-12-25, notes/six-recheck/).  SendStuff: 57% is the
-constant; doubling an argument in place of a run, and tables for the last four
-factors, make it 0.92, run on 120 rows.  Hot: all eight combinators that differ hold
-three answers an atom at 0.85, but one of them, A, reads past the inputs when it runs,
-and seven do not hold three (notes/hot-triples/).  Kiss: 93% is an atom a row, and
-the 256 shortest terms that would hold eight rows average 7.6 characters before
-anything tells them apart.  Whitespace: 97% is one binary number, and pushes of either
-sign and any length would hold 1.08 bits a character, 0.93 before anything joins them.
 B-tapemark: the one-input fold that 0d94dc20e removed is 0.8995 of the area on the three
 random tables at n=8 and 1 from n=10, but 0.921 on 100 tables at n=8; four columns are
 0.979 and two folds 1.

@@ -2,7 +2,8 @@
 
 ``b`` steps the writer a cell a row and ``@`` writes ``F`` at each 1.  The
 inputs of a hex digit stand side by side: leaves shift each seed to its bit, and
-merges fold them into one vine that runs to the reader and nudges its pointer.
+merges fold them into one vine that stores it.  The next generation reads the
+digits in turn, each into the pointer of the vine that takes the cell.
 """
 
 from itertools import accumulate
@@ -63,35 +64,40 @@ def plain(table: str) -> str:
     def draw(row: int, col: int, text: str) -> None:
         grid.update({(row, col + at): c for at, c in enumerate(text) if c != " "})
 
-    writer = "b".join("@" * int(answer) for answer in cells).rstrip("b")
-    # Stems size the memory: two cells a byte, the answer's last.
-    size = f"{len(table) // 2 + 1:X}"
+    # The last digit is in cell 0, the table from cell 1.
+    writer = "".join("b" + "@" * int(answer) for answer in cells).rstrip("b")
+    # Stems size the memory: two cells a byte, the answer's last, then up from it
+    # the other digits.
+    size = f"{(len(table) + len(digits) + 2) // 2:X}"
     reader = 3 + 2 * len(size)
     draw(0, 4, " ".join(size))
     draw(1, 3, " ".join("\\" * len(size)))
     starts = accumulate(digits, lambda at, inputs: at + 2 * inputs + 1, initial=0)
-    # One input alone has no row for the leaves of a digit's middle bits.
-    drawn = [
-        (reader + 1 + at, DIGITS[m][0], DIGITS[m][1][: 4 if n == 1 else None])
-        for at, m in zip(starts, digits, strict=False)
-    ]
-    rise = max(len(rows) for _, _, rows in drawn)
-    pointer = {}
-    for left, leaves, rows in drawn:
+    first = 0
+    for left, start, m in zip(
+        reversed(range(len(digits))), starts, digits, strict=False
+    ):
+        # One input alone has no row for the leaves of a digit's middle bits.
+        leaves, rows = DIGITS[m][0], DIGITS[m][1][: 4 if n == 1 else None]
         for row, text in enumerate(rows):
-            draw(row, left, text)
-        at = left + leaves
-        for row in range(len(rows), rise):
-            draw(row, at, "|")
-        for row, col in enumerate(range(at - 1, reader, -1), rise):
-            draw(row, col, "\\")
-        pointer[rise + at - 1 - reader] = "^"
-    top = max(pointer) + 1
-    spine = "0" + "".join(pointer.get(row, "|") for row in range(1, top)) + "*qd@"
+            draw(row, reader + 2 + start, text)
+        # A cell of its own for each digit, below the answer's but the last's.
+        to = left + (left > 0)
+        first = first or to
+        for row, char in enumerate("d" * to + "@", len(rows)):
+            draw(row, reader + 2 + start + leaves, char)
+    # The feeder reads the digits, and the pointer beside it takes each.
+    feeder = "d" * first + "*"
+    pointer = "|" * len(feeder)
+    for left in reversed(range(1, len(digits))):
+        step = "bb*" if left == 1 else "b*"
+        feeder += step
+        pointer += "^" + "|" * (len(step) - 1)
     for row, char in enumerate("F" + writer):
         draw(row, 0, char)
-    for row, char in enumerate(spine):
-        draw(row, reader, char)
+    for col, spine in ((reader, "0" + pointer + "^b*qd@"), (reader + 1, "0" + feeder)):
+        for row, char in enumerate(spine):
+            draw(row, col, char)
     height, width = (max(at[axis] for at in grid) + 1 for axis in (0, 1))
     return "\n".join(
         "".join(grid.get((row, col), " ") for col in range(width)).rstrip()
@@ -104,8 +110,8 @@ def _every_input(_: str, n: int) -> list[int]:
 
 
 ROUTES = {
+    "four rows in three cells": ("_THIRDS", (False,)),
     "ignored inputs": ("essential_inputs", _every_input),
     "down columns": ("_DOWN", 0),
     "pairs over the reader": ("_OVER", (False,)),
-    "state walk": ("_walk", None),
 }

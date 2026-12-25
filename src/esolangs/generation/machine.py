@@ -2,8 +2,7 @@
 
 The machine walks the inputs, the same moves at every input, and its last
 state is the answer.  A generator that can address a cell by the state and the
-input then spends a constant on each input and each state, whatever the table
-(Vines n=12 majority: 670 characters against 8,187).
+input then spends a constant on each input and each state, whatever the table.
 """
 
 from __future__ import annotations

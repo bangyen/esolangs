@@ -10,35 +10,36 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "writer vines climb the table in paired columns, most of them over the reader, and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input"
+qualification = "writer vines climb the table in paired columns, most of them over the reader, and write each cell, a row each or three cells for four rows; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and are written to cells, which the reader reads a generation later to nudge its pointer one digit each; the reader blooms its cells, looks the answer up and writes it to the last cell, where the halt's plane dump shows it"
 
 [ablations]
 version = 1
 archive_context = {}
 
+[ablations.three_value_cells]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 9266, after = 8440, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.vines.generator:vines_request"
+notes = "A cell held a row, F or nothing. Three cells now hold four rows: each is nothing, 7 or its flip by o, and a second generation reads the half's cell and the one the halves share and looks the answer up in 32 cells. The digits are stored in cells below the answer's and read by one vine, where each was led to the pointer by a diagonal, so a cell a row is smaller too. Area over three random tables at n=8, 10, 12, 14: 0.945, 0.983, 0.916, 0.882; 0.991 over the 12 benchmark tables, where a walk by a machine of 15 states is gone: beside this it saved 5.8% of the area and 5.5% of the steps; tables of 4 to 7 inputs can be up to 10% larger."
+
 [ablations.pairs_over_reader_20261225]
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 9266, unit = "chars" }
+source = { value = 8440, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "Pairs of writer columns stood beside the reader, 34 of 99 columns at n=12 under blank rows; they now stand over it, sharing the table so that all end about level. This table took 12,870 cells and takes 9,282: 0.71 on three random tables at n=12, 0.76 at n=14, and 0.889 over the 12 benchmark tables at n=8, 10 and 12, eleven of them shorter; palindrome is longer, 6,039 to 6,981 at n=12. Without them, one pair alone, the 12 tables take 3.05 times the cells. Pairs beside the reader as well saved nothing: 1.044 on random tables. A pair's second column, climbing down, takes 0.753. Characters do not fall, as the blank was mostly at the ends of rows: 9,146 to 9,266 here, and 1.43 times over the 12 tables. The program is taller, 238 rows for 132 at n=12, so it runs 595 steps for 297."
-
-[ablations.state_walk]
-kind = "measurement"
-witness = { arity = 10, rule = "parity" }
-source = { value = 458, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A table that a machine of at most 15 states answers, the inputs in order, walks them, linear in n for a fixed machine: 0.930 of the lookup's area over the 12 benchmark tables, four of them smaller. Cells at n=10 / 12: parity 3,535 -> 2,880, 9,243 -> 3,760; at n=12 multiples of three 8,463 -> 4,230, three 1s in a row 9,633 -> 4,606, majority 8,736 -> 8,178. The lookup is smaller at n=8."
+notes = "Pairs of writer columns stood beside the reader, 34 of 99 columns at n=12 under blank rows; they now stand over it, sharing the table so that all end about level. This table took 12,870 cells and took 9,282 (8,460 since three-value cells): 0.71 on three random tables at n=12, 0.76 at n=14, and 0.889 over the 12 benchmark tables at n=8, 10 and 12, eleven of them shorter; palindrome is longer, 6,039 to 6,981 at n=12. Without them, one pair alone, the 12 tables take 3.05 times the cells. Pairs beside the reader as well saved nothing: 1.044 on random tables. A pair's second column, climbing down, takes 0.753. Characters do not fall, as the blank was mostly at the ends of rows: 9,146 to 9,266 here, and 1.43 times over the 12 tables. The program is taller, 238 rows for 132 at n=12, so it runs 595 steps for 297."
 
 [evidence]
 version = 1
@@ -46,15 +47,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 201
-unit = "chars"
-scale = 1
-construction = "esolangs.languages.vines.generator:vines_request"
-
-[[evidence.anchors]]
-arity = 12
-rule = "parity"
-size = 534
+size = 162
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vines.generator:vines_request"
@@ -97,17 +90,17 @@ tests = [
 ]
 
 [catalogue]
-folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (42 chars at n=8), and a constant half costs 1663 against 1717 for random"
+folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (18 chars at n=8), and a constant half costs 1630 against 1600 for random"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
-"00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 130 }
-"00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
-"0110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28 }, source_units = 129 }
-"01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
-"0110100110010110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
-"1101001101101101" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
-"11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
+"00000001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 30 }, source_units = 138 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 24, "5" = 24, "6" = 16, "7" = 16 }, source_units = 96 }
+"00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 30, "3" = 30, "4" = 20, "5" = 30, "6" = 30, "7" = 20 }, source_units = 138 }
+"0110" = { commands_by_row = { "0" = 16, "1" = 24, "2" = 24, "3" = 16 }, source_units = 95 }
+"01101001" = { commands_by_row = { "0" = 20, "1" = 30, "2" = 30, "3" = 20, "4" = 30, "5" = 20, "6" = 20, "7" = 30 }, source_units = 138 }
+"0110100110010110" = { commands_by_row = { "0" = 28, "1" = 42, "2" = 42, "3" = 28, "4" = 42, "5" = 28, "6" = 28, "7" = 42, "8" = 42, "9" = 28, "10" = 28, "11" = 42, "12" = 28, "13" = 42, "14" = 42, "15" = 28 }, source_units = 162 }
+"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 42, "3" = 28, "4" = 42, "5" = 42, "6" = 28, "7" = 28, "8" = 42, "9" = 28, "10" = 28, "11" = 42, "12" = 28, "13" = 28, "14" = 42, "15" = 28 }, source_units = 162 }
+"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 30 }, source_units = 138 }
 
 [schemes]
 folds_without_tree = true
