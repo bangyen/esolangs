@@ -194,7 +194,8 @@ Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
 0 fit (exhaustive at w = 2: 64 of 256); one spare cell frees the parity
-and ships (2026-12-25).  Its first-input table cannot drain
+and ships; trading a false of D2 for D1's odd cell instead saves 2.6% at
+n=12 (2026-12-25).  Its first-input table cannot drain
 once: an input swaps only the two instructions after it, so x1's router
 pair sits beside it, and the one that runs carries the answer past every
 later input and its two nops, one index a cell (`[1 23 (0) 2 .. 22]` at

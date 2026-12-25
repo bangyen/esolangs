@@ -9,17 +9,18 @@ table: each route is priced before any is written, and the shortest ships,
 the earlier on ties.
 
 Blocks (:func:`_blocks`, ``w`` the power of two in n/4..n/2, ``L = 2^w``): the
-inputs split into ``log2 w`` rotation bits ``c``, ``H`` block bits and ``w`` row
-bits ``J``. After the blocks stand two regions of the page's Fredkin bools, ``D1``
-and ``D2`` (``L`` cells each): ``[(0) 1 3 2]`` and ``[(0) 2 1]`` where the index
-has its top bit set, else ``[(0)]``; then a spare ``[(0)]``, the ``J`` inputs and
-the answers ``0`` and ``1``. The ``c`` routers rotate the regions' low index bits,
-the block routers bury every block but the row's, whose one instruction permutes
-``D1`` and ``D2`` and steps over them, and the ``J`` routers XOR the index so cell
-0 holds old cell ``J``. The last lifts both cell 0s to run on the answers; a true
-bool swaps them, so the first left is bit ``c`` of ``a(J) ^ b(J)``. A block stores
-``f`` on ``Z_2^w`` as ``b``, a bijection on ``D2``, and ``a = f ^ b``, one on
-``D1`` but for a row that takes the spare, 0 at every bit (:func:`_split`).
+inputs split into ``H`` block bits, ``log2 w`` rotation bits ``c`` and ``w`` row
+bits ``J``.  The blocks stand first, then the ``H`` and ``c`` inputs, then ``L``
+pairs of the page's Fredkin bools, of ``D1`` and of ``D2``: ``[(0) 1 3 2]`` and
+``[(0) 2 1]`` where the index has its top bit set, else ``[(0)]``; then a spare
+``[(0)]``, the ``J`` inputs and the answers ``0`` and ``1``.  The block routers
+bring the half that holds the row's block next to them, and the last lifts it to
+the bools (:func:`_nearing`).  The ``c`` routers rotate the bools' indices, the block
+permutes ``D1`` and ``D2`` and steps over them, and the ``J`` routers pick pair
+``J`` as they do a block.  It is lifted to run on the answers; a true bool swaps
+them, so the first left is bit ``c`` of ``a(J) ^ b(J)``.  A block stores ``f`` on
+``Z_2^w`` as ``b``, a bijection on ``D2``, and ``a = f ^ b``, one on ``D1`` but for a
+row that takes the spare, 0 at every bit (:func:`_split`).
 
 Sums (:func:`_summed`): the answers follow the routers by a weighted sum of
 the inputs, 0 as ``[(0) 1]`` and 1 as ``[(0) 1 2]``; a 1 drops its input's
@@ -39,7 +40,7 @@ Size:
     Blocks: one length per arity for every table reading all n inputs, O(T).
     Sums: 3 instructions per input, entries of 7 or 9 characters.  Shared: two
     routers of 2k + 3 indices per subtable above k.
-    n=4 parity: 193 chars; n=10 random 1847: 3,248 chars.
+    n=4 parity: 193 chars; n=10 random 1847: 2,799 chars.
 """
 
 from __future__ import annotations
@@ -207,105 +208,91 @@ def _fetch(count: int, c: int) -> Callable[[], list[int]]:
 
 
 def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
-    """Lay the c and block routers, the blocks, D1, D2, the J routers and 0 1."""
+    """Lay the blocks, their routers, c's, the bools, J's routers and 0 1."""
     n = len(weights)
     used = [i for i, weight in enumerate(weights) if weight]
     k = w.bit_length() - 1
-    rows = 1 << w
-    high = len(used) - w - k
-    cells = 2 * rows
+    rows, high = 1 << w, len(used) - w - k
     role = {u: j for j, u in enumerate(used)}
-    first_j = used[k + high]
-    # The blocks and the regions sit just before the first J input's triple.
-    before, blocks = 3 * first_j, 1 << high
-    units: list[_Unit] = []
+    first_j = used[high + k]
+    blocks = 1 << high
+    block = _Perm(2 + 2 * rows, lambda: ())
+    # The first instruction runs first: it steps over the blocks.
+    units: list[_Unit] = [
+        (_Perm(blocks + 1, lambda: [*range(1, blocks + 1), 0]),),
+        (_Blocks(table, w, high, len(block)),),
+    ]
     for i in range(n):
         if i == first_j:
-            block = _Perm(2 + cells, lambda: ())
-            units.append((_Blocks(table, w, high, len(block)),))
-            for true in (_TRUE1, _TRUE2):
-                units += [(true if q >> (w - 1) & 1 else _NOP,) for q in range(rows)]
+            for q in range(rows):
+                true = q >> (w - 1) & 1
+                units += [(_TRUE1 if true else _NOP,), (_TRUE2 if true else _NOP,)]
             units.append((_NOP,))
         j = role.get(i)
         if j is None:
             units += _ignored()
             continue
-        here = 3 * (i + 1)
-        if j < k:
-            gap = before - here + blocks
-            router = _rotating(gap, 1 << (k - 1 - j), w)
-            units += [_SLOT, (router,), ("[1 (0)]",)]
-        elif j < k + high:
-            units += [_SLOT, *_halving(before - here, 1 << (high + k - j - 1))]
-        # Since the regions: the spare, the block that ran, the inputs and this slot.
-        elif j < len(used) - 1:
-            router = _xoring(3 * (i - first_j) + 3, 1 << (len(used) - 1 - j), cells)
-            units += [_SLOT, (router,), ("[1 (0)]",)]
+        units.append(_SLOT)
+        # Between the blocks, or the pairs, and this router: the spare, the
+        # instruction that stepped over them, the inputs since and this slot.
+        if j < high:
+            gap, after = 3 * i + 2, 3 * (first_j - 1 - i)
+            units += _nearing(1, gap, after, 1 << (high - 1 - j))
+        elif j < high + k:
+            # Ahead lie the inputs before the bools and the lifted block.
+            gap = 3 * (first_j - 1 - i) + 1
+            units += [(_rotating(gap, 1 << (high + k - 1 - j), w),), ("[1 (0)]",)]
         else:
-            gap = 3 * (i - first_j) + 3
-            units.append(_SLOT)
-            # Ignored inputs may still follow.
-            units += [(_last(gap, 3 * (n - 1 - i), bit, rows),) for bit in (1, 0)]
+            gap, after = 3 * (i - first_j) + 3, 3 * (n - 1 - i)
+            units += _nearing(2, gap, after, 1 << (len(used) - 1 - j))
     return [*units, (ZERO,), (ONE,)]
 
 
 def _rotating(gap: int, step: int, w: int) -> _Perm:
-    """Move the twin behind; keep ``gap`` cells; rotate the regions' indices."""
-    cells = 2 << w
+    """Move the twin behind; keep ``gap`` cells; rotate the bools' indices."""
+    rows = 1 << w
+    start = 2 + gap
     return _Perm(
-        2 + gap + cells,
+        start + 2 * rows,
         lambda: [
-            *(1, 0, *range(2, 2 + gap)),
-            *(2 + gap + _rotate(q, step, w) for q in range(cells)),
+            *(1, 0, *range(2, start)),
+            *(start + 2 * _rotate(q, step, w) + d for q in range(rows) for d in (0, 1)),
         ],
     )
 
 
-def _xoring(gap: int, bit: int, cells: int) -> _Perm:
-    """XOR ``bit`` into the indices of the cells ``gap`` back; twin behind."""
-    own = cells + gap
-    return _Perm(
-        own + 2,
-        lambda: [*(q ^ bit for q in range(cells)), *range(cells, own), own + 1, own],
-        own,
-    )
+def _nearing(each: int, gap: int, after: int, half: int) -> list[_Unit]:
+    """Bring the half of the entries that the input picks next to the ``gap``.
+
+    An entry is ``each`` cells and the last ``2 half`` entries are left to pick
+    from; a 1 finds the later half there already.  The last input lifts its
+    entry over the ``after`` cells ahead instead.
+    """
+    if half > 1:
+        moved = each * half
+        own = 2 * moved + gap
+
+        def swap() -> list[int]:
+            halves = [*range(moved, 2 * moved), *range(moved)]
+            return [*halves, *range(2 * moved, own), own + 1, own]
+
+        return [(_Perm(own + 2, swap, own),), ("[1 (0)]",)]
+
+    def lift(entries: int) -> _Perm:
+        own = entries * each + gap
+
+        def mapping() -> list[int]:
+            behind = [*range(each, own), own + 1, own]
+            return [*behind, *range(own + 2, own + 2 + after), *range(each)]
+
+        return _Perm(own + 2 + after, mapping, own)
+
+    return [(lift(2),), (lift(1),)]
 
 
 def _rotate(q: int, step: int, w: int) -> int:
-    """Rotate the low ``w`` bits of a cell index left by ``step``."""
-    rows = 1 << w
-    low = q % rows
-    return (low << step | low >> (w - step)) % rows + q - low
-
-
-def _halving(deeper: int, half: int) -> list[_Unit]:
-    """Bury the high blocks on 0, the low ones on 1; keep ``deeper`` in place."""
-    low, high = 2 + deeper, 2 + deeper + half
-
-    def keep(kept: int, lost: int) -> Callable[[], list[int]]:
-        return lambda: [
-            1,
-            *range(lost, lost + half),
-            0,
-            *range(2, 2 + deeper),
-            *range(kept, kept + half),
-        ]
-
-    size = 2 + deeper + 2 * half
-    return [(_Perm(size, keep(low, high)),), (_Perm(size, keep(high, low)),)]
-
-
-def _last(gap: int, after: int, bit: int, rows: int) -> _Perm:
-    """XOR ``bit``, then lift D1's and D2's cell 0 over ``after`` cells."""
-    own = 2 * rows + gap
-
-    def mapping() -> list[int]:
-        cells = [q ^ bit for q in range(2 * rows)]
-        second, first = cells.pop(rows), cells.pop(0)
-        behind = [*cells, *range(2 * rows, own), own + 1, own]
-        return [*behind, *range(own + 2, own + 2 + after), first, second]
-
-    return _Perm(own + 2 + after, mapping, own)
+    """Rotate the ``w`` bits of an index left by ``step``."""
+    return (q << step | q >> (w - step)) % (1 << w)
 
 
 @dataclass(frozen=True)
@@ -325,21 +312,22 @@ class _Blocks:
         return (self.each + 1 << self.high) - 1
 
     def text(self) -> str:
-        w, high = self.w, self.high
-        rows = 1 << w
+        rows, planes = 1 << self.w, self.w
         out = []
-        for block in range(1 << high):
-            # A 0 applies a stage: c's zero bits rotate by w - 1 - c in all,
-            # putting bit c under the top bit; J's zero bits leave J ^ (L - 1).
+        for block in range(1 << self.high):
             f = [0] * rows
-            for c in range(1 << (w.bit_length() - 1)):
-                base = ((c << high) | block) << w
+            for c in range(planes):
+                # A 0 rotates: c's zero bits put bit c under the top bit.
+                base = (block * planes + c) * rows
                 for row in range(rows):
-                    if self.table[base | row] == "1":
-                        f[row ^ (rows - 1)] |= 1 << c
+                    f[row] |= int(self.table[base + row]) << c
             a, b, unused = _split(f)
-            mapping = [*(1 + v for v in a), *(1 + rows + v for v in b), 1 + unused, 0]
-            out.append(_instruction(mapping))
+            pairs = [
+                2 * cell + d
+                for ab in zip(a, b, strict=True)
+                for d, cell in enumerate(ab, 1)
+            ]
+            out.append(_instruction([*pairs, 1 + 2 * unused, 0]))
         return " ".join(out)
 
 
@@ -373,7 +361,7 @@ def _split(f: list[int]) -> tuple[list[int], list[int], int]:
     b = [cell ^ shift for cell in b]
     first = [cell ^ value for cell, value in zip(b, f, strict=True)]
     unused = next(cell for cell in range(rows) if cell not in first[:last])
-    return [*first[:last], 2 * rows], b, unused
+    return [*first[:last], rows], b, unused
 
 
 def _render(unit: _Unit) -> tuple[str | InputSlot, ...]:

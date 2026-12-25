@@ -29,7 +29,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3248
+size = 2799
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -47,7 +47,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions that steps over them; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as the XOR of two bijections, one row's taking a spare false cell so that the rows' parity is free; a weighted sum of the inputs or a shared diagram ships when shorter"
+qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; block routers bring the half that holds the row's block next to them and lift it to pairs of Fredkin bools, whose indices more routers rotate; the block permutes the pairs and steps over them, and the last routers pick a pair the same way and lift it to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as the XOR of two bijections, one row's taking a spare false cell so that the rows' parity is free; a weighted sum of the inputs or a shared diagram ships when shorter"
 
 
 [resource_evidence]
@@ -56,8 +56,8 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 
 [resource_evidence.execution]
 # E: a used input and its router take a step each, an ignored input and its
-# two nops three; then the halt and the print, three steps later on a block
-# route.  One read input is worst, 3n+1; a block route reads three or more.
+# two nops three; then the halt and the print, at most four steps later on a
+# block route.  One read input takes 3n+1, a block route of e at most 3n+6-e.
 growth = "poly n"
 unit = "steps"
 
@@ -96,7 +96,7 @@ notes = "Canonical repeated-subtree rule: instructions move but never copy, so e
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3248 }
+source = { unit = "chars", value = 2799 }
 scale = 1
 budget = 30
 band = "fast"
@@ -108,7 +108,7 @@ kind = "replay"
 baseline_revision = "8304dfb41987b13d22dc7cc1329fe9a326ebe0b0"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 12344, after = 8973, unit = "chars" }
+source = { before = 12344, after = 7986, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
@@ -116,11 +116,24 @@ band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
 notes = "D1 held 2L bools, as a = f ^ b was only at most 2-to-1. Two bijections XOR to every f that XORs to 0 itself (Hall 1952), so one row's f is changed to fit and that row takes a spare cell, false at every bit, after both are XORed to make its a 0. D1 is L cells, and a block 34 indices for 49 at n=12, which step over the regions behind it. 0.727 on three random tables at n=12 and at n=14, 0.891 over the 12 benchmark tables, five of them shorter and none longer. The split is exact on all 256 f at w=2."
 
+[ablations.routers_after_20261225]
+kind = "replay"
+baseline_revision = "a121c84108f7e08e5a5fbc1a0a2e1efd33326aa7"
+audited = 2026-12-25
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 8973, after = 7986, unit = "chars" }
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+notes = "Each router stands after what it picks from, not before. A block router had both twins list every block left, to bury half; now one swaps the halves, so the wanted one is next to it, and its twin [1 (0)] leaves them. D1 and D2 are pairs, so the J routers pick one in the same way, and a c router no longer lists the blocks. Stepping over the blocks first costs 189 characters at n=12. Of the 11.0% there, the c routers give 5.8, the block routers 4.0, the J routers 3.3 and the step takes 2.1. 0.890 on three random tables at n=12, 0.896 at n=14, 0.942 over the 12 benchmark tables, five of them shorter and none longer."
+
 [ablations.one_instruction_blocks_20261218]
 kind = "measurement"
 audited = 2026-12-18
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3248 }
+source = { unit = "chars", value = 2799 }
 scale = 1
 budget = 30
 band = "fast"
