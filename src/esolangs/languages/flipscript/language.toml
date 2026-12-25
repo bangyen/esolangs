@@ -20,7 +20,7 @@ tests = [
 [proof_status]
 labels = ["tree"]
 evidence = "docs/proofs/flipscript-size.md"
-qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words; a Gray-order scan answers above 62 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state"
+qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words; a Gray-order scan answers above 57 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state"
 
 [evidence]
 version = 1
@@ -28,7 +28,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 122
+size = 109
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
@@ -37,7 +37,7 @@ construction = "esolangs.languages.flipscript.generator:flipscript_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1104
+size = 864
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
@@ -49,25 +49,38 @@ archive_context = {}
 [ablations.shared_diagram_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1104, unit = "chars" }
+source = { value = 864, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "The shared diagram measured 6,547 chars before the packed race; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py). Looping the reads later took it from 1,176 to 1,104."
+notes = "The shared diagram measured 6,547 chars before the packed race; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py). Looping the reads later took it from 1,176 to 1,104, and flags of a line each to 864."
+
+[ablations.one_line_flags]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2343, after = 2060, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 15
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.flipscript.generator:flipscript_request"
+notes = "A flag that the word's index is at most j took three lines and a modulus of 16. Its floor division by c is one, of the index for the later half of the words and of what it is short of the last for the rest, as neither then reaches 2c. One loop reads bank and word, a quadratic for three table entries is the shift, and one line takes the bit. Three random tables at n=12: 2,343 -> 2,060, 2,335 -> 2,052, 2,346 -> 2,055; random 1847 at n=14 7,117 -> 6,834. No benchmark table grew. An octal word that interleaves its runs is 6 to 10 shorter through n=10 and longer from 11."
 
 [ablations.packed_lookup_20261203]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1104, unit = "chars" }
+source = { value = 864, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 62 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024. Looping the reads later took it from 1,176 to 1,104."
+notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 57 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024. Looping the reads later took it from 1,176 to 1,104, and flags of a line each to 864."
 
 [resource_evidence]
 version = 3
@@ -75,7 +88,7 @@ construction = "esolangs.languages.flipscript.generator:flipscript_request"
 
 [resource_evidence.execution]
 # A diagram path or packed bank runs O(n) lines; only the Gray scan, shipped
-# past 62 essential inputs, walks O(T) rows at O(1) amortized each.
+# past 57 essential inputs, walks O(T) rows at O(1) amortized each.
 growth = "linear"
 unit = "commands"
 
@@ -90,14 +103,14 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 121 }
-"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 116 }
-"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 125 }
-"0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9 }, source_units = 98 }
-"01101001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 122 }
-"0110100110010110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27, "8" = 27, "9" = 27, "10" = 27, "11" = 27, "12" = 27, "13" = 27, "14" = 27, "15" = 27 }, source_units = 122 }
-"1101001101101101" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13, "8" = 13, "9" = 13, "10" = 13, "11" = 13, "12" = 13, "13" = 13, "14" = 13, "15" = 13 }, source_units = 156 }
-"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 121 }
+"00000001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 107 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 102 }
+"00110110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 112 }
+"0110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7 }, source_units = 84 }
+"01101001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 109 }
+"0110100110010110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 109 }
+"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 145 }
+"11111110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 107 }
 
 [audits]
 trick_prototype = 2026-11-27

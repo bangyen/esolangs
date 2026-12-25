@@ -22,7 +22,7 @@ finds the answer in a forward pass.
 
 Size:
     O(T) characters for the diagram, direct banks or the Gray scan.
-    n=4 parity: 122 chars, n=10 random 1847: 1,104 chars
+    n=4 parity: 109 chars, n=10 random 1847: 864 chars
 
 Decisions:
     The screening probe's tree (zero child down, one child up through a
@@ -59,6 +59,9 @@ _EXACT_LINES = 1 << 53
 
 
 _READ = "num X=input"
+
+# Bit log2(D) of W: of a negative, ``%`` is the remainder negated.
+_ANSWER = "output(0-W%D+W/D%2)"
 
 # The last flip is met once a pass, and a line met on the way back is guarded.
 _TOP = "up flip(0<1)"
@@ -144,19 +147,24 @@ def _diagram(truth_table: str, n: int) -> str | None:
     return "\n".join(lines[:-1])
 
 
-# H, J, Y, R, D, P, W and X already have roles in the decoder.
-_FLAGS = "ABCEFGIKLM"
+# H, J, Y, R, D, N, M, W and X already have roles in the decoder.
+_FLAGS = "ABCEFGIKLO"
 _BANK_BITS = 9
-_MAX_HIGH_BITS = 53
+_MAX_HIGH_BITS = 48
 
 
 def _word_line(bank: str) -> str:
-    """Telescope adjacent word differences after the selected word index."""
+    """Telescope adjacent word differences after the selected word index.
+
+    Math runs left to right: a flag multiplies every term before it, and the
+    later half are 0 or -1.
+    """
     words = [int(bank[i : i + 48][::-1], 2) for i in range(0, len(bank), 48)]
-    terms = [
-        f"{left - right:+d}*{name}"
-        for name, (left, right) in zip(_FLAGS, pairwise(words), strict=False)
-    ]
+    last = len(words) - 1
+    terms = []
+    for at, (left, right) in enumerate(pairwise(words)):
+        sign = (-1) ** (last - max(at, last // 2))
+        terms.append(f"{(left - right) * sign:+d}*{_FLAGS[at]}")
     expr = "".join([*terms, f"+{words[-1]}"]).removeprefix("+")
     return "num W=" + ("0" if expr.startswith("-") else "") + expr
 
@@ -166,7 +174,7 @@ def _setup(n: int, kept: Sequence[int]) -> list[str]:
     r = len(kept)
     g = min(r, _BANK_BITS)
     high = r - g
-    names = "H" * high + "Y" * (g - 4) + "D" * 4
+    names = ("H" if high else "Y") * (r - 4) + "D" * 4
     # Each name's inputs, an ignored one after the last name read before it.
     parts: dict[str, list[str]] = {name: [] for name in names}
     name = names[0]
@@ -180,27 +188,22 @@ def _setup(n: int, kept: Sequence[int]) -> list[str]:
     lines = ["start(0)"]
     for name, steps in parts.items():
         lines += [f"num {name}={int(name == 'D')}", *_rolled(steps)]
-    lines.extend(
-        (
-            "num R=Y%3",
-            "num Y=Y-R/3",
-            "num P(0)=1",
-            "num P(1)=65536",
-            "num P(2)=4294967296",
-            "num D=D*P(R)",
-        )
-    )
-    bank_size = 1 << g
-    flags = _FLAGS[: (bank_size - 1) // 48]
-    modulus = 1 << len(flags).bit_length()
-    for i, name in enumerate(flags):
-        lines.extend(
-            (
-                f"num {name}=Y+{modulus - 1 - i}",
-                f"num X={name}%{modulus}",
-                f"num {name}=X-{name}/{modulus}+1",
-            )
-        )
+    last = ((1 << g) - 1) // 48
+    if high:
+        lines += ["num Y=H%32", "num H=H-Y/32"]
+    # The quadratic is 65536 to the R.
+    lines += ["num R=Y%3", "num D=R*2147418112.5-2147352577.5*R+1*D"]
+    if last:
+        # N is less the word's index.
+        lines.append("num N=R-Y/3")
+    if last > 1:
+        lines.append(f"num M=0-{last}-N")
+    # M is less what the index is short of the last.  Of -x, ``x%c-x/c`` is
+    # x // c: 1 from c on, as x stays under 2c.
+    for at in range(last):
+        low = at < last // 2
+        sign, by, end = ("M", last - at, "") if low else ("N", at + 1, "-1")
+        lines.append(f"num {_FLAGS[at]}={sign}%{by}-{sign}/{by}{end}")
     if high:
         # Empty lines make both distances even, exact even when H+1 = 2**53.
         lines.append(f"num J={1 << high}-H*2")
@@ -225,7 +228,7 @@ def _packed(table: str, n: int, kept: list[int]) -> str:
     g = min(len(kept), _BANK_BITS)
     lines = _setup(n, kept)
     lines.extend(_banks(table, g, len(kept) - g))
-    lines.extend(("num W=W/D", "num X=W%1", "output(W-X%2)"))
+    lines.append(_ANSWER)
     return "\n".join(lines)
 
 
@@ -254,7 +257,8 @@ def _divided(lookup: SignedSum) -> str:
             gain = abs(2.0**weight - 1)
             scale = "" if gain == 1 else f"*{gain:.17g}"
             lines.append(f"num D={'0-' if weight < 0 else ''}D*X{scale}+D")
-    ends = [f"num W={int(counts[::-1], 2)}/D", "num X=W%1", "output(W-X%2)"]
+    word = str(int(counts[::-1], 2))
+    ends = min([f"num W={word}", _ANSWER], [_ANSWER.replace("W", word)], key=_length)
     return "\n".join(["start(0)", f"num D={1 << -low}", *_rolled(lines), *ends])
 
 

@@ -5,8 +5,8 @@ from collections.abc import Iterator
 from esolangs.languages.flipscript.generator import _BANK_BITS, _banks, _setup
 
 # The forward and reverse skips span two lines per bank plus framing.
-# 2^51 banks leave both distances below the binary64 integer limit.
-PREFIX_BITS = 60
+# One number holds every bit above a word's four, exact in binary64 up to 53.
+PREFIX_BITS = 57
 
 
 def _node(height: int, side: str, *, root: bool) -> Iterator[str]:
@@ -37,7 +37,7 @@ def _groups(table: str, n: int, prefix: int) -> Iterator[str]:
     height = n - prefix
     groups = 1 << height
     high = prefix - _BANK_BITS
-    batch = 2 * (1 << high) + 6
+    batch = 2 * (1 << high) + 4
     rank = 0
     for done in range(1, groups + 1):
         side = "U" if done % 2 else "V"
@@ -45,9 +45,7 @@ def _groups(table: str, n: int, prefix: int) -> Iterator[str]:
         yield f"down jump {batch + 1}"
         yield from _banks(table[rank::groups], _BANK_BITS, high)
         yield from (
-            "num W=W/D",
-            "num X=W%1",
-            f"num {side}=W-X%2",
+            f"num {side}=0-W%D+W/D%2",
             f"up jump {batch + 2}",
         )
         # In bit-reversed leaf order, each carry finishes a parent whose

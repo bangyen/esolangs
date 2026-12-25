@@ -234,7 +234,7 @@ def test_a_loop_reads_any_number_of_inputs() -> None:
         table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
         artifact = esolangs.generate("Flipscript", table)
         assert "decay(" in artifact.source
-        assert len(artifact.source) == {4: 122, 12: 125}[n]
+        assert len(artifact.source) == {4: 109, 12: 114}[n]
         for row in range(0, 1 << n, max(1, (1 << n) // 64)):
             bits = [row >> n - 1 - at & 1 for at in range(n)]
             assert artifact.evaluate(bits).answer == table[row], row

@@ -1,4 +1,4 @@
-"""Run the wide layout with dense source and with indexed 63-input banks."""
+"""Run the wide layout with dense source and with indexed 60- and 63-input banks."""
 
 from bisect import bisect_right
 
@@ -73,8 +73,8 @@ class _BankImage:
             self.starts.append(self.count)
             if line.startswith("group "):
                 self.count += 2 * self.banks + 3
-                # Widest banks have a 198-character word and a return jump.
-                self.characters += 206 * self.banks + len("jump H+1*2\n\n\n")
+                # Widest banks have a 196-character word and a return jump.
+                self.characters += 204 * self.banks + len("jump H+1*2\n\n\n")
             else:
                 self.count += 1
                 self.characters += len(line) + 1
@@ -104,19 +104,19 @@ class _BankImage:
         )
         line = generator._word_line(word)
         if self.widest:
-            assert len(line) == 198
+            assert len(line) == 196
         return line
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("prefix", [10, 60])
+@pytest.mark.parametrize("prefix", [10, 57])
 def test_indexed_native_sweep(monkeypatch, prefix):
     height = 3
     n = prefix + height
 
     def bit(row):
-        # Place a scaled prefix at the low end of the physical 60-bit address.
-        return wide_bit(63, row)
+        # Place a scaled prefix at the low end of the physical 57-bit address.
+        return wide_bit(60, row)
 
     if prefix == 10:
         table = "".join(map(bit, range(1 << n)))
@@ -131,12 +131,13 @@ def test_indexed_native_sweep(monkeypatch, prefix):
     assert all(bit(row) == "1" for row in probes)
     for row in (0, 47, 65, 1024, (1 << n) - 1, *probes):
         assert _run(image, n, row)[0] == bit(row)
-    if prefix == 60:
+    if prefix == 57:
         # The old diagram rounded its jump on this table and printed 1 at row 1024.
         def old_bit(row):
             a, index = divmod(row, 128)
             return str((((1 << 62) | a) >> (127 - index)) & 1)
 
-        image = _BankImage(source, prefix - 9, height, old_bit, widest=False)
+        source = _sweep.swept_lookup(_Ranks(), 63, prefix)
+        image = _BankImage(source, prefix - 9, 6, old_bit, widest=False)
         for row in (65, 1024, 1089):
-            assert _run(image, n, row)[0] == old_bit(row)
+            assert _run(image, 63, row)[0] == old_bit(row)
