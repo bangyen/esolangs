@@ -25,6 +25,9 @@ qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the sa
 "1101001101101101" = { commands_by_row = { "0" = 2361, "1" = 2465, "2" = 2241, "3" = 2313, "4" = 2561, "5" = 2697, "6" = 2377, "7" = 2481, "8" = 2241, "9" = 2313, "10" = 2185, "11" = 2225, "12" = 2377, "13" = 2481, "14" = 2257, "15" = 2329 }, source_units = 169 }
 "11111110" = { commands_by_row = { "0" = 2668, "1" = 2708, "2" = 2708, "3" = 2764, "4" = 2708, "5" = 2764, "6" = 2764, "7" = 2836 }, source_units = 164 }
 
+[catalogue]
+folding_constant = "the strip keeps a cell a row pair and an input steps past a fixed stretch of it, so no branch skips a span; at n=8 a constant table is 34 or 35 chars and one with a constant half 754 or 767, against 827 for random"
+
 [ablations]
 archive_refs = [
     "essential_projection",
@@ -135,6 +138,7 @@ tests = [
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
 source = { value = 2132, unit = "chars" }
+rows = [0, 49, 151, 488, 846, 1023]
 budget = 30
 band = "fast"
 scale = 1

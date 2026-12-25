@@ -38,6 +38,7 @@ notes = "The answers are indexed by a sum that few values settle (generation.pro
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
 source = { value = 1783, unit = "chars" }
+rows = [0, 49, 151, 488, 846, 1023]
 budget = 30
 band = "fast"
 scale = 1
@@ -49,6 +50,7 @@ notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 ch
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
 source = { value = 1783, unit = "chars" }
+rows = [0, 49, 151, 488, 846, 1023]
 budget = 30
 band = "fast"
 scale = 1
