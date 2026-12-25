@@ -18,7 +18,7 @@ halts on the empty counter.  The table is one queue, ``D`` per 0 entry and
 The weights are the essential inputs' binary place values, or others for which
 few sums decide the table.  A negative weight's words go to the counter on a
 0: queues ``0`` and ``1`` trade names around those inputs.
-From four essential inputs the k = floor((m-2)/2) lowest instead offset the table
+From eight essential inputs the k = floor((m-2)/2) lowest instead offset the table
 by their index, and each pass dequeues a group of 2^k entries, so the
 counter shrinks to T/2^k words.  Or a table word holds four entries, naming the
 queue that expands it, which refills itself, and two inputs pick the entry
@@ -29,12 +29,12 @@ against 4,341.
 
 Size:
     2 characters per entry or per four, about 60 per input: O(T) characters;
-    n=4 parity: 901 chars, n=10 random 1847: 3,115 chars,
+    n=4 parity: 686 chars, n=10 random 1847: 3,115 chars,
     n=12 random 1847: 4,949 chars
 
 Decisions:
     The screening probe's gate tree, with no executed back-edge, emitted
-    153,124 characters at n=6 against 1,161; the loop pays the index in
+    153,124 characters at n=6 against 996; the loop pays the index in
     passes instead.
 """
 
@@ -238,8 +238,13 @@ def _packed(weights: Sequence[int], table: str) -> str | None:
 
 
 def _offsets(table: str) -> int:
-    """How many inputs offset the table: 2T/2^k words balance 2^k lines a pass."""
-    return max(0, len(table).bit_length() - 3) // 2
+    """How many inputs offset the table: 2T/2^k words balance 2^k lines a pass.
+
+    Under eight inputs the counter is shorter than what the offset sets up,
+    whatever the answers: 1,311 characters against 1,380 at seven.
+    """
+    inputs = len(table).bit_length() - 1
+    return (inputs - 2) // 2 if inputs >= 8 else 0
 
 
 def _summed(weights: Sequence[int], table: str) -> str | None:

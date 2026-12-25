@@ -29,7 +29,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 901
+size = 686
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -62,13 +62,13 @@ archive_context = {}
 [ablations.counter_lookup_20261117]
 kind = "measurement"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { value = 1161, unit = "chars" }
+source = { value = 996, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "A skip counter beside the table: 1,161 chars; the screening probe's loop-free gate tree emits 153,124 (32 sampled rows correct each under this interpreter; notes/ablations/art_probe_compare.py)."
+notes = "A skip counter beside the table: 996 chars; the screening probe's loop-free gate tree emits 153,124 (32 sampled rows correct each under this interpreter; notes/ablations/art_probe_compare.py)."
 
 [ablations.grouped_lookup]
 kind = "measurement"
@@ -80,7 +80,7 @@ rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 13.3% of the steps over the 36 benchmark tables, three of them faster, and 0.6% of their size; no program is longer."
+notes = "From eight essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 13.3% of the steps over the 36 benchmark tables, three of them faster, and 0.6% of their size; no program is longer. Under eight inputs the offset's setup costs more than the counter saves, whatever the answers (n=6 996 against 1,161 chars, n=7 1,311 against 1,380), so nothing is grouped there."
 
 [ablations.shared_queues_20261225]
 kind = "replay"
@@ -101,7 +101,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 
 [resource_evidence.execution]
 # The grouped lookup runs 2^(n-k) passes of 3n+22+2^k lines, k =
-# floor((n-2)/2): O(T); with four entries a word, at most 2^(n-2-k)+3 passes of
+# floor((n-2)/2) from eight inputs: O(T); with four entries a word, at most 2^(n-2-k)+3 passes of
 # O(n+2^k) lines, k = floor((n-5)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
 growth = "linear"
 unit = "commands"
@@ -121,8 +121,8 @@ unit = "characters"
 "00110110" = { commands_by_row = { "0" = 43, "1" = 69, "2" = 95, "3" = 121, "4" = 147, "5" = 173, "6" = 199, "7" = 225 }, source_units = 595 }
 "0110" = { commands_by_row = { "0" = 37, "1" = 60, "2" = 83, "3" = 106 }, source_units = 520 }
 "01101001" = { commands_by_row = { "0" = 43, "1" = 69, "2" = 95, "3" = 121, "4" = 147, "5" = 173, "6" = 199, "7" = 225 }, source_units = 595 }
-"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 64, "2" = 101, "3" = 101, "4" = 138, "5" = 138, "6" = 175, "7" = 175, "8" = 212, "9" = 212, "10" = 249, "11" = 249, "12" = 286, "13" = 286, "14" = 323, "15" = 323 }, source_units = 901 }
-"1101001101101101" = { commands_by_row = { "0" = 64, "1" = 64, "2" = 101, "3" = 101, "4" = 138, "5" = 138, "6" = 175, "7" = 175, "8" = 212, "9" = 212, "10" = 249, "11" = 249, "12" = 286, "13" = 286, "14" = 323, "15" = 323 }, source_units = 901 }
+"0110100110010110" = { commands_by_row = { "0" = 49, "1" = 78, "2" = 107, "3" = 136, "4" = 165, "5" = 194, "6" = 223, "7" = 252, "8" = 281, "9" = 310, "10" = 339, "11" = 368, "12" = 397, "13" = 426, "14" = 455, "15" = 484 }, source_units = 686 }
+"1101001101101101" = { commands_by_row = { "0" = 49, "1" = 78, "2" = 107, "3" = 136, "4" = 165, "5" = 194, "6" = 223, "7" = 252, "8" = 281, "9" = 310, "10" = 339, "11" = 368, "12" = 397, "13" = 426, "14" = 455, "15" = 484 }, source_units = 686 }
 "11111110" = { commands_by_row = { "0" = 43, "1" = 69, "2" = 69, "3" = 95, "4" = 69, "5" = 95, "6" = 95, "7" = 121 }, source_units = 579 }
 
 [audits]
