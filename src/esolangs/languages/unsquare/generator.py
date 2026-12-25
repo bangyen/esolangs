@@ -1,24 +1,24 @@
 """Unsquare Boolean program generator: a stack lookup popped by input weight.
 
-Entries are pushed reversed as ``O``/``I`` so row ``r`` sits at depth ``r``;
-each input read pops its bit's weight, leaving the addressed entry on top.
+Cells of two rows (:func:`_pairs`) are pushed last first; each input read pops
+its bit's weight, leaving the addressed cell on top.
 The first ``d`` essential inputs branch instead of popping (``_depth``): each
 pushes only its half, so those reads' ``2**k`` pops leave the program.
 Interchangeable inputs share a weight, so a symmetric table stores its answers
 by count.
 A table a few states answer also races a loop that reads an input a pass and
 looks up the next state (:func:`_walked`; two adjacent ones at n=12:
-4,682 -> 160 chars).
+3,067 -> 160 chars).
 
 Size:
-    About 1.1 bytes per row, O(T), against 32.5 for a decision tree; n=10
-    and: 128 chars, n=10 random 1847: 1,346 chars. Constants: 2n + 10/28 chars.
+    About 0.7 bytes per row, O(T), against 32.5 for a decision tree; n=10
+    and: 128 chars, n=10 random 1847: 920 chars. Constants: 2n + 10/28 chars.
 
 Decisions:
     Run loops ([ablations.run_loops]), two tables in turn and a diagram of
     shared subtables were retired: they saved 5.7%, 0.3% and nothing on the 12
     benchmark tables, against a bar of 10%.
-    Branching reads: ``(m - 3) // 2`` levels ([ablations.branch_reads]).
+    Branching reads: ``(m - 4) // 2`` levels (:func:`_depth`).
 """
 
 from collections.abc import Sequence
@@ -40,18 +40,36 @@ def _pushes(bits: str) -> str:
     return bits.translate(str.maketrans("01", "OI"))
 
 
+def _pairs(cells: Sequence[str]) -> str:
+    """Return the pushes of ``cells``, each its answers for an input 0 and 1.
+
+    The accumulator holds twice that input: it is not 0 on a 1 and, less 2,
+    not 0 on a 0.  A cell that is not 0 is an answer of 1.
+    """
+    out, low = [], False
+    for cell in cells:
+        if cell in ("00", "11"):
+            out.append("OI"[int(cell[0])])
+        else:
+            if low != (cell == "10"):
+                out.append("+" if low else "-")
+                low = not low
+            out.append("P")
+    return "".join(out)
+
+
 #: Print the accumulator's bit.
 _PRINT = "+" * (_ASCII_ZERO // 2) + "Po"
 
 
 def _depth(m: int) -> int:
-    """Branch levels for ``m`` essential inputs: ``(m - 3) // 2``, at least 0.
+    """Branch levels for ``m`` essential inputs: ``(m - 4) // 2``, at least 0.
 
-    Level ``d + 1`` swaps one read's ``2**(m-d-1)`` pops for ``2**d`` nodes of
-    16 chars, paying while ``2**(m-d-1) + 10 > 16 * 2**d``; that holds up to
-    ``(m - 3) // 2`` levels from m=5 (m=4 gains 2%).
+    Level ``d + 1`` swaps one read's ``2**(m-d-2)`` pops for ``2**d`` nodes of
+    17 chars, paying while ``2**(m-d-2) + 11 > 17 * 2**d``: up to
+    ``(m - 4) // 2`` levels, or 6 chars short of it at m=14.
     """
-    return max(0, (m - 3) // 2)
+    return max(0, (m - 4) // 2)
 
 
 def _looked_up(values: Sequence[int], between: str = "") -> str:
@@ -109,50 +127,72 @@ def unsquare(truth_table: str) -> str:
 
 
 def _indexed(truth_table: str, n: int) -> list[str]:
-    """Return the lookups by row and by sum."""
-    weights, reduced = input_weights(truth_table, n)
-    m = len(reduced).bit_length() - 1
-    depth = _depth(m)
-    ess = [i for i in range(n) if weights[i]]
+    """Return the lookups by row, by pair of rows and by sum."""
+    lookup = WeightedLookup(*input_weights(truth_table, n))
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values: majority at n=12 2,995 -> 148 chars.
+    programs = [
+        _pushes(answers[::-1]) + _popped(weights) + "A" + _PRINT
+        for weights, answers in (
+            lookup,
+            *((shared.weights, shared.outputs) for shared in signed_sums(lookup)),
+        )
+    ]
+    if (paired := _paired(*lookup)) is not None:
+        programs.append(paired)
+    return programs
 
-    def node(rows: str, k: int, left: int) -> str:
+
+def _paired(weights: Sequence[int], table: str) -> str | None:
+    """Look up a cell of two rows, told apart by the first essential input.
+
+    That input is doubled for :func:`_pairs`, under the reads that branch if any
+    do.  The cell popped last is 0 or +-2 or 1; the loop makes it a bit.
+    """
+    ess = [i for i, weight in enumerate(weights) if weight]
+    depth = _depth(len(ess))
+
+    def node(cells: Sequence[str], k: int, left: int) -> str:
         """Read inputs from ``k``; branch on the next ``left`` essential ones."""
         if left == 0:
-            return _pushes(rows[::-1])
+            return "A" * bool(depth) + _pairs(cells[::-1])
         if not weights[k]:
-            return "iA" + node(rows, k + 1, left)
-        half = len(rows) // 2
+            return "iA" + node(cells, k + 1, left)
+        half = len(cells) // 2
         # ``IA`` marks the taken branch so ``x->`` skips the else part.
         return (
             "iA>-<x>"
-            + node(rows[half:], k + 1, left - 1)
+            + node(cells[half:], k + 1, left - 1)
             + "IA<x->"
-            + node(rows[:half], k + 1, left - 1)
+            + node(cells[:half], k + 1, left - 1)
             + "OA<"
         )
 
-    first = (ess[depth - 1] + 1) if depth else 0
-    lookup = node(reduced, 0, depth) + _popped(weights[first:])
-    # Interchangeable inputs share a weight, a class of g a digit of g + 1
-    # values: majority at n=12 2,995 -> 148 chars.
-    counted = (
-        _pushes(answers[::-1]) + _popped(shared)
-        for shared, _, answers in signed_sums(WeightedLookup(weights, reduced))
+    half = len(table) // 2
+    cells = [a + b for a, b in zip(table[:half], table[half:], strict=True)]
+    return (
+        "iA" * ess[0]
+        + "iA>-<x"
+        + "P" * bool(depth)
+        + node(cells, ess[0] + 1, depth)
+        + _popped(weights[ess[depth] + 1 :], "OA")
+        + "A>IA<"
+        + _PRINT
     )
-    return [lookup, *counted]
 
 
-def _popped(weights: Sequence[int]) -> str:
-    """Return the reads popping each set input's weight, then the print.
+def _popped(weights: Sequence[int], leave: str = "") -> str:
+    """Return the reads popping each set input's weight.
 
     A negative weight pops on a 0, whose doubled bit less 2 is not zero.
     """
-    reads = "".join(
-        # The last pop is a table bit, so ``<`` exits without ``OA``.
-        f"iA>-<x{'-' * (weight < 0)}>" + "A" * abs(weight) + "<" if weight else "iA"
+    # A last pop of a table bit lets ``<`` exit; any other cell needs ``leave``.
+    return "".join(
+        f"iA>-<x{'-' * (weight < 0)}>" + "A" * abs(weight) + leave + "<"
+        if weight
+        else "iA"
         for weight in weights
     )
-    return reads + "A" + _PRINT
 
 
 def unsquare_request(request: GenerationRequest) -> Program:
