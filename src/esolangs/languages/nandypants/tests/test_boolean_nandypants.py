@@ -18,7 +18,7 @@ def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         assert_every_row("Nandypants", table)
-    assert three_input_corpus_size("Nandypants") == 18288
+    assert three_input_corpus_size("Nandypants") == 18275
 
 
 def _assert_rows(source: str, n: int, table: str, rows: range) -> int:
@@ -45,7 +45,7 @@ def test_a_constant_reads_its_inputs(options: dict) -> None:
             _assert_rows(program, n, bit * (1 << n), rows)
             # One loop over the reads is shorter from seven inputs.
             assert options or len(program) == min(
-                8 * n + 18 + int(bit), 72 + (n - 7) * 2
+                8 * n + 11 + 2 * int(bit), 72 + (n - 7) * 2
             )
 
 

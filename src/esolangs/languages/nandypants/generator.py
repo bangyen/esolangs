@@ -6,7 +6,8 @@ five inputs a banked layout keeps the input bits on tape b, and a one-hot
 selector on tape a dispatches to a shared suffix word by even label
 (:func:`esolangs.languages.nandypants._banks.bank_lookup`).  A table that few
 states answer (:mod:`esolangs.generation.machine`) loops a block a state under
-a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 127 chars.
+a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 127 chars.  A
+constant table may just read its inputs and print.
 
 Size:
     About 5.5T characters as a row, Theta(T) in banks; n=4 parity: 80
@@ -17,6 +18,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
@@ -43,7 +45,9 @@ def nandypants(truth_table: str) -> str:
         if len(each.outputs) ** 2 <= 6 * len(truth_table)
     ]
     row = SignedSum(lookup.weights, 0, lookup.table)
-    others = _walk(truth_table, n), _banked(truth_table, n, used)
+    others = [_walk(truth_table, n), _banked(truth_table, n, used)]
+    if (bit := constant_output(truth_table)) is not None:
+        others.append("/" * 8 * n + "v" + (f"^{ONE}" if bit == "1" else ZERO[1:]))
     programs = [_summed(each) for each in (row, *sums)]
     return min([*programs, *(each for each in others if each)], key=len)
 
