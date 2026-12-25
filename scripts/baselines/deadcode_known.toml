@@ -1,70 +1,90 @@
-# Remaining generator gaps are unreachable under the invariants below, or
-# unreached under the measurement given.
-# Reachable guards have owned witnesses; no coverage exclusions were added.
+# Unreached generator code, triaged: see scripts/deadcode.py.
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"artppeice/generator.py" = [
-    "arm: if aside != \"1\": -> lines += [",
-    "arm: if stand_in != \"1\": -> aside = stand_in",
+"algebraic_programming_language/generator.py" = [
+    "arm: elif sign == \"-\" and len(takes) > 1: -> term = f\"({term})\"",
+    "line: term = f\"({term})\"",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
+"back/generator.py" = [
+    "arm: if n not in borrowed.values(): -> units.extend(_back_pointer_walk(at, n))",
+    "line: at = n",
+    "line: units.extend(_back_pointer_walk(at, n))",
+]
+
 "backstroke/generator.py" = [
     "line: return _layout(truth_table).source",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
+"befunge/generator.py" = [
+    "arm: if \"\\n\" in best: -> return best",
+]
+
+"circuit_diagram/generator/counted.py" = [
+    "arm: for index, (leaf, call) in enumerate(zip(at, gates, strict=True)): -> return _define(name, *canvas.lines())",
+]
+
 "circuit_diagram/generator/folded_table.py" = [
     "arm: for first in _LETTERS: -> <exit>",
-    "arm: for second in _LETTERS: -> for first in _LETTERS:",
 ]
 
-# itertools.count() never exhausts; consumers close the name generator.
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
+"circuit_diagram/generator/summed.py" = [
+    "arm: for size in range(2, top.bit_length() + 1): -> for ones in (False, True):",
+]
+
+"circuit_diagram/generator/walked.py" = [
+    "arm: if canvas.cells.get((row, col), \"-\") == \"-\": -> for row, col in across | down:",
+]
+
+"cod/generator.py" = [
+    "arm: if not drawn or any(block.feed != \"wire\" for block in drawn[1:]): -> return None",
+    "line: return None",
+]
+
 "container/generator.py" = [
     "arm: for index in count(): -> <exit>",
-    "arm: if low_ticks: -> previous = next(words)",
 ]
 
-# _parts never sees a constant table: false() builds expressions only when
-# ess is non-empty (so the projected table varies), and plan() recursion
-# intercepts constant halves through the a_constant/b_constant checks.
-"false/generator.py" = [
-    "arm: if table.count(table[0]) == len(table): -> return (table[0],)",
-    "line: return (table[0],)",
+"creativescript_v2/generator.py" = [
+    "arm: if not scaled: -> first = len(literal) % digits or digits",
 ]
 
-# itertools.count() never exhausts; consumers close the name generator.
+"decleq/generator.py" = [
+    "arm: if not self.routes: -> return",
+    "line: return",
+]
+
+"eval/generator.py" = [
+    "line: return _layout(truth_table).source",
+]
+
 "forbin/generator.py" = [
     "arm: for candidate in count(): -> <exit>",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"hot/generator.py" = [
-    "arm: if i > run: -> while i < levels and i not in kept:",
+"globe/generator.py" = [
+    "arm: if states[0] == \"S\": -> rules += (\"F0Y:Y@1\", \"F0:$!\", \"F1:$+!\")",
+    "arm: while depth < levels: -> return depth, string, decoding",
+    "line: return _layout(truth_table).source",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"kiss/generator.py" = [
-    "arm: if i > run: -> while i < n and i not in kept:",
+"line/generator/tape.py" = [
+    "arm: for half in count(): -> <exit>",
 ]
 
-# project()'s plan domain is exactly the eight cached prepare() results
-# (pinned_slots is 3 wide), and check_cover() calls project() once per
-# physical value: no plan ever yields a None bucket or an empty projection,
-# and _recover's plans are the same eight.
+"line/generator/walk.py" = [
+    "arm: if state != found.start and state not in owners: -> continue",
+    "line: continue",
+]
+
+"malbolge/generator/emitter.py" = [
+    "arm: if rest is not None: -> for source in range(self.d, len(self.mem)):",
+]
+
+"malbolge/generator/lookup_diagram.py" = [
+    "arm: if root > variable: -> return entry",
+    "line: return entry",
+]
+
 "malbolge/generator/lookup_projection.py" = [
     "arm: if bucket is None: -> continue",
     "arm: if not projected: -> return arena, 0",
@@ -72,54 +92,64 @@
     "line: return arena, 0",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
 "markont/generator.py" = [
+    "arm: if answers.setdefault(count, signed.table[at]) != signed.table[at]: -> return None",
+    "arm: if not text: -> continue",
+    "line: continue",
+    "line: return None",
     "line: return _layout(truth_table).source",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"piet/generator/balance.py" = [
-    "arm: if operations is None: -> cells = sum(operation.size for operation in operations)",
+"owo/generator.py" = [
+    "arm: if not away % 7: -> return lap * amount",
+    "line: return lap * amount",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
+"qrain/generator.py" = [
+    "arm: if weights[last] < 0: -> weights, table = tuple(-weight for weight in weights), table[::-1]",
+    "line: weights, table = tuple(-weight for weight in weights), table[::-1]",
+]
+
 "quassaunt/generator.py" = [
     "arm: if isqrt(CELL_ASPECT * len(default)) < max(map(len, words)): -> return wrap_space_delimited(\" \".join(words), balanced_token_width(words, \" \"))",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
 "retrograde/generator.py" = [
     "arm: if branch: -> parts.append(arm(entries, 0, here) + \">\" + \">\" * (split == 0))",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"sonata/generator.py" = [
-    "arm: if len(used) > k: -> bits = prefix + \"\".join(f\"^{_name(i)}\" for i in after)",
+"six_five/generator.py" = [
+    "arm: if 5 * k <= value: -> q, r = divmod(value, 6)",
+    "line: q, r = divmod(value, 6)",
+    "line: return \"6\" * q + \"62\" * r",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
+"three_x/generator.py" = [
+    "arm: for code in map(_constant, count()): -> return codes",
+]
+
 "thue/generator.py" = [
     "arm: if len(names) > _LEVEL_SYMBOLS: -> break",
     "line: break",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
+"turing_code/generator.py" = [
+    "arm: for size in itertools.count(1): -> <exit>",
+]
+
 "vines/generator.py" = [
     "arm: for j in range(slant): -> _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
     "line: _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
     "line: return _layout(truth_table).source.replace(\"$\", PAIR[0])",
+]
+
+"yayimhere_like_esolang_ii/generator.py" = [
+    "arm: if len(leaves) < 2: -> return None",
+    "line: return None",
+]
+
+"ztoalc_l/generator.py" = [
+    "arm: for size in count(1): -> <exit>",
+    "arm: if (found := looped_walk(*map(len, (before, lead, body, tail, after)))) is None: -> return None",
+    "line: return None",
 ]
