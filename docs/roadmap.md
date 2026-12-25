@@ -105,7 +105,7 @@ Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
 
-The four largest gaps against floors that count only useful programs
+Gaps against floors that count only useful programs
 (2026-12-25, `notes/counting/grammar/`; each script says what it still overcounts):
 
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
@@ -114,6 +114,11 @@ The four largest gaps against floors that count only useful programs
 | Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 6.5 / 5.7 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
+| Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.36 / 1.97 |
+| Blindfolded Arithmetic | 3,787 / 15,150 characters | 3.3x | 2.89 / 2.71 |
+| Bitdeque | 3,515 / 13,076 characters | 4.0x | 2.49 / 2.21 |
+| Suffolk | 2,846 / 11,678 characters | 1.6x | 5.88 / 5.33 |
+| Bifunge | 4,084 / 16,370 cells | 1.6x | 5.88 / 4.86 |
 
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
 has at most two open neighbours.  Four-column grids set the floor; for grids of 12
@@ -126,6 +131,17 @@ between them.  Line: strokes counted by their pixels, one blank pixel apart.  Th
 is partial: strokes that touch are not counted, and strokes that cross bring it to
 4,573 (gap 997).  A table written by moves and adds alone, as shipped, needs 157,091
 pixels at n=12 (38 a row, gap 29), before kinks have to fit side by side.
+
+Shakespeare: a play in its shortest words, no value overwritten unread, two on
+stage; at most 0.67 bits a character.  Blindfolded Arithmetic: 654 statements by
+effect, up to swapping neighbours that do not see each other, 1.08 bits.  Bitdeque: a
+GOTO names one of the commands, 1.13 to 1.24 bits.  Suffolk: a step adds cells in any order,
+1.39 bits; at 8 characters the count is still 1.8 times the distinct effects.  Bifunge:
+only a character's parity counts, one bit.  Three move too little to matter: OwO 1.23x
+(gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
+Vines 1.16x at n=12 (gap 8.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
+most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
+its digits alone carry 3.3 bits a character.
 
 - **COD 177:** 53 cells an entry at n=12 since the wire folds again
   (2026-12-25), from 60, and from 68 when the shared blocks'
