@@ -49,6 +49,11 @@ def _tree(table: str) -> str:
     return code[0] + " $" * (len(table).bit_length() - 1)
 
 
+def _constant(table: str, n: int) -> str | None:
+    """Read every input and enqueue the one answer, if there is one."""
+    return None if len(set(table)) > 1 else "$ " * n + f"({table[0]})"
+
+
 def _table(table: str, run: int) -> str:
     """Call every answer, ``run`` of them at a time where their name is shorter."""
     runs = [" ".join(table[at : at + run]) for at in range(0, len(table), run)]
@@ -103,7 +108,8 @@ def _walk(table: str) -> str | None:
 def moar_cheese_3_request(request: GenerationRequest) -> TemplateLayout:
     """Emit the template through the declared generation request interface."""
     n = _validate_truth_table(request.table)
-    found = (_tree(request.table), _lookup(request.table, n), _walk(request.table))
+    table = request.table
+    found = (_tree(table), _constant(table, n), _lookup(table, n), _walk(table))
     parts: list[str | InputSlot] = []
     for text in min(filter(None, found), key=len).split("$"):
         parts += [text, _SLOT]

@@ -16,6 +16,7 @@ def _every_input(_table: str, n: int) -> list[int]:
 
 
 ROUTES = {
+    "constants": ("_constant", None),
     "ignored inputs": ("essential_inputs", _every_input),
     "queued lookup": ("_lookup", None),
     "named runs": ("_RUN", 1),

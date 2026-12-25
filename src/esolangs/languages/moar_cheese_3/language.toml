@@ -105,7 +105,7 @@ growth = "linear"
 unit = "characters"
 
 [catalogue]
-folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other; at n=8 a constant table is 39 chars and one with a constant half 452 or 457, against 505 for random"
+folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other; at n=8 a constant table is 19 chars and one with a constant half 452 or 457, against 505 for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
