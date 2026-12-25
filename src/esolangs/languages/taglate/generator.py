@@ -19,7 +19,9 @@ Size:
 """
 
 import re
+from bisect import bisect_left
 from collections.abc import Callable
+from functools import partial
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -263,29 +265,23 @@ def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[
     index = 0
     for target in targets:
         top = min(target + cap, 127)
-        while True:
+        command = "f"
+        while command == "f":
             if index >= len(values):
                 return "", []
-            value = values[index]
+            value, *after = values[index : index + 2]
+            pairs = [
+                (result, name)
+                for other in after
+                for name, pair in _PAIRS.items()
+                if target <= (result := pair(value, other)) <= top
+            ]
             if target <= value <= top:
-                commands.append("e")
-                kept.append(value)
-                index += 1
-                break
-            if index + 1 < len(values):
-                pairs = [
-                    (result, command)
-                    for command, pair in _PAIRS.items()
-                    if target <= (result := pair(value, values[index + 1])) <= top
-                ]
-                if pairs:
-                    result, command = min(pairs)
-                    commands.append(command)
-                    kept.append(result)
-                    index += 2
-                    break
-            commands.append("f")
-            index += 1
+                pairs = [(value, "e")]
+            result, command = min(pairs, default=(0, "f"))
+            commands.append(command)
+            index += 1 + (command in _PAIRS)
+        kept.append(result)
     commands.append("f" * (len(values) - index))
     return "".join(commands), kept
 
@@ -318,15 +314,9 @@ def _seed_commands(seed: str) -> str:
                 break
         else:
             continue
-        low, high = 0, cap
-        while low < high:
-            middle = (low + high) // 2
-            low, high = (
-                (low, middle)
-                if _select(values, targets, middle)[0]
-                else (middle + 1, high)
-            )
-        selection, kept = _select(values, targets, low)
+        served = partial(_select, values, targets)
+        least = bisect_left(range(cap), 1, key=lambda at: bool(served(at)[0]))
+        selection, kept = served(least)
         parts = ["t" * layers, selection]
         # Each j/e rotates once, so a complete pass restores FIFO order.
         while kept != targets:
@@ -346,13 +336,13 @@ def _bootstrapped(program: str) -> str:
 
 
 def _bootstraps(programs: list[str]) -> list[str]:
-    """Bootstrap each program that could still be shortest.
+    """Bootstrap each program that could still be shortest and can be bootstrapped.
 
     A cell takes a command or more, so a bootstrap is no shorter than its seed:
     a walk's spares the thousands of cells of a wide table's halving.
     """
     built: list[str] = []
-    for program in sorted(programs, key=len):
+    for program in sorted((p for p in programs if not _wide_seed(p)), key=len):
         if not built or len(program) < min(map(len, built)):
             built.append(_bootstrapped(program))
     return built
@@ -373,7 +363,7 @@ def taglate(truth_table: str, width: int | None = None) -> str:
         return min(programs, key=len)
     fits = [p for p in programs if len(p.partition("\n")[0]) <= width]
     if not fits:
-        fits = _bootstraps([p for p in programs if not _wide_seed(p)])
+        fits = _bootstraps(programs)
     return min((wrap_program(program, "taglate", width) for program in fits), key=len)
 
 
@@ -385,9 +375,7 @@ def balance_taglate(table: str) -> str:
     for program in programs:
         seed, _, commands = program.partition("\n")
         regimes.append((program, len(seed), max(len(seed), len(commands))))
-    # A one-input table may need no seed.
-    seeded = [p for p in programs if not _wide_seed(p)]
-    regimes += [(program, 1, len(program)) for program in _bootstraps(seeded)]
+    regimes += [(program, 1, len(program)) for program in _bootstraps(programs)]
     for program, lower, upper in regimes:
         length = len(program.partition("\n")[2])
         # The seed adds one row: W=w, H=1+ceil(length/w); the floor of
