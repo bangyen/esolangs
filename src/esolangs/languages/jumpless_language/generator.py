@@ -131,9 +131,14 @@ def _windowed(lookup: WeightedLookup) -> str | None:
     if 48 <= start <= 52:
         setup += [""] * (53 - start)
         start = 53
-    # A hop from the string goes past every other cell in use.
+    # The string and the 0s before it fill the cells from -``end`` to -1.  The hops end
+    # at the first cell that is not empty, in the string, so none may land on another:
+    # those from ``top`` down to 0, the loop's own and the highest that a line above
+    # names among them (the rest of the program names no cell past 5).  They land
+    # whole hops above the string, so on no cell below ``hop - end``, ``top + 1``.
     end = passes + _LAG
-    hop = end + start + 1
+    top = max(start, *(int(line.split()[1]) for line in setup if line))
+    hop = end + top + 1
     # ``Copy 1 ||0 8`` copies the loop: an empty cell leads by cell 0 to the lines from
     # 2 before it on.  A digit leads by cell 48 or 49 to those from 2 or 3 after it
     # on, past the first blank or both.
