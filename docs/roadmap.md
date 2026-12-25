@@ -176,8 +176,12 @@ its digits alone carry 3.3 bits a character.
   about 0% (2026-12-20, notes/cod-construction/): the wire already holds
   0.85 ops a column at n=7, 8 and 1.15 at n=12, so halving the columns
   adds a fold row (ceiling 12.5%/15%), and a bottom trap hangs away from
-  the wire, so its arm's 3-10 ops run sideways (~30% wider lane).  That was priced
-  with a kill at each join.  Traps
+  the wire, so its arm's 3-10 ops run sideways (~30% wider lane).
+  On today's wire the taps, joins and kills need some 8,400 cells at n=12, and two
+  lanes in 19 rows clear 10% only under 8,319 columns; the best schedule takes
+  12,151.  One lane with every join and tap at its best offset is 0.905 at most, a
+  leaf's arms on one join 0.95, and both 0.891, before the rules on returning
+  copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py).  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
 - **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 60,888 chars for a
