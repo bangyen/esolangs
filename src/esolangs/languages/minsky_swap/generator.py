@@ -10,12 +10,13 @@ second register, each input's run adds its bit there, and one cascade per input
 jumps to a ladder setting the child (two adjacent ones at n=12: 16,593 -> 216
 chars).
 
-The last two inputs may stay in the other register, so a ``~`` routes four rows
-(:func:`_held`; random at n=12: 10,101 -> 5,282 chars).
+The last two or three inputs may wait until after the jump, so a ``~`` routes
+four or eight rows, by their place in one de Bruijn sequence of answers
+(:func:`_held`; random at n=12: 10,101 -> 4,316 chars).
 
 Size:
-    O(T): at most a ``~`` every four rows; n=8 random 1847: 535 chars, n=10
-    random 1847: 1,498 chars, n=12 random 1847: 5,294 chars. Constants:
+    O(T): at most a ``~`` every four rows; n=8 random 1847: 583 chars, n=10
+    random 1847: 1,773 chars, n=12 random 1847: 4,316 chars. Constants:
     n=8: 20/23 chars, two/five commands including the dump.
 
 Decisions:
@@ -75,8 +76,8 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         resolved = [2 * n + 2 + 3 * bit]
     else:
         routes = [_summed(truth_table, n), _diagram(truth_table)]
-        if max(essential_inputs(truth_table, n), default=0) > 1:
-            routes.append(_held(truth_table, n))
+        last = max(essential_inputs(truth_table, n), default=0)
+        routes += [_held(truth_table, n, low) for low in (2, 3) if low <= last]
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
     program = _render(tokens, resolved)
     if width is None or grid_width(program.source) <= width:
@@ -163,51 +164,56 @@ def _cascade(
     return tokens, [end if t is None else t for t in targets]
 
 
-def _held(truth_table: str, n: int) -> tuple[list[TemplateToken], list[int]]:
-    """Route four rows a ``~``; the last two inputs' row stays in the scratch.
+def _held(truth_table: str, n: int, low: int) -> tuple[list[TemplateToken], list[int]]:
+    """Route ``2**low`` rows a ``~``; the last ``low`` inputs run after it.
 
-    The index register is 0 at a jump.  The target enters a ladder whose rungs
-    ``*+*`` add the place of the rows' answers in a shared sequence to the
-    scratch, which holds twice the held row; the cascade after it has a leaf
-    for each answer.
+    A jump of the first cascade leaves the index at 0 and enters a ladder of
+    ``+`` at the place of the rows' answers in a shared sequence.  The last
+    inputs add their row to it, and a second cascade has a leaf for each answer.
     """
     run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
     ignored = n - 1 - essential_inputs(truth_table, n)[-1]
     table = truth_table[:: 1 << ignored]
-    texts = [table[at : at + 4] for at in range(0, len(table), 4)]
+    size = 1 << low
+    texts = [table[at : at + size] for at in range(0, len(table), size)]
     # A text is a character, so they are a table of the other inputs.
     codes = {text: chr(i) for i, text in enumerate(dict.fromkeys(texts))}
     weights, index = input_weights(
-        "".join(map(codes.__getitem__, texts)), n - ignored - 2
+        "".join(map(codes.__getitem__, texts)), n - ignored - low
     )
-    # The scratch steps by 2, so two halves of the sequence take turns.
-    sequence = de_bruijn(4)
-    pairs = zip(sequence[:11], sequence[8:], strict=True)
-    answers = "".join(a + b for a, b in pairs)
-    place = {
-        code: next(at for at in range(16) if answers[at : at + 8 : 2] == text)
-        for text, code in codes.items()
-    }
+    sequence = de_bruijn(size)
+    place = {code: sequence.index(text) for text, code in codes.items()}
     top = max(place.values())
-    answers = answers[: top + 7]
-    # Line 1 jumps to the stages.  Lines 2-4 set ``reg[1]`` and fall into line
-    # 5, which halts: both registers are 0 when either leaf is entered.
-    ladder = 6
-    pos = ladder + 3 * top + len(answers)
-    tokens: list[TemplateToken] = ["~*+*~", "*+*" * top, "*", "~" * len(answers)]
-    targets: list[int | None] = [pos + 1, None]
-    targets += [2 if answer == "1" else 5 for answer in answers]
+    # The leaves are those of :func:`_cascade`.
+    tokens: list[TemplateToken] = ["~~+*~"]
+    targets: list[int | None] = [6, None, None]
+    pos = 5
+
+    def stage(weight: int) -> None:
+        """Add ``weight`` to the index on a 1."""
+        nonlocal pos
+        pos += len(run) + (4 + weight if weight else 2)
+        tokens.extend([run, "~~", *["*", "+" * weight, "*"] * (weight > 0)])
+        targets.extend([pos + 1] * 2)
+
     for weight in weights:
-        skip = pos + len(run) + (4 + weight if weight else 2) + 1
-        tokens += [run, "~~", *["*", "+" * weight, "*"] * (weight > 0)]
-        targets += [skip, skip]
-        pos = skip - 1
-    # The first held bit is doubled: a 0 skips the ``++++``.
-    tokens += [run, "~~++++", run, "*", "~" * len(index), *[run] * ignored]
-    pos += 2 * len(run) + 7
-    targets += [pos - len(run), 1]
-    targets += [ladder + 3 * (top - place[code]) for code in index]
-    end = pos + len(index) + len(run) * ignored + 1
+        stage(weight)
+    # The scratch is 0 after a stage: a ``~`` passes the ladder and its cascade.
+    tokens += ["~", "+" * top, "*"]
+    jump = len(targets)
+    targets.append(None)
+    ladder = pos + 2
+    pos += top + 2
+    for place_value in reversed(range(low)):
+        stage(1 << place_value)
+    answers = sequence[: top + size]
+    tokens += ["*", "~" * len(answers)]
+    targets += [2 + int(answer) for answer in answers]
+    pos += 1 + len(answers)
+    targets[jump] = pos + 1
+    tokens += ["*", "~" * len(index), *[run] * ignored]
+    targets += [ladder + top - place[code] for code in index]
+    end = pos + 1 + len(index) + len(run) * ignored + 1
     return tokens, [end if target is None else target for target in targets]
 
 

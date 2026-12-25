@@ -10,7 +10,7 @@ admitted = 2020-07-25T21:13:52-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "uniform ++/** runs; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four rows into a ladder that adds their answers' place to the last two inputs' row; the shared decision diagram, its node in the second register, races it"
+qualification = "uniform ++/** runs; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four or eight rows into a ladder that leaves the place of their answers in one shared sequence, to which the last two or three inputs add their row; the shared decision diagram, its node in the second register, races it"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 11, "5" = 11, "6" = 16, "7" = 20 }, source_units = 49 }
@@ -63,7 +63,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 535
+size = 583
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -72,7 +72,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1498
+size = 1773
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -81,10 +81,23 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 5294
+size = 4316
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
+
+[ablations.held_inputs]
+kind = "replay"
+baseline_revision = "dddeaac10fc7e7762ff046e39a8ba864bb82fe09"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 5294, after = 4316, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
+notes = "A jump holds eight rows, not four: the last three inputs run after it and add their row to the place the ladder left, a + a place, in a de Bruijn sequence of 263 answers. Three random tables at n=12: 5,282, 5,301, 5,274 -> 4,316, 4,312, 4,316; n=14: 0.77; 12 benchmark tables 0.999. The ladder stands behind the stages, so its jump numbers are longer: random n=8 to 10 grows 9 to 18%."
 
 [ablations.shared_subtables]
 kind = "measurement"
