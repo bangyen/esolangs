@@ -122,47 +122,10 @@ against `2**T` tables of length `T`, so some table needs
 `L >= T / log2(c)` characters -- `T/3` for brainfuck's eight commands.
 A row of any other class may exceed that floor by more than a constant.
 
-- Fargo:
-  Fargo's build bound uses a word RAM with `Theta(log T)`-bit words; input and
-  output characters are charged. It does not claim linear bit complexity.
-  For `T = 2**n`, its packing width is `w = max(2, 2**floor(log2(n)))`.
-  For `n >= 2`, `n/2 < w <= n`. The within-word butterfly takes
-  `(T/w) log2(w)` word operations, and the remaining transform takes
-  `(T/w) (n - log2(w))`: together `T*n/w < 2T`. Mask construction costs
-  `O(w log w)` characters; packing and unpacking cost `O(T)`.
-
-  The arm rule uses the same truth functions and coefficient counts as the
-  unpacked emitter. Counts come from a derived table: start with `[0]` and
-  append every existing count plus one, `w/2` times. Its `2**(w/2)` entries
-  are at most `sqrt(T)`; two lookups count a word. Above word width, each
-  logical level scans `O(T/w)` words, for `O(T*n/w)` work. Below it, scalar
-  nodes use a fixed number of word operations and lookups; their binary tree
-  has at most `2T-1` nodes. The bounded five-input alternatives add only
-  constant-size work.
-
-  Identity-order literal indices at height `k` need `O(log(k+1))` characters;
-  at most `O(T/2**k)` nodes emit them. Their sum is `O(T)`. Other orders can
-  repeat high indices at leaves and emit `Theta(T log n)` characters, so their
-  append-only emitters stop as soon as they cannot beat the identity source.
-  The best source only shrinks. Four named permutations cost `O(T)` by index
-  doubling, and each reordered emitter writes at most that linear budget.
-  Thus both order selection and the final join stay inside the build bound.
-
-  For narrow output above five inputs, a bottom-up pass ranks prefix nodes
-  using integer child IDs. Nodes are bucketed by syntax height, at most `2n+2`.
-  Stable radix passes with `2**ceil(n/2)` bins intern each bucket by operator
-  and child ranks. There are a constant number of passes per bucket, so total
-  work is `O(T + n sqrt(T)) = O(T)`, without a hash-table assumption.
-  At logical height `k` there are at most `T/2**k` occurrences
-  and `2**(2**k)` truth functions. A deterministic arm/ANF rule produces only
-  a constant number of wrapper nodes per function, plus `O(n)` literals.
-  Split the height sum at `m = floor(log2(n/2))`: lower levels total
-  `O(sqrt(T))` distinct nodes, upper levels `O(T/n)`. Since `sqrt(T)` and `n`
-  are `O(T/n)`, there are `O(T/n)` definitions. Each label needs `O(n)`
-  characters and is built with one final join, so both naming and definition
-  text cost `O(T)`. Expanding a definition recovers the original expression;
-  no source loop or additional input read is introduced. Default programs are
-  unchanged; executed scaling regressions cover both layouts.
+- Fargo: the coefficient transform packs `w > n/2` bits a word, so its
+  butterflies take `(T/w)(log2(w) + n - log2(w)) = T*n/w < 2T` word
+  operations.  A literal index at height `k` needs `O(log(k+1))` characters and
+  at most `O(T/2**k)` nodes emit one, so their sum is `O(T)`.
 
 ## Proof schemes
 
@@ -411,7 +374,7 @@ alone.
 | Emblema | parameterized lookup | each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; up to three last inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps a code for the subtable in one register, adds 0 or 2 a level and counts the other up to it, jumping on equality to the child's line, or falls through to the child with most points; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count; inputs that interchange only within classes count by a weight a class, into one register or, for two classes with none ignored, one each | linear in characters | proved | linear in steps | poly n in bits |
 | Eval | linear lookup | fixed reversed stack order selects the indexed row; a symmetric table drops one end of its outputs by count per input | linear in characters | proved | linear in commands | linear in bits |
 | FALSE | linear lookup | the row's index picks one of the T answers pushed first; the rows answering 1 may be a list of the gaps between them, which a loop takes off the index in turn, or a table few states answer is walked by one loop, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1; a table of a weighted sum pushes one answer a sum; or 32 rows are one number, which the inputs above them pick through conditionals and five products read at one bit | linear in characters | proved | linear in commands | linear in bits |
-| Fargo | tree | factored expressions, their inputs in the best of four named orders, race a fixed-length mask lookup from eight inputs; or a word of answers halved once a set input, or a state machine's moves in a list, both applied by functions of 1, 2, 4, ... inputs | linear in characters | proved | linear in commands | linear in bits |
+| Fargo | tree | a factored expression; or, where inputs interchange, a word of answers halved once a set input | linear in characters | proved | linear in commands | linear in bits |
 | Fish | finite lookup | the inputs form a Horner index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column, the first number's bytes waiting on the stack where two are read in step | linear in cells | proved | poly n in commands | poly n in bits |
 | Flipscript | tree | shorter of the shared decision diagram and a projected lookup with 48-bit words; a Gray-order scan answers above 62 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state | linear in characters | proved | linear in commands | poly n in bits |
 | Forbin | finite lookup | nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, a prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a loop reads an input and steps a small machine's state | linear in characters | proved | poly n in commands | linear in bits |

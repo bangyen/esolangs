@@ -2,14 +2,18 @@
 
 import itertools
 import random
-from unittest.mock import patch
 
 import pytest
 
 import esolangs
+from esolangs.generation.projection import SignedSum
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fargo import generator as boolean
-from esolangs.languages.fargo.generator import _expression_program, _packed_program
+from esolangs.languages.fargo.generator import (
+    _counted_program,
+    _Expression,
+    _packed_program,
+)
 from tests.interpreters.runner import run_program
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
@@ -45,14 +49,14 @@ class TestFargo:
     def test_constant_tables_need_no_reads(self) -> None:
         """A constant table is its degree-zero coefficient alone."""
         _check_constants()
-        assert boolean.fargo("00000000") == "$"
+        assert boolean.fargo("00000000") == "% 0 0\n$"
         assert boolean.fargo("11111111") == "% 0 1\n$"
 
     def test_an_all_zero_table_wraps_to_a_constant(self) -> None:
         """No terms to combine: the factored path indexed an empty list."""
         for width in (1, 2, 3, 4):
-            assert boolean.fargo("0000", width=width) == "$"
-            assert boolean.fargo("00000000", width=width) == "$"
+            assert boolean.fargo("0000", width=width) == "% 0 0\n$"
+            assert boolean.fargo("00000000", width=width) == "% 0 0\n$"
 
     def test_narrow_dense_anf_keeps_constant_and_long_names(self) -> None:
         """Wrapping NOR keeps the constant term; wrapped, it shrinks vs the ANF form."""
@@ -68,8 +72,7 @@ class TestFargo:
             assert [run_fargo(program, [b]) for b in "01"] == list(table)
 
     def test_parity_is_one_term_per_input(self) -> None:
-        assert boolean.fargo("01101001") == "% 0 ^ ^ @ 0 @ 1 @ 10\n$\n"
-        assert {"anf_coefficients", "_word_width"}.isdisjoint(vars(boolean))
+        assert boolean.fargo("01101001") == "% 0 ^ ^ @ 0 @ 1 @ 10\n$"
         assert_analysis_complement("Fargo", "anf.anf_coefficients", "0110")
 
     def test_parity_grows_linearly_not_exponentially(self) -> None:
@@ -87,7 +90,7 @@ class TestFargo:
 
     def test_a_one_dependency_table_folds(self) -> None:
         """One term whatever the arity, which is what the catalogue checks."""
-        assert boolean.fargo("11110000") == "% 0 ^ 1 @ 10\n$\n"
+        assert boolean.fargo("11110000") == "% 0 ^ 1 @ 10\n$"
         assert len(boolean.fargo("11110000")) < len(boolean.fargo("01101001"))
 
     def test_dense_anf_growth_is_linear(self) -> None:
@@ -95,50 +98,12 @@ class TestFargo:
         sizes = [len(boolean.fargo("1" + "0" * ((1 << n) - 1))) for n in (7, 8)]
         assert sizes[1] < 2 * sizes[0] + 16
 
-    def test_choosing_arms_shrinks_the_corpus(self) -> None:
-        """Tables to two inputs never grow; the three-input corpus shrinks 15.9%."""
-        from esolangs.generation.anf import anf_coefficients
-        from esolangs.languages.fargo.tests.fargo_oracle import _anf_expression
-
-        before = after = 0
-        for n in (1, 2, 3):
-            for value in range(2 ** (2**n)):
-                table = format(value, f"0{2**n}b")
-                at = tuple(range(n))
-                positive = _anf_expression(anf_coefficients(table), n, at)
-                old = len(f"% 0 {positive}\n$\n")
-                built = len(boolean.fargo(table))
-                if n < 3:
-                    assert built <= old, table
-                else:
-                    before += old
-                    after += built
-        assert (before, after) == (9556, 8037)
-
-    @pytest.mark.parametrize(
-        ("table", "program"),
-        [
-            # NOR3: the complement of OR3 under ``^ 1``, shorter than the dense
-            # product of negated inputs.
-            ("10000000", "% 0 ^ 1 | | @ 0 @ 1 @ 10\n$\n"),
-            # OR3: each 1-arm is constant one, so each node is ``f0 | x``.
-            ("01111111", "% 0 | | @ 0 @ 1 @ 10\n$\n"),
-        ],
-    )
-    def test_a_node_keeps_its_cheap_arm(self, table: str, program: str) -> None:
-        """The monotone OR is chosen per node by the construction, not the fill."""
-        assert boolean.fargo(table) == program
-        for combo in range(8):
-            bits = list(format(combo, "03b"))
-            assert run_fargo(program, bits) == table[combo]
-
 
 @pytest.mark.medium
 def test_default_names_only_the_nodes_sharing_shortens() -> None:
     table = corpus(8)["tiled"]
     program = boolean.fargo(table)
-    # 441 when every node was named; now only the ones sharing shortens.
-    assert len(program) == 242
+    assert len(program) == 241
     # Width 1 fits nothing, so it falls back to naming every node.
     assert len(program) < len(boolean.fargo(table, width=1))
     for row, answer in enumerate(table):
@@ -149,8 +114,7 @@ def test_default_names_only_the_nodes_sharing_shortens() -> None:
 @pytest.mark.parametrize("width", [1, 12, 40, 10**6])
 def test_packed_lines_name_shared_or_overlong_nodes(width: int) -> None:
     table = format(random.Random(1847).getrandbits(64), "064b")
-    expression, _ = _expression_program(table, 6)
-    program = _packed_program(expression, width)
+    program = _packed_program(_Expression(table), width)
     assert _evaluate("Fargo", program, inputs=6) == table
     if width >= 12:
         # Up to a name's length past the width, from lettering in line order.
@@ -162,7 +126,7 @@ def test_packed_lines_name_shared_or_overlong_nodes(width: int) -> None:
 
 @pytest.mark.parametrize(
     ("table", "width", "size"),
-    [("10", 9, 18), ("01", 7, 10)],
+    [("10", 9, 17), ("01", 7, 9)],
 )
 def test_a_width_request_keeps_the_exact_fit_and_counts_every_use(
     table: str, width: int, size: int
@@ -175,7 +139,7 @@ def test_a_width_request_keeps_the_exact_fit_and_counts_every_use(
 
 @pytest.mark.parametrize(
     ("table", "score"),
-    [("1101", (10, 32, 9)), ("11000010", (14, 53, 11))],
+    [("1101", (9, 31, 9)), ("11000010", (12, 52, 11))],
 )
 def test_balanced_layout_scores_are_exact(
     table: str, score: tuple[int, int, int]
@@ -189,12 +153,10 @@ def test_balanced_layout_scores_are_exact(
 def test_width_ten_keeps_the_exact_fit_definition() -> None:
     """The naming budget's exact-fit edge, pinned as exact text.
 
-    At width 10 the definition's children sum exactly to the budget, so
-    the naming loop stops where it is; one name more (or a longer
-    lookahead) rewrites the whole assignment.
+    At width 10 the children fit the budget, so only the root is named.
     """
     program = boolean.fargo("10", width=10)
-    assert program == "a @ 0\nb ^ 1 a\n% 0 b\n$\n"
+    assert program == "a ^ 1 @ 0\n% 0 a\n$"
     assert [run_fargo(program, [bit]) for bit in "01"] == ["1", "0"]
 
 
@@ -203,7 +165,7 @@ def test_a_wide_definition_keeps_its_pinned_silhouette() -> None:
 
     The lookahead reserves the next name's length against the width;
     reserving one character more, or naming past the exact fit, moves
-    this table's program to 684 chars in a ragged block.
+    this table's program.
     """
     table = (
         "0110111010001010100110010101001111011011001100100000111110110110"
@@ -213,8 +175,8 @@ def test_a_wide_definition_keeps_its_pinned_silhouette() -> None:
     )
     program = boolean.fargo(table, width=40)
     rows = program.splitlines()
-    assert len(program) == 680
-    assert len(rows) * max(map(len, rows)) == 1406
+    assert len(program) == 679
+    assert len(rows) * max(map(len, rows)) == 1443
 
 
 def _check_constants() -> None:
@@ -231,62 +193,10 @@ def _check_constants() -> None:
             assert io.input_num() == 7
 
 
-@pytest.mark.medium
-def test_mask_calls_attain_the_eager_resource_prices() -> None:
-    from esolangs.languages.fargo.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-    from scripts.benchmark import WrittenState
-    from scripts.docs.evidence import construction_boundaries
-
-    before, after = construction_boundaries("Fargo")["mask_lookup"]
-    earlier = before.table()
-    assert boolean.fargo(earlier) == _expression_program(earlier, before.arity)[1]
-    table = after.table()
-    source = str(esolangs.generate("Fargo", table).source)
-    assert len(source) == 544
-    for answer in "01":
-        io = ScriptedIO(str(table.index(answer)))
-        machine = _Machine(source, io)
-        written = WrittenState(machine.workspace_snapshot())
-        steps = 0
-        while not machine.halted:
-            machine.step()
-            written.sample(machine.workspace_snapshot())
-            steps += 1
-        assert io.getvalue().strip() == answer
-
-
-def test_paired_mask_lower_bound_covers_the_finite_bridge() -> None:
-    from esolangs.languages.fargo._lookup import best_lookup
-
-    for n in range(16, 32):
-        blocks = (1 << n) // 16
-        assert best_lookup(n)[0] <= (8 * 2048 - 1368) * blocks // 2048 - 7
-
-
-@pytest.mark.medium
-def test_mask_dictionary_selects_relative_complements() -> None:
-    from esolangs.languages.fargo._lookup import lookup, lookup_size
-    from esolangs.languages.fargo.interpreter import _Machine, _prepare_source
-    from esolangs.runtime.io import ScriptedIO
-
-    table = f"{random.Random(420).getrandbits(512):0512b}"
-    source = lookup(table, 9, 16)
-    assert max(source) == chr(0x1FF)
-    assert len(source) == lookup_size(9, 16)
-    image = _prepare_source(source)
-    for row in (0, 1, 16, 31, 128, 255, 256, 511):
-        io = ScriptedIO(str(row))
-        machine = _Machine(image, io)
-        while not machine.halted:
-            machine.step()
-        assert io.getvalue().strip() == table[row]
-
-
 def test_interchangeable_inputs_halve_a_word_of_answers() -> None:
-    """Majority of 12 is 113 chars; a class of weight 5 halves five times."""
+    """A class of weight 5 halves five times."""
     majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Fargo", majority).source) == 98
+    assert len(esolangs.generate("Fargo", majority).source) == 113
     # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
     answers = "0010110100111010001101011"
     table = "".join(
@@ -300,30 +210,13 @@ def test_interchangeable_inputs_halve_a_word_of_answers() -> None:
         assert artifact.evaluate(bits).answer == table[r]
 
 
-def test_grouped_steps_read_every_input_once() -> None:
-    """Every grouping of a walk's inputs answers every row."""
-    from esolangs.languages.fargo import generator
-
-    def word(n: int) -> str:
-        return "".join(str(int("101" in f"{row:0{n}b}")) for row in range(1 << n))
-
-    for n in (3, 5, 6, 7):
-        for parts in generator._steps(n, "f"):
-            with patch.object(generator, "_fewest", return_value=parts):
-                programs = generator._walk(word(n), n)
-            assert programs
-            for program in programs:
-                answers = "".join(
-                    esolangs.run(
-                        "Fargo",
-                        program,
-                        stdin=esolangs.encode_inputs(
-                            "Fargo", [int(bit) for bit in f"{row:0{n}b}"]
-                        ),
-                    )
-                    .unwrap()
-                    .output.strip()
-                    for row in range(1 << n)
-                )
-                assert answers == word(n)
-    assert len(esolangs.generate("Fargo", word(12)).source) == 149
+def test_nine_weights_keep_their_parameters() -> None:
+    """The ninth function was named ``i``, its own parameter, and did not run."""
+    weights = tuple(range(1, 10))
+    counts = "".join("01"[count % 3 == 0] for count in range(sum(weights) + 1))
+    program = _counted_program(SignedSum(weights, 0, counts))
+    assert program is not None
+    for row in range(0, 1 << 9, 7):
+        bits = f"{row:09b}"
+        count = sum(w for w, bit in zip(weights, bits, strict=True) if bit == "1")
+        assert run_fargo(program, list(bits)) == counts[count]

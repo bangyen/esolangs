@@ -1,29 +1,27 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-mask_lookup = { tables = [{ arity = 7, rule = "random", seed = 1847 }, { arity = 8, rule = "random", seed = 1847 }], benchmark = false, test = "test_boolean_fargo.py::test_mask_calls_attain_the_eager_resource_prices" }
-
 [curation]
 backlinks = 3
 admitted = 2026-08-30T07:59:49-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "factored expressions, their inputs in the best of four named orders, race a fixed-length mask lookup from eight inputs; or a word of answers halved once a set input, or a state machine's moves in a list, both applied by functions of 1, 2, 4, ... inputs"
+qualification = "a factored expression; or, where inputs interchange, a word of answers halved once a set input"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
-"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 21 }
-"00110110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
-"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 16 }
-"01101001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 23 }
-"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 30 }
-"1101001101101101" = { commands_by_row = { "0" = 48, "1" = 48, "2" = 48, "3" = 48, "4" = 48, "5" = 48, "6" = 48, "7" = 48, "8" = 48, "9" = 48, "10" = 48, "11" = 48, "12" = 48, "13" = 48, "14" = 48, "15" = 48 }, source_units = 81 }
-"11111110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17 }, source_units = 27 }
+"00000001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 22 }
+"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 20 }
+"00110110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 22 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 15 }
+"01101001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 22 }
+"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 29 }
+"1101001101101101" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 55, "3" = 55, "4" = 55, "5" = 55, "6" = 55, "7" = 55, "8" = 55, "9" = 55, "10" = 55, "11" = 55, "12" = 55, "13" = 55, "14" = 55, "15" = 55 }, source_units = 82 }
+"11111110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17 }, source_units = 26 }
 
 [catalogue]
-sharing_local = "_definition_program"  # intern expressions into definitions
+folding_constant = "the algebraic normal form writes no zero coefficient, so nothing is left to fold: at n=8 a constant table is 7 chars and one with a constant half 349 to 389, against 581 for random"
+sharing_local = "_is_worth_naming"  # name repeated nodes
 
 [ablations]
 archive_refs = [
@@ -48,42 +46,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.mask_lookup_20261202]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-rows = [0, 85, 170, 255]
-source = { value = 544, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-02
-construction = "esolangs.languages.fargo.generator:fargo_request"
-notes = "Four- and eight-row dictionaries amortize before signed sixteen-row masks. Seven relative complement bits per eight-way selector keep each sixteen-row mask name within two Latin-1 characters. The expression retains sparse and structured tables. On eight seeded dense tables per arity (1847..1854), the two largest measured arities 19 and 20 saved 54.06% and 54.70%. Three-input corpus totals stayed at 8,426 chars."
-
-[ablations.one_character_masks]
-kind = "measurement"
-witness = { arity = 14, rule = "random", seed = 1847 }
-rows = [0, 5461, 16383]
-source = { value = 7522, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-19
-construction = "esolangs.languages.fargo.generator:fargo_request"
-notes = "Eight-row masks are named U+0100..U+01FF instead of two Latin-1 characters: two characters a mask with its space, not three, and one fewer a definition. 9,785 -> 7,522 chars here. The size depends on the arity alone: 26.4% at n=15, 28.5% n=16, 30.5% n=18, 31.0% n=20; below n=14 the four-row masks still win."
-
-[ablations.named_orders_20261223]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1100, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-23
-construction = "esolangs.languages.fargo.generator:fargo_request"
-notes = "``@ i`` reads any bit, so an expression may split on the inputs in any order: the halves in step, or either order from the last input, race the given one where their diagram has a tenth fewer nodes.  chars at n = 8 / 10 / 12: a < b 326 -> 112, 636 -> 146, 1304 -> 180; a == b 297 -> 102, 606 -> 132, 1258 -> 162; a + b >= 2^(n/2) 197 -> 106, 297 -> 140, 461 -> 174; top bit of a + b 134 -> 91, 256 -> 124, 461 -> 158; a and b share a bit 238 -> 94, 472 -> 120, 930 -> 146.  Random tables ship the mask lookup, unchanged at this witness.  Taking any smaller diagram moved random balanced sides up to 7% either way from n = 8 and doubled n = 16's build."
-
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -104,7 +66,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 80
+size = 79
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fargo.generator:fargo_request"
@@ -113,7 +75,7 @@ construction = "esolangs.languages.fargo.generator:fargo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1100
+size = 1826
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fargo.generator:fargo_request"
@@ -124,7 +86,7 @@ construction = "esolangs.languages.fargo.generator:fargo_request"
 
 [resource_evidence.execution]
 # Arguments are strict, so a named node costs its unfolded Davio tree, at most
-# T leaves of O(1) tokens; the mask lookup is O(1) a mask: O(T).
+# T leaves of O(1) tokens: O(T).
 growth = "linear"
 unit = "commands"
 

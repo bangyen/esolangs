@@ -66,7 +66,6 @@ dimensional
 dragon_eater_67_loves_eating_children
 emblema
 eval
-fargo
 fish
 iebel
 im_a_queue

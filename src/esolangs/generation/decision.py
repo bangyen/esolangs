@@ -8,9 +8,6 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
     _LEAF_BITS,
     _parent_row,
-    essential_inputs,
-    named_orders,
-    read_at,
 )
 
 
@@ -158,22 +155,3 @@ def reduced_diagram(truth_table: str, n: int) -> tuple[tuple[DecisionNode, ...],
                 nodes.append(DecisionNode(*key))
             ids.append(found)
     return tuple(nodes), ids[0]
-
-
-def folding_orders(truth_table: str) -> list[list[int]]:
-    """Return the given input order, and the named ones that fold a tenth more.
-
-    For programs that hold their inputs and test them in any order.  Ignored
-    inputs go last.  Random tables' diagrams differ by less, and drawing those
-    orders moved Fargo's balanced sides by up to 7% either way.
-    """
-    n = _validate_truth_table(truth_table)
-    used = essential_inputs(truth_table, n)
-    ignored = [i for i in range(n) if i not in used]
-    nodes = len(reduced_diagram(truth_table, n)[0])
-    orders = [[*order, *ignored] for order in named_orders(used)][1:]
-    return [list(range(n))] + [
-        order
-        for order in orders
-        if 10 * len(reduced_diagram(read_at(truth_table, order, n), n)[0]) <= 9 * nodes
-    ]

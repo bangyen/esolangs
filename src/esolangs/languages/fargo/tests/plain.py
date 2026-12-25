@@ -1,21 +1,22 @@
-"""The simplest Fargo generator: a full decision tree of two-item arrays."""
+"""The simplest Fargo generator: the algebraic normal form, every term written."""
 
 
 def plain(table: str) -> str:
-    def tree(entries: str) -> str:
+    def factor(entries: list[int]) -> str:
         half = len(entries) // 2
         if not half:
-            return entries
+            return str(entries[0])
         # The input number's lowest bit is the last input.
         level = f"{half.bit_length() - 1:b}"
-        zero, one = tree(entries[:half]), tree(entries[half:])
-        return f"[?] +[] [] {zero} [] {one} @ {level}"
+        low, high = entries[:half], entries[half:]
+        both = [a ^ b for a, b in zip(low, high, strict=True)]
+        return f"^ {factor(low)} & @ {level} {factor(both)}"
 
-    return f"% 0 {tree(table)}\n$"
+    return f"% 0 {factor([int(bit) for bit in table])}\n$"
 
 
 ROUTES = {
-    "mask lookup": ("lookup", None),
-    "signed weights": ("signed_sums", ()),
-    "state walk": ("_walk", ()),
+    "constants": ("_is_zero", lambda _: False),
+    "shared subtrees": ("_is_worth_naming", lambda *_: False),
+    "counted sums": ("signed_sums", ()),
 }

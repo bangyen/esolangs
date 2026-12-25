@@ -57,15 +57,15 @@ _SIZES = {
     Bleh: 144; Boolfuck: 180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94;
     cheeseburger: 911; Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
-    Emblema: 405; Eval: 129; FALSE: 32; Fargo: 130; Flipscript: 169; Forbin: 236;
-    IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry:
-    662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306; Nandypants: 132;
-    oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294;
-    S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu: 169; Sonata: 130;
-    StackFlow: 758; Stisp: 136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48;
-    Tubes: 119; Unsquare: 160; Vertical bar: 167; Very logical esolang: 554; Would
-    you rather read IRC logs while dying in a trench or die in a trench while
-    reading IRC logs?: 99; ZTOALC L: 289
+    Emblema: 405; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236; IEBEL: 150; im
+    a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry: 662; Markont:
+    878; Minsky Swap: 175; Monotonic Boolfuck: 306; Nandypants: 132; oBrainfuck:
+    164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294; S*bleq: 214;
+    SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu: 169; Sonata: 130; StackFlow: 758;
+    Stisp: 136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48; Tubes: 119;
+    Unsquare: 160; Vertical bar: 167; Very logical esolang: 554; Would you rather
+    read IRC logs while dying in a trench or die in a trench while reading IRC
+    logs?: 99; ZTOALC L: 289
     """,
     "weights": """
     !dragon!eater!67!loves!eating!children!: 2384; ///: 430; 1-866-025-4037: 985;
