@@ -6,21 +6,21 @@
 workspace = 8
 
 [catalogue]
-sharing_exempt = "a flat list spends one character on a pair of rows whether or not subtrees repeat, and T+35n-2 is its whole cost; the bound promises that share a subtree race it and win sparse and structured tables"
+sharing_exempt = "a flat list spends one character on a pair of rows whether or not subtrees repeat, and T+35n-2 is its whole cost"
 
 [curation]
 backlinks = 89
 
 [proof_status]
-labels = ["tree"]
-qualification = "each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate; dense tables ship a flat list of one-character row pairs, indexed by doubling; a table symmetric in its essential inputs ships its outputs by one-count, each one dropping an element"
+labels = ["finite lookup"]
+qualification = "the reads drop all outputs but one: each repeats k its weight over by a numeral, or the index doubles at each read and meets one character a row pair; or a table few states answer repeats one step, a state picking its own entry"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 371, "1" = 378, "2" = 378, "3" = 385, "4" = 378, "5" = 385, "6" = 385, "7" = 392 }, source_units = 76 }
 "00001100" = { commands_by_row = { "0" = 278, "1" = 278, "2" = 285, "3" = 285, "4" = 271, "5" = 271, "6" = 278, "7" = 278 }, source_units = 58 }
 "00110110" = { commands_by_row = { "0" = 461, "1" = 468, "2" = 470, "3" = 477, "4" = 468, "5" = 475, "6" = 477, "7" = 484 }, source_units = 91 }
-"0110" = { commands_by_row = { "0" = 260, "1" = 267, "2" = 267, "3" = 274 }, source_units = 54 }
-"01101001" = { commands_by_row = { "0" = 371, "1" = 378, "2" = 378, "3" = 385, "4" = 378, "5" = 385, "6" = 385, "7" = 392 }, source_units = 76 }
+"0110" = { commands_by_row = { "0" = 267, "1" = 274, "2" = 260, "3" = 267 }, source_units = 54 }
+"01101001" = { commands_by_row = { "0" = 378, "1" = 385, "2" = 371, "3" = 378, "4" = 385, "5" = 392, "6" = 378, "7" = 385 }, source_units = 76 }
 "0110100110010110" = { commands_by_row = { "0" = 1028, "1" = 1016, "2" = 1016, "3" = 1004, "4" = 1016, "5" = 1004, "6" = 1004, "7" = 992, "8" = 1016, "9" = 1004, "10" = 1004, "11" = 992, "12" = 1004, "13" = 992, "14" = 992, "15" = 980 }, source_units = 97 }
 "1101001101101101" = { commands_by_row = { "0" = 588, "1" = 579, "2" = 595, "3" = 586, "4" = 581, "5" = 572, "6" = 588, "7" = 579, "8" = 595, "9" = 586, "10" = 602, "11" = 593, "12" = 588, "13" = 579, "14" = 595, "15" = 586 }, source_units = 113 }
 "11111110" = { commands_by_row = { "0" = 371, "1" = 378, "2" = 378, "3" = 385, "4" = 378, "5" = 385, "6" = 385, "7" = 392 }, source_units = 76 }
@@ -50,20 +50,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "A read dropped one output on a symmetric table alone. A numeral now repeats it its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; the even inputs' above the odd ones' 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; row divisible by 3 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670. Of 10,749 corpus tables 246 programs changed, none longer, the best 12.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 32,904 rows ran right. First recorded at 154 -> 143 chars (2026-12-23, 8ef790b75); later changes took the rest."
-
-[ablations.pair_tree]
-kind = "replay"
-baseline_revision = "ea7065b3ca8bd3745a2c6e23914baaf4ad7b629b"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 14006, after = 1372, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 341, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 13T + 35n - 9 from n=6. First recorded at 14,006 -> 9,001 chars (2026-12-13, bdfd9f8e7); later changes took the rest."
+notes = "A read drops one output. A numeral repeats it its input's weight over, and a table that few signed sums settle keeps one output a sum (generation.projection.signed_lookups), a negative weight's read dropping on a 0. 0.842 of the size over the 12 benchmark tables against the pair list and the walk, three of them shorter. Chars at n=8 / 12: majority 186 / 274, a < b 420 / 1,056, palindrome 420 / 1,056."
 
 [ablations.one_char_pairs]
 kind = "replay"
@@ -89,7 +76,7 @@ rows = [0, 1, 1365, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "Added path: _pair_list (raced from n=7) applies K^j of a pair selector to one element per row pair: k, i, ?1 or ?0 (0, 1, last input, its complement); K x y = x peels one K per element. j comes from n-1 reads applying K^(2^w) (twice^w k) or i. Added state: the K chain, 144T-192n+bl(n)+3729 workspace bits; steps go from poly n to ~20T. 1.25 chars/row on random tables: n=10 random 1847 7,993 to 2,141 chars (3.73x), n=12 30,770 to 6,265 (4.91x), n=16 491,292 to 83,725 (5.87x). A one-char complement element does not exist up to 5 tokens under this selector (notes/unl/notsearch.py); 2-3 argument selectors without the default-0 wrapper give no four-way split (notes/unl/search.py). First recorded at 30,770 -> 6,265 chars (2026-12-16, 4526ca0c9); later changes took the rest."
+notes = "K^j of a pair selector meets one element per row pair; K x y = x peels one K per element, and j comes from n-1 reads that double it. 0.700 of the size over the 12 benchmark tables against the weighted list and the walk, five of them shorter: 1,372 chars for 3,953 at n=10 random 1847, 4,514 for 13,535 at n=12."
 
 [audits]
 plain_rewrite = 2026-10-29
@@ -138,14 +125,12 @@ version = 3
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 
 [resource_evidence.execution]
-# The tree forces one delayed half a level, O(n^2) a row; the pair tree and
-# list run a constant per character of a program at most T + 35n: O(T).
+# A run takes a constant number of steps a character of a program at most T + 35n.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The constant continuation peaks at depth two; the pair tree holds its term
-# three times at the peak.
+# The pending applications and K^j are O(T).
 growth = "linear"
 unit = "bits"
 
@@ -167,15 +152,3 @@ tests = [
     "src/esolangs/languages/unlambda/tests/test_unlambda.py::test_the_continuation_is_the_stack_the_vm_shows",
     "src/esolangs/languages/unlambda/tests/test_unlambda.py::test_e_ends_the_run_before_a_pending_print",
 ]
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1372, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "Each bit of the first number adds to a function the step that reads the second's bit beside it (_paired_walk). Chars at n=10 / 12 / 14: a < b 674 -> 272 / 1,056 -> 272 / 1,662 -> 282, a = b 674 -> 203 / 1,056 -> 203 / 1,662 -> 213, a & b not 0 1,248 -> 205 / 2,522 -> 205 / 5,536 -> 215. 284 corpus tables: 23 changed, none grew, 100,565 -> 86,430, 1,086 of their rows right; random machines forced onto the walk, 627 programs, 4,684 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."

@@ -64,7 +64,6 @@ slashes
 tubes
 unary
 underload
-unlambda
 ztoalc_l
 """.strip().splitlines()
 )
