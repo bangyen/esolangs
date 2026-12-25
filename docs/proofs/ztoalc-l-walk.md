@@ -47,7 +47,12 @@ far under $X/8.4$. It need not: the condition puts $q\alpha$ modulo one in an
 arc of length about $0.72q/X$. By equidistribution its solutions with $q$ in
 any fixed fraction of $(0,X/8.4]$ have positive density, and those with a
 common prime $\ell$ are at most $1/\ell^2$ of them, $\sum_\ell1/\ell^2<0.453$.
-The build takes the greatest; `test_slotted_walks_never_repeat` replays them.
+So the arc's first fraction on the Stern-Brocot tree, $p_0/q_0$, has
+$q_0\le X/8.4$. The build adds it to a neighbour on the tree as often as $q$
+stays under $X/8.4$. The sums are in lowest terms and pass half of $X/8.4$, or
+$q_0$ does. One lies $1/(qq_0)$ from $p_0/q_0$, on the side with half of the
+arc's $0.72/X$, so in the arc once $q_0\ge47$, which it is for all large $X$.
+`test_slotted_walks_never_repeat` replays them.
 
 ## Size
 

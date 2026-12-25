@@ -24,7 +24,7 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    ROTfuck: 387
+    ROTfuck: 387; ZTOALC L: 399
     """,
     "halves": """
     Emblema: 1028; Subleq: 704
@@ -39,7 +39,7 @@ _SIZES = {
     ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata: 130; StackFlow: 758; Subleq: 133;
     Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
     554; Would you rather read IRC logs while dying in a trench or die in a trench
-    while reading IRC logs?: 134; ZTOALC L: 328
+    while reading IRC logs?: 134; ZTOALC L: 307
     """,
     "weights": """
     ///: 430; 1-866-025-4037: 985; BFStack: 1015; Blindfolded Arithmetic: 857;

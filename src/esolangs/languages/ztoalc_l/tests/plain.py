@@ -14,7 +14,7 @@ def plain(table: str) -> str:
         *(f"v[input] += {1 << k}" for k in reversed(range(n))),
         "print t[v[49]]",
     ]
-    lines = walk._last(walk._slotted(len(commands)), len(commands))
+    lines = _slotted(len(commands))
     held = iter(commands)
     text = {line: next(held) if steps else "jump if 1" for line, steps in lines}
     body = [text.get(line, "") for line in range(2, max(text) + 1)]
@@ -29,12 +29,16 @@ def _codes(table: str, _n: int) -> list[tuple[list[str], list[str]]]:
     return [([str(48 + int(bit)) for bit in table], [])]
 
 
+def _slotted(commands: int) -> walk.Walk:
+    return walk._last(walk._slotted(commands), commands)
+
+
 ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("essential_inputs", _every_input),
     "shared subtrees": ("_subfunctions", _codes),
     "packed words": ("_packed", None),
     "state walk": ("machine", None),
-    "two numbers in step": ("_in_step", None),
-    "steered lines": ("walk._steered", None),
+    "halves in step": ("_in_step", lambda *_: ()),
+    "steered lines": ("shortest_walk", _slotted),
 }

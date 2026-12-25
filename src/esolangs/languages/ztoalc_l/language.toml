@@ -16,7 +16,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 182
+size = 155
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -25,7 +25,7 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 3968
+size = 3544
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -34,7 +34,7 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 43769
+size = 43004
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -46,45 +46,45 @@ archive_context = {}
 [ablations.one_walk_20261223]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 3968, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 193, 604, 1949, 3383, 4095]
-scale = 1
-audited = 2026-12-23
-construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
-notes = "A command a cell on a walk that repeats no line, the shorter of a local rule's and the slotted walk that carries the size bound. The rule is 0.115 of the slotted walk alone over the 12 benchmark tables, all of them shorter. Beside packed words, nine widths of the rule are 0.916 of one, so one is used. The slotted walk alone adds 30 characters a command. A backtracking search added 7.8 and is not used: it is no rule."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1836, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 341, 682, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
-notes = "The first half is read into names, and the answer's index alternates a name and an input. 0.871 of the size over the 12 benchmark tables, two of them shorter. Chars at n=8 / 10 / 12: a < b 423 / 505 / 524. The witness rules name no such table, so its generator test pins a < b."
-
-[ablations.packed_words]
-kind = "replay"
-baseline_revision = "e8b6103581e08653ae8d0291a8212f5b72722b35"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 22914, after = 3968, unit = "chars" }
+source = { value = 3544, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
-notes = "A cell of t took an assignment and about ten characters of walk, and held one name: 78 percent of the n = 12 witness was cells, blank lines and jumps. Now a cell is a word of 64 subscripts, [digit] each, and a digit four rows: 14 one-letter variables and 0 and 1, set by the first two inputs to the row of each they hold. A loop builds an array a state, both cells naming the next, so the state picks which subscript lands in one of two arrays that hold themselves and print 0 or 1. The three random tables at n = 12 are 0.207 of their size without it."
+notes = "A command a cell on a walk that repeats no line, the shorter of a local rule's and the slotted walk that carries the size bound. The rule takes the way that jumps least over the next eight lines, and is 0.406 of the slotted walk alone over the 12 benchmark tables. Its loops are at fixed lines, where a search of 372 walks and 90,928 pairs of loops at n=12 placed them. With the mirrored halves below, 0.791 of the size before over the 12 tables, all shorter, and 0.89 on random ones at n=12. The slotted walk alone adds 30 characters a command. A backtracking search added 7.8 and is not used: it is no rule."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1596, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
+notes = "The first half is read into names, and the answer's index alternates a name and an input. The names come back in the order read, for two numbers, or reversed, for a number and its mirror. 0.781 of the size over the 12 benchmark tables, two of them shorter. Chars at n=8 / 10 / 12: a < b 420 / 436 / 479, palindromes 325 / 335 / 399. The witness rules name no such table; test_shared_routes pins one."
+
+[ablations.packed_words]
+kind = "replay"
+baseline_revision = "e8b6103581e08653ae8d0291a8212f5b72722b35"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 22914, after = 3544, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
+notes = "A cell of t took an assignment and about ten characters of walk, and held one name: 78 percent of the n = 12 witness was cells, blank lines and jumps. Now a cell is a word of 64 subscripts, [digit] each, and a digit four rows: 14 one-letter variables and 0 and 1, set by the first two inputs to the row of each they hold. A loop builds an array a state, both cells naming the next, so the state picks which subscript lands in one of two arrays that hold themselves and print 0 or 1. The three random tables at n = 12 are 0.148 of their size without it."
 
 [ablations.eight_rows_a_number]
 kind = "replay"
 baseline_revision = "9e6f300d8b75146519e993f6b9fb01cb39f430d2"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4737, after = 3968, unit = "chars" }
+source = { before = 4737, after = 3544, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -139,11 +139,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 175 }
+"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }
 "00001100" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 180 }
-"00110110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 327 }
-"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 168 }
-"01101001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 175 }
-"0110100110010110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 182 }
-"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 405 }
-"11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 175 }
+"00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 290 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 141 }
+"01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }
+"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 155 }
+"1101001101101101" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24, "8" = 24, "9" = 24, "10" = 24, "11" = 24, "12" = 24, "13" = 24, "14" = 24, "15" = 24 }, source_units = 366 }
+"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }

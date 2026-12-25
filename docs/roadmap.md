@@ -337,8 +337,9 @@ generator and the route still clears its bar.
   first code (5), its and Super SNUSP's start for the state codes (at most 202;
   fitting outward from a power of two leaves programs up to 28% longer), SLOW ACV MAMMALIAN's `SEED` counts (8 to 256), Taglate's ASCII
   seed (one pass over the characters makes it 25% longer, 2.4 times at worst).
-- **Walks and padding:** ZTOALC L's walks and loop pairs (90,928 at n=12) and
-  its coprime step (73), ROTfuck's pads (4 fixed pairs), Malbolge's lookup phase, Line's
+- **Walks and padding:** ROTfuck's pads (4), Malbolge's lookup phase (one of 94
+  values, the same for every table; 40 work, no pattern seen), ZTOALC L's loops at
+  line 379 (a constant picked offline from a list of starts and bands).
   strand cuts (three kept a cut).
 
 ## Scaling-removed languages

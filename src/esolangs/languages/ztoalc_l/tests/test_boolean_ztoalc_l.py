@@ -1,6 +1,6 @@
 """ZTOALC L generator tests."""
 
-from itertools import pairwise
+from itertools import pairwise, product
 
 import pytest
 
@@ -32,10 +32,10 @@ def test_slotted_walks_never_repeat() -> None:
 
 @pytest.mark.medium
 def test_looped_walks_test_the_line_under_the_loop() -> None:
-    """One is found whatever follows, and each test jumps back into its loop."""
-    before, lead, body, tail = 29, 5, 7, 2
-    for after in (*range(20, 160, 9), *range(200, 1200, 199)):
-        found = walk.looped_walk(before, lead, body, tail, after)
+    """Each test jumps back into its loop, however many commands lead to it."""
+    lead, body, tail = 5, 7, 2
+    for before, after in product((27, 33, 45), (*range(20, 44, 3), 146, 275, 1000)):
+        found = walk.looped_walk(before, after)
         assert found is not None
         looped, spare = found
         inner = before + lead + spare[0]

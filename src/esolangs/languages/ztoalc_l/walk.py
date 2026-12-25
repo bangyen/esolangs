@@ -7,74 +7,115 @@ a command line moves the pointer on by the Collatz step, and any other holds
 
 from __future__ import annotations
 
-from itertools import accumulate, product
-from math import ceil, gcd, log2
+from collections.abc import Iterator
+from itertools import islice
+from math import ceil, log2
 
 type Walk = list[tuple[int, bool]]
 
-#: Lines under a steered walk's threshold a command.  From 1.8 to 2.4 the walk
-#: nearly always finishes; trying nine widths saved 8.4% on the 12 benchmark tables.
-_WIDTH = 2
+#: Lines a steered walk looks ahead.  Twelve save 2% more.
+_AHEAD = 8
 
 
 def _step(line: int) -> int:
     return 3 * line + 1 if line % 2 else line // 2
 
 
-def _steered(commands: int, turn: int = 0) -> Walk | None:
-    """Step from odd lines under the threshold and even ones over it.
+def _halved(line: int) -> Walk:
+    """Return the walk down to line 2 that halves the even lines."""
+    walk = [(line, line % 2 == 0)]
+    while line != 2:
+        line = line + 1 if line % 2 else line // 2
+        walk.append((line, line % 2 == 0))
+    return walk
 
-    Any other line jumps, which mends its parity, and so does one whose step
-    is taken or leads only to taken lines within two more.  With ``commands``
-    nearly placed it halves down to line 2.  None where it is walled in: each
-    line is settled as it is met.  The first ``turn`` commands go on narrower
-    ground, where a line under one already met, which closes a loop, is common.
+
+def _steered(
+    line: int, commands: int, low: int, high: int, used: set[int]
+) -> Iterator[tuple[int, bool]]:
+    """Walk from ``line`` within ``low`` to ``high``, the way that jumps least.
+
+    It is the least over the next :data:`_AHEAD` lines, none in ``used``.  Where
+    none are left the walk makes for the middle.  It halves down to line 2 as soon
+    as that places the last of ``commands`` and meets no line in ``used``.  Each
+    line is settled as it is met, so it may be walled in, and then ends short of 2.
     """
-    wide = max(5, _WIDTH * commands)
-    threshold = 3 * turn // 2 or wide
-    used: set[int] = set()
 
     def free(line: int, depth: int) -> bool:
-        if line in used:
-            return False
-        return (
+        return line not in used and (
             depth == 0
             or line == 2
             or free(_step(line), depth - 1)
             or free(line + 1, depth - 1)
         )
 
-    walk: Walk = []
-    line, left = threshold, commands
-    while line != 2:
+    def most(line: int, depth: int) -> int:
+        """Return the most commands on the next lines, under 0 if they end."""
+        if line in used or not low <= line <= high:
+            return -_AHEAD - 2
+        if depth == 0:
+            return 0
         used.add(line)
-        if commands - left >= turn:
-            threshold = wide
-        halving = line >= threshold or left < line.bit_length()
-        steps = halving != line % 2
-        if not free(_step(line) if steps else line + 1, 2):
+        placed = 1 + most(_step(line), depth - 1)
+        # A jump leaves one line fewer for commands.
+        if placed < depth - 1:
+            placed = max(placed, most(line + 1, depth - 1))
+        used.remove(line)
+        return placed
+
+    while True:
+        down = _halved(line)
+        if commands <= sum(steps for _, steps in down) and used.isdisjoint(
+            line for line, _ in down
+        ):
+            yield from down
+            return
+        used.add(line)
+        stepped, jumped = 1 + most(_step(line), _AHEAD), most(line + 1, _AHEAD)
+        steps = stepped >= jumped
+        if max(stepped, jumped) < 0:
+            steps = (line % 2 == 0) == (line >= 2 * high // 5)
+        if not free(_step(line) if steps else line + 1, 3):
             steps = not steps
-            if not free(_step(line) if steps else line + 1, 2):
-                return None
-        walk.append((line, steps))
-        left -= steps
+            if not free(_step(line) if steps else line + 1, 3):
+                return
+        yield line, steps
+        commands -= steps
         line = _step(line) if steps else line + 1
-        if left < -commands:
-            return None
-    return [*walk, (2, True)] if left <= 1 else None
+
+
+def _coprime(low: float, high: float, most: int) -> tuple[int, int]:
+    """Return a coprime p and q, q at most ``most``, with p/q in ``low`` to ``high``.
+
+    The first fraction between them on the Stern-Brocot tree, added to one it lies
+    between as often as fits, gives fractions in lowest terms that near it.
+    """
+    under, over = (0, 1), (1, 1)
+    while True:
+        p, q = under[0] + over[0], under[1] + over[1]
+        if p < low * q:
+            under = p, q
+        elif p > high * q:
+            over = p, q
+        else:
+            break
+    found = [(p, q)]
+    for start, step in (under, over):
+        times = (most - step) // q
+        near = start + times * p, step + times * q
+        if low * near[1] <= near[0] <= high * near[1]:
+            found.append(near)
+    return max(found, key=lambda pair: pair[1])
 
 
 def _slotted(commands: int) -> Walk:
     """Visit slots of [X, 2X) in an order that repeats none; docs/proofs."""
-    # From 1,695 lines on some q within a few percent of the first has a p.
+    # Four lines a command leave slots to spare: 2% at 2,632 commands, the least of
+    # those tried up to five million.
     base = 4 * commands + 1695
     lead, spare = 3.5, 0.5
-    q = int(base / 8.4)
-    while True:
-        p = ceil(q * log2(1.5 * (1 + lead / base)))
-        if p <= q * log2(1.5 * (1 + (lead + spare) / base)) and gcd(p, q) == 1:
-            break
-        q -= 1
+    low, high = (log2(1.5 * (1 + over / base)) for over in (lead, lead + spare))
+    p, q = _coprime(low, high, int(base / 8.4))
     walk: Walk = []
     # The last slots of the cycle, as many as hold the commands.
     slot = -min(q - 1, commands // 2 + 1) * p % q
@@ -96,10 +137,7 @@ def _slotted(commands: int) -> Walk:
         walk += [(line, True), (3 * line + 1, True)]
         line = (3 * line + 1) // 2
         slot = (slot + p) % q
-    while line != 2:
-        walk.append((line, line % 2 == 0))
-        line = line + 1 if line % 2 else line // 2
-    return [*walk, (2, True)]
+    return walk + _halved(line)
 
 
 def _last(walk: Walk, commands: int) -> Walk:
@@ -116,46 +154,34 @@ def _size(walk: Walk) -> int:
     return max(line for line, _ in walk) + 9 * sum(not held for _, held in walk)
 
 
-def looped_walk(
-    before: int, lead: int, body: int, tail: int, after: int
-) -> tuple[Walk, tuple[int, int, int]] | None:
-    """Return a short walk with a loop in a loop, and its spare commands.
+def looped_walk(before: int, after: int) -> tuple[Walk, tuple[int, int, int]] | None:
+    """Return a walk with a loop in a loop, and its spare commands.
 
-    ``before`` commands lead to the outer loop, which holds ``lead`` commands, the
-    inner loop of ``body`` and its test, then ``tail`` and its own test; ``after``
-    follow.  ``jump if`` moves up onto a loop's first line, and the Collatz step
-    goes on.  Commands to spare come after ``lead``, ``body`` and ``tail``.
+    ``before`` commands lead to the outer loop, which holds five commands, the inner
+    loop of seven and its test, then two and its own test; ``after`` follow.
+    ``jump if`` moves up onto a loop's first line, and the Collatz step goes on.
+    Commands to spare come after the five, the seven and the two.
     """
-    total = before + lead + body + tail + after + 2
-    found: list[tuple[Walk, tuple[int, int, int]]] = []
-    for commands in range(total, total + total // 8 + 34, total // 20 + 4):
-        for turn in range(20, 144, 2):
-            walk = _steered(commands, turn) or []
-            held = [0, *accumulate(steps for _, steps in walk)]
-            met: dict[int, int] = {}
-            loops: list[tuple[int, int]] = []
-            for at, (line, steps) in enumerate(walk):
-                if steps and line + 1 in met:
-                    loops.append((met[line + 1], at))
-                met[line] = at
-            for (top, end), (first, test) in product(loops, repeat=2):
-                spare = (
-                    held[first] - held[top] - lead,
-                    held[test] - held[first] - body,
-                    held[end] - held[test] - 1 - tail,
-                )
-                if (
-                    top <= first
-                    and test < end
-                    and min(spare) >= 0
-                    and held[top] >= before
-                    and held[-1] - held[end] > after
-                ):
-                    found.append((_last(walk[:top], before) + walk[top:], spare))
-    return min(found, key=lambda pair: _size(pair[0]), default=None)
+    # Steered from line 379 between 16 and 384, a walk comes back under its lines
+    # at 48 and 56 on those at 73 and 68.  Of the starts and bands with two such loops
+    # that hold the commands, it leaves the shortest programs that were never longer
+    # than a search's by over 5%.
+    opening = list(islice(_steered(379, 100, 16, 384, set()), 74))
+    lead = opening[:48]
+    while sum(steps for _, steps in lead) < before:
+        lead.insert(0, (2 * lead[0][0], True))
+    walk = [*_last(lead, before), *opening[48:]]
+    room, used = after + 45, {line for line, _ in walk}
+    walk += _steered(_step(walk[-1][0]), after + 1, 2 * room // 5, 6 * room, used)
+    return (walk, (3, 1, 2)) if walk[-1][0] == 2 else None
 
 
 def shortest_walk(commands: int) -> Walk:
     """Return the walk of ``commands`` commands that adds fewest characters."""
-    walks = [_slotted(commands), *filter(None, [_steered(commands)])]
-    return min((_last(walk, commands) for walk in walks), key=_size)
+    high = 7 * commands + 10
+    steered = [*_steered(high // 2, commands, commands // 2, high, set())]
+    walks = [_slotted(commands), steered]
+    return min(
+        (_last(walk, commands) for walk in walks if walk and walk[-1][0] == 2),
+        key=_size,
+    )
