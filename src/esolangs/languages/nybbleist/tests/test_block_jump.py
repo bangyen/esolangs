@@ -1,4 +1,4 @@
-"""Every block count answers, with entries of one answer and of four."""
+"""Every block count and tally answers, with entries of one answer and of four."""
 
 import random
 
@@ -22,7 +22,9 @@ def test_every_jump_width_answers(ignored: tuple[int, ...], answers: int) -> Non
     for jump in generator._JUMPS:
         if jump + 2 * packed > len(used):
             continue
-        source = generator._lookup(core, used, n, jump, packed=packed)
-        program = esolangs.prepare("Nybbleist", source)
-        for row in rows:
-            assert program.run(stdin=f"{row:0{n}b}").unwrap().output == table[row]
+        for tallied in range(len(used) - jump - 2 * packed + 1):
+            source = generator._lookup(core, used, n, jump, tallied, packed=packed)
+            program = esolangs.prepare("Nybbleist", source)
+            for row in rows:
+                output = program.run(stdin=f"{row:0{n}b}").unwrap().output
+                assert output == table[row], (jump, tallied, row)
