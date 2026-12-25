@@ -214,15 +214,13 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
     table = "".join(kept[((i >> 2) & 0b111000) | ((i >> 1) & 7)] for i in range(512))
     template = fractran(table)
     assert template.split()[0].split("*").count("1^$") == 3
-    assert " 3/5^36 1/5^18 " in template
-    peak_steps = peak_bits = 0
+    # The first two words are zeros, so their fraction only takes the address.
+    assert " 1/5^20 " in template
     for row, answer in enumerate(table):
         code = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * 9, _bits(row, 9))
         io = ScriptedIO()
-        steps, written = measure_run(_Machine(code, io), limit=24)
+        measure_run(_Machine(code, io), limit=1000)
         assert io.getvalue() == str(1 + int(answer))
-        peak_steps = max(peak_steps, steps)
-        peak_bits = max(peak_bits, written.bits)
 
 
 @pytest.mark.medium
@@ -242,7 +240,7 @@ def test_packed_words_answer_every_row(repeat: int) -> None:
             layout.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n)
         )
         io = ScriptedIO()
-        measure_run(_Machine(code, io), limit=60)
+        measure_run(_Machine(code, io), limit=1000)
         assert io.getvalue() == str(1 + int(answer)), row
 
 

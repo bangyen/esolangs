@@ -63,7 +63,7 @@ construction = "esolangs.languages.fractran.generator:fractran_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1736
+size = 1491
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fractran.generator:fractran_request"
@@ -73,8 +73,9 @@ version = 3
 construction = "esolangs.languages.fractran.generator:fractran_request"
 
 [resource_evidence.execution]
-# A unit is one fraction fired: a diagram or packed run fires O(n), and a sum
-# drains in strides of powers of n + 1.
+# A unit is one fraction fired: a diagram fires O(n), a sum drains in strides
+# of powers of n + 1, and a packed run refills at most 15 times 2(span + 4)
+# address units, a span n - 7 words of n answers: O(n^2).
 growth = "poly n"
 unit = "commands"
 
@@ -107,10 +108,10 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1736 }
+source = { unit = "chars", value = 1491 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.fractran.generator:fractran_request"
-notes = "One exponent holds the row address and one holds a bank of answers. Packing wins on zero of all 65534 nonconstant four-input tables. On twelve seeds per arity the race saves 39.3% at seven inputs, 50.6% at eight, 70.5% at nineteen and 68.2% at twenty. The diagram retains twenty-input parity at 812 characters against 1015562 packed. Three-input tables total 15524 characters and 7360 commands. Seed 1847 at ten inputs drops from 4397 to 1736 characters; all 1024 rows agree. Peak commands go from 11 to 18 and written bits from 64 to 62."
+notes = "One exponent holds the row address, others words of answers. A fraction holds n-7 words, two at least, and the decoder moves the addressed four-bit chunk to one prime before it tests a bit. Off, the 12 benchmark tables are 1.25 times as long and three random ones at n=12 4.1 times. A word a fraction would be 34.6% longer on those three. About sqrt(T)/n words would be shorter from n=16, in sqrt(T) steps."

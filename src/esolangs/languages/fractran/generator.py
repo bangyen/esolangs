@@ -4,12 +4,13 @@ An input is the exponent of a prime, and a node of the diagram two fractions.
 Where few weighted sums of the inputs decide the table, they add up on the
 prime 3, and a fraction a run of equal answers tests the sum
 (:func:`_counted`; majority at n=12: 57 chars).  From five inputs the answers
-may be exponents, a word a fraction, and the row the exponent of 5 that picks
-one (:mod:`~esolangs.languages.fractran.packed`; random at n=12: 5,099 chars).
+may be exponents, several words a fraction, and the row the exponent of 5 that
+picks one (:mod:`~esolangs.languages.fractran.packed`; random at n=12: 3,786
+chars).
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 120 chars,
-    n=10 random 1847: 1,736 chars. Constants at n=8 take 71/75 chars.
+    n=10 random 1847: 1,491 chars. Constants at n=8 take 71/75 chars.
 """
 
 from __future__ import annotations
@@ -181,8 +182,10 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
 
 
 def _addressed(truth_table: str, n: int) -> TemplateLayout | None:
-    """Return the table packed into exponents, from five inputs."""
-    return packed(truth_table, n, _primes(n + 2)[3:]) if n >= 5 else None
+    """Return the table packed into exponents, from five inputs it reads."""
+    if len(essential_inputs(truth_table, n)) < 5:
+        return None
+    return packed(truth_table, n, _primes(2 * n + 2)[3:])
 
 
 def _summed(truth_table: str, n: int) -> TemplateLayout | None:
