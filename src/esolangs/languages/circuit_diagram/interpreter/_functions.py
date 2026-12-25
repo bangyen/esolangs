@@ -483,14 +483,24 @@ def _compile_function_body(
 ) -> _Topology:
     """Return one custom gate's diagram for inputs as wide as ``inputs``."""
     from esolangs.languages.circuit_diagram.interpreter import _compile
+    from esolangs.languages.circuit_diagram.interpreter._parse import _LABEL_NAME
 
     if gate.body is None:  # pragma: no cover - callers select custom gates
         raise Hint.FUNCTION_BODY.error(f"{gate.kind!r} has no function body")
     bindings = _bind_function_inputs(gate, gate.body, inputs)
     expanded = _expand_function_body(gate, gate.body, bindings)
-    declarations = [
+    # Only what the body can reach: a table function left in would be parsed
+    # again at every width, and would keep two tables from sharing a step.
+    declarations: dict[str, tuple[str, ...]] = {}
+    waiting = [gate.body]
+    while waiting:
+        for name in _LABEL_NAME.findall("\n".join(waiting.pop())):
+            if name in gate.definitions and name not in declarations:
+                declarations[name] = gate.definitions[name]
+                waiting.append(declarations[name])
+    lines = [
         line
-        for name, body in gate.definitions.items()
+        for name, body in declarations.items()
         for line in (f"{{{name}", *body, "}")
     ]
-    return _compile(tuple(declarations + expanded))
+    return _compile(tuple(lines + expanded))
