@@ -8,7 +8,7 @@ import pytest
 from esolangs.exceptions import InputExhaustedError
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import read_at
-from esolangs.languages.at_slash_quote.generator import _blocks, at_slash_quote
+from esolangs.languages.at_slash_quote.generator import _folded, at_slash_quote
 from esolangs.languages.at_slash_quote.interpreter import (
     _Machine,
     _prepare_tile,
@@ -142,14 +142,16 @@ def test_answers_do_not_depend_on_where_a_write_shows() -> None:
         assert _shared(table) == table
 
 
-@pytest.mark.parametrize("n", [3, 4, 5, 7])
-def test_the_block_walk_answers_every_row(n: int) -> None:
-    """Every path ends on its own cell, with inputs ignored around the reads."""
+@pytest.mark.parametrize(
+    ("n", "climb"), [(2, 2), (3, 3), (4, 4), (5, 2), (6, 3), (7, 4)]
+)
+def test_the_folded_table_answers_every_row(n: int, climb: int) -> None:
+    """Every climb ends on its own cell, with inputs ignored around the reads."""
     rng = random.Random(n)
     table = "".join(rng.choices("01", k=1 << n))
     used = [1, *range(3, n + 2)]
-    code = _blocks(table, used, n + 3)
-    assert len(code.split("\n")[0]) == (1 << n - 1) + 14 * n - 5 + 3
+    code = _folded(table, used, n + 3, climb)
+    assert len(code.split("\n")) == (1 << climb) + 4
     for row in range(1 << n):
         digits = ["1"] * (n + 3)
         for stream, digit in zip(used, f"{row:0{n}b}", strict=True):

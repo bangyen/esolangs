@@ -28,7 +28,6 @@ def plain(table: str) -> str:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
-    "interchangeable inputs": ("counted_lookup", None),
-    "eight-cell blocks": ("_blocks", ...),
+    "folded table": ("_folded", ...),
     "state walk": ("machine", None),
 }
