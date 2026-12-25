@@ -27,7 +27,7 @@ change of route between n=12 and n=14 distorts it):
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.8 | Tubes | 6.5 / 5.7 / 5.4 |
 | Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.9 / 5.3 / 5.2 |
 | Vines | 9.6 / 7.7 / 7.1 | Lorry | 5.7 / 4.2 / 3.8 |
-| Suffolk | 9.5 / 8.9 / 8.7 | IEBEL | 5.6 / 5.2 / 5.1 |
+| Suffolk | 9.5 / 8.9 / 8.7 | IEBEL | 4.5 / 3.8 / 3.6 |
 
 Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
@@ -51,11 +51,10 @@ BrainIf: 62% of a random n=12 program is the jumps, 13 characters for four rows,
 the lines that pick a group and 12% the words (`notes/brainif-data/`).  A jump lands
 with the kept value still in the cell, so a word needs a line for each value: words of
 eight rows would take 2,048.  A second value at its least cost saves 6.5% (2026-12-25).
-IEBEL: 72% of a random n=12 program is 512 loads.  Ordering a bank's loads,
-one-digit registers and banks that run on into the next save 6.5%, 5.2% and 7.2% at
-most alone, and 0.889 together (built, 2026-12-25), no part at 10%.  A de Bruijn run
-of words is out: a jump names a fixed line, so entering it takes 6,647 characters
-before the run, against 6,195 now.
+IEBEL: a load holds
+twelve rows since 2026-12-25, eight in its value and four in the jump it takes when
+its register was marked (notes/iebel-jumps/).  Eight in the jump would take 256
+lines to land on, 1,792 characters of some 5,000 at n=12.
 Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
 Suffolk: 64% of a random n=12 program is counter writes and 19% the countdown's
 steps; a cell gains at most 1 a write, so no literal holds many rows, and a second
