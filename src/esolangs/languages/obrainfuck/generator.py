@@ -29,7 +29,7 @@ from esolangs.generation.projection import (
     read_at,
     signed_sums,
 )
-from esolangs.generation.raw_index import PRINT, add, chain_inputs, read
+from esolangs.generation.raw_index import PRINT, add, chain_inputs, place_lookup, read
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import cancelled
 from esolangs.runtime._program import Program
@@ -48,17 +48,6 @@ _SUMMED = 6
 def _steps(stride: int) -> str:
     """Move the head one stride left more than the cell holds."""
     return f"[{'<' * stride}+{'>' * stride}[-]{'<' * stride}]"
-
-
-def _lookup(truth_table: str, n: int) -> str:
-    """Move to the row's cell from an empty one right of the first."""
-    used = essential_inputs(truth_table, n)
-    rows = read_at(truth_table, used, n)
-    code = ">>".join("+" * int(row) for row in reversed(rows)) + ">"
-    gaps = [b - a - 1 for a, b in pairwise([-1, *used, n])]
-    for at, gap in enumerate(gaps[:-1], 1):
-        code += "," * gap + read(2) + f"[-{'<' * (2 << (len(used) - at))}]"
-    return code + "," * gaps[-1] + "[-]" * (gaps[-1] > 0) + "<" + PRINT
 
 
 def _grouped(table: str, used: Sequence[int], n: int) -> str:
@@ -161,7 +150,8 @@ def obrainfuck(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` after consuming all inputs."""
     n = _validate_truth_table(truth_table)
     used = essential_inputs(truth_table, n)
-    programs = [_lookup(truth_table, n)]
+    rows = read_at(truth_table, used, n)
+    programs = [place_lookup(rows, used, n)]
     programs += [
         _weighted(summed)
         for summed in signed_sums(input_weights(truth_table, n))
@@ -169,7 +159,7 @@ def obrainfuck(truth_table: str) -> str:
         if len(summed.outputs) < 256
     ]
     if len(used) > 1:
-        programs.append(_grouped(read_at(truth_table, used, n), used, n))
+        programs.append(_grouped(rows, used, n))
     if (constant := _constant(truth_table, n)) is not None:
         programs.append(constant)
     if found := machine(truth_table):

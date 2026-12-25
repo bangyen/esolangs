@@ -14,6 +14,7 @@ from esolangs.generation.projection import (
     read_at,
     signed_sums,
 )
+from esolangs.generation.raw_index import place_lookup
 from esolangs.languages.obrainfuck import generator
 from esolangs.languages.obrainfuck.interpreter import ordinal_brackets, run
 from esolangs.runtime.io import ScriptedIO
@@ -53,14 +54,16 @@ def test_every_program_answers_under_ordinal_pairing(n: int) -> None:
         mask = sum(1 << (n - 1 - i) for i in ignored)
         draws = random.Random(n).choices("01", k=size)
         table = "".join(draws[row & ~mask] for row in range(size))
-        programs = [generator._lookup(table, n)]
+        used = essential_inputs(table, n)
+        rows = read_at(table, used, n)
+        programs = [place_lookup(rows, used, n)]
         programs += [
             generator._weighted(summed)
             for summed in signed_sums(input_weights(table, n))
             if len(summed.outputs) < 256
         ]
-        if len(used := essential_inputs(table, n)) > 1:
-            programs.append(generator._grouped(read_at(table, used, n), used, n))
+        if len(used) > 1:
+            programs.append(generator._grouped(rows, used, n))
         if found := machine(table):
             programs.append(generator._walk(found, n))
         rows = range(size) if n < 5 else (0, 1, size // 3, size - 2, size - 1)

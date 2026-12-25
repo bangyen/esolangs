@@ -5,13 +5,13 @@
 backlinks = 2031
 
 [deep_arities]
-# Dense commands double an input (54,947 at n=10 to 1,234,519 at 14); four rows
+# Dense commands double an input (113,237 at n=10 to 1,152,250 at 14); four rows
 # of n=14 pass STEP_CAP together.
 execution = 13
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "raw digits summed into an index, and later inputs by their place, move the head over pairs of rows; a table few values of a weighted sum settle is indexed by it, and one that few states answer is a loop over the inputs"
+qualification = "a row a cell, each input moving the head by its place, or a cell a pair of rows, counts of the inputs moving the head in strides that clear the cells they end on; a table few values of a weighted sum settle is indexed by it, and one that few states answer is a loop over the inputs"
 
 [catalogue]
 folding_constant_local = "constant_output"  # a constant half still takes its cells
@@ -20,14 +20,14 @@ folding_constant_local = "constant_output"  # a constant half still takes its ce
 folds_without_tree = true
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 971, "1" = 981, "2" = 981, "3" = 998, "4" = 981, "5" = 998, "6" = 998, "7" = 1022 }, source_units = 92 }
-"00001100" = { commands_by_row = { "0" = 674, "1" = 676, "2" = 691, "3" = 693, "4" = 674, "5" = 676, "6" = 684, "7" = 686 }, source_units = 57 }
-"00110110" = { commands_by_row = { "0" = 889, "1" = 913, "2" = 878, "3" = 888, "4" = 913, "5" = 944, "6" = 888, "7" = 905 }, source_units = 72 }
-"0110" = { commands_by_row = { "0" = 581, "1" = 598, "2" = 581, "3" = 591 }, source_units = 58 }
-"01101001" = { commands_by_row = { "0" = 904, "1" = 921, "2" = 904, "3" = 914, "4" = 921, "5" = 945, "6" = 914, "7" = 931 }, source_units = 86 }
-"0110100110010110" = { commands_by_row = { "0" = 1080, "1" = 1104, "2" = 1073, "3" = 1090, "4" = 1104, "5" = 1135, "6" = 1090, "7" = 1114, "8" = 1073, "9" = 1090, "10" = 1073, "11" = 1083, "12" = 1090, "13" = 1114, "14" = 1083, "15" = 1100 }, source_units = 75 }
-"1101001101101101" = { commands_by_row = { "0" = 1346, "1" = 1384, "2" = 1307, "3" = 1331, "4" = 1425, "5" = 1477, "6" = 1358, "7" = 1396, "8" = 1307, "9" = 1331, "10" = 1296, "11" = 1306, "12" = 1358, "13" = 1396, "14" = 1319, "15" = 1343 }, source_units = 104 }
-"11111110" = { commands_by_row = { "0" = 971, "1" = 981, "2" = 981, "3" = 998, "4" = 981, "5" = 998, "6" = 998, "7" = 1022 }, source_units = 92 }
+"00000001" = { commands_by_row = { "0" = 968, "1" = 980, "2" = 980, "3" = 997, "4" = 980, "5" = 997, "6" = 997, "7" = 1019 }, source_units = 91 }
+"00001100" = { commands_by_row = { "0" = 678, "1" = 680, "2" = 695, "3" = 697, "4" = 674, "5" = 676, "6" = 688, "7" = 690 }, source_units = 59 }
+"00110110" = { commands_by_row = { "0" = 891, "1" = 913, "2" = 874, "3" = 888, "4" = 913, "5" = 940, "6" = 888, "7" = 907 }, source_units = 70 }
+"0110" = { commands_by_row = { "0" = 583, "1" = 600, "2" = 579, "3" = 593 }, source_units = 58 }
+"01101001" = { commands_by_row = { "0" = 906, "1" = 923, "2" = 902, "3" = 916, "4" = 923, "5" = 947, "6" = 916, "7" = 933 }, source_units = 86 }
+"0110100110010110" = { commands_by_row = { "0" = 1081, "1" = 1103, "2" = 1072, "3" = 1091, "4" = 1103, "5" = 1132, "6" = 1091, "7" = 1113, "8" = 1072, "9" = 1091, "10" = 1070, "11" = 1082, "12" = 1091, "13" = 1113, "14" = 1082, "15" = 1101 }, source_units = 74 }
+"1101001101101101" = { commands_by_row = { "0" = 1341, "1" = 1375, "2" = 1306, "3" = 1328, "4" = 1410, "5" = 1452, "6" = 1353, "7" = 1387, "8" = 1306, "9" = 1328, "10" = 1291, "11" = 1305, "12" = 1353, "13" = 1387, "14" = 1318, "15" = 1340 }, source_units = 101 }
+"11111110" = { commands_by_row = { "0" = 969, "1" = 983, "2" = 983, "3" = 1002, "4" = 983, "5" = 1002, "6" = 1002, "7" = 1026 }, source_units = 92 }
 
 [ablations]
 archive_refs = [
@@ -94,7 +94,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1608
+size = 1260
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -129,7 +129,7 @@ tests = [
 kind = "replay"
 baseline_revision = "61512427177c2f1b32cf56ab636b478d8f89e279"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 145, after = 93, unit = "chars" }
+source = { before = 145, after = 90, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -137,15 +137,15 @@ audited = 2026-12-24
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 notes = "The counted walk took one stride a matching input, on a symmetric or one-row table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a raw input is added its weight over, the offset takes the 48s off at once, and the walk spends the weighted sum over the answers by a count a class, while that index fits a byte. Of 10,749 corpus tables 3,080 programs changed, their 51,580 rows right, every one shorter (best 44.1%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every weight flattened to 1 reads 00010101 row 3 wrong."
 
-[ablations.raw_walk_20261220]
+[ablations.packed_table_20261225]
 kind = "replay"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2033, after = 1608, unit = "chars" }
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 4959, after = 4396, unit = "chars" }
 budget = 30
 band = "fast"
-rows = [0, 341, 682, 1023]
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-25
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
-notes = "Every input cost 49 characters to read. The raw digits are now summed and one fix takes off their excess modulo 256; the sum walks over the whole table, two rows a cell with an empty cell after each or after eight."
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+notes = "Two rows a cell stood with an empty cell after each or after eight, where a count or an input's 1 moved the head, and three inputs copied the halves of an eight. No cell is empty now: a count clears the cell it moves to, whose rows are passed. The first seven inputs count strides as wide as the rest need, those are summed on the cell reached, and the sum of outputs is walked the same way. Three random tables at n=12: 4,973, 5,006 and 5,004 -> 4,409, 4,443 and 4,441; n=14 0.926, n=10 0.784, n=9 0.745; the 12 benchmark tables 0.921 at n=12, no table longer. Steps at n=12 100,060 -> 96,814. 4,602 rows at n=2 to 14 right, ignored inputs among them; with 01 stored as 10 is, 854 are wrong. Growth in steps an input on dense tables to n=13 is 1.64, linear from n=8, where the count reaches its seven inputs. Script: notes/bf-clear/."
