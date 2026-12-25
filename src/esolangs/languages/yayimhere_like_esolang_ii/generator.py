@@ -8,10 +8,11 @@ are spelled closed-form: a numeral m applied to n is n^m, so 257 is
 succ(16^2), 49 is 7^2 and 50 is 2*5^2.
 
 The table is pairs ``r L (r R)`` over leaves i and r, which one picker applied
-Church-n times halves per input ([ablations.pair_tree]), or over codes for four
-rows, which the last two inputs decode (:data:`_CODES`).  A skip reads each run
-of ignored inputs where that is shorter.  A table few states answer repeats one
-reading term instead (:func:`_walked`, [ablations.state_machine]).
+Church-n times halves per input ([ablations.pair_tree]), or over codes for four rows,
+which the last two inputs decode (:data:`_CODES`).  A skip reads each run of ignored
+inputs where that is shorter.  A constant table is skips and one leaf.  A table few
+states answer repeats one reading term instead (:func:`_walked`,
+[ablations.state_machine]).
 
 Size:
     The pair tree is 6T+26bl(n)+50bit_count(n)+947 chars, and at most 2T+26bl(m)+
@@ -24,6 +25,7 @@ from collections.abc import Sequence
 from itertools import groupby
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -393,9 +395,26 @@ def _walked(table: str, kept: Sequence[int], n: int) -> str | None:
     return _text(_app(chain, states[found.start], "i"))
 
 
+def _skip_to(rest: _Term) -> _Term:
+    """Read an input into the junk, then go on as ``rest``."""
+    callback = _lambda(_app(rest, _app("ch", "junk"), "tail"), "ch", "tail")
+    return _lambda(_app("stream", callback), "junk", "stream")
+
+
+def _constant(bit: int, n: int) -> str:
+    """Skip ``n`` inputs, spelled out or counted, to one leaf printing ``bit``."""
+    spelled = leaf = _LEAF_TERMS[bit]
+    for _ in range(n):
+        spelled = _skip_to(spelled)
+    counted = _app(_church(n), _lambda(_skip_to("next"), "next"), leaf)
+    return min((_text(_app(term, "i")) for term in (spelled, counted)), key=len)
+
+
 def yayimhere_like_esolang_ii(truth_table: str) -> str:
     """Return a program that prints the selected Boolean digit."""
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        return _constant(int(bit), n)
     essential = tuple(essential_inputs(truth_table, n))
     # Skipping an ignored input costs more than its pairs in a small table.
     programs = [
