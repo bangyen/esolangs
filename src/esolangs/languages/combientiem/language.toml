@@ -9,62 +9,29 @@ admitted = 2026-12-01T23:00:00+00:00
 version = 1
 archive_context = {}
 
-[ablations.macros_20261202]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 355, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.combientiem.generator:combientiem_request"
-notes = "macros u, v for Na, Nb once there are more than five definitions (before the closer): 861 chars against 1003 spelling Na, Nb out (n=8 random 1847); 2623 against 3085 at n=10; 13.4/14.2/14.7% over 40/40/10 random tables at n=7/8/9"
-
-[ablations.closer_20261217]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 355, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.combientiem.generator:combientiem_request"
-notes = "closer e (Comp entry z, R's Interp entry z) for each inner LD: 715 chars against 861 (n=8 random 1847); 2157 against 2623 at n=10; 16.3/17.0/18.0% mean over 200 random tables at n=7/8/12, never worse; +3 steps per closer run"
-
-[ablations.opener_20261217]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 355, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.combientiem.generator:combientiem_request"
-notes = "opener o (Comp entry Na, the R queued after it left in a's binding) for each closer-Na pair: 639 chars against 715 (n=8 random 1847); 1921 against 2157 at n=10; 10.4/10.6/11.1% over 300/300/20 random tables at n=7/8/12, never worse over 300 tables at each n=1..8; +2 steps per a input on the path"
-
 [ablations.comp_bindings_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 355, unit = "chars" }
+source = { value = 544, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
-notes = "bindings in the inputs' Comp entries (Mb, opener Ma) with R's Comp entry 0, so inputs fire in Comp mode and a node needs no closer: 555 chars against 639 (n=8 random 1847); 1677 against 1921 at n=10.  Leaves bind both inputs to their bit (the pointer rests on a's entry), and a constant table is R<bit>D.  Never larger over all 66,706 tables at n=1..4 and 200 random tables at n=5..8 (40 at n=9, 10): 13.6% n=7, 13.1% n=8, 12.7% n=10, toward 1/8.  Every row checked at n<=8 one-line and at width 17 (notes/cb/check.py).  Leaving R's Interp entry no-op instead let a's binding gain one R per level, quadratic steps; with the Comp entry each level is 14 steps."
+notes = "Measured with the opener and the macros since removed: bindings in the inputs' Comp entries (Mb, opener Ma) with R's Comp entry 0, so inputs fire in Comp mode and a node needs no closer: 555 chars against 639 (n=8 random 1847); 1677 against 1921 at n=10.  Leaves bind both inputs to their bit (the pointer rests on a's entry), and a constant table is R<bit>D.  Never larger over all 66,706 tables at n=1..4 and 200 random tables at n=5..8 (40 at n=9, 10): 13.6% n=7, 13.1% n=8, 12.7% n=10, toward 1/8.  Every row checked at n<=8 one-line and at width 17 (notes/cb/check.py).  Leaving R's Interp entry no-op instead let a's binding gain one R per level, quadratic steps; with the Comp entry each level is 14 steps."
 
 [ablations.stored_table_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 5165, after = 1455, unit = "chars" }
+source = { before = 5165, after = 1580, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "one symbol a block of 2, 4 or 8 answers, counted past by a binary counter held in definitions, against 7 chars a diagram node.  Random tables: 0.5% n=6, 20.4% n=7, 37.4% n=8, 61.9% n=10, 72.2% n=12; steps rise about threefold at n=12, still linear."
+notes = "one symbol a block of four answers, counted past by a binary counter held in definitions, against 11 chars a diagram node.  On the 12 benchmark tables at n=8, 10 and 12 it saves 27.2% and shortens 6; steps rise 1.64x there, still linear."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -77,7 +44,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 39
+size = 41
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
@@ -86,7 +53,7 @@ construction = "esolangs.languages.combientiem.generator:combientiem_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 649
+size = 774
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
@@ -113,14 +80,13 @@ version = 3
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 
 [resource_evidence.execution]
-# Through n=5 a diagram path costs 13 steps a level; from n=6 the stored
-# table's counter runs one cycle of T/2^k ticks, 13 steps each.
+# A diagram path costs a constant number of steps a level; the stored table's
+# counter runs one cycle of T/4 ticks, a constant number each.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The initial source is the peak: definitions keep at most 4/7 of the
-# program's characters.
+# The initial source is the peak: a definition is shorter than its spelling.
 growth = "linear"
 unit = "bits"
 
@@ -129,23 +95,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 102, "1" = 102, "2" = 102, "3" = 102, "4" = 102, "5" = 102, "6" = 102, "7" = 102 }, source_units = 38 }
-"00001100" = { commands_by_row = { "0" = 64, "1" = 64, "2" = 64, "3" = 64, "4" = 74, "5" = 74, "6" = 74, "7" = 74 }, source_units = 45 }
-"00110110" = { commands_by_row = { "0" = 120, "1" = 120, "2" = 120, "3" = 120, "4" = 120, "5" = 120, "6" = 120, "7" = 120 }, source_units = 58 }
-"0110" = { commands_by_row = { "0" = 83, "1" = 83, "2" = 83, "3" = 83 }, source_units = 37 }
-"01101001" = { commands_by_row = { "0" = 102, "1" = 102, "2" = 102, "3" = 102, "4" = 102, "5" = 102, "6" = 102, "7" = 102 }, source_units = 38 }
-"0110100110010110" = { commands_by_row = { "0" = 121, "1" = 121, "2" = 121, "3" = 121, "4" = 121, "5" = 121, "6" = 121, "7" = 121, "8" = 121, "9" = 121, "10" = 121, "11" = 121, "12" = 121, "13" = 121, "14" = 121, "15" = 121 }, source_units = 39 }
-"1101001101101101" = { commands_by_row = { "0" = 148, "1" = 148, "2" = 148, "3" = 148, "4" = 148, "5" = 148, "6" = 148, "7" = 148, "8" = 148, "9" = 148, "10" = 148, "11" = 148, "12" = 148, "13" = 148, "14" = 148, "15" = 148 }, source_units = 69 }
-"11111110" = { commands_by_row = { "0" = 102, "1" = 102, "2" = 102, "3" = 102, "4" = 102, "5" = 102, "6" = 102, "7" = 102 }, source_units = 38 }
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 649, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.combientiem.generator:combientiem_request"
-notes = "The first half's inputs are kept in entries of a name each, `M<name>R<input>D`, and called between the second half's. Without the R the input ran as the entry was made: 100 of 260 rows had no answer. Chars at n=10 / 12 / 14: a < b 354 -> 96 / 653 -> 103 / 2,436 -> 110, a = b 318 -> 86 / 608 -> 93 / 2,450 -> 100, a & b not 0 327 -> 86 / 617 -> 93 / 2,436 -> 100. 527 corpus tables: 29 changed, none grew, 58,515 -> 44,869, 116 of their rows right; 250 random machines of up to 32 states forced onto the walk, 3,736 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+"00000001" = { commands_by_row = { "0" = 78, "1" = 78, "2" = 78, "3" = 78, "4" = 78, "5" = 78, "6" = 78, "7" = 78 }, source_units = 40 }
+"00001100" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 69, "5" = 69, "6" = 69, "7" = 69 }, source_units = 52 }
+"00110110" = { commands_by_row = { "0" = 104, "1" = 104, "2" = 104, "3" = 104, "4" = 104, "5" = 104, "6" = 104, "7" = 104 }, source_units = 72 }
+"0110" = { commands_by_row = { "0" = 65, "1" = 65, "2" = 65, "3" = 65 }, source_units = 39 }
+"01101001" = { commands_by_row = { "0" = 78, "1" = 78, "2" = 78, "3" = 78, "4" = 78, "5" = 78, "6" = 78, "7" = 78 }, source_units = 40 }
+"0110100110010110" = { commands_by_row = { "0" = 91, "1" = 91, "2" = 91, "3" = 91, "4" = 91, "5" = 91, "6" = 91, "7" = 91, "8" = 91, "9" = 91, "10" = 91, "11" = 91, "12" = 91, "13" = 91, "14" = 91, "15" = 91 }, source_units = 41 }
+"1101001101101101" = { commands_by_row = { "0" = 130, "1" = 130, "2" = 130, "3" = 130, "4" = 130, "5" = 130, "6" = 130, "7" = 130, "8" = 130, "9" = 130, "10" = 130, "11" = 130, "12" = 130, "13" = 130, "14" = 130, "15" = 130 }, source_units = 89 }
+"11111110" = { commands_by_row = { "0" = 78, "1" = 78, "2" = 78, "3" = 78, "4" = 78, "5" = 78, "6" = 78, "7" = 78 }, source_units = 40 }

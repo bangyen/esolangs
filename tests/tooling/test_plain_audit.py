@@ -44,7 +44,6 @@ PENDING = frozenset(
 b_tapemark
 bfstack
 brainfuck
-combientiem
 line
 malbolge
 qrain
