@@ -5,6 +5,8 @@ from __future__ import annotations
 import itertools
 from collections.abc import Sequence
 
+from esolangs.languages.cod.interpreter import _Image, _land, _State
+
 type Cells = dict[tuple[int, int], str]
 #: For each state, the state to go to on a 0 and on a 1, and whether a 2 halts.
 type Automaton = list[tuple[int, int, bool]]
@@ -332,3 +334,8 @@ def shed(*, again: bool) -> str:
     for top, left in ((6, 7), (row, col)):
         right(cells, top, left, "---".rjust(wide - left))
     return draw(cells)
+
+
+def readers(state: _State, image: _Image) -> int:
+    """How many cods land on a read dot this tick."""
+    return sum(_land(image, cod)[2] == "read" for cod in state)

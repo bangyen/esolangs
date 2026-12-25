@@ -233,11 +233,6 @@ def _land(image: _Image, cod: _Cod) -> _Landing:
     return cell, d, ch if ch in ")(-<_+" else ""
 
 
-def _readers(state: _State, image: _Image) -> int:
-    """How many cods land on a read dot this tick."""
-    return sum(_land(image, cod)[2] == "read" for cod in state)
-
-
 def _advance(
     state: _State,
     image: _Image,

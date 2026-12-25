@@ -219,19 +219,6 @@ def named_orders(inputs: Sequence[int]) -> Iterator[list[int]]:
     yield from (plain, step, plain[::-1], step[::-1])
 
 
-def background_prefixes(table: str) -> Iterator[tuple[int, int]]:
-    """Yield an XOR mask and final contrasting index after moving its block."""
-    for bit in "01":
-        start = table.find(bit)
-        if start < 0:
-            continue
-        stop = table.rfind(bit)
-        suffix = (1 << (start ^ stop).bit_length()) - 1
-        mask = start & ~suffix
-        if mask:
-            yield mask, stop & suffix
-
-
 def input_weights(
     truth_table: str, n: int, *, essential: list[int] | None = None
 ) -> WeightedLookup:
