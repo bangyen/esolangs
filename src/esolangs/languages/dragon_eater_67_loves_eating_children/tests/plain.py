@@ -1,0 +1,42 @@
+"""The simplest !dragon!eater!67!loves!eating!children! generator: a full tree.
+
+``W_i = [M, F, W_i+1]`` holds input i in M; a node runs one half in ``W_i+1`` and
+leaves ``W_i = [W_i+1]``, a 1 marks the last queue, and the tail reads the mark.
+"""
+
+
+def plain(table: str) -> str:
+    n = len(table).bit_length() - 1
+
+    def tree(entries: str) -> str:
+        half = len(entries) // 2
+        if not half:
+            return "!" * int(entries)
+        zero, one = tree(entries[:half]), tree(entries[half:])
+        return f"[,,v{one}^!!.],[,v{zero}^!.],"
+
+    load = "!..v".join(["!v!$^!.v!^."] * n)
+    return (
+        "!v"
+        + load
+        + "!"
+        + "^." * (n - 1)
+        + tree(table)
+        + "v" * (n - 1)
+        + "["
+        + "^" * n
+        + "!,]"
+    )
+
+
+def _all_apart(table: str) -> list[list[int]]:
+    """Number every subtable apart."""
+    n = len(table).bit_length() - 1
+    return [list(range(1 << depth)) for depth in range(n + 1)]
+
+
+ROUTES = {
+    "ignored inputs": ("chunks.subtree_ids", _all_apart),
+    "rewritten chunks": ("chunk_dragon", None),
+    "state walk": ("walk_dragon", None),
+}

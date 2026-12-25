@@ -17,39 +17,28 @@ workspace = 15
 version = 1
 archive_context = {}
 
-[ablations.last_level_forms_20261201]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2283, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-01
-construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `,`, 00: `..`, 10: `[,,!],`): 8965 chars against 12404 for full nodes whose one-leaf marks L (n=10 random 1847); 653 against 860 at n=6"
-
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 12, rule = "majority" }
-source = { value = 530, unit = "chars" }
+source = { value = 536, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "One loop feeds the inputs to a state machine (walk.py), raced. Chars before any walk and now at n=8 / 12 / 14: two adjacent ones 588 -> 219 / 1,505 -> 243 / 1,783 -> 255, contains 101 646 -> 267 / 1,879 -> 291 / 2,253 -> 303, contains 0110 700 -> 315 / 2,217 -> 339 / 2,691 -> 351, divisible by 7 677 -> 445 / 1,472 -> 469 / 1,798 -> 481, parity 452 -> 177 / 708 -> 201 / 856 -> 213, majority 576 -> 364 / 1,075 -> 530 / 1,325 -> 619. The inputs are held first, so their queue may turn by two and bring two numbers' bits in step (generation.machine.machines): a < b 567 -> 325 / 3,343 -> 353 / 10,575 -> 367, a = b 544 -> 273 / 3,224 -> 301 / 10,328 -> 315, a + b carries 511 -> 319 / 3,095 -> 353 / 10,071 -> 367, a with more ones than b 606 -> 340 / 1,075 -> 497 / 1,325 -> 606. Against walks in the order given, 521 corpus tables: 197 changed, none grew, 215,988 -> 170,158, 1,576 of their rows right; 326 tables forced onto a walk, 3,140 rows right. The size to beat caps the finder's states: 19.7 s -> 6.6 s over the corpus, the same programs. Random tables from n=4 keep their programs."
+notes = "One loop feeds the inputs, held as a queue, to a state machine beside it (walk.py): 0.465 of the size over the 12 benchmark tables, five of them shorter. Chars at n=8 / 12: parity 181 / 205, multiples of three 221 / 245, three 1s in a row 289 / 313, balanced brackets 377 / 525, majority 366 / 536."
 
 [ablations.rewritten_chunks]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4527, after = 2283, unit = "chars" }
+source = { before = 4527, after = 2343, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "A chunked tree built each chunk's items afresh, one answer each, then two (3,341). One chunk's items now turn into the next's, a level moved by a character and an item changed by two more; a nest counts the index down at the queue's front. Against two answers an item, random tables save 7.6% at n=4, 31.6% at n=5, 33.1% at n=8, 30.9% at n=10, 29.8% at n=12 and 29.7% at n=16. The tree of chunks won on none of 17 table families at n=6 to 13, so it is gone."
+notes = "One chunk's items turn into the next's, an item a queue as long as its level, which answers two rows, and a nest counts the index down at the queue's front: 0.480 of the size over the 12 benchmark tables against the tree and the walk, six of them shorter."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -62,7 +51,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 153
+size = 157
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -71,7 +60,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 10
 rule = "random"
 seed = 1847
-size = 2283
+size = 2343
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -80,7 +69,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 12
 rule = "random"
 seed = 1847
-size = 8018
+size = 8488
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -98,7 +87,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue; from four inputs a chunk's items turn into the next's while a count at the queue's front lasts; a table few states answer is one loop over the inputs, held as one queue beside the one-hot state, each pass rotating the state by its input and building the next; that queue is filled in any order that turns bring round"
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a leaf leaves L empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a chunk's items turn into the next's while a count at the queue's front lasts; a table few states answer is one loop over the inputs, held as one queue beside the one-hot state, each pass rotating the state by its input and building the next"
 
 [resource_evidence]
 version = 3
@@ -120,11 +109,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }
-"00001100" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 84, "5" = 84, "6" = 80, "7" = 80 }, source_units = 102 }
-"00110110" = { commands_by_row = { "0" = 76, "1" = 76, "2" = 84, "3" = 84, "4" = 74, "5" = 81, "6" = 87, "7" = 85 }, source_units = 118 }
-"0110" = { commands_by_row = { "0" = 43, "1" = 49, "2" = 55, "3" = 54 }, source_units = 60 }
-"01101001" = { commands_by_row = { "0" = 72, "1" = 79, "2" = 85, "3" = 83, "4" = 85, "5" = 83, "6" = 76, "7" = 83 }, source_units = 119 }
-"0110100110010110" = { commands_by_row = { "0" = 195, "1" = 214, "2" = 212, "3" = 217, "4" = 210, "5" = 215, "6" = 217, "7" = 236, "8" = 208, "9" = 213, "10" = 215, "11" = 234, "12" = 217, "13" = 236, "14" = 234, "15" = 239 }, source_units = 153 }
-"1101001101101101" = { commands_by_row = { "0" = 114, "1" = 124, "2" = 114, "3" = 132, "4" = 115, "5" = 125, "6" = 131, "7" = 141, "8" = 140, "9" = 158, "10" = 156, "11" = 158, "12" = 157, "13" = 167, "14" = 157, "15" = 175 }, source_units = 189 }
-"11111110" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 84, "5" = 84, "6" = 87, "7" = 85 }, source_units = 105 }
+"00000001" = { commands_by_row = { "0" = 67, "1" = 77, "2" = 75, "3" = 85, "4" = 88, "5" = 98, "6" = 96, "7" = 114 }, source_units = 115 }
+"00001100" = { commands_by_row = { "0" = 70, "1" = 70, "2" = 80, "3" = 80, "4" = 86, "5" = 86, "6" = 88, "7" = 88 }, source_units = 99 }
+"00110110" = { commands_by_row = { "0" = 71, "1" = 81, "2" = 87, "3" = 97, "4" = 95, "5" = 113, "6" = 111, "7" = 113 }, source_units = 122 }
+"0110" = { commands_by_row = { "0" = 56, "1" = 65, "2" = 65, "3" = 60 }, source_units = 94 }
+"01101001" = { commands_by_row = { "0" = 75, "1" = 93, "2" = 91, "3" = 93, "4" = 109, "5" = 111, "6" = 109, "7" = 127 }, source_units = 128 }
+"0110100110010110" = { commands_by_row = { "0" = 192, "1" = 211, "2" = 213, "3" = 218, "4" = 215, "5" = 220, "6" = 218, "7" = 237, "8" = 217, "9" = 222, "10" = 220, "11" = 239, "12" = 218, "13" = 237, "14" = 239, "15" = 244 }, source_units = 157 }
+"1101001101101101" = { commands_by_row = { "0" = 104, "1" = 114, "2" = 104, "3" = 122, "4" = 105, "5" = 115, "6" = 121, "7" = 131, "8" = 130, "9" = 148, "10" = 146, "11" = 148, "12" = 147, "13" = 157, "14" = 147, "15" = 165 }, source_units = 165 }
+"11111110" = { commands_by_row = { "0" = 83, "1" = 93, "2" = 91, "3" = 101, "4" = 104, "5" = 114, "6" = 112, "7" = 114 }, source_units = 123 }
