@@ -8,7 +8,8 @@ Elsewhere it is the tail, backwards past the ``@``, where ``{`` inserts the cell
 step needs and ``}`` deletes them.  One loop reads every input and sums their
 weights, an entry a sum (:func:`_summed`).  A long table holds six rows a character:
 the high digits delete whole blocks, and each unit of the low digit halves the front
-character, which is deleted when it is spent (:func:`_packed`).  A table few states
+character, which is deleted when it is spent (:func:`_packed`); at eight inputs their
+bytes add up whole, with no parity taken.  A table few states
 answer is walked, one loop reading every input and looking the next state up
 (:func:`_walk`; n=12 two adjacent ones: 106 chars).
 
@@ -40,6 +41,9 @@ _LESS_ZERO = "{++++++[->--------<]}"
 _PARITY = "{{,{>[-<+>[-<-]>]}[<]"
 #: Double the digit into the bit.
 _HORNER = f"[{_PARITY}<<[->++<]}}>}}-]"
+#: Double the digit into the whole byte: eight doublings shift out what it held and
+#: add 48 * 255, so it ends 48 short of the index, modulo 256.
+_WHOLE = "[-<{,>[-<++>]}]"
 
 #: Rows a character holds.  63 plus them in binary is their bijective base-2
 #: numeral, one digit a row, so a character is spent exactly when it is zero.
@@ -54,6 +58,8 @@ _UNIT = "{<<}[>]}[{]{<{>-[->+<[->->+<]<]}<[>]}>>-"
 _DIGIT = 7
 #: Most bits of the low digit, which is not planted.
 _LOW = 8
+#: Inputs whose bytes are taken whole.
+_WHOLE_BITS = 8
 
 
 def _byte(value: int) -> str:
@@ -114,8 +120,8 @@ def _walk(table: str, n: int) -> str | None:
     return f"{code}0\\0\\0\\0{_byte(n)}"
 
 
-def _reader(n: int, digits: list[list[int]]) -> tuple[str, str]:
-    """Return code reading every input, and its counter cells.
+def _reader(n: int, digits: list[list[int]], body: str) -> tuple[str, str]:
+    """Return code reading every input by loops of ``body``, and its counter cells.
 
     It runs from the cell right of the counters to the last counter.  Each
     run of adjacent inputs has a counter; the first digit is left of them and
@@ -130,12 +136,12 @@ def _reader(n: int, digits: list[list[int]]) -> tuple[str, str]:
                 runs.append((place, place, i == 0))
     counters = "".join(_byte(last - first + 1) for first, last, _ in runs)
     skip = f"{{{',' * runs[0][0]}}}" if runs[0][0] else ""
-    code = skip + "<" * len(runs) + _HORNER
+    code = skip + "<" * len(runs) + body
     for here, there in pairwise(runs):
         # A counter that took ignored bytes is no digit: insert an empty one.
         gap = there[0] - here[1] - 1
         step = ("}{>" if gap else ">") if there[2] else "}"
-        code += "," * gap + step + _HORNER
+        code += "," * gap + step + body
     return code + "," * (n - 1 - runs[-1][1]), counters
 
 
@@ -149,7 +155,9 @@ def _packed(table: str, n: int, used: list[int]) -> str:
     digits = [used[at : min(high, at + _DIGIT)] for at in range(0, high, _DIGIT)]
     count = len(digits)
     digits.append(used[high:])
-    code, counters = _reader(n, digits)
+    # Eight inputs fill the digit's byte, so its start and their 48s shift out.
+    whole = not count and len(used) == _WHOLE_BITS
+    code, counters = _reader(n, digits, _WHOLE if whole else _HORNER)
     block = 1 << len(digits[-1])
     deletes = []
     for i in range(count):
@@ -162,14 +170,15 @@ def _packed(table: str, n: int, used: list[int]) -> str:
     # A full byte is 256 units from zero, so it starts a unit in, and there a block
     # ends with its row 0; a shorter digit is one unit behind.
     full = block == 1 << 8
+    first = full + 48 * whole
     blocks = [rows[start : start + block] for start in range(0, len(rows), block)]
     entries = "".join(
         chr(_SPENT + int(span[at : at + _ROWS][::-1], 2))
-        for span in ([each[1:] + each[0] for each in blocks] if full else blocks)
+        for span in (each[first:] + each[:first] for each in blocks)
         for at in range(0, block, _ROWS)
     )
     entries = entries[::-1].replace("\\", "\\\\")
-    tail = ("" if count else "x\\0") + "\\0" + counters
+    tail = ("" if count else "x\\0") + ("x" if whole else "\\0") + counters
     return f"0{code}{'#' if full else '+'}[{_UNIT}]<<[->>>+<<<]>>>.@{entries}{tail}"
 
 

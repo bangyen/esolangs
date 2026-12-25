@@ -13,7 +13,7 @@ admitted = 2020-07-07T19:17:20-04:00
 bf_derivative = true
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table reads its inputs and prints a literal in n + 4 chars, and a constant half takes its rows like any other: 224 chars at n=8 against 225 for random"
+folding_constant = "there is no tree to fold; a constant table reads its inputs and prints a literal in n + 4 chars, and a constant half takes its rows like any other: 128 chars at n=8, as for random"
 folding_ignored_read = "projection drops the input from the table, leaving one skipped read or a zero weight: at n=8, dense, 1 to 3 chars at either end and 41 between, where a run of inputs has a loop of its own"
 
 [proof_status]
@@ -139,7 +139,7 @@ notes = "An entry was a character holding one answer, then four. It now holds si
 kind = "replay"
 baseline_revision = "c1667dbdf5c9fd036dd24380fb68892bafa588c8"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 473, after = 150, unit = "chars" }
+source = { before = 473, after = 128, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 13, 38, 122, 212, 255]
@@ -152,7 +152,7 @@ notes = "Reading cost 34 characters an input. One loop of 37 now banks each byte
 kind = "replay"
 baseline_revision = "0f1046c78a972650f0cd84ec4fd2f3e5e1516e9e"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 224, after = 150, unit = "chars" }
+source = { before = 224, after = 128, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 13, 38, 122, 212, 255]
@@ -160,3 +160,16 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 notes = "The low digit held seven inputs, so eight took a second digit that plants a block's deletion. It now holds eight there, 0.671 of the size on three random tables, and from 13 inputs, 0.984 at n=14; from 9 to 12 its blocks of 43 characters cost up to 21 more to plant than they save. A full byte cannot start a unit behind, so each block's first row stands last. Removed at 0f1046c78 when only the 12 tables counted."
+
+[ablations.whole_bytes]
+kind = "replay"
+baseline_revision = "0f1046c78a972650f0cd84ec4fd2f3e5e1516e9e"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 224, after = 128, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 13, 38, 122, 212, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
+notes = "Eight inputs fill the low digit's byte, so eight doublings shift out what it held and the bytes' 48s come to 48 * 255, which the entries' order takes up: no parity is banked. 150 to 128 characters on this table beside the eight-bit digit, 0.855 of the size on 48 random tables and 0.974 over the 12. Any byte still lands in the table. It needs exactly eight inputs that matter."

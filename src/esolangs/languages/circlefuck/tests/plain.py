@@ -16,5 +16,6 @@ ROUTES = {
     "signed weights": ("signed_sums", ()),
     "packed rows": ("_packed", None),
     "eight-bit low digit": ("_LOW", 7),
+    "whole bytes": ("_WHOLE_BITS", 0),
     "state walk": ("_walk", None),
 }
