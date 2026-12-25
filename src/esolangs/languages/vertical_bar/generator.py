@@ -1,6 +1,6 @@
 """Vertical bar Boolean generator: a table on the tape, read at a weighted offset.
 
-The read takes two rows.  The table's complement is written one cell an index,
+A read takes two rows.  The table's complement is written one cell an index,
 the index 0 cell last, parking the pointer just above it: row 0 writes the first
 half and turns down, and row 1 writes the rest leftward and wraps round into the
 detours, which are laid out turned 180 degrees.  Each input with
@@ -15,18 +15,19 @@ enters by writing 1.  Either loop keeps the pointer still, on the answer.
 Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
-The weights are the inputs' places, so the sum is the row (:func:`_rows`; n=12
-random 171,720 -> 16,592 cells), or those of a sum of either sign that decides
-the table (n=12 majority 16,592 -> 284 cells).
+The weights are those of a sum of either sign that decides the table (n=12
+majority 284 cells).  Any table is read in pages (:func:`_paged`): the first
+inputs pick the one page of rows that is written, and the others weigh their
+places in it (n=12 random 171,720 -> 9,880 cells).
 
-A decision tree folded square (:func:`_tree`) serves any table, and balances the
-rows, whose detours are straight runs of up to T/2 cells.
+A decision tree folded square (:func:`_tree`) serves small tables, and balances
+the rows.
 
 A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
-16,592 -> 480 cells).
+480 cells).
 
 Size:
-    O(T) cells: 112 at n=4 parity, 4,272 at n=10 random 1847; n=4 parity: 110 chars.
+    O(T) cells: 112 at n=4 parity, 2,904 at n=10 random 1847; n=4 parity: 110 chars.
 """
 
 from collections.abc import Sequence
@@ -34,7 +35,6 @@ from collections.abc import Sequence
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
-    SignedSum,
     essential_inputs,
     read_at,
     signed_sum,
@@ -55,26 +55,21 @@ _COMPLEMENT = str.maketrans("01", "10")
 
 
 def _layout(truth_table: str) -> TemplateLayout:
-    """Return the tree, the read or the walk, whichever covers the least area."""
+    """Return the tree, a read or the walk, whichever covers the least area."""
     n = _validate_truth_table(truth_table)
     drawn = [_tree(truth_table)]
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
-    for summed in (_rows(table), signed_sum(table, len(used))):
-        if summed is not None:
-            weights = [0] * n
-            for i, weight in zip(used, summed.weights, strict=True):
-                weights[i] = weight
-            drawn.append(_drawn(weights, summed.outputs))
+    if (summed := signed_sum(table, len(used))) is not None:
+        weights = [0] * n
+        for i, weight in zip(used, summed.weights, strict=True):
+            weights[i] = weight
+        drawn.append(_drawn(weights, summed.outputs))
+    if (paged := _paged(table, used, n)) is not None:
+        drawn.append(paged)
     if (walk := grid_walk(truth_table, n, _INPUT)) is not None:
         drawn.append(layout_fragments(walk))
     return min(drawn, key=lambda layout: grid_rank(layout.source))
-
-
-def _rows(table: str) -> SignedSum | None:
-    """Return ``table`` as the sum that is its row."""
-    size = len(table)
-    return SignedSum(tuple(size >> i for i in range(1, size.bit_length())), 0, table)
 
 
 #: Top-row code and, under it, its row-0 columns.
@@ -135,6 +130,84 @@ def _drawn(weights: Sequence[int], table: str) -> TemplateLayout:
     rotated = (part[::-1] if isinstance(part, str) else part for part in top[::-1])
     row0 = first + "1?" + "".join(bottom).ljust(width)[::-1]
     return layout_fragments((row0.rstrip(), "\n", folded, *rotated))
+
+
+def _text(part: _Part) -> tuple[str, str]:
+    """Join a part's two rows, a slot being a ``$``."""
+    top, bottom = part
+    return "".join(p if isinstance(p, str) else "$" for p in top), "".join(bottom)
+
+
+def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
+    """Branch to one of the grid's row pairs, which writes its own rows' cells.
+
+    The first inputs step the pointer into a strip whose last cell alone is 1.
+    A stem goes up a row pair for each cell until it reads that 1, the same cell
+    for every pair, and turns right: the pair is its page's writes, folded.  The
+    pages leave by one column, up to the other inputs: the first of those runs
+    right on row 2 and the rest left on row 5, to the cell they reach.  None
+    below three inputs.
+    """
+    if len(used) < 3:
+        return None
+    options = []
+    for front in range(1, len(used) - 1):
+        size = 1 << (len(used) - front)
+        weights = [0] * n
+        for i, at in enumerate(used):
+            weights[at] = 1 << ((front if i < front else len(used)) - 1 - i)
+        cut = used[front]
+        groups = weights[:cut], weights[cut : cut + 1], weights[cut + 1 :]
+        parts = [_text(_reads(group)) for group in groups]
+        head, wide, rest = (len(top) for top, _ in parts)
+        width = max(
+            size + 4,
+            (1 << front) + head + 4,
+            wide + 4,
+            rest + 14,
+            # The slots of row 5 may not wrap: that would change their order.
+            head + parts[2][0].rindex("$") + 3,
+        )
+        options.append((width * (6 + (2 << front)), front, width, parts))
+    _, front, width, parts = min(options)
+    (head_top, head_low), (wide_top, wide_low), (rest_top, rest_low) = parts
+    pages = 1 << front
+    size = len(table) // pages
+    height = 6 + 2 * pages
+    grid = [[" "] * width for _ in range(height)]
+
+    def put(row: int, column: int, text: str, step: int = 1) -> None:
+        for at, char in enumerate(text):
+            if char != " ":
+                grid[row][(column + step * at) % width] = char
+
+    # As in :func:`_drawn`: half the strip on row 0, the rest back along row 1.
+    strip = _writes("1" * (pages - 1) + "0")
+    put(0, 0, strip[:pages] + "1?")
+    put(1, pages + 1, "?" + strip[pages:], -1)
+    put(1, -1, head_top + "1?", -1)
+    put(0, -1, head_low, -1)
+    stem = width - len(head_top) - 2
+    for page in range(pages):
+        # The fewest steps down the strip are the most to its 1.
+        start = len(table) - (page + 1) * size
+        writes = _writes(table[start : start + size])
+        low = height - 1 - 2 * page
+        put(low - 1, stem, "?0" + writes[:size] + "1?")
+        put(low, stem + size + 3, "?" + writes[size:] + "1?<", -1)
+    put(3, stem + 1, "1")
+    put(2, stem + 1, "?" + wide_top)
+    put(3, stem + 2, wide_low)
+    put(2, stem - 1, "1?")
+    # A 0 turns up into a leaf as the tree's; a 1 is written by the square.
+    put(5, stem, "?" + rest_top + " ?  ? <??1?", -1)
+    put(4, stem - 1, rest_low + " ?10?0 ??1?", -1)
+    first, *others = "\n".join(
+        ["".join(grid[0]), *("".join(row).rstrip() for row in grid[1:])]
+    ).split("$")
+    return layout_fragments(
+        (first, *(token for text in others for token in (_INPUT, text)))
+    )
 
 
 def vertical_bar(truth_table: str) -> str:

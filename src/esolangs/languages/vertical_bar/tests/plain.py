@@ -8,7 +8,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "a cell a row": ("_rows", None),
+    "paged rows": ("_paged", None),
     "signed weights": ("signed_sum", None),
     "state walk": ("grid_walk", None),
 }
