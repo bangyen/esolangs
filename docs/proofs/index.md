@@ -284,6 +284,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   An ignored input costs a bare `;`.
 - Inject: Halves one table string per input in a loop, 92 characters past the
   table. From n=8 a symbol of the string holds five rows.
+- Jumpless Language: No instruction branches: it stores one cell a 1 row, or one
+  line four rows, and adds each input's weight to the address.
 - oBrainfuck: Lays the table on the tape and moves the head by each input
   bit across a zero block.
   `essential_inputs` drops ignored inputs; a constant table prints its bit.

@@ -152,8 +152,6 @@
 # individually proved unreachable.
 "vines/generator.py" = [
     "arm: for j in range(slant): -> _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
-    "arm: if not rest: -> return 2",
     "line: _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
-    "line: return 2",
     "line: return _layout(truth_table).source.replace(\"$\", PAIR[0])",
 ]

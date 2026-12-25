@@ -10,16 +10,11 @@ COLUMNS = frozenset({"scaling", "execution", "workspace"})
 #: beyond it belongs in the language's notes.
 SCALING_CLASSES = frozenset({"linear", "T log T", "T**2", "2**T"})
 #: ``sqrt T`` and ``T**(2/3)`` admit a poly n factor: a planar walk to one
-#: of T cells, or a block select then an in-block phase shift.  ``T log**2 T``
-#: is Bitwise Cyclic Tag's compiled diagram: m^2/2 passes over ~T commands.
+#: of T cells, or a block select then an in-block phase shift.
 EXECUTION_CLASSES = frozenset(
-    {"poly n", "sqrt T", "T**(2/3)", "linear", "T log T", "T log**2 T", "unmeasured"}
+    {"poly n", "sqrt T", "T**(2/3)", "linear", "T log T", "unmeasured"}
 )
-#: ``T**2`` is Kiss's shared levels: each of O(T/log T) selector thunks holds
-#: a continuation chain of O(T log T) atoms until the leaves force it.
-WORKSPACE_CLASSES = frozenset(
-    {"poly n", "sqrt T", "linear", "unmeasured", "T log T", "T**2"}
-)
+WORKSPACE_CLASSES = frozenset({"poly n", "sqrt T", "linear", "unmeasured", "T log T"})
 #: What backs a class: an argument for every table, a measurement on the
 #: supported domain, or a bound the language itself forces.
 EVIDENCE = frozenset({"proved", "measured", "lower bound"})
