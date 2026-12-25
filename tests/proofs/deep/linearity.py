@@ -19,7 +19,6 @@ from scripts.plain_audit import by_area
 from scripts.source_units import source_units
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs._roadmap import load as load_audit
-from tests.proofs.deep import deep_arities
 from tests.support.generator_support import generator_for
 from tests.support.witness_tables import nested_dense as _nested_dense
 from tests.support.witness_tables import parity as _parity
@@ -380,10 +379,6 @@ def exempt_generators() -> dict[str, str]:
                 reasons[row.generator] = f"proof_status {label} row"
     for name in sorted(load_audit().unsettled):
         reasons[name] = "proof_status scaling audit: open"
-    # Settled by a construction bound the difference ratio cannot read: the
-    # size climbs toward a linear ceiling from below.
-    for key, why in deep_arities("linearity_exempt").items():
-        reasons[BY_BOOLEAN[key].name] = f"linear ceiling: {why}"
     return reasons
 
 

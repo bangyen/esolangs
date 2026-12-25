@@ -30,11 +30,8 @@ PACKAGES = ROOT / "src" / "esolangs" / "languages"
 #: The section of ``language.toml`` this suite aggregates.
 TABLE = "deep_arities"
 
-#: Sections whose values are arity ceilings.
-ARITY_SECTIONS = ("execution", "workspace", "generation_work")
-#: Sections whose values are exemption reasons.
-REASON_SECTIONS = ("linearity_exempt",)
-SECTIONS = ARITY_SECTIONS + REASON_SECTIONS
+#: The sections; every value is an arity ceiling.
+SECTIONS = ("execution", "workspace", "generation_work")
 
 
 #: Aggregates by (packages, registry ids, fragment fingerprint):
@@ -80,14 +77,9 @@ def _aggregate_fragments(
         for column, value in table.items():
             if column not in SECTIONS:
                 raise ValueError(f"{path}: unknown section {column!r}")
-            if column in REASON_SECTIONS:
-                if not isinstance(value, str) or not value:
-                    raise ValueError(
-                        f"{path}: {column} must be a nonempty reason, got {value!r}"
-                    )
-            elif isinstance(value, bool) or not isinstance(value, int):
+            if isinstance(value, bool) or not isinstance(value, int):
                 raise ValueError(f"{path}: {column} must be an int, got {value!r}")
-            elif value < 1:
+            if value < 1:
                 raise ValueError(f"{path}: {column} must be positive")
             sections[column][language_id] = value
     if packages.is_dir():
