@@ -32,7 +32,7 @@ _SIZES = {
     brainfuck: 191; ROTfuck: 387
     """,
     "halves": """
-    brainfuck: 862; Emblema: 1033; INTERCAL: 564; Qrain: 2569; Subleq: 704
+    brainfuck: 862; Emblema: 1033; Qrain: 2569; Subleq: 704
     """,
     "thirds": """
     brainfuck: 1038
@@ -42,7 +42,7 @@ _SIZES = {
     156; Bifunge: 917; Bitdeque: 432; Bleh: 144; Boolfuck: 180; brainfuck: 129;
     BrainIf: 557; Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740;
     Container: 189; Decleq: 238; EGL: 115; Emblema: 408; Eval: 159; FALSE: 32;
-    Flipscript: 169; Forbin: 236; IEBEL: 156; Inject: 141; INTERCAL: 403; Lorry:
+    Flipscript: 169; Forbin: 236; IEBEL: 156; Inject: 141; INTERCAL: 405; Lorry:
     662; Markont: 878; Nandypants: 132; oBrainfuck: 169; Painfuck: 74; Pilas: 106;
     Qrain: 217; ROTfuck: 1004; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata:
     130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes: 119;

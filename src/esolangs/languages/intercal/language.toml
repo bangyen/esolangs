@@ -5,22 +5,22 @@
 backlinks = 100
 
 [proof_status]
-labels = ["parameterized tree"]
-qualification = "a shared expression competes with sixteen-row words selected by checkerboard masks"
+labels = ["parameterized lookup"]
+qualification = "sixteen-row words selected by checkerboard masks; a table symmetric in the inputs it reads takes its answer off how many are set, and one that few states answer looks each move up in an array"
 evidence = "docs/proofs/intercal-size.md"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 62 }
-"00001100" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 96 }
+"00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 67 }
+"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 90 }
 "00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 96 }
-"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 57 }
-"01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 62 }
-"0110100110010110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 67 }
+"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 62 }
+"01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 68 }
+"0110100110010110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 73 }
 "1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 117 }
 "11111110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 67 }
 
 [catalogue]
-sharing_local = "_intercal_shared"  # named shared diagram variables
+folding_constant_local = "constant_output"  # a constant half is still words
 
 [ablations]
 archive_refs = [
@@ -52,7 +52,7 @@ scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.intercal.generator:intercal_request"
-notes = "One 16-bit literal stores sixteen answers. Alternating-bit masks select a word, a one-hot mask selects its bit, and stashes retain prefix selectors beyond the last legal twospot. The shared diagram wins on structured inputs. Three random tables per arity (seeds 184700+n through 184702+n) save 57.6% and 60.3% at seven and eight inputs, peaking at 63.2% at eleven and saving 61.9% at twelve. Zero/one native controls ran on both generators through fourteen inputs. The three-input total falls from 34795 to 24577 characters."
+notes = "One 16-bit literal stores sixteen answers. Alternating-bit masks select a word, and a one-hot mask selects its bit. Three random tables per arity (seeds 184700+n through 184702+n) save 57.6% and 60.3% at seven and eight inputs, peaking at 63.2% at eleven and saving 61.9% at twelve."
 
 [audits]
 plain_rewrite = 2026-10-22
@@ -72,7 +72,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 99
+size = 104
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.intercal.generator:intercal_request"
@@ -99,15 +99,14 @@ version = 3
 construction = "esolangs.languages.intercal.generator:intercal_request"
 
 [resource_evidence.execution]
-# Every route is straight-line, each statement run once; the shared diagram
-# ships only under 10T/16 characters, the packed words are O(n): O(T).
-growth = "linear"
+# Straight-line, each statement run once: O(n) for the words, three for the
+# count, and at most 254 moves stored and one an input for the walk.
+growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Words: O(n) variables, stashes only past 65535 high bits.  Shared ships under
-# 10T/16 characters and each named value costs a statement: O(T) bits.
-growth = "linear"
+# Words: O(n) variables.  The walk's array has at most 65,535 cells.
+growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
@@ -127,15 +126,3 @@ tests = [
     "src/esolangs/languages/intercal/tests/test_intercal.py::test_turing_tape_input_stores_differences_and_eof_as_256",
     "src/esolangs/languages/intercal/tests/test_intercal.py::test_manual_unary_examples",
 ]
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1240, unit = "chars" }
-seed = 0
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.intercal.generator:intercal_request"
-notes = "The first half's inputs are set aside in a variable each, then indexed between the second half's. Chars at n=10 / 12 / 14: a < b 1,115 -> 484 / 2,934 -> 538 / 5,726 -> 588, a = b 1,051 -> 449 / 2,803 -> 499 / 6,158 -> 553, a & b not 0 1,052 -> 449 / 1,995 -> 499 / 3,804 -> 553. 527 corpus tables: 16 changed, none grew, 164,574 -> 134,174, 64 of their rows right; 250 random machines of up to 32 states forced onto the walk, 3,736 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."

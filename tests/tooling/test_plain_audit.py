@@ -45,7 +45,6 @@ b_tapemark
 bfstack
 brainfuck
 combientiem
-intercal
 line
 malbolge
 one_866_025_4037

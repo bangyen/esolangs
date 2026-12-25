@@ -10,10 +10,8 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.intercal.generator import (
-    _intercal_shared,
     _intercal_tokens,
     _wrap_layout,
-    balance_intercal,
     intercal,
 )
 from tests.support.evaluation import _evaluate
@@ -21,7 +19,7 @@ from tests.support.evaluation import _evaluate
 
 def test_intercal_token_floor_and_wrapped_corpus_size() -> None:
     assert max(map(len, intercal("0110", 1).splitlines())) == 6
-    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 33678
+    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 33675
 
 
 @pytest.mark.parametrize("width", [1, 6, 40])
@@ -102,10 +100,10 @@ def test_balance_packs_short_statements_into_shared_rows(n: int, side: int) -> N
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("INTERCAL", table, balance=True)
     assert balance_score(balanced.source)[0] == side
-    shared = _intercal_shared(table, tuple(range(n)))
-    assert shared is not None
+    # The walk of two adjacent ones stores a move a statement.
+    moves = "".join(str(int("11" in f"{row:b}")) for row in range(1 << n))
+    packed = esolangs.generate("INTERCAL", moves, balance=True).source
     assert any(
-        row.count("DO ") + row.count("PLEASE ") > 1
-        for row in balance_intercal(shared).source.splitlines()
+        row.count("DO ") + row.count("PLEASE ") > 1 for row in packed.splitlines()
     )
     assert _evaluate("INTERCAL", balanced, inputs=n) == table

@@ -442,9 +442,8 @@ measurements, witnesses and reopening conditions for the older audits.
 - B-tapemark's `T log T` workspace class is the model's floor, not the layout's: every mark
   is charged its coordinate widths, so any program of Ω(T) cells costs
   Ω(T log T) bits.
-- INTERCAL uses exact per-program statement counts and worst-row written
-  workspace. Its worst-case source size is the packed-word price at every
-  arity. [Proof](proofs/intercal-size.md)
+- INTERCAL's source is at most the packed-word price at every arity.
+  [Proof](proofs/intercal-size.md)
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,

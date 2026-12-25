@@ -1,28 +1,42 @@
-"""The simplest INTERCAL generator: an array of answers, indexed by the row.
+"""The simplest INTERCAL generator: a literal for every sixteen answers.
 
-``.1`` starts at 1, as arrays do, and each input is shifted in: mingled with it,
-then selected by the odd bits and the lowest.
+The last four inputs build a mask in ``.1`` with the bit of the answer set.
+Each input before them makes a checkerboard, all ones but bit zero for a 1, that
+leaves one of two mingled words.
 """
 
 
 def plain(table: str) -> str:
-    size = len(table)
-    statements = [".1 <- #1", f",1 <- #{2 * size - 1}"]
-    statements += [".1 <- '.1$@@'~'#65535$#1'"] * (size.bit_length() - 1)
-    statements += [f",1 SUB #{size + i} <- #{bit}" for i, bit in enumerate(table)]
-    statements += ["READ OUT ,1 SUB .1", "GIVE UP"]
-    # Between a fifth and a third must be polite.
+    n = len(table).bit_length() - 1
+    low = min(n, 4)
+    high = n - low
+    statements = [
+        f""":{j} <- '"#65535$#0"~"V#65534$'#1$@@'"'""" for j in range(high, 0, -1)
+    ]
+    mask = "#1"
+    for level in range(low):
+        mask = f"""'"{mask}$#0"~"?#{2**2**level - 1}$@@"'"""
+    statements.append(f".1 <- {mask}")
+
+    def pick(rows: str, level: int) -> str:
+        if not level:
+            return f"#{int(rows, 2)}"
+        half = len(rows) // 2
+        zero, one = pick(rows[:half], level - 1), pick(rows[half:], level - 1)
+        return f"""'"{one}${zero}"~:{level}'"""
+
+    statements += [f'READ OUT "{pick(table, high)}~.1"', "GIVE UP"]
+    # A fifth must be polite.
+    polite = -(-len(statements) // 5)
     return "\n".join(
-        ("DO " if i % 4 else "PLEASE ") + statement
+        ("PLEASE " if i < polite else "DO ") + statement
         for i, statement in enumerate(statements)
     )
 
 
-ROUTES = {
-    "shared tree": ("_intercal_shared", None),
-    "packed words": ("_words.shortest_words", None),
+ROUTES: dict[str, tuple[str, object]] = {
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "counts": ("_counted", None),
-    "crossed counts": ("_crossed", None),
-    "split": ("split_tables", ()),
-    "state walk": ("walks", ()),
+    "state walk": ("machine", None),
 }
