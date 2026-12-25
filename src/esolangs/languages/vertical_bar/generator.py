@@ -32,7 +32,7 @@ Size:
 """
 
 from collections.abc import Sequence
-from itertools import count, pairwise, product
+from itertools import count, pairwise
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
@@ -140,25 +140,26 @@ def _text(part: _Part) -> tuple[str, str]:
     return "".join(p if isinstance(p, str) else "$" for p in top), "".join(bottom)
 
 
-def _codes() -> dict[str, str]:
-    """Return the shortest marks for each four answers, by a first input and a last.
+def _marks(answers: str) -> str:
+    """Return the marks for the answers to four rows, by a first input and a last.
 
     A group is three cells, each left at the first input or set to 0 or 1.  The
-    last input picks two neighbours, and the answer is whether they agree.
+    last input picks two neighbours, and the answer is whether they agree.  So
+    the cells at each side have two answers, a first input each: beside a middle
+    cell left at the input, 11 is left too and 10 and 01 are set to 0 and 1.
+    00 needs the middle set, and a side left is then 10 beside a 0 and 01
+    beside a 1; two sides alike take that one mark as well.
     """
-    found: dict[str, str] = {}
-    for cells in sorted(
-        product(("", "0", "1"), repeat=3), key=lambda c: len("".join(c))
-    ):
-        answers = ""
-        for first in "01":
-            low, middle, high = (cell or first for cell in cells)
-            answers += str(int(low == middle)) + str(int(middle == high))
-        found.setdefault(answers, "".join("<" + cell for cell in reversed(cells)))
-    return found
+    sides = answers[::2], answers[1::2]
+    if "00" in sides or sides in (("10", "10"), ("01", "01")):
+        middle = str(int("01" in sides))
+        cell = {"11": middle, "00": str(1 - int(middle)), "10": "", "01": ""}
+    else:
+        middle = ""
+        cell = {"11": "", "10": "0", "01": "1"}
+    low, high = (cell[side] for side in sides)
+    return f"<{high}<{middle}<{low}"
 
-
-_CODES = _codes()
 
 #: The ends of rows 10 to 12, leftward.  A cell of 1 climbs from the last row and
 #: tests its neighbour on the first, where a 1 drops to the second; from a cell of
@@ -228,7 +229,7 @@ def _pages(
     # The fewest steps down the strip are the most to its 1.
     for end in range(len(rows), 0, -4 * groups):
         fours = range(end - 4, end - 4 * groups - 4, -4)
-        marks.append("".join(_CODES[rows[at : at + 4]] for at in fours) + "<")
+        marks.append("".join(_marks(rows[at : at + 4]) for at in fours) + "<")
     least = max(
         (max(map(len, marks)) + 3) // 2 + 5,
         2 * pages + max(len(head_top) + 8, 12),
