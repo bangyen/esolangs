@@ -121,23 +121,20 @@ def test_generated_tree_answers_every_row(table: str) -> None:
     assert _wrong(cod(table), table) == []
 
 
-@pytest.mark.parametrize("rise", [0, 1, 4])
-@pytest.mark.parametrize(
-    ("cut", "deep"), [(0, False), (1, False), (2, False), (2, True), (4, True)]
-)
-def test_every_cut_answers_every_row(*, cut: int, deep: bool, rise: int) -> None:
+@pytest.mark.parametrize("cut", range(4))
+def test_every_cut_answers_every_row(cut: int) -> None:
     """Random, folded and constant subtables, whether or not the layout wins."""
     dense = format(random.Random(cut).getrandbits(32), "032b")
     for table in ("0110" * 4 + "1" * 8 + "00010001", dense):
         for answers in (True, False):
-            drawn = _Tree(table, 5).blocks(cut, deep=deep, answers=answers)
+            drawn = _Tree(table, 5).blocks(cut, answers=answers)
             assert drawn is not None
-            assert _wrong(_draw(drawn, rise), table) == []
+            assert _wrong(_draw(drawn), table) == []
     # Positive control: one shared label off by one lands on another block.
-    if cut == 2 and not deep:
+    if cut == 2:
         at = next(i for i, b in enumerate(drawn) if b.east and b.east != b.south)
         drawn[at] = drawn[at]._replace(east=drawn[at].south)
-        assert _wrong(_draw(drawn, rise), table)
+        assert _wrong(_draw(drawn), table)
 
 
 @pytest.mark.parametrize("profile", ["0110100", "0001111", "0101010", "0010011"])
@@ -147,8 +144,7 @@ def test_windowed_codes_answer_every_row(profile: str) -> None:
     drawn = _Tree(table, 6).windowed()
     assert drawn is not None
     assert max(block.code for block in drawn) <= 6 + 3
-    for rise in (0, 3):
-        assert _wrong(_draw(drawn, rise), table) == []
+    assert _wrong(_draw(drawn), table) == []
     # Positive control: a code reused inside a stretch catches the wrong
     # label or leaves one bouncing in a trap; either way a row fails.
     first, second = drawn[1].code, drawn[2].code
@@ -164,7 +160,7 @@ def test_windowed_codes_answer_every_row(profile: str) -> None:
         )
         for block in drawn
     ]
-    program = _draw(broken, 0)
+    program = _draw(broken)
     assert any(
         _ticks(program, " ".join(f"{row:06b}"), 20_000) != (table[row], True)
         for row in range(64)
@@ -178,47 +174,43 @@ def test_a_low_label_under_an_upper_block_keeps_its_arm_nonnegative() -> None:
     drawn = _Tree(table, n).blocks(4)
     assert drawn is not None
     assert any(b.south + b.rest(b.south) == 0 for b in drawn)
-    for rise in (0, 2):
-        program = _draw(drawn, rise)
-        for row in (0, 68, 100, 137, 255):
-            io = ScriptedIO(" ".join(format(row, f"0{n}b")))
-            run(program, io)
-            assert io.getvalue() == table[row], (rise, row)
+    program = _draw(drawn)
+    for row in (0, 68, 100, 137, 255):
+        io = ScriptedIO(" ".join(format(row, f"0{n}b")))
+        run(program, io)
+        assert io.getvalue() == table[row], row
 
 
 def test_constants_are_narrower_than_the_nodes_they_replace() -> None:
     """The area bound charges a constant block as its full subtree."""
-    for rise in range(5):
-        for height in range(1, 17):
-            for code in (3, height + 2, 80):
-                constant = _layout(_Block(code, "wire", 2, None, 0, height), rise)
-                arms = (2, 2) if height == 1 else (height + 1, None)
-                node = _layout(_Block(code, "wire", *arms), rise).width
-                # Each node below adds at least its read and an arm.
-                assert constant.width <= node + 8 * ((1 << height) - 2)
-                # One over shared blocks sends the label of its own.
-                for label in (code + 1, code + 20):
-                    block = _Block(
-                        code,
-                        "wire",
-                        label,
-                        None,
-                        reads=height,
-                        enter=-5,
-                        leave=-5,
-                        kills=(),
-                        least=code + 1,
-                    )
-                    arms = (label, label) if height == 1 else (code - 1, None)
-                    node = block._replace(south=arms[0], east=arms[1], reads=0)
-                    # Below are its two children, with two arms or a tap each.
-                    below = (
-                        0
-                        if height == 1
-                        else _layout(
-                            block._replace(code=code - 1, east=label, reads=0), rise
-                        ).width
-                    )
-                    assert (
-                        _layout(block, rise).width <= _layout(node, rise).width + below
-                    )
+    for height in range(1, 17):
+        for code in (3, height + 2, 80):
+            constant = _layout(_Block(code, "wire", 2, None, 0, height))
+            arms = (2, 2) if height == 1 else (height + 1, None)
+            node = _layout(_Block(code, "wire", *arms)).width
+            # Each node below adds at least its read and an arm.
+            assert constant.width <= node + 8 * ((1 << height) - 2)
+            # One over shared blocks sends the label of its own.
+            for label in (code + 1, code + 20):
+                block = _Block(
+                    code,
+                    "wire",
+                    label,
+                    None,
+                    reads=height,
+                    enter=-5,
+                    leave=-5,
+                    kills=(),
+                    least=code + 1,
+                )
+                arms = (label, label) if height == 1 else (code - 1, None)
+                node = block._replace(south=arms[0], east=arms[1], reads=0)
+                # Below are its two children, with two arms or a tap each.
+                below = (
+                    0
+                    if height == 1
+                    else _layout(
+                        block._replace(code=code - 1, east=label, reads=0)
+                    ).width
+                )
+                assert _layout(block).width <= _layout(node).width + below

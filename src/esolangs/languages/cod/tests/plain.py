@@ -1,4 +1,4 @@
-"""The simplest COD generator found: every node hangs from one wire.
+"""The simplest linear COD generator: every node of the tree hangs from one wire.
 
 Reads need the top edge and the print a side edge, so a drawn tree traps its
 leaves; a wire that addresses each node by a small code does not.
@@ -8,71 +8,100 @@ leaves; a wire that addresses each node by a small code does not.
 def plain(table: str) -> str:
     """Draw the decision tree in pre-order along a wire.
 
-    A cod on the wire carries an answer plus 1, or a node's code: 3 for a bit-0
-    child, which stands next, and one a level for a bit-1 child, which only
-    deeper nodes precede.  At a ``+`` a copy also goes up, or back west, so a
-    riser kills every value but its code, an arm every value, and the wire
-    beside each the one value it must not pass on.
+    A cod on the wire carries an answer plus 1, or the code of a bit-1 child:
+    its height plus 2, which only deeper nodes precede.  A bit-0 child stands
+    next, on row 2.  Each tap and each arm goes through a trap that passes 1.
     """
-    n = len(table).bit_length() - 1
-    top = n + 2
-    wire = 4 * top + 6
+    wire = 9
     cells: dict[tuple[int, int], str] = {}
-    column = 0
 
-    def along(ops: str) -> int:
-        """Append ``ops`` to the wire; return the last one's column."""
-        nonlocal column
-        for op in ops:
-            cells[wire, column] = op
-            column += 1
-        return column - 1
+    def lay(path: list[tuple[int, int]], text: str) -> None:
+        for at, cell in enumerate(path):
+            cells[cell] = text[at] if at < len(text) else " "
 
-    def join(label: int) -> int:
-        # The copy going back west holds the label, which this kills.
-        return along(")" * label + "<" + "(" * label + "+")
+    def steps(start: int, end: int) -> str:
+        return (")" if end > start else "(") * abs(end - start)
 
-    def down(at: int, ops: str) -> None:
-        for row in range(3, wire):
-            cells[row, at] = ops[row - 3 : row - 2] or " "
+    def rest(label: int) -> int:
+        """The wire's offset where a label joins."""
+        return -((label - 1) // 2)
 
-    def node(rows: str, code: int, height: int) -> None:
-        nonlocal column
-        # Water beside a riser would be a second way to swim.
-        along(" ")
-        start = column
-        if code:
-            along("+" + "(" * code + "<" + ")" * code)
-            passes = "(" * top + "".join(
-                ")" if value == code else "<)" for value in range(top, 0, -1)
-            )
-            down(start, passes.ljust(wire - 3)[::-1])
+    def trap(left: int) -> None:
+        cells[5, left] = cells[5, left + 2] = "_"
+        lay(
+            [(6, left), (7, left), (7, left + 1), (7, left + 2), (6, left + 2)], ")<(<("
+        )
+
+    def arm(top: int, label: int, offset: int, column: int, text: str) -> int:
+        """Send ``label`` from row 2 at ``top``; return its join's column.
+
+        ``text`` is the wire's west of the join, killing the copy going back.
+        """
+        guard = label + 2 * rest(label)
+        text += steps(offset, guard) + "<" + steps(guard, rest(label))
+        ops = label + rest(label)
+        join = max(top + max(4, ops - 3), column + len(text) + 1)
+        lay([(3, top), (4, top)], "<")
+        trap(top)
+        path = [(4, c) for c in range(top + 2, join + 1)]
+        lay(path + [(r, join) for r in range(5, wire)], ")" * ops)
+        lay([(wire, c) for c in range(column + 1, join)], text)
+        cells[wire, join] = "+"
+        return join
+
+    def node(rows: str, code: int, column: int, *, tapped: bool) -> int:
+        """Draw a node east of the last join; return the next one's."""
         half = len(rows) // 2
-        labels = (3, height + 2) if height > 1 else (1 + int(rows[0]), 1 + int(rows[1]))
-        zero, one = map(join, labels)
-        for at in range(start, one + 1):
-            cells[2, at] = " "
-        cells[2, start] = " " if code else ">"
+        height = half.bit_length()
+        south = height + 1 if height > 1 else 1 + int(rows[1])
+        offset, text, split = rest(code) if code else south + 2 * rest(south), "", 3
+        if tapped:
+            # Kill the answers and lower codes, then bring this one to 1.
+            lift = "<(<" + steps(-2, 1 - code)
+            left = column + max(2, len(lift) - 5)
+            cells[wire, column] = "+"
+            path = [(r, column) for r in range(wire - 1, 4, -1)]
+            lay(path + [(4, c) for c in range(column, left + 1)], lift)
+            trap(left)
+            lay([(r, left + 2) for r in (4, 3, 2)], "")
+            offset, text = -code, steps(-1, -code) + "<"
+            split = left - column + 4
+        elif code:
+            split = 2
+        else:
+            cells[2, 1] = ">"
+        split += column
         for row in range(3):
-            cells[row, start + 1] = "."
-        cells[2, zero], cells[2, zero + 1] = "+<"
-        kill = "<(" * top
-        down(zero, "(<" + ")" * (labels[0] + top + 1) + kill)
-        down(one, ")" * (labels[1] + top - 1) + kill)
+            cells[row, split - 1] = "."
+        cells[2, split] = "+"
+        join = arm(split, south, offset, column, text)
         if height > 1:
-            node(rows[:half], labels[0], height - 1)
-            node(rows[half:], labels[1], height - 1)
+            lay([(2, c) for c in range(split + 1, join + 1)], "(<")
+            join = node(rows[:half], south, join, tapped=False)
+            return node(rows[half:], south, join, tapped=True)
+        lay([(2, c) for c in range(split + 1, join + 3)], "(<))")
+        last = arm(join + 2, 1 + int(rows[0]), rest(south), join, "")
+        leave = steps(rest(1 + int(rows[0])), -1)
+        end = last + max(2, len(leave) + 1)
+        lay([(wire, c) for c in range(last + 1, end)], leave)
+        return end
 
-    node(table, 0, n)
-    along("(---")
-    return "\n".join(
-        "".join(cells.get((row, at), "~") for at in range(column))
-        for row in range(wire + 2)
-    )
+    end = node(table, 0, 0, tapped=False)
+    lay([(wire, end + at) for at in range(3)], "---")
+    grid = [[" "] * (end + 3) for _ in range(wire + 2)]
+    for r, c in cells:
+        for y in range(max(0, r - 1), r + 2):
+            for x in range(max(0, c - 1), min(end + 3, c + 2)):
+                grid[y][x] = "~"
+    for (r, c), mark in cells.items():
+        grid[r][c] = mark
+    return "\n".join("".join(row).rstrip() for row in grid)
 
 
 ROUTES = {
-    "shared blocks": ("_SHARED", 0),
+    "constants": ("_is_constant", lambda _: False),
+    "ignored inputs": ("_is_ignored", lambda *_: False),
+    "shared blocks": ("_cuts", ()),
     "reused codes": ("_Tree.windowed", None),
-    "folded wire": ("_RISES", (0,)),
+    "renumbered codes": ("_Tree.renumbered", None),
 }

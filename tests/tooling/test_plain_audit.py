@@ -47,7 +47,6 @@ brainfuck
 bruijndejx
 cheeseburger
 chicken
-cod
 combientiem
 decleq
 eval
