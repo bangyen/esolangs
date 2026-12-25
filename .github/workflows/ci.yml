@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, release-2.9.1 ]
   pull_request:
     branches: [ main ]
   # A hand run can trial another runner image before ubuntu-latest moves.
