@@ -16,7 +16,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 155
+size = 182
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -25,7 +25,7 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 22914
+size = 4737
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -34,7 +34,7 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 213576
+size = 57311
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -46,25 +46,38 @@ archive_context = {}
 [ablations.one_walk_20261223]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 22914, unit = "chars" }
+source = { value = 4737, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
-notes = "A command a cell on a walk that repeats no line, the shortest of a local rule's at nine widths and the slotted walk that carries the size bound. The rule is 0.140 of the slotted walk alone over the 12 benchmark tables, all of them shorter; nine widths are 0.890 of the best one, all shorter. A walk adds 6.4 characters a command under 40 commands, 9.8 near 600 and 15 near 25,000; the slotted walk alone adds 30. A backtracking search added 7.8 at every length and is not used: 14 percent shorter on the n = 12 witness, but no rule."
+notes = "A command a cell on a walk that repeats no line, the shorter of a local rule's and the slotted walk that carries the size bound. The rule is 0.115 of the slotted walk alone over the 12 benchmark tables, all of them shorter. Beside packed words, nine widths of the rule are 0.916 of one, so one is used. The slotted walk alone adds 30 characters a command. A backtracking search added 7.8 and is not used: it is no rule."
 
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 6367, unit = "chars" }
+source = { value = 2187, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
-notes = "The first half is read into names, and the answer's index alternates a name and an input. 0.854 of the size over the 12 benchmark tables, two of them shorter. Chars at n=8 / 10 / 12: a < b 414 / 451 / 407. The witness rules name no such table, so its generator test pins a < b."
+notes = "The first half is read into names, and the answer's index alternates a name and an input. 0.871 of the size over the 12 benchmark tables, two of them shorter. Chars at n=8 / 10 / 12: a < b 423 / 505 / 524. The witness rules name no such table, so its generator test pins a < b."
+
+[ablations.packed_words]
+kind = "replay"
+baseline_revision = "e8b6103581e08653ae8d0291a8212f5b72722b35"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 22914, after = 4737, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
+notes = "A cell of t took an assignment and about ten characters of walk, and held one name: 78 percent of the n = 12 witness was cells, blank lines and jumps. Now a cell is a word of 64 subscripts, [digit] each, and a digit four rows: 14 one-letter variables and 0 and 1, set by the first two inputs to the row of each they hold. A loop builds an array a state, both cells naming the next, so the state picks which subscript lands in one of two arrays that hold themselves and print 0 or 1. The three random tables at n = 12 are 0.207 of their size without it."
 
 [catalogue]
 folding_constant = "a constant table reads its inputs down the powers of two and prints, or from n=7 is one state that names itself (118 chars at n=8); inside a table equal subfunctions share one nested array, and a sum's cells are written one by one, alike or not"
@@ -77,7 +90,7 @@ blind_reimplementation = 2026-12-21
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the pointer walks line numbers that never repeat, by a local rule or by evenly spaced slots visited p apart modulo q, p/q just over log2(3/2), which [repeat none](ztoalc-l-walk.md); each line it steps from holds a command and any other jump if 1; the commands write one cell of t per sum of the first k inputs, whose v[input] += w weights are the row number's, and shared arrays of 48 and 49 read the last n - k, 2^(n-k) growing like n, so T/n cells of O(n) characters are O(T)"
+qualification = "the pointer walks line numbers that never repeat, by a local rule or by evenly spaced slots visited p apart modulo q, p/q just over log2(3/2), which [repeat none](ztoalc-l-walk.md); each line it steps from holds a command and any other jump if 1; the commands write one cell of t per sum of the first k inputs, whose v[input] += w weights are the row number's, and shared arrays of 48 and 49 read the last n - k, 2^(n-k) growing like n, so T/n cells of O(n) characters are O(T); or from seven inputs a loop builds 64 arrays, each naming the next, and a cell of t is a word of 64 subscripts of four rows each, of which the state picks one, so T/256 cells of 192 characters"
 
 [semantic_evidence]
 version = 1
@@ -101,7 +114,8 @@ growth = "linear"
 unit = "lines"
 
 [resource_evidence.workspace]
-# O(T / log T) cells of O(log T) bits, a name or a character, and the arrays.
+# O(T / log T) cells of O(log T) bits, a name or a character, and the arrays;
+# or T / 256 names and 64 arrays.
 growth = "linear"
 unit = "bits"
 
@@ -110,11 +124,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 179 }
-"00110110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 269 }
-"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 141 }
-"01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }
-"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 155 }
-"1101001101101101" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 303 }
-"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }
+"00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 175 }
+"00001100" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 180 }
+"00110110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 327 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 168 }
+"01101001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 175 }
+"0110100110010110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 182 }
+"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 405 }
+"11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 175 }

@@ -11,23 +11,24 @@ from math import ceil, gcd, log2
 
 type Walk = list[tuple[int, bool]]
 
-#: Lines under the threshold a command, where :func:`_steered` is tried: the
-#: least width that finishes varies with the length, 2 to 2.3 from 60 commands.
-_WIDTHS = (1, 1.2, 1.4, 1.6, 1.8, 2, 2.3, 2.6, 3)
+#: Lines under a steered walk's threshold a command.  From 1.8 to 2.4 the walk
+#: nearly always finishes; trying nine widths saved 8.4% on the 12 benchmark tables.
+_WIDTH = 2
 
 
 def _step(line: int) -> int:
     return 3 * line + 1 if line % 2 else line // 2
 
 
-def _steered(commands: int, threshold: int) -> Walk | None:
-    """Step from odd lines under ``threshold`` and even ones over it.
+def _steered(commands: int) -> Walk | None:
+    """Step from odd lines under the threshold and even ones over it.
 
     Any other line jumps, which mends its parity, and so does one whose step
     is taken or leads only to taken lines within two more.  With ``commands``
     nearly placed it halves down to line 2.  None where it is walled in: each
     line is settled as it is met.
     """
+    threshold = max(5, _WIDTH * commands)
     used: set[int] = set()
 
     def free(line: int, depth: int) -> bool:
@@ -110,8 +111,32 @@ def _size(walk: Walk) -> int:
     return max(line for line, _ in walk) + 9 * sum(not held for _, held in walk)
 
 
+def looped_walk(before: int, body: int, after: int) -> tuple[Walk, int] | None:
+    """Return the shortest walk found with a loop in it, and its spare commands.
+
+    ``before`` commands lead to the loop, whose ``body`` commands and any spare
+    ones end on a test: ``jump if`` moves up onto the loop's first line, and the
+    Collatz step goes on to ``after`` commands.  A steered walk passes such a line
+    wherever it steps from just under one it has met, so a longer one is trimmed.
+    """
+    total = before + body + 1 + after
+    found: list[tuple[Walk, int]] = []
+    for commands in range(total, 2 * total, total // 80 + 1):
+        walk = _steered(commands) or []
+        most = sum(steps for _, steps in walk)
+        met: dict[int, tuple[int, int]] = {}
+        held = 0
+        for at, (line, steps) in enumerate(walk):
+            first, lead = met.get(line + 1, (0, -1))
+            spare = held - lead - body
+            if steps and lead >= before and spare >= 0 and most - held > after:
+                found.append((_last(walk[:first], before) + walk[first:], spare))
+            met[line] = at, held
+            held += steps
+    return min(found, key=lambda pair: _size(pair[0]), default=None)
+
+
 def shortest_walk(commands: int) -> Walk:
     """Return the walk of ``commands`` commands that adds fewest characters."""
-    steered = (_steered(commands, max(5, int(w * commands))) for w in _WIDTHS)
-    walks = [_slotted(commands), *(walk for walk in steered if walk)]
+    walks = [_slotted(commands), *filter(None, [_steered(commands)])]
     return min((_last(walk, commands) for walk in walks), key=_size)

@@ -57,3 +57,8 @@ $O(\sqrt T)$ arrays, so $L=O(T/\log T)$ and the program has $O(T)$ characters.
 The build takes the least estimate over $m$, which is no
 larger than a constant times that. Every command runs once, so a run is
 $O(L)$ commands and jumps.
+
+A packed program races these two. Its words take $3T/4$ characters and
+$T/256$ commands, on a steered walk whose loop, met 64 times, builds a fixed
+number of arrays. Being raced, it ships only where it is shorter, so the bound
+stands.

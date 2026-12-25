@@ -33,8 +33,8 @@ ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("essential_inputs", _every_input),
     "shared subtrees": ("_subfunctions", _codes),
+    "packed words": ("_packed", None),
     "state walk": ("machine", None),
     "two numbers in step": ("_in_step", None),
     "steered lines": ("walk._steered", None),
-    "raced widths": ("walk._WIDTHS", (2.3,)),
 }
