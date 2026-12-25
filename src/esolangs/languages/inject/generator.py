@@ -2,7 +2,7 @@
 
 ``t`` holds the table, and each pass reads an input and keeps one half of it
 (:func:`_loop`), until the read past the last input ends the loop.  From seven
-inputs a symbol stands for up to six rows, expanded first (:func:`_packed`).  A
+inputs a symbol stands for up to eight rows, expanded first (:func:`_packed`).  A
 table that few states answer races a loop that moves a state letter
 (:func:`_walk`): two adjacent ones at n=12, 962 -> 141 chars.  Ignored
 inputs before the first essential one are read ahead of the loop, all of them
@@ -14,7 +14,7 @@ Size:
     At most T + 92 characters from n=2 (the loop);
     n=8 constant zero: 92 chars; n=8 parity: 135 chars, n=8 and: 132 chars;
     n=4 random 1847: 108 chars,
-    n=10 random 1847: 419 chars, n=12 random 1847: 962 chars.
+    n=10 random 1847: 409 chars, n=12 random 1847: 952 chars.
 
 Decisions:
     Counted regex repetition uses the spec-permitted optional Python feature
@@ -42,8 +42,8 @@ __all__ = ["inject"]
 _ALPHABET = string.ascii_letters
 _CONSTANTS = {"o", "t", "z"}
 
-#: Rows a symbol may stand for: the letters and signs after ``>`` cover six.
-_SIZES = range(2, 7)
+#: Rows a symbol may stand for.
+_SIZES = range(2, 9)
 
 
 class _Names:
@@ -154,25 +154,24 @@ def _bit_reversed(table: str) -> str:
 
 
 def _packed(rows: str, size: int) -> tuple[list[str], str]:
-    """Return the lines that expand block ``t``, and its text: ``size`` rows a symbol.
+    """Return the line that expands block ``t``, and its text: ``size`` rows a symbol.
 
     Behind the table stand every symbol, by where its rows start in
     :func:`.de_bruijn`, and those bits, so a symbol's rows are as far past its place
-    there for all.  One line puts them in, and one drops what is behind the table.
+    there for all.  The first symbol behind the table has no copy further on, and goes
+    with the rest.
     Rows past the last whole symbol stay.
     """
     count = 1 << size
     bits = de_bruijn(size)
-    # The last characters of ASCII: no digits, and no line break.
-    symbols = [chr(ord("~") + 1 - count + at) for at in range(count)]
+    # The letters and signs that end ASCII, or letters past it: no digit or line break.
+    first = ord("~") + 1 - count if size < 7 else 0x100
+    symbols = [chr(first + at) for at in range(count)]
     names = {bits[at : at + size]: symbol for at, symbol in enumerate(symbols)}
     whole = len(rows) - len(rows) % size
     text = [names[rows[at : at + size]] for at in range(0, whole, size)]
-    lines = [
-        rf"inject t=(\D)(?=.*\1.{{{count - 1}}}(.{{{size}}}))/\2",
-        r"inject t=\D.*/",
-    ]
-    return lines, "".join([*text, rows[whole:], *symbols, bits])
+    line = rf"inject t=(\D)(?=.*\1.{{{count - 1}}}(.{{{size}}}))|\D.*/\2"
+    return [line], "".join([*text, rows[whole:], *symbols, bits])
 
 
 def _walk(found: Machine) -> str:

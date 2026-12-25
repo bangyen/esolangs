@@ -11,7 +11,7 @@ admitted = 2026-09-01T10:54:08-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one table block halved by `O(n)` conditional substitutions; from seven inputs a symbol holds up to six rows, expanded first; a table few states answer moves a state letter an input at a time"
+qualification = "one table block halved by `O(n)` conditional substitutions; from seven inputs a symbol holds up to eight rows, expanded first; a table few states answer moves a state letter an input at a time"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
@@ -99,7 +99,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 419
+size = 409
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -108,7 +108,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 962
+size = 952
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -148,7 +148,7 @@ tests = [
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1116, after = 419, unit = "chars" }
+source = { before = 1116, after = 409, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -160,7 +160,7 @@ notes = "The loop's table was one 0 or 1 a row. A symbol now stands for five row
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 1092, after = 962, unit = "chars" }
+source = { before = 1092, after = 952, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -168,3 +168,16 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.inject.generator:inject_request"
 notes = "A symbol of five rows took a line a row, each with a class of up to sixteen ranges, 180 characters. One line now copies a symbol's rows from behind the table, where every symbol stands in the order of its rows in a string that holds each run of k bits once: 186 characters at six rows. Three random tables at n=12: 1,092 -> 962 (0.881 on each), n=8 0.747, n=10 0.873, n=14 0.847, n=16 0.837; the 12 benchmark tables 0.950, five shorter, none longer. Script: notes/six-second/."
+
+[ablations.eight_rows_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 3552, after = 2701, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 5461, 16383]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.inject.generator:inject_request"
+notes = "Seven and eight rows a symbol, in letters past ASCII, where six were the most, and one line expands the symbols and drops what is behind the table. 3,010 -> 2,701 at n=14 against [ablations.windows_20261225], 0.897, of which the one line is 10 characters at every n; n=12 0.990, n=13 0.954. No table is longer."
