@@ -1,14 +1,13 @@
-"""!dragon!eater!67!loves!eating!children! lookup: one chunk of items, rewritten.
+"""!dragon!eater!67!loves!eating!children! lookup: one chunk of answers, rewritten.
 
 The start queue holds Q = [X, items]: X holds as many empty queues as the
-chunk's index, and an item as many as its level, which answers two rows.  Each
-loop of a nest drops one from X and, in one turn of Q, changes the items from
-the last chunk's levels to its own; X back in front and empty skips the rest.
+chunk's index, and an item answers one row, empty for a 0.  Each loop of a nest
+drops one from X and, in one turn of Q, makes the last chunk's items the next
+one's (:func:`_turn`); X back in front and empty skips the rest.
 Past the caps the first inputs fork into chains, so the steps stay polynomial.
 """
 
 from collections.abc import Callable
-from itertools import pairwise
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.projection import essential_inputs, read_at
@@ -16,18 +15,18 @@ from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragm
 from esolangs.languages.dragon_eater_67_loves_eating_children.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
-#: A level by its answers to a last input of 0 and 1, which adds one to it:
-#: levels 2 and 3 answer one.
-_LEVEL = {"00": 0, "01": 1, "11": 2, "10": 3}
 #: A chain's most chunk inputs, and its most inputs picking an item.
 _CAP = 7
+#: How far a turn may run ahead of the items it takes, or behind: 4 against 10
+#: costs 2% on random tables.
+_SLACK = 4
 
 
 def widths(inputs: int) -> tuple[int, int, int]:
     """Return the inputs that fork, count chunks and pick an item."""
     item = min(_CAP, inputs // 2)
-    chunk = min(_CAP, inputs - 1 - item)
-    return inputs - 1 - item - chunk, chunk, item
+    chunk = min(_CAP, inputs - item)
+    return inputs - item - chunk, chunk, item
 
 
 def load_chain(n: int) -> list[str | InputSlot]:
@@ -41,27 +40,60 @@ def load_chain(n: int) -> list[str | InputSlot]:
     return prefix
 
 
-def cancel(source: str) -> str:
-    """Drop ``v^`` pairs: entering the front queue and leaving it is a no-op."""
-    return source.replace("v^", "")
+def _steps(left: str, want: str) -> list[tuple[int, int, str]]:
+    """Return the moves ahead of ``left``, toward ``want``.
+
+    A move is the items it takes and makes, and its code.  Only filled items are
+    doubled and only empty ones filled, so whether ``:`` copies or shares does
+    not matter.
+    """
+    moves = [(1, 0, ",")] * (left != "")
+    if want[:1] == "0":
+        moves.append((0, 1, "!"))
+    if left[:1] == want[:1] != "":
+        moves.append((1, 1, "."))
+    if left[:1] == "0" and want[:1] == "1":
+        moves.append((1, 1, "v!^."))
+    if len(want) == 2 and left[::-1] == want:
+        moves.append((2, 2, ";"))
+    if left[:1] == "1" and want == "11":
+        moves.append((1, 2, ":"))
+    return moves
 
 
-def _turn(changes: list[int]) -> str:
-    """Change each front item in turn."""
-    return cancel("".join(f"v{'!' * by if by > 0 else ',' * -by}^." for by in changes))
+def _turn(old: str, new: str) -> str:
+    """Return the least code that turns the items ``old`` into ``new``."""
+    size = len(old)
+    # The least cost to take i items and make j, and the move that ended there.
+    paths: list[dict[int, tuple[int, int, int, str]]] = [{} for _ in range(size + 3)]
+    paths[0][0] = 0, 0, 0, ""
+    for i in range(size + 1):
+        for j in range(max(0, i - _SLACK), min(size, i + _SLACK) + 1):
+            if j not in paths[i]:
+                continue
+            cost = paths[i][j][0]
+            for take, make, code in _steps(old[i : i + 2], new[j : j + 2]):
+                found = cost + len(code), take, make, code
+                ahead = paths[i + take]
+                if j + make not in ahead or found[0] < ahead[j + make][0]:
+                    ahead[j + make] = found
+    out = []
+    i = j = size
+    while i or j:
+        _, take, make, code = paths[i][j]
+        out.append(code)
+        i -= take
+        j -= make
+    return "".join(reversed(out))
 
 
 def _chain(rows: str, items: int) -> str:
     """Turn ``Q = [X]`` into the items of the chunk X counts to."""
-    width = 2 * items
-    chunks = [
-        [_LEVEL[rows[at : at + 2]] for at in range(start, start + width, 2)]
-        for start in range(0, len(rows), width)
-    ]
-    out = ["!" * items, ".", _turn(chunks[0])]
-    for last, own in pairwise(chunks):
-        out += ["[v,^.", _turn([a - b for a, b in zip(own, last, strict=True)])]
-    return "".join(out) + "]" * (len(chunks) - 1) + ","
+    chunks = [rows[at : at + items] for at in range(0, len(rows), items)]
+    turns = map(_turn, ["0" * items, *chunks], chunks)
+    # Each later turn is a loop in the last one, which drops one from X.
+    nest = "[v,^.".join(turns)
+    return "!" * items + "." + nest + "]" * (len(chunks) - 1) + ","
 
 
 def fork(table: str, depth: int, leaf: Callable[[str], str]) -> str:
@@ -97,10 +129,8 @@ def _forks(table: str, forks: int, items: int) -> str:
     return f".v{chains}^,"
 
 
-#: From ``S = [Q, K]``, K non-empty: Q's one item gets a non-empty queue past its
-#: level, found by dropping the empty ones ahead of it.  Levels 2 and 3 give S an
-#: empty queue, which ends up in front of K.
-_ANSWER = "!.v!^.vv!v!^.!!!,," + ",".join(["[^^!vv,]"] * 2) + "^^,."
+#: Leave ``S = [Q]`` with Q empty for a filled item, else holding an empty queue.
+_ANSWER = "v![,],^"
 
 
 def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
@@ -139,10 +169,7 @@ def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
     for at in range(stop, n):
         if drop(at):
             continue
-        if at != kept[-1]:
-            half //= 2
-            # A one turns the second half of the items in front of the first.
-            out += [*marker, f"[,v{'.' * half}^!.],v{'.' * half}{',' * half}^"]
-        else:
-            out += [*marker, "[,vv!^^!.],"]
+        half //= 2
+        # A one turns the second half of the items in front of the first.
+        out += [*marker, f"[,v{'.' * half}^!.],v{'.' * half}{',' * half}^"]
     return layout_fragments((*out, _ANSWER))

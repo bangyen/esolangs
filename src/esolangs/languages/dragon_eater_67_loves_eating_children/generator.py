@@ -8,20 +8,19 @@ child and leaves ``W_i = [W_i+1]``; equal halves drop M and F untested.  A leaf
 of 1 marks L.  The tail walks to ``W_n`` and, iff L is marked, leaves S holding
 one empty queue: the dump ``[[]]`` is 1 and ``[[[...`` is 0.
 
-Two more layouts race the tree.  The first inputs pick a chunk, a queue of items
-holding two answers each as a count, rewritten in place from chunk to chunk; the
-next drop half the items each, and the last adds to the one left
-(:mod:`.chunks`).  A table few states answer takes one loop over the inputs
-(:mod:`.walk`): n=12 two adjacent ones 259 chars against 4,852, and six more an
-input.
+Two more layouts race the tree.  The first inputs pick a chunk, a queue of items,
+an answer each, made from the last chunk's by keeping, dropping, swapping and
+doubling them; each other input drops half the items (:mod:`.chunks`).  A table
+few states answer takes one loop over the inputs (:mod:`.walk`): n=12 two adjacent
+ones 259 chars, and six more an input.
 
 Size:
     O(T) text and generation.  n=4 parity: 157 chars;
-    n=10 random 1847: 2,343 chars; n=12 random 1847: 8,488 chars.
+    n=10 random 1847: 1,432 chars; n=12 random 1847: 4,568 chars.
 
 Decisions:
-    The page leaves ``:`` copy-or-share open; no program here emits ``:``
-    or ``;``, moves above S or dequeues an empty queue.
+    The page leaves ``:`` copy-or-share open; no program here enters a queue
+    ``:`` doubled, moves above S or dequeues an empty queue.
 """
 
 from esolangs.generation.requests import GenerationRequest

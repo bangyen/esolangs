@@ -50,9 +50,8 @@ for them, and the two rows under the block are 11%, a third of it the unary
 moves (2026-12-25).
 Shakespeare: 75% is 820 pushes, ten characters each before
 the value; priced 2026-12-25 on random tables, a character for every word is
-0.91 and a scene that reads every input 0.96.  Lorry:
-trips write both ways since 2026-12-25, on digits of two rows.  Dragon eater: the cell pass is 90%, at its level
-cap's optimum (top 15 saves 0.1%).  OwO: laps (87%) telescope; dry
+0.91 and a scene that reads every input 0.96.  Lorry: trips write both ways
+since 2026-12-25, on digits of two rows.  OwO: laps (87%) telescope; dry
 passes count the index up for nothing.  Piet: pushes are
 90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
 left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
