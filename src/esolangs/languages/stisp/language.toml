@@ -10,7 +10,7 @@ admitted = 2026-10-20T08:45:53-04:00
 
 [catalogue]
 folding_ignored_read = "an ignored input is a variable in every row's list, at 3 characters a row, and the lookup selects by it: 38 against 38 for a real one at n=8"
-folding_constant_local = "essential_inputs"  # a constant table reads none: one row
+folding_constant_local = "essential_inputs"  # a constant table reads none: the default alone
 
 [proof_status]
 labels = ["parameterized tree"]

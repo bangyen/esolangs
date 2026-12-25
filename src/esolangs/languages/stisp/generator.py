@@ -16,6 +16,7 @@ Size:
 from string import ascii_uppercase
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -54,10 +55,13 @@ def _rows(table: str, n: int) -> TemplateLayout:
         for row, answer in enumerate(read_at(table, used, n))
         if answer == "1"
     )
+    default = "0"
+    if (bit := constant_output(table)) is not None:
+        equations, default = "", bit
     slots = _inputs(n, " ")
     if n > 1:
         slots = ["(", *slots, ")"]
-    return layout_fragments((f"{equations}x->s[]=0;", *slots, "->s[]"))
+    return layout_fragments((f"{equations}x->s[]={default};", *slots, "->s[]"))
 
 
 def _select(bits: int) -> str:

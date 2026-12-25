@@ -65,14 +65,11 @@ def test_the_and_template_is_the_documented_one() -> None:
 
 
 def _check_constants() -> None:
-    assert three_input_corpus_size("Stisp") == 19321
+    assert three_input_corpus_size("Stisp") == 19303
     for n, bit, options, template in constant_artifacts("Stisp", range(1, 13)):
         assert template.source.count("$") == n
         if not options:
-            # The 1's one row is a variable an input.
-            row = sum(len(f" v{i}") for i in range(n)) + 9 - 2 * (n == 1)
-            rows = row * (bit == "1")
-            assert len(template.source) == (15 if n == 1 else 2 * n + 15) + rows
+            assert len(template.source) == (15 if n == 1 else 2 * n + 15)
         peak = 0
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             bits = list(map(int, f"{row:0{n}b}"))
