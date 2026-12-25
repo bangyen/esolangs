@@ -60,7 +60,7 @@ def test_the_shared_routes_bounds_are_exact(
 
 @pytest.mark.medium
 def test_each_test_of_the_shared_route_counts() -> None:
-    assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 570
+    assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 580
     # Positive control: the last level's first test removed, parity misanswers.
     layout = shared_emblema(parity(6))
     assert layout is not None
@@ -77,7 +77,7 @@ def test_each_test_of_the_shared_route_counts() -> None:
 
 @pytest.mark.parametrize(
     ("table", "side"),
-    [("0001", 12), ("".join(str(row.bit_count() % 2) for row in range(128)), 28)],
+    [("0001", 12), ("".join(str(row.bit_count() % 2) for row in range(128)), 32)],
 )
 def test_balance_tries_every_useful_width(table: str, side: int) -> None:
     """From width 16 to 2 sqrt(length) these were 15 and 37."""

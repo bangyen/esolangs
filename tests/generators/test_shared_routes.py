@@ -34,7 +34,7 @@ _SIZES = {
     """,
     "halves": """
     _@/": 2858; Backstroke: 3587; bit~: 1650; Bleh: 521; brainfuck: 862;
-    cheeseburger: 1539; Chicken: 6092; Circlefuck: 323; Decleq: 1082; Emblema: 538;
+    cheeseburger: 1539; Chicken: 6092; Circlefuck: 323; Decleq: 1082; Emblema: 1033;
     Fish: 254; IEBEL: 736; im a queue: 1460; INTERCAL: 564; kxgxyo: 1714; LaserFuck:
     4292; Lorry: 2024; Minsky Swap: 628; oBrainfuck: 937; OwO: 2939; Qrain: 2569;
     REFRACTRAN: 990; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; Subleq: 704;
@@ -54,7 +54,7 @@ _SIZES = {
     artppeice: 1089; Back: 156; Bifunge: 797; Bitdeque: 432; bit~: 309; Bleh: 144;
     Boolfuck: 180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911;
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740; Container: 189; Decleq:
-    238; EGL: 115; Emblema: 405; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236;
+    238; EGL: 115; Emblema: 408; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236;
     IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry:
     662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306; Nandypants: 132;
     oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294;

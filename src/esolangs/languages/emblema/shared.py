@@ -3,8 +3,8 @@
 A level has one line.  The input's slot adds 0 or 2 to the code
 (``!!`` or ``++``), and ``!*`` zeroes the other register and counts it up
 through the points code + 0 and code + 2, a label after each, jumping where
-the registers are equal.  The child with most points needs no test: it is
-the line's end label.  Codes are the smallest whose points send no point two
+the registers are equal.  The child at the largest point needs no test: it
+is the line's end label.  Codes are the smallest whose points send no point two
 ways, so subtables share points that agree.  A child met at one point whose
 code can be that point is the next line itself, as both registers hold it
 (at the end label only the code does, so ``!`` goes back to it).  Any other
@@ -20,7 +20,7 @@ still in input order.
 
 Size:
     at most two tests a subtable, counts to a level's largest point and a
-    line a child; poly n on narrow tables (narrow_automaton(16, 4, 1): 570
+    line a child; poly n on narrow tables (narrow_automaton(16, 4, 1): 580
     chars).
 """
 
@@ -75,6 +75,17 @@ def _line(parts: Sequence[TemplateToken]) -> list[TemplateToken]:
     return out
 
 
+def _agrees(points: dict[int, int], point: int, child: int) -> bool:
+    """Say whether a subtable may send ``point`` to ``child``."""
+    return points.get(point, child) == child
+
+
+def _single(points: dict[int, int]) -> dict[int, int]:
+    """Return the point of each child met at one, which may stay its code."""
+    met = Counter(points.values())
+    return {to: point for point, to in points.items() if met[to] == 1}
+
+
 def _coded(pairs: _Pairs, wanted: dict[int, int]) -> dict[int, int]:
     """Return each subtable's code, a ``wanted`` one where its points allow.
 
@@ -85,7 +96,7 @@ def _coded(pairs: _Pairs, wanted: dict[int, int]) -> dict[int, int]:
 
     def fits(node: int, code: int) -> bool:
         zero, one = pairs[node]
-        return points.get(code, zero) == zero and points.get(code + 2, one) == one
+        return _agrees(points, code, zero) and _agrees(points, code + 2, one)
 
     def place(node: int, code: int) -> None:
         codes[node] = code
@@ -136,19 +147,13 @@ def shared_emblema(
             for node, pair in enumerate(level)
             for add, child in zip((0, 2), pair, strict=True)
         }
-        met = Counter(points.values())
-
-        def cost(child: int, points: dict[int, int] = points) -> int:
-            """The characters of tests and counts if ``child`` has none."""
-            tested = [point for point, to in points.items() if to != child]
-            return 2 * len(tested) + max(tested, default=0)
-
-        end = min(met, key=cost)
+        end = points[max(points)]
         follow, setters, target = "", [], _NAME
         if not last:
             follow = next(labels)
-            single = {to: point for point, to in points.items() if met[to] == 1}
+            single = _single(points)
             codes = _coded(levels[depth + 1], single)
+            met = dict.fromkeys(points.values())
             setters = [child for child in met if single.get(child) != codes[child]]
             target = dict.fromkeys(met, follow)
             target |= {child: next(labels) for child in setters}
@@ -175,7 +180,7 @@ def shared_emblema(
             return None
     order = sorted(range(len(levels)), key=essential.__getitem__)
     rows = [row for depth in order for row in levelled[depth]]
-    rows += [[_HALT[bit]] for bit in (1, 0) if bit in met]
+    rows += [[_HALT[bit]] for bit in (1, 0) if bit in points.values()]
     tokens: list[TemplateToken] = []
     for row in rows:
         tokens += ["\n", *row] if tokens else row

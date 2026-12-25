@@ -14,7 +14,7 @@ folds_without_tree = true
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; up to three last inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps a code for the subtable in one register, adds 0 or 2 a level and counts the other up to it, jumping on equality to the child's line, or falls through to the child with most points; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count; inputs that interchange only within classes count by a weight a class, into one register or, for two classes with none ignored, one each"
+qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit; the two last inputs may wait until after the count, whose jumps then name cells of 4 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps a code for the subtable in one register, adds 0 or 2 a level and counts the other up to it, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count"
 
 [ablations]
 version = 1
@@ -23,7 +23,7 @@ archive_context = {}
 [ablations.in_place_doubling_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 451, unit = "chars" }
+source = { value = 518, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -34,18 +34,18 @@ notes = "{+} doubles a register in place, for the index and for the count's 2^m 
 [ablations.shared_codes]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1077, unit = "chars" }
+source = { value = 1088, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "The shared route held 4 times the subtable index and copied 1 + 2 bit onto it by a block. The slot now adds 0 or 2 to a code in place, codes are the smallest whose points agree, the child with most points falls through untested, a child met once keeps its point as its code, and labels are two characters. Never longer than the old route on 155,444 tables, 64.7% shorter in all, so it replaces it. Chars at n=8 / 10 / 12: two adjacent ones 247, 459 -> 334, 994 -> 405; contains 101 308, 670 -> 409, 1,269 -> 507; two runs of ones 350, 794 -> 598, 1,780 -> 784. narrow_automaton(16, 4, 1) 1,579 -> 570. Lookups still take a < b and random tables (notes/te-walk/vsb.py, built.py). The witness rules name no table on this route; test_shared_routes pins one."
+notes = "The shared route held 4 times the subtable index and copied 1 + 2 bit onto it by a block. The slot now adds 0 or 2 to a code in place, codes are the smallest whose points agree, the child with most points falls through untested, a child met once keeps its point as its code, and labels are two characters. Never longer than the old route on 155,444 tables, 64.7% shorter in all, so it replaces it. Chars at n=8 / 10 / 12: two adjacent ones 247, 459 -> 334, 994 -> 405; contains 101 308, 670 -> 409, 1,269 -> 507; two runs of ones 350, 794 -> 598, 1,780 -> 784. narrow_automaton(16, 4, 1) 1,579 -> 570. Lookups still take a < b and random tables (notes/te-walk/vsb.py, built.py). The witness rules name no table on this route; test_shared_routes pins one. Since 2026-12-24 the child at the largest point falls through, 0.4% longer over the 12 tables: narrow_automaton(16, 4, 1) is 580."
 
 [ablations.halved_index]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1077, unit = "chars" }
+source = { value = 1088, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -56,30 +56,18 @@ notes = "{!+!r} halves the even index into the other register, so a row costs + 
 [ablations.held_inputs]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1077, unit = "chars" }
+source = { value = 1088, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "The last 1, 2 or 3 inputs are read after the count, so a test of 3 chars names 2, 4 or 8 answers; its cell's line puts a place in a de Bruijn sequence in a, and one shared line adds the held row and counts along the sequence. Random tables, old to new: nothing through n=6, 14.1% at n=7, 24.0% at n=8 (60 tables each), 36.2% at n=9, 49.5% at n=10, 60.2% at n=12, 67.3% at n=14 and 77.8% at n=16 (notes/leads-20261220c/em_cmp2.py). One input ships at n=7 and 8, two from 9 to 13, three from 14, where they save 11.4% over two and 38.6% at n=16. Every lookup races, so no table grows."
-
-[ablations.reversed_count]
-kind = "replay"
-baseline_revision = "089e4409226d99f280596773c5868ec89987269f"
-witness = { arity = 8, rule = "and" }
-source = { before = 190, after = 58, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "Each lookup also races counting the other way: a is raised to the last row's index and ! makes the row register current, so test k catches row T-1-k; every later line compares a = b or acts on the current register. AND 150 -> 97 (35.3%) at n=7, 190 -> 106 (44.2%) at n=8, 328 -> 124 at n=10; NAND 186 -> 97, 232 -> 106, 440 -> 124; OR, NOR, parity and random unchanged (notes/research-scan/emblema_reverse.py). The embed pair is unchanged: swapping it per table instead was reverted (6d1b863de). Corpus of 4,012 programs: no plain program grew, every changed row correct (6,314). AND and NAND now count (58 chars at n=8) and no named witness is left on this route, which still ships on tables that are not symmetric."
+notes = "The last 1, 2 or 3 inputs are read after the count, so a test of 3 chars names 2, 4 or 8 answers; its cell's line puts a place in a de Bruijn sequence in a, and one shared line adds the held row and counts along the sequence. Random tables, old to new: nothing through n=6, 14.1% at n=7, 24.0% at n=8 (60 tables each), 36.2% at n=9, 49.5% at n=10, 60.2% at n=12, 67.3% at n=14 and 77.8% at n=16 (notes/leads-20261220c/em_cmp2.py). One input ships at n=7 and 8, two from 9 to 13, three from 14, where they save 11.4% over two and 38.6% at n=16. Every lookup races, so no table grows. Only two are held since 2026-12-24: over the 12 tables also racing one held saves 1.2% and three 1.1%."
 
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1077, unit = "chars" }
+source = { value = 1088, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -141,12 +129,12 @@ tests = [
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 20 }, source_units = 38 }
 "00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 23, "5" = 23, "6" = 22, "7" = 22 }, source_units = 51 }
-"00110110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 40, "3" = 43, "4" = 32, "5" = 30, "6" = 43, "7" = 42 }, source_units = 52 }
+"00110110" = { commands_by_row = { "0" = 65, "1" = 70, "2" = 73, "3" = 80, "4" = 97, "5" = 101, "6" = 112, "7" = 116 }, source_units = 64 }
 "0110" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 14, "3" = 13 }, source_units = 32 }
-"01101001" = { commands_by_row = { "0" = 12, "1" = 20, "2" = 20, "3" = 17, "4" = 20, "5" = 17, "6" = 17, "7" = 20 }, source_units = 38 }
+"01101001" = { commands_by_row = { "0" = 20, "1" = 16, "2" = 16, "3" = 20, "4" = 16, "5" = 20, "6" = 20, "7" = 21 }, source_units = 40 }
 "0110100110010110" = { commands_by_row = { "0" = 22, "1" = 18, "2" = 18, "3" = 22, "4" = 18, "5" = 22, "6" = 22, "7" = 23, "8" = 18, "9" = 22, "10" = 22, "11" = 23, "12" = 22, "13" = 23, "14" = 23, "15" = 22 }, source_units = 42 }
-"1101001101101101" = { commands_by_row = { "0" = 120, "1" = 125, "2" = 114, "3" = 139, "4" = 135, "5" = 142, "6" = 166, "7" = 171, "8" = 177, "9" = 193, "10" = 202, "11" = 200, "12" = 220, "13" = 225, "14" = 231, "15" = 239 }, source_units = 85 }
-"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 18 }, source_units = 38 }
+"1101001101101101" = { commands_by_row = { "0" = 100, "1" = 107, "2" = 137, "3" = 124, "4" = 155, "5" = 160, "6" = 155, "7" = 162, "8" = 191, "9" = 187, "10" = 198, "11" = 210, "12" = 219, "13" = 226, "14" = 237, "15" = 243 }, source_units = 94 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 20, "4" = 17, "5" = 20, "6" = 20, "7" = 19 }, source_units = 40 }
 
 [audits]
 blind_reimplementation = 2026-12-03
