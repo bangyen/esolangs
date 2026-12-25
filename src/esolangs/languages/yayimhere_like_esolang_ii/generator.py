@@ -8,18 +8,18 @@ are spelled closed-form: a numeral m applied to n is n^m, so 257 is
 succ(16^2), 49 is 7^2 and 50 is 2*5^2.
 
 The table is pairs ``r L (r R)`` over leaves i and r, which one picker applied
-Church-n times halves per input ([ablations.pair_tree]), or over codes for four rows,
-which the last two inputs decode (:data:`_CODES`).  At six inputs and from
-eight the leaves are arguments, which build that tree (:func:`_listed`).  A skip
+Church-n times halves per input ([ablations.pair_tree]), or over letters for two
+rows, which the last input decodes (:data:`_ARGUMENTS`).  From six inputs the
+leaves are arguments, which build that tree (:func:`_listed`).  A skip
 reads each run of ignored inputs where that is shorter.  A constant table is skips
 and one leaf.  A table few states answer repeats one reading term instead
 (:func:`_walked`, [ablations.state_machine]).
 
 Size:
     The pair tree is 6T+26bl(n)+50bit_count(n)+947 chars, and at most T+52bl(m)+
-    100bit_count(m)+1271 for m = n-2 on listed four-row codes.
+    100bit_count(m)+1237 for m = n-1 on listed two-row letters.
     n=4 parity: 897 chars; n=8 random 1847: 1,795 chars;
-    n=12 random 1847: 5,103 chars; n=8 first input: 1,081 chars.
+    n=12 random 1847: 5,841 chars; n=8 first input: 1,081 chars.
 """
 
 from collections.abc import Sequence
@@ -182,30 +182,34 @@ def _pick_done() -> _Term:
     return _lambda(_app("bit", arm0, arm1, "junk", "tail"), "bit", "junk", "tail")
 
 
+def _print_either() -> _Term:
+    """``b`` as i prints a 0 and as C a 1; the other digit joins the junk."""
+    ends = _app(_PAIR, _STOP, _app("stream", _app("other", "junk")))
+    show = _lambda(_app(_PAIR, "digit", ends), "digit", "other", "junk", "stream")
+    return _lambda(_app("b", show, *_DIGITS), "b")
+
+
 def _arm(bit: int, unused: int) -> _Term:
-    """Print ``bit``, putting a code's ``unused`` arguments in the junk."""
+    """Go on to the printer after ``unused`` arguments, putting them in the junk."""
     names = [f"x{i}" for i in range(unused)]
-    output = _app(_LEAF_TERMS[bit], _app(*names, "junk"), "stream")
-    return _lambda(output, *names, "junk", "stream")
+    output = _app("print", _C if bit else "i", _app(*names, "junk"))
+    return _lambda(output, *names, "print", "junk")
 
 
-def _coded_done(arguments: tuple[_Term, ...], reads: Sequence[str]) -> str:
-    """Read ``reads`` and apply the leaf's code to ``arguments``.
+def _coded_done(later: int) -> str:
+    """Read an input and ``later`` ignored ones; apply the leaf's code.
 
-    There ``s x y`` is ``x y`` where the input s is 0 and ``y x`` where it
-    is 1: s is C applied to T 49 or 50 times.  An input read as "" is
-    ignored: its digit joins the junk.
+    In :data:`_ARGUMENTS` ``s x y`` is ``x y`` where the input s is 0 and
+    ``y x`` where it is 1: s is C applied to T 49 or 50 times.  An ignored
+    input's digit joins the junk.
     """
-    used = [name for name in reads if name]
     junk: _Term = "junk"
-    for i, name in enumerate(reads):
-        if not name:
-            junk = _app(f"ch{i}", junk)
-    done = _lambda(_app("code", *arguments), *used)
-    done = _app(done, *(_app(f"ch{reads.index(x)}", _C, _T) for x in used))
+    for i in range(later):
+        junk = _app(f"ch{i}", junk)
+    done = _app(_lambda(_app("code", *_ARGUMENTS), "s"), _app("ch", _C, _T))
     done = _app(done, junk, "stream")
-    for i in reversed(range(len(reads))):
-        done = _app("stream", _lambda(done, f"ch{i}", "stream"))
+    for name in (*(f"ch{i}" for i in reversed(range(later))), "ch"):
+        done = _app("stream", _lambda(done, name, "stream"))
     return _text(_lambda(done, "code", "junk", "stream"))
 
 
@@ -221,28 +225,28 @@ _PICK = _text(_PICK_TERM)
 _PICK_DONE = _text(_pick_done())
 _PICK_SKIP = _text(_SKIP_TERM)
 #: How many of the last kept inputs a leaf may answer for.
-_HELD = 0, 2
-#: What a leaf for 2^h rows is applied to, with s and t the inputs it decodes,
-#: and the leaf for each answer list, by h.  The arguments were found by
-#: annealing: a code only rearranges and repeats them, since no combinator here
-#: drops one, so every code ends on its arm with the same number left over.
-_CODES: dict[int, tuple[tuple[_Term, ...], tuple[str, ...]]] = {
-    0: ((), ("i", "r")),
-    2: (
-        (
-            "s",
-            _app("h", _app("a", "a"), "t"),
-            _app("m", _app("r", "i")),
-            _app("r", _app("m", _app("m", _arm(1, 4)))),
-            _app("r", "a"),
-            _app("h", _arm(0, 4), "h"),
-        ),
-        (
-            *("^ei", "i", "m", "^ai", "^ar", "r", "^hh", "^rh"),
-            *("^ea", "^ha", "^am", "^ra", "^ri", "a", "h", "^er"),
-        ),
-    ),
-}
+_HELD = 0, 1
+#: What a leaf for two rows is applied to: L, the input s, C, D, E, F and the
+#: printer, where L x y z = z x y, C x = x U D, and D prints a 1 and U, E and F
+#: a 0.  No combinator drops an argument, so each arm takes those left over:
+#: U and D four, E three, F two.  A leaf goes on with these as
+#:
+#:     e  L s (C D E) F      F s (C D E)                    0 either way
+#:     m  L L s C D E F      C L s D E F = s U D s D E F    U on a 0, D on a 1
+#:     r  s C L D E F        C L D E F = D U D E F on a 0,
+#:                           L C D E F = E C D F on a 1
+#:     i  L s C D E F        D s C E F                      1 either way
+_ARGUMENTS = (
+    _lambda(_app("z", "x", "y"), "x", "y", "z"),
+    "s",
+    _lambda(_app("x", _arm(0, 4), _arm(1, 4)), "x"),
+    _arm(1, 4),
+    _arm(0, 3),
+    _arm(0, 2),
+    _print_either(),
+)
+#: The leaf for each answer list, by the inputs it answers for.
+_CODES = ("i", "r"), ("e", "m", "r", "i")
 
 
 def _church(k: int) -> _Term:
@@ -285,17 +289,12 @@ def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> st
 
     The tree holds the ``kept`` inputs, and a skip reads each run of the
     others; that costs more than it saves at small T.  A leaf answers
-    ``2^held`` rows, read by the last kept inputs (:data:`_CODES`).
+    ``2^held`` rows, read by the last kept input (:data:`_ARGUMENTS`).
     """
-    arguments, codes = _CODES[held]
+    codes = _CODES[held]
     table = read_at(truth_table, kept, n) if kept else truth_table[0]
-    picked = kept[-held] if held else n
-    reads = dict(zip(kept[-held:], "st", strict=False)) if held else {}
-    done = (
-        _coded_done(arguments, [reads.get(i, "") for i in range(picked, n)])
-        if held
-        else _PICK_DONE
-    )
+    picked = kept[-1] if held else n
+    done = _coded_done(n - 1 - picked) if held else _PICK_DONE
     runs = [
         (used, len(list(g))) for used, g in groupby(i in kept for i in range(picked))
     ]

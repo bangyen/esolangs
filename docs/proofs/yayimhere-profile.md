@@ -43,37 +43,42 @@ $15097+1179n+24\operatorname{bl}(n)+80\operatorname{bit\_count}(n)$
 steps, measured at $n=3..8$. So every route but
 [leaves as arguments](#leaves-as-arguments) runs in $O(n)$ steps.
 
-## Four rows a leaf
+## Two rows a leaf
 
-From three inputs a leaf may code the last two inputs' rows. Its decoder
-turns each of those inputs into a selector, $s\,x\,y=x\,y$ on 0 and $y\,x$
-on 1, and applies the code to fixed arguments holding the selectors and the
-output arms. Codes rearrange and copy their arguments and end on an arm with
-the same number left over, which the arm puts in the junk. A code has one to
-three characters, so the tree costs at most $2T$ and the decoder 296 more than
-the leaf selector.
+A leaf may instead answer for the last input's two rows. Its decoder turns that
+input into a selector, $s\,x\,y=x\,y$ on 0 and $y\,x$ on 1, and applies the leaf
+to $L\,s\,C\,D\,E\,F$ and a printer, where $L\,x\,y\,z=z\,x\,y$ and
+$C\,x=x\,U\,D$. $D$ prints a 1, and $U$, $E$ and $F$ a 0; an arm first joins the
+arguments left over, four for $U$ and $D$, three for $E$ and two for $F$, to
+the junk. Then
 
-The $m=n-2$ picked inputs cost what they did, and the rest depends on the
-code and last inputs alone. The dearest is 0110 on inputs 01 (every code and
-last row at $n=6$), so the worst row costs
-$1179m+24\operatorname{bl}(m)+80\operatorname{bit\_count}(m)+22298$ steps.
+$$\begin{aligned}
+\mathrm{e}&\to F\,s\,(C\,D\,E), & \mathrm{i}&\to D\,s\,C\,E\,F, \\
+\mathrm{m}&\to C\,L\,s\,D\,E\,F\to s\,U\,D\,s\,D\,E\,F, &
+\mathrm{r}&\to s\,C\,L\,D\,E\,F\to
+\begin{cases}D\,U\,D\,E\,F & s=0\\ E\,C\,D\,F & s=1\end{cases}
+\end{aligned}$$
+
+print 0, 1, the input and its inverse. The decoder takes 262 characters more than
+the leaf selector, so this ships from nine inputs, where its leaves are
+arguments.
 
 ## Leaves as arguments
 
-At six inputs and from eight the leaves are arguments of a collector, one caret
+From six inputs the leaves are arguments of a collector, one caret
 each where a pair costs five characters. With $\mathrm{i}$ collecting one leaf,
 
 $$\mathrm{COLLECT}\,T\,k=T\,(B\,T\,(\lambda x\,y.\;k\,(r\,x\,(r\,y))))$$
 
 collects twice as many as $T$: $T$ hands its tree $x$ to $B\,T\,g$, and
 $B\,T\,g\,x=T\,(g\,x)$ collects $y$. So Church $m$ applied to it collects $2^m$
-leaves and hands $k$ the same tree as the pairs spell. With $m=n-2$ and four rows
+leaves and hands $k$ the same tree as the pairs spell. With $m=n-1$ and two rows
 a leaf the size is at most
-$T+52\operatorname{bl}(m)+100\operatorname{bit\_count}(m)+1271$, which tables of
-three-character codes attain at $n=9,10,12,14$. The tree has $2^m-1$ nodes, built
+$T+52\operatorname{bl}(m)+100\operatorname{bit\_count}(m)+1237$, which every
+random table attains from nine inputs. The tree has $2^m-1$ nodes, built
 in $O(1)$ steps each before the first input is read, so a run takes $O(T)$ steps:
-253,100 on the worst of four rows of a random table at twelve inputs, and 921,360
-at fourteen.
+472,819 on the worst of four rows of a random table at twelve inputs, and
+1,802,941 at fourteen.
 
 ## States
 

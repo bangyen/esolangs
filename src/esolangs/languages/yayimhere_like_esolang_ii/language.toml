@@ -35,7 +35,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 12
 rule = "random"
 seed = 1847
-size = 5103
+size = 5841
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -70,14 +70,14 @@ notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read b
 [ablations.coded_leaves]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 5103, unit = "chars" }
+source = { value = 5841, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. Sixteen terms of 2.375 characters on average code the groups of four; every code leaves the same number of arguments over, since no combinator discards. On the 12 benchmark tables at n=8, 10 and 12 it saves 30.9% beside the state walk and shortens 7. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Was a comparison, 25,783 -> 8,967 chars, against 620dfd511: that program reads raw 0 and 1 bytes, so it runs only on its own revision."
+notes = "A leaf was i or r, one row. A leaf is now one letter for 2 rows: the decoder reads the last input as a selector s (s x y is x y on 0 and y x on 1) and applies e, m, r or i to six arguments and a printer, by a derivation in the generator; every letter leaves its arm the arguments that arm joins to the junk, since no combinator discards. Random tables at n=12 take 0.61 of the characters, n=14 0.53, and the 12 benchmark tables at n=8, 10 and 12 0.867, 7 shorter and none longer. It replaces sixteen codes for 4 rows found by annealing (notes/leads-20261219b/yi_cost.cpp), 2.375 characters on average, which took 5,103 here."
 
 [semantic_evidence]
 version = 1
@@ -90,7 +90,7 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. The table is a balanced [tree of pairs](yayimhere-profile.md) that one picker halves an input, its leaves coding one row or four and written as pairs or as arguments that build them; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
+qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. The table is a balanced [tree of pairs](yayimhere-profile.md) that one picker halves an input, its leaves coding one row or two and written as pairs or as arguments that build them; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
 
 [ablations.state_machine]
 kind = "replay"
@@ -103,20 +103,20 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "A table few states answer walks them: STEP f s J st = st (\\ch tl. s T_1 .. T_k (ch C G) f J tl) repeated by a Church numeral, state j being a_j c U with the unused arguments U in the junk. Chars at n=8 / 12: two adjacent ones 2,059 -> 1,019, 9,613 -> 1,069; runs of ones by threes 2,085 -> 1,587, 9,791 -> 1,637. On the 12 benchmark tables at n=8, 10 and 12 it saves 37.4% beside the coded leaves and shortens 6. None of the 1,292 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/yiicheck.py). Worst steps of two sampled rows fell on all 18 named and random programs timed, 31,241 -> 28,030 for two adjacent ones at n=12."
+notes = "A table few states answer walks them: STEP f s J st = st (\\ch tl. s T_1 .. T_k (ch C G) f J tl) repeated by a Church numeral, state j being a_j c U with the unused arguments U in the junk. Chars at n=8 / 12: two adjacent ones 2,059 -> 1,019, 9,613 -> 1,069; runs of ones by threes 2,085 -> 1,587, 9,791 -> 1,637. On the 12 benchmark tables at n=8, 10 and 12 it saves 29.8% beside the coded leaves and shortens 5. None of the 1,292 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/yiicheck.py). Worst steps of two sampled rows fell on all 18 named and random programs timed, 31,241 -> 28,030 for two adjacent ones at n=12."
 
 [ablations.listed_leaves]
 kind = "replay"
 baseline_revision = "f22b23c1a3e8b6ee5d2a3fb2b28d3fb9f574f996"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 8967, after = 5103, unit = "chars" }
+source = { before = 8967, after = 5841, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "A pair cost five characters. The leaves are now arguments, one ^ each, of a collector: COLLECT T k = T (B T (\\x y. k (r x (r y)))) takes twice as many as T, so Church m applied to it takes 2^m, builds the same tree and hands it to the reader. The collector and its count cost about 200 characters: it ships at six inputs and from eight, 0.572 of the characters on random tables at n=12 and 0.49 at n=14, and 0.843 over the 12 benchmark tables, 7 shorter and none longer. A run collects every leaf, so it is linear in T: 253,100 steps on the worst of four rows at n=12."
+notes = "A pair cost five characters. The leaves are now arguments, one ^ each, of a collector: COLLECT T k = T (B T (\\x y. k (r x (r y)))) takes twice as many as T, so Church m applied to it takes 2^m, builds the same tree and hands it to the reader. The collector and its count cost about 200 characters: it ships from six inputs, 0.425 of the characters on random tables at n=12 and 0.358 at n=14, and 0.743 over the 12 benchmark tables, 7 shorter and none longer. A run collects every leaf, so it is linear in T: 472,819 steps on the worst of four rows at n=12."
 
 [ablations.r_abstraction]
 kind = "replay"

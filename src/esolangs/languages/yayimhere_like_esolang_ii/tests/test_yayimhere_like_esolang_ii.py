@@ -148,15 +148,14 @@ def test_fragment_costs_compose_with_opaque_arguments() -> None:
         assert machine.halted
 
 
-# These take 59 s on Python 3.12, past the medium band's hard stop on CI.
-@pytest.mark.slow
+@pytest.mark.medium
 def test_every_code_answers_its_rows() -> None:
     """One tree of every code answers each row."""
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _CODES, _pairs
     from tests.support.generator_support import measure_run
 
-    held = 2
-    codes = _CODES[held][1]
+    held = 1
+    codes = _CODES[held]
     table = "".join(f"{code:0{1 << held}b}" for code in range(len(codes)))
     n = len(table).bit_length() - 1
     source = _pairs(table, n, tuple(range(n)), held)
@@ -169,8 +168,8 @@ def test_every_code_answers_its_rows() -> None:
 
 
 @pytest.mark.medium
-def test_the_decoder_skips_ignored_inputs_among_its_own() -> None:
-    """Ignored inputs before, between and after the decoded ones."""
+def test_the_decoder_skips_ignored_inputs_round_its_own() -> None:
+    """Ignored inputs before and after the decoded one."""
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _pairs
 
     kept, n = (1, 3, 5), 7
@@ -178,7 +177,7 @@ def test_the_decoder_skips_ignored_inputs_among_its_own() -> None:
     table = "".join(
         small[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)] for row in range(1 << n)
     )
-    source = _pairs(table, n, kept, 2)
+    source = _pairs(table, n, kept, 1)
     for row in range(0, 1 << n, 3):
         io = ScriptedIO(f"{row:0{n}b}")
         machine = _Machine(source, io)

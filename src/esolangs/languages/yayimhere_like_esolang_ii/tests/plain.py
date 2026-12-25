@@ -57,7 +57,7 @@ def plain(table: str) -> str:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
-    "four rows a leaf": ("_HELD", (0,)),
+    "two rows a leaf": ("_HELD", (0,)),
     "leaves as arguments": ("_listed", lambda *_: None),
     "state walk": ("_walked", lambda *_: None),
 }
