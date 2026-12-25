@@ -56,6 +56,8 @@ BrainIf: 62% of a random n=12 program is the jumps, 13 characters for four rows,
 the lines that pick a group and 12% the words (`notes/brainif-data/`).  A jump lands
 with the kept value still in the cell, so a word needs a line for each value: words of
 eight rows would take 2,048.  A second value at its least cost saves 6.5% (2026-12-25).
+Counting only the values that reach a word, eight-row jumps and words take 18,971
+characters to 11,280 for today's jumps at n=12 and 52,001 to 42,921 at n=14 (2026-12-25).
 IEBEL: a load holds
 twelve rows since 2026-12-25, eight in its value and four in the jump it takes when
 its register was marked (notes/iebel-jumps/).  Eight in the jump would take 256
@@ -253,6 +255,10 @@ its digits alone carry 3.3 bits a character.
   copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py).  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
+  A tap a value is not forced: a leaf could keep its bit, join a second wire of steps
+  that numbers the rows, and pass sixteen wires of `(` and `<`, each letting through the
+  rows of one word.  By estimate the leaves lose 19 cells a row, the sixteen wires add
+  15.5 and the second wire 4.7: about zero (2026-12-25).
 - **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 36,941 chars for a
   random table at n=12 and 431,318 at n=16, 6.6 a row of the six a slot takes on
   average.  A `SEED` turns the answer since 2026-12-25 (0.89 at n=12), five
