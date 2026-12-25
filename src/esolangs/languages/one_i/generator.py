@@ -57,7 +57,8 @@ def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        return "B" * n + _CONSTANT[bit] + "p"
+        # A value is not greater than its copy, and ``>`` leaves 1 where it fails.
+        return "B" * n + (":>" if bit == "1" else _CONSTANT[bit]) + "p"
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
     programs = [_tree(table, used, n), _summed(table, used, n), _walked(table, used, n)]
