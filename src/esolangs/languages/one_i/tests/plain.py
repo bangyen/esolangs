@@ -22,6 +22,7 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "shared subtrees": ("_agree", False),
     "four rows a leaf": ("_arithmetic", None),
+    "words": ("_worded", None),
     "signed sums": ("_summed", None),
     "state walk": ("_walked", None),
 }

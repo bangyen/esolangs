@@ -3,22 +3,24 @@
 A node pushes its 0- and 1-child as function literals, reads its bit with ``B``
 and lets ``?`` invoke one.  ``?`` leaves both literals on the stack, and nothing
 returns to them.  A leaf reads the last input and leaves it, its complement or a
-constant (:data:`_PAIRS`), or takes the last two by arithmetic (:data:`_FOURS`).
+constant (:data:`_PAIRS`), takes the last two by arithmetic (:data:`_FOURS`), or
+is a word: many rows as one Gaussian integer, under one loop that finds the row's
+digit (:func:`_worded`).
 A table that a signed sum of the inputs decides is a straight line
 (:func:`_summed`), and one that few states answer runs one step's text once an
 input (:func:`_walked`).
 
 Size:
-    O(T); at most 4n + 4 steps as a tree, O(n) as a walk;
-    n=10 and: 36 chars, n=10 random 1847: 2,886 chars.
+    O(T); at most 4n + 4 steps as a tree and a word's loop, O(n) as a walk;
+    n=10 and: 36 chars, n=10 random 1847: 2,546 chars.
 
 Decisions:
     The tree shares no other repeat: a deeper function needs a whole-stack
-    roll.  Retired for the 12 benchmark tables' bar of 10%, priced on what
-    stays: many rows as the digits of one number 8.9% for twice the steps, two
-    tables in turn 0.9%, parity as a power 6.7% and two numbers' bits in step
-    0.3%, each on one table; the walk's other numberings and reads 4.0%, shared
-    factors in a sum 2.5%, the distinct subtables' index stepped a level nothing.
+    roll.  Retired for the bar of 10%, priced on what stays: two tables in turn
+    0.9%, parity as a power 6.7% and two numbers' bits in step 0.3%, each on one
+    table; the walk's other numberings and reads 4.0%, shared factors in a sum 2.5%,
+    a word's digits chosen by their cost 3.7% on random tables, the distinct
+    subtables' index stepped a level nothing.
 """
 
 from itertools import pairwise
@@ -51,6 +53,8 @@ _FOURS = {
     "0110": "ii**+:*",
     "1001": "ii*++:*",
 }
+#: Inputs a word is read by: a step more or less is within 3% at 12 inputs.
+_WORD = 7
 
 
 def one_i(truth_table: str) -> str:
@@ -61,7 +65,12 @@ def one_i(truth_table: str) -> str:
         return "B" * n + (":>" if bit == "1" else _CONSTANT[bit]) + "p"
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
-    programs = [_tree(table, used, n), _summed(table, used, n), _walked(table, used, n)]
+    programs = [
+        _tree(table, used, n),
+        _worded(table, used, n),
+        _summed(table, used, n),
+        _walked(table, used, n),
+    ]
     return min((program for program in programs if program is not None), key=len) + "p"
 
 
@@ -96,6 +105,79 @@ def _agree(zero: str, one: str) -> bool:
 def _arithmetic(rows: str) -> str | None:
     """Return the code for four rows, or None for more or for equal halves."""
     return _FOURS.get(rows)
+
+
+def _worded(table: str, used: list[int], n: int) -> str | None:
+    """Leave the answer by a tree over words, or None for a small table."""
+    k = min(_WORD, len(used) - 1)
+    if k < 2:
+        return None
+    skips = ["B$" * (b - a - 1) for a, b in pairwise([-1, *used, n])]
+    high = len(used) - k
+
+    def node(depth: int, rows: str) -> str:
+        if depth == high:
+            return _word(rows)
+        half = len(rows) // 2
+        zero, one = rows[:half], rows[half:]
+        if _agree(zero, one):
+            return skips[depth] + "B$" + node(depth + 1, zero)
+        return f"{skips[depth]}[{node(depth + 1, zero)}][{node(depth + 1, one)}]B?"
+
+    *index, last, end = skips[high:]
+    one = _CONSTANT["1"]
+    return (
+        node(0, table)
+        # The digit's index goes on top of the word.
+        + ")"
+        + ":+".join(skip + "B" + "+" * (i > 0) for i, skip in enumerate(index))
+        # Twice the real part of the word or of -i times it, below 2 once over 2^H.
+        + f"{last}(icB^*:c+{end}{one}:+/{':*' * (k - 1)}*))"
+        # Drop the top digit and double, until the one wanted leads.
+        + f"[(({one}<][((:{one}<ii**+:+)ii*+:)?](:)?"
+    )
+
+
+def _word(rows: str) -> str:
+    """Push ``2H`` rows as one number: digit ``2^(H-1-k)`` holds two of them.
+
+    Row ``2k`` is its real part and row ``2k + 1`` its imaginary one.  ``i+`` is
+    the one cheap addition, so the number so far is turned (``i*``) or reflected
+    (``c``) until that adds the digit due.
+    """
+    code = ""
+    # What ``i+`` adds now, and what it would after ``i*``.
+    now: complex = 0
+    then: complex = 0
+
+    def turn(want: complex) -> str:
+        nonlocal now, then
+        moves = ""
+        if want not in (now, -now):
+            moves, now, then = "i*", then, -now
+        if want != now:
+            moves, now = moves + "c", want
+        return moves
+
+    for real, imaginary in zip(_signed(rows[::2]), _signed(rows[1::2]), strict=True):
+        if code:
+            code += ":+"
+        due = [digit for digit in (real, imaginary * 1j) if digit]
+        for digit in sorted(due, key=lambda digit: digit not in (now, -now)):
+            if code:
+                code += turn(digit) + "i+"
+            else:
+                code, now, then = "i", digit, 1j if digit.real else 1
+    if not code:
+        return _CONSTANT["0"]
+    return code + turn(1j) + ("" if then == 1 else "ci*i*")
+
+
+def _signed(bits: str) -> list[int]:
+    """Return the non-adjacent form, digits 0, 1 and -1, one more than ``bits``."""
+    value = int(bits, 2)
+    plus, minus = (3 * value & ~value) >> 1, (value & ~(3 * value)) >> 1
+    return [(plus >> k & 1) - (minus >> k & 1) for k in reversed(range(len(bits) + 1))]
 
 
 def _summed(table: str, used: list[int], n: int) -> str | None:

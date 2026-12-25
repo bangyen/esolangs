@@ -10,7 +10,7 @@ folding_constant_local = "constant_output"  # a node reads the rest and pushes t
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node pushes its two child functions and B? invokes one; a leaf reads the last input, or takes the last two by arithmetic, and constants drain the remaining inputs; where shorter, inputs are summed at weights of either sign and the sum is compared with each change of its outputs, or one function steps a state machine once an input"
+qualification = "a node pushes its two child functions and B? invokes one; a leaf reads the last input, takes the last two by arithmetic, or pushes many rows as the digits of one Gaussian integer under one loop that finds the row's, and constants drain the remaining inputs; where shorter, inputs are summed at weights of either sign and the sum is compared with each change of its outputs, or one function steps a state machine once an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
@@ -41,6 +41,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
 
+[ablations.gaussian_words]
+kind = "replay"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 2886, after = 2546, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.one_i.generator:one_i_request"
+notes = "A leaf held two or four rows. It can now be a word of 128, whose number holds two rows a binary digit, as its real and imaginary parts, under one loop that drops the top digit and doubles until the row's leads. Digits are signed, and the number is turned by i or reflected so that i+ adds each. Three random tables at n=12 are 0.820 of the characters. Leaves of four rows by arithmetic stay beside it for their steps, 0.756 on two benchmark tables with no program longer."
+
 [audits]
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-28
@@ -69,7 +82,7 @@ construction = "esolangs.languages.one_i.generator:one_i_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2886
+size = 2546
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_i.generator:one_i_request"
@@ -79,7 +92,8 @@ version = 3
 construction = "esolangs.languages.one_i.generator:one_i_request"
 
 [resource_evidence.execution]
-# Linear for a sum, whose L is O(T); a tree and a walk are O(n).
+# Linear for a sum, whose L is O(T); a tree, over words of a fixed size or not,
+# and a walk are O(n).
 growth = "linear"
 unit = "steps"
 
