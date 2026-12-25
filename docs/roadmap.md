@@ -45,6 +45,9 @@ bar, Vines, Chicken, Back, Bifunge, OwO, Lorry; constant gotos only:
 BrainIf, Bitdeque, Suffolk, Caballo, Qrain, Monotonic Boolfuck) or already
 packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
 Blindfolded Arithmetic, Markont).
+Caballo: 85% of a random n=12 program is the table, a character a row, and text
+without brackets approaches one bit a character (`notes/caballo-data/price.py`).  The
+swaps, the forks or all the rest for free would save 5.5%, 3.6% or 5.5% (2026-12-25).
 IEBEL: 72% of a random n=12 program is 512 loads.  Ordering a bank's loads,
 one-digit registers and banks that run on into the next save 6.5%, 5.2% and 7.2% at
 most alone, and 0.889 together (built, 2026-12-25), no part at 10%.  A de Bruijn run
