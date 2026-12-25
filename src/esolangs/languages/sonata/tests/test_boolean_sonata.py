@@ -4,7 +4,7 @@ import pytest
 
 import esolangs
 from esolangs import run
-from esolangs.languages.sonata.generator import _UNPACK
+from esolangs.languages.sonata import generator as boolean
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.generator_support import (
@@ -29,18 +29,30 @@ def test_every_row_prints_its_answer() -> None:
 
 
 @pytest.mark.medium
-def test_four_rows_a_symbol_answer() -> None:
-    """The stored table gives way to symbols of four rows from nine inputs."""
+def test_rows_in_symbols_answer() -> None:
+    """The stored table gives way to symbols of several rows from eight inputs."""
     language = esolangs.Language("Sonata")
-    for witness in construction_boundaries("Sonata")["stored_to_blocked_lookup"]:
+    for witness in construction_boundaries("Sonata")["stored_to_packed_lookup"]:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
-        assert (_UNPACK in artifact.source) == (n == 9)
+        assert ("u_I^s->^suu_I" in artifact.source) == (n == 8)
         assert_saved_rows(language, artifact, table, range(0, len(table), 7))
         for invalid in ("0" * (n - 1), "1" * (n + 1)):
             assert run("Sonata", artifact.source, stdin=invalid).unwrap().output == (
                 invalid
             )
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("size", boolean._SIZES)
+def test_every_symbol_size_answers_every_row(size: int) -> None:
+    """The last symbol is filled up at n=5, but by no size that divides 32."""
+    for n, table in ((3, "01101000"), (5, "01101001101101010011101000010111")):
+        bits = boolean._bits(n)
+        program = boolean._packed(table, size, bits, bits)
+        for row, answer in enumerate(table):
+            output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
+            assert output[-2:] == f"={answer}"
 
 
 def _check_constants() -> None:

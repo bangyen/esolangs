@@ -3,15 +3,20 @@
 
 [construction_boundaries]
 two_input_constant_guard = { tables = [{ arity = 1, rule = "one" }, { arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_sonata.py::test_every_row_prints_its_answer" }
-stored_to_blocked_lookup = { tables = [{ arity = 8, rule = "dense" }, { arity = 9, rule = "dense" }], benchmark = false, test = "test_boolean_sonata.py::test_four_rows_a_symbol_answer" }
+stored_to_packed_lookup = { tables = [{ arity = 7, rule = "dense" }, { arity = 8, rule = "dense" }], benchmark = false, test = "test_boolean_sonata.py::test_rows_in_symbols_answer" }
 
 [curation]
 backlinks = 2
 admitted = 2026-10-21T23:43:42-04:00
 
+[deep_arities]
+# Symbols of several rows start at n=8, so the default 8 has no rung past them; the
+# bits then grow 1.74 to 1.97 an input from n=10 to 14.
+workspace = 10
+
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one rule a row answering 1 and one for the rest; from three inputs the essential input bits may double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them; an entry may be a symbol that a rule rewrites to its four rows, indexed the same way; a table few states answer is rules that eat a bit each"
+qualification = "one rule a row answering 1 and one for the rest; from three inputs the essential input bits may double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them; an entry may be a symbol for up to eight rows, renamed step by step to the first one, whose rule writes a string holding every symbol's rows, each step adding a unit; a table few states answer is rules that eat a bit each"
 
 [ablations]
 archive_refs = [
@@ -29,21 +34,21 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-11-02" }
 
-[ablations.block_table]
+[ablations.renames_20261225]
 kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 2211, after = 1393, unit = "chars" }
-budget = 30
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 4473, after = 3545, unit = "chars" }
+budget = 60
 band = "fast"
-rows = [0, 1365, 2730, 4095]
+rows = [0, 5461]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.sonata.generator:sonata_request"
-notes = "A symbol holds four rows and one rule a distinct block writes them out, c_I->_I@#rows, so the index loop that found the symbol also finds the row. On the 12 benchmark tables at n=8, 10 and 12 it saves 23.4% and shortens 7. Symbols of eight rows as well saved 3.3% more there, pairs of rows 1.7%."
+notes = "A symbol held four rows and a rule of 14 characters wrote each one's out. Now a string holds every run of k rows once, and a symbol's rule of 9 characters renames it to the one whose rows start a place before, a unit more for each, until the first is rewritten to the string. Random tables at n=8 / 10 / 12 / 14: 0.842, 0.924, 0.936, 0.793; the 12 benchmark tables at n=12 0.997, four shorter and two longer, 1,239 -> 1,304, which have few distinct blocks of four. The rule that takes the input keeps an s-var a bit, so input of another length still halts unanswered: 36 characters at n=12, without which it is 0.911."
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table is one rule (25 chars at n=10), and a constant half still takes its table symbols: 368 chars at n=8, as for random"
+folding_constant = "there is no tree to fold; a constant table is one rule (25 chars at n=10), and a constant half still takes its table symbols: 310 chars at n=8, as for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 19 }
@@ -88,7 +93,7 @@ construction = "esolangs.languages.sonata.generator:sonata_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 617
+size = 570
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sonata.generator:sonata_request"
@@ -98,7 +103,8 @@ version = 3
 construction = "esolangs.languages.sonata.generator:sonata_request"
 
 [resource_evidence.execution]
-# A unary index strips an entry a step, T of them or T/4; rows take one rewrite.
+# A unary index strips an entry a step, T of them or T/k, and a symbol takes two
+# rewrites a rename, under 2^(k+1); rows take one rewrite.
 growth = "linear"
 unit = "steps"
 

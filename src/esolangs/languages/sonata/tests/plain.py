@@ -15,6 +15,6 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "index": ("_indexed", None),
-    "blocks of four": ("_blocked", None),
+    "rows in symbols": ("_SIZES", ()),
     "state walk": ("_walk", None),
 }

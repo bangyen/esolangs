@@ -5,25 +5,27 @@ rule answers 0 (:func:`_rows`); a constant table is that last rule.  From three 
 a rule with one s-var a bit may keep the essential bits and append their table
 (:func:`_indexed`): each kept bit doubles a unary index between ``@`` and ``#`` in one
 rewrite (``_U_U``, or ``_U_Uu`` for a 1), each ``u`` strips a table entry, and
-``@#^x_T->=^x`` leaves the answer.  A symbol may hold four rows (:func:`_blocked`).
+``@#^x_T->=^x`` leaves the answer.  A symbol may hold several rows (:func:`_packed`).
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is rules
 that eat one bit each, a marker naming the state (:func:`_walk`; n=12 two
 adjacent ones: 130 chars).
 
 Size:
-    At most (n + 5)T + 2n + 5 chars as rows, T + 4n + 80 stored and T/4 + 4n + 321
-    at four rows a symbol. n=4 parity: 72 chars, n=10 random 1847: 617 chars.
+    At most (n + 5)T + 2n + 5 chars as rows, T + 4n + 80 stored and
+    T/k + 10*2^k + 2k + 4n + 106 at k rows a symbol. n=4 parity: 72 chars,
+    n=10 random 1847: 570 chars.
 
 Decisions:
     Halving the table pairwise by a walking cursor (T + 101 chars) was not
     shipped: it transfers a collected rewriting generator step for step.
 """
 
+from itertools import pairwise
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -35,11 +37,28 @@ _RULES = """\
 0_R@_U#_T->_R@_U_U#_T
 1_R@_U#_T->_R@_U_Uu#_T
 @u_U#^x_T->@_U#_T
-{unpack}@#^x_T->=^x
+@#^x_T->=^x
 {bits}->{kept}@#{stored}
 """
-#: A spent index hands the head symbol to its ``c_I->_I@#rows`` rule.
-_UNPACK = "@#^x_T!_I->^x_I\n"
+#: The same with symbols: the index strips one for its rows, and ``R`` is the bits
+#: and then the table.  What is left of it goes behind the head symbol, one more
+#: than the rows to skip, and each rename in ``{chain}`` sends the symbol to the end,
+#: from where it comes back with a unit more.
+_PACKED = """\
+0_R@_U->_R@_U_U
+1_R@_U->_R@_U_Uu
+^x_T@{strip}_U->_T@_U
+^x_T@_U->^xu_U
+u_I^s->^suu_I
+{first}_I->+{windows}_I
+{chain}_T^xu_U->_T_U
++_T^x->=^x
+{bits}->{kept}{stored}@
+"""
+#: Rows a symbol may stand for.
+_SIZES = range(3, 9)
+#: Symbols: no digit, and no character of the rules'.
+_SYMBOLS = ascii_letters.replace("u", "")
 
 
 def _name(k: int) -> str:
@@ -88,33 +107,40 @@ def _rest(n: int, bit: str) -> str:
 
 
 def _indexed(table: str, n: int) -> str | None:
-    """Return the shorter program that strips a stored table by a unary index."""
+    """Return the shortest program that strips a stored table by a unary index."""
     used = essential_inputs(table, n)
     entries = read_at(table, used, n)
-    kept = [f"^{_name(k)}" for k in used]
     # One s-var a bit, so input of another length halts unanswered.
-    plain = _RULES.format(unpack="", bits=_bits(n), kept="".join(kept), stored=entries)
-    return min(plain, _blocked(entries, kept, n) or plain, key=len)
+    bits, kept = _bits(n), "".join(f"^{_name(k)}" for k in used)
+    plain = _RULES.format(bits=bits, kept=kept, stored=entries)
+    packed = [_packed(entries, size, bits, kept) for size in _SIZES]
+    return min([plain, *packed], key=len)
 
 
-def _blocked(entries: str, kept: list[str], n: int) -> str | None:
-    """Store four rows a symbol, or None for under three inputs.
+def _packed(entries: str, size: int, bits: str, kept: str) -> str:
+    """Store ``size`` rows a symbol, each symbol's rows where it starts in a string.
 
-    The last two bits ride behind ``!``.  Once the others' index is spent,
-    :data:`_UNPACK` leaves the head symbol before them, and its rule turns it into
-    a table of its rows that those bits index as any other.
+    :func:`.de_bruijn` holds every run of ``size`` rows once.  A symbol is renamed to
+    the one whose rows start a place before, adding a unit, down to the first, which
+    is rewritten to the string, reversed: the units strip it to the row.
     """
-    if len(kept) < 3:
-        return None
-    blocks = [entries[i : i + 4] for i in range(0, len(entries), 4)]
-    names = {block: _name(k) for k, block in enumerate(dict.fromkeys(blocks))}
-    rules = [f"{name}_I->_I@#{block}\n" for block, name in names.items()]
-    stored = "".join(names[block] for block in blocks) + "!" + "".join(kept[-2:])
-    return _RULES.format(
-        unpack=_UNPACK + "".join(rules),
-        bits=_bits(n),
-        kept="".join(kept[:-2]),
-        stored=stored,
+    rows = de_bruijn(size)
+    symbols = [
+        _SYMBOLS[k] if k < len(_SYMBOLS) else chr(0x100 + k - len(_SYMBOLS))
+        for k in range(1 << size)
+    ]
+    names = {rows[k : k + size]: symbol for k, symbol in enumerate(symbols)}
+    entries += "0" * (-len(entries) % size)
+    blocks = [entries[at : at + size] for at in range(0, len(entries), size)]
+    return _PACKED.format(
+        strip="u" * size,
+        first=symbols[0],
+        # The unit that is one more strips the last.
+        windows=rows[::-1] + "0",
+        chain="".join(f"{b}_I->_I{a}\n" for a, b in pairwise(symbols)),
+        bits=bits,
+        kept=kept,
+        stored="".join(names[block] for block in blocks),
     )
 
 
