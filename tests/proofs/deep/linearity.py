@@ -9,7 +9,11 @@ from dataclasses import dataclass
 from math import sqrt
 from pathlib import Path
 
+from esolangs.compressed import CompressedText
+from esolangs.generation.grid import grid_area
+from esolangs.raster import Raster
 from esolangs.registry import BY_BOOLEAN
+from scripts.plain_audit import by_area
 from scripts.source_units import source_units
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs._roadmap import load as load_audit
@@ -90,13 +94,18 @@ class Growth:
 
 
 def _series(
-    fn: Callable[[str], object], make: Callable[[int], str], top: int
+    fn: Callable[[str], object], make: Callable[[int], str], top: int, *, area: bool
 ) -> list[tuple[int, int]]:
-    """(arity, emitted size) for every arity the generator accepts."""
+    """(arity, emitted size) for every arity the generator accepts.
+
+    ``area`` counts a text grid's cells, the unit its ledger row is stated in.
+    """
     out = []
     for n in range(1, top + 1):
         try:
-            out.append((n, source_units(fn(make(n)))))
+            program = fn(make(n))
+            grid = area and not isinstance(program, Raster | CompressedText)
+            out.append((n, grid_area(str(program)) if grid else source_units(program)))
         except ValueError:
             break  # a refusal is the generator's ceiling, not a failure
     return out
@@ -182,7 +191,7 @@ def measure(key: str, name: str) -> Growth:
     top = ARITY_OVERRIDE.get(key, MAX_ARITY)
     worst = Growth(generator=name, reason="no shape produced enough rungs")
     for shape, make in _SHAPES:
-        series = _series(fn, make, top)
+        series = _series(fn, make, top, area=by_area(name))
         trend = _trend(series)
         fitted = _fit(series)
         ratio = _ratio(series)
