@@ -114,7 +114,7 @@ def test_every_route_answers_every_row() -> None:
     )
 
     rng = random.Random(1847)
-    for n in range(1, 7):
+    for n in range(1, 8):
         for rule in (
             lambda _: rng.random() < 0.5,
             # Only the inputs between the first and the last are read.
