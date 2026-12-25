@@ -1,21 +1,18 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-multiple_shared_residual_admission = { tables = [{ arity = 4, rule = "parity" }, { arity = 5, rule = "parity" }], benchmark = false, test = "test_boolean_qrain.py::test_every_row_prints_its_answer" }
-
 [curation]
 backlinks = 2
 admitted = 2026-10-29T22:17:36-04:00
 
 [proof_status]
-labels = ["tree"]
-qualification = "shared flag trees race a prefix that writes one word of answer flags; the suffix addresses a flag pair and supplies the ASCII tail; a table symmetric in its essential inputs walks 3 cells a 0 and 6 a 1 onto its output by one-count"
+labels = ["finite lookup"]
+qualification = "each input walks the pointer 3 cells, and 3 a unit of its weight more on a 1, onto the answer of the weighted sum; a prefix may write one word of answer flags for the suffix to address; a table few states answer walks them in one loop"
 
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 54, "1" = 60, "2" = 59, "3" = 65, "4" = 59, "5" = 65, "6" = 64, "7" = 70 }, source_units = 78 }
-"00001100" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 60, "3" = 60, "4" = 54, "5" = 54, "6" = 60, "7" = 60 }, source_units = 73 }
+"00001100" = { commands_by_row = { "0" = 51, "1" = 51, "2" = 57, "3" = 57, "4" = 59, "5" = 59, "6" = 65, "7" = 65 }, source_units = 73 }
 "00110110" = { commands_by_row = { "0" = 58, "1" = 64, "2" = 66, "3" = 72, "4" = 63, "5" = 69, "6" = 71, "7" = 77 }, source_units = 85 }
 "0110" = { commands_by_row = { "0" = 40, "1" = 46, "2" = 45, "3" = 51 }, source_units = 59 }
 "01101001" = { commands_by_row = { "0" = 52, "1" = 58, "2" = 57, "3" = 63, "4" = 57, "5" = 63, "6" = 62, "7" = 68 }, source_units = 76 }
@@ -62,14 +59,14 @@ version = 3
 construction = "esolangs.languages.qrain.generator:qrain_request"
 
 [resource_evidence.execution]
-# A tree is gated at 36n + 60 commands; a lookup walks a word of <= 12n cells
-# at O(1) a cell and an input: O(n).
+# A word is <= 12n cells, walked at O(1) a cell and an input: O(n).  The strip
+# by place value, O(T) steps, loses to it from n=6.
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Trees keep the n input queues and flags; a lookup word is at most 12n rows
-# of flag cells (2^k < 12n by suffix_bits): O(n) bits, prefix inputs fork.
+# A word is at most 12n rows of flag cells (2^k < 12n by suffix_bits), prefix
+# inputs fork, and the strip by place value loses to it from n=6: O(n) bits.
 growth = "poly n"
 unit = "bits"
 
@@ -101,7 +98,7 @@ notes = "The counted walk stepped 3 cells a read and 3 more on a 1 only when eve
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2843 }
+source = { unit = "chars", value = 2845 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -112,7 +109,7 @@ notes = "Prefix branches set the flags for one word. A shared suffix walks betwe
 [ablations.one_way_words]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2843, unit = "chars" }
+source = { value = 2845, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -123,7 +120,7 @@ notes = "Both arms of a prefix fork finish past the word's last flag, so the pro
 [ablations.wider_word_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2843, unit = "chars" }
+source = { value = 2845, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -131,13 +128,13 @@ audited = 2026-12-17
 construction = "esolangs.languages.qrain.generator:qrain_request"
 notes = "suffix bits min(n-1, bl(3n)+1) from n=4 instead of min(n, bl(3n)-1): words of up to 12n cells, a quarter of the prefix groups: 5,779 -> 4,493 here.  100 random tables save 7.6% n=5, 5.2% n=6, 10.8% n=7, 16.8% n=8; 12 save 22.1% n=10.  One bit wider (bl(3n)+2) saves 15.2% at n=8 and 3.0% at n=7.  Worst steps and bits stay linear (n=8 peaks 235 -> 468 steps, 204 -> 406 bits); k=n-2 saves more but makes both Theta(T); not built."
 
-[ablations.two_numbers_20261224]
+[ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2843, unit = "chars" }
+source = { value = 2845, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.qrain.generator:qrain_request"
-notes = "One queue holds the first number's bytes, four planted bits before and after them ending the loop; a pass takes a byte there and reads one of the second's. Chars at n=10 / 12 / 14: a < b 664 -> 496 / 1,205 -> 497 / 2,258 -> 498, a = b 724 -> 444 / 1,329 -> 445 / 2,510 -> 446, a & b not 0 1,537 -> 452 / 3,935 -> 453 / 10,355 -> 454. 284 corpus tables: 15 changed, none grew, 133,562 -> 117,771, 1,086 of their rows right; random machines forced onto the walk, 1,095 programs, 8,228 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 a strip of answers walked by place value is the base; each kept route switched off alone: a word of answers 0.689 (4 tables shorter), signed weights 0.773 (5), the state walk 0.690 (5). Gone, priced beside those: the shared flag tree with its complement 0.947, the walk over two numbers in step 0.969, a word of the zeros 0.999 and the split of a table 1.000."

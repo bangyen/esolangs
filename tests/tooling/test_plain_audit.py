@@ -46,7 +46,6 @@ bfstack
 brainfuck
 line
 malbolge
-qrain
 slashes
 unary
 """.strip().splitlines()

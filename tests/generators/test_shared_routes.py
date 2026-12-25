@@ -32,7 +32,7 @@ _SIZES = {
     brainfuck: 191; ROTfuck: 387
     """,
     "halves": """
-    brainfuck: 862; Emblema: 1033; Qrain: 2569; Subleq: 704
+    brainfuck: 862; Emblema: 1033; Subleq: 704
     """,
     "thirds": """
     brainfuck: 1038
