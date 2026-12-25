@@ -64,11 +64,9 @@ from functools import lru_cache
 from typing import Any
 
 from esolangs.exceptions import HaltError
-from esolangs.languages.jumpless_language.lifecycle import CAPABILITIES
-from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
 from esolangs.runtime._input_retry import RejectedInput
-from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lifecycle import HALTED_REPORT, CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -90,9 +88,12 @@ _ARITY = {
 _VALUE = re.compile(r"(r?)(\|*)(\*?)([+-]?[0-9]+)")
 #: A number and whether it is absolute.
 type _Number = tuple[int, bool]
+#: The ``|`` depth, absolute and the number of a value that is not raw.
+type _Value = tuple[int, bool, int]
 type _Instruction = tuple[str, tuple[str, ...]]
 _NONE: _Instruction = ("None", ())
 _ZERO: _Number = (0, True)
+_NEXT: _Value = (0, False, 1)
 #: The instruction number and the pointer.
 type _Core = tuple[int, int]
 #: What one step does: the next core, cell writes, instruction writes, output.
@@ -137,6 +138,12 @@ def _evaluate(token: str, pointer: int, memory: Mapping[int, _Number]) -> _Numbe
     raw, depth, absolute, number = _notation(token)
     if raw:
         raise HaltError(f"the raw value {token!r} is used as a number")
+    return _resolve((depth, absolute, number), pointer, memory)
+
+
+def _resolve(value: _Value, pointer: int, memory: Mapping[int, _Number]) -> _Number:
+    """Read the value's cells, the first at the address its number names."""
+    depth, absolute, number = value
     while depth:
         number, absolute = memory.get(number if absolute else pointer + number, _ZERO)
         depth -= 1
@@ -238,6 +245,40 @@ def _advance(
     return after, ((cell, (held[0], not held[1])),), (), None
 
 
+def _decoded(instruction: _Instruction, name: str) -> tuple[_Value, ...] | None:
+    """Return the arguments of a ``name`` that has them all and none raw, else None."""
+    if instruction[0] != name or len(instruction[1]) != _ARITY[name]:
+        return None
+    values = []
+    for token in instruction[1]:
+        if _VALUE.fullmatch(token) is None or token[0] == "r":
+            return None
+        values.append(_notation(token)[1:])
+    return tuple(values)
+
+
+def _pass(
+    program: Mapping[int, _Instruction], start: int, length: int
+) -> tuple[list[tuple[_Value, _Value | None]], _Value] | None:
+    """Return the block's Moves (None second) and Sets, and what its Copy copies.
+
+    None unless those lead to a Copy of as many instructions onto the next one.
+    """
+    body: list[tuple[_Value, _Value | None]] = []
+    for line in range(start, start + length):
+        instruction = program.get(line, _NONE)
+        if (move := _decoded(instruction, "Move")) is not None:
+            body.append((move[0], None))
+        elif (given := _decoded(instruction, "Set")) is not None:
+            body.append((given[0], given[1]))
+        else:
+            copy = _decoded(instruction, "Copy")
+            if copy is None or copy[0] != _NEXT or copy[2] != (0, False, length):
+                return None
+            return body, copy[1]
+    return None
+
+
 _WORKSPACE_MODEL = WorkspaceModel(
     "jumpless-language-v1",
     ("cells", "pointer", "program", "instruction", "input_cursor"),
@@ -322,6 +363,76 @@ class _Machine:
             self.halted = True
         self.current, self.pointer = core
 
+    def run_passes(self) -> bool:
+        """Run a Copy of a block onto the next lines, and the block while it recurs.
+
+        A pass is the block's Moves and Sets up to its own Copy.  While that one
+        copies the same block, the passes only go down the program, whose text is
+        written once they end, before the Copy that differs.  False, and nothing
+        run, where the instruction is no such Copy.
+        """
+        program, memory, pointer = self.program, self.memory, self.pointer
+        copy = _decoded(program.get(self.current, _NONE), "Copy")
+        if copy is None or copy[0] != _NEXT:
+            return False
+        start, absolute = _resolve(copy[1], pointer, memory)
+        if not absolute:
+            start += self.current
+        length, absolute = _resolve(copy[2], pointer, memory)
+        if absolute or start < 1:
+            return False
+        if (found := _pass(program, start, length)) is None:
+            return False
+        block = [program.get(at, _NONE) for at in range(start, start + length)]
+        body, source = found
+        first = line = self.current + 1
+        while True:
+            for place, given in body:
+                _, absolute, cell = place
+                if place[0]:
+                    cell, absolute = _resolve(place, pointer, memory)
+                if not absolute:
+                    cell += pointer
+                if given is None:
+                    pointer = cell
+                    continue
+                _, absolute, number = given
+                if given[0]:
+                    number, absolute = _resolve(given, pointer, memory)
+                old, kept = memory.get(cell, _ZERO)
+                if not absolute:
+                    number += old
+                if number or not kept:
+                    memory[cell] = number, kept
+                else:
+                    memory.pop(cell, None)
+            current = line + len(body)
+            at, absolute = _resolve(source, pointer, memory)
+            if not absolute:
+                at += current
+            # The block is where the last Copy put it, and still where it was
+            # unless the passes are written there.
+            if at != line and (at != start or start + length > first):
+                break
+            line = current + 1
+        lap = len(body) + 1
+        program.update(enumerate(block[:lap] * ((line - first) // lap), first))
+        for at, instruction in enumerate(block, line):
+            if instruction is _NONE:
+                program.pop(at, None)
+            else:
+                program[at] = instruction
+        self.current, self.pointer = current, pointer
+        return True
+
+
+def _drive(machine: _Machine) -> CompletionReport:
+    """Run to the halt, the passes of a loop at once."""
+    while not machine.halted:
+        if not machine.run_passes():
+            machine.step()
+    return HALTED_REPORT
+
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
     """Parse once; each invocation owns its runtime state."""
@@ -335,14 +446,14 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
         return _Machine(program, io)
 
     def execute(io: IO) -> CompletionReport:
-        return drive(build(io), policy=CAPABILITIES.completion)
+        return _drive(build(io))
 
     return RuntimePlan(build, execute)
 
 
 def _execute(code: str, io: IO) -> CompletionReport:
     """Run a Jumpless Language program."""
-    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+    return _drive(_Machine(code, io))
 
 
 def run(code: str, io: IO) -> None:

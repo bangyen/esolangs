@@ -225,3 +225,49 @@ def test_random_programs_match_the_model() -> None:
             source = esolangs.generate("Jumpless Language", table).source
         stdin = "".join(rng.choice("01A\n") for _ in range(rng.randint(0, 4)))
         assert _ours(source, stdin, 300) == model.run(source, stdin, 300), source
+
+
+def test_passes_at_once_end_in_the_single_steps_states() -> None:
+    rng = random.Random(20261225)
+    lengths = []
+    for _ in range(200):
+        # A pass moves down a hop.  ``||0`` is the block by cell 0 from an empty
+        # cell, and line 400, by cell 90, from the one ``far`` hops down.
+        hop, far = rng.randrange(1, 4), rng.randrange(1, 30)
+        body = [f"Move -{hop}"]
+        for _ in range(rng.randrange(4)):
+            to = rng.choice(("*91", "*92", str(hop * far + rng.randrange(4))))
+            body.append(f"Set {to} {rng.choice(('1', '-2', '*3', '|*91', '||0'))}")
+        tail = [rng.choice(("None", "Halt", "Set 1")) for _ in range(rng.randrange(3))]
+        length = len(body) + 1 + len(tail)
+        code = "\n".join(
+            [
+                "Set *0 *6",
+                "Set *90 *400",
+                f"Set *{-hop * far} *90",
+                rng.choice(("None", "Toggle *91")),
+                f"Copy *400 *{6 + length} 1",  # Below every pass.
+                *body,
+                f"Copy 1 ||0 {length}",
+                *tail,
+                rng.choice(("Halt", "Set *0 bad")),
+            ]
+        )
+        single, whole = _Machine(code, ScriptedIO()), _Machine(code, ScriptedIO())
+        while whole.program.get(whole.current, ("None",))[0] != "Halt":
+            before = whole.current
+            if whole.run_passes():
+                lengths.append((whole.current - before) // (len(body) + 1))
+                for _ in range(whole.current - before):
+                    single.step()
+            else:
+                try:
+                    whole.step()
+                except HaltError:
+                    with pytest.raises(HaltError):
+                        single.step()
+                    break
+                single.step()
+            assert single.snapshot() == whole.snapshot(), code
+    assert max(lengths) > 20
+    assert len(lengths) > 150
