@@ -1,136 +1,53 @@
 """IRC trench Boolean program generator: a lookup layer 0 sets up for layer 1.
 
-The row starts with the table over the essential inputs, one ``0``/``1``
-per row.  Layer 0 runs it first, pushing junk that is never popped, then
-reads each input with ``?#``: a 1 runs ``,`` and resumes layer 1, so the
-input's weight in ``^`` moves layer 1's pointer, and ``.`` halts it again.
-Layer 1 starts on cell 0, so it stops on the row's entry; ``!`` pushes that
-entry and ``~`` prints it.  An ignored input is read by a bare ``?``.
+The row starts with the table, one ``0``/``1`` a sum of the inputs' weights.  Layer
+0 runs it first, pushing junk that is never popped, then reads each input with
+``?#``: a 1 runs ``,`` and resumes layer 1, so the input's weight in ``^`` moves
+layer 1's pointer, and ``.`` halts it again.  Layer 1 starts on cell 0, so it stops
+on the sum's entry; ``!`` pushes that entry and ``~`` prints it.  An ignored input is
+read by a bare ``?`` (:func:`_row`).
 
-Where that takes fewer cells, the table folds into rows and layer 0 winds
-around it instead, never entering it: layer 1 turns down at (0, 1), walks to
-a row, turns right and walks to the entry ([ablations.wound_table]).
+Folded into rows, the table has layer 0 wind around it instead, never entering it:
+layer 1 turns down at (0, 1), walks to a row, turns right and walks to the entry
+(:func:`_fold`, [ablations.wound_table]).
 
-Interchangeable inputs share a weight in a second one-line form, so a
-symmetric table is its answers by count.
+A table few states answer is walked: layer 0's row is the state, one round an input,
+and layer 1 counts the rounds (:func:`_walk`; n=12 two adjacent ones: 217 cells).
 
-Where the leading inputs leave only two tables, one lookup pushes which, a
-loop carries layer 1 to the flag ending that table, and the pushed bit is
-popped as the second lookup's first input, which may push a bit in turn
-(:func:`_split`): ``f ^ g ^ h`` over thirds is 403 chars at n=12, 695 as two.
-
-A table few states answer also races a walk: layer 0's row is the state, one
-round an input, and layer 1 counts the rounds (:mod:`.walk`).  n=12 two
-adjacent ones: 140 cells against 4,422.
-
-Only the page's stated readings carry the answer: ``!`` meets only a blank,
-a turn, ``0``, ``1`` or ``~``, which do the same whichever layer runs them, and
-layer 1 is running when it does.  Every skip is layer 0's.
+Only the page's stated readings carry the answer: ``!`` meets only a blank, a turn,
+``0``, ``1`` or ``~``, which do the same whichever layer runs them, and layer 1 is
+running when it does.  Every skip is layer 0's.
 
 Size:
-    On one line ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs;
-    folded, ``2^k + O(2^(k/2))`` cells.  A constant table is ``n + 2``.
-    n=4 parity: 31 chars, n=10 parity: 1,190 cells; n=12 random xor halves:
-    955 cells, against 4,422 as one lookup.
+    On one line ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs; folded,
+    ``2^k + O(2^(k/2))`` cells.  A constant table is ``n + 2``.  n=4 parity: 31 chars,
+    n=10 parity: 73 cells, n=10 random 1847: 1,206 cells.
 """
 
 from collections.abc import Sequence
-from typing import NamedTuple
 
+from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import (
-    SplitLookup,
-    chained_lookups,
-    input_weights,
-    signed_sums,
-)
+from esolangs.generation.projection import input_weights, signed_sums
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.irc_trench.walk import cells as area
-from esolangs.languages.irc_trench.walk import walk
 from esolangs.runtime._program import Program
 
 
 def irc_trench(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` for the inputs read."""
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        return "?" * n + bit + "~"
     lookup = input_weights(truth_table, n)
-    weights, table = lookup
-    if len(table) == 1:
-        # Nothing to look up: read the inputs and print the constant.
-        return "?" * n + table + "~"
-    row = _row(weights, table)
-    fold = smallest_fold(weights)
-    cells, program = len(row), row
-    if fold is not None and fold.cells < cells:
-        cells, program = fold.cells, fold.draw(table)
-    # Interchangeable inputs share a weight, a class of g a digit of g + 1
-    # values: majority at n=12 4,487 -> 87 cells.
-    for summed in signed_sums(lookup):
-        row = _row(summed.weights, summed.outputs)
-        if len(row) < cells:
-            cells, program = len(row), row
-    for chain in chained_lookups(lookup, lambda found: len(found.table)):
-        grid = _split(chain)
-        size = 2 * grid.index("\n")
-        if size < cells:
-            cells, program = size, grid
-    if (found := machine(truth_table)) is not None:
-        grid = walk(found, n)
-        if area(grid) < cells:
-            program = grid
-    return program
-
-
-#: Layer 0's ring between two lookups: it steps layer 1 to a flag, pushes
-#: it and goes round again on a 1.  ``0#`` skips the ring's first turn on the
-#: way in.
-_RING = ("0#`^!#`", "  ` ^ `")
-
-
-def _split(chain: list[SplitLookup]) -> str:
-    """Return two rows: the tables, then each lookup and its ring.
-
-    A table's entry ``i`` is cell ``2i``, ahead of a flag that is 0 on the
-    last only, so the ring leaves layer 1 on one cell from any entry; the
-    next table starts after it.  The last table has no flags.
-    """
-    stages = [chain[0].first, *(split.second for split in chain)]
-    head = "".join("1".join(found.table) + "0" for found in stages[:-1])
-    head += stages[-1].table
-    done, weights, under = 0, stages[0].weights, ""
-    for at, found in enumerate(stages):
-        if at:
-            # Layer 1 runs out of the ring: a step onto the next table, then
-            # halted.
-            under = under.ljust(len(head)) + _RING[1]
-            weights = found.weights
-        lead = max(i for i, weight in enumerate(weights) if weight) + 1
-        scale = 2 if at < len(chain) else 1
-        if at:
-            head += _RING[0] + "^." + _read("", scale * chain[at - 1].state) + ".0"
-        reads = [_read("?", scale * weight) for weight in weights[done:]]
-        if at < len(chain):
-            del reads[lead - done :]
-        last = max(i for i, read in enumerate(reads) if read[1:])
-        for i, read in enumerate(reads):
-            if read[1:]:
-                reads[i] = read + (",0" if i == last else ".0")
-        head += "".join(reads) + "!"
-        done = lead
-    return head + "~\n" + under
-
-
-def _read(source: str, weight: int) -> str:
-    """Move layer 1 ``abs(weight)`` cells on ``source``'s bit, or its NOT.
-
-    The bit is read by ``source``, or is the one already pushed.  A negative
-    weight resumes first, and a 1 then halts it.
-    """
-    if not weight:
-        return "?"
-    resume = f"{source}#," if weight > 0 else f",{source}#."
-    return resume + "^" * abs(weight)
+    programs = [
+        _row(*lookup),
+        *(_row(found.weights, found.outputs) for found in signed_sums(lookup)),
+        _fold(*lookup),
+        _walk(truth_table, n),
+    ]
+    return min((each for each in programs if each), key=grid_rank)
 
 
 def _row(weights: Sequence[int], table: str) -> str:
@@ -151,47 +68,16 @@ def _row(weights: Sequence[int], table: str) -> str:
     return "".join(parts)
 
 
-def smallest_fold(weights: Sequence[int]) -> "_Fold | None":
-    """Return the fold of fewest cells over every count of row inputs."""
-    used = len(weights) - weights.count(0)
-    folds = [_frame(weights, high) for high in range(1, used)]
-    return min(folds, key=lambda fold: fold.cells, default=None)
+def _fold(weights: Sequence[int], table: str) -> str | None:
+    """Wind the code around the table in the narrowest box, or None under 3 inputs.
 
-
-class _Fold(NamedTuple):
-    """A table of ``2^high`` rows, and the code's four sides around it."""
-
-    sides: tuple[str, ...]
-    size: tuple[int, int]
-
-    @property
-    def cells(self) -> int:
-        """The bounding box."""
-        return self.size[0] * self.size[1]
-
-    def draw(self, table: str) -> str:
-        """Wind the code clockwise from (0, 0), turning at the other corners."""
-        height, width = self.size
-        top, right, bottom, left = self.sides
-        block = len(table) // (height - 2)
-        lines = [top + "`"]
-        right, left = right.ljust(height - 2), left.ljust(height - 2)[::-1]
-        for r in range(height - 2):
-            entries = table[r * block : (r + 1) * block]
-            lines.append(left[r] + ("`" + entries).ljust(width - 2) + right[r])
-        lines.append("`" + bottom.ljust(width - 2)[::-1] + "`")
-        return "\n".join(line.rstrip() for line in lines)
-
-
-def _frame(weights: Sequence[int], high: int) -> _Fold:
-    """Fit the code around the table in the narrowest box.
-
-    Layer 1 turns down at (0, 1), which layer 0 skips, walks ``high`` inputs'
-    rows down column 1, turns right there by three ``!`` and walks the rest.
-    A skip must not pass a corner, so a command and the cell it may skip stay
-    on one side.
+    Layer 1 turns down at (0, 1), which layer 0 skips, walks the first ``high`` read
+    inputs' rows down column 1, turns right there by three ``!`` and walks the rest.
     """
     used = [w for w in weights if w]
+    high = (len(used) - 1) // 2
+    if not high:
+        return None
     block = 1 << (len(used) - high)
     codes = [".`", ",", "^", "!", "^", "."]
     seen = 0
@@ -206,20 +92,27 @@ def _frame(weights: Sequence[int], high: int) -> _Fold:
         if seen == high:
             codes += [",", "!", "!", "!", "^", "."]
     codes += ["!", "~", "_"]
-    height = (1 << high) + 2
-    length = sum(map(len, codes))
-    width = max(block + 3, (length - 2 * height + 8) // 2)
-    while (sides := _wind(codes, width, height)) is None:
+    rows = 1 << high
+    width = block + 3
+    while (sides := _wind(codes, width, rows)) is None:
         width += 1
-    return _Fold(sides, (height, width))
+    top, right, bottom, left = sides
+    lines = [top + "`"]
+    right, left = right.ljust(rows), left.ljust(rows)[::-1]
+    for r in range(rows):
+        entries = table[r * block : (r + 1) * block]
+        lines.append(left[r] + ("`" + entries).ljust(width - 2) + right[r])
+    lines.append("`" + bottom.ljust(width - 2)[::-1] + "`")
+    return "\n".join(line.rstrip() for line in lines)
 
 
-def _wind(codes: list[str], width: int, height: int) -> tuple[str, ...] | None:
-    """Split the codes over the sides, with a junk push before a corner.
+def _wind(codes: list[str], width: int, rows: int) -> tuple[str, ...] | None:
+    """Split the codes clockwise over the box's sides, or None if they do not fit.
 
-    Only a run of ``^`` goes round one.
+    A skip must not pass a corner, so a command and the cell it may skip stay on one
+    side, with a junk push before the corner.  Only a run of ``^`` goes round one.
     """
-    rooms = [width - 1, height - 2, width - 2, height - 2]
+    rooms = [width - 1, rows, width - 2, rows]
     sides: list[list[str]] = [[], [], [], []]
     side = 0
     for code in codes:
@@ -235,6 +128,61 @@ def _wind(codes: list[str], width: int, height: int) -> tuple[str, ...] | None:
                 if side == 4:
                     return None
     return tuple(map("".join, sides))
+
+
+def _walk(table: str, n: int) -> str | None:
+    """Walk a state machine of two states or more, one round of layer 0 an input.
+
+    Layer 0's row is the state, ``S`` of them under row 0.  A round pushes the state's
+    answer, has layer 1 run its own cell and step on (``!^``), and reads: ``?#`` turns
+    a 1 down at once and a 0 a column later.  The next state's row in the lower half
+    carries it left, where ``@`` steps over the other turns, to a turn up and one
+    right onto that state's row.
+
+    Layer 1 is the counter.  Its cells on row 0 are blank but the last, a ``~``: that
+    prints the answer just pushed, and the step after it leaves the grid.
+    """
+    if (found := machine(table)) is None:
+        return None
+    states = len(found.answers)
+    grid: list[dict[int, str]] = [{} for _ in range(2 * states + 1)]
+    turns: list[list[int]] = [[] for _ in range(states)]
+    col, before = states + 4, -2
+
+    def turn(to: int) -> int:
+        """Take a column for a turn down to state ``to``'s lower row.
+
+        The turn before leaves an ``@`` in this column on its own row: it would
+        take the place of a turn there, and skip one on the row below.
+        """
+        nonlocal col, before
+        col += to - before in (0, 1)
+        turns[to].append(col)
+        col, before = col + 1, to
+        return col - 1
+
+    for state in range(states):
+        row = grid[1 + state]
+        row[state] = grid[1 + states + state][state] = "`"
+        row |= enumerate(f"{int(found.answers[state] or 0)}!^?", states)
+        row[col] = "#"
+        col, before = col + 1, -2
+        # A move no input takes goes to state 0.
+        row[turn(found.moves[1][state] or 0)] = "`"
+        row[turn(found.moves[0][state] or 0)] = "`"
+    # Row 0 takes both layers here, in the last column but layer 1's.  Its two
+    # ``^`` below clear layer 0's turn and step layer 1 to its first cell.
+    enter = turn(found.start)
+    grid[0] = {**dict(enumerate("," + "^" * (enter - 1) + "`")), enter + n + 1: "~"}
+    grid[1][enter] = grid[2][enter] = "^"
+    for row, cols in zip(grid[1 + states :], turns, strict=True):
+        for at in cols:
+            row[at] = "`"
+            if at != max(cols):
+                row[at + 1] = "@"
+    return "\n".join(
+        "".join(row.get(at, " ") for at in range(max(row) + 1)) for row in grid
+    )
 
 
 def irc_trench_request(request: GenerationRequest) -> Program:

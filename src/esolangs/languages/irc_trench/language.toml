@@ -25,13 +25,13 @@ archive_context = {}
 [ablations.wound_table]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 402, unit = "cells" }
+source = { value = 420, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
-notes = "On one line layer 0 runs the table as junk pushes and the `^` runs index every row: 553 cells at n=8 (853 with a turn at (0, 0) and the code down column 0, notes/irc-trench/column_variant.py). Folded into 2^J rows of 2^(n-J), the index is two runs of about sqrt T each, and layer 0's code winds around the table. Raced on cells: 1.9% fewer at n=6, 15.8%, 27.3%, 37.4%, 43.3% at n=7..10, 46.4% at n=12, 48.1% at n=14; with ignored inputs 1.6%, 13.7%, 24.6%, 34.4%, 41.1%, 45.9%, 47.9%; none grew (notes/next-20261219/irc_run.py). One top line of code over the table saved 22.1% at n=10. J is the cheapest of every split, priced from lengths alone."
+notes = "On one line layer 0 runs the table as junk pushes and the `^` runs index every row: 553 cells at n=8 (853 with a turn at (0, 0) and the code down column 0, notes/irc-trench/column_variant.py). Folded into 2^J rows of 2^(n-J), the index is two runs of about sqrt T each, and layer 0's code winds around the table. On the 12 benchmark tables at n=8, 10 and 12 it saves 14.5% of the cells and shortens 5; against one top line of code over the table it is 7.6% smaller, never larger, and takes 0.66 of the steps. The rows walk (k - 1) // 2 of the k inputs; the cheapest of every split saved 0.7% more."
 
 [semantic_evidence]
 version = 1
@@ -56,7 +56,7 @@ construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 
 [resource_evidence.execution]
 # Layer 0 runs the perimeter of a box of least area once, O(sqrt T) cells;
-# the one-line row, which runs the whole table, ships only for k <= 5 inputs.
+# the one-line row, which runs the whole table, ships only for k <= 7 inputs.
 growth = "sqrt T"
 unit = "commands"
 

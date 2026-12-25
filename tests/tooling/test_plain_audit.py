@@ -57,7 +57,6 @@ eval
 fish
 im_a_queue
 intercal
-irc_trench
 kxgxyo
 laserfuck
 line
