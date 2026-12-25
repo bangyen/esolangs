@@ -9,11 +9,12 @@ a constant's value, what a function returns, a function to call instead, or
 to write ``plain``'s program, so an optimization nobody listed shows.
 
 The report prices each route alone, then those under the bar together, on the 12
-``benchmark`` tables at n=8, 10 and 12.  The bar: at least 10%
-shorter by geometric mean, and at least two of the tables shorter.  A route that
-fails it but makes no program longer is timed too, and stays if it saves as much
-in steps to halt.  Routes that cover for each other all read 0, so drop one and
-price the rest again.
+``benchmark`` tables at n=8, 10 and 12. The bar: at least 10% shorter by
+geometric mean, and at least two of the tables shorter; or at least 10% shorter
+on three random tables at n=12, which most tables look like and one in 12 is. A
+route that fails both but makes no program longer is timed too, and stays if it
+saves as much in steps to halt. Routes that cover for each other all read 0, so
+drop one and price the rest again.
 """
 
 from __future__ import annotations
@@ -49,6 +50,9 @@ from esolangs.vm import make_vm  # noqa: E402
 #: A route is kept at this size ratio or less, on this many tables or more.
 MOST, TABLES = 0.90, 2
 ARITIES = (8, 10, 12)
+#: The random tables of the second way to pass, all at the last arity; the first
+#: is one of the 12.
+RANDOM = ("random", "random 2", "random 3")
 #: CONTRIBUTING.md's canonical set, which ships at any saving.
 CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
 #: Processor seconds a program may take without a route before it counts as lost.
@@ -130,6 +134,15 @@ def benchmark(n: int) -> dict[str, str]:
     return {
         name: "".join("01"[rule(row)] for row in range(1 << n))
         for name, rule in rules.items()
+    }
+
+
+def random_tables() -> dict[str, str]:
+    """Return the random tables of :data:`RANDOM` that are not among the 12."""
+    n = ARITIES[-1]
+    return {
+        name: "".join("01"[_hashed(name, n, row)[0] & 1] for row in range(1 << n))
+        for name in RANDOM[1:]
     }
 
 
@@ -239,7 +252,10 @@ def measure(name: str, routes: Routes, *, timed: bool = False) -> Sizes:
     signal.signal(signal.SIGVTALRM, _expire)
     with without(name, routes):
         for n in ARITIES:
-            for family, table in benchmark(n).items():
+            tables = benchmark(n)
+            if n == ARITIES[-1] and not timed:
+                tables |= random_tables()
+            for family, table in tables.items():
                 signal.setitimer(signal.ITIMER_VIRTUAL, SECONDS)
                 try:
                     program = esolangs.generate(name, table)
@@ -261,16 +277,28 @@ def measure(name: str, routes: Routes, *, timed: bool = False) -> Sizes:
 def compare(on: Sizes, off: Sizes) -> tuple[float, int]:
     """Return the size ratio, and how many tables are shorter with the route."""
     logs: dict[str, float] = {}
-    for key in on.keys() & off.keys():
+    both = [key for key in on.keys() & off.keys() if key[0] not in RANDOM[1:]]
+    for key in both:
         logs[key[0]] = logs.get(key[0], 0.0) + math.log(on[key] / off[key])
-    ratio = math.exp(sum(logs.values()) / max(len(on.keys() & off.keys()), 1))
+    ratio = math.exp(sum(logs.values()) / max(len(both), 1))
     return ratio, sum(log < -1e-9 for log in logs.values())
+
+
+def randomly(on: Sizes, off: Sizes) -> float:
+    """Return the size ratio on the random tables."""
+    keys = [(name, ARITIES[-1]) for name in RANDOM]
+    logs = [math.log(on[key] / off[key]) for key in keys if key in on and key in off]
+    return math.exp(sum(logs) / max(len(logs), 1))
 
 
 def clears(on: Sizes, off: Sizes) -> bool:
     """Say whether a route is worth keeping: by size, or no program without it."""
     ratio, shorter = compare(on, off)
-    return bool(on.keys() - off.keys()) or (ratio <= MOST and shorter >= TABLES)
+    return (
+        bool(on.keys() - off.keys())
+        or (ratio <= MOST and shorter >= TABLES)
+        or randomly(on, off) <= MOST
+    )
 
 
 def longer(on: Sizes, off: Sizes) -> int:
@@ -425,6 +453,7 @@ def main(argv: list[str] | None = None) -> int:
             lost = len(on.keys() - off.keys())
             print(
                 f"  {route:32} {ratio:.3f}, {shorter:2} tables shorter"
+                + f"; random {randomly(on, off):.3f}"
                 + f", {lost} programs lost" * bool(lost)
                 + _speed(by_route, route)
                 + ("" if kept else ": UNDER THE BAR")
