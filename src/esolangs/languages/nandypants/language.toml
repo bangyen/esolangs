@@ -7,8 +7,8 @@ admitted = 2026-10-30T01:55:00Z
 bf_derivative = true
 
 [proof_status]
-labels = ["tree"]
-qualification = "shared chains read and dispatch one bit at a time; from five inputs a competing layout stores the input bits, selects a shared suffix word by backward label and prints at a forward label"
+labels = ["finite lookup"]
+qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, selects a shared suffix word by backward label and prints at a forward label; a table few states answer loops a block a state"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 58, "1" = 60, "2" = 60, "3" = 62, "4" = 60, "5" = 62, "6" = 62, "7" = 64 }, source_units = 64 }
@@ -64,7 +64,7 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1355
+size = 1414
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
@@ -72,33 +72,23 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 [ablations.word_banks]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1355, unit = "chars" }
+source = { value = 1414, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-04
-construction = "esolangs.languages.nandypants.generator:nandypants_request"
-notes = "One-hot selector flags share a suffix decoder across prefix banks. Frequency-ranked even labels shorten common words. On the 16-input matching witness the chains use 143,490 characters and the banks 45,784."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1355, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
-notes = "The first half waits on tape b, a 1 after each bit, and a state's block reads the held bit before the input's: a head is a state and the held bit. Chars at n=10 / 12 / 14: a < b 533 -> 230 / 973 -> 241 / 1,829 -> 252, a = b 503 -> 181 / 911 -> 192 / 1,703 -> 203, a & b not 0 991 -> 182 / 2,077 -> 193 / 5,761 -> 204. 527 corpus tables: 18 changed, none grew, 113,509 -> 97,247, 72 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+notes = "One-hot selector flags share a suffix decoder across prefix banks. On the 12 benchmark tables at n=8, 10 and 12 the banks save 32.8% and shorten 4; labels ranked by use saved 1.5% more there."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
 [resource_evidence.execution]
-# Reads cost 8n and each dispatch at most four; the bank's scan over its
-# selector flags takes 4 * 2^floor(n/3): O(sqrt T).
+# Reads cost 8n; the bank's scan over its selector flags takes
+# 4 * 2^floor(n/3), and a sum steps at most sqrt(6T) answers: O(sqrt T).
+# The row's own weights ship only where the table uses few inputs.
 growth = "sqrt T"
 unit = "commands"
 
