@@ -16,6 +16,7 @@ Size:
     15+bl(L-1)+bl(n) written bits, b the answer.
 """
 
+import math
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import (
@@ -105,7 +106,7 @@ def suffolk(truth_table: str) -> str:
     projected = input_weights(truth_table, n)
     others = [halved_sweep(projected), walk(truth_table, n)]
     built = [code for code in others if code is not None]
-    least = min(map(len, built))
+    least = min(map(len, built), default=math.inf)
     # A sweep takes four characters a round and four a step, the first round
     # apart: one that cannot win is not drawn, T characters each of up to five.
     counted = [
