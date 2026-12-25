@@ -58,7 +58,9 @@ class TestBrainIf:
                 table.translate(str.maketrans("01", "10")), terminals, branch
             ),
         ) as corrupted:
-            assert evaluate_generated("BrainIf", "0001", width=1000) == "1110"
+            # The default is 16 columns wide; one that fits is not laid out.
+            corrupt = evaluate_generated("BrainIf", "00010111", width=15)
+            assert corrupt == "11101000"
             assert corrupted.called
 
     @staticmethod
@@ -178,7 +180,7 @@ def test_brainif_unpruned_large_tree_uses_spatial_fallback() -> None:
         with patch.object(
             boolean, "_brainif_linear", wraps=boolean._brainif_linear
         ) as lookup:
-            artifact = language.generate(table, width=80)
+            artifact = language.generate(table, width=15)
         assert lookup.call_count == int(n == 5)
         restored = language.from_json(language.to_json(artifact))
         prepared = language.prepare(restored)

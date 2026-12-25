@@ -170,17 +170,19 @@ def test_cli_exports_gzip_by_default_and_plain_on_request(tmp_path) -> None:
         assert native.stdout == b"Input: "
 
     api = esolangs.Language("Unary")
-    wrapped = api.generate("01", width=56_471)
-    assert str(wrapped.source) == "0" * 56_471 + "\n"
+    wrapped = api.generate("01", width=379)
+    assert str(wrapped.source) == ("0" * 379 + "\n") * 149
     limits = esolangs.ExecutionLimits(max_steps=1000)
     expected = api.run(wrapped, stdin="0", limits=limits).unwrap()
     assert (expected.output, expected.steps) == ("", 314)
     for flags in ([], ["--plain"]):
         export = subprocess.run(
-            [*command, "--width=56471", *flags], check=True, **options
+            [*command, "--width=379", *flags], check=True, **options
         )
         data = export.stdout
-        assert (data if flags else gzip.decompress(data)) == b"0" * 56_471 + b"\n\n"
+        assert (data if flags else gzip.decompress(data)) == (
+            b"0" * 379 + b"\n"
+        ) * 149 + b"\n"
         path.write_bytes(data)
         assert str(api.from_file(path, normalize=True).source) == str(wrapped.source)
         result = subprocess.run(
