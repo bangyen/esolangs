@@ -189,6 +189,11 @@ digits, which alone is 0.93 of the first; the second would be 0.91 with two
 operations an input, where three are the fewest known.  Names for five rows
 bring `///` to about 0.96, as 32 more rules eat what the table saves, and macros
 for the parts its sixteen definitions share bring Combientièm to about 0.93.
+Thue halves the table with a marker an input and symbols of five rows at 0.856 of
+the size on random n = 12, but several rewrites are then possible at once.  They never
+overlap, but that every order gives one answer is unproved, where one rewrite a state
+needs no proof; keeping that, by a token that expands and returns, takes 0.923
+(2026-12-25, notes/six-second/).
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist
