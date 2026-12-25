@@ -7,6 +7,7 @@ a command line moves the pointer on by the Collatz step, and any other holds
 
 from __future__ import annotations
 
+from itertools import accumulate, product
 from math import ceil, gcd, log2
 
 type Walk = list[tuple[int, bool]]
@@ -20,15 +21,17 @@ def _step(line: int) -> int:
     return 3 * line + 1 if line % 2 else line // 2
 
 
-def _steered(commands: int) -> Walk | None:
+def _steered(commands: int, turn: int = 0) -> Walk | None:
     """Step from odd lines under the threshold and even ones over it.
 
     Any other line jumps, which mends its parity, and so does one whose step
     is taken or leads only to taken lines within two more.  With ``commands``
     nearly placed it halves down to line 2.  None where it is walled in: each
-    line is settled as it is met.
+    line is settled as it is met.  The first ``turn`` commands go on narrower
+    ground, where a line under one already met, which closes a loop, is common.
     """
-    threshold = max(5, _WIDTH * commands)
+    wide = max(5, _WIDTH * commands)
+    threshold = 3 * turn // 2 or wide
     used: set[int] = set()
 
     def free(line: int, depth: int) -> bool:
@@ -45,6 +48,8 @@ def _steered(commands: int) -> Walk | None:
     line, left = threshold, commands
     while line != 2:
         used.add(line)
+        if commands - left >= turn:
+            threshold = wide
         halving = line >= threshold or left < line.bit_length()
         steps = halving != line % 2
         if not free(_step(line) if steps else line + 1, 2):
@@ -111,28 +116,42 @@ def _size(walk: Walk) -> int:
     return max(line for line, _ in walk) + 9 * sum(not held for _, held in walk)
 
 
-def looped_walk(before: int, body: int, after: int) -> tuple[Walk, int] | None:
-    """Return the shortest walk found with a loop in it, and its spare commands.
+def looped_walk(
+    before: int, lead: int, body: int, tail: int, after: int
+) -> tuple[Walk, tuple[int, int, int]] | None:
+    """Return a short walk with a loop in a loop, and its spare commands.
 
-    ``before`` commands lead to the loop, whose ``body`` commands and any spare
-    ones end on a test: ``jump if`` moves up onto the loop's first line, and the
-    Collatz step goes on to ``after`` commands.  A steered walk passes such a line
-    wherever it steps from just under one it has met, so a longer one is trimmed.
+    ``before`` commands lead to the outer loop, which holds ``lead`` commands, the
+    inner loop of ``body`` and its test, then ``tail`` and its own test; ``after``
+    follow.  ``jump if`` moves up onto a loop's first line, and the Collatz step
+    goes on.  Commands to spare come after ``lead``, ``body`` and ``tail``.
     """
-    total = before + body + 1 + after
-    found: list[tuple[Walk, int]] = []
-    for commands in range(total, 2 * total, total // 80 + 1):
-        walk = _steered(commands) or []
-        most = sum(steps for _, steps in walk)
-        met: dict[int, tuple[int, int]] = {}
-        held = 0
-        for at, (line, steps) in enumerate(walk):
-            first, lead = met.get(line + 1, (0, -1))
-            spare = held - lead - body
-            if steps and lead >= before and spare >= 0 and most - held > after:
-                found.append((_last(walk[:first], before) + walk[first:], spare))
-            met[line] = at, held
-            held += steps
+    total = before + lead + body + tail + after + 2
+    found: list[tuple[Walk, tuple[int, int, int]]] = []
+    for commands in range(total, total + total // 8 + 34, total // 20 + 4):
+        for turn in range(20, 144, 2):
+            walk = _steered(commands, turn) or []
+            held = [0, *accumulate(steps for _, steps in walk)]
+            met: dict[int, int] = {}
+            loops: list[tuple[int, int]] = []
+            for at, (line, steps) in enumerate(walk):
+                if steps and line + 1 in met:
+                    loops.append((met[line + 1], at))
+                met[line] = at
+            for (top, end), (first, test) in product(loops, repeat=2):
+                spare = (
+                    held[first] - held[top] - lead,
+                    held[test] - held[first] - body,
+                    held[end] - held[test] - 1 - tail,
+                )
+                if (
+                    top <= first
+                    and test < end
+                    and min(spare) >= 0
+                    and held[top] >= before
+                    and held[-1] - held[end] > after
+                ):
+                    found.append((_last(walk[:top], before) + walk[top:], spare))
     return min(found, key=lambda pair: _size(pair[0]), default=None)
 
 

@@ -29,13 +29,18 @@ def test_slotted_walks_never_repeat() -> None:
 
 
 def test_looped_walks_test_the_line_under_the_loop() -> None:
-    """One is found whatever follows the loop, and its test jumps back into it."""
-    for after in (*range(42, 200), *range(200, 1200, 97)):
-        found = walk.looped_walk(13, 5, after)
+    """One is found whatever follows, and each test jumps back into its loop."""
+    before, lead, body, tail = 29, 5, 7, 2
+    for after in (*range(20, 160, 9), *range(200, 1200, 199)):
+        found = walk.looped_walk(before, lead, body, tail, after)
         assert found is not None
         looped, spare = found
-        _check(looped, 13 + 5 + spare + 1 + after)
+        inner = before + lead + spare[0]
+        test = inner + body + spare[1]
+        end = test + 1 + tail + spare[2]
+        _check(looped, end + 1 + after)
+        lines = [line for line, _ in looped]
         held = [at for at, (_, steps) in enumerate(looped) if steps]
-        test = looped[held[13 + 5 + spare]][0]
-        first = [line for line, _ in looped].index(test + 1)
-        assert held[12] < first <= held[13]
+        for first, last in ((inner, test), (before, end)):
+            back = lines.index(looped[held[last]][0] + 1)
+            assert held[first - 1] < back <= held[first]

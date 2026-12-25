@@ -25,7 +25,7 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 4737
+size = 3968
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -34,7 +34,7 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 57311
+size = 43769
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -46,7 +46,7 @@ archive_context = {}
 [ablations.one_walk_20261223]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 4737, unit = "chars" }
+source = { value = 3968, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -58,9 +58,10 @@ notes = "A command a cell on a walk that repeats no line, the shorter of a local
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2187, unit = "chars" }
+source = { value = 1836, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -70,7 +71,7 @@ notes = "The first half is read into names, and the answer's index alternates a 
 kind = "replay"
 baseline_revision = "e8b6103581e08653ae8d0291a8212f5b72722b35"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 22914, after = 4737, unit = "chars" }
+source = { before = 22914, after = 3968, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -78,6 +79,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 notes = "A cell of t took an assignment and about ten characters of walk, and held one name: 78 percent of the n = 12 witness was cells, blank lines and jumps. Now a cell is a word of 64 subscripts, [digit] each, and a digit four rows: 14 one-letter variables and 0 and 1, set by the first two inputs to the row of each they hold. A loop builds an array a state, both cells naming the next, so the state picks which subscript lands in one of two arrays that hold themselves and print 0 or 1. The three random tables at n = 12 are 0.207 of their size without it."
+
+[ablations.eight_rows_a_number]
+kind = "replay"
+baseline_revision = "9e6f300d8b75146519e993f6b9fb01cb39f430d2"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 4737, after = 3968, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
+notes = "Subscripts were 65 percent of the witness, three characters four rows, and naming the digits took 24 commands. A plain number below 256 is eight rows in 4.6 characters and needs no name, but each state is then an array of 256 cells, so a loop in a loop fills them, and the state that answers is the first of them with every cell the other of the cell p before it. Random tables: 0.82 of the size at n=7 and 8, 0.84 at n=10 and 12, 0.78 at n=14, 0.76 at n=16; the 12 tables 0.903, none longer. A run is some 156,000 lines, at any arity, instead of under a thousand."
 
 [catalogue]
 folding_constant = "a constant table reads its inputs down the powers of two and prints, or from n=7 is one state that names itself (118 chars at n=8); inside a table equal subfunctions share one nested array, and a sum's cells are written one by one, alike or not"
@@ -90,7 +104,7 @@ blind_reimplementation = 2026-12-21
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the pointer walks line numbers that never repeat, by a local rule or by evenly spaced slots visited p apart modulo q, p/q just over log2(3/2), which [repeat none](ztoalc-l-walk.md); each line it steps from holds a command and any other jump if 1; the commands write one cell of t per sum of the first k inputs, whose v[input] += w weights are the row number's, and shared arrays of 48 and 49 read the last n - k, 2^(n-k) growing like n, so T/n cells of O(n) characters are O(T); or from seven inputs a loop builds 64 arrays, each naming the next, and a cell of t is a word of 64 subscripts of four rows each, of which the state picks one, so T/256 cells of 192 characters"
+qualification = "the pointer walks line numbers that never repeat, by a local rule or by evenly spaced slots visited p apart modulo q, p/q just over log2(3/2), which [repeat none](ztoalc-l-walk.md); each line it steps from holds a command and any other jump if 1; the commands write one cell of t per sum of the first k inputs, whose v[input] += w weights are the row number's, and shared arrays of 48 and 49 read the last n - k, 2^(n-k) growing like n, so T/n cells of O(n) characters are O(T); or from seven inputs a loop in a loop builds 32 arrays, each naming the next, and a cell of t is a word of 32 subscripts of eight rows each, of which the state picks one, so T/256 cells of 160 characters at most"
 
 [semantic_evidence]
 version = 1
@@ -109,13 +123,14 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 
 [resource_evidence.execution]
 # No line repeats, and the shortest walk has O(L) lines and jumps for L
-# commands, O(T) at most: docs/proofs/ztoalc-l-walk.md.
+# commands, O(T) at most: docs/proofs/ztoalc-l-walk.md; the packed route's loops
+# add at most some 160,000 lines, whatever the arity.
 growth = "linear"
 unit = "lines"
 
 [resource_evidence.workspace]
 # O(T / log T) cells of O(log T) bits, a name or a character, and the arrays;
-# or T / 256 names and 64 arrays.
+# or T / 256 names and 34 arrays of 384 cells.
 growth = "linear"
 unit = "bits"
 
