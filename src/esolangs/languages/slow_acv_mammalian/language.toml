@@ -68,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 23550
+size = 20239
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -77,7 +77,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 73678
+size = 60914
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -106,13 +106,26 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
+[ablations.paired_blocks]
+kind = "replay"
+baseline_revision = "eb1a523d50b221d62796486195daa41c8dc10985"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 73678, after = 60914, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "An input before the last eight had to add whole I/O moduli, so 256 rows took 510 slots. The last of them now adds one modulus and 1: seven doublings make the 1 half a block, and two blocks fit in three moduli, the second at 383. No row overflows, as array 0 now sums to a whole modulus before the last eight. Random tables: 0.86 at n=10, 0.83 at n=12, 0.79 at n=14; the 12 tables 0.958 in all, none longer. A second input cannot add a part modulus: the cells an input adds are the sum itself, which then differs from row to row. At an I/O modulus of 256 blocks abut and the sum starts lower: n=12 46,947 -> 47,622."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [resource_evidence.execution]
 # A high input pads array 0, doubling it: O(T/256) in all, and as many cells
-# are added; each later slot runs once, two a row: O(T).
+# are added; each later slot runs once, 1.5 a row: O(T).
 growth = "linear"
 unit = "commands"
 

@@ -78,7 +78,7 @@ def test_what_the_ring_cannot_index_is_declined() -> None:
 
 @pytest.mark.medium
 def test_a_comparison_of_two_numbers_ships_the_ring() -> None:
-    """``a < b`` on 12 inputs needs 127 sums: 73,678 by row."""
+    """``a < b`` on 12 inputs needs 127 sums: 60,914 by row."""
     table = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
     source = boolean.slow_acv_mammalian(table)
     assert len(source) == 4629

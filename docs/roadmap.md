@@ -148,11 +148,11 @@ pixels at n=12 (38 a row, gap 29), before kinks have to fit side by side.
   the wire, so its arm's 3-10 ops run sideways (~30% wider lane).  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
-- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 73,678 chars for a
-  random table at n=12 and 1,059,692 at n=16.  A block of 256 rows must step a
-  multiple of the I/O modulus, so at 255 it takes 510 slots and half stand
-  idle; at 256 blocks abut (595,642 at n=16).  Pooled weights packed 512 rows
-  in 765 (575,438), but cost more at n=8, 10 and 12 (2026-12-24).
+- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 60,914 chars for a
+  random table at n=12 and 826,844 at n=16.  Two blocks of 256 rows take three I/O
+  moduli of 255, where each took two (0.83 at n=12, 2026-12-25): the last input
+  before the low eight adds one modulus and 1, which seven doublings make half a
+  block.  A second such input would add cells that differ from row to row.
   Rows cannot share a slot (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects

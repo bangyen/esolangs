@@ -14,9 +14,9 @@ Where few states read the inputs one at a time, one loop walks them
 (:mod:`._walk`).
 
 Size:
-    O(T): seven characters a slot, one slot in two past eight inputs.
+    O(T): seven characters a slot, two slots in three past eight inputs.
     n=8 zero: 119 chars, n=8 parity: 634 chars, n=8 and: 634 chars, n=10 random
-    1847: 23,550 chars, n=12 random 1847: 73,678 chars.
+    1847: 20,239 chars, n=12 random 1847: 60,914 chars.
 """
 
 from collections.abc import Sequence
@@ -79,15 +79,14 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
     weights, table = lookup
     reads = [i for i, weight in enumerate(weights) if weight]
     gaps = [i - before - 1 for before, i in pairwise([-1, *reads])]
-    high = [weights[i] >> _LOW for i in reads if weights[i] >> _LOW]
-    if high:
-        # The first high input read adds the least.  An input doubles the zeros
-        # the next one pops, a pop a cell it adds: adding the most first, six
-        # high inputs popped 65 where there were 52.
-        order = [*reversed(range(len(high))), *range(len(high), len(reads))]
+    count = sum(weights[i] >> _LOW > 0 for i in reads)
+    if count:
+        # The first high input read adds the least but for the last, which adds
+        # under a stride.  An input doubles the zeros the next one pops, a pop a
+        # cell it adds.
+        order = [*reversed(range(count - 1)), *range(count - 1, len(reads))]
         table = read_at(table, order, len(reads))
-        high.reverse()
-    low = [weights[i].bit_length() for i in reads[len(high) :]]
+    low = [weights[i].bit_length() for i in reads[count:]]
     turns = [one - other for one, other in pairwise(low)]
     late = len(weights) - 1 - reads[-1]
     lead = raised = first = 0
@@ -100,22 +99,27 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
         elif first:
             raised += -((first - len(st.out)) // st.io)
         st = Sum(moduli)
-        if high:
+        if count:
             _open_high(st)
-        for steps, gap in zip(high, gaps, strict=False):
-            st.discard(gap)
-            _add_high(st, _stride(st.io) * steps)
-        _raise(st, raised * st.io)
+        amounts = _amounts(count, st.io)
+        for at, amount in enumerate(amounts):
+            if at == count - 1:
+                # Past it the sum's rest may differ from row to row.
+                _raise(st, raised * st.io)
+            st.discard(gaps[at])
+            _add_high(st, amount)
+        if not count:
+            _raise(st, raised * st.io)
         st.seed((1 - st.seeds) % st.cell)
         st.double(lead)
-        _add_low(st, turns, gaps[len(high) :])
+        _add_low(st, turns, gaps[count:])
         # With array 0's head at 23 SPRINT stays there, so it fills the table.
         st.out.append("ACCEPT")
         st.seed(ARRAYS - 1)
         st.out += ["DIGEST", "LEAPFROG"]
         first = st.rest + ord("0") - (moduli.leapfrog_resume == "at")
     st.out += ["SEED"] * (first - len(st.out))
-    return " ".join([*st.out, *answers(_slots(table, st.io), late, st)])
+    return " ".join([*st.out, *answers(_slots(table, amounts, st.io), late, st)])
 
 
 def _add_low(st: Sum, turns: Sequence[int], gaps: Sequence[int]) -> None:
@@ -149,8 +153,8 @@ def _raise(st: Sum, amount: int) -> None:
 def _open_high(st: Sum) -> None:
     """Give array 0 a 1 at cell 48 and a 0 at cell 49, and array 1 spare zeros.
 
-    Array 0's cells then fill a whole modulus: at a sum of 2, not 1, the seventh
-    doubling of the last inputs would append 255.
+    Array 0 then sums to a whole modulus with its head at 1.  At a sum of 1 the
+    seventh doubling would append 255 where the last nine inputs are ones.
     """
     st.out += ["SPRINT", "EXCRETE", "EXCRETE", *["SPRINT"] * 10]
     st.out += ["EXCRETE"] * 47
@@ -158,7 +162,7 @@ def _open_high(st: Sum) -> None:
     st.double()
     st.out.append("EXCRETE")
     st.size += 1
-    _raise(st, st.io - 1)
+    _raise(st, st.io - 2)
 
 
 def _add_high(st: Sum, amount: int) -> None:
@@ -178,16 +182,30 @@ def _add_high(st: Sum, amount: int) -> None:
     meet(st, 0, 1)
 
 
-def _stride(io: int) -> int:
-    """Return the whole moduli that hold 256 slots."""
-    return -(-(1 << _LOW) // io) * io
+def _amounts(count: int, io: int) -> list[int]:
+    """Return what each of the ``count`` inputs before the last eight adds.
+
+    Blocks of 256 rows abut at an I/O modulus of 256.  At 255 two take three
+    moduli: the last input adds one and 1, which seven doublings make half a block.
+    """
+    if not count:
+        return []
+    if io == 1 << _LOW:
+        return [*(io << at for at in range(1, count)), io]
+    return [*(3 * io << at for at in range(count - 1)), io + 1]
 
 
-def _slots(table: str, io: int) -> list[str]:
-    """Return the answers by sum, 256 of them every :func:`_stride`."""
+def _slots(table: str, amounts: Sequence[int], io: int) -> list[str]:
+    """Return the answers by sum, and any answer in an idle slot."""
+    # The last input's bit is the lowest in a block's number.
+    adds = [
+        amount // io * io + amount % io * (1 << _LOW - 1)
+        for amount in (*amounts[-1:], *amounts[:-1])
+    ]
     slots: list[str] = []
     for start in range(0, len(table), 1 << _LOW):
-        slots += table[start] * (start and _stride(io) - (1 << _LOW))
+        begin = sum(add for at, add in enumerate(adds) if start >> _LOW + at & 1)
+        slots += table[start] * (begin - len(slots))
         slots += table[start : start + (1 << _LOW)]
     return slots
 
