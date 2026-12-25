@@ -50,14 +50,14 @@ notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 ch
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 6549, after = 4673, unit = "chars" }
+source = { before = 6549, after = 4800, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-notes = "The whole table is written out, two rows a cell, an empty cell a group. The first inputs count strides to a group, the next pick a cell of it by moving the head as far right as the cell lies from the group's left end, in cells cleared on the way, so one fixed distance copies it over. An entry costs its cell and one move, 1.03 chars a row at n=12 against 1.13. It replaces a chunk of cells rewritten in place between two counters (n=12 random 1847: 5,613): three random tables at n=12 5,620, 5,599 and 5,589 -> 4,690, 4,723 and 4,721, n=14 0.869, n=10 0.803, the 12 benchmark tables 0.900 at n=12, no table longer. Steps at n=12 6,814 -> 99,266: the count is carried a stride at a time. 4,602 rows at n=2 to 14 right, ignored inputs among them; with 01 stored as 10 is, 854 are wrong. Offline search found no shorter loop that drops a group's cells one by one, up to three loops (notes/obf-delete/)."
+notes = "The whole table is written out, two rows a cell, an empty cell a group. The first inputs count strides to a group, the next pick a cell of it by moving the head as far right as the cell lies from the group's left end, in cells cleared on the way, so one fixed distance copies it over. An entry costs its cell and one move, 1.03 chars a row at n=12 against 1.13. It replaces a chunk of cells rewritten in place between two counters (n=12 random 1847: 5,613): three random tables at n=12 5,620, 5,599 and 5,589 -> 4,817, 4,850 and 4,848, n=14 0.896, the 12 benchmark tables 0.889 / 0.897 / 0.911 at n=8 / 10 / 12, no table longer. The count is carried a stride at a time, so steps grow: the worst row takes 158,788 at n=12. Seven inputs summed would save 127 chars more there for 324,248 steps, still climbing faster than the table up to n=11. 4,602 rows at n=2 to 14 right, ignored inputs among them; with 01 stored as 10 is, 854 are wrong. Offline search found no shorter loop that drops a group's cells one by one, up to three loops (notes/obf-delete/)."
 
 [evidence]
 version = 1
