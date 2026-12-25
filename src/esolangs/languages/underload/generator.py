@@ -1,4 +1,4 @@
-"""Underload Boolean generator: drop lists and a state walk.
+"""Underload Boolean generator: drop lists, a marked list and a state walk.
 
 Drop list.  One four-character slot per input holds ``(~~)`` for 0 or
 ``(~!)`` for 1.  Over the essential inputs, each selector is swapped up,
@@ -24,6 +24,10 @@ entry may instead hold a program of at most three commands; between
 ``_PREPARE`` and ``_UNPACK`` it leaves four answers on the stack.  The
 last two inputs become drops among those, the rest drops among the entries.
 
+Marked list ([ablations.marked_list]).  The table may instead be commands, one
+for two rows, run over empty strings.  Each takes one off until a command
+meets the marker the inputs placed, and that command decides the answer.
+
 State walk (:mod:`.walk`).  A table that a machine of at most 127 states
 answers, reading the inputs from the last, races one step's string repeated an
 input ([ablations.state_machine]).
@@ -35,11 +39,10 @@ empty string, which keeps an entry as ``~~`` does.  The rest is the same.
 A constant pushes and drops its selectors, then prints.
 
 Size:
-    Coded entries are at most 5T/4+n^2+2n+56 chars, the worst case from
-    n=6.
+    A marked list is at most T+10n+90 chars, the worst case from n=8.
     A list over the count of ones is 7n+10 chars and 2 a change of output.
     n=10 parity: 113 chars, n=10 and: 82 chars, n=10 random 1847:
-    1,138 chars.
+    959 chars.
     Constants push/drop each selector: 5n+4 chars, 2n+2 commands;
     written workspace 16n+bl(5n+4) bits.
 """
@@ -53,6 +56,7 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
+    read_at,
     signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -74,6 +78,17 @@ _CODES = (
     *("::", "**", ":", "!*", "~!~", "*:", "~", "~:*"),
     *("~!", ":*", "*", "", "!", "~:", "!:*", "!:"),
 )
+
+#: A command that takes one empty string off a stack of them, for each two rows.
+_COMMANDS = {"00": "^", "01": "*", "11": "~*", "10": "~^"}
+#: A string that pushes itself when run, so it stays on top of empty ones.
+_LASTING = "(:a~*):a~*"
+#: Two spare empty strings, then what pushes a marker and runs the string found
+#: on top.  A marker is two strings over empty ones.  The first pair leaves
+#: ``_LASTING`` where ``*`` or ``~*`` met it, the second where ``~*`` or ``~^`` did.
+_MARKERS = f"()~()~((({_LASTING})~^*:)~((!)~^~)~)(!(!({_LASTING}))~(!(!))~)()"
+#: Print 1 if ``_LASTING`` is on top, 0 if an empty string is.
+_SHOW = "^^(0)~(1)~^!S"
 
 _WRAPPER = TokenWrapper(r"\([01]\)|.")
 
@@ -132,6 +147,26 @@ def _coded_list(table: str, kept: Sequence[int], n: int) -> str:
     return steps + _entries(codes) + "~*^!S"
 
 
+def _marked_list(table: str, kept: Sequence[int], n: int) -> str:
+    """Return a body that runs the table, a command for two rows, over a marker.
+
+    The commands come last row first.  Each takes one empty string off the stack
+    until one meets the marker; what it leaves there outlasts the rest, and
+    ``_SHOW`` prints it.  The first essential input picks which row of the two the
+    marker tells, the rest how many empty strings lie over it.
+    """
+    # Each input from the top is worth half the one before it.
+    steps = "!" * (n - 1 - kept[-1])
+    for i in reversed(range(kept[0] + 1, kept[-1])):
+        steps += ":*~*" if i in kept else "~!"
+    empties = "(())" + ":*" * (len(kept) - 1) + ":a*~*"
+    # The empty strings, which marker, and as many again less the row's.
+    steps += f"(!^^)~**({_MARKERS})~*{empties}^!"
+    rows = read_at(table, [*range(len(kept))][::-1], len(kept))
+    pairs = [rows[at : at + 2] for at in range(0, len(rows), 2)]
+    return steps + "".join(_COMMANDS[pair] for pair in reversed(pairs)) + _SHOW
+
+
 def underload(truth_table: str, width: int | None = None) -> str:
     """Return the shortest list or walk, wrapped where ``width`` is given."""
     return _layout(truth_table, width).source
@@ -159,6 +194,7 @@ def _body(truth_table: str, n: int) -> str:
     bodies.append(_drop_list(*weighed))
     if len(kept) >= 3:
         bodies.append(_coded_list(table, kept, n))
+        bodies.append(_marked_list(table, kept, n))
     if walk := walked(table, n, kept):
         bodies.append(walk)
     return min(bodies, key=len)

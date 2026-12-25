@@ -23,5 +23,6 @@ ROUTES = {
     "repeated entries": ("_repeated", "".join),
     "signed weights": ("signed_lookups", ()),
     "coded entries": ("_coded_list", ...),
+    "marked list": ("_marked_list", ...),
     "state walk": ("walked", None),
 }

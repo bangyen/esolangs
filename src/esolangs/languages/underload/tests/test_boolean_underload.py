@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import replace
+from itertools import product
 
 import pytest
 
@@ -13,7 +14,10 @@ from esolangs.languages.underload import interpreter
 from esolangs.languages.underload.generator import (
     _BIT_PAIR,
     _CODES,
+    _COMMANDS,
+    _MARKERS,
     _PREPARE,
+    _SHOW,
     _UNPACK,
     LIST_PAIR,
     underload,
@@ -251,6 +255,18 @@ def test_each_entry_code_leaves_its_four_answers() -> None:
             for k in range(4)
         )
         assert printed == f"{value:04b}", value
+
+
+@pytest.mark.parametrize("row", [0, 1])
+def test_a_marker_tells_its_row_under_any_commands(row: int) -> None:
+    """The first command decides the digit, whatever runs after it."""
+    place = "()" * 6 + _MARKERS + LIST_PAIR[row][1:-1] + "!^^"
+    for pair, command in _COMMANDS.items():
+        for length in range(4):
+            for rest in product(_COMMANDS.values(), repeat=length):
+                source = place + command + "".join(rest) + _SHOW
+                printed = esolangs.run("Underload", source).observation.output
+                assert str(printed) == pair[row], source
 
 
 def test_a_state_walk_repeats_its_step() -> None:
