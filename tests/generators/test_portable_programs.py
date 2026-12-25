@@ -474,7 +474,7 @@ def test_portable_generation_preserves_backend_laid_out_compression(
     tmp_path: Path,
 ) -> None:
     original = LANGUAGES[REFERENCE]
-    limits = esolangs.TextLimits(plain_chars=3, generation_chars=3, gzip_bytes=100)
+    limits = esolangs.TextLimits(plain_chars=4, generation_chars=4, gzip_bytes=100)
     compressed = esolangs.CompressedText.from_chunks((",.",), limits=limits)
 
     def emit(request: GenerationRequest) -> esolangs.CompressedText:
@@ -482,10 +482,10 @@ def test_portable_generation_preserves_backend_laid_out_compression(
 
     backend = replace(original.backend, entrypoint=emit, layout_width=True, wrap=None)
     api = Catalog([replace(original, backend=backend)]).bind(REFERENCE)
-    record = api.generate("01", width=2)
+    record = api.generate("01", width=1)
     restored = api.from_json(api.to_json(record))
-    expected = compressed.wrapped(2)
-    assert str(expected) == ",.\n"
+    expected = compressed.wrapped(1)
+    assert str(expected) == ",\n.\n"
     assert restored == record
     assert restored.source == expected
     assert restored.input_arity == 1
@@ -865,7 +865,8 @@ def _check_width_provider_reuse() -> None:
             extracted.clear()
             filled = api.instantiate(restored, [bit], width=width, truth_table="01")
             assert [request.width for request in requests] == (
-                [8] if layout_width else [None]
+                # The default comes first: one that fits needs no layout.
+                [None, 8] if layout_width else [None]
             )
             assert extracted == [(restored.source, 1)]
             assert api.run(filled).unwrap().output == str(bit)
@@ -879,7 +880,7 @@ def _check_width_provider_reuse() -> None:
         with pytest.raises(esolangs.TemplateError, match="not the template"):
             api.instantiate(altered, [0], width=8, truth_table="01")
         assert [request.width for request in requests] == (
-            [8] if layout_width else [None]
+            [None, 8] if layout_width else [None]
         )
 
 

@@ -13,6 +13,7 @@ from esolangs.artifacts import (
 from esolangs.compressed import CompressedText, _freeze_compressed
 from esolangs.exceptions import (
     ArgumentError,
+    GeneratorCapError,
     ProgramError,
 )
 from esolangs.generation._template_layout import (
@@ -21,6 +22,7 @@ from esolangs.generation._template_layout import (
     _wrap_template_layout,
 )
 from esolangs.generation._template_replay import TemplateProbes
+from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import check_table_text
 from esolangs.generation.reflow import _layout_compressed, balance_program, wrap_program
 from esolangs.generation.requests import (
@@ -35,6 +37,7 @@ from esolangs.raster import Raster
 from esolangs.registry import (
     SourceKind,
 )
+from esolangs.registry._backend import BooleanBackend
 from esolangs.registry._catalog import Catalog
 from esolangs.runtime._validate import (
     _has_backing_type,
@@ -73,9 +76,10 @@ def generate(
     Args:
         truth_table: Binary string of length ``2**n``, MSB first.
         width: A layout request (``describe(language).width_effect``):
-            it does nothing where newlines are semantic, and a token longer
-            than the width still overruns it.  A template wraps with each run
-            kept whole, so every row breaks in the same places.
+            it does nothing where the default already fits or newlines are
+            semantic, and a token longer than the width still overruns it.
+            A template wraps with each run kept whole, so every row breaks in
+            the same places.
         balance: Pick the supported layout fitting the smallest on-screen
             square: text minimizes max(columns, 2 * rows), a character cell
             being about twice as tall as wide, then source length, then
@@ -227,34 +231,27 @@ def _generate(
             resolved, truth_table, options, settings, catalog=catalog, probes=probes
         )
     width = check_width(width)
-    laid_out = balance or (width is not None and backend.layout.constructs_width)
     request = GenerationRequest(
-        truth_table,
-        width if laid_out else None,
-        _backend_options(schema, options),
-        balance=balance,
+        truth_table, None, _backend_options(schema, options), balance=balance
     )
     inputs = request.truth_table.arity
     backend.check_arity(resolved, inputs)
-    fn = backend.generate
-    generated = (
-        call_backend(fn, request) if probes is None else probes.generate(fn, request)
-    )
+    generated, request, wrap_width = _build(backend, request, width, probes)
     if _has_backing_type(generated, TemplateLayout):
         if backend.template is None or lang.runtime.source_kind is SourceKind.RASTER:
             raise ProgramError(
                 f"{resolved}'s generator returned an undeclared template"
             )
         generation_width = request.width
-        if width is not None and not laid_out and backend.layout.wrap is not None:
+        if wrap_width is not None and backend.layout.wrap is not None:
             generated = _wrap_template_layout(
                 generated,
-                width,
+                wrap_width,
                 backend.layout.wrap,
                 name=resolved,
                 char=backend.template.char,
             )
-            generation_width = width
+            generation_width = wrap_width
         return _structured_template(
             generated,
             lang.id,
@@ -279,9 +276,7 @@ def _generate(
         raise ProgramError(f"{resolved}'s template generator did not return slots")
     if _has_backing_type(generated, CompressedText):
         return ProgramArtifact(
-            generated
-            if laid_out
-            else _layout_compressed(generated, lang.id, width, catalog=catalog),
+            _layout_compressed(generated, lang.id, wrap_width, catalog=catalog),
             resolved,
             settings=settings,
             input_arity=inputs,
@@ -289,8 +284,50 @@ def _generate(
     if not _has_backing_type(generated, str):
         raise ProgramError(f"{resolved}'s generator did not return text")
     text = str.__str__(generated)
-    program = text if laid_out else wrap_program(text, lang.id, width, catalog=catalog)
+    program = wrap_program(text, lang.id, wrap_width, catalog=catalog)
     return ProgramArtifact(program, resolved, settings=settings, input_arity=inputs)
+
+
+def _build(
+    backend: BooleanBackend,
+    request: GenerationRequest,
+    width: int | None,
+    probes: TemplateProbes | None,
+) -> tuple[GeneratedProgram, GenerationRequest, int | None]:
+    """Return the program, the request it answers and the width left to wrap to.
+
+    A default that fits is the answer: a layout for the width may be longer.
+    """
+
+    def build(request: GenerationRequest) -> GeneratedProgram:
+        if probes is None:
+            return call_backend(backend.generate, request)
+        return probes.generate(backend.generate, request)
+
+    if width is None or not backend.layout.constructs_width:
+        program = build(request)
+        fits = width is not None and _fits(program, width)
+        return program, request, None if fits else width
+    try:
+        program = build(request)
+        if _fits(program, width):
+            return program, request, None
+    except GeneratorCapError:
+        # A renderer may take a table only at an explicit width.
+        pass
+    request = replace(request, width=width)
+    return build(request), request, None
+
+
+def _fits(program: GeneratedProgram, width: int) -> bool:
+    """Whether a generated program's widest row takes at most ``width``."""
+    if _has_backing_type(program, CompressedText):
+        return len(program) <= width
+    if _has_backing_type(program, Raster):
+        return program.dimensions[0] <= width
+    if _has_backing_type(program, TemplateLayout):
+        return grid_width(program.source) <= width
+    return _has_backing_type(program, str) and grid_width(program) <= width
 
 
 def _backend_options(

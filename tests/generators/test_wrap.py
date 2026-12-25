@@ -688,3 +688,13 @@ def test_slot_balancer_rejects_plain_text(name: str) -> None:
         TypeError, match="balancing needs a rendered template with slots"
     ):
         backend.balance(BalanceRequest(TABLE, "plain text"))
+
+
+def test_a_default_that_fits_the_width_is_returned() -> None:
+    """A layout for the width was longer than it: a 24-character line became 36."""
+    for name, language in LANGUAGES.items():
+        if language.backend is None or language.runtime.source_kind.value == "raster":
+            continue
+        default = esolangs.generate(name, "01").source
+        width = max(map(len, str(default).split("\n")))
+        assert esolangs.generate(name, "01", width=width).source == default, name
