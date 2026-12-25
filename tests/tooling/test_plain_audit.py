@@ -49,7 +49,6 @@ backstroke
 bfstack
 bifunge
 bit_tilde
-bitwise_cyclic_tag
 bleh
 blindfolded_arithmetic
 brainfuck
@@ -62,7 +61,6 @@ clockwise
 cod
 combientiem
 creativescript_v2
-cyclic_tag
 decleq
 dimensional
 dragon_eater_67_loves_eating_children

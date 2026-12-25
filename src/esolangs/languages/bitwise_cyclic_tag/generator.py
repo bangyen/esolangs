@@ -1,13 +1,11 @@
 """Bitwise Cyclic Tag Boolean program generator: compiled tag productions.
 
 Every program is a cyclic tag system, one ``1c`` a production bit and a ``0`` a
-production, and the shortest ships.  :func:`tag_sums` counts a weighted sum of
-the inputs in zeros, then meets that sum's production: three to five inputs,
-symmetric and weighted tables, and two tables in turn where the leading inputs
-leave only two (n=12 ``a < b``: 6,024 -> 2,090 chars).  :func:`tag_blocks` ships
-most random tables from six inputs.  :class:`TagDiagram` keeps each level's
-distinct subtables once, and in :func:`tag_walk` the place in the program holds
-a small machine's state: two adjacent ones at n=14 7,336 chars against 27,028.
+production, and the shortest ships.  The base counts the row in zeros: an
+input's production appends its weight, and the marker behind the inputs appends
+itself, then meets the row's production, empty for a 1 and ``0`` for a 0; the
+last bit deleted is the answer.  Weights that take fewer sums than rows race the
+row's, and :func:`tag_blocks` ships most random tables from six inputs.
 
 Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
 Emission is ``program,data``.
@@ -19,24 +17,18 @@ Size:
     9,598 chars.
     A sum by the row index takes 3T + 2Z + 2n + 3 chars, Z the table's zeros;
     symmetric tables count set bits: n=8 parity: 56 chars,
-    n=8 and: 52 chars.
-    The compiled diagram is twice the tag productions plus P, under
-    the blocks on narrow tables from n=14; every tag step runs its
-    production's commands, so it takes up to ceil(S/P) passes over the program.
+    n=8 and: 62 chars.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
-from esolangs.generation.tag_diagram import TagDiagram
-from esolangs.generation.tag_sums import tag_sums
-from esolangs.generation.tag_walk import tag_walk
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -57,23 +49,29 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments(("0,", *(_INPUT,) * n, bit))
     used = essential_inputs(truth_table, n)
-    projected = read_at(truth_table, used, n)
-    best = min(
-        (_compiled(*system) for system in tag_sums(truth_table, n, _INPUT)),
-        key=lambda layout: len(layout.source),
-    )
-    if len(used) < 2:
-        return best
-    blocks = _compiled(*tag_blocks(n, used, projected, _INPUT))
-    best = min(best, blocks, key=lambda layout: len(layout.source))
-    plan = TagDiagram(n, used, projected, _INPUT)
-    # A ``1`` per production bit, a closing ``0`` each, the comma and queue.
-    size = 2 * plan.rule_bits() + plan.period + 1 + plan.queue_bits()
-    if size < len(best.source):
-        best = _compiled(plan.productions(), plan.queue())
-    if (walk := tag_walk(n, used, projected, _INPUT, len(best.source))) is not None:
-        best = min(best, _compiled(*walk), key=lambda layout: len(layout.source))
-    return best
+    table = read_at(truth_table, used, n)
+    drawn = [_summed(n, used, [1 << i for i in range(len(used))][::-1], table)]
+    if (shared := signed_sum(table, len(used), negative=False)) is not None:
+        drawn.append(_summed(n, used, shared.weights, shared.outputs))
+    if (blocks := _blocks(n, used, table)) is not None:
+        drawn.append(blocks)
+    return min(drawn, key=lambda layout: len(layout.source))
+
+
+def _summed(
+    n: int, used: Sequence[int], weights: Sequence[int], table: str
+) -> TemplateLayout:
+    """Append each input's weight in zeros, then meet the sum's production."""
+    # An ignored input's rule is empty: its symbol is deleted unread.
+    zeros = dict(zip(used, weights, strict=True))
+    rules = ["0" * zeros.get(i, 0) for i in range(n)] + ["1"]
+    rules.extend("" if answer == "1" else "0" for answer in table)
+    return _compiled(rules, [*[_INPUT] * n, "1"])
+
+
+def _blocks(n: int, used: list[int], table: str) -> TemplateLayout | None:
+    """Return the blocks' layout; one input leaves none to delay a block."""
+    return _compiled(*tag_blocks(n, used, table, _INPUT)) if len(used) > 1 else None
 
 
 def _compiled(

@@ -1,15 +1,12 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-endpoint_and_marker_cutoff = { tables = [{ arity = 4, rule = "and" }, { arity = 5, rule = "and" }], benchmark = false, test = "test_boolean_cyclic_tag.py::test_constant_uses_one_empty_production_and_deletes_each_embedded_input" }
-
 [curation]
 backlinks = 91
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase, so one payload bit meets the only appending production; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it; AND/NOR use a two-bit marker and a single one continuation; from two essential inputs a round-per-level diagram keeps each level's distinct subtables once and ships where shorter; so does a walk whose place in the cycle is a small machine's state"
+qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase, so one payload bit meets the only appending production; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it, and weights of either sign that take fewer sums than rows do the same"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 8 }, source_units = 19 }
@@ -38,19 +35,7 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "984b5553b2bc8199362f29fc9ac1955e878fcf01"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 47, after = 29, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-23
-construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
-notes = "The direct walk took binary place values, or weight 1 each on a table symmetric in its essential inputs. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup), the productions by a count a class; the shorter of the two walks races the blocks and the diagram. Chars at n=6, 8, 10, 12: the first half's count above the second's and the even inputs' above the odd ones' 151 -> 56, 433 -> 83, 1,425 -> 115, 5,077 -> 152; row divisible by 3 151 -> 56, 433 -> 84, 1,425 -> 118, 5,077 -> 156; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,388 programs changed, their 78,048 rows right, every one shorter (best 94.6%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 3 wrong."
-
-[ablations.state_machine]
+[ablations.blocks]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
 source = { value = 1425, unit = "chars" }
@@ -59,7 +44,29 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
-notes = "The place in the cycle of productions holds a small machine's state (generation.tag_walk), raced; the witness keeps its program. Chars at n=12 / 13 / 14: two adjacent ones 5,077 -> 3,380 / 9,615 -> 3,643 / 13,634 -> 3,907, three in a row 5,077 -> 4,769 / 9,615 -> 5,136 / 18,577 -> 5,504, contains 101 9,615 -> 5,826 / 18,577 -> 6,241 from n=13, contains 0110 9,615 -> 7,433 / 18,577 -> 7,959, no 1100 9,615 -> 7,750 / 18,577 -> 8,299; two adjacent ones at n=16 18,164 -> 4,438. It loses through n=11, and tables that need many states keep their programs: a < b interleaved stays at 2,431 chars in Cyclic tag at n=14 against 7,341. Copying takes about 12(n+2) chars a state and the zeros between states about 3(n+2) for each pair of them; one character an input costs three passes and up to twice the states. 310 tables forced onto the walk, 3,304 rows right; an input dropped a place early, a used-up item not copied, the last item forgotten and the lateness unpadded read 229-244 of 504 wrong."
+notes = "The high inputs' zeros pick a block and the low ones delay its read (generation.tag_blocks), a production a block where the row's sum has one a row: 0.770 of the size over the 12 benchmark tables, six of them shorter; random at n=12 10,271 -> 5,077."
+
+[ablations.shared_weights]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 41, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
+notes = "The least positive weights by which few sums decide the table (generation.projection.signed_sum), one production a sum: 0.786 over the 12 benchmark tables, five of them shorter. At n=12 parity 209 -> 59, multiples of three 210 -> 76, brackets 3,784 -> 1,988."
+
+[ablations.signed_weights]
+kind = "measurement"
+witness = { arity = 6, rule = "majority" }
+source = { value = 32, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
+notes = "A negative weight is the cycle's period less its size in zeros: 0.896 over the 12 benchmark tables, two of them shorter. a < b at n=8 / 10 / 12 433 -> 241 / 1,425 -> 519 / 5,077 -> 1,121, a palindrome at n=12 2,149 -> 1,183. The witness has no negative weight."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -79,7 +86,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 40
+size = 44
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -87,7 +94,7 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 72
+size = 84
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
@@ -100,13 +107,22 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 1425
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
 [resource_evidence.execution]
 # From n=8 the blocks walk n+3+D+2B, D = 2^a, B = 2^(n-a), a = floor((n+2)/3):
-# O(T^(2/3)).  A walk makes n + 2 passes over at most 3(n + 2) places a state.
+# O(T^(2/3)).
 growth = "T**(2/3)"
 unit = "steps"
 

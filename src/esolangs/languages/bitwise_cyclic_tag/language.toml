@@ -6,7 +6,7 @@ backlinks = 179
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum; the Cyclic tag round-per-level diagram, compiled, ships where shorter"
+qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 15, "4" = 14, "5" = 15, "6" = 15, "7" = 15 }, source_units = 27 }
@@ -46,18 +46,7 @@ audited = 2026-12-20
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
 notes = "Cyclic tag's block layout, compiled one 1c a production bit and a 0 a production, costs two characters a row against the walk's six and a half. Random tables, old to new: 11.2% at n=4, 31.2%, 42.0%, 46.8% and 54.0% at n=5 to 8 (200 tables each), 59.8% at n=10, 64.0% at n=12 and 67.2% at n=16; exhaustively through n=3 no table grew. Worst steps fall from 1,226 to 423 at n=8."
 
-[ablations.state_machine]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2682, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
-notes = "The place in the cycle of productions holds a small machine's state (generation.tag_walk), raced; the witness keeps its program. Chars at n=12 / 13 / 14: two adjacent ones 9,598 -> 6,344 / 18,656 -> 6,839 / 27,028 -> 7,336, three in a row 9,598 -> 9,038 / 18,656 -> 9,735 / 36,066 -> 10,434, contains 101 18,656 -> 11,115 / 36,066 -> 11,908 from n=13, contains 0110 18,656 -> 14,239 / 36,066 -> 15,248, no 1100 18,656 -> 14,873 / 36,066 -> 15,928. It loses through n=11, and tables that need many states keep their programs: a < b interleaved stays at 2,431 chars at n=14. Copying takes about 12(n+2) chars a state and the zeros between states about 3(n+2) for each pair of them; one character an input costs three passes and up to twice the states. 310 tables forced onto the walk, 3,304 rows right; an input dropped a place early, a used-up item not copied, the last item forgotten and the lateness unpadded read 229-244 of 504 wrong."
-
-[ablations.shared_sums_20261224]
+[ablations.shared_weights]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
 source = { value = 56, unit = "chars" }
@@ -66,7 +55,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
-notes = "Cyclic tag's weighted sums (generation.tag_sums), compiled, in place of seven-bit cells of two rows and three zeros a unit of weight. Chars at n=8 / 10 / 12: a < b 774 -> 434 / 2,652 -> 954 / 6,024 -> 2,090, a = b 774 -> 392 / 2,652 -> 1,014 / 6,024 -> 2,214, a carry out of a + b 418 -> 144 / 838 -> 276 / 1,674 -> 536, one interval 454 -> 167 / 1,418 -> 514 / 6,744 -> 2,274, row % 3 184 -> 74 / 227 -> 91 / 270 -> 108; parity at n=8 70 -> 56. The cells won no table of up to three inputs nor any of 3,000 of four and 500 weighted ones of five to ten: 457,572 -> 267,113 chars, none longer. 284 corpus tables: 222 changed, none grew, 231,229 -> 132,659, 1,086 of their rows right; every sum forced, 11,380 programs, 56,144 rows right, each wrong with its answer flipped."
+notes = "The least positive weights by which few sums decide the table (generation.projection.signed_sum), one production a sum: 0.344 of the size over the 12 benchmark tables, six of them shorter. At n=12 parity and majority 9,598 -> 80, multiples of three 9,598 -> 108, brackets 9,598 -> 3,290. Negative weights add 0.901 on two tables, under the bar."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -112,7 +101,7 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 52
+size = 62
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
@@ -123,16 +112,9 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 
 [resource_evidence.execution]
 # The blocks are read in one pass: n+3+D+2B deletions and an append a
-# production bit. A compiled shared diagram runs every production's
-# commands each tag step: K is
-# ceil(S/P) passes for S its worst tag steps, about m^2 T near the size
-# crossover, hence T log**2 T.  Measured at n=16 on a narrow table (64-row
-# subtables picked by the high inputs' count mod 4): the diagram ships at
-# 136,490 chars against the blocks' 139,686 (2.3%), in 7.9M worst commands,
-# 58 passes, against about half a pass.  The passes are its rounds carrying
-# m-r input copies of P bits each, not BCT's per-step pass, so a linear
-# count needs another diagram (2026-12-22, notes/cyclic-tag-sqrt/bct_passes.py).
-growth = "T log**2 T"
+# production bit. A sum appends its weights in zeros, each spelled in a
+# production, and passes one production a zero.
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]

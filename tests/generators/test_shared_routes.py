@@ -33,17 +33,16 @@ _SIZES = {
     535; oBrainfuck: 221; ROTfuck: 387; Whitespace: 221
     """,
     "halves": """
-    _@/": 2858; A Painter Ant: 2046; Backstroke: 3587; Bitwise Cyclic Tag: 4800;
-    bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
-    Circlefuck: 323; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082;
-    Dimensional: 461; Emblema: 538; Fish: 254; Flipscript: 1400; Globe: 818; IEBEL:
-    736; im a queue: 1460; INTERCAL: 564; Jumpless Language: 1445; kxgxyo: 1714;
-    LaserFuck: 4292; Lorry: 2024; Minsky Swap: 628; Nandypants: 766; oBrainfuck:
-    937; OwO: 2939; Qrain: 2569; REFRACTRAN: 990; ROTfuck: 1414; S*bleq: 892;
-    Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707; Sonata: 339; Subleq: 704; Super
-    SNUSP: 177; Tubes: 1674; Vertical bar: 1408; Whitespace: 358; Would you rather
-    read IRC logs while dying in a trench or die in a trench while reading IRC
-    logs?: 955; ZTOALC L: 2563
+    _@/": 2858; A Painter Ant: 2046; Backstroke: 3587; bit~: 1650; Bleh: 521;
+    brainfuck: 862; cheeseburger: 1539; Chicken: 6092; Circlefuck: 323;
+    CreativeScript v2: 644; Decleq: 1082; Dimensional: 461; Emblema: 538; Fish: 254;
+    Flipscript: 1400; Globe: 818; IEBEL: 736; im a queue: 1460; INTERCAL: 564;
+    Jumpless Language: 1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024; Minsky
+    Swap: 628; Nandypants: 766; oBrainfuck: 937; OwO: 2939; Qrain: 2569; REFRACTRAN:
+    990; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707;
+    Sonata: 339; Subleq: 704; Super SNUSP: 177; Tubes: 1674; Vertical bar: 1408;
+    Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
+    in a trench while reading IRC logs?: 955; ZTOALC L: 2563
     """,
     "thirds": """
     _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck: 1038; cheeseburger:

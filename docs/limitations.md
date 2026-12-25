@@ -170,16 +170,6 @@ Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
-Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
-program (`T log² T` steps) because each round re-appends a P-bit copy of
-every input still to be read, 84-86% of its tag steps on narrow tables at
-n = 12 and 14. The copy must stay that long: a tag `0` appends nothing, so an
-input survives only as a present `1`, and an absent copy must not move the
-phase. Carrying inputs as phases fails because material derived from an
-earlier queue item always stays ahead of later material, so a copy's length
-drifts every later read by the running sum of the inputs, never by one
-input alone. Tolerating that drift needs about `m^2` productions, and every
-node region is a production long (2026-12-09).
 
 Malbolge keeps a breadth-first `goto` through sixteen inputs: the cheapest
 closed-form navigation needs 11,364 commands at n = 1 against the search's

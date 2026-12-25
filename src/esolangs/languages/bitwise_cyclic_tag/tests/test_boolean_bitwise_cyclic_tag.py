@@ -6,7 +6,6 @@ import pytest
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
-from esolangs.generation import tag_sums
 from esolangs.languages.bitwise_cyclic_tag import generator as boolean
 from esolangs.languages.bitwise_cyclic_tag.descriptor import PAIR as BCT_PAIR
 from esolangs.languages.bitwise_cyclic_tag.interpreter import _Machine
@@ -44,16 +43,13 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
             assert _bct_answer(table, row) == table[row], (table, row)
     assert _bct_answer("1000", 0) == "1"
     assert _bct_answer("1" + "0" * 15, 0) == "1"
-    assert not hasattr(boolean, "_program")
-    canonical = tag_sums.input_weights
+    summed = boolean._summed
 
-    def wrong_weights(table, n):
-        lookup = canonical(table, n)
-        return type(lookup)(lookup.weights[::-1], lookup.table)
+    def reversed_weights(n, used, weights, table):
+        return summed(n, used, weights[::-1], table)
 
     with monkeypatch.context() as patch:
-        patch.setattr(tag_sums, "input_weights", wrong_weights)
-        # Asymmetric: 0011 counts its one input.
+        patch.setattr(boolean, "_summed", reversed_weights)
         mutant = esolangs.generate("Bitwise Cyclic Tag", "0010")
         with pytest.raises(AssertionError):
             assert _evaluate("Bitwise Cyclic Tag", mutant, inputs=2) == "0010"
@@ -71,12 +67,7 @@ def _rigid(n: int) -> str:
 
 
 def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
-    """Size is the sum's below three inputs and the blocks' from six, less between.
-
-    A narrow table compiles the shared tag diagram instead from n=14.
-    """
-    _check_diagram_terms()
-    _check_diagram_at_n14()
+    """Size is the row sum's below three inputs and the blocks' from six."""
     for n in (1, 2, 3, 4, 5, 6, 8):
         rows = 2**n
         d, b = 1 << (n + 2) // 3, 1 << n - (n + 2) // 3
@@ -85,7 +76,7 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
         summed = 3 * rows + 2 * table.count("0") + 2 * n + 3
         size = len(boolean.bitwise_cyclic_tag(table))
         if 3 <= n <= 5:
-            # A signed sum of these few rows beats both.
+            # Shared weights beat both.
             assert size < min(blocks, summed)
         else:
             assert size == (summed if n < 3 else blocks)
@@ -175,52 +166,3 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: each command reads at most three bits."""
     t = 1 << n
     assert worst_commands("Bitwise Cyclic Tag", n) >= t / 3
-
-
-def _check_diagram_at_n14() -> None:
-    """Twice the tag productions plus one ``0`` each beats the blocks."""
-    from esolangs.generation.tag_diagram import TagDiagram
-    from tests.support.witness_tables import narrow_automaton
-
-    # No two of its inputs interchange; mod3_narrow's fall in two classes.
-    n = 14
-    table = narrow_automaton(n, 4, 1)
-    plan = TagDiagram(n, list(range(n)), table, boolean._INPUT)
-    template = esolangs.generate("Bitwise Cyclic Tag", table)
-    assert template.source == boolean._compiled(plan.productions(), plan.queue()).source
-    for row in (0,):
-        bits = [row >> (n - 1 - i) & 1 for i in range(n)]
-        filled = esolangs.Language("Bitwise Cyclic Tag").instantiate(template, bits)
-        io = ScriptedIO()
-        run_bct(filled.source, io)
-        assert io.getvalue() == table[row]
-
-
-def _check_diagram_terms() -> None:
-    """Every row answers; the second table ignores its last input."""
-    from esolangs.generation.projection import essential_inputs, read_at
-    from esolangs.generation.tag_diagram import TagDiagram
-    from tests.support.witness_tables import mod3_narrow
-
-    for table in (mod3_narrow(4), "".join(c + c for c in mod3_narrow(3))):
-        n = 4
-        used = essential_inputs(table, n)
-        plan = TagDiagram(n, used, read_at(table, used, n), boolean._INPUT)
-        source = boolean._compiled(plan.productions(), plan.queue()).source
-        head, _, queue = source.partition(",")
-        for row in range(1 << n):
-            bits = iter(f"{row:0{n}b}")
-            program = (
-                head + "," + "".join(c if c in "01" else next(bits) for c in queue)
-            )
-            io = ScriptedIO()
-            run_bct(program, io)
-            assert io.getvalue() == table[row], row
-
-
-def test_the_place_in_the_program_holds_a_small_machines_state() -> None:
-    """Two adjacent ones at n=13: 18,656 chars in blocks."""
-    table = "".join(str(int(row & row >> 1 != 0)) for row in range(1 << 13))
-    assert len(boolean.bitwise_cyclic_tag(table)) == 6839
-    for row in (0, 3, 2730, 5461, 6144):
-        assert _bct_answer(table, row) == table[row]
