@@ -140,7 +140,7 @@ def underload(truth_table: str, width: int | None = None) -> str:
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     """Put the selectors ahead of the shortest body."""
     n = _validate_truth_table(truth_table)
-    slot = (InputSlot(len(LIST_PAIR[0]), LIST_PAIR),)
+    slot: tuple[str | InputSlot, ...] = (InputSlot(len(LIST_PAIR[0]), LIST_PAIR),)
     if width is not None and width < 5:
         slot = (_NARROW, InputSlot(1, _BIT_PAIR))
     layout = layout_fragments((*slot * n, _body(truth_table, n)))

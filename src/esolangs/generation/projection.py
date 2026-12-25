@@ -621,21 +621,6 @@ def split_lookups(
         yield from _staged(projected, tables, price, signed=signed)
 
 
-def chained_lookups(
-    projected: WeightedLookup,
-    price: Callable[[WeightedLookup], int],
-    *,
-    signed: bool = True,
-) -> Iterator[list[SplitLookup]]:
-    """Yield the splits of each of :func:`split_chains`, in order.
-
-    A split's second index is the next one's first.
-    """
-    u = sum(map(bool, projected.weights))
-    for tables in split_chains(projected.table, u):
-        yield _staged(projected, tables, price, signed=signed)
-
-
 def _staged(
     projected: WeightedLookup,
     tables: Sequence[str],

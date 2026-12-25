@@ -18,6 +18,9 @@ qualification = "equal-width input programs leave one selector apiece; a drop li
 "1101001101101101" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 47, "3" = 47, "4" = 45, "5" = 45, "6" = 45, "7" = 45, "8" = 47, "9" = 47, "10" = 47, "11" = 47, "12" = 45, "13" = 45, "14" = 45, "15" = 45 }, source_units = 66 }
 "11111110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 33 }
 
+[catalogue]
+folding_constant = "the drops remove a prefix of a list with an entry a row, so no branch skips a span; a constant run only repeats its entry as a copy: at n=8 a constant table is 44 chars and one with a constant half 292, against 373 for random"
+
 [ablations]
 archive_refs = [
     "halves_agree_skip",
