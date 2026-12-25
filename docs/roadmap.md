@@ -22,7 +22,7 @@ change of route between n=12 and n=14 distorts it):
 | BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
 | Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
 | Malbolge | 8.2 / 7.9 / 7.8 | artppeice | 7.8 / 4.3 / 3.1 |
-| Collatz Multiverse | 17.1 / 11.7 / 9.9 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
+| Collatz Multiverse | 15.3 / 10.9 / 9.4 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
 | Chicken | 13.6 / 11.6 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.8 | Tubes | 6.5 / 5.7 / 5.4 |
 | Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.9 / 5.3 / 5.2 |
@@ -308,7 +308,8 @@ as 6-5's sixteen values did (a de Bruijn torus, 2026-12-25). Tries are the most 
 one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
 generator and the route still clears its bar.
 
-- **Once, for fixed pieces:** Malbolge's 17-input decoder glyphs (8 a cell).
+- **Once, for fixed pieces:** Malbolge's 17-input decoder glyphs (8 a cell),
+  Collatz Multiverse's step of 98 between array values (best of eleven).
 - **A constant or offset a table:** Collatz Multiverse's quotient cells (25 to
   60,042 at n=12; digits in one base try nothing, but random tables at n=12 were 18%
   longer, before the setup shrank), SendStuff's modulus (9), Blindfolded Arithmetic's
