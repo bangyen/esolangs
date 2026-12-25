@@ -17,8 +17,8 @@ the tape's unstated starting value.
 
 The weights are those of a sum of either sign that decides the table (n=12
 majority 284 cells).  Any table is read in pages (:func:`_paged`): the first
-inputs pick the one page of rows that is written, and the others weigh their
-places in it (n=12 random 171,720 -> 9,880 cells).
+inputs pick the one page of rows whose 0s are marked on cleared cells, and the
+others weigh their places in it (n=12 random 171,720 -> 8,364 cells).
 
 A decision tree folded square (:func:`_tree`) serves small tables, and balances
 the rows.
@@ -27,7 +27,7 @@ A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
 480 cells).
 
 Size:
-    O(T) cells: 112 at n=4 parity, 2,904 at n=10 random 1847; n=4 parity: 110 chars.
+    O(T) cells: 112 at n=4 parity, 3,150 at n=10 random 1847; n=4 parity: 110 chars.
 """
 
 from collections.abc import Sequence
@@ -138,21 +138,28 @@ def _text(part: _Part) -> tuple[str, str]:
     return "".join(p if isinstance(p, str) else "$" for p in top), "".join(bottom)
 
 
-def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
-    """Branch to one of the grid's row pairs, which writes its own rows' cells.
+def _marks(page: str) -> str:
+    """Step down a cleared cell a row, the last row first, and set each 0's to 1."""
+    return "".join("<" if row == "1" else "<1" for row in page[::-1])
 
-    The first inputs step the pointer into a strip whose last cell alone is 1.
-    A stem goes up a row pair for each cell until it reads that 1, the same cell
-    for every pair, and turns right: the pair is its page's writes, folded.  The
+
+def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
+    """Branch to one of the grid's row pairs, which marks its own rows' cells.
+
+    Rows 0 to 2 clear a page of cells and row 4 writes a strip above them, whose
+    lowest cell alone is 1.  The first inputs step the pointer into the strip.  A
+    stem goes up a row pair for each cell until it reads that 1, the same cell
+    for every pair, and turns right: the pair is its page's marks, folded.  The
     pages leave by one column, up to the other inputs: the first of those runs
-    right on row 2 and the rest left on row 5, to the cell they reach.  None
+    right on row 5 and the rest left on row 8, up to the cell they reach.  None
     below three inputs.
     """
     if len(used) < 3:
         return None
     options = []
     for front in range(1, len(used) - 1):
-        size = 1 << (len(used) - front)
+        pages = 1 << front
+        size = len(table) // pages
         weights = [0] * n
         for i, at in enumerate(used):
             weights[at] = 1 << ((front if i < front else len(used)) - 1 - i)
@@ -160,20 +167,28 @@ def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
         groups = weights[:cut], weights[cut : cut + 1], weights[cut + 1 :]
         parts = [_text(_reads(group)) for group in groups]
         head, wide, rest = (len(top) for top, _ in parts)
+        starts = range(0, len(table), size)
+        most = max(table.count("0", start, start + size) for start in starts)
         width = max(
-            size + 4,
-            (1 << front) + head + 4,
+            (size + most + 3) // 2 + 5,
+            (2 * size + 2 * pages + 20) // 3,
+            2 * pages + head + 8,
             wide + 4,
             rest + 14,
-            # The slots of row 5 may not wrap: that would change their order.
+            # The slots of row 8 may not wrap: that would change their order.
             head + parts[2][0].rindex("$") + 3,
         )
-        options.append((width * (6 + (2 << front)), front, width, parts))
+        options.append((width * (9 + 2 * pages), front, width, parts))
     _, front, width, parts = min(options)
-    (head_top, head_low), (wide_top, wide_low), (rest_top, rest_low) = parts
+    head_top, head_low = parts[0]
+    # The cells read lie above the pointer here, not below.
+    turned = str.maketrans("<>", "><")
+    (wide_top, wide_low), (rest_top, rest_low) = (
+        (top.translate(turned), low.translate(turned)) for top, low in parts[1:]
+    )
     pages = 1 << front
     size = len(table) // pages
-    height = 6 + 2 * pages
+    height = 9 + 2 * pages
     grid = [[" "] * width for _ in range(height)]
 
     def put(row: int, column: int, text: str, step: int = 1) -> None:
@@ -181,27 +196,57 @@ def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
             if char != " ":
                 grid[row][(column + step * at) % width] = char
 
-    # As in :func:`_drawn`: half the strip on row 0, the rest back along row 1.
-    strip = _writes("1" * (pages - 1) + "0")
-    put(0, 0, strip[:pages] + "1?")
-    put(1, pages + 1, "?" + strip[pages:], -1)
-    put(1, -1, head_top + "1?", -1)
-    put(0, -1, head_low, -1)
     stem = width - len(head_top) - 2
+    strip = 2 * pages
+    # Row 0 runs right and the others left, row 2 wrapping.  Three turns in a
+    # square take row 1 down at the left edge, and row 2 to the strip.  The
+    # square's top is passed on a 0, and a row is left on a cell not yet cleared.
+    bends = {(0, 1), (0, 2), (1, strip - 1), (1, strip)}
+    last = {
+        (0, width - 4): ">",
+        (1, strip + 1): "0",
+        (1, 3): ">",
+        (2, strip + 1): ">",
+    }
+    runs = (
+        range(width - 3),
+        range(width - 3, 2, -1),
+        (1, 0, *range(width - 1, strip, -1)),
+    )
+    clear = "0"
+    for row, columns in enumerate(runs):
+        for column in columns:
+            if (row, column) in bends:
+                put(row, column, "?")
+            elif column != stem and last.get((row, column), clear) == clear:
+                put(row, column, clear)
+                clear = ">" if clear == "0" else "0"
+    put(0, width - 3, "1?")
+    put(1, width - 2, "?")
+    put(1, 1, "?1")
+    put(2, 2, "?")
+    put(2, strip - 1, "?1")
+    put(4, strip, "?" + _writes("1" * (pages - 1) + "0") + head_top + "1?", -1)
+    put(3, -1, head_low, -1)
     for page in range(pages):
         # The fewest steps down the strip are the most to its 1.
         start = len(table) - (page + 1) * size
-        writes = _writes(table[start : start + size])
+        marks = _marks(table[start : start + size]) + "<"
+        # The fold's 1 lands on a new cell, whose own value follows.
+        fold = marks.rindex("<", 0, width - 4) + 1
+        back = marks[fold:] if marks[fold : fold + 1] == "1" else "0" + marks[fold:]
         low = height - 1 - 2 * page
-        put(low - 1, stem, "?0" + writes[:size] + "1?")
-        put(low, stem + size + 3, "?" + writes[size:] + "1?<", -1)
-    put(3, stem + 1, "1")
-    put(2, stem + 1, "?" + wide_top)
-    put(3, stem + 2, wide_low)
-    put(2, stem - 1, "1?")
+        put(low - 1, stem, "?0" + marks[:fold])
+        put(low - 1, stem - 2, "1?")
+        put(low, stem - 1, "?" + back, -1)
+        put(low, stem + 2, "1?<", -1)
+    put(6, stem + 1, "1")
+    put(5, stem + 1, "?" + wide_top)
+    put(6, stem + 2, wide_low)
+    put(5, stem - 1, "1?")
     # A 0 turns up into a leaf as the tree's; a 1 is written by the square.
-    put(5, stem, "?" + rest_top + " ?  ? <??1?", -1)
-    put(4, stem - 1, rest_low + " ?10?0 ??1?", -1)
+    put(8, stem, "?" + rest_top + " ?  ? >??1?", -1)
+    put(7, stem - 1, rest_low + " ?10?0 ??1?", -1)
     first, *others = "\n".join(
         ["".join(grid[0]), *("".join(row).rstrip() for row in grid[1:])]
     ).split("$")

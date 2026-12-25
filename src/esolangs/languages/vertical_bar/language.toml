@@ -10,7 +10,7 @@ admitted = 2026-12-21T16:10:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a decision tree folded square; where smaller, the outputs of a signed sum, or the page of the table that the first inputs pick among pairs of rows, are written complemented, one cell each, below the inputs' start; each input of weight w, of either sign, writes its bit and, on a 1, detours through the second row to move the pointer w cells down, and the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape"
+qualification = "a decision tree folded square; where smaller, the outputs of a signed sum, or the page of the table that the first inputs pick among pairs of rows, are written complemented, one cell each, a page as marks on cleared cells, below the inputs' start; each input of weight w, of either sign, writes its bit and, on a 1, detours through the second row to move the pointer w cells down, and the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape"
 
 [catalogue]
 folding_constant = "not a tree: a constant table is one cell, and each input only writes its bit"
@@ -26,14 +26,14 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 16590, after = 9815, unit = "chars" }
+source = { before = 16590, after = 8400, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-notes = "The table one cell an index took 4T+16n+14 cells: half were its writes, folded on two rows, and half the detours, whose moves sum to T. Now f inputs pick one of 2^f row pairs, which alone is written, and the detours sum to 2^f + T/2^f. Random 1847 by area at n=8 / 10 / 12 / 14: 1,168 -> 1,204, 4,272 -> 2,904, 16,592 -> 9,880, 65,776 -> 34,840. Switched off alone it reads 0.595 on three random tables at n=12 and 0.904 on the 12 benchmark tables. The two rows for the whole table then save 0.3% over the 12, so they went. Two inputs on row 2 where they fit would save 7% at n=12."
+notes = "The table one cell an index took 4T+16n+14 cells: half were its writes, folded on two rows, and half the detours, whose moves sum to T. Now f inputs pick one of 2^f row pairs, which alone is written, and the detours sum to 2^f + T/2^f. Three rows clear a page first, so a pair steps down its cells and marks only the 0s. Random 1847 by area at n=8 / 10 / 12 / 14 with every cell of a page written, then with marks: 1,204 -> 1,252, 2,904 -> 3,150, 9,880 -> 8,364, 34,840 -> 29,346. On three random tables at n=12 the marks read 0.848 of the writes, on the 12 benchmark tables 1.018. Switched off alone the pages read 0.858 on the 12. The two rows for the whole table then save 0.3%, so they went. From tapes of 0s, of 1s and at random, 912 rows at n=3..11 answer; with half a clearing row blank 107 fail."
 
 [audits]
 blind_reimplementation = 2026-12-21
