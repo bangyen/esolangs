@@ -28,4 +28,5 @@ ROUTES = {
     ),
     "weighted sums": ("signed_sum", None),
     "diagram": ("_diagram", (["~" * 10**6], [])),
+    "held inputs": ("_held", (["~" * 10**6], [])),
 }

@@ -10,7 +10,7 @@ admitted = 2020-07-25T21:13:52-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "uniform ++/** runs; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each; the shared decision diagram, its node in the second register, races it"
+qualification = "uniform ++/** runs; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four rows into a ladder that adds their answers' place to the last two inputs' row; the shared decision diagram, its node in the second register, races it"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 11, "5" = 11, "6" = 16, "7" = 20 }, source_units = 49 }
@@ -63,7 +63,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 834
+size = 535
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -72,7 +72,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2726
+size = 1498
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -81,7 +81,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 9762
+size = 5294
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -95,7 +95,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
-notes = "The quasi-reduced diagram races the weighted sum on characters. Level d's nodes hold 0, 1, 4, 5, ... in the second register; input d's run adds 0 or 2, so the sums never collide and one ~ cascade jumps each (node, bit) into a + ladder that leaves the child's value and falls into the next run; constant children jump to the shared leaves. It saves 53.7% over the 12 benchmark tables and shortens eight."
+notes = "The quasi-reduced diagram races the weighted sum on characters. Level d's nodes hold 0, 1, 4, 5, ... in the second register; input d's run adds 0 or 2, so the sums never collide and one ~ cascade jumps each (node, bit) into a + ladder that leaves the child's value and falls into the next run; constant children jump to the shared leaves. It saves 32.7% over the 12 benchmark tables and shortens six."
 
 [resource_evidence]
 version = 3
