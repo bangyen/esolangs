@@ -20,10 +20,11 @@ def plain(table: str) -> str:
     )
 
 
-ROUTES = {
-    "parity": ("parity_bias", None),
-    "signed weights": ("signed_sums", ()),
-    "stored table": ("stored_play", None),
-    "split": ("split_chains", ()),
+ROUTES: dict[str, tuple[str, object]] = {
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "words of six rows": ("stored_play", ...),
+    "named words": ("stored._named", {}),
     "state walk": ("machine", None),
+    "two numbers in step": ("paired", None),
 }

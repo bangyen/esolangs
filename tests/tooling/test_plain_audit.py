@@ -59,7 +59,6 @@ obrainfuck
 one_866_025_4037
 qrain
 rotfuck
-shakespeare
 slashes
 tubes
 unary

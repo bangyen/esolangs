@@ -1,14 +1,17 @@
 T.Ajax,a.Ford,a.Act I:a.Scene
 I:a.[Enter Ajax and Ford]
-Ajax:You are joy.
+Ajax:Remember joy.Remember
+zero.Remember zero.Remember zero.
 Ford:Listen to your heart.
-Ajax:You are the product of
-you and the sum of I and joy.
+Ajax:You are the sum of I and twice
+you.
 Ford:Listen to your heart.
-Ajax:You are the product of
-you and the sum of I and joy.
-Ajax:You are the remainder of
-the quotient between the
-quotient between twice old
-joy and you and old joy.Open
-your heart.
+Ajax:You are the sum of I and twice
+you.
+Ford:You are as good as I.Scene II:a.
+Ajax:Recall a.Am I as good as zero?If
+so,let us proceed to scene III.
+Ford:You are the difference between
+you and joy.Let us proceed to scene
+II.Scene III:a.
+Ajax:Open your heart.

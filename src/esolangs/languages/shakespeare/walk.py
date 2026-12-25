@@ -8,62 +8,18 @@ and popped as Ford counts down past zero.  Then Ford recalls his count.
 
 from __future__ import annotations
 
-import itertools
-from collections import Counter
-from collections.abc import Iterator, Sequence
-from functools import cache
+from collections.abc import Sequence
 
 from esolangs.generation.machine import Machine, stays
-from esolangs.languages.shakespeare.stored import power
-
-_LISTEN = "Listen to your heart."
+from esolangs.languages.shakespeare.stored import LISTEN, noun
 
 
-@cache
-def _noun(value: int) -> str:
-    """Spell a small number: a power of two, a sum with one, or doubled."""
-    if value == 0:
-        return "zero"
-    if value & (value - 1) == 0:
-        return power(value.bit_length() - 1)
-    spellings = [f"the sum of joy and {_noun(value - 1)}"]
-    if value % 2 == 0:
-        spellings.append(f"twice {_noun(value // 2)}")
-    low = value & -value
-    if low > 1:
-        spellings.append(f"the sum of {_noun(low)} and {_noun(value - low)}")
-    return min(spellings, key=len)
-
-
-def _codes(uses: Counter[int | None], parts: list[int]) -> list[int]:
-    """Number the states by ``parts``, which says what part of the range each takes.
-
-    Of each part the state most moves reach takes the shortest number.
-    """
-    codes = [0] * len(parts)
-    taken = 0
-    for part in sorted(set(parts)):
-        members = [state for state, at in enumerate(parts) if at == part]
-        numbers = range(taken, taken + len(members))
-        taken += len(members)
-        ranked = sorted(members, key=lambda state: -uses[state])
-        shortest = sorted(numbers, key=lambda code: len(_noun(code)))
-        for state, code in zip(ranked, shortest, strict=True):
-            codes[state] = code
-    return codes
-
-
-def _answer(first: int, ended: int, *, last: bool) -> str:
-    """Print ``last`` for a state from ``first`` up to ``ended``, else its converse."""
-    if last and first == 1:
-        return "" if ended == 2 else "Are you better than zero?If so,you are joy."
-    if last and ended <= 2 * first:
-        return f"You are the quotient between you and {_noun(first)}."
-    if first == 1:
-        return "You are the quotient between joy and the sum of you and joy."
-    low, high = ("zero", "joy") if last else ("joy", "zero")
-    ask = f"Are you worse than {_noun(first)}?"
-    return f"{ask}If so,you are {low}.If not,you are {high}."
+def _numbered(answers: Sequence[bool | None]) -> tuple[list[int], str]:
+    """Number the states that answer 1 first; return what prints an answer too."""
+    order = sorted(range(len(answers)), key=lambda state: not answers[state])
+    ask = f"Are you worse than {noun(answers.count(True))}?"
+    print_ = f"{ask}If so,you are joy.If not,you are zero.Open your heart."
+    return [order.index(state) for state in range(len(order))], print_
 
 
 def _skips(kept: Sequence[int]) -> str:
@@ -76,25 +32,12 @@ def _skips(kept: Sequence[int]) -> str:
         zip(reversed(kept[:-1]), reversed(kept[1:]), strict=True), 1
     ):
         if gap := at - before - 1:
-            listens = f"If so,{_LISTEN[0].lower()}{_LISTEN[1:]}" * gap
-            asks.append(f"Are you as good as {_noun(left)}?{listens}")
+            listens = f"If so,{LISTEN[0].lower()}{LISTEN[1:]}" * gap
+            asks.append(f"Are you as good as {noun(left)}?{listens}")
     return "".join(asks)
 
 
-def _numbered(
-    answers: Sequence[bool | None], uses: Counter[int | None]
-) -> Iterator[tuple[list[int], str]]:
-    """Yield numberings with each answer's states last, and what prints them.
-
-    States that no run ends in join those or follow them.
-    """
-    for last, spare in itertools.product((True, False), (1, 2)):
-        parts = [spare if a is None else int(a == last) for a in answers]
-        ended = len(parts) - parts.count(2)
-        yield _codes(uses, parts), _answer(parts.count(0), ended, last=last)
-
-
-def halves_plays(found: Machine, n: int, head: str) -> list[str]:
+def halves_play(found: Machine, n: int, head: str) -> str:
     """Return the walk over two halves in step, the first one read whole.
 
     Ajax stacks its inputs and hands them to Ford, whose stack then has the
@@ -102,55 +45,50 @@ def halves_plays(found: Machine, n: int, head: str) -> list[str]:
     one, reads one, and takes entry ``4 s + 2 a + b``.
     """
     moves = stays(found)
-    held = "Ajax:Remember old joy.Ford:" + f"{_LISTEN}Remember you." * (n // 2 - 1)
-    held += (
-        _LISTEN + "Ajax:Remember I." + "Ford:Recall I.Ajax:Remember I." * (n // 2 - 1)
+    codes, answer = _numbered(found.answers)
+    order = sorted(range(len(codes)), key=codes.__getitem__)
+    entries = [noun(codes[half[state]]) for state in order for half in moves]
+    half = n // 2
+    return (
+        f"{head}Ajax:Remember old joy.Ford:"
+        + f"{LISTEN}Remember you." * (half - 1)
+        + f"{LISTEN}Ajax:Remember I."
+        + "Ford:Recall I.Ajax:Remember I." * (half - 1)
+        + f"Ford:You are {noun(codes[0])}."
+        + "Scene II:a.Ajax:Recall I.Are you better than joy?"
+        + "If so,let us proceed to scene IV."
+        + "Ford:You are the sum of I and twice you."
+        + f"Ajax:{LISTEN}You are the sum of you and twice I.Ford:"
+        + _take(entries)
+        + f"Let us return to scene II.Scene IV:a.Ford:{answer}"
     )
-    plays = []
-    uses: Counter[int | None] = Counter(to for half in moves for to in half)
-    for codes, answer in _numbered(found.answers, uses):
-        order = sorted(range(len(codes)), key=codes.__getitem__)
-        entries = [_noun(codes[half[state]]) for state in order for half in moves]
-        plays.append(
-            f"{head}{held}Ford:You are {_noun(codes[0])}."
-            + "Scene II:a.Ajax:Recall I.Are you better than joy?"
-            + "If so,let us proceed to scene IV."
-            + "Ford:You are the sum of I and twice you."
-            + f"Ajax:{_LISTEN}You are the sum of you and twice I.Ford:"
-            + "".join(f"Remember {entry}." for entry in reversed(entries))
-            + "Scene III:a.Ford:Recall I.Ajax:You are the difference between you"
-            + " and joy.Are you worse than zero?If not,let us return to scene III."
-            + f"Let us return to scene II.Scene IV:a.Ford:{answer}Open your heart."
-        )
-    return plays
 
 
-def walk_plays(found: Machine, n: int, kept: Sequence[int], head: str) -> list[str]:
-    """Return the walk with each answer's states numbered last.
+def _take(entries: Sequence[str]) -> str:
+    """Leave the entry at Ford's number in Ajax."""
+    return (
+        "".join(f"Remember {entry}." for entry in reversed(entries))
+        + "Scene III:a.Ford:Recall I.Ajax:You are the difference between you"
+        + " and joy.Are you worse than zero?If not,let us return to scene III."
+    )
 
-    ``found`` reads the inputs in ``kept`` alone; every input is read in order.
-    """
-    states = len(found.answers)
-    plays = []
-    uses = Counter(to for half in found.moves for to in half)
-    for codes, answer in _numbered(found.answers, uses):
-        entries = ["joy"] * (2 * states)
-        for bit, moves in enumerate(found.moves):
-            for state, to in enumerate(moves):
-                if to is not None:
-                    entries[2 * codes[state] + bit] = _noun(codes[to])
-        start = codes[found.start]
-        plays.append(
-            f"{head}Ajax:{_LISTEN * kept[0]}You are {_noun(len(kept))}."
-            + (f"Ford:You are {_noun(start)}." if start else "")
-            + f"Scene II:a.Ajax:Remember you.{_skips(kept)}{_LISTEN}"
-            + "You are the sum of you and twice I.Ford:"
-            + "".join(f"Remember {entry}." for entry in reversed(entries))
-            + "Scene III:a.Ford:Recall I.Ajax:You are the difference between you"
-            + " and joy.Are you worse than zero?If not,let us return to scene III."
-            + "Recall I.You are the difference between you and joy."
-            + "Are you better than zero?If so,let us return to scene II."
-            + _LISTEN * (n - 1 - kept[-1])
-            + f"Ford:{answer}Open your heart."
-        )
-    return plays
+
+def walk_play(found: Machine, n: int, kept: Sequence[int], head: str) -> str:
+    """Return the walk of ``found``, which reads the inputs in ``kept`` alone."""
+    codes, answer = _numbered(found.answers)
+    entries = ["joy"] * (2 * len(codes))
+    for bit, moves in enumerate(found.moves):
+        for state, to in enumerate(moves):
+            if to is not None:
+                entries[2 * codes[state] + bit] = noun(codes[to])
+    return (
+        f"{head}Ajax:{LISTEN * kept[0]}You are {noun(len(kept))}."
+        + f"Ford:You are {noun(codes[found.start])}."
+        + f"Scene II:a.Ajax:Remember you.{_skips(kept)}{LISTEN}"
+        + "You are the sum of you and twice I.Ford:"
+        + _take(entries)
+        + "Recall I.You are the difference between you and joy."
+        + "Are you better than zero?If so,let us return to scene II."
+        + LISTEN * (n - 1 - kept[-1])
+        + f"Ford:{answer}"
+    )
