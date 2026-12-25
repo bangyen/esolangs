@@ -104,7 +104,8 @@ def _index(reads: Sequence[str], weights: Sequence[int]) -> str:
 def _chunked(table: str, reads: list[str]) -> str:
     """Return the program up to its answer, four rows a chunk."""
     chunks = [
-        table[at : at + _CELLS].ljust(_CELLS, "0") for at in range(0, len(table), 4)
+        table[at : at + _CELLS].ljust(_CELLS, table[-1])
+        for at in range(0, len(table), 4)
     ]
     count = len(chunks)
     bits = count.bit_length() - 1
