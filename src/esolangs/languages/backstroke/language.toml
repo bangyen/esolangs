@@ -29,7 +29,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4427
+size = 3248
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -47,7 +47,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions that steps over them; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; a weighted sum of the inputs or a shared diagram ships when shorter"
+qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions that steps over them; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as the XOR of two bijections, one row's taking a spare false cell so that the rows' parity is free; a weighted sum of the inputs or a shared diagram ships when shorter"
 
 
 [resource_evidence]
@@ -96,31 +96,31 @@ notes = "Canonical repeated-subtree rule: instructions move but never copy, so e
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 4427 }
+source = { unit = "chars", value = 3248 }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
 notes = "Blocks of two permutations over Fredkin-bool regions, a row's bits as b XOR a with b a bijection and a at most 2-to-1 (Euler-orientation split, O(L w) a block), make the source and generation O(T). Random 1847: n=10 13571 -> 7427 chars, n=16 583677 (packed, removed 6431921b0) -> 208741; generation 0.13 s at n=16, 2.2 s at n=20. Every row correct at n=1..9 on random, lone-one, parity, constant and ignored-input tables, every block width forced at n=1..8; a stored row with one bit flipped gets 64 of 256 rows wrong (control). Halving still ships through n=7. Scripts: notes/backstroke-linear/."
 
-[ablations.blocks_step_over_20261225]
+[ablations.spare_cell_20261225]
 kind = "replay"
-baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
+baseline_revision = "8304dfb41987b13d22dc7cc1329fe9a326ebe0b0"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14699, after = 12344, unit = "chars" }
+source = { before = 12344, after = 8973, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "The two regions stand right after the blocks, and the one block that runs moves itself behind them, so a block no longer lists the inputs in between: 49 indices for 61 at n=12. 0.840 on three random tables at n=12, 0.826 at n=14 and 0.960 over the 12 benchmark tables, four of them shorter. The blocks are 73% of a random n=12 program, the routers 22%."
+notes = "D1 held 2L bools, as a = f ^ b was only at most 2-to-1. Two bijections XOR to every f that XORs to 0 itself (Hall 1952), so one row's f is changed to fit and that row takes a spare cell, false at every bit, after both are XORed to make its a 0. D1 is L cells, and a block 34 indices for 49 at n=12, which step over the regions behind it. 0.727 on three random tables at n=12 and at n=14, 0.891 over the 12 benchmark tables, five of them shorter and none longer. The split is exact on all 256 f at w=2."
 
 [ablations.one_instruction_blocks_20261218]
 kind = "measurement"
 audited = 2026-12-18
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 4427 }
+source = { unit = "chars", value = 3248 }
 scale = 1
 budget = 30
 band = "fast"

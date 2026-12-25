@@ -189,8 +189,8 @@ Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
 at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
 65-index blocks (708), the J routers' XOR over all 48 region cells
 (850), the c rotations (465), the regions (434) and block routers (88).  A halving J stage
-saves ~5%: both routers of a pair carry its lists.  An exact split is a
-[wall](limitations.md#optimizations-not-shipped).
+saves ~5%: both routers of a pair carry its lists.  A region of L cells and a
+spare took n=8 to 1,734 (2026-12-25).
 
 Combientièm left the list at 22.1 (from 25.4) after its bindings moved
 to the inputs' Comp entries (13.1% at n=8 on 200 tables).

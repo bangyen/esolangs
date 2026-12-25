@@ -9,18 +9,17 @@ table: each route is priced before any is written, and the shortest ships,
 the earlier on ties.
 
 Blocks (:func:`_blocks`, ``w`` the power of two in n/4..n/2, ``L = 2^w``): the
-inputs split into ``log2 w`` rotation bits ``c``, ``H`` block bits and ``w``
-row bits ``J``.  After the blocks stand two regions of the page's Fredkin bools,
-``D1`` (``2L`` cells) and ``D2`` (``L``): ``[(0) 1 3 2]`` and ``[(0) 2 1]``
-where the low ``w`` index bits have the top bit set, else ``[(0)]``; then
-the ``J`` inputs and the answers ``0`` and ``1``.  The ``c`` routers rotate
-the regions' low index bits, the block routers bury every block but the
-row's, whose one instruction permutes ``D1`` and ``D2`` and steps over them,
-and the ``J`` routers XOR the index so cell 0 holds old cell ``J``.  The last
-lifts both cell 0s to run on the answers; a true bool swaps them, so the first
-left is bit ``c`` of ``a(J) ^ b(J)``.  A block stores ``f`` on ``Z_2^w`` as
-``b``, a bijection on ``D2``, and ``a = g + L e`` on ``D1``, where ``g = f ^
-b`` is at most 2-to-1 and ``e`` tells the two apart (:func:`_split`).
+inputs split into ``log2 w`` rotation bits ``c``, ``H`` block bits and ``w`` row
+bits ``J``. After the blocks stand two regions of the page's Fredkin bools, ``D1``
+and ``D2`` (``L`` cells each): ``[(0) 1 3 2]`` and ``[(0) 2 1]`` where the index
+has its top bit set, else ``[(0)]``; then a spare ``[(0)]``, the ``J`` inputs and
+the answers ``0`` and ``1``. The ``c`` routers rotate the regions' low index bits,
+the block routers bury every block but the row's, whose one instruction permutes
+``D1`` and ``D2`` and steps over them, and the ``J`` routers XOR the index so cell
+0 holds old cell ``J``. The last lifts both cell 0s to run on the answers; a true
+bool swaps them, so the first left is bit ``c`` of ``a(J) ^ b(J)``. A block stores
+``f`` on ``Z_2^w`` as ``b``, a bijection on ``D2``, and ``a = f ^ b``, one on
+``D1`` but for a row that takes the spare, 0 at every bit (:func:`_split`).
 
 Sums (:func:`_summed`): the answers follow the routers by a weighted sum of
 the inputs, 0 as ``[(0) 1]`` and 1 as ``[(0) 1 2]``; a 1 drops its input's
@@ -40,7 +39,7 @@ Size:
     Blocks: one length per arity for every table reading all n inputs, O(T).
     Sums: 3 instructions per input, entries of 7 or 9 characters.  Shared: two
     routers of 2k + 3 indices per subtable above k.
-    n=4 parity: 193 chars; n=10 random 1847: 4,427 chars.
+    n=4 parity: 193 chars; n=10 random 1847: 3,248 chars.
 """
 
 from __future__ import annotations
@@ -214,7 +213,7 @@ def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
     k = w.bit_length() - 1
     rows = 1 << w
     high = len(used) - w - k
-    cells = 3 * rows
+    cells = 2 * rows
     role = {u: j for j, u in enumerate(used)}
     first_j = used[k + high]
     # The blocks and the regions sit just before the first J input's triple.
@@ -222,10 +221,11 @@ def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
     units: list[_Unit] = []
     for i in range(n):
         if i == first_j:
-            block = _Perm(1 + cells, lambda: ())
+            block = _Perm(2 + cells, lambda: ())
             units.append((_Blocks(table, w, high, len(block)),))
-            units += [(_TRUE1 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)] * 2
-            units += [(_TRUE2 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)]
+            for true in (_TRUE1, _TRUE2):
+                units += [(true if q >> (w - 1) & 1 else _NOP,) for q in range(rows)]
+            units.append((_NOP,))
         j = role.get(i)
         if j is None:
             units += _ignored()
@@ -237,12 +237,12 @@ def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
             units += [_SLOT, (router,), ("[1 (0)]",)]
         elif j < k + high:
             units += [_SLOT, *_halving(before - here, 1 << (high + k - j - 1))]
-        # Since the regions: the block that ran, the inputs and this one's slot.
+        # Since the regions: the spare, the block that ran, the inputs and this slot.
         elif j < len(used) - 1:
-            router = _xoring(3 * (i - first_j) + 2, 1 << (len(used) - 1 - j), cells)
+            router = _xoring(3 * (i - first_j) + 3, 1 << (len(used) - 1 - j), cells)
             units += [_SLOT, (router,), ("[1 (0)]",)]
         else:
-            gap = 3 * (i - first_j) + 2
+            gap = 3 * (i - first_j) + 3
             units.append(_SLOT)
             # Ignored inputs may still follow.
             units += [(_last(gap, 3 * (n - 1 - i), bit, rows),) for bit in (1, 0)]
@@ -251,7 +251,7 @@ def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
 
 def _rotating(gap: int, step: int, w: int) -> _Perm:
     """Move the twin behind; keep ``gap`` cells; rotate the regions' indices."""
-    cells = 3 << w
+    cells = 2 << w
     return _Perm(
         2 + gap + cells,
         lambda: [
@@ -297,12 +297,12 @@ def _halving(deeper: int, half: int) -> list[_Unit]:
 
 def _last(gap: int, after: int, bit: int, rows: int) -> _Perm:
     """XOR ``bit``, then lift D1's and D2's cell 0 over ``after`` cells."""
-    own = 3 * rows + gap
+    own = 2 * rows + gap
 
     def mapping() -> list[int]:
-        cells = [q ^ bit for q in range(3 * rows)]
-        second, first = cells.pop(2 * rows), cells.pop(0)
-        behind = [*cells, *range(3 * rows, own), own + 1, own]
+        cells = [q ^ bit for q in range(2 * rows)]
+        second, first = cells.pop(rows), cells.pop(0)
+        behind = [*cells, *range(2 * rows, own), own + 1, own]
         return [*behind, *range(own + 2, own + 2 + after), first, second]
 
     return _Perm(own + 2 + after, mapping, own)
@@ -337,94 +337,43 @@ class _Blocks:
                 for row in range(rows):
                     if self.table[base | row] == "1":
                         f[row ^ (rows - 1)] |= 1 << c
-            a, b = _coded(f, w)
-            mapping = [*(1 + v for v in a), *(1 + 2 * rows + v for v in b), 0]
+            a, b, unused = _split(f)
+            mapping = [*(1 + v for v in a), *(1 + rows + v for v in b), 1 + unused, 0]
             out.append(_instruction(mapping))
         return " ".join(out)
 
 
-def _coded(f: list[int], w: int) -> tuple[list[int], list[int]]:
-    """Return D1's permutation, ``a`` then the unused cells, and ``b``."""
-    rows = 1 << w
-    b, g = _split(f, w)
-    seen = bytearray(rows)
-    taken = bytearray(2 * rows)
-    a = []
-    for x in range(rows):
-        v = g[x] + rows * seen[g[x]]
-        seen[g[x]] = 1
-        taken[v] = 1
-        a.append(v)
-    return a + [q for q in range(2 * rows) if not taken[q]], b
+def _split(f: list[int]) -> tuple[list[int], list[int], int]:
+    """Return D1's cell and D2's of each row, and D1's cell that none takes.
 
-
-def _split(f: list[int], w: int) -> tuple[list[int], list[int]]:
-    """Return ``b`` a bijection and ``g = f ^ b`` at most 2-to-1, in O(L w).
-
-    Bits are fixed top-down.  At bit t each row is an edge from its
-    b-prefix class to its (g-prefix class, f's bit t) vertex, and an Euler
-    orientation sets b's bit (0 leaves the b side): every vertex ends
-    within one of balanced, so a b-class of s rows keeps at most
-    ceil(s/2) and a g-class, two vertices, at most s/2 + 1.  From 2^w rows
-    the b-classes end at one row and the g-classes at two.
+    Two bijections of ``Z_2^w`` XOR to any ``f`` that itself XORs to 0 (Hall
+    1952), so the last row's ``f`` is changed to make it so.  A row takes a free
+    ``b``; if ``a = f ^ b`` is another row's, that row is moved to the other free
+    ``b``, and so on: no state has two predecessors and the first has none, so
+    it ends.  The last row is left with a pair that fits.  XORing both by one
+    number then makes its true ``a`` 0, the spare's.
     """
     rows = len(f)
-    b, g = [0] * rows, [0] * rows
-    for t in range(w - 1, -1, -1):
-        ids: dict[tuple[int, int], int] = {}
-        ends = []
-        for x in range(rows):
-            u = ids.setdefault((0, b[x]), len(ids))
-            v = ids.setdefault((1, g[x] << 1 | f[x] >> t & 1), len(ids))
-            ends.append((u, v))
-        out = _orient(len(ids), ends)
-        for x in range(rows):
-            bit = 0 if out[x] else 1
-            b[x] = b[x] << 1 | bit
-            g[x] = g[x] << 1 | (bit ^ (f[x] >> t & 1))
-    return b, g
-
-
-def _orient(count: int, edges: list[tuple[int, int]]) -> list[bool]:
-    """Orient edges (True: first end out) within one of balanced everywhere.
-
-    Odd vertices pair up by dummy edges, so every degree is even and a
-    walk that always leaves by an unused edge closes where it began.
-    """
-    degree = [0] * count
-    for u, v in edges:
-        degree[u] += 1
-        degree[v] += 1
-    odd = [x for x in range(count) if degree[x] & 1]
-    walk = edges + list(zip(odd[::2], odd[1::2], strict=True))
-    adjacent: list[list[int]] = [[] for _ in range(count)]
-    for e, (u, v) in enumerate(walk):
-        adjacent[u].append(e)
-        adjacent[v].append(e)
-    used = bytearray(len(walk))
-    out = [False] * len(walk)
-    at = [0] * count
-    for x in range(count):
-        here = adjacent[x]
+    b = [0] * rows
+    owner: list[int | None] = [None] * rows
+    free = list(range(rows))
+    for start in range(rows - 1):
+        row, cell, other = start, free.pop(), free.pop()
         while True:
-            while at[x] < len(here) and used[here[at[x]]]:
-                at[x] += 1
-            if at[x] == len(here):
+            a = cell ^ f[row]
+            moved, owner[a] = owner[a], row
+            b[row], cell = cell, b[row]
+            if moved is None:
                 break
-            # Walk a closed trail from x, orienting each edge as crossed.
-            y = x
-            while True:
-                there = adjacent[y]
-                while at[y] < len(there) and used[there[at[y]]]:
-                    at[y] += 1
-                if at[y] == len(there):
-                    break
-                e = there[at[y]]
-                used[e] = 1
-                u, v = walk[e]
-                out[e] = u == y
-                y = v if u == y else u
-    return out[: len(edges)]
+            row, cell, other = moved, other, b[moved]
+        free.append(other)
+    last = rows - 1
+    b[last] = free.pop()
+    shift = b[last] ^ f[last]
+    b = [cell ^ shift for cell in b]
+    first = [cell ^ value for cell, value in zip(b, f, strict=True)]
+    unused = next(cell for cell in range(rows) if cell not in first[:last])
+    return [*first[:last], 2 * rows], b, unused
 
 
 def _render(unit: _Unit) -> tuple[str | InputSlot, ...]:
