@@ -17,13 +17,9 @@ def _every_input(_table: str, n: int) -> list[int]:
     return list(range(n))
 
 
-def _no_pairs(rows: str, *_: object) -> str:
-    return "`" * 99 * len(rows)
-
-
 ROUTES = {
     "ignored inputs": ("essential_inputs", _every_input),
     "weighted sums": ("signed_lookups", []),
-    "pair list": ("_pair_list", _no_pairs),
+    "quad list": ("_quad_list", ...),
     "state walk": ("machine", None),
 }
