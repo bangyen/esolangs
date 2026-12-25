@@ -59,6 +59,9 @@ RANDOM = ("random", *(f"random {k}" for k in range(2, 49)))
 PEAK = 14
 #: CONTRIBUTING.md's canonical set, which ships at any saving.
 CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
+#: The most a route may lengthen a benchmark program: 3 of 547 routes lengthened
+#: any, by 3.8% at most (2026-12-25).
+LONGER = 1.05
 #: Processor seconds a program may take without a route before it counts as lost.
 SECONDS = 30
 #: The labels that ask ``_job`` for steps, and for the sizes at ``PEAK``.
@@ -331,6 +334,25 @@ def longer(on: Sizes, off: Sizes) -> int:
     """Return how many programs the route makes longer."""
     both = on.keys() & off.keys()
     return sum(on[k] > off[k] for k in both if k[0] not in RANDOM[1:] and k[1] != PEAK)
+
+
+def lengthened(by_route: Mapping[str, Sizes | str]) -> dict[str, list[tuple[str, int]]]:
+    """Return the benchmark programs each route makes over ``LONGER`` longer.
+
+    The canonical set too, which no saving is asked of.
+    """
+    on = by_route[""]
+    found = {
+        route: [
+            key
+            for key in on.keys() & off.keys()
+            if key[0] not in RANDOM[1:] and on[key] > LONGER * off[key]
+        ]
+        for route, off in by_route.items()
+        if isinstance(on, dict) and isinstance(off, dict)
+        if not route.startswith(STEPS)
+    }
+    return {route: sorted(keys) for route, keys in found.items() if keys}
 
 
 def hastens(on: Sizes, off: Sizes) -> bool:

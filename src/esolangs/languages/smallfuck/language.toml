@@ -5,10 +5,6 @@
 backlinks = 66
 bf_derivative = true
 
-[deep_arities]
-# Counting n=14 takes 28 s.
-generation_work = 12
-
 [catalogue]
 folding_constant = "a walk goes past every answer, so no span is skipped; a constant table is its slots and one digit (at most 11 chars at n=8), and a constant half only changes the marks: 410 chars at n=8 for zeros and 540 for ones, against 472 for random"
 

@@ -10,7 +10,7 @@ from esolangs.compressed import CompressedText
 from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import essential_inputs
 from esolangs.raster import Raster
-from esolangs.registry import BY_BOOLEAN, LANGUAGES
+from esolangs.registry import BY_BOOLEAN, LANGUAGES, SourceKind
 from esolangs.registry._backend import Shape
 from esolangs.registry._certification import load as load_certification
 from scripts.docs.proof_status import load as _load_proof_status
@@ -362,6 +362,38 @@ def test_the_scaling_contract_rejects_what_it_once_passed() -> None:
     _assert_linear([_size(g, area=False) for g in grids], (8, 10, 12), None)
     with pytest.raises(AssertionError):
         _assert_linear([_size(g, area=True) for g in grids], (8, 10, 12), None)
+
+
+#: Symbols past ASCII a program may use.  Data packed a byte a character takes
+#: 256, and a listing of the bytes up to seven more; at n=14 a ninth bit a
+#: character shows as about 500.
+_MOST_SYMBOLS = 256 + 8
+
+
+def _symbols(source: str) -> int:
+    return len({character for character in source if not character.isascii()})
+
+
+@pytest.mark.parametrize("name", sorted(lang.name for lang in BY_BOOLEAN.values()))
+def test_a_packed_table_holds_at_most_a_byte_a_character(name: str) -> None:
+    """A wider code point would only hide bytes from a size in characters."""
+    if LANGUAGES[name].runtime.source_kind is not SourceKind.TEXT:
+        pytest.skip("a cell's colours are the language's own")
+    n = min(LANGUAGES[name].backend.max_inputs or 14, 14)
+    try:
+        source = str(esolangs.generate(name, dense(n)).source)
+    except esolangs.GeneratorCapError:
+        assert_proved_resource_cap(name)
+        pytest.skip("the dense table exceeds a proved language resource cap")
+    assert _symbols(source) <= _MOST_SYMBOLS
+
+
+def test_nine_bits_a_character_are_seen() -> None:
+    table = dense(14)
+    for bits, seen in ((8, False), (9, True), (12, True)):
+        cells = [table[at : at + bits] for at in range(0, len(table), bits)]
+        packed = "".join(chr(0x100 + int(cell, 2)) for cell in cells)
+        assert (_symbols(packed) > _MOST_SYMBOLS) == seen, bits
 
 
 @pytest.mark.slow

@@ -7,8 +7,9 @@ import pytest
 import esolangs
 from esolangs._bindings import runs
 from esolangs.registry import LANGUAGES, resolve
-from tests.support.generator_support import generator_for
+from tests.support.generator_support import evaluate_generated, generator_for
 from tests.support.pick import languages
+from tests.support.witness_tables import dense
 
 _PARAMETERIZED = [
     (language.id, generator_for(language.name))
@@ -42,6 +43,27 @@ def test_parameterized_generators_embed_each_input_once(language, gen, n) -> Non
     spans = runs(template, spec.char, spec.bindings(template, n))
     assert len(spans) == n, (language, n, spans)
     assert not re.findall(r"\{C(\d+)\}", template), (language, n)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("language", [name for name, _gen in _PARAMETERIZED])
+def test_parameterized_generators_answer_every_row(language: str) -> None:
+    """At four to six inputs, where a template first has more than a few slots."""
+    for n in (4, 5, 6):
+        table = dense(n)
+        assert evaluate_generated(language, table, timeout=30) == table, n
+
+
+@pytest.mark.medium
+def test_a_template_wrong_only_at_six_inputs_is_caught(monkeypatch) -> None:
+    generate = esolangs.generate
+
+    def wrong(name: str, table: str, **options: object) -> object:
+        return generate(name, table[::-1] if len(table) == 64 else table, **options)
+
+    monkeypatch.setattr(esolangs, "generate", wrong)
+    with pytest.raises(AssertionError, match="6"):
+        test_parameterized_generators_answer_every_row(_PARAMETERIZED[0][0])
 
 
 @pytest.mark.parametrize("language", [name for name, _gen in _PARAMETERIZED])

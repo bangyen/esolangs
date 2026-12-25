@@ -6,10 +6,6 @@ backlinks = 3
 admitted = 2022-05-08T15:14:15-04:00
 bf_derivative = true
 
-[deep_arities]
-# Counting n=14 takes 21 s.
-generation_work = 12
-
 [proof_status]
 labels = ["tree"]
 qualification = "tree branches read and halt at a leaf; a word of eight-answer values is walked to one, under forks on the leading inputs; a signed sum steps a preset answer, and a small state machine walks the inputs"

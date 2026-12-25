@@ -9,15 +9,18 @@ run 30-100 ms a row).
 """
 
 import random
+from collections.abc import Container
 from typing import Any
 
 import pytest
 
 import esolangs
 from esolangs.registry import LANGUAGES
+from tests.support.reference import REFERENCE
 from tests.support.witness_tables import (
     boundary_rows,
     narrow_automaton,
+    on_inputs,
     row_bits,
     structured,
 )
@@ -103,14 +106,20 @@ def test_large_narrow_tables_answer_sampled_rows(name: str) -> None:
                 assert answer == table[row], (name, n, states, seed, options, row)
 
 
-def _ignoring(n: int, at: int, seed: str) -> str:
-    """A random table over ``n`` inputs whose input ``at`` is ignored."""
-    full = format(random.Random(seed).getrandbits(1 << n), f"0{1 << n}b")
-    low = n - 1 - at
-    return "".join(
-        full[row >> (low + 1) << (low + 1) | row & ((1 << low) - 1)]
-        for row in range(1 << n)
-    )
+def _ignoring(n: int, ignored: Container[int], seed: str) -> str:
+    """A random table over ``n`` inputs, those in ``ignored`` changing nothing."""
+    kept = tuple(at for at in range(n) if at not in ignored)
+    size = 1 << len(kept)
+    table = format(random.Random(seed).getrandbits(size), f"0{size}b")
+    return on_inputs(table, kept, n)
+
+
+def _check_ignoring(name: str, n: int, ignored: Container[int], seed: str) -> None:
+    table = _ignoring(n, ignored, seed)
+    artifact = esolangs.generate(name, table)
+    for row in random.Random(f"{seed}:rows").sample(range(len(table)), 24):
+        answer = artifact.evaluate(row_bits(row, n)).answer
+        assert answer == table[row], (name, n, ignored, row)
 
 
 @pytest.mark.weekly
@@ -131,9 +140,31 @@ def test_an_ignored_input_answers_sampled_rows(name: str, n: int, half: int) -> 
     if cap is not None and n > cap:
         return
     for at in range(half, n, 2):
-        table = _ignoring(n, at, f"{name}:{n}:{at}")
-        artifact = esolangs.generate(name, table)
-        rng = random.Random(f"{name}:{n}:{at}:rows")
-        for row in rng.sample(range(len(table)), 24):
-            answer = artifact.evaluate(row_bits(row, n)).answer
-            assert answer == table[row], (name, n, at, row)
+        _check_ignoring(name, n, (at,), f"{name}:{n}:{at}")
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "no table of 11 inputs or more ignored its first two: complementing every "
+    "such one in brainfuck and Stisp passed all their tests"
+)
+@pytest.mark.parametrize("name", _generators())
+def test_ignored_leading_inputs_answer_sampled_rows(name: str) -> None:
+    """The first two to eleven inputs ignored, the reads a walk drops up front."""
+    cap = LANGUAGES[name].backend.max_inputs
+    for n, leading in ((11, 2), (12, 5), (13, 3), (14, 11)):
+        if cap is None or n <= cap:
+            _check_ignoring(name, n, range(leading), f"{name}:{n}:first {leading}")
+
+
+def test_a_generator_wrong_past_two_leading_inputs_is_caught(monkeypatch) -> None:
+    generate = esolangs.generate
+
+    def wrong(name: str, table: str) -> object:
+        half = len(table) // 2
+        dropped = table[:half] == table[half:]
+        return generate(name, table.translate({48: 49, 49: 48}) if dropped else table)
+
+    monkeypatch.setattr(esolangs, "generate", wrong)
+    with pytest.raises(AssertionError):
+        test_ignored_leading_inputs_answer_sampled_rows(REFERENCE)

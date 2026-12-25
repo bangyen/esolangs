@@ -76,6 +76,18 @@ def test_every_optimization_clears_the_bar(name) -> None:
     found = plain_audit.price([name], 2)[name]
     assert [label for label, sizes in found.items() if isinstance(sizes, str)] == []
     assert plain_audit.failing(found) == []
+    assert plain_audit.lengthened(found) == {}
+
+
+def test_a_route_that_lengthens_one_program_is_found() -> None:
+    """Neither the bar nor a canonical route's exemption from it shows one."""
+    on = {("parity", 8): 50, ("select", 8): 50, ("sparse", 8): 106}
+    off = {("parity", 8): 100, ("select", 8): 100, ("sparse", 8): 100}
+    by_route = {"": on, "shared subtrees": off, "chunks": off}
+    assert plain_audit.failing(by_route) == []
+    found = {route: [("sparse", 8)] for route in ("shared subtrees", "chunks")}
+    assert plain_audit.lengthened(by_route) == found
+    assert plain_audit.lengthened({"": {**on, ("sparse", 8): 105}, "chunks": off}) == {}
 
 
 def test_every_grid_language_is_measured_by_area() -> None:

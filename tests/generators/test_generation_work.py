@@ -16,6 +16,7 @@ import pytest
 import esolangs
 from esolangs.registry import LANGUAGES
 from tests.proofs.deep import deep_arities
+from tests.support.witness_tables import parity
 
 #: Two inputs multiply linear work by 4.  At n=14 the linear generators read
 #: at most 4.91 and the ten quadratic ones read 5.36 to 16.7.
@@ -63,10 +64,25 @@ def _random_table(n: int, seed: int = 1847) -> str:
     return f"{random.Random(seed + n).getrandbits(1 << n):0{1 << n}b}"
 
 
-def _growth(build: Callable[[str], object], top: int) -> float:
+def _sparse_table(n: int, seed: int = 1847) -> str:
+    ones = set(random.Random(seed + n).sample(range(1 << n), (1 << n) // 64))
+    return "".join("01"[row in ones] for row in range(1 << n))
+
+
+#: Tables that take different routes: a fold, a list of ones and a count each
+#: win on one of these and lose, or are never drawn, on the others.
+_TABLES: dict[str, Callable[..., str]] = {
+    "random": _random_table,
+    "sparse": _sparse_table,
+    "parity": lambda n, **_seed: parity(n),
+}
+
+
+def _growth(build: Callable[[str], object], top: int, kind: str = "random") -> float:
+    make = _TABLES[kind]
     for n in (top - 2, top):
-        build(_random_table(n, seed=99))  # imports and per-arity caches
-    low, high = (generation_work(build, _random_table(n)) for n in (top - 2, top))
+        build(make(n, seed=99))  # imports and per-arity caches
+    low, high = (generation_work(build, make(n)) for n in (top - 2, top))
     return high / low
 
 
@@ -87,6 +103,24 @@ def test_the_count_separates_linear_from_quadratic_work() -> None:
     assert _growth(_shifts, 14) > 8
 
 
+@pytest.mark.parametrize("kind", ["sparse", "parity"])
+def test_quadratic_work_on_one_kind_of_table_is_seen(kind: str) -> None:
+    """A route only these tables take is quadratic, and random ones miss it."""
+
+    def build(table: str) -> None:
+        ones = table.count("1")
+        if (
+            ones * 32 < len(table)
+            if kind == "sparse"
+            else table == parity(len(table).bit_length() - 1)
+        ):
+            _copies(table)
+        else:
+            list(table)
+
+    assert _growth(build, 10) < _MAX_RATIO < _growth(build, 10, kind)
+
+
 @pytest.mark.weekly
 @pytest.mark.cost_evidence(
     "quadratic generation behind linear size: 15 s at n=15 and 19 s at n=16 "
@@ -102,5 +136,8 @@ def test_generation_work_is_linear(name: str) -> None:
         top = min(top, cap)
     if top < 12:
         pytest.skip(f"{name} stops at {cap} inputs")
-    ratio = _growth(lambda table: esolangs.generate(name, table), top)
-    assert ratio < _MAX_RATIO, f"{name}: x{ratio:.2f} from n={top - 2} to n={top}"
+    for kind in _TABLES:
+        ratio = _growth(lambda table: esolangs.generate(name, table), top, kind)
+        assert ratio < _MAX_RATIO, (
+            f"{name}, {kind}: x{ratio:.2f} from n={top - 2} to n={top}"
+        )
