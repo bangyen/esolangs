@@ -45,7 +45,6 @@ b_tapemark
 bfstack
 brainfuck
 bruijndejx
-cheeseburger
 combientiem
 decleq
 fish

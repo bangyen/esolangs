@@ -10,7 +10,7 @@ folding_constant_local = "_lookup"  # equal chunks are stored once: a constant h
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 1, 2 or 4 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; inputs the table cannot tell apart add equal weights over the answers by count, or weights of either sign over the answers by their sum"
+qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 4 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; or weights of either sign index the answers by their sum"
 
 [ablations]
 version = 1
@@ -26,7 +26,7 @@ rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
-notes = "Up to six layouts race: b = 0, 1, 2 (a cell answers 2^b rows) with and without an array of chunks. Mean chars on random tables, 200 at n=6, 8 and 20 at n=10, 12. No chunks: b=0 1037 / 3191 / 11681 / 45515; b=1 836 / 2030 / 6680 / 25154; b=2 894 / 1512 / 3858 / 13116. Chunks named by (n - b - 1) // 2 inputs: b=0 956 / 2638 / 9032 / 34066; b=1 827 / 1813 / 5471 / 19657; b=2 905 / 1431 / 3305 / 10467. At n=4 plain b=0 is least, 467. Chunks save 20.2% at n=12 because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. b=3 needs 256 windows of its own, about 4,900 chars, against about 1 char a row saved: past n=12, by price. The counted table takes n=12 parity from 2,444 to 602. Signed weights race last, over a plain table of answers by sum: a < b 1,431 to 716 at n=8, 3,305 to 1,110 at n=10 and 10,467 to 1,856 at n=12; first half's count above the second's 650 to 474, 813 to 538, 998 to 602; random tables keep their size. They add no state: a negative weight swaps two cells."
+notes = "A cell answers 2^b rows, with or without an array of chunks. Mean chars on random tables, 200 at n=6, 8 and 20 at n=10, 12. No chunks: b=0 1037 / 3191 / 11681 / 45515; b=1 836 / 2030 / 6680 / 25154; b=2 894 / 1512 / 3858 / 13116. Chunks named by (n - b - 1) // 2 inputs: b=0 956 / 2638 / 9032 / 34066; b=1 827 / 1813 / 5471 / 19657; b=2 905 / 1431 / 3305 / 10467. b=2 with chunks remains, from three inputs, beside a plain table: over the 12 benchmark tables the windows are 0.675 and the chunks 0.854. Chunks save because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. b=3 needs 256 windows of its own, about 4,900 chars, against about 1 char a row saved: past n=12, by price. Signed weights race last, over a plain table of answers by sum: 0.592. They add no state: a negative weight swaps two cells."
 
 [audits]
 blind_reimplementation = 2026-12-23

@@ -32,26 +32,25 @@ _SIZES = {
     brainfuck: 191; oBrainfuck: 221; ROTfuck: 387
     """,
     "halves": """
-    brainfuck: 862; cheeseburger: 1539; Decleq: 1082; Emblema: 1033; Fish: 254; im a
-    queue: 1460; INTERCAL: 564; oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; Subleq:
-    704; Tubes: 1674
+    brainfuck: 862; Decleq: 1082; Emblema: 1033; Fish: 254; im a queue: 1460;
+    INTERCAL: 564; oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; Subleq: 704; Tubes:
+    1674
     """,
     "thirds": """
-    brainfuck: 1038; cheeseburger: 1641; im a queue: 1170; oBrainfuck: 1136;
-    ROTfuck: 1733
+    brainfuck: 1038; im a queue: 1170; oBrainfuck: 1136; ROTfuck: 1733
     """,
     "machine": """
     ///: 106; 1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back:
     156; Bifunge: 917; Bitdeque: 432; Bleh: 144; Boolfuck: 180; brainfuck: 129;
-    BrainIf: 557; Bruijndejx: 94; cheeseburger: 911; Chicken: 2809; Circlefuck: 106;
-    Collatz Multiverse: 740; Container: 189; Decleq: 238; EGL: 115; Emblema: 408;
-    Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 236; IEBEL: 156; im a queue: 855;
-    Inject: 141; INTERCAL: 403; Lorry: 662; Markont: 878; Nandypants: 132;
-    oBrainfuck: 164; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294; SLOW ACV
-    MAMMALIAN: 5893; Smallfuck: 217; Sonata: 130; StackFlow: 758; Subleq: 133;
-    Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
-    554; Would you rather read IRC logs while dying in a trench or die in a trench
-    while reading IRC logs?: 134; ZTOALC L: 289
+    BrainIf: 557; Bruijndejx: 94; Chicken: 2809; Circlefuck: 106; Collatz
+    Multiverse: 740; Container: 189; Decleq: 238; EGL: 115; Emblema: 408; Eval: 159;
+    FALSE: 32; Flipscript: 169; Forbin: 236; IEBEL: 156; im a queue: 855; Inject:
+    141; INTERCAL: 403; Lorry: 662; Markont: 878; Nandypants: 132; oBrainfuck: 164;
+    Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294; SLOW ACV MAMMALIAN: 5893;
+    Smallfuck: 217; Sonata: 130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate:
+    140; Tubes: 119; Unsquare: 160; Very logical esolang: 554; Would you rather read
+    IRC logs while dying in a trench or die in a trench while reading IRC logs?:
+    134; ZTOALC L: 289
     """,
     "weights": """
     ///: 430; 1-866-025-4037: 985; BFStack: 903; Blindfolded Arithmetic: 761;
