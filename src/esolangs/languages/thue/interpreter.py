@@ -191,6 +191,10 @@ class _Text:
     ``a::=b`` over ``a*N`` rebuilt and rescanned all of it every step
     (1.6 s at N=4k).  ``occ[rule][block]`` lists the offsets in that block
     where the rule's left side starts, in order; it may run on into the next.
+
+    A rewrite looks only at the rules with an occurrence in the block and at
+    those holding a character or pair of characters that it brought together:
+    searching for all of them cost 80 finds a step at 80 rules.
     """
 
     def __init__(self, text: str, lhss: list[str]) -> None:
@@ -199,9 +203,23 @@ class _Text:
         self.reach = max(map(len, lhss), default=1) - 1
         self.blocks: list[str] = []
         self.occ: list[list[list[int]]] = [[] for _ in lhss]
+        #: Per block, the rules with an occurrence in it.
+        self.present: list[set[int]] = []
+        #: The one-character left sides by character, the others by each pair
+        #: of neighbors in them.
+        self.holders: dict[str, set[int]] = {}
+        for rule, lhs in enumerate(lhss):
+            for gram in {lhs} if len(lhs) == 1 else _pairs(lhs):
+                self.holders.setdefault(gram, set()).add(rule)
+        #: Per rule, the replacement it last made and the rules that may occur
+        #: over it but for its neighbors.
+        self.inside: dict[int, tuple[str, set[int]]] = {}
         #: Per rule, each block's occurrence count, and their total.
         self.counts: list[list[int]] = [[] for _ in lhss]
         self.totals = [0] * len(lhss)
+        #: The totals summed by runs of ``_GROUP`` rules, and over all.
+        self.rule_groups: list[int] = []
+        self.total = 0
         #: Per rule, the counts summed by runs of ``_GROUP`` blocks, so a
         #: draw walks groups and then one group.
         self.groups: list[list[int]] = []
@@ -212,17 +230,16 @@ class _Text:
 
     def select(self, k: int) -> _Slot:
         """Return the ``k``-th occurrence in rule then position order."""
-        rule = 0
-        while k >= self.totals[rule]:
-            k -= self.totals[rule]
-            rule += 1
+        run, k = _locate(self.rule_groups, k)
+        rule, k = _locate(self.totals[run * _GROUP : (run + 1) * _GROUP], k)
+        rule += run * _GROUP
         group, k = _locate(self.groups[rule], k)
         block, k = _locate(self.counts[rule][group * _GROUP : (group + 1) * _GROUP], k)
         return tuple.__new__(_Slot, (rule, group * _GROUP + block, k))
 
     def first(self) -> _Match | None:
         """Return the first occurrence as ``(rule, offset)``, or ``None``."""
-        if not any(self.totals):
+        if not self.total:
             return None
         return self.position(self.select(0))
 
@@ -240,8 +257,8 @@ class _Text:
         stop = block + 1
         text = self.blocks[block]
         size = len(text) - (end - at) + len(replacement)
-        if self.reach <= at and end <= len(text) and 0 < size <= 2 * _BLOCK:
-            self._patch(block, at, end, text[:at] + replacement + text[end:])
+        if end <= len(text) and 0 < size <= 2 * _BLOCK:
+            self._patch(slot, at, end, replacement)
             return
         # The occurrence may run on into the next blocks; take them in.
         while len(text) < end:
@@ -269,47 +286,83 @@ class _Text:
         pieces = [*pieces, *_cut(text)]
         for rule, occ in enumerate(self.occ):
             counts = self.counts[rule]
-            self.totals[rule] -= sum(counts[start:stop])
             counts[start:stop] = [0] * len(pieces)
             occ[start:stop] = [[] for _ in pieces]
         self.blocks[start:stop] = pieces
-        # Earlier blocks whose occurrences may run into the new text.
-        first, behind = start, 0
-        while first > 0 and behind < self.reach:
-            first -= 1
-            behind += len(self.blocks[first])
-        for block in range(first, start + len(pieces)):
+        self.present[start:stop] = [set() for _ in pieces]
+        for block in range(self._reaching(start, 0), start + len(pieces)):
             self._scan(block)
-        self.groups = [
-            [sum(counts[i : i + _GROUP]) for i in range(0, len(counts), _GROUP)]
-            for counts in self.counts
-        ]
+        self.groups = list(map(_sums, self.counts))
+        self.totals = list(map(sum, self.groups))
+        self.rule_groups = _sums(self.totals)
+        self.total = sum(self.rule_groups)
 
-    def _patch(self, block: int, at: int, end: int, text: str) -> None:
-        """Set ``block`` to ``text``, which rewrote its ``at:end`` in place.
+    def _reaching(self, block: int, at: int) -> int:
+        """Return the first block whose occurrences may reach ``block`` at ``at``."""
+        while block > 0 and at < self.reach:
+            block -= 1
+            at += len(self.blocks[block])
+        return block
+
+    def _patch(self, slot: _Slot, at: int, end: int, replacement: str) -> None:
+        """Rewrite ``at:end`` of the block ``slot`` names, in place.
 
         Rescans only around the rewrite: an occurrence wholly before it
         stands, and one wholly after it moves by the change in length.
-        Needs ``at >= reach``, so no earlier block sees the change.
         """
-        delta = len(text) - len(self.blocks[block])
-        self.blocks[block] = text
+        rule, block, _nth = slot
+        text = self.blocks[block]
+        before = text[at - 1] if at else self.blocks[block - 1][-1] if block else ""
+        self.blocks[block] = text[:at] + replacement + text[end:]
         window = self._window(block)
-        stop = min(end + delta, len(text))
-        for rule, lhs in enumerate(self.lhss):
-            occ = self.occ[rule]
-            old = occ[block]
+        stop = at + len(replacement)
+        delta = stop - end
+        near = self._near(rule, before, replacement, window[stop : stop + 1])
+        for other in self.present[block] | near:
+            old = self.occ[other][block]
+            lhs = self.lhss[other]
             low = at - len(lhs) + 1
-            # Most rules occur neither before nor after a rewrite.
-            if not old and window.find(lhs, low, stop + len(lhs) - 1) < 0:
-                continue
             first, last = bisect_left(old, low), bisect_left(old, end)
-            found = _starts(window, lhs, low, stop)
-            change = len(found) - (last - first)
-            self.totals[rule] += change
+            found = _starts(window, lhs, low, stop) if other in near else []
+            if found or first < last or (delta and last < len(old)):
+                moved = [s + delta for s in old[last:]] if delta else old[last:]
+                self._record(other, block, [*old[:first], *found, *moved])
+        for earlier in range(self._reaching(block, at), block):
+            window, size = self._window(earlier), len(self.blocks[earlier])
+            for other in self.present[earlier] | near:
+                starts = _starts(window, self.lhss[other], 0, size)
+                self._record(other, earlier, starts)
+
+    def _near(self, rule: int, before: str, replacement: str, after: str) -> set[int]:
+        """Return the rules that may occur over a replacement between its neighbors."""
+        holders, none = self.holders, set[int]()
+        if not replacement:
+            return holders.get(before + after, none) if before and after else none
+        known = self.inside.get(rule)
+        if known is None or known[0] != replacement:
+            grams = {*replacement, *_pairs(replacement)}
+            inside = none.union(*(holders.get(gram, none) for gram in grams))
+            self.inside[rule] = known = replacement, inside
+        near = known[1]
+        if before:
+            near = near | holders.get(before + replacement[0], none)
+        if after:
+            near = near | holders.get(replacement[-1] + after, none)
+        return near
+
+    def _record(self, rule: int, block: int, starts: list[int]) -> None:
+        """Set where ``rule`` occurs in ``block``, and every count of it."""
+        self.occ[rule][block] = starts
+        if starts:
+            self.present[block].add(rule)
+        else:
+            self.present[block].discard(rule)
+        if change := len(starts) - self.counts[rule][block]:
             self.counts[rule][block] += change
             self.groups[rule][block // _GROUP] += change
-            occ[block] = [*old[:first], *found, *(s + delta for s in old[last:])]
+            self.totals[rule] += change
+            self.rule_groups[rule // _GROUP] += change
+            self.total += change
 
     def _scan(self, block: int) -> None:
         """Re-find every rule's occurrences starting in ``block``."""
@@ -317,9 +370,12 @@ class _Text:
         size = len(self.blocks[block])
         for rule, lhs in enumerate(self.lhss):
             starts = _starts(window, lhs, 0, size)
-            self.totals[rule] += len(starts) - self.counts[rule][block]
             self.counts[rule][block] = len(starts)
             self.occ[rule][block] = starts
+            if starts:
+                self.present[block].add(rule)
+            else:
+                self.present[block].discard(rule)
 
     def _window(self, block: int) -> str:
         """Return ``block`` and the ``reach`` characters after it."""
@@ -336,6 +392,16 @@ def _cut(text: str) -> list[str]:
     if len(text) <= 2 * _BLOCK:
         return [text] if text else []
     return [text[i : i + _BLOCK] for i in range(0, len(text), _BLOCK)]
+
+
+def _pairs(text: str) -> set[str]:
+    """Return each two neighboring characters of ``text``."""
+    return {text[i : i + 2] for i in range(len(text) - 1)}
+
+
+def _sums(counts: list[int]) -> list[int]:
+    """Return ``counts`` summed by runs of ``_GROUP``."""
+    return [sum(counts[i : i + _GROUP]) for i in range(0, len(counts), _GROUP)]
 
 
 def _locate(counts: list[int], k: int) -> tuple[int, int]:
@@ -380,7 +446,7 @@ class _Machine:
     @property
     def halted(self) -> bool:
         """Whether no rule's left-hand side occurs any more."""
-        return not any(self._text.totals)
+        return not self._text.total
 
     #: The position is in the *state*, not the source: a rewrite happens on
     #: a string the program text does not contain after the first step.
@@ -455,7 +521,7 @@ class _Machine:
         """Perform one rewrite, drawing once among the available matches."""
         match = self._pending_match
         if match is None:
-            count = sum(self._text.totals)
+            count = self._text.total
             if not count:
                 return
             match = self._text.select(draw(self._rng, count))
