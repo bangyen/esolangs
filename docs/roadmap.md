@@ -108,6 +108,13 @@ as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a c
 are two characters at least, 2,048 of 2,879 at n=12, and 490 are equations; lists of 16
 atoms, whose fours a frame drops, are 0.958 at n=12 and 0.895 at n=14
 (`notes/stisp-lists/price.py`, 2026-12-25).
+Smallfuck: `<` a row and `*` a 1 are 6,139 of 6,482 at n=12, and the best code of those
+two symbols, with nothing else in the program, is 0.91.  Dimensional: a byte and the move
+past it are four characters, 2,044 of 2,198.  The byte can name the dimension moved along
+instead, three characters, but no way back to the start was found.  6-5: a move and two
+characters a value hold four rows, 3,075 of 3,476; five rows a cell come to 0.97, six to
+1.04, and eight rows over two cells to 0.89 to 0.90, if they cost no more to decode than four do
+(`notes/table-floors/price.py`, 2026-12-25).
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
