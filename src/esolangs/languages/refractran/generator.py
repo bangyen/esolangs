@@ -12,7 +12,8 @@ fewest nodes (n=12 a < b: 5,034 -> 438 chars).
 fraction a sum of the inputs.
 
 Size:
-    O(T) characters; n=10 random 1847: 2,030 chars.
+    O(T) characters: the diagram has O(T/n) nodes of O(n) digits, about 5 an entry
+    at n=13 to 18; n=10 random 1847: 2,030 chars.
 """
 
 from collections.abc import Iterator

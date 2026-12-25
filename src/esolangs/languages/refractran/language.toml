@@ -2,6 +2,11 @@
 backlinks = 2
 admitted = 2026-11-01T16:02:12-05:00
 
+[deep_arities]
+# The bank's chunk widens at n=16, so its size per entry saws (1.89 at n=12,
+# 2.04 at 15, 1.61 at 16); n=12 reads the rise alone as 4.46.
+linearity = 17
+
 [proof_status]
 labels = ["parameterized tree"]
 qualification = "three fractions select each child in a reduced decision DAG, whose levels test the inputs in the best of four named orders; where shorter, the high inputs select a fraction whose numerator holds a chunk of rows, or the inputs count on the prime 3 at positive weights"
