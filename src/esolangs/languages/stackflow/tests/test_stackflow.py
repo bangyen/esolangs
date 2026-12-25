@@ -146,8 +146,9 @@ def test_mixed_input_reaches_peak_workspace(monkeypatch: pytest.MonkeyPatch) -> 
     from esolangs.languages.stackflow import generator
     from scripts.benchmark import WrittenState
 
-    # The peaks are the diagram's; this table also has a shorter walk.
+    # The peaks are the diagram's; this table also has a shorter walk and lookup.
     monkeypatch.setattr(generator, "machine", lambda _: None)
+    monkeypatch.setattr(generator, "stored_table", lambda *_: None)
     language = Language("StackFlow")
     template = language.generate("00100010011001011011000111110101")
     peaks = []

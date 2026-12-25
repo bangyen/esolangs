@@ -3,20 +3,22 @@
 A symbol costs 4 characters in a stack's contents and about 45 as a rule, so a
 block of four rows is one symbol of the table stack and a rule a kind.
 
-    high inputs   the read inputs above the low ones, on stacks 1 and 2,
-                  read in turn; a read adds its bit to one pair of
-                  unary counters and pops the other, whose every token pushes
-                  one on each stack of the first: the count doubles (Horner),
-                  with rules that do not grow with n.  An ignored input
-                  sits under a symbol that puts itself back, never popped; one
-                  between two read inputs starts a stack of its own, so the
-                  earlier ones are read through that symbol
-    table         its top is a gate: a token of the second pair pops it, and
-                  it pops a flag stack that puts it back; once the stack
-                  feeding the first pair runs dry, the flag drops it and adds
-                  a token, and from then on each token pops one block, the
-                  count's own, whose halves land on the last two stacks
-    low inputs    `0` pops the first halves, `1` the second, as in the diagram
+    inputs        all on one stack, where `0` pops the first of two stacks and
+                  `1` the second.  Above the two low inputs these hold `y`:
+                  the first's reads on, the second's adds one to a unary count
+    count         `s` empties the count back onto the inputs two for one, from
+                  where the tokens return before the next input shows, so it
+                  doubles (Horner) with rules that do not grow with n
+    table         each token pops a gate, which returns to the count until
+                  `e`, under the last high input, leaves it popping the table:
+                  a block a token, whose halves land on the two stacks
+    halves        the gate puts a `0` on both stacks before each block, so a
+                  block's rule names a half only when it is not 00, and a half
+                  lies on the `0` that it may still need
+    low inputs    pop a half each, the first of them to land the next two bits
+    ignored ones  a high one is read under `n`, which hides the second `y` for
+                  a read, and `r` puts that back; those before the first read
+                  input or between the low two are never popped
 """
 
 from collections import Counter
@@ -30,134 +32,108 @@ from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragm
 from esolangs.languages.stackflow._text import (
     INPUT,
     define,
-    input_runs,
     symbols,
 )
 
 
 def stored_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
     """Store four rows a symbol; ``used`` lists the essential inputs."""
-    essential = used[:-2]
-    high = len(essential)
-    first = (high + 1) // 2
-    # Two chains of stacks hold every input above the low ones in order, a
-    # stack a run of read inputs over the ignored ones before it.  The later
-    # run is read first, so a chain is popped at its last stack.
-    chains = [_gaps(essential[:first]), _gaps(essential[first:])]
-    feed = len(chains[0]), len(chains[0]) + len(chains[1])
-    runs = input_runs(used[-2:])
-    lows = (feed[1] + 1, feed[1] + 2)
-    x1, x2, y1, y2, flag, store, zero, one, out = range(lows[-1] + 1, lows[-1] + 10)
-    # Read k (from 0) comes from the first chain when k is even and adds its bit
-    # to Y when high - k is odd, so the last read lands on Y.
-    target = ("Y", "X") if high % 2 else ("X", "Y")
-    feeds = {target[0]: feed[0], target[1]: feed[1]}
-    order = [
-        first - 1 - k // 2 if k % 2 == 0 else high - 1 - k // 2 for k in range(high)
-    ]
+    a, b, *rest = used
+    # The low inputs share a stack with the rest unless ignored ones part them.
+    main = 1 + (b > a + 1)
+    count, gate, store, zero, one, halt, out = range(main + 1, main + 8)
+    high = len(rest)
     full = read_at(truth_table, used, n)
-    blocks = []
-    for count in range(1 << high):
-        row = sum(
-            (count >> (high - 1 - k) & 1) << (high - 1 - at)
-            for k, at in enumerate(order)
-        )
-        blocks.append(full[4 * row : 4 * row + 4])
-    names = symbols()
+    # The last input is read first and weighs most; a block is named by its two
+    # halves, the rows of each value of the second input.
+    halves = []
+    for index in range(1 << high):
+        row = int(f"{index:0{high}b}"[::-1], 2)
+        halves.append((full[row :: 2 << high], full[row + (1 << high) :: 2 << high]))
     # The most frequent kinds take the one-letter names.
-    symbol = {kind: next(names) for kind, _ in Counter(blocks).most_common()}
-    gate = next(names)
+    kinds = Counter(halves).most_common()
+    symbol = dict(zip((kind for kind, _ in kinds), symbols(), strict=False))
     parts: list[str | InputSlot] = []
 
     def add(number: int, contents: list[str | InputSlot], rules: list[str]) -> None:
         parts.extend(["\n\n"] if parts else [])
         parts.extend(define(number, contents, rules))
 
-    before = 0
-    for pair, last, chain in zip(target, feed, chains, strict=True):
-        into, source = (y1, x1) if pair == "Y" else (x1, y1)
-        # The stack feeding X runs dry first and ends the doubling.
-        tail = f"push `e` on {flag}; pop {store}" if pair == "X" else f"pop {lows[0]}"
-        for number, run in enumerate(chain, last + 1 - len(chain)):
-            rules = [
-                f"`h`: push `h` on {number}; "
-                + (tail if run is chain[0] else f"pop {number - 1}"),
-                f"`0`: pop {source}",
-                f"`1`: push `t` on {into}; pop {source}",
-            ]
-            contents: list[str | InputSlot] = ["h", *[INPUT] * len(run)]
-            if skipped := run[0] - before:
-                contents[:0] = ["h", *[INPUT] * skipped]
-            if number == 1 < last:
-                # The run starts at stack 1, which is not the chain's last.
-                rules.append(f"`e`: pop {last}")
-                contents.append("e")
-            add(number, contents, rules)
-            before = run[-1] + 1
-    # A leaf halts on the ``h`` right under the highest low input.
-    skipped = used[-2] - before
-    parked: list[str | InputSlot] = ["h", *[INPUT] * skipped] if skipped else []
-    for number, run in zip(lows, runs, strict=True):
-        reads = ["`h`: halt", f"`0`: pop {zero}", f"`1`: pop {one}"]
-        add(number, [*parked, "h", *[INPUT] * len(run)], reads)
-        parked = []
-    for number, floor, other, after, spend in (
-        (x1, "f", (y1, y2), x2, x1),
-        (x2, "g", (y1, y2), feeds["X"], x2),
-        (y1, "f", (x1, x2), y2, store),
-        (y2, "g", (x1, x2), feeds["Y"], store),
-    ):
-        push = f"push `t` on {other[0]}; push `t` on {other[1]}"
-        rules = [
-            f"`{floor}`: push `{floor}` on {number}; pop {after}",
-            f"`t`: {push}; pop {spend}",
-        ]
-        add(number, [floor], rules)
+    def push(*pairs: tuple[str, int]) -> str:
+        return "".join(f"push `{name}` on {number}; " for name, number in pairs)
+
+    reads = [f"`0`: pop {zero}", f"`1`: pop {one}"]
+    contents: list[str | InputSlot] = ["h"]
+    if a:
+        contents += [INPUT] * a
+        contents.append("h")
+    contents.append(INPUT)
+    if main > 1:
+        rules = ["`h`: halt", *reads, "`n`: pop 2"]
+        add(1, [*contents, "n"], rules)
+        contents = ["h", *[INPUT] * (b - a - 1)]
+    contents += [INPUT, "s", "e"]
+    for before, at in pairwise(used[1:]):
+        if before > b:
+            contents.append("s")
+        if skipped := at - before - 1:
+            contents.append("r")
+            for _ in range(skipped):
+                contents += [INPUT, "n"]
+        contents.append(INPUT)
     rules = [
-        f"`c`: push `c` on {flag}; push `{gate}` on {store}; pop {y1}",
-        f"`e`: push `e` on {flag}; push `t` on {y2}; pop {y1}",
+        "`h`: halt",
+        *reads,
+        f"`t`: {push(('u', count))}pop {main}",
+        f"`s`: pop {count}",
+        f"`e`: {push(('e', gate), ('v', count))}pop {main}",
     ]
-    add(flag, ["c"], rules)
+    skips = "r" in contents
+    if skips:
+        rules += [f"`{name}`: {push((to, one))}pop {main}" for name, to in ("nn", "ry")]
+    add(main, contents, rules)
+    rules = [
+        f"`g`: {push(('g', count))}pop {main}",
+        f"`u`: {push(('t', main), ('v', count))}pop {gate}",
+        f"`v`: {push(('t', main))}pop {gate}",
+    ]
+    add(count, ["g"], rules)
+    rules = [
+        f"`c`: {push(('c', gate))}pop {count}",
+        f"`e`: {push(('e', gate), ('0', zero), ('0', one))}pop {store}",
+    ]
+    add(gate, ["c"], rules)
 
-    # A half is a leaf's bit, or reads the lowest input, whose bit is the leaf.
+    # A half is a leaf's bit, or reads the first input, whose bit picks it.
     half = {"00": "0", "11": "1", "01": "!", "10": '"'}
-    kinds = [
-        f"`{name}`: push `{half[kind[:2]]}` on {zero}; "
-        f"push `{half[kind[2:]]}` on {one}; pop {y1}"
-        for kind, name in symbol.items()
-    ]
-    contents = ["h", *(symbol[b] for b in reversed(blocks))]
-    contents.append(gate)
-    add(store, contents, ["`h`: halt", f"`{gate}`: pop {flag}", *kinds])
-    landed = [{kind[at : at + 2] for kind in symbol} for at in (0, 2)]
-    read = sorted({pair for pairs in landed for pair in pairs if pair in ("01", "10")})
+
+    def laid(pair: tuple[str, str]) -> str:
+        """Push a block's halves over the gate's `0`."""
+        named = zip(pair, (zero, one), strict=True)
+        return push(*((half[bits], at) for bits, at in named if bits != "00"))
+
+    rules = [f"`{name}`: {laid(pair)}pop {count}" for pair, name in symbol.items()]
+    contents = ["h", *(symbol[pair] for pair in reversed(halves))]
+    add(store, contents, ["`h`: halt", *rules])
+    landed = [{pair[at] for pair in halves} for at in (0, 1)]
+    split = (landed[0] | landed[1]) - {"00", "11"}
     for at, number in enumerate((zero, one)):
-        # The highest low input's stack holds it alone: read, it halts.
-        leaves = {pair[0] for pair in landed[at] if pair[0] == pair[1]}
-        leaves |= {pair[at] for pair in read}
-        rules = [f"`{bit}`: push `{bit}` on {out}; pop {lows[0]}" for bit in "01"]
-        rules = ["`h`: halt", *(rules[int(bit)] for bit in sorted(leaves))]
-        rules += [
-            f"`{half[pair]}`: push `{pair[0]}` on {zero}; "
-            f"push `{pair[1]}` on {one}; pop {lows[1]}"
-            for pair in read
-            if pair in landed[at]
-        ]
-        add(number, ["h"], rules)
-    trail = n - used[-1] - 1
-    add(out, [INPUT] * trail or ["0"], ["`0`: halt", "`1`: halt"])
+        rules = [f"`y`: {push(('y', number), *[('v', count)] * at)}pop {main}"]
+        if at and skips:
+            rules.append(f"`n`: pop {main}")
+        leaves = {"0", *(bits[at] for bits in split)}
+        leaves |= {"1"} if "11" in landed[at] else set()
+        rules += [f"`{bit}`: {push((bit, out))}pop {halt}" for bit in sorted(leaves)]
+        for bits in sorted(split & landed[at]):
+            # Its own `0` is the one it lay on.
+            laying = [(bits[0], zero), (bits[1], one)]
+            if bits[at] == "0":
+                del laying[at]
+            rules.append(f"`{half[bits]}`: {push(*laying)}pop 1")
+        add(number, ["y"], rules)
+    add(halt, ["h"], ["`h`: halt"])
+    add(out, [INPUT] * (n - used[-1] - 1) or ["0"], ["`0`: halt", "`1`: halt"])
     return layout_fragments(tuple(parts))
-
-
-def _gaps(inputs: list[int]) -> list[list[int]]:
-    """Split ``inputs`` where they skip one."""
-    runs: list[list[int]] = []
-    for i in inputs:
-        if runs and runs[-1][-1] == i - 1:
-            runs[-1].append(i)
-        else:
-            runs.append([i])
-    return runs
 
 
 def summed_table(lookup: SignedSum, used: list[int]) -> TemplateLayout:

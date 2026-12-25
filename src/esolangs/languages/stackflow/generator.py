@@ -29,7 +29,7 @@ Size:
     One rule per node per continuation stack it is pushed onto, about 45
     chars each, and one stack definition per read input; the stored table
     takes 4 chars per 4 rows and a rule a kind.
-    n=4 parity: 445 chars; n=10 random 1847: 3,407 chars.
+    n=4 parity: 445 chars; n=10 random 1847: 2,738 chars.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
