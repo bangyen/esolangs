@@ -40,6 +40,7 @@ type _Term = str | int
 
 
 def _is_zero(coefficients: str) -> bool:
+    """Whether a span of coefficients, or the table they give, is all 0."""
     return "1" not in coefficients
 
 
@@ -148,6 +149,9 @@ def fargo(truth_table: str, width: int | None = None) -> str:
     constant table reads it too.
     """
     n = _validate_truth_table(truth_table)
+    if _is_zero(truth_table):
+        # The output starts as 0.
+        return "$"
     expression = _Expression(truth_table)
     lookups = signed_sums(input_weights(truth_table, n))
     programs = [
@@ -199,6 +203,8 @@ def _balance(table: str) -> str:
     three times, then try the side the best packing renders in.
     """
     _validate_truth_table(table)
+    if _is_zero(table):
+        return "$"
     expression = _Expression(table)
 
     @cache

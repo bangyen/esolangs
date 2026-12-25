@@ -47,16 +47,16 @@ class TestFargo:
                 assert run_fargo(program, bits) == table[combo]
 
     def test_constant_tables_need_no_reads(self) -> None:
-        """A constant table is its degree-zero coefficient alone."""
+        """All 0 prints the starting output; all 1 is one coefficient."""
         _check_constants()
-        assert boolean.fargo("00000000") == "% 0 0\n$"
+        assert boolean.fargo("00000000") == "$"
         assert boolean.fargo("11111111") == "% 0 1\n$"
 
     def test_an_all_zero_table_wraps_to_a_constant(self) -> None:
         """No terms to combine: the factored path indexed an empty list."""
         for width in (1, 2, 3, 4):
-            assert boolean.fargo("0000", width=width) == "% 0 0\n$"
-            assert boolean.fargo("00000000", width=width) == "% 0 0\n$"
+            assert boolean.fargo("0000", width=width) == "$"
+            assert boolean.fargo("00000000", width=width) == "$"
 
     def test_narrow_dense_anf_keeps_constant_and_long_names(self) -> None:
         """Wrapping NOR keeps the constant term; wrapped, it shrinks vs the ANF form."""
