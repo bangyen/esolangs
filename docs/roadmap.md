@@ -16,7 +16,7 @@ change of route between n=12 and n=14 distorts it):
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
 | Line | 1,114 / 1,018 / 986 | Bifunge | 9.3 / 7.7 / 7.2 |
-| COD | 177 / 174 / 173 | OwO | 8.5 / 7.6 / 7.3 |
+| COD | 149 / 145 / 143 | OwO | 8.5 / 7.6 / 7.3 |
 | SLOW ACV MAMMALIAN | 62.0 / 54.9 / 52.5 | Markont | 8.1 / 7.8 / 7.7 |
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
 | BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
@@ -147,8 +147,9 @@ Vines 1.16x at n=12 (gap 8.4), as almost any character is useful where a vine pa
 most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
 its digits alone carry 3.3 bits a character.
 
-- **COD 177:** 53 cells an entry at n=12 since the wire folds again
-  (2026-12-25), from 60, and from 68 when the shared blocks'
+- **COD 149:** 45 cells an entry at n=12 since copies of the shared labels run
+  west to the wire's end, not to a kill at each join, and the wire has no fold row
+  (2026-12-25), from 53, and from 68 when the shared blocks'
   codes fell from 12..27 to 6..21 (2026-12-20), and from
   127 since subtables of two inputs stand once, at most 16 blocks
   (2026-12-19).  Each three-input node is a tap, a read, two arms and two

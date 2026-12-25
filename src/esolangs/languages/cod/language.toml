@@ -73,7 +73,7 @@ notes = "The tree drew every subtable where it stood. Each distinct one of up to
 
 [ablations.free_west_copies]
 kind = "replay"
-baseline_revision = "42865ef508cced99f6327f3444e02c5486b8eec5"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 10, rule = "random", seed = 1847 }
 source = { before = 58548, after = 51007, unit = "cells" }
 budget = 30
