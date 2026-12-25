@@ -66,24 +66,28 @@ from esolangs.runtime.memory import format_integer
 #: A value on a stack: Eval's stacks hold both.
 type _Val = int | str
 
+#: One stack as the parts nearer its top and its bottom, each from its own end:
+#: ``*`` swaps them, where rebuilding the stack made a loop over it quadratic.
+type _Deque = tuple[Stack[_Val], Stack[_Val]]
+
 #: The part of a run the pure layer owns: ``(ptr, (stack0, stack1))`` -- the
 #: active stack index and both stacks.  A value, not a record: every
 #: transition below returns a new one rather than editing one in place.
 #:
 #: The code cursor is *not* in here.  Cursors belong to frames: a nested
 #: ``!`` gets its own, while the stacks are shared by every frame.
-type _Stacks = tuple[Stack[_Val], Stack[_Val]]
+type _Stacks = tuple[_Deque, _Deque]
 type _Core = tuple[int, _Stacks]
 
 #: One frame on the call stack: the program it is running and how far in.
-#: A plain tuple, rebuilt rather than edited, so the whole stack is a value
-#: the cycle detector can hash.
+#: A plain tuple, rebuilt rather than edited; the frames share their tails, as a
+#: step that copied them all made deep recursion quadratic.
 type _Frame = tuple[str, int]
 
 #: Every value an Eval command can change: the shared two-stack core and the
 #: immutable call-frame stack.  Program text lives in its frame; ports stay
 #: in the shell.
-type _State = tuple[_Core, tuple[_Frame, ...]]
+type _State = tuple[_Core, Stack[_Frame]]
 
 
 class _Fault(Exception):  # noqa: N818 - an internal signal, not an error type
@@ -99,8 +103,20 @@ class _Fault(Exception):  # noqa: N818 - an internal signal, not an error type
 def _pushed(core: _Core, value: _Val) -> _Core:
     """Return ``core`` with ``value`` pushed on the active stack."""
     ptr, stacks = core
-    active = value, stacks[ptr]
-    return (ptr, (active, stacks[1]) if ptr == 0 else (stacks[0], active))
+    top, bottom = stacks[ptr]
+    return _replaced(core, ptr, ((value, top), bottom))
+
+
+def _replaced(core: _Core, index: int, stack: _Deque) -> _Core:
+    """Return ``core`` with ``stack`` for the one at ``index``."""
+    ptr, stacks = core
+    return ptr, (stack, stacks[1]) if index == 0 else (stacks[0], stack)
+
+
+def _listed(stack: _Deque) -> tuple[_Val, ...]:
+    """Return the values of ``stack``, the bottom first."""
+    top, bottom = stack
+    return *values(bottom)[::-1], *values(top)
 
 
 def _popped(core: _Core) -> tuple[_Core, _Val]:
@@ -109,11 +125,16 @@ def _popped(core: _Core) -> tuple[_Core, _Val]:
     An empty stack is an invalid operation.
     """
     ptr, stacks = core
-    active = stacks[ptr]
-    if active is None:
-        raise _Fault
-    value, rest = active
-    return (ptr, (rest, stacks[1]) if ptr == 0 else (stacks[0], rest)), value
+    top, bottom = stacks[ptr]
+    if top is None:
+        # Half of the other part moves over, so a pop is constant on average.
+        items = values(bottom)[::-1]
+        middle = len(items) // 2
+        top, bottom = from_values(items[middle:]), from_values(items[:middle][::-1])
+        if top is None:
+            raise _Fault
+    value, top = top
+    return _replaced(core, ptr, (top, bottom)), value
 
 
 # The execution model is a pure function over an immutable ``_Core``: the two
@@ -138,10 +159,8 @@ def _iterate(
     if char == "`":
         core = _pushed(core, 1 - ptr)
     elif char == "^":
-        active = stacks[ptr]
-        if active is None:
-            raise _Fault
-        core = _pushed(core, active[0])
+        core, value = _popped(core)
+        core = _pushed(_pushed(core, value), value)
     elif char == "0":
         core = _pushed(core, 0)
     elif char in "+-":
@@ -153,20 +172,15 @@ def _iterate(
         core, output = _popped(core)
     elif char == "=":
         core, value = _popped(core)
-        ptr, stacks = core
-        other = value, stacks[1 - ptr]
-        core = (ptr, (stacks[0], other) if ptr == 0 else (other, stacks[1]))
+        top, bottom = core[1][1 - ptr]
+        core = _replaced(core, 1 - ptr, ((value, top), bottom))
     elif char == ";":
         core, _value = _popped(core)
     elif char == "~":
         core = (ptr ^ 1, stacks)
     elif char == "*":
-        reversed_: Stack[_Val] = None
-        active = stacks[ptr]
-        while active is not None:
-            value, active = active
-            reversed_ = value, reversed_
-        core = (ptr, (reversed_, stacks[1]) if ptr == 0 else (stacks[0], reversed_))
+        top, bottom = stacks[ptr]
+        core = _replaced(core, ptr, (bottom, top))
     elif char == "?":
         core, value = _popped(core)
         if not value:
@@ -199,24 +213,33 @@ class _Machine:
     ptr: int
     io: IO
     sym: str
-    frames: tuple[_Frame, ...]
 
     def __init__(self, code: str, io: IO) -> None:
         """Build a state running ``code``."""
         self.ptr = 0
-        self._stacks: _Stacks = (None, None)
+        self._stacks: _Stacks = ((None, None), (None, None))
         self.io = io
         self._writer = _BufferedOutput()
         self.sym = code
-        self.frames = ((code, 0),) if code else ()
+        self._frames: Stack[_Frame] = ((code, 0), None) if code else None
 
     @property
     def stk(self) -> tuple[tuple[_Val, ...], tuple[_Val, ...]]:
-        return values(self._stacks[0]), values(self._stacks[1])
+        return _listed(self._stacks[0]), _listed(self._stacks[1])
 
     @stk.setter
     def stk(self, stacks: tuple[tuple[_Val, ...], tuple[_Val, ...]]) -> None:
-        self._stacks = from_values(stacks[0]), from_values(stacks[1])
+        first, second = map(from_values, stacks)
+        self._stacks = (first, None), (second, None)
+
+    @property
+    def frames(self) -> tuple[_Frame, ...]:
+        """The running programs, the innermost last."""
+        return values(self._frames)
+
+    @frames.setter
+    def frames(self, frames: tuple[_Frame, ...]) -> None:
+        self._frames = from_values(frames)
 
     @property
     def ind(self) -> int:
@@ -226,12 +249,12 @@ class _Machine:
         this meant before the frame stack existed.  Past the end once every
         frame has returned, so ``halted`` still reads as it did.
         """
-        return self.frames[-1][1] if self.frames else len(self.sym)
+        return self._frames[0][1] if self._frames else len(self.sym)
 
     @property
     def halted(self) -> bool:
         """Whether every frame has returned."""
-        return not self.frames
+        return self._frames is None
 
     # The VM's language-shaped view: two stacks and an active index, so
     # ``stack`` is whichever one ``ptr`` selects and there are no
@@ -260,7 +283,7 @@ class _Machine:
         Eval's stacks hold strings as well as ints, which the VM's
         ``Sequence[object]`` accepts as it stands.
         """
-        return list(values(self._stacks[self.ptr]))
+        return list(_listed(self._stacks[self.ptr]))
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -292,11 +315,11 @@ class _Machine:
     @property
     def _state(self) -> _State:
         """The complete changing state at the command boundary."""
-        return ((self.ptr, self._stacks), self.frames)
+        return ((self.ptr, self._stacks), self._frames)
 
     def _restore(self, state: _State) -> None:
         """Write a pure command transition back onto the machine shell."""
-        (self.ptr, self._stacks), self.frames = state
+        (self.ptr, self._stacks), self._frames = state
 
     def frame_entry_key(self, frame: _Frame) -> Hashable:
         """Return what ``frame`` is about to run, for the ancestor check.
@@ -332,11 +355,11 @@ class _Machine:
         printed before it came from an earlier step and is already out.
         """
         core, frames = self._state
-        if not frames:
+        if frames is None:
             return
-        sym, ind = frames[-1]
+        (sym, ind), callers = frames
         if ind >= len(sym):
-            self._restore((core, frames[:-1]))
+            self._restore((core, callers))
             return
         try:
             core, ind, output, call = _iterate(core, sym, ind)
@@ -344,11 +367,11 @@ class _Machine:
             raise HaltError from None
         if output is not None:
             self._print_value(output)
-        frames = (*frames[:-1], (sym, ind))
+        frames = (sym, ind), callers
         if call is not None:
             # The nested program becomes a frame of its own rather than
             # running here, which is what makes its commands steps.
-            frames = (*frames, (call, 0))
+            frames = (call, 0), frames
         self._restore((core, frames))
 
     def _print_value(self, output: _Val) -> None:
