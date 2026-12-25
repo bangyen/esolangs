@@ -9,6 +9,9 @@ admitted = 2026-10-16T16:30:03-04:00
 labels = ["linear lookup"]
 qualification = "the table read at its inputs' weights is one integer built from the top by shifts and signed register additions, and each weighted bit of the row divides it by 1 + bit squared up to its weight, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step"
 
+[catalogue]
+folding_constant = "the table is one number built digit by digit in straight-line code, so no branch skips a span; at n=8 a constant table is 11 chars and one with a constant half 881 to 1,031, against 1,163 for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 167 }
 "00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 137 }

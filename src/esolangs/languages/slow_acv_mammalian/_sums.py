@@ -98,13 +98,13 @@ def meet(st: Sum, one: int, other: int) -> None:
     """Bring the pointer to array 0 from either array, by the fewest tokens."""
     front: list[tuple[int, int, int, tuple[str, ...]]] = [(one, other, st.seeds, ())]
     seen = set()
-    for *at, seeds, path in front:  # pragma: no branch - the heads wrap apart
-        if at == [0, 0]:
+    for left, right, seeds, path in front:  # pragma: no branch - the heads wrap apart
+        if left == right == 0:
             st.out += path
             st.seeds = seeds
             return
-        if (*at, seeds) not in seen:
-            seen.add((*at, seeds))
-            one, other = ((k + head(k, seeds, st.cell)) % ARRAYS for k in at)
+        if (left, right, seeds) not in seen:
+            seen.add((left, right, seeds))
+            one, other = ((k + head(k, seeds, st.cell)) % ARRAYS for k in (left, right))
             front.append((one, other, seeds, (*path, "SPRINT")))
-            front.append((*at, seeds + 1, (*path, "SEED")))
+            front.append((left, right, seeds + 1, (*path, "SEED")))
