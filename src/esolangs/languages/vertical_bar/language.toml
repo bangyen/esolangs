@@ -35,6 +35,18 @@ audited = 2026-12-25
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
 notes = "The table one cell an index took 4T+16n+14 cells: half were its writes, folded on two rows, and half the detours, whose moves sum to T. Now f inputs pick one of 2^f row pairs, which alone is written, and the detours sum to 2^f + T/2^f. Three rows clear a page first, so a pair steps down its cells and marks only the 0s. Random 1847 by area at n=8 / 10 / 12 / 14 with every cell of a page written, then with marks: 1,204 -> 1,252, 2,904 -> 3,150, 9,880 -> 8,364, 34,840 -> 29,346. On three random tables at n=12 the marks read 0.848 of the writes, on the 12 benchmark tables 1.018. Switched off alone the pages read 0.858 on the 12. The two rows for the whole table then save 0.3%, so they went. Since 2026-12-25 the first input sets the page, so that a 0, a 1 or no mark are three symbols; three cells hold the four rows of the first input and the last, 4.69 characters against 6, for four grid rows more and a last test of two cells. Area 1,252 -> 1,252, 3,150 -> 2,726, 8,364 -> 7,290, 29,346 -> 24,486 at n=8 / 10 / 12 / 14; the three random tables at n=12 0.868, the 12 tables 0.964, 10 of 36 smaller and none larger. Off, the pages read 0.827 on the 12 and 0.343 on the random three. 1,639 rows at n=7..14 answer, with every set of ignored inputs at n=8 and 9, and test no cell before writing it. The pages need seven inputs now, not three: the mean over 40 random tables at n=6 is 409.75 -> 444.2, and random 1847 at n=5 598 -> 1,092."
 
+[ablations.whole_rows]
+kind = "replay"
+baseline_revision = "50a766568d0674b30a70586bfca5e70d4a98f7df"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1250, after = 1166, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+notes = "The whole table one cell an entry, each input weighing as in the row number, went when it saved 0.3% on the 12 tables at n=8, 10 and 12. The bar has since counted random tables at the best of n=8, 10, 12 and 14: off, it reads 0.867 at n=8 by area, 1.000 from n=9, where the pages are smaller, and 0.985 on the 12, 3 of 36 smaller. Added back alone; the other parts of the old generator (229be464e) over today's at n=8: chained lookups draw no random table, positive or several sums 0.849 but 0.98 of this."
+
 [audits]
 blind_reimplementation = 2026-12-21
 
@@ -79,9 +91,9 @@ tests = [
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 48, "1" = 62, "2" = 62, "3" = 76, "4" = 62, "5" = 76, "6" = 76, "7" = 95 }, source_units = 82 }
-"00001100" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 55, "3" = 55, "4" = 60, "5" = 60, "6" = 69, "7" = 69 }, source_units = 66 }
+"00001100" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 54, "3" = 54, "4" = 59, "5" = 59, "6" = 68, "7" = 68 }, source_units = 64 }
 "00110110" = { commands_by_row = { "0" = 54, "1" = 68, "2" = 73, "3" = 87, "4" = 68, "5" = 87, "6" = 87, "7" = 96 }, source_units = 90 }
-"0110" = { commands_by_row = { "0" = 39, "1" = 58, "2" = 58, "3" = 67 }, source_units = 64 }
+"0110" = { commands_by_row = { "0" = 38, "1" = 57, "2" = 57, "3" = 66 }, source_units = 62 }
 "01101001" = { commands_by_row = { "0" = 49, "1" = 68, "2" = 68, "3" = 77, "4" = 68, "5" = 77, "6" = 77, "7" = 96 }, source_units = 84 }
 "0110100110010110" = { commands_by_row = { "0" = 64, "1" = 83, "2" = 83, "3" = 92, "4" = 83, "5" = 92, "6" = 92, "7" = 111, "8" = 83, "9" = 92, "10" = 92, "11" = 111, "12" = 92, "13" = 111, "14" = 111, "15" = 120 }, source_units = 110 }
 "1101001101101101" = { commands_by_row = { "0" = 75, "1" = 89, "2" = 84, "3" = 103, "4" = 84, "5" = 98, "6" = 103, "7" = 117, "8" = 84, "9" = 103, "10" = 103, "11" = 112, "12" = 103, "13" = 117, "14" = 112, "15" = 131 }, source_units = 118 }

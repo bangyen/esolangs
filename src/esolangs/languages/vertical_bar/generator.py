@@ -16,7 +16,8 @@ Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
 The weights are those of a sum of either sign that decides the table (n=12
-majority 284 cells).  Any table is read in pages (:func:`_paged`): inputs pick
+majority 284 cells), or of the row number (:func:`_whole`; random n=8 0.87 of the
+rest).  A long table is read in pages (:func:`_paged`): inputs pick
 the one page of rows that is marked on cells set to the first input, three cells
 to four rows, and the others weigh their places in it (n=12 random 171,720 ->
 7,290 cells).
@@ -38,6 +39,7 @@ from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
     essential_inputs,
+    input_weights,
     read_at,
     signed_sum,
 )
@@ -59,7 +61,7 @@ _COMPLEMENT = str.maketrans("01", "10")
 def _layout(truth_table: str) -> TemplateLayout:
     """Return the tree, a read or the walk, whichever covers the least area."""
     n = _validate_truth_table(truth_table)
-    drawn = [_tree(truth_table)]
+    drawn = [_tree(truth_table), _whole(truth_table, n)]
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
     if (summed := signed_sum(table, len(used))) is not None:
@@ -132,6 +134,11 @@ def _drawn(weights: Sequence[int], table: str) -> TemplateLayout:
     rotated = (part[::-1] if isinstance(part, str) else part for part in top[::-1])
     row0 = first + "1?" + "".join(bottom).ljust(width)[::-1]
     return layout_fragments((row0.rstrip(), "\n", folded, *rotated))
+
+
+def _whole(truth_table: str, n: int) -> TemplateLayout:
+    """Read the whole table, each input weighing as in the row number."""
+    return _drawn(*input_weights(truth_table, n))
 
 
 def _text(part: _Part) -> tuple[str, str]:

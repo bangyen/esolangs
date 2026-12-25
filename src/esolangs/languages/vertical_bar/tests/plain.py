@@ -9,6 +9,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "paged rows": ("_paged", None),
+    "whole rows": ("_whole", lambda table, _: _tree(table)),
     "signed weights": ("signed_sum", None),
     "state walk": ("grid_walk", None),
 }
