@@ -9,15 +9,15 @@ empty stack gives goes down, to push the lane's answer and print.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from itertools import pairwise
 
-from esolangs.generation.machine import Machine, numberings
+from esolangs.generation.machine import Machine
 from esolangs.languages.bifunge._commands import Command
 
 type _Cells = dict[tuple[int, int], int]
-#: A diagram node: the states its codes lead to, None for no state's.
-type _Node = tuple[int | None, ...]
+#: A diagram node: the states its codes lead to.
+type _Node = tuple[int, ...]
 
 _DIGITS = (Command.ZERO, Command.ONE)
 
@@ -25,64 +25,43 @@ _DIGITS = (Command.ZERO, Command.ONE)
 def walk(
     found: Machine, n: int, read: Sequence[int], tail: Sequence[int]
 ) -> list[bytearray]:
-    """Return the smallest grid of ``found`` over the state orders tried."""
-    return min(
-        (_draw(drawn, n, read, tail) for drawn in _orders(found)),
-        key=lambda grid: len(grid) * max(map(len, grid)),
-    )
-
-
-def _orders(found: Machine) -> Iterator[Machine]:
-    """Yield ``found`` as numbered, by age, and by both backwards."""
-    for drawn in (found, *numberings(found)):
-        yield drawn
-        last = len(drawn.answers) - 1
-        zero, one = (
-            tuple(None if to is None else last - to for to in reversed(half))
-            for half in drawn.moves
-        )
-        yield Machine((zero, one), drawn.answers[::-1], last - drawn.start)
-
-
-def _draw(
-    found: Machine, n: int, read: Sequence[int], tail: Sequence[int]
-) -> list[bytearray]:
+    """Return the grid walking ``found`` over ``n`` inputs."""
     states = len(found.answers)
     bits = max(1, (states - 1).bit_length())
     # Codes run from the top by their bits as popped, a 1 going up.
     size = 1 << bits
-    halves: list[_Node] = []
-    for half, other in (found.moves, found.moves[::-1]):
-        to = tuple(b if a is None else a for a, b in zip(half, other, strict=True))
-        halves.append(to + (None,) * (size - states))
-    zero, one = halves
+    # A move no input takes, or a code of no state, leads to state 0.
+    zero, one = (
+        tuple(to or 0 for to in half) + (0,) * (size - states) for half in found.moves
+    )
     levels: list[list[_Node]] = [[one + zero]]
     for _ in range(bits):
-        below = dict.fromkeys(
-            _filled(part) for node in levels[-1] for part in _parts(node)
-        )
+        below = dict.fromkeys(part for node in levels[-1] for part in _parts(node))
         levels.append([*below])
     levels.append([(state,) for state in range(states)])
     height = 3 * max(map(len, levels))
     # Rows 0 and 1 are the way in and the way back.
     bottom = height + 1
     cells: _Cells = {(1, 0): Command.DOWN}
-    root = min(range(3, bottom, 3), key=lambda row: _fold({}, read, 0, bottom, row))
-    x = _fold(cells, read, 0, bottom, root) + 1
-    rows = [root]
+    x = _fold(cells, read, 0, bottom, 3) + 1
+    lanes = [3]
     for level, nexts in pairwise(levels):
-        slot = {node: 3 * at + 3 for at, node in enumerate(nexts)}
-        wires: dict[int, list[int]] = {}
-        for row, node in zip(rows, level, strict=True):
+        slot = {node: at for at, node in enumerate(nexts)}
+        for row, node in zip(lanes, level, strict=True):
             cells[row, x] = Command.VERTICAL
             for out, part in zip((row - 1, row + 1), _parts(node), strict=True):
+                # Each child has a column that brings its wires onto its row;
+                # they cross other wires on NOPs.
+                child = slot[part]
+                turn, to = x + 1 + child, 3 * child + 3
                 cells[out, x] = Command.RIGHT
-                wires.setdefault(slot[_filled(part)], []).append(out)
-        x = _channels(cells, wires, x + 1)
-        rows = [*slot.values()]
+                cells[out, turn] = Command.DOWN if out < to else Command.UP
+                cells[to, turn] = Command.RIGHT
+        x += 1 + len(nexts)
+        lanes = [3 * at + 3 for at in range(len(nexts))]
     # The lanes: the count, then the code or the answer.
     back = x + bits + 1
-    for state, row in enumerate(rows):
+    for state, row in enumerate(lanes):
         cells[row, x] = Command.VERTICAL
         cells[row - 1, x] = cells[row + 1, x] = Command.RIGHT
         for at, digit in enumerate(_code(state, bits), x + 1):
@@ -99,6 +78,11 @@ def _draw(
         cells[0, at] = push
     cells[0, len(pushes)] = Command.DOWN
     cells[1, len(pushes)] = Command.LEFT
+    return rows(cells)
+
+
+def rows(cells: _Cells) -> list[bytearray]:
+    """Return the grid of ``cells``, each row ending on its last one."""
     grid = [bytearray() for _ in range(max(y for y, _ in cells) + 1)]
     for (y, at), op in sorted(cells.items()):
         grid[y] = grid[y].ljust(at, b"\0") + bytes([op])
@@ -111,33 +95,9 @@ def _parts(node: _Node) -> tuple[_Node, _Node]:
     return node[:half], node[half:]
 
 
-def _filled(node: _Node) -> _Node:
-    """Give the codes of no state a neighbour's way."""
-    known = [to for to in node if to is not None]
-    return tuple(known[-1] if to is None else to for to in node) if known else node
-
-
 def _code(state: int, bits: int) -> list[Command]:
     """Return the pushes of ``state``'s code: its last bit pops first."""
     return [_DIGITS[not state >> at & 1] for at in range(bits)]
-
-
-def _channels(cells: _Cells, wires: dict[int, list[int]], x: int) -> int:
-    """Bring each child's wires onto its row; return the column after them.
-
-    Wires cross on NOPs, so children whose spans do not meet share a column.
-    """
-    ends: list[int] = []
-    spans = sorted(
-        (min(row, *outs), max(row, *outs), row) for row, outs in wires.items()
-    )
-    for low, high, row in spans:
-        at = next((i for i, end in enumerate(ends) if end < low), len(ends))
-        ends[at : at + 1] = [high]
-        for out in wires[row]:
-            cells[out, x + at] = Command.DOWN if out < row else Command.UP
-        cells[row, x + at] = Command.RIGHT
-    return x + len(ends)
 
 
 def _fold(

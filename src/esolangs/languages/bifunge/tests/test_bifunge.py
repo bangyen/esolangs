@@ -2,7 +2,6 @@
 
 import random
 from math import sqrt
-from unittest.mock import patch
 
 import pytest
 
@@ -10,14 +9,12 @@ import esolangs
 from esolangs.exceptions import ExecutionBudgetError
 from esolangs.generation.grid import grid_area
 from esolangs.generation.machine import machine
-from esolangs.languages.bifunge import generator
 from esolangs.languages.bifunge._commands import Command
-from esolangs.languages.bifunge.generator import _READ, _TAIL, _render
+from esolangs.languages.bifunge.generator import _READ, _TAIL, _lookup, _render
 from esolangs.languages.bifunge.interpreter import _Machine, _parse, run
-from esolangs.languages.bifunge.walk import walk
+from esolangs.languages.bifunge.walk import rows, walk
 from esolangs.runtime.io import ScriptedIO
 from tests.proofs._locality import worst_commands
-from tests.support.generator_support import assert_three_parts, assert_two_halves
 from tests.support.prepared_support import check_split_factory_rejections
 from tests.support.witness_tables import SMALL_TABLES, row_bits, witnesses
 
@@ -61,7 +58,6 @@ def test_bifunge_execution() -> None:
             stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
             got = program.run(stdin=stdin).unwrap()
             assert (got.output, got.input_reads) == (answer, n), (table, row)
-    _check_shared_tail_cutoff()
 
 
 def test_bifunge_reference_model() -> None:
@@ -114,56 +110,22 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     assert worst_commands("Bifunge", n) >= sqrt(t / 2) - 2
 
 
-def _check_shared_tail_cutoff() -> None:
-    """Exercise both sides of the n=5 shared-bottom-tail switch."""
-    from scripts.docs import evidence
-
-    for witness in evidence.construction_boundaries("Bifunge")["shared_tail_cutoff"]:
-        n = witness.arity
-        table = witness.table()
-        source = esolangs.generate("Bifunge", table).source
-        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
-            stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
-            out = esolangs.run("Bifunge", source, stdin=stdin).unwrap()
-            assert esolangs.read_answer("Bifunge", out.output) == table[row]
-
-
-@pytest.mark.parametrize("m", [4, 5])
-def test_interleaved_combs_answer_every_row(m: int) -> None:
+def test_the_lookup_answers_every_row() -> None:
     """Both combs, every mux stage, and reads ignored before, between and after."""
-    from esolangs.languages.bifunge.generator import _bifunge_chunks
-
-    core = format(random.Random(m).getrandbits(128), "0128b")
-    for ignored in (None, 0, 1, 7):
+    core = format(random.Random(4).getrandbits(128), "0128b")
+    for ignored in (None, 0, 1, 5, 7):
         n = 7 if ignored is None else 8
         kept = [i for i in range(n) if i != ignored]
         table = "".join(
             core[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)]
             for row in range(1 << n)
         )
-        program = _bifunge_chunks(table, m)
-        assert program is not None
+        program = _render(rows(_lookup(table)))
         answers = [
             esolangs.run("Bifunge", program, stdin=f"{row:0{n}b}").unwrap().output
             for row in range(1 << n)
         ]
-        assert "".join(answers) == table
-
-
-def test_the_diagram_folds_its_reader() -> None:
-    """Two adjacent ones: 6,937 chars at n=10 with the reader on one row."""
-    tables = {
-        n: "".join(str(int(row & (row >> 1) != 0)) for row in range(1 << n))
-        for n in (6, 10)
-    }
-    with patch.object(generator, "machine", return_value=None):
-        assert len(esolangs.generate("Bifunge", tables[10]).source) == 2_333
-    # At six inputs the root leaves the top row to spare a reader column.
-    for n, rows in ((6, range(64)), (10, range(0, 1024, 31))):
-        program = esolangs.prepare("Bifunge", esolangs.generate("Bifunge", tables[n]))
-        for row in rows:
-            stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
-            assert program.run(stdin=stdin).unwrap().output == tables[n][row]
+        assert "".join(answers) == table, ignored
 
 
 def test_few_states_are_walked() -> None:
@@ -185,11 +147,4 @@ def test_few_states_are_walked() -> None:
                 assert running.io.getvalue() == table[row], (n, row)
                 assert running.io.progress() == n
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert grid_area(str(esolangs.generate("Bifunge", adjacent).source)) == 836
-
-
-def test_parts_are_looked_up_one_after_the_other() -> None:
-    """One table of six inputs xor another: 22,865 chars as one lookup."""
-    assert_two_halves("Bifunge", 3_491)
-    # Three tables of four inputs xored: 3,909 chars as two lookups.
-    assert_three_parts("Bifunge", 2_265)
+    assert grid_area(str(esolangs.generate("Bifunge", adjacent).source)) == 968

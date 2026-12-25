@@ -185,9 +185,8 @@ windows and latches (26.7% at n=8 on 200 tables).
 Lorry left the list at 23.7 (from 31.4) after each answer change rode
 the next guard's trip (24.5% at n=8 on 200 tables).
 
-Bifunge left the list at 24.3 after quad leaves (bca0da848, 24.1% of
-area at n=8).  Two combs filling each other's rows cut its area 40.0% at
-n=12 (2026-12-20).
+Bifunge left the list at 24.3.  Two combs filling each other's rows cut its
+area 40.0% at n=12 (2026-12-20).
 
 artppeice is fixed setup with no known cut (2026-12-17): n=8's 1,755
 chars are a 525-char table, 531 of per-input lines (join, weight route,

@@ -46,7 +46,6 @@ at_slash_quote
 b_tapemark
 backstroke
 bfstack
-bifunge
 bit_tilde
 brainfuck
 bruijndejx

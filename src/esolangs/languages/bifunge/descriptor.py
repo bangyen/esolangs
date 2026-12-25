@@ -21,7 +21,8 @@ def _backend() -> BackendDefinition:
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.bifunge.generator", "bifunge_request"
         ),
-        shape=Shape.TREE,
+        # The leaves push chunks of the table, and a mux picks the bit.
+        shape=Shape.LOOKUP,
         layout=SourceLayout(
             grid=True,
             no_wrap="a line break moves the 2x2 commands",
