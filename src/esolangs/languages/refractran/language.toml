@@ -9,7 +9,7 @@ linearity = 17
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "three fractions select each child in a reduced decision DAG, whose levels test the inputs in the best of four named orders; where shorter, the high inputs select a fraction whose numerator holds a chunk of rows, or the inputs count on the prime 3 at positive weights"
+qualification = "three fractions select each child in a reduced decision DAG, whose levels test the inputs in the best of four named orders; where shorter, the high inputs select a fraction whose numerator holds a chunk of rows, two or four a prime, or the inputs count on the prime 3 at positive weights"
 
 
 [generator_sizes]
@@ -52,6 +52,19 @@ audited = 2026-12-24
 construction = "esolangs.languages.refractran.generator:refractran_request"
 notes = "The bank splits the inputs in half up to one above their bit length, not at their bit length. Three random tables at n=12: 0.867; 12 benchmark tables 0.961, none longer. Naming the columns by the least primes saves another 6%, least guards 2%, a column's rarer answer 3%: not kept."
 
+
+[ablations.four_rows_a_prime]
+kind = "replay"
+baseline_revision = "5be11a4e39cc0bf505b9f6dd7d6e6c0cfca1a4c6"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 19108, after = 16981, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 5461, 10922, 16383]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.refractran.generator:refractran_request"
+notes = "A class prime names what four rows answer, not two: 15/64 primes a row against 3/8, of a longer decoder. Three random tables at n=8 / 10 / 12 / 14: 1.000 / 1.000 / 1.000 / 0.887; random 1847 at n=13 9,788 -> 9,328, at n=15 38,415 -> 32,752. No benchmark table changes. Eight rows a prime are longer at n=14 even with a free answer (notes/gap/best-size-8d8c/refractran_rows.py)."
 
 [ablations.paired_rows]
 kind = "replay"

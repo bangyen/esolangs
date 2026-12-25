@@ -8,7 +8,7 @@ A node divides by its input's prime, so the levels may test the inputs in any
 order: as given or with their halves in step, from either end, the one of
 fewest nodes (n=12 a < b: 5,034 -> 438 chars).
 
-:func:`_bank` holds a chunk of rows a fraction, two rows a prime, and
+:func:`_bank` holds a chunk of rows a fraction, two or four rows a prime, and
 :func:`_counted` spends a fraction a sum of the inputs.
 A constant table is one product, with no fraction.
 
@@ -86,25 +86,32 @@ def _product(primes: list[int], chosen: int) -> int:
     return prod(p for k, p in enumerate(primes) if chosen >> k & 1)
 
 
-def _bank(table: str, n: int) -> TemplateLayout:
+#: The inputs that tell a group's rows apart: pairs, or fours from n=13.
+_INSIDE = (1, 2)
+
+
+def _bank(table: str, n: int, inside: int) -> TemplateLayout:
     """Hold a chunk of rows a fraction, picked by the high inputs' primes.
 
-    Writing ``s`` for the high inputs, ``g`` for the low ones but the last and
-    ``e`` for the last one's prime, the list is
+    A group is the rows the last ``inside`` inputs tell apart.  Writing ``s`` for the
+    high inputs, ``g`` for the low ones before those and ``E_j`` for the primes of
+    row ``j`` of a group, the list is
 
-        decoder   per pair of rows ``g``, ascending, ``L_g/(z*k)`` and
-                  ``L_g*c/(z*k*a)`` for each of its classes ``c``, ``L_g`` the low
-                  input primes of ``g``, ``k`` a prime of its own and ``a`` the
-                  ``r0``, ``r1`` or both of the rows that answer one
+        decoder   per group ``g``, ascending, ``L_g/(z*k)`` and ``L_g*c/(z*k*a)``
+                  for each of its classes ``c``, ``L_g`` the low input primes of
+                  ``g``, ``k`` a prime of its own and ``a`` the product of an
+                  ``r_j`` a row that answers one
         turn      ``y/(q*z) y/(t*z) v/p``
-        answer    ``v^4/(z*e*r1) 2*v^3/(z*e) v^2/(z*r0) 2*v/z``
+        answer    per row ``j``, descending, ``v^(2j+2)/(z*E_j*r_j)`` and
+                  ``2*v^(2j+1)/(z*E_j)``
         bank      per chunk ``s``, descending, ``N_s/A_s``: ``N_s`` the primes
-                  of its pairs' classes, ``A_s`` the high input primes of ``s``
+                  of its groups' classes, ``A_s`` the high input primes of ``s``
 
-    A pair that answers 0 twice has no class, so 32 rows take 12 primes and not 16.
+    A group that answers 0 throughout has no class, so 32 rows take 12 primes in pairs
+    and 7.5 in fours, which are of five times as many.
     The scan meets a set's supersets first, so the first denominator it can
     divide out is ``A_s`` itself.  Going back it meets the decoder the same way
-    and takes the pair's class.  Forward again, the first answer to divide is the
+    and takes the group's class.  Forward again, the first answer to divide is the
     row's; the powers of ``v`` fall, so none before it divides on the way to ``v/p``.
     It then leaves forward.  Chunk 0 has no high prime and takes the root's
     ``t``; the turn strips ``t`` from the other runs, which would fire chunk 0 as
@@ -115,36 +122,39 @@ def _bank(table: str, n: int) -> TemplateLayout:
     table = read_at(table, used, n)
     # Half the inputs is within 1% of the best split of a random table at n=8 to
     # 16; the log bounds a chunk's digits.
-    low = max(1, min((len(used) - 1) // 2, len(used).bit_length() + 1))
-    width = 1 << low
-    named = 9 + len(used) + 2 * width
+    low = max(inside, min((len(used) - 1) // 2, len(used).bit_length() + 1))
+    rows, width = 1 << inside, 1 << low
+    groups, kinds = width // rows, (1 << rows) - 1
+    named = 7 + rows + len(used) + (kinds + 1) * groups
     primes = _primes(named + len(table) // width)
     # A guard shares no factor with a name: the primes after them, in order.
     names, guards = iter(primes[1:named]), iter(primes[named:])
     # The least primes go to what the bank and the decoder repeat most.
-    z, r0, r1, t = islice(names, 4)
+    z, *ones, t = islice(names, rows + 2)
     highs = list(islice(names, len(used) - low))
-    classes = list(islice(names, 3 * width // 2))
-    last, *lows = islice(names, low)
+    classes = list(islice(names, kinds * groups))
+    lows = list(islice(names, low))
     y, q, v, p = islice(names, 4)
     fractions = []
     for g, tag in enumerate(names):
-        taken = _product(lows, g)
+        taken = _product(lows[inside:], g)
         fractions.append(f"{taken}/{z * tag}")
-        for name, ones in zip(classes[3 * g :], (r0, r1, r0 * r1), strict=False):
-            fractions.append(f"{taken * name}/{z * tag * ones}")
+        for kind, name in enumerate(classes[kinds * g : kinds * (g + 1)], 1):
+            fractions.append(f"{taken * name}/{z * tag * _product(ones, kind)}")
     fractions += [f"{y}/{q * z}", f"{y}/{t * z}", f"{v}/{p}"]
-    fractions += [f"{v**4}/{z * last * r1}", f"{2 * v**3}/{z * last}"]
-    fractions += [f"{v**2}/{z * r0}", f"{2 * v}/{z}"]
+    for j in range(rows - 1, -1, -1):
+        met = z * _product(lows, j)
+        fractions.append(f"{v ** (2 * j + 2)}/{met * ones[j]}")
+        fractions.append(f"{2 * v ** (2 * j + 1)}/{met}")
     bank: list[str] = []
     seen: list[int] = []
     for s in range(len(table) // width):
         chunk = table[s * width : (s + 1) * width]
         marks = 0
-        for g in range(width // 2):
-            # Its last row's bit is the high one: classes 01, 10 and 11 are 2, 1, 3.
-            if kind := int(chunk[2 * g : 2 * g + 2][::-1], 2):
-                marks |= 1 << (3 * g + kind - 1)
+        for g in range(groups):
+            # A class is its rows' answers, the last row's the high bit.
+            if kind := int(chunk[rows * g : rows * (g + 1)][::-1], 2):
+                marks |= 1 << (kinds * g + kind - 1)
         head = _product(highs, s) if s else t
         value = _product(classes, marks)
         if any(marks & ~other == 0 for other in seen):
@@ -152,7 +162,7 @@ def _bank(table: str, n: int) -> TemplateLayout:
         seen.append(marks)
         bank.append(f"{value}/{head}")
     slots = [1] * n
-    for i, prime in zip(reversed(used), [last, *lows, *highs], strict=True):
+    for i, prime in zip(reversed(used), [*lows, *highs], strict=True):
         slots[i] = prime
     return fraction_template(slots, fractions + bank[::-1], root=str(t))
 
@@ -192,7 +202,9 @@ def _layouts(table: str) -> list[TemplateLayout]:
     if (bit := constant_output(table)) is not None:
         # No fraction: every input is on 3, so the 2 or the 1 says the answer.
         return [fraction_template([3] * n, [], root="21"[int(bit)])]
-    layouts = [_diagram(table, n), _bank(table, n)]
+    layouts = [_diagram(table, n)]
+    kept = len(essential_inputs(table, n))
+    layouts += [_bank(table, n, inside) for inside in _INSIDE if inside <= kept]
     layouts += _counted(table, n, min(len(layout.source) for layout in layouts))
     return layouts
 
