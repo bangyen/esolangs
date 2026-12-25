@@ -157,6 +157,11 @@ _DIRECT_DEPTH = 24
 #: repeat, and a wide one would hold its whole bundle.
 _REMEMBERED_WIRES = 64
 
+
+def _is_narrow(inputs: tuple[tuple[int, ...], ...]) -> bool:
+    return sum(map(len, inputs)) <= _REMEMBERED_WIRES
+
+
 #: One recorded nested call: its width key, the inputs it saw, the output
 #: it produced, and how many clock reads the parent had served when it ran.
 type _FrameResult = tuple[_WidthKey, tuple[tuple[int, ...], ...], tuple[int, ...], int]
@@ -230,9 +235,10 @@ class _FunctionEvaluation:
                     raise RuntimeError("function replay changed its request")
                 frame.clock.skip(reads)
                 return output
-            remembered = self.outputs.get((gate.kind, inputs))
-            if remembered is not None:
-                return remembered
+            if _is_narrow(inputs):
+                remembered = self.outputs.get((gate.kind, inputs))
+                if remembered is not None:
+                    return remembered
             clock = frame.clock
             start = frame.clock.cursor
         if gate.kind in self.callers or any(
@@ -251,7 +257,7 @@ class _FunctionEvaluation:
 
     def _remember(self, request: _NeedFunctionError, output: tuple[int, ...]) -> None:
         """Keep a clock-free call's output when its inputs are narrow."""
-        if sum(map(len, request.inputs)) <= _REMEMBERED_WIRES:
+        if _is_narrow(request.inputs):
             self.outputs[request.gate.kind, request.inputs] = output
 
     def run(self) -> tuple[int, ...]:
@@ -422,10 +428,15 @@ class _BundleIO(ScriptedIO):
 
     def __init__(self, inputs: tuple[tuple[int, ...], ...]) -> None:
         super().__init__("")
-        self._bits = chain.from_iterable(inputs)
+        self._bits = (
+            inputs[0] if len(inputs) == 1 else tuple(chain.from_iterable(inputs))
+        )
+        self._at = 0
 
-    def input_bit(self, prompt: str = "") -> int:  # noqa: ARG002
-        return next(self._bits)
+    def input_bundle(self, width: int) -> tuple[int, ...]:
+        """Return the next ``width`` bits, a whole input without copying it."""
+        self._at += width
+        return self._bits[self._at - width : self._at]
 
 
 def _run_function_machine(
@@ -435,11 +446,16 @@ def _run_function_machine(
     clock: _ClockStream | None,
 ) -> tuple[int, ...]:
     """Run the compiled body atomically and return its emitted bits."""
-    from esolangs.languages.circuit_diagram.interpreter import _emitted, _Machine
+    from esolangs.languages.circuit_diagram.interpreter import _Machine
 
+    printed = [
+        topology.wire_index[id(gate.inputs[0])]
+        for gate in topology.gates
+        if gate.kind == ":"
+    ]
     machine = _Machine(topology, _BundleIO(inputs), clock=clock)
     seen: set[tuple[object, ...]] = set()
-    emitted: list[str] = []
+    emitted: list[tuple[int, ...]] = []
     while not machine.halted:
         # Signal presence and filled latches alone determine future firing;
         # clock data may change, but cannot make an activity cycle settle.
@@ -452,14 +468,14 @@ def _run_function_machine(
         if snapshot in seen:
             raise Hint.SETTLED_FUNCTION.error(f"function {gate.kind!r} does not settle")
         seen.add(snapshot)
-        emitted.extend(_emitted(machine.values, machine.topology))
+        values = (machine.values[wire] for wire in printed)
+        emitted.extend(value for value in values if value is not None)
         # Drive the atomic machine through the pure transition with the
         # clock the caller passed; its shell ``step`` would read wall time.
         machine._generate(machine.clock)  # noqa: SLF001 -- the function evaluation core
-    output = "".join(emitted)
-    if not output or set(output) - {"0", "1"}:
+    if not any(emitted):
         raise Hint.RETURN_BITS.error(f"function {gate.kind!r} did not return bits")
-    return tuple(int(bit) for bit in output)
+    return emitted[0] if len(emitted) == 1 else tuple(chain.from_iterable(emitted))
 
 
 def _compile_function_body(

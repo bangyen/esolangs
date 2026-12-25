@@ -91,6 +91,7 @@ from typing import Any, NamedTuple
 
 from esolangs.languages.circuit_diagram.interpreter._functions import (
     _BufferedClock,
+    _BundleIO,
     _ClockNeededError,
     _ClockStream,
     _evaluate_function,
@@ -485,7 +486,11 @@ class _Machine:
             if wiring is None:  # pragma: no cover - see above
                 continue
             position = self.index[id(wiring)]
-            value = tuple(self._read_bit() for _ in range(wiring.width))
+            value = (
+                self.io.input_bundle(wiring.width)
+                if isinstance(self.io, _BundleIO)
+                else tuple(self._read_bit() for _ in range(wiring.width))
+            )
             self._drive_wiring(position, value)
 
     def _drive_wiring(self, position: int, value: tuple[int, ...]) -> None:
