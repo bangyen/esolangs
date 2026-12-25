@@ -66,7 +66,13 @@ doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
 characters to bring on, so seven rows take 17% more at n=12 and as much at n=14.
 Names for part of the words and `twice` for the rest save nothing, a second name in
 a push costs 21 characters against 16 for a push of its own, and a loop that reads
-the inputs saves some 4% at n=12.  Vertical bar: three cells
+the inputs saves some 4% at n=12.  Bifunge: 68% of a
+random n=12 grid is the table at a cell a row, and no command pushes more than one
+bit, so only the other 32% can shrink.  A chute that pops the row's first half in
+unary, two columns for a comb of five, is 0.956; forks two rows high, not three,
+0.956; one comb whose chunks run out and back 0.959; the best together 0.909, and
+0.958 at n=14, before the joins between them (priced 2026-12-25,
+notes/bifunge-cells/).  Vertical bar: three cells
 hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows whose
 reserve is the fuel.  OwO: a cell holds two
