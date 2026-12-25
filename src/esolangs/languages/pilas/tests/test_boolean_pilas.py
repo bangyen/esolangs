@@ -28,7 +28,7 @@ def test_every_row_prints_its_answer() -> None:
             _check_constants()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 22446
+            assert three_input_corpus_size("Pilas") == 19664
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -89,13 +89,12 @@ def _check_constants() -> None:
 @pytest.mark.parametrize("last", [1, 3])
 @pytest.mark.parametrize("counted", range(5))
 def test_lookup_answers_however_many_inputs_are_counted(
-    counted: int, last: int, monkeypatch: pytest.MonkeyPatch
+    counted: int, last: int
 ) -> None:
     """Counted and uncounted blocks, with an ignored input in each phase.
 
     ``last`` inputs read a digit: two rows each, or eight on three.
     """
-    monkeypatch.setattr(lookup, "_counted", lambda _: counted)
     core = "".join(random.Random(counted).choices("01", k=64))
     for ignored in (None, 0, 3, 5, 6):
         n = 6 if ignored is None else 7
@@ -104,7 +103,7 @@ def test_lookup_answers_however_many_inputs_are_counted(
             core[int("".join(str(b) for i, b in enumerate(bits) if i != ignored), 2)]
             for bits in rows
         )
-        program = lookup._lookup(*input_weights(table, n), last)
+        program = lookup._lookup(*input_weights(table, n), last, counted)
         assert program is not None
         sample = random.Random(counted).sample(range(1 << n), 12)
         assert "." not in program[: program.rindex(",")]

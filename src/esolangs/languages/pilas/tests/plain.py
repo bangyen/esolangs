@@ -26,6 +26,6 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("_ignores", False),
     "row pairs": ("stored_lookup", ...),
-    "count loop": ("lookup._counted", 0),
+    "count loop": ("lookup._counted", (0,)),
     "state walk": ("looped_walk", ...),
 }
