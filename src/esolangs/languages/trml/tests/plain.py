@@ -18,7 +18,9 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "tree": ("_tree", ...),
-    "nodes over two bits": ("_WIDEST", 1),
+    # The last to be switched off leaves one bit.
+    "nodes over three bits": ("_KINDS", "PQ"),
+    "nodes over two bits": ("_KINDS", "P"),
     "shared subtrees": ("_repeated", []),
     "state walk": ("machine", None),
 }

@@ -10,7 +10,7 @@ folding_constant_local = "_reduce"  # a constant subtable is a digit
 
 [proof_status]
 labels = ["tree"]
-qualification = "a rule a row that answers 1 and a default; where shorter, the bits follow a prefix tree of nodes over one bit or two whose root keeps one child or half per bit, a repeated subtree a one-character name expanded at the root, or a state machine walks them by one rule a move"
+qualification = "a rule a row that answers 1 and a default; where shorter, the bits follow a prefix tree of nodes over one bit, or over two or three above as many levels of one, whose root keeps one child or half per bit, a repeated subtree a one-character name expanded at the root, or a state machine walks them by one rule a move"
 
 [semantic_evidence]
 version = 1
@@ -33,7 +33,7 @@ construction = "esolangs.languages.trml.generator:trml_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 604
+size = 576
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trml.generator:trml_request"
@@ -54,21 +54,34 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 2442, after = 1634, unit = "chars" }
+source = { before = 2442, after = 1606, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.trml.generator:trml_request"
-notes = "A node over two bits, Q(a)(b)(c)(d), keeps a half as a node over one: half the nodes, and a name is worth the same. Three random tables at n=12: 0.658; 12 benchmark tables 0.964. Nodes of up to three bits chosen by length, with a name only where it saves, wrote 1,516 for much more code."
+notes = "A node over two bits, Q(a)(b)(c)(d), keeps a half as a node over one: half the nodes, and a name is worth the same. Three random tables at n=12: 0.658; 12 benchmark tables 0.964."
+
+[ablations.nodes_over_three_bits]
+kind = "replay"
+baseline_revision = "99a05e240db41b3b27ef02a89cb1d4d85164dd75"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 5748, after = 4596, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 5461, 10922, 16383]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.trml.generator:trml_request"
+notes = "Under nodes over k bits, k = 2 or 3, the last k levels take a bit each, so the subtables of four or eight rows have names and a node's children are names. Three random tables at n=8 / 10 / 12 / 14: 1.000 / 0.954 / 0.983 / 0.800; 36 benchmark tables 0.992, three longer by 8 chars at most. Nodes over four bits are 0.808 at n=14; naming only what pays for its name 0.945 at n=8 (notes/gap/best-size-8d8c/)."
 
 
 [ablations.postfix_bits]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1662, after = 604, unit = "chars" }
+source = { before = 1662, after = 576, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
