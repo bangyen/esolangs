@@ -297,10 +297,10 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Collatz Multiverse | 57.1 | 14.6 | 18% |
 | SLOW ACV MAMMALIAN | 49.4 | 42.3 | 16% |
 | Shakespeare | 49.0 | 20.0 | 20% |
-| StackFlow | 42.6 | 7.9 | 29% |
 | Chicken | 39.2 | 13.6 | 26% |
 | Bitdeque | 35.6 | 10.1 | 7% |
 | artppeice | 35.2 | 6.5 | 30% |
+| StackFlow | 33.6 | 7.9 | 35% |
 | Malbolge | 33.2 | 7.0 | 103% |
 | Clockwise | 29.0 | 27.1 | 9% |
 | Quassaunt | 28.7 | 5.7 | 26% |

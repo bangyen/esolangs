@@ -20,7 +20,7 @@ archive_context = {}
 [ablations.reduced_diagram_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1954, unit = "chars" }
+source = { value = 1616, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -66,7 +66,7 @@ notes = "The table is one stack's initial contents, 4 characters a block of four
 [ablations.horner_counter_20261220]
 kind = "replay"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 3058, after = 1954, unit = "chars" }
+source = { before = 3058, after = 1616, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -74,7 +74,20 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 baseline_revision = "d4de5c8e24909eba344caaef1338efc42e752058"
-notes = "The stored table's high inputs pushed weights 2^j on a counter, a stack and a rule per input (107 chars each, 57% of n=8). Now they sit on two stacks read in turn into two pairs of unary counters, each read doubling the count and adding its bit (Horner), and a gate on the table lets the final count pop its block: about a dozen stacks whose rules do not grow with n. Blocks of 2 and 8 rows left the race on 2026-12-24. Random tables (3 seeds): 30.7-31.9% n=7, 32.2% n=8, 26.5% n=9, 19.6% n=10, 18.8% n=11, 15.9% n=12; random 1847 n=16 54,415 -> 52,331. Steps went from 5T/4-n+5 to floor((26T+6n+88)/12) through n=9. Since 2026-12-25 one stack holds the count and its tokens return on the input stack, where two pairs of stacks did; every input pops one of the two stacks that later take the halves; and the gate lays a `0` under both halves, so a block's rule names only the others. The three random tables at n=12 6,487 -> 5,826 (0.898), random 1847 n=8 2,631 -> 1,954, n=14 18,783 -> 18,130; a row takes up to 7,179 steps at n=12, 4,452 before."
+notes = "The stored table's high inputs pushed weights 2^j on a counter, a stack and a rule per input (107 chars each, 57% of n=8). Now they sit on two stacks read in turn into two pairs of unary counters, each read doubling the count and adding its bit (Horner), and a gate on the table lets the final count pop its block: about a dozen stacks whose rules do not grow with n. Blocks of 2 and 8 rows left the race on 2026-12-24; two came back on 2026-12-25. Random tables (3 seeds): 30.7-31.9% n=7, 32.2% n=8, 26.5% n=9, 19.6% n=10, 18.8% n=11, 15.9% n=12; random 1847 n=16 54,415 -> 52,331. Steps went from 5T/4-n+5 to floor((26T+6n+88)/12) through n=9. Since 2026-12-25 one stack holds the count and its tokens return on the input stack, where two pairs of stacks did; every input pops one of the two stacks that later take the halves; and the gate lays a `0` under both halves, so a block's rule names only the others. The three random tables at n=12 6,487 -> 5,826 (0.898), random 1847 n=8 2,631 -> 1,954 (1,616 with blocks of two), n=14 18,783 -> 18,130; a row takes up to 7,179 steps at n=12, 4,452 before."
+
+[ablations.two_row_blocks_20261225]
+kind = "replay"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1954, after = 1616, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+baseline_revision = "7e693c1172a630dbfb4018669509a684bdbedd45"
+notes = "Blocks of two rows have four kinds to name, not sixteen, and one low input reads a half where two did. Random tables 0.790 of the size at n=6, 0.775 at n=7, 0.832 at n=8, 0.963 at n=9, none shorter from n=10. An ignored input could make a program longer: random with the first ignored, n=8, 1,697 and 1,712 chars where reading it took 1,356, now 1,360."
 
 [audits]
 blind_reimplementation = 2026-12-02

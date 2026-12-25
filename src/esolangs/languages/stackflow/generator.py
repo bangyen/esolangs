@@ -15,8 +15,8 @@ between two read ones under the next read input's stack.  A leaf halts by
 popping an added stack holding only a halt symbol.
 
 Three others ship where shorter.  From four read inputs the table is the
-contents of one stack, popped down to the row by a Horner counter
-(``stored.py``).  A weighted sum of the inputs pops that many answers
+contents of one stack, two rows a symbol or four, popped down to the row by a
+Horner counter (``stored.py``).  A weighted sum of the inputs pops that many answers
 (:func:`.stored.summed_table`): majority at n=12, 509 chars.  A table few
 states answer is walked (:func:`_walk`): all inputs on one stack, one rule a
 state on stack 1 and on stack 2, whatever n: n=12 two adjacent ones, 758 chars.
@@ -52,6 +52,9 @@ from esolangs.languages.stackflow._text import (
     symbols,
 )
 from esolangs.languages.stackflow.stored import stored_table, summed_table
+
+#: Inputs that pick a row within a symbol of the stored table.
+_LOW = (1, 2)
 
 #: A subtable and its :func:`_place`; a leaf is its bit, at 0.
 type _Node = tuple[str, int]
@@ -207,8 +210,8 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     # Execution takes the last input first, and so does the machine.
     if found := machine(read_at(request.table, list(range(n - 1, -1, -1)), n)):
         candidates.append(_walk(found, n))
-    if len(used) >= 4 and (stored := stored_table(request.table, n, used)):
-        candidates.append(stored)
+    if len(used) >= 4:
+        candidates += [stored_table(request.table, n, used, low) for low in _LOW]
     return min(candidates, key=lambda layout: len(layout.source))
 
 

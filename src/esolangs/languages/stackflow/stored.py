@@ -1,7 +1,8 @@
 """StackFlow's table as a stack's initial contents, popped down to the row.
 
 A symbol costs 4 characters in a stack's contents and about 45 as a rule, so a
-block of four rows is one symbol of the table stack and a rule a kind.
+block of four rows is one symbol of the table stack and a rule a kind.  Blocks of
+two rows have four kinds, not sixteen, which is shorter through nine inputs.
 
     inputs        all on one stack, where `0` pops the first of two stacks and
                   `1` the second.  Above the two low inputs these hold `y`:
@@ -19,6 +20,7 @@ block of four rows is one symbol of the table stack and a rule a kind.
     ignored ones  a high one is read under `n`, which hides the second `y` for
                   a read, and `r` puts that back; those before the first read
                   input or between the low two are never popped
+    two rows      a half is an answer, and one low input picks it
 """
 
 from collections import Counter
@@ -36,11 +38,11 @@ from esolangs.languages.stackflow._text import (
 )
 
 
-def stored_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
-    """Store four rows a symbol; ``used`` lists the essential inputs."""
-    a, b, *rest = used
+def stored_table(truth_table: str, n: int, used: list[int], low: int) -> TemplateLayout:
+    """Store ``2**low`` rows a symbol, 2 or 4; ``used`` lists the essential inputs."""
+    first, b, rest = used[0], used[low - 1], used[low:]
     # The low inputs share a stack with the rest unless ignored ones part them.
-    main = 1 + (b > a + 1)
+    main = 1 + (b > first + 1)
     count, gate, store, zero, one, halt, out = range(main + 1, main + 8)
     high = len(rest)
     full = read_at(truth_table, used, n)
@@ -64,16 +66,16 @@ def stored_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
 
     reads = [f"`0`: pop {zero}", f"`1`: pop {one}"]
     contents: list[str | InputSlot] = ["h"]
-    if a:
-        contents += [INPUT] * a
+    if first:
+        contents += [INPUT] * first
         contents.append("h")
-    contents.append(INPUT)
+    contents += [INPUT] * (low - 1)
     if main > 1:
         rules = ["`h`: halt", *reads, "`n`: pop 2"]
         add(1, [*contents, "n"], rules)
-        contents = ["h", *[INPUT] * (b - a - 1)]
+        contents = ["h", *[INPUT] * (b - first - 1)]
     contents += [INPUT, "s", "e"]
-    for before, at in pairwise(used[1:]):
+    for before, at in pairwise([b, *rest]):
         if before > b:
             contents.append("s")
         if skipped := at - before - 1:
@@ -105,24 +107,24 @@ def stored_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
     add(gate, ["c"], rules)
 
     # A half is a leaf's bit, or reads the first input, whose bit picks it.
-    half = {"00": "0", "11": "1", "01": "!", "10": '"'}
+    half = {"0": "0", "1": "1", "00": "0", "11": "1", "01": "!", "10": '"'}
 
     def laid(pair: tuple[str, str]) -> str:
         """Push a block's halves over the gate's `0`."""
         named = zip(pair, (zero, one), strict=True)
-        return push(*((half[bits], at) for bits, at in named if bits != "00"))
+        return push(*((half[bits], at) for bits, at in named if half[bits] != "0"))
 
     rules = [f"`{name}`: {laid(pair)}pop {count}" for pair, name in symbol.items()]
     contents = ["h", *(symbol[pair] for pair in reversed(halves))]
     add(store, contents, ["`h`: halt", *rules])
     landed = [{pair[at] for pair in halves} for at in (0, 1)]
-    split = (landed[0] | landed[1]) - {"00", "11"}
+    split = (landed[0] | landed[1]) & {"01", "10"}
     for at, number in enumerate((zero, one)):
         rules = [f"`y`: {push(('y', number), *[('v', count)] * at)}pop {main}"]
         if at and skips:
             rules.append(f"`n`: pop {main}")
         leaves = {"0", *(bits[at] for bits in split)}
-        leaves |= {"1"} if "11" in landed[at] else set()
+        leaves |= {half[bits] for bits in landed[at] - split}
         rules += [f"`{bit}`: {push((bit, out))}pop {halt}" for bit in sorted(leaves)]
         for bits in sorted(split & landed[at]):
             # Its own `0` is the one it lay on.

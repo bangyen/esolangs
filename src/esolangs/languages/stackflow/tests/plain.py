@@ -56,6 +56,8 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "shared subtrees": ("_place", lambda at: at),
     "signed weights": ("signed_sums", ()),
-    "stored table": ("stored_table", None),
+    "stored table": ("stored_table", ...),
+    "blocks of two rows": ("_LOW", (2,)),
+    "blocks of four rows": ("_LOW", (1,)),
     "state walk": ("machine", None),
 }
