@@ -160,10 +160,12 @@ def compile_stacks(machine: Machine, start: tuple[int, int]) -> str:
     return "\n".join(draw("".join(code), Glyphs("?\\", 1, "!")))
 
 
+@pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_stacks, _run, count=20)
 
 
+@pytest.mark.medium
 def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
     first, second = extra_steps(compile_stacks, "Super SNUSP")
     assert second == 2 * first

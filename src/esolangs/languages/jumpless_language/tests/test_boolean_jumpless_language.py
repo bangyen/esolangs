@@ -47,6 +47,7 @@ def test_every_table_form_answers(seed: int) -> None:
             _answers(program, table)
 
 
+@pytest.mark.medium
 def test_the_loop_writes_every_block() -> None:
     """Each block of 16 is in the string, and rows of several lines answer.
 

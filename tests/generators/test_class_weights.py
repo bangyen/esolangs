@@ -63,6 +63,7 @@ _SIGNED = {
 }
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("language", _LANGUAGES)
 def test_signed_sums_answer_every_way_round(language: str) -> None:
     for weights, output in _SIGNED.items():

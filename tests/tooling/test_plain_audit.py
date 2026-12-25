@@ -14,6 +14,7 @@ GENERATORS = [
 ]
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", GENERATORS)
 def test_plain_generators_answer_every_row(name) -> None:
     chosen = importlib.import_module(
@@ -31,6 +32,7 @@ def test_plain_generators_answer_every_row(name) -> None:
         assert "".join(got) == table
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_is_listed(name) -> None:
     """With each route in ``ROUTES`` off, the generator writes the plain program."""

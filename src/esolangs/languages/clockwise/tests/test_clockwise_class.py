@@ -198,6 +198,7 @@ def _ends(rows: list[str], text: str) -> bool:
         return False
 
 
+@pytest.mark.medium
 def test_an_input_that_halts_need_be_read_only_once() -> None:
     rng = random.Random(0)
     texts = [chr(code) for code in range(128)] + ["*U*", "U*", "\x7f\x00"]

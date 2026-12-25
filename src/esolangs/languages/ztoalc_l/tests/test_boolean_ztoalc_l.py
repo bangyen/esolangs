@@ -2,6 +2,8 @@
 
 from itertools import pairwise
 
+import pytest
+
 from esolangs.languages.ztoalc_l import walk
 from esolangs.languages.ztoalc_l.walk import Walk
 
@@ -28,6 +30,7 @@ def test_slotted_walks_never_repeat() -> None:
         assert jumps < 2.5 * len(slotted) / 3.5
 
 
+@pytest.mark.medium
 def test_looped_walks_test_the_line_under_the_loop() -> None:
     """One is found whatever follows, and each test jumps back into its loop."""
     before, lead, body, tail = 29, 5, 7, 2

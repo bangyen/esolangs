@@ -16,6 +16,7 @@ def _machine(states: int, rng: random.Random) -> Machine:
     return Machine((zero, one), answers, rng.randrange(states))
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("resume", ["at", "after"])
 def test_walks_any_small_machine(resume: str) -> None:
     """Every state count that fits, with ignored inputs before and after."""
