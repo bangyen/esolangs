@@ -11,15 +11,15 @@ follows the last read) and is then a leaf; a node whose halves agree reads its
 input untested.
 
 The stored lookup (lookup.py) pushes the table first and lets the inputs dig
-into it; it ships random tables from n=5.  The weighted lookup adds the inputs
-up where few sums decide the table.  A walk (walk.py) runs a table's state
-machine, one loop round an input.
+into it, eight rows an entry (n=12 random: 5,170 -> 4,045 chars).  The weighted
+lookup adds the inputs up where few sums decide the table.  A walk (walk.py)
+runs a table's state machine, one loop round an input.
 
 Size:
-    At most 5T/4 + O(sqrt T log T) chars, the stored lookup's; through n=4 the
+    At most 3T/4 + O(sqrt T log T) chars, the stored lookup's; through n=4 the
     worst is 39, 87, 160 and 325.
-    n=4 parity: 148 chars; n=10 random 1847: 1,702 chars;
-    n=12 random 1847: 5,138 chars.
+    n=4 parity: 148 chars; n=10 random 1847: 1,733 chars;
+    n=12 random 1847: 4,053 chars.
 
 Decisions:
     The tree writes a repeated subtree once per place it is reached: a
