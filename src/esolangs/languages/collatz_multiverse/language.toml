@@ -101,7 +101,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 10
 rule = "random"
 seed = 1847
-size = 4664
+size = 4634
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -118,7 +118,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 16
 rule = "random"
 seed = 1847
-size = 96988
+size = 96643
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -126,7 +126,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [ablations.quotient_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 23611, after = 10133, unit = "chars" }
+source = { before = 23611, after = 10040, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -139,7 +139,7 @@ notes = "A cell is a plain binary number spelled backwards as a q + b with both 
 [ablations.numbered_constants_20261225]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 11266, after = 10133, unit = "chars" }
+source = { before = 11266, after = 10040, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]

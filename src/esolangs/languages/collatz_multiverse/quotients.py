@@ -4,7 +4,7 @@ A cell is the number ``N`` whose bits are its rows.  ``t = a x + b`` run on an o
 ``t`` spells ``a t + b``, so ``N`` is spelled backwards from any ``a`` and ``b`` that
 leave an odd quotient.  Both names then carry bits.  A constant is the number of its
 own line, and a loop fills an array a line, named as the constant it multiplies by
-(:func:`_fill`; n=12 random 1847: 11,266 -> 10,133 chars).
+(:func:`_fill`; n=12 random 1847: 11,266 -> 10,040 chars).
 
 An assignment halves an even value and cannot clear it, so each step of the
 reading loop takes fresh cells.  Of ``t`` and ``t - 1`` one is odd: assigning zero
@@ -23,9 +23,10 @@ _TAKEN = frozenset("ABDEPQUVegijprstxz")
 #: Over a cell's rows: 6, so that no prefix is 3 or the loop's last index.
 _TOP = "110"
 
-#: How far apart the arrays' indices stand in value.  It may not grow with the table:
-#: the values would outgrow their number, and a digit try ever more factors.
-_STEP = 98
+#: How far apart the arrays' indices stand in value.  Any even step from 80 to 100
+#: is within 1% at n=10 to 14.  It may not grow with the table: the values would
+#: outgrow their number, and a digit try ever more factors.
+_STEP = 100
 
 #: What the loop reads.
 _FIRST = ("E[k3]=z x+k1", "i=z x+k1", "j=z x+k3", "E=z x+k1")
