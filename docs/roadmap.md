@@ -175,6 +175,11 @@ three lines an input (18%).  Reading an input in two lines saves at most
 weight lines go.  A pool of K constants against cells carrying 2 log2 K
 bits a line is at best ~9 lines (~7%) under the swept pool size, so the
 two together stay near 13%/12%, under the 20% declining bar.
+At n=12 no part clears either (random, 2026-12-25).  63% is 289 cell lines of 25
+characters, 17 of them fixed, so only the two names carry the table: at most
+`2 log2 E - 1` bits a line for E named values, 17.7 where 14.2 pass now.  10% needs
+16.8; larger constants reach 14.7, and closer takes a search.  Inputs read in two lines
+with no weight constants would be 0.92 and constants in one line 0.98.
 
 Reattempted 2026-12-20 (notes/gap-reattempt/), no lever over the bar:
 Quassaunt's low-input loop leaves ~11% (no Dup; ~35-40 characters a global
