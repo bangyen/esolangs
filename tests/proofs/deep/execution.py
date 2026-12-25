@@ -13,7 +13,7 @@ from pathlib import Path
 # Run as a script (not under pytest), the repo root is not on the path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from esolangs import describe, encode_inputs, generate
+from esolangs import GeneratorCapError, describe, encode_inputs, generate
 from esolangs.debugger import make_vm
 from esolangs.operations.instantiation import instantiate
 from esolangs.registry import BY_BOOLEAN
@@ -28,7 +28,7 @@ from tests.support.witness_tables import row_bits
 #: Cost band; see ``__main__.py``.  It steps every generator's program at
 #: rising arity, which is tens of seconds and so cannot sit in CI.
 BAND = "by-hand"
-COST = 240.0
+COST = 300.0
 
 #: Most per-added-input growth in commands a settled generator may show.
 #: Shared with ``linearity.py``: a single pass over the table doubles.
@@ -65,9 +65,10 @@ WINDOW = 5
 #: Rows stepped per arity.  See "Rows are sampled" above.
 ROW_SAMPLE = 6
 
-#: A program still running after this many commands is reported, not guessed
-#: at.  Also what stops a non-halting row from running forever.
-STEP_CAP = 2_000_000
+#: A row still running after this many commands fails the language: dropping it
+#: would understate the maximum.  Also what stops a non-halting row from
+#: running forever.  Markont's dense rows reach 3,454,358 (n=11).
+STEP_CAP = 10_000_000
 
 #: Arity ceilings.  Fixed rather than a time budget, for the reason
 #: ``linearity.py`` gives: a wall-clock cutoff climbs further on a fast
@@ -113,6 +114,13 @@ class Growth:
     commands: int = 0
     reason: str = ""
     step: float | None = None
+    #: What the generator or interpreter raised, or a row past ``STEP_CAP``;
+    #: either fails the language even where exempt.
+    error: str = ""
+
+
+class UnfinishedError(RuntimeError):
+    """A sampled row reached ``STEP_CAP`` without answering."""
 
 
 def _rows(table: str, halts: str | None) -> list[int]:
@@ -168,7 +176,7 @@ def run_to_answer(
 
 
 def _commands(name: str, table: str) -> int | None:
-    """Worst sampled row's command count, or ``None`` if none finished."""
+    """Worst sampled row's command count, or ``None`` if no row is sampled."""
     facts = describe(name)
     halts = None
     if facts.answer_mode == "termination":
@@ -185,7 +193,9 @@ def _commands(name: str, table: str) -> int | None:
         else:
             source, stdin = program, encode_inputs(name, bits, truth_table=table)
         steps = run_to_answer(make_vm(name, source, stdin=stdin), STEP_CAP)
-        if steps is not None and (worst is None or steps > worst):
+        if steps is None:
+            raise UnfinishedError(f"row {row} of n={inputs} passed {STEP_CAP} commands")
+        if worst is None or steps > worst:
             worst = steps
     return worst
 
@@ -204,8 +214,8 @@ def _series(
     for n in range(1, top + 1):
         try:
             count = _commands(name, table(n))
-        except Exception:
-            break
+        except GeneratorCapError:
+            break  # the documented ceiling
         if count is None or count == 0:
             continue
         out.append((n, count))
@@ -278,7 +288,10 @@ def measure(
     if name in EXEMPT:
         return Growth(name, reason=EXEMPT[name])
     top = ARITY_OVERRIDE.get(key, ceiling)
-    series = _series(name, top, table)
+    try:
+        series = _series(name, top, table)
+    except Exception as exc:  # reported per language, the others still measured
+        return Growth(name, error=f"{type(exc).__name__}: {exc}")
     if len(series) < MIN_RUNGS:
         return Growth(name, reason="too few arities produced a halting row")
     start = _regime_start(series)
@@ -330,6 +343,9 @@ def main() -> int:
     for at, row in enumerate(measured):
         key = by_display[row.generator]
         dense = measure(key, row.generator, _dense, DENSE_ARITY)
+        if row.error or dense.error:
+            measured[at] = row if row.error else dense
+            continue
         if dense.ratio is None:
             if row.generator in poly and row.generator not in exempt:
                 measured[at] = dense
@@ -354,7 +370,8 @@ def main() -> int:
     for row in sorted(measured, key=lambda r: -(r.ratio or 0)):
         tag = "  [exempt]" if row.generator in exempt else ""
         if row.ratio is None:
-            print(f"  {row.generator:30s} {'UNPROVEN':>7s}  {row.reason}{tag}")
+            why = row.error or row.reason
+            print(f"  {row.generator:30s} {'UNPROVEN':>7s}  {why}{tag}")
             continue
         print(
             f"  {row.generator:30s} x{row.ratio:6.3f} {row.commands:9d}  "
@@ -364,7 +381,8 @@ def main() -> int:
     failures = [
         row
         for row in measured
-        if (row.ratio is None and row.generator not in exempt)
+        if row.error
+        or (row.ratio is None and row.generator not in exempt)
         or (
             row.ratio is not None
             and row.generator not in unmeasured
@@ -404,7 +422,7 @@ def main() -> int:
         print(f"\n{len(failures)} generator(s) not exempt exceed it:")
         for row in failures:
             detail = (
-                row.reason
+                row.error or row.reason
                 if row.ratio is None
                 else f"x{row.ratio:.3f} at n={row.arity} ({row.commands} commands)"
             )

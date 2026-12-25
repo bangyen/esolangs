@@ -12,10 +12,11 @@ from esolangs.registry import BY_BOOLEAN
 from tests.proofs._ledger import UNSETTLED_SCALING
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs._roadmap import SETTLED, TOTAL, Audit, AuditRow, load
-from tests.proofs.deep import deep_arities
+from tests.proofs.deep import deep_arities, execution
 from tests.proofs.deep.execution import EXEMPT as _EXECUTION_EXEMPT
 from tests.proofs.deep.execution import exempt_generators as execution_exempt
-from tests.proofs.deep.linearity import _fails, exempt_generators, judge
+from tests.proofs.deep.linearity import _fails, _series, exempt_generators, judge
+from tests.support.witness_tables import parity
 
 #: Every verdict the audit's three scaling columns are allowed to carry.
 #: Listed so a typo cannot quietly reclassify a row: anything unrecognized
@@ -171,3 +172,31 @@ def test_parities_on_different_routes_are_read_apart() -> None:
     """BrainIf's shape: every adjacent step changes route."""
     assert not _judged(lambda n, t: 9 * len(t) if n % 2 else 400 + 15 * n)
     assert _judged(lambda n, t: n * len(t) if n % 2 else 400 + 15 * n)
+
+
+def _raising(error: Exception) -> Callable[[str], str]:
+    """A linear generator that raises ``error`` past eleven inputs."""
+
+    def build(table: str) -> str:
+        if len(table) > 1 << 11:
+            raise error
+        return table
+
+    return build
+
+
+def test_only_a_cap_ends_a_series() -> None:
+    """A ``ValueError`` read as a ceiling, so the rungs below it passed."""
+    capped = _series(_raising(GeneratorCapError("cap")), parity, 13, area=False)
+    assert capped[-1][0] == 11
+    with pytest.raises(ValueError, match="bug"):
+        _series(_raising(ValueError("bug")), parity, 13, area=False)
+
+
+def test_a_row_past_the_step_cap_is_not_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It left the maximum, so the slowest row never counted."""
+    monkeypatch.setattr(execution, "STEP_CAP", 1)
+    growth = execution.measure("brainfuck", "brainfuck")
+    assert growth.error.startswith("UnfinishedError")

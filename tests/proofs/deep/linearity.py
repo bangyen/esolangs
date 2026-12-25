@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from math import sqrt
 from pathlib import Path
 
+from esolangs import GeneratorCapError
 from esolangs.compressed import CompressedText
 from esolangs.generation.grid import grid_area
 from esolangs.raster import Raster
@@ -115,6 +116,8 @@ class Growth:
     regime: int = 0
     #: The shapes that gave no reading, which fails the generator.
     reason: str = ""
+    #: What the generator raised, which fails it even where exempt.
+    error: str = ""
 
     @property
     def measured(self) -> bool:
@@ -141,8 +144,8 @@ def _series(
             program = fn(make(n))
             grid = area and not isinstance(program, Raster | CompressedText)
             out.append((n, grid_area(str(program)) if grid else source_units(program)))
-        except ValueError:
-            break  # a refusal is the generator's ceiling, not a failure
+        except GeneratorCapError:
+            break  # the documented ceiling; any other error fails the language
     return out
 
 
@@ -311,14 +314,17 @@ def judge(fn: Callable[[str], object], name: str, *, area: bool) -> Growth:
 
 def measure(key: str, name: str) -> Growth:
     """:func:`judge` the registered generator."""
-    fn = generator_for(BY_BOOLEAN[key].name)
-    return judge(fn, name, area=by_area(name))
+    try:
+        fn = generator_for(BY_BOOLEAN[key].name)
+        return judge(fn, name, area=by_area(name))
+    except Exception as exc:  # reported per language, the others still measured
+        return Growth(name, error=f"{type(exc).__name__}: {exc}")
 
 
 def _fails(row: Growth) -> str:
     """Why this generator fails the contract, or "" if it does not."""
-    if row.reason:
-        return row.reason
+    if row.error or row.reason:
+        return row.error or row.reason
     if row.trend is not None:
         if row.trend > MAX_DIFF_RATIO:
             return (
@@ -407,8 +413,9 @@ def main() -> int:
     )
     for row in sorted(measured, key=lambda r: -(r.trend or 0)):
         tag = "  [exempt]" if row.generator in exempt else ""
-        if row.reason:
-            print(f"  {row.generator:30s} {'UNPROVEN':>7s}  {row.reason}{tag}")
+        if row.error or row.reason:
+            why = row.error or row.reason
+            print(f"  {row.generator:30s} {'UNPROVEN':>7s}  {why}{tag}")
             continue
         where = f"{row.shape} n={row.arity}, from n={row.regime}"
         if row.trend is None:
@@ -426,7 +433,7 @@ def main() -> int:
     failures = [
         (row, why)
         for row in measured
-        if row.generator not in exempt and (why := _fails(row))
+        if (why := _fails(row)) and (row.generator not in exempt or row.error)
     ]
     xpass = sorted(
         row.generator for row in measured if row.generator in exempt and not _fails(row)

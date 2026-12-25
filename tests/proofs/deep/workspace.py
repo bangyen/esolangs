@@ -11,7 +11,7 @@ from typing import cast
 # Run as a script (not under pytest), the repo root is not on the path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from esolangs import describe, encode_inputs, generate
+from esolangs import GeneratorCapError, describe, encode_inputs, generate
 from esolangs.debugger import make_vm
 from esolangs.operations.instantiation import instantiate
 from esolangs.registry import BY_BOOLEAN
@@ -31,6 +31,7 @@ from tests.proofs.deep.execution import (
     STEP_CAP,
     STEP_GROWTH,
     WINDOW,
+    UnfinishedError,
     _dense,
     _growth,
     _rows,
@@ -82,10 +83,12 @@ class Growth:
     bits: int = 0
     reason: str = ""
     step: float | None = None
+    #: As ``execution.Growth.error``.
+    error: str = ""
 
 
 def _written(name: str, table: str) -> int | None:
-    """Worst sampled halting row's peak written bits, or ``None``."""
+    """Worst sampled row's peak written bits, or ``None`` if no row is sampled."""
     facts = describe(name)
     halts = None
     if facts.answer_mode == "termination":
@@ -112,10 +115,12 @@ def _written(name: str, table: str) -> int | None:
             return state.bits // 1000 if state.bits > EXACT_BITS else 1
 
         steps = run_to_answer(machine, STEP_CAP, sample)
-        if steps is not None and machine.dumps_on_the_post_halt_step:
+        if steps is None:
+            raise UnfinishedError(f"row {row} of n={inputs} passed {STEP_CAP} commands")
+        if machine.dumps_on_the_post_halt_step:
             complete_vm(machine, max_steps=0)
         state.sample(_capture_workspace(machine))
-        if steps is not None and (worst is None or state.bits > worst):
+        if worst is None or state.bits > worst:
             worst = state.bits
     return worst
 
@@ -184,8 +189,11 @@ def measure(
     for n in range(1, top + 1):
         try:
             bits = _written(name, table(n))
-        except Exception:
-            break
+        except GeneratorCapError:
+            break  # the documented ceiling
+        except Exception as exc:  # reported per language, the others still measured
+            error = f"{type(exc).__name__}: {exc}"
+            return Growth(name, workspace, error=error)
         if bits:
             series.append((n, bits))
     if len(series) < MIN_RUNGS:
@@ -234,6 +242,9 @@ def main() -> int:
             _dense,
             DENSE_ARITY if poly else MAX_ARITY,
         )
+        if growth.error or dense.error:
+            measured.append(growth if growth.error else dense)
+            continue
         if (dense.ratio is None and poly) or (
             dense.ratio is not None and (growth.ratio or 0) < dense.ratio
         ):
@@ -259,7 +270,8 @@ def main() -> int:
         if row.ratio is None:
             tag = "  [exempt]" if row.generator in exempt else ""
             print(
-                f"  {row.generator:30s} {row.workspace:7s} UNPROVEN  {row.reason}{tag}"
+                f"  {row.generator:30s} {row.workspace:7s} UNPROVEN  "
+                f"{row.error or row.reason}{tag}"
             )
             continue
         print(
@@ -274,13 +286,15 @@ def main() -> int:
     failures = [
         row
         for row in measured
-        if (row.ratio is None and row.generator not in exempt)
+        if row.error
+        or (row.ratio is None and row.generator not in exempt)
         or (row.ratio is not None and row.ratio > BOUND[row.workspace])
     ]
     if failures:
         print(f"\n{len(failures)} generator(s) exceed their workspace class:")
         for row in failures:
-            print(f"  {row.generator}: {row.reason or f'x{row.ratio:.3f}'}")
+            why = row.error or row.reason or f"x{row.ratio:.3f}"
+            print(f"  {row.generator}: {why}")
         return 1
     print(f"\nall {len(measured)} measured generators inside their class")
     return 0
