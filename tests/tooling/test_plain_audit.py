@@ -64,7 +64,6 @@ rotfuck
 s_bleq
 shakespeare
 slashes
-smu
 tubes
 unary
 underload

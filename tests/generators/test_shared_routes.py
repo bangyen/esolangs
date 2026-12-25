@@ -49,11 +49,10 @@ _SIZES = {
     EGL: 115; Emblema: 408; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236;
     IEBEL: 156; im a queue: 855; Inject: 141; INTERCAL: 403; Lorry: 662; Markont:
     878; Nandypants: 132; oBrainfuck: 164; Painfuck: 74; Pilas: 106; Qrain: 217;
-    ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu: 169;
-    Sonata: 130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes:
-    119; Unsquare: 160; Very logical esolang: 554; Would you rather read IRC logs
-    while dying in a trench or die in a trench while reading IRC logs?: 134; ZTOALC
-    L: 289
+    ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata:
+    130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes: 119;
+    Unsquare: 160; Very logical esolang: 554; Would you rather read IRC logs while
+    dying in a trench or die in a trench while reading IRC logs?: 134; ZTOALC L: 289
     """,
     "weights": """
     ///: 430; 1-866-025-4037: 985; artppeice: 1729; BFStack: 903; Blindfolded
