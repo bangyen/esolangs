@@ -69,7 +69,8 @@ six is about 0.94 (2026-12-25).  Vertical bar: three cells
 hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows whose
 reserve is the fuel.  OwO: a cell holds two
-rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.
+rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.  A lap costs 10 fixed
+characters of its 16; a fifth cell saves 9.1% at most at n=12 (2026-12-25).
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
 the windows, a cell each since 2026-12-25.  Back: 76% of a
 random n=12 program is the table, two rows a cell at 2.5 characters since
