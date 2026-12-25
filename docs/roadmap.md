@@ -99,6 +99,9 @@ and seven do not hold three (notes/hot-triples/).  Kiss: 93% is an atom a row, a
 the 256 shortest terms that would hold eight rows average 7.6 characters before
 anything tells them apart.  Whitespace: 97% is one binary number, and pushes of either
 sign and any length would hold 1.08 bits a character, 0.93 before anything joins them.
+B-tapemark: the one-input fold that 0d94dc20e removed is 0.8995 of the area on the three
+random tables at n=8 and 1 from n=10, but 0.921 on 100 tables at n=8; four columns are
+0.979 and two folds 1.
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
