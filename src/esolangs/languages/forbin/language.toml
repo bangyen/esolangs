@@ -7,17 +7,17 @@ admitted = 2026-08-14T11:00:53-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, a prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a loop reads an input and steps a small machine's state"
+qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, and a loop over a list of them counts the other inputs down to the one that answers; a loop reads an input and steps a small machine's state"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 32, "1" = 31, "2" = 31, "3" = 30, "4" = 29, "5" = 28, "6" = 26, "7" = 23 }, source_units = 150 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 128 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8, "4" = 6, "5" = 6, "6" = 8, "7" = 8 }, source_units = 155 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8 }, source_units = 112 }
-"01101001" = { commands_by_row = { "0" = 32, "1" = 31, "2" = 31, "3" = 28, "4" = 31, "5" = 28, "6" = 28, "7" = 27 }, source_units = 150 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
+"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 115 }
+"00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 12, "3" = 12 }, source_units = 99 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
 "0110100110010110" = { commands_by_row = { "0" = 41, "1" = 40, "2" = 40, "3" = 37, "4" = 40, "5" = 37, "6" = 37, "7" = 36, "8" = 40, "9" = 37, "10" = 37, "11" = 36, "12" = 37, "13" = 36, "14" = 36, "15" = 33 }, source_units = 150 }
-"1101001101101101" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 10, "3" = 10, "4" = 8, "5" = 8, "6" = 10, "7" = 10, "8" = 8, "9" = 8, "10" = 10, "11" = 10, "12" = 8, "13" = 8, "14" = 10, "15" = 10 }, source_units = 207 }
-"11111110" = { commands_by_row = { "0" = 32, "1" = 29, "2" = 29, "3" = 26, "4" = 31, "5" = 28, "6" = 30, "7" = 29 }, source_units = 150 }
+"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 187 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 142 }
 
 [schemes]
 folds_without_tree = true
@@ -64,7 +64,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1364
+size = 993
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -73,7 +73,7 @@ construction = "esolangs.languages.forbin.generator:forbin_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 3445
+size = 2595
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -83,13 +83,13 @@ version = 3
 construction = "esolangs.languages.forbin.generator:forbin_request"
 
 [resource_evidence.execution]
-# A statement is one unit however many names it assigns: the guards, shift
-# register and mask setup total O(n), and a walk steps one state an input.
-growth = "poly n"
+# The loop over the masks makes at most T / 4 passes; the setup is O(n)
+# statements however many names each assigns, and a walk steps one state an input.
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Variables are bits and closures: n inputs, a block of cells and a name a mask.
+# Variables are bits: n inputs and a name a mask; the list holds T / 4 more.
 growth = "linear"
 unit = "bits"
 
@@ -113,9 +113,9 @@ tests = [
 
 [ablations.reused_construction_20261104]
 kind = "measurement"
-audited = 2026-12-24
+audited = 2026-12-25
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 128 }
+source = { unit = "chars", value = 115 }
 scale = 1
 budget = 10
 band = "fast"
@@ -124,15 +124,15 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 
 [ablations.suffix_masks_20261203]
 kind = "measurement"
-audited = 2026-12-03
+audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1364 }
+source = { unit = "chars", value = 993 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.forbin.generator:forbin_request"
-notes = "Two column assignments per suffix level compute each mask once. One block argument supplies 4 to 64 answers. Without the masks the 12 benchmark tables are 1.71 times as long, 7 of them shorter with them."
+notes = "Two column assignments per suffix level compute each mask once, and an item of a list supplies 4 to 64 answers. One loop goes over the whole list and counts the other inputs down, 18 chars an input: a bit that turns 1 borrows from the next, and the pass that borrows from all prints its item. A tree of the prefix used to return a block of up to 32 masks to a function that halved it, about 22 chars a block and 250 for the function; the loop is 0.754 of that on three random tables at n=12 and 0.851 over the 12 benchmark tables, none longer, for T / 4 passes. Without the masks the 12 are 2.01 times as long, 8 of them shorter with them. Mean chars on random tables before and after: n=8 694 / 540, n=10 1364 / 993, n=12 3445 / 2595, n=14 10267 / 9049."
 
 [ablations.looped_reads_20261224]
 kind = "measurement"

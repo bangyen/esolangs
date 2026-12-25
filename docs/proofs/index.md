@@ -233,8 +233,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   tree.
 - Fish: Reads one grid cell per table entry with `g`, or walks a state machine's.
   An ignored input is read and popped with `i~`.
-- Forbin: The suffix-mask lookup selects a register argument, or a walk steps a
-  state.
+- Forbin: A loop over the suffix masks counts the other inputs down to the row's,
+  or a walk steps a state.
   An ignored input is read into the scratch name through `input_weights`.
 - im a queue: Enqueues one word of the table whole and lets the low inputs' zeros
   pick its entry; an instruction cannot be jumped over.
@@ -376,7 +376,7 @@ alone.
 | Fargo | tree | a factored expression; or, where inputs interchange, a word of answers halved once a set input; or calls that select among letters, each naming four rows | linear in characters | proved | linear in commands | linear in bits |
 | Fish | finite lookup | the inputs' weighted sum, a count where they interchange, is an index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column | linear in cells | proved | poly n in commands | poly n in bits |
 | Flipscript | tree | shorter of the shared decision diagram and a projected lookup with 48-bit words; a Gray-order scan answers above 62 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state | linear in characters | proved | linear in commands | poly n in bits |
-| Forbin | finite lookup | nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, a prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a loop reads an input and steps a small machine's state | linear in characters | proved | poly n in commands | linear in bits |
+| Forbin | finite lookup | nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, and a loop over a list of them counts the other inputs down to the one that answers; a loop reads an input and steps a small machine's state | linear in characters | proved | linear in commands | linear in bits |
 | FRACTRAN | parameterized tree | input exponents select a shared decision diagram, or address a word of packed answers; inputs whose weighted sum decides the table count on the prime 3 | linear in characters | proved | poly n in commands | linear in bits |
 | Globe | parameterized lookup | every input is an A or B symbol; one level per essential input makes its B odd, so the table's blocks or rows see the bit and keep the half it selects, and the one row left prints from F | linear in characters | proved | poly n in steps | linear in bits |
 | Hot | tree | AA0 branches on one framed input. Equal halves use A0A0, and a sum of weighted inputs can index a [list of outputs](hot-lookup.md#sums). A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each; a table [few states answer](hot-lookup.md#states) repeats one row of reads over its states | linear in characters | proved | linear in rewrites | linear in bits |

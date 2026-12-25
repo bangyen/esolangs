@@ -5,14 +5,15 @@ where ``b`` is 1 and ``for _:b..0`` where it is 0, so the pair is an if and an
 else (:func:`_tree`).
 
 From two inputs the last bits can first compute each distinct suffix mask once,
-so one argument supplies several rows (:func:`_mask_program`).  A table that few
+so one item of a list supplies several rows; a loop over the list counts the other
+inputs down to the row's item (:func:`_mask_program`).  A table that few
 states answer (:mod:`esolangs.generation.machine`) reads an input and steps the
 state in a loop (:func:`_walk`).  The shortest program wins.
 
 Size:
     O(T) characters;
-    n=8 constant zero: 80 chars; n=10 random 1847: 1,364 chars,
-    n=12 random 1847: 3,445 chars.
+    n=8 constant zero: 80 chars; n=10 random 1847: 993 chars,
+    n=12 random 1847: 2,595 chars.
 
 Decisions:
     The balanced spelling keeps a space only between two word tokens
@@ -209,7 +210,7 @@ def _reads(registers: Sequence[str], junk: str) -> str:
 def mask_inputs(n: int) -> int:
     """Largest k <= 6 with 2^k + 2k <= n, at least 2: at most 64 suffix rows.
 
-    Within 5.9% of the worst-case price's argmin at n=6..1024.
+    The best k on random tables at n=5..16 but 14, where 2 is 2.4% shorter.
     """
     k = 2
     while k < 6 and (1 << (k + 1)) + 2 * (k + 1) <= n:
@@ -218,7 +219,10 @@ def mask_inputs(n: int) -> int:
 
 
 def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
-    """Pass the value of a suffix mask in place of its individual table rows."""
+    """Loop over the table's suffix masks, counting the other inputs down.
+
+    A mask's register holds its bit at the last ``suffix`` inputs.
+    """
     width = 1 << suffix
     values = [int(table[row : row + width], 2) for row in range(0, len(table), width)]
     needed = set(values)
@@ -230,7 +234,7 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
         needed = {child for pair in pairs.values() for child in pair}
 
     names = _forbin_names()
-    junk, register = next(names), next(names)
+    junk = next(names)
     tail = list(islice(names, suffix))
     opposite = next(names)
     setup = [f"{opposite}=!{tail[-1]};"]
@@ -245,49 +249,16 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
         setup.append(f"for _:1..{tail[-depth]}{{{targets}={ones}}}")
         references = dict(zip(sorted(pairs), targets.split(","), strict=True))
 
-    remaining = len(values).bit_length() - 1
-    high = remaining // 2
-    prefix = list(islice(names, remaining))
-    size = 1 << (remaining - high)
-    cells = list(islice(names, size))
-    lines = [
-        "main{",
-        _reads(_registers(weights, junk, [*prefix, *tail]), junk),
-        *setup,
-        _register(register, cells, prefix[high:]),
-    ]
-
-    def branch(depth: int, index: int) -> None:
-        if depth == high:
-            start = index * size
-            arguments = ",".join(references[v] for v in values[start : start + size])
-            lines.append(f"return({register} {arguments})")
-            return
-        lines.append(f"for _:1..{prefix[depth]}{{")
-        branch(depth + 1, 2 * index + 1)
-        lines.append("}")
-        branch(depth + 1, 2 * index)
-
-    branch(0, 0)
-    lines.append("}")
-    return "\n".join(lines)
-
-
-def _register(table: str, cells: Sequence[str], bits: Sequence[str]) -> str:
-    """Return the function printing the cell of a block that ``bits`` index.
-
-    Each bit set slides the upper half of the live window over the lower, so
-    the first parameter ends up holding the entry.
-    """
-    body = []
-    live = len(cells)
-    for bit in bits:
-        half = live // 2
-        slide = f"{','.join(cells[:half])}={','.join(cells[half:live])}"
-        body.append(f"for _:1..{bit}{{{slide}}}")
-        live = half
-    body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
-    return f"{table} {','.join(cells)}{{{''.join(body)}}}"
+    prefix = list(islice(names, len(values).bit_length() - 1))
+    entry = next(names)
+    # Each pass takes one off the prefix, last bit first: a bit that turns 1
+    # borrows from the next, and the pass that borrows from all is the row's.
+    borrows = "".join(f"{bit}=!{bit};for _:1..{bit}{{" for bit in reversed(prefix))
+    return (
+        f"main{{{_reads(_registers(weights, junk, [*prefix, *tail]), junk)}"
+        f"{''.join(setup)}for {entry}:({','.join(references[v] for v in values)})"
+        f"{{{borrows}out 0,0,1,1,0,0,0,{entry}{'}' * len(prefix)}}}}}"
+    )
 
 
 def _is_word(char: str) -> bool:

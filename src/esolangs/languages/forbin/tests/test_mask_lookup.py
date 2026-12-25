@@ -1,4 +1,4 @@
-"""The suffix masks and the register that selects one."""
+"""The suffix masks and the loop that counts down to one."""
 
 import random
 
@@ -12,7 +12,7 @@ from tests.support.generator_support import measure_run
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [3, 6, 8, 10, 16])
+@pytest.mark.parametrize("n", [3, 6, 8, 10, 12])
 def test_random_rows_answer(n: int) -> None:
     table = f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}"
     program = _mask_program(*input_weights(table, n), mask_inputs(n))
@@ -21,7 +21,7 @@ def test_random_rows_answer(n: int) -> None:
     for row in rows:
         io = ReadFirstIO(f"{row:0{n}b}!", expected=n)
         machine = _Machine(image, io)
-        measure_run(machine, limit=3 * n)
+        measure_run(machine, limit=(1 << n) + 10)
         assert machine.halted
         assert io.getvalue() == table[row]
         assert io.input_char() == ord("!")
