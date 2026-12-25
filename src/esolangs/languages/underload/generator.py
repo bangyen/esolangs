@@ -86,6 +86,8 @@ _LASTING = "(:a~*):a~*"
 #: Two spare empty strings, then what pushes a marker and runs the string found
 #: on top.  A marker is two strings over empty ones.  The first pair leaves
 #: ``_LASTING`` where ``*`` or ``~*`` met it, the second where ``~*`` or ``~^`` did.
+#: Found by trying pairs of short strings in order of length (2026-12-25), as no
+#: rule for them is known; at most 13 stacks follow a command, all printing right.
 _MARKERS = f"()~()~((({_LASTING})~^*:)~((!)~^~)~)(!(!({_LASTING}))~(!(!))~)()"
 #: Print 1 if ``_LASTING`` is on top, 0 if an empty string is.
 _SHOW = "^^(0)~(1)~^!S"
