@@ -3,8 +3,8 @@
 A shared decision tree reads every input into one cell, whose last digit
 guards each read and jump.  Where few states read the inputs one at a time, a
 block of lines a state walks them (:mod:`.walk`): n=12 two adjacent ones
-2,380 -> 557 chars.  From six inputs a tree over most of them, into a dictionary
-of four-row words, races both (:mod:`.bank`): n=12 random 38,657 -> 25,861 chars.
+2,380 -> 557 chars.  From six inputs two kept values and a tree, into a dictionary
+of four-row words, races both (:mod:`.bank`): n=12 random 38,657 -> 20,326 chars.
 Width requests take a tree or a linear spatial lookup,
 which stores the table one cell an entry and walks to the selected one, its
 widest levels by loop.
@@ -12,7 +12,7 @@ Cells only count up, so a '0' after a '1' read climbs 48 lines in a fresh cell.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:
-    9,427 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
+    7,954 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
     28n+11 for one;
     n=8 zero: 994 chars.
 

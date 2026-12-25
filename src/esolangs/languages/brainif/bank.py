@@ -1,70 +1,80 @@
-"""BrainIf lookup: a tree over most inputs, into a dictionary of four-row words.
+"""BrainIf lookup: two kept values and a tree, into a dictionary of four-row words.
 
-The first three inputs are kept as a cell's value.  Each leaf of the tree over
-the next ones jumps by that value to the word its four rows hold, whose code
-reads the last two.
+The first three inputs are kept as one cell's value and up to three more as
+another's; a tree reads the rest but two.  Each leaf tries the second value, a
+line a group, and the group's lines jump by the first to the word its four rows
+hold, whose code reads the last two.
 """
 
 from collections import Counter
-from collections.abc import Callable
 
 from esolangs.languages.brainif._assembly import _climb, _resolve
 
-#: Inputs kept as a value, and inputs that a word holds.
+#: The most inputs a value keeps, and the inputs a word holds.
 _KEPT, _WORD = 3, 2
+#: Read over either digit.
+_READ = ["if 48 increment", "if 49 input"]
+
+
+def _keep(bits: int, base: int) -> list[str]:
+    """Count ``bits`` inputs, the first over a 0, into the cell on the right.
+
+    The pointer moves there on a 1 only: a 0 is below ``base`` or above every
+    value, so no line fires on it.
+    """
+    out = ["if 0 input"]
+    for at in range(bits):
+        weight = 1 << (bits - 1 - at)
+        values = range(base, base + (1 << bits), 2 * weight)
+        out += [*(_READ if at else []), "if 49 move right"]
+        out += [f"if {v + i} increment" for v in values for i in range(weight)]
+        out += [f"if {v + weight} move left" for v in values]
+    return out
 
 
 def bank(table: str) -> str | None:
     """Return the bank of ``table``, or None below six inputs."""
     n = len(table).bit_length() - 1
-    height = n - _KEPT - _WORD
-    if height < 1:
+    second = min(_KEPT, n - _KEPT - _WORD)
+    if second < 1:
         return None
+    height = n - _KEPT - _WORD - second
     words = [table[at : at + 4] for at in range(0, len(table), 4)]
-    out = ["if 0 goto @kept"]
-    out += ["@0", "if 49 move right", *_climb(), "if 48 output", "if 48 goto @end"]
-    out += ["@1", "if 48 increment", "if 49 output", "if 49 goto @end"]
-    read = ["if 48 increment", "if 49 input"]
+    # Words come first, so most lines that name one have two digits to write.
+    out = ["if 0 goto @start"]
 
-    def fork(halves: tuple[str, str]) -> list[str]:
-        return [f"if {48 + bit} goto @{half}" for bit, half in enumerate(halves)]
+    def fork(zero: str, one: str) -> list[str]:
+        return [f"if 48 goto @{zero}", f"if 49 goto @{one}"]
 
-    for pair in sorted({word[at : at + 2] for word in words for at in (0, 2)}):
-        out += [f"@{pair}", *read, *fork((pair[0], pair[1]))]
     for word, _ in Counter(words).most_common():
-        # The kept value is below 48: the first read that matches it leaves a
+        # The first value is below 48: the first read that matches it leaves a
         # digit, which skips the others.
         out += [f"@{word}", *(f"if {value} input" for value in range(1 << _KEPT))]
-        out += fork((word[:2], word[2:]))
+        out += fork(word[:2], word[2:])
+    for pair in sorted({word[at : at + 2] for word in words for at in (0, 2)}):
+        out += [f"@{pair}", *_READ, *fork(pair[0], pair[1])]
+    out += ["@0", "if 49 move right", *_climb(), "if 48 output", "if 48 goto @end"]
+    out += ["@1", "if 48 increment", "if 49 output", "if 49 goto @end"]
 
-    def tree(name: str, bits: int, leaf: Callable[[int], list[str]], at: int) -> None:
-        """Test ``bits`` more inputs, the first read already, then write the leaf."""
-        if not bits:
-            out.extend(leaf(at))
+    # The first value's reads leave a 49, where the second counts from.
+    out += ["@start", "if 0 move right", *_keep(_KEPT, 0)]
+    out += ["if 48 increment", "if 49 move left", *_keep(second, 49)]
+
+    def tree(bits: int, at: int, digits: list[int]) -> None:
+        """Read ``bits`` more inputs over ``digits``, then write the groups left."""
+        if bits:
+            out.extend(_READ if len(digits) > 1 else [f"if {digits[0]} input"])
+            out.append(f"if 49 goto @{bits}_{at}")
+            tree(bits - 1, 2 * at, [48])
+            out.append(f"@{bits}_{at}")
+            tree(bits - 1, 2 * at + 1, [49])
             return
-        out.extend([*read, f"if 49 goto @{name}{bits}_{at}"])
-        tree(name, bits - 1, leaf, 2 * at)
-        out.append(f"@{name}{bits}_{at}")
-        tree(name, bits - 1, leaf, 2 * at + 1)
+        # A 49 may be the second value too, so it goes first.
+        out.extend(f"if {digit} move right" for digit in digits)
+        for value in range(1 << second):
+            out.append(f"if {49 + value} move right")
+            group = words[(value << height) + at :: 1 << (height + second)]
+            out.extend(f"if {i} goto @{word}" for i, word in enumerate(group))
 
-    def keep(value: int) -> list[str]:
-        """Count to ``value`` in a fresh cell and go back to the digit."""
-        digit = 48 + value % 2
-        counted = [f"if {below} increment" for below in range(value)]
-        back = [f"if {value} move left", f"if {digit} goto @groups"]
-        return [f"if {digit} move right", *counted, *back]
-
-    def picked(group: int) -> list[str]:
-        """Go back to the kept value and jump by it."""
-        chosen = enumerate(words[group :: 1 << height])
-        jumps = [f"if {value} goto @{word}" for value, word in chosen]
-        return [f"if {48 + group % 2} move right", *jumps]
-
-    out += ["@kept", "if 0 input"]
-    start = len(out)
-    tree("kept", _KEPT, keep, 0)
-    # The first read is of an empty cell.
-    del out[start : start + len(read)]
-    out.append("@groups")
-    tree("group", height, picked, 0)
+    tree(height, 0, [49, 48])
     return _resolve([*out, "@end"])

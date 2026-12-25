@@ -12,7 +12,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "one input cell and a decision tree whose equal subtrees stand once a level, a small state machine walked a block of lines a state, or a tree over most inputs into a dictionary of four-row words; width requests retain tree/spatial readers"
+qualification = "one input cell and a decision tree whose equal subtrees stand once a level, a small state machine walked a block of lines a state, or two kept values and a tree over most inputs into a dictionary of four-row words; width requests retain tree/spatial readers"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 29, "2" = 29, "3" = 32, "4" = 28, "5" = 29, "6" = 28, "7" = 28 }, source_units = 349 }
@@ -43,16 +43,16 @@ archive_context = { audited = "2026-10-27" }
 
 [ablations.word_bank]
 kind = "replay"
-baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 37502, after = 25861, unit = "chars" }
+source = { before = 25861, after = 20325, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.brainif.generator:brainif_request"
-notes = "The first three inputs are kept as a value, a tree over the next reads each leaf into a jump a value, and a dictionary holds each distinct four-row word once. Three random tables at n=12: 0.673; 12 benchmark tables 0.980 (one shorter). Selectors of 2 and 4 inputs: 0.835 and 0.678."
+notes = "Six inputs are kept as two values, a tree over the next reads each leaf, and a group of eight jump lines takes one line to pick, not a tree leaf of three or four; a read over a known digit is one line. A dictionary holds each distinct four-row word once. Three random tables at n=12: 25,861, 25,854, 25,858 -> 20,326, 20,328, 20,323; n=14: 0.76. Second values of 2 and 4 inputs: 20,800 and 20,464; a first value of 4: 21,509. 1,024 jump lines of 14 chars are 70% of it."
 
 
 [audits]
@@ -86,7 +86,7 @@ construction = "esolangs.languages.brainif.generator:brainif_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 9427
+size = 7954
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainif.generator:brainif_request"
