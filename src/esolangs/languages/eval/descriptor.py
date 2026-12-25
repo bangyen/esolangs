@@ -14,7 +14,12 @@ def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.template import TemplateLayout
     from esolangs.generation.wrap import _eval
-    from esolangs.registry._backend import BooleanBackend, SourceLayout, TemplateSpec
+    from esolangs.registry._backend import (
+        BooleanBackend,
+        Shape,
+        SourceLayout,
+        TemplateSpec,
+    )
     from esolangs.registry._operations import OperationRef
 
     return BooleanBackend(
@@ -25,6 +30,8 @@ def _backend() -> BackendDefinition:
             wrap=_eval,
         ),
         template=TemplateSpec(pair=("0", "`")),
+        # Ships a stored table where shorter, which shares no repeated block.
+        shape=Shape.REDUCING,
     )
 
 

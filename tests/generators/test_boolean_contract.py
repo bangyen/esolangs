@@ -155,7 +155,7 @@ def test_every_unsampled_generator_shape(name: str) -> None:
 
 
 def _check_shape(name: str) -> None:
-    """A tree folds ignored inputs; a reducing sum drops them."""
+    """A tree folds ignored inputs; a reducing construction drops them."""
     fn = generator_for(name)
     assert fn is not None
     full_table, folded_tables = load_certification(LANGUAGES[name]).folding_probe or (

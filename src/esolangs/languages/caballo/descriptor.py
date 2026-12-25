@@ -14,7 +14,7 @@ from esolangs.runtime._definition import RuntimeSpec
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.wrap import wrap_chars
-    from esolangs.registry._backend import BooleanBackend, SourceLayout
+    from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -26,6 +26,8 @@ def _backend() -> BackendDefinition:
             # Whitespace is ignored, and a ``(...)`` group is code: any break is safe.
             wrap=wrap_chars,
         ),
+        # Ships a stored table where shorter, which shares no repeated block.
+        shape=Shape.REDUCING,
     )
 
 

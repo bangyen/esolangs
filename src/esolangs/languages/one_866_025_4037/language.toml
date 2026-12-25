@@ -26,6 +26,7 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 notes = "Two characters for each two rows: a backtick and the letter that makes six fixed arguments read the last input and print. A tree over annealed four-row leaves took 1,651, a flat list of those 1,249. The three random tables at n=12: 6,399, 6,403, 6,385 with that tree -> 4,215 each (0.659); n=14 25,721 -> 16,507; n=5 takes 137 against the bare tree's 125 at most. A leaf goes on with the leaves left after it, so the program halts at a read past the input, once; the tree did not read there, and a replay against it needs the same reads."
 
 [catalogue]
+sharing_exempt = "a tree that cannot share: ? reads on every path and a K'OQR term cannot name a shared subtree; dense tables ship a flat list, a leaf every two rows"
 folding_ignored_read = "a read is itself the branch: ? reads on every path, so an ignored input keeps a read node per path below it, and a K'OQR term cannot name the subtree they share"
 
 [evidence]
