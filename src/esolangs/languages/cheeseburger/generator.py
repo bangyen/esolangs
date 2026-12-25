@@ -9,10 +9,11 @@ For a weight of -w the cells swap, so a 0 adds w.
 
 Three things shorten that.
 
-- *Windows* (``b``): a table cell holds a pointer into a de Bruijn string
-  that has every ``2^b``-bit block as a window, so one cell answers ``2^b``
-  rows and the last b inputs index the window.  Cell k holds k for each
-  window, so ``~k 4`` writes window k ([ablations.layouts]).
+- *Windows* (``b``, 2 or 3): a table cell holds a pointer into a de Bruijn
+  string that has every ``2^b``-bit block as a window, so one cell answers
+  ``2^b`` rows and the last b inputs index the window.  Cell k holds k for
+  each window in use, so ``~k 4`` writes window k; the string's bits lie
+  between those cells, and ``+k`` sets a 1 ([ablations.layouts]).
 - *Chunks* (``high``): the first inputs index an array of pointers to chunks
   of the table, so the weights add up to about ``2 sqrt(T)`` and not T, and
   equal chunks are stored once.
@@ -21,8 +22,9 @@ Three things shorten that.
   input is 1, so the offset costs nothing (n=12 a < b: 10,464 -> 1,853 chars).
 
 Size:
-    O(T): 8 chars a row, or 9 a cell of 4 rows, and O(sqrt(T)) around them;
-    n=4 parity: 343 chars, n=12 random 1847: 10,464 chars.
+    O(T): 8 chars a row, or 9 a cell of 4 rows, or 10 a cell of 8 past about
+    3,400 for its windows, and O(sqrt(T)) around them;
+    n=4 parity: 343 chars, n=12 random 1847: 9,188 chars.
 """
 
 from collections import Counter
@@ -38,10 +40,10 @@ from esolangs.runtime._program import Program
 _S, _X, _D, _ZERO = 2, 3, 4, 9
 #: Cells holding the addresses of cell 1 and of S, X and D.
 _TO_ONE, _TO_S, _TO_X, _TO_D = 5, 6, 7, 8
-#: Where the windows' cells start, and the table: past the cells 48 and 49.
-_WINDOWS, _TABLE = 10, 50
-#: Inputs that pick a bit of a window.
-_BITS = 2
+#: Where the written cells start: past the cells 48 and 49.
+_FIRST = 50
+#: Inputs that pick a bit of a window, in the small windows and the wide ones.
+_BITS, _WIDE = 2, 3
 
 
 def cheeseburger(truth_table: str) -> str:
@@ -56,8 +58,11 @@ def cheeseburger(truth_table: str) -> str:
     entries = read_at(truth_table, kept, n)
     weights = tuple(1 << (k - 1 - i) for i in range(k))
     programs = [_lookup(entries, n, kept, weights, 0, 0)]
-    if k > _BITS:
-        programs.append(_lookup(entries, n, kept, weights, _BITS, _named(k - _BITS)))
+    programs += [
+        _lookup(entries, n, kept, weights, b, _named(k - b))
+        for b in (_BITS, _WIDE)
+        if k > b
+    ]
     if (signed := signed_sum(entries, k)) is not None:
         programs.append(_lookup(signed.outputs, n, kept, signed.weights, 0, 0))
     return min(programs, key=len)
@@ -68,28 +73,31 @@ def _named(inputs: int) -> int:
     return (inputs - 1) // 2
 
 
-def _repeated(chunks: list[str]) -> set[str]:
+def _repeated(chunks: list[tuple[str, ...]]) -> set[tuple[str, ...]]:
     """Return the chunks to store once."""
     return {chunk for chunk, uses in Counter(chunks).items() if uses > 1}
 
 
-def _prelude(b: int) -> tuple[list[str], dict[str, int]]:
-    """Set the fixed cells and windows; return the cell each block copies."""
-    lines = ["+0"] * 48 + [f"+{_TO_ONE}", f"~{_ZERO} {_TO_ONE}", "+1"]
-    for cell, value in ((_TO_S, _S), (_TO_X, _X), (_TO_D, _D)):
-        lines += [f"+{cell}"] * value
-    # ``~source D`` writes the cell for a block of 2^b answers.
-    source = {"0": _ZERO, "1": _TO_ONE}
+def _windows(b: int, first: int, blocks: set[str]) -> tuple[list[str], dict[str, int]]:
+    """Write the windows from cell ``first`` on; return the cell each block copies.
+
+    Window ``m`` is the bits at cells ``first + 2m + 1``, ``+ 3``, ...; a bit is the
+    address of its digit, so only a 1 is written.  The cell before its first bit
+    holds its own address, which is what a copy through it leaves in the table.
+    """
     if not b:
-        return lines, source
-    width = 1 << b
-    string = de_bruijn(width)
-    lines += [f"+{_D}"] * _WINDOWS
-    lines += [f"~{_TO_D} {_D}", f"+{_D}"] * (1 << width)
-    for bit in string:
-        lines += [f"~{source[bit]} {_D}", f"+{_D}"]
-    lines.pop()  # nothing follows the last cell
-    return lines, {string[m : m + width]: _WINDOWS + m for m in range(1 << width)}
+        return [], {"0": _ZERO, "1": _TO_ONE}
+    string = de_bruijn(1 << b)
+    lines: list[str] = []
+    source: dict[str, int] = {}
+    for at, bit in enumerate(string):
+        block = string[at : at + (1 << b)]
+        if block in blocks:
+            source[block] = first + 2 * at
+            lines.append(f"~{_TO_D} {_D}")
+        lines += [f"+{_D}"] * 2
+        lines += [f"+{first + 2 * at + 1}"] * int(bit)
+    return lines, source
 
 
 def _lookup(
@@ -97,33 +105,40 @@ def _lookup(
 ) -> str:
     """Store ``entries`` as chunks of windows; index chunk, window and bit.
 
-    ``high`` inputs name a chunk, the last ``b`` a bit of a window; 0 is no
-    array of chunks and no windows.  Without either, ``weights`` index
-    ``entries`` from the sum of the negative ones.
+    ``high`` inputs name a chunk, the last ``b`` a bit of a window; 0 is one
+    chunk and no windows.  Without either, ``weights`` index ``entries`` from
+    the sum of the negative ones.
     """
-    lines, source = _prelude(b)
     width = 1 << b
+    blocks = [entries[at : at + width] for at in range(0, len(entries), width)]
+    size = len(blocks) >> high
+    chunks = [tuple(blocks[at : at + size]) for at in range(0, len(blocks), size)]
+    lines = ["+0"] * 48 + [f"+{_TO_ONE}", f"~{_ZERO} {_TO_ONE}", "+1"]
+    for cell, value in ((_TO_S, _S), (_TO_X, _X), (_TO_D, _D)):
+        lines += [f"+{cell}"] * value
     lines += [f"~{_TO_ONE} {_TO_D}", f"+{_D}"]
-    size = len(entries) >> high
-    chunks = [entries[at : at + size] for at in range(0, len(entries), size)]
-    seen: dict[str, int] = {}
-    if high:
-        repeated = _repeated(chunks)
+    seen: dict[tuple[str, ...], int] = {}
+    repeated = _repeated(chunks)
+    first = _FIRST
+    if array := bool(b or high):
         # The array's cells, then one for each repeated chunk's array cell.
         lines += [f"~{_TO_D} {_TO_X}", *[f"+{_D}"] * len(chunks)]
         if repeated:
             lines += [f"~{_TO_D} {_TO_S}", *[f"+{_D}"] * len(repeated)]
+        first += len(chunks) + len(repeated)
+    windows, source = _windows(b, first, set(blocks))
+    lines += windows
     for chunk in chunks:
         if chunk in seen:
             lines += [f"~{seen[chunk]} {_X}", f"+{_X}"]
             continue
-        if high:
+        if array:
             if chunk in repeated:
-                seen[chunk] = _TABLE + len(chunks) + len(seen)
+                seen[chunk] = _FIRST + len(chunks) + len(seen)
                 lines += [f"~{_TO_X} {_S}", f"+{_S}"]
             lines += [f"~{_TO_D} {_X}", f"+{_X}"]
-        for at in range(0, size, width):
-            lines += [f"~{source[chunk[at : at + width]]} {_D}", f"+{_D}"]
+        for block in chunk:
+            lines += [f"~{source[block]} {_D}", f"+{_D}"]
     lines.pop()  # nothing follows the last cell
     lines += [f"~{_TO_ONE} {_TO_S}", f"+{_S}"]
     follow = f"~{_S} {_TO_S}"
@@ -134,13 +149,16 @@ def _lookup(
         if i not in place:
             continue
         at = place[i]
-        if at == high and high:
+        if at == high and array:
             lines.append(follow)
-        if at == window and b:
-            # S is at window k's address k; the string is 2^width past it.
-            lines += [follow, *[f"+{_S}"] * (1 << width)]
+        if at == window:
+            # From the window's address to its first bit.
+            lines += [follow, f"+{_S}"]
         end = high if at < high else window if at < window else len(kept)
-        lines += _index(weights[at] if not b + high else 1 << (end - 1 - at))
+        weight = 1 << (end - 1 - at) + (at >= window)
+        lines += _index(weight if array else weights[at])
+    if b:
+        lines.append(follow)
     return "\n".join([*lines, f"~{_S} -1", "~-1 -1"])
 
 

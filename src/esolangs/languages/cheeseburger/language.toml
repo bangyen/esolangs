@@ -10,7 +10,7 @@ folding_constant_local = "_lookup"  # equal chunks are stored once: a constant h
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 4 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; or weights of either sign index the answers by their sum"
+qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 4 or 8 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; or weights of either sign index the answers by their sum"
 
 [ablations]
 version = 1
@@ -19,14 +19,14 @@ archive_context = {}
 [ablations.layouts]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 10464, unit = "chars" }
+source = { value = 9188, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
-notes = "A cell answers 2^b rows, with or without an array of chunks. Mean chars on random tables, 200 at n=6, 8 and 20 at n=10, 12. No chunks: b=0 1037 / 3191 / 11681 / 45515; b=1 836 / 2030 / 6680 / 25154; b=2 894 / 1512 / 3858 / 13116. Chunks named by (n - b - 1) // 2 inputs: b=0 956 / 2638 / 9032 / 34066; b=1 827 / 1813 / 5471 / 19657; b=2 905 / 1431 / 3305 / 10467. b=2 with chunks remains, from three inputs, beside a plain table: over the 12 benchmark tables the windows are 0.675 and the chunks 0.854. Chunks save because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. b=3 needs 256 windows of its own, about 4,900 chars, against about 1 char a row saved: past n=12, by price. Signed weights race last, over a plain table of answers by sum: 0.592. They add no state: a negative weight swaps two cells."
+notes = "A cell answers 2^b rows, and an array of chunks names the first cells. Off, by size over the 12 benchmark tables: windows of four 0.833, windows of eight 0.976 (0.896 on three random tables at n=12), chunks 0.867, signed weights 0.626. Mean chars on five random tables without and with the windows of eight: n=10 3190 / 3190, n=12 10352 / 9235, n=13 20705 / 14600, n=14 40273 / 25106. Chunks save because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. A window costs 11 chars and a 1 of its string 4 or 5: the string bits lie between the windows' cells, set by address, where a copy a bit and a walk past them made 256 windows cost about 4,900 chars, now about 3,400. Signed weights add no state: a negative weight swaps two cells."
 
 [audits]
 blind_reimplementation = 2026-12-23
@@ -46,7 +46,7 @@ construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 10464
+size = 9188
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
