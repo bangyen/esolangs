@@ -11,7 +11,7 @@ from tests.support.generator_support import measure_run
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [3, 5, 6, 8, 10])
+@pytest.mark.parametrize("n", [4, 5, 6, 8, 10])
 def test_packed_lookup_reads_past_ignored_inputs(n: int) -> None:
     """Inputs 1 and ``n`` of ``n + 2`` are ignored; O(n) commands."""
     rng = random.Random(n)

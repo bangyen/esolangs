@@ -9,7 +9,7 @@ _SCRATCH = 4
 
 
 #: Rows a word holds, and the inputs that pick one of them.
-_WORD, _LOW = 4, 2
+_WORD, _LOW = 8, 3
 
 
 def _cycle() -> tuple[str, list[int]]:
@@ -23,10 +23,9 @@ def _cycle() -> tuple[str, list[int]]:
         word = cycle[1 - _WORD :] + "1"
         cycle += "0" if word in cycle else "1"
     # Five cells precede it.  Raw ASCII 48/49 must address 1/2, so that a
-    # decrement branches on the input bit without the tree's 47 passes: the
-    # cycle repeats up to cell 49.
+    # decrement branches on the input bit without the tree's 47 passes.
     start = (cycle.index("01") - (48 - 5)) % period
-    cycle = (cycle[:period] * 5)[start : start + 45]
+    cycle = (cycle[:period] * 2)[start:][: period + _WORD - 1]
     words = (f"{word:0{_WORD}b}" for word in range(period))
     return cycle, [5 + cycle.index(word) + _WORD + 1 for word in words]
 

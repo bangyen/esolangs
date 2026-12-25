@@ -12,8 +12,8 @@ few states read the inputs one at a time, one loop walks them
 (:class:`_WalkBuilder`).
 
 Size:
-    O(T) characters and O(n) steps. A packed lookup of four-row words races
-    the tree from three essential inputs; n=10 random 1847: 1,597 chars.
+    O(T) characters and O(n) steps. A packed lookup of eight-row words races
+    the tree from four essential inputs; n=10 random 1847: 1,750 chars.
     Constants: n+3 commands; n=8: 102 chars.
 """
 
@@ -74,7 +74,7 @@ def decleq(truth_table: str) -> str:
     # remains rejected ([ablations.routing_race_figures]).
     reduced = read_at(truth_table, essential, n)
     programs = [_CodeBuilder(reduced, n, essential).build()]
-    if len(essential) >= 3:
+    if len(essential) > 3:
         programs.append(Lookup(n, essential).emit(reduced))
     if walked := _walked(truth_table, n, essential):
         programs.append(walked)
