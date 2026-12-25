@@ -160,7 +160,9 @@ chickens, alignment plus sub-reads ~13-15%; artppeice's rename block and
 free refill 21.7%/18.2% at n=7/8, a ceiling, not a construction; Backstroke's
 best rebuild 5.3%/16.3% at n=7/8 (peak at 8); Clockwise one free row 9.1% at
 every n, two need a construction none gives; COD dense label codes 0.3-1.2%;
-StackFlow stack renumbering 0.2%, flag drop <=6.4%.
+StackFlow stack renumbering 0.2%, flag drop <=6.4%; a stored symbol that
+puts the next one back is 1.000 on random tables at n=12, 0.968 on the 12 and
+0.763 at n=16 (2026-12-25).
 
 Four rows left at n=8 against grammar floors (2026-12-19,
 `notes/counting/grammar/small.py`, checked on 448 canonicalized shipped
