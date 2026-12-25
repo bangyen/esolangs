@@ -9,7 +9,8 @@ dominator, as ``([x] body) X``.  The basis has no K, so ``[x]`` uses only
 body, and the ``?`` that drops a branch drops its copy.
 
 An ignored input is ``?II X``, which reads a bit and continues as X: 3
-atoms against ``W ? X``'s 8 (n=8 x1 179 -> 87 chars).
+atoms against ``W ? X``'s 8 (n=8 x1 179 -> 87 chars).  An ignored last input is
+read once behind the leaf instead, each ``O b`` there reading before it prints.
 A dense table instead stores its entries once (:func:`lookup`).  A state machine
 is walked where shorter (:func:`walk`): two adjacent ones at n=12, 1,329 -> 554
 chars.
@@ -160,18 +161,26 @@ def _unlambda(term: _Term) -> str:
     return "".join(out)
 
 
+def _same(one: _Term, zero: _Term) -> bool:
+    """Say whether an input's halves agree, so that it is read past."""
+    return one == zero
+
+
 def _node(ab: _Abstraction, one: _Term, zero: _Term) -> _Term:
     """Return the read of a bit that picks ``one`` or ``zero``."""
     # An ignored input: ?II X = ? X X reads and keeps one X, in 3 + |X| atoms
     # against 1 + 2|X|.
-    if one == zero and ab.atoms(one) > 2:
+    if _same(one, zero) and ab.atoms(one) > 2:
         return ab.join(_SKIP, one)
     return ab.join(ab.join("?", one), zero)
 
 
-def _build(truth_table: str, depth_limit: int, cap: int) -> str | None:
+def _build(
+    truth_table: str, depth_limit: int, cap: int, *, skip: bool = False
+) -> str | None:
     """Bind each repeated subtree above ``depth_limit`` at its immediate dominator.
 
+    With ``skip`` each leaf ``O b`` reads one more input before it prints.
     Return ``None`` once a subtree's term reaches ``cap`` atoms.
     """
     ids = subtree_ids(truth_table)
@@ -224,7 +233,7 @@ def _build(truth_table: str, depth_limit: int, cap: int) -> str | None:
         for node in dict.fromkeys(ids[d]):
             v = (d, node)
             if d == n:
-                made[v] = leaf[node]
+                made[v] = ("O", leaf[node]) if skip else leaf[node]
                 continue
             zero, one = children[v]
             term = _node(ab, ref(one), ref(zero))
@@ -234,7 +243,7 @@ def _build(truth_table: str, depth_limit: int, cap: int) -> str | None:
                 if ab.atoms(term) >= cap:
                     return None
             made[v] = term
-    return _unlambda((made[root], "I"))
+    return _unlambda((made[root], _SKIP if skip else "I"))
 
 
 def _limits(truth_table: str) -> list[int]:
@@ -249,8 +258,12 @@ def very_logical_esolang(truth_table: str) -> str:
     n = len(truth_table).bit_length() - 1
     best = _build(truth_table, 0, 1 << (n + 2))
     assert best is not None
-    for limit in _limits(truth_table):
-        built = _build(truth_table, limit, (len(best) + 1) // 2)
+    races = [(truth_table, limit, False) for limit in _limits(truth_table)]
+    pairs = truth_table[::2]
+    if n > 1 and _same(pairs, truth_table[1::2]):
+        races += [(pairs, limit, True) for limit in (0, *_limits(pairs))]
+    for table, limit, skip in races:
+        built = _build(table, limit, (len(best) + 1) // 2, skip=skip)
         if built is not None and len(built) < len(best):
             best = built
     if len(set(truth_table)) > 1:

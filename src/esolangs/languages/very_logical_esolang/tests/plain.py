@@ -16,10 +16,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "ignored inputs": (
-        "_node",
-        lambda ab, one, zero: ab.join(ab.join("?", one), zero),
-    ),
+    "ignored inputs": ("_same", False),
     "shared subtrees": ("_limits", ()),
     "lookup": ("lookup", ...),
     "state walk": ("walk", None),
