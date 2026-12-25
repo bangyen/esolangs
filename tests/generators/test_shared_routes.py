@@ -32,7 +32,7 @@ _SIZES = {
     "machine": """
     1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back: 156; Bifunge:
     917; Bitdeque: 432; Bleh: 144; Boolfuck: 180; brainfuck: 129; BrainIf: 557;
-    Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740; Container: 189; Decleq:
+    Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 760; Container: 189; Decleq:
     238; EGL: 115; Emblema: 408; Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 236;
     IEBEL: 156; Inject: 141; INTERCAL: 405; Lorry: 662; Markont: 878; Nandypants:
     132; oBrainfuck: 169; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW

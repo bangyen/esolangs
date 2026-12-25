@@ -21,10 +21,10 @@ change of route between n=12 and n=14 distorts it):
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
 | BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
 | Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Malbolge | 18.7 / 8.1 / 4.5 | artppeice | 7.8 / 4.3 / 3.1 |
+| Malbolge | 8.2 / 7.9 / 7.8 | artppeice | 7.8 / 4.3 / 3.1 |
 | Collatz Multiverse | 17.1 / 11.7 / 9.9 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
 | Chicken | 13.6 / 11.6 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
-| Blindfolded Arithmetic | 10.9 / 10.3 / 10.1 | Tubes | 6.5 / 5.7 / 5.4 |
+| Blindfolded Arithmetic | 9.6 / 9.0 / 8.8 | Tubes | 6.5 / 5.7 / 5.4 |
 | Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.9 / 5.3 / 5.2 |
 | Vines | 9.6 / 7.7 / 7.1 | Lorry | 5.7 / 4.2 / 3.8 |
 | Suffolk | 9.5 / 8.9 / 8.7 | IEBEL | 5.6 / 5.2 / 5.1 |

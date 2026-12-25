@@ -55,7 +55,7 @@ archive_context = { audited = "2026-10-18" }
 
 [ablations.source_pointers]
 kind = "replay"
-baseline_revision = "bdbdd0cd74d8c677bf4d1ab0b33c59f9510f2c1b"
+baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 11666, after = 5104, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
