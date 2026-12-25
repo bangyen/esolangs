@@ -44,7 +44,7 @@ archive_context = { audited = "2026-11-02" }
 
 [ablations.named_chunks_20261217]
 kind = "replay"
-baseline_revision = "e96ee6b4f7fed4ad8bd716b4685d599d1b734436"
+baseline_revision = "a16fd0aee57bc0bc1a589ad8762afa8bb938d1fe"
 witness = { arity = 8, rule = "random", seed = 1847 }
 source = { before = 2090, after = 1302, unit = "chars" }
 rows = [0, 1, 85, 255]

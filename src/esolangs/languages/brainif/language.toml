@@ -52,7 +52,7 @@ notes = "Six inputs are kept as two values, a tree over the next reads each leaf
 
 [ablations.repeated_jumps]
 kind = "replay"
-baseline_revision = "bdbdd0cd74d8c677bf4d1ab0b33c59f9510f2c1b"
+baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 20325, after = 18105, unit = "chars" }
 budget = 30

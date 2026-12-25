@@ -62,7 +62,7 @@ notes = "Added path: _bifunge_chunks (raced from n=9, m = u//2-1..u//2+1) pushes
 
 [ablations.packed_mux]
 kind = "replay"
-baseline_revision = "bdbdd0cd74d8c677bf4d1ab0b33c59f9510f2c1b"
+baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 27144, after = 24024, unit = "cells" }
 budget = 30

@@ -74,7 +74,7 @@ notes = "The four-lane lookup (two gadget bands, n-1 input countdown, four westb
 
 [ablations.nested_gadget]
 kind = "replay"
-baseline_revision = "ab8416ec4a87fbbbf884dcced0c5bb9ee140da3c"
+baseline_revision = "b1c4da321532138874dd71b4fff3716f9d82bbea"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 45232, after = 39456, unit = "cells" }
 budget = 30

@@ -55,7 +55,7 @@ notes = "The bank splits the inputs in half up to one above their bit length, no
 
 [ablations.paired_rows]
 kind = "replay"
-baseline_revision = "6e1143a7c865dfdf3851ba6b4329db3c4c40d3a9"
+baseline_revision = "19e872e2ad8f5dab05b6832a874490e7820116c5"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 6541, after = 5217, unit = "chars" }
 budget = 30

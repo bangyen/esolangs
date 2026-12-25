@@ -54,7 +54,7 @@ notes = "The chunk route writes each top leaf's 2^m bits into fresh cells, which
 
 [ablations.sliding_reader]
 kind = "replay"
-baseline_revision = "70f86a06d3d9be405a3864ccdac8237535455a45"
+baseline_revision = "522ecd45bbe424f3298ccd17ca6512cdba66e1e0"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 16965, after = 6755, unit = "cells" }
 budget = 30
