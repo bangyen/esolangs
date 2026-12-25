@@ -101,7 +101,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 10
 rule = "random"
 seed = 1847
-size = 5894
+size = 5412
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -118,7 +118,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 16
 rule = "random"
 seed = 1847
-size = 238910
+size = 122803
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -126,7 +126,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [ablations.quotient_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 23611, after = 17510, unit = "chars" }
+source = { before = 23611, after = 13041, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]

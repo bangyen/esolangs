@@ -2,7 +2,9 @@
 
 A cell is the number ``N`` whose bits are its rows.  ``t = a x + b`` run on an odd
 ``t`` spells ``a t + b``, so ``N`` is spelled backwards from any constants ``a`` and
-``b`` that leave an odd quotient.  Both names then carry bits.
+``b`` that leave an odd quotient.  Both names then carry bits.  Factors spread
+over the range let more bits pass a line (:func:`_spread`; n=12 random: 17,548
+-> 13,131 chars).
 
 An assignment halves an even value and cannot clear it, so each step of the
 reading loop takes fresh cells.  Of ``t`` and ``t - 1`` one is odd: assigning zero
@@ -10,6 +12,7 @@ clears that one and halves the other, and their sum is ``t // 2``.
 """
 
 from collections import Counter
+from math import isqrt
 
 from esolangs.languages.collatz_multiverse._constants import _PAD, named
 
@@ -91,6 +94,24 @@ class _Constants:
         self.need(base)
         self._add(value, 2, base, rest)
 
+    def near(self, value: int) -> None:
+        """Build the first constant from ``value`` up that two others give."""
+        while value not in self.values and not self._from_two(value):
+            value += 1
+
+
+def _spread(bits: int) -> list[int]:
+    """Return the factors to spell ``bits`` of cells with, in even ratios.
+
+    ``k`` of them leave a remainder that is a constant for one factor near
+    ``k^2``, and more cost two lines each, which 256 bits do not repay.  Pairing
+    them with the constants takes ``k^2`` steps, linear in ``bits``.
+    """
+    if bits < 512:
+        return []
+    count = isqrt(bits) // 2
+    return [round(9 * count * 9 ** (at / (count - 1))) | at % 2 for at in range(count)]
+
 
 class _Speller:
     """Spell odd numbers from constants, the largest factor that fits first."""
@@ -144,6 +165,8 @@ def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
     constants = _Constants()
     for value in sorted({48, last, *weights}):
         constants.need(value)
+    for value in _spread(len(uses) * rows):
+        constants.near(value)
     speller = _Speller(constants.values)
     lines = [*_FRAME, *constants.lines, f"E[k{last}]=z x+k1"]
 
