@@ -29,9 +29,9 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_lookups,
     symmetric_lookup,
 )
@@ -65,13 +65,15 @@ def slow_acv_mammalian(
     n = _validate_truth_table(truth_table)
     if (constant := constant_output(truth_table)) is not None:
         return _constant_read(constant, n)
-    projected = input_weights(truth_table, n)
-    programs = [ringed(lookup, moduli) for lookup in signed_lookups(projected)]
-    programs.append(_walked(truth_table, n, moduli))
-    if (counted := symmetric_lookup(projected)) is not None:
-        programs.append(_doubled(counted, moduli))
-    best = _doubled(projected, moduli)
-    return min((best, *(code for code in programs if code is not None)), key=len)
+    programs: list[str | None] = []
+    for used in readings(truth_table, n):
+        projected = input_weights(truth_table, n, essential=used)
+        programs.append(_doubled(projected, moduli))
+        programs += [ringed(lookup, moduli) for lookup in signed_lookups(projected)]
+        programs.append(_walked(truth_table, n, used, moduli))
+        if (counted := symmetric_lookup(projected)) is not None:
+            programs.append(_doubled(counted, moduli))
+    return min(filter(None, programs), key=len)
 
 
 def _counts_seeds(moduli: MammalianModuli, reads: int) -> bool:
@@ -175,11 +177,12 @@ def _slots(table: str, adds: Sequence[int]) -> list[str]:
     return slots
 
 
-def _walked(truth_table: str, n: int, moduli: MammalianModuli) -> str | None:
-    """Return the walk over the inputs from the first essential one to the last."""
+def _walked(
+    truth_table: str, n: int, used: list[int], moduli: MammalianModuli
+) -> str | None:
+    """Return the walk over the inputs from the first ``used`` one to the last."""
     if (moduli.cell_modulus, moduli.io_modulus) != (256, 255):
         return None
-    used = essential_inputs(truth_table, n)
     first, end = min(used, default=0), max(used, default=0) + 1
     found = machine(read_at(truth_table, list(range(first, end)), n))
     if found is None:
