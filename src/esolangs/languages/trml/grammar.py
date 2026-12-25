@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
 from esolangs.runtime.source_hints import syntax_error
@@ -75,11 +75,75 @@ def parse(source: str) -> tuple[tuple[Pattern, ...], tuple[Rule, ...], str]:
     return tuple(terms), tuple(rules), subject
 
 
+class _Node(dict[str, "_Node"]):
+    """A place in the tree of leading texts, and the patterns whose text ends there."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.held: list[int] = []
+
+
+class Heads:
+    """Patterns by the text they begin with from atom ``at`` on.
+
+    Trying each at every start made a start cost one match per declaration.
+    """
+
+    def __init__(self, patterns: Sequence[Pattern], at: int = 0) -> None:
+        """File each pattern under its leading text, if it has any."""
+        self._root = _Node()
+        for order, pattern in enumerate(patterns):
+            node = self._root
+            head = pattern[at] if at < len(pattern) else ""
+            for char in head if isinstance(head, str) else "":
+                node = node.setdefault(char, _Node())
+            node.held.append(order)
+
+    def at(self, text: str, position: int) -> list[int]:
+        """Return in order the patterns that can begin at ``position``."""
+        node = self._root
+        found = list(node.held)
+        while position < len(text) and text[position] in node:
+            node = node[text[position]]
+            found += node.held
+            position += 1
+        found.sort()
+        return found
+
+    def starts(self) -> re.Pattern[str]:
+        """Match wherever some pattern's first character is."""
+        if self._root.held:
+            return re.compile(".", re.DOTALL)
+        chars = "".join(map(re.escape, self._root))
+        return re.compile(f"[{chars}]" if chars else r"(?!)")
+
+
+class Terms:
+    """The declared terms, by how they begin."""
+
+    def __init__(self, terms: Sequence[Pattern]) -> None:
+        """Part the terms that begin with a variable from the others."""
+        self.plain = [term for term in terms if isinstance(term[0], str)]
+        self.heads = Heads(self.plain)
+        #: Each grows a term already found at the same start.
+        self.growing = [
+            (term[0], term) for term in terms if isinstance(term[0], Variable)
+        ]
+        self.growths = Heads([term for _, term in self.growing], 1)
+
+
 def matches(
-    atoms: Pattern, text: str, start: int, chart: Chart
+    atoms: Pattern,
+    text: str,
+    start: int,
+    chart: Chart,
+    bound: dict[Variable, str] | None = None,
 ) -> Iterator[tuple[int, dict[Variable, str]]]:
-    """Match atoms in order, preferring the shortest declared binding."""
-    states: list[tuple[int, int, dict[Variable, str]]] = [(0, start, {})]
+    """Match atoms in order, preferring the shortest declared binding.
+
+    ``bound`` holds the first atom's binding if it is already matched.
+    """
+    states = [(0, start, {}) if bound is None else (1, start, bound)]
     while states:
         index, position, captures = states.pop()
         if index == len(atoms):
@@ -104,7 +168,7 @@ class Chart:
     They depend on later starts alone, and on left recursion at the start.
     """
 
-    def __init__(self, terms: tuple[Pattern, ...], text: str) -> None:
+    def __init__(self, terms: Terms, text: str) -> None:
         """Hold the text; no term is looked for yet."""
         self._terms = terms
         self._text = text
@@ -125,23 +189,21 @@ class Chart:
     def _settle(self, position: int) -> set[int]:
         ends = self._ends[position] = set()
         self._depth += 1
+        text, terms = self._text, self._terms
+        for order in terms.heads.at(text, position):
+            term = terms.plain[order]
+            ends.update(end for end, _ in matches(term, text, position, self))
         # Only declarations that begin with a variable can depend on a new
-        # endpoint at this same start.
-        while True:
-            old_size = len(ends)
-            for term in self._terms:
-                ends.update(end for end, _ in matches(term, self._text, position, self))
-            if len(ends) == old_size:
-                break
+        # endpoint at this same start, and each endpoint is grown once.
+        fresh = list(ends)
+        while fresh and terms.growing:
+            middle = fresh.pop()
+            for order in terms.growths.at(text, middle):
+                name, term = terms.growing[order]
+                bound = {name: text[position:middle]}
+                for end, _ in matches(term, text, middle, self, bound):
+                    if end not in ends:
+                        ends.add(end)
+                        fresh.append(end)
         self._depth -= 1
         return ends
-
-
-def starts(rules: tuple[Rule, ...]) -> re.Pattern[str]:
-    """Match wherever some rule can start: at its leading text, if it has any."""
-    heads = [before[0] for before, _ in rules]
-    return re.compile(
-        "|".join(re.escape(head) if isinstance(head, str) else "." for head in heads)
-        or r"(?!)",
-        re.DOTALL,
-    )
