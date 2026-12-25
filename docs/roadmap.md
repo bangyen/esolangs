@@ -40,7 +40,7 @@ only Markont's held lever clears 10%, now shipped.  Refreshed 2026-12-22
 21.1, fell to about 10 by de Bruijn windows (a line answers 2^b rows).
 That lever needs an indexed read and positional literals; every other
 row over 1.5 characters a row lacks one (unary moves or counts: Vertical
-bar, Vines, Tubes, Chicken, Back, Bifunge, OwO, Lorry; constant gotos only:
+bar, Vines, Chicken, Back, Bifunge, OwO, Lorry; constant gotos only:
 BrainIf, Bitdeque, Suffolk, Caballo, Qrain, Monotonic Boolfuck) or already
 packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
 Blindfolded Arithmetic, Markont).
@@ -49,10 +49,7 @@ one-digit registers and banks that run on into the next save 6.5%, 5.2% and 7.2%
 most alone, and 0.889 together (built, 2026-12-25), no part at 10%.  A de Bruijn run
 of words is out: a jump names a fixed line, so entering it takes 6,647 characters
 before the run, against 6,195 now.
-Tubes: 82% of a random n=12 program is the writer, 1.25 cells a row at two rows
-a cell; nine rows in five cells take 1.163, 5.7% of the area before a decoder
-for them, and the two rows under the block are 11%, a third of it the unary
-moves (2026-12-25).
+Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
 Shakespeare: 75% is 820 pushes, ten characters each before
 the value; priced 2026-12-25 on random tables, a character for every word is
 0.91 and a scene that reads every input 0.96; together with the two commonest
