@@ -3,17 +3,18 @@
 The k-th ``[`` pairs with the k-th ``]``, so in ``[A[B]C]`` a nonzero cell
 runs ``A`` and ``B`` in turn, a zero after ``B`` runs ``C``, and a nonzero
 after ``C`` goes back to ``B``: :func:`_steps` moves a cell's count of strides
-that way.  Three programs race, each with an empty cell between its entries:
+that way.  Four programs race:
 
-- Lookup: two rows a cell, the last ones first.  The first inputs' raw digits
-  are summed into an index that :func:`_steps` spends, each later one moves the
-  head by its place, and the last picks a row of the cell.
+- Lookup: a row a cell, the last first and an empty cell after each; an input
+  moves the head by its place.
+- Chunk: a few cells of two rows are rewritten once for each step of the first
+  inputs' number, and the later inputs pick a cell and its row.
 - Weighted sum: the table is indexed by a sum that few values settle, a
   negative weight counting its input's zero.
 - Walk: a table few states answer is one loop over the inputs.
 
 Size:
-    O(T) characters; n=4 parity: 76 chars, n=10 random 1847: 1,783 chars.
+    O(T) characters; n=4 parity: 76 chars, n=10 random 1847: 1,758 chars.
 """
 
 from collections.abc import Sequence
@@ -34,14 +35,10 @@ from esolangs.runtime._program import Program
 
 __all__ = ["obrainfuck"]
 
-#: Table rows a cell holds.
-_ROWS = 2
-#: Most inputs summed at once, so that the index and its start fit a byte.
-_SUMMED = 7
-#: A cell for two rows, by their bits.
-_PAIR = {"00": "", "10": "+", "11": "++", "01": "-"}
-#: Turn a pair's cell, less the last input, into the answer one cell right.
-_DECODE = "++>+<[->-<[-[->+<[-]]]]>"
+#: A chunk's cell for two rows: less the last input, it is 1 or 2 for a one.
+_LEVEL = {"00": 0, "10": 1, "11": 2, "01": 3}
+#: Most inputs that count chunks: either counter then fits a byte.
+_CHUNKS = 8
 
 
 def _steps(stride: int) -> str:
@@ -52,33 +49,61 @@ def _steps(stride: int) -> str:
 def _lookup(truth_table: str, n: int) -> str:
     """Move to the row's cell from an empty one right of the first."""
     used = essential_inputs(truth_table, n)
-    table = read_at(truth_table, used, n)
-    # One input picks between two cells for less than a pair's decoder.
-    width = _ROWS if len(used) > 1 else 1
-    rows = [table[at : at + width] for at in range(0, len(table), width)]
-    paired = width == 2
-    code = ">>".join(_PAIR[row] if paired else "+" * int(row) for row in reversed(rows))
-    code += ">"
-    gaps = [b - a - 1 for a, b in pairwise([-1, *used])]
-    indexing = len(used) - paired
-    # One input moves the head for less than a sum of one.
-    summed = min(indexing, _SUMMED) if indexing > 1 else 0
-    moves = indexing - summed
-    if summed:
-        # The chain ends whole strides past the first cell, at least one.
-        stride = 2 << moves
-        strides = max(1, -(-(summed - 1) // stride))
-        code += ">" * (strides * stride - summed + 1)
-        code += chain_inputs(gaps[:summed], strides - 1) + _steps(stride)
-    for at, gap in enumerate(gaps[summed:indexing], 1):
-        code += "," * gap + read(2) + f"[-{'<' * (2 << (moves - at))}]"
-    if paired:
-        code += "," * gaps[-1] + read(2) + "[-<->]"
-    trailing = n - sum(gaps) - len(gaps)
-    code += ("," * trailing + "[-]") * (trailing > 0)
-    code += f"<{_DECODE}{add(_ASCII_ZERO, 2)}." if paired else "<" + PRINT
+    rows = read_at(truth_table, used, n)
+    code = ">>".join("+" * int(row) for row in reversed(rows)) + ">"
+    gaps = [b - a - 1 for a, b in pairwise([-1, *used, n])]
+    for at, gap in enumerate(gaps[:-1], 1):
+        code += "," * gap + read(2) + f"[-{'<' * (2 << (len(used) - at))}]"
+    code += "," * gaps[-1] + "[-]" * (gaps[-1] > 0) + "<" + PRINT
     # An opening move only relabels cells on a uniform two-way tape.
     return code.lstrip(">")
+
+
+def _chunk(truth_table: str, n: int) -> str | None:
+    """Rewrite one chunk of cells in place, from three essential inputs.
+
+    The first half of the inputs count chunks, the rest but the last pick a
+    cell and the last its row.  The cells stand between two counters that take
+    turns: each walk over the cells spends one of the counter it leaves, so
+    both hold half the index, and an empty one skips the rest.
+    """
+    used = essential_inputs(truth_table, n)
+    if len(used) < 3:
+        return None
+    table = read_at(truth_table, used, n)
+    gaps = [b - a - 1 for a, b in pairwise([-1, *used, n])]
+    reads = ["," * gap + read() for gap in gaps[:-1]]
+    counted = min(_CHUNKS, (len(used) + 1) // 2)
+    levels = [_LEVEL[table[at : at + 2]] for at in range(0, len(table), 2)]
+    cells = len(levels) >> counted
+
+    # All but the last counted input halve into a count, a cell right an input;
+    # it is added to the left counter, and to that input on the right.
+    code = chain_inputs(gaps[: counted - 1]) + ">" * (cells + 1) + reads[counted - 1]
+    code += ">+" + "<" * (cells + 2)
+    code += f"[-<+{'>' * (cells + 2)}+{'<' * (cells + 1)}]"
+    code += "".join(">" + "+" * level for level in levels[:cells]) + ">"
+    walks = []
+    for at in range(cells, len(levels), cells):
+        pairs = zip(levels[at - cells : at], levels[at : at + cells], strict=True)
+        moves = [_units(level - before) for before, level in pairs]
+        if at // cells % 2:
+            walks += ["[-", *("<" + move for move in reversed(moves)), "<<"]
+        else:
+            walks += ["[->", *(">" + move for move in moves), ">"]
+    code += "".join(walks)
+    # Both counters are empty; the marker tells which side the head is on.
+    code += "]" * ((1 << counted) - 1) + f">[-{'<' * (cells + 2)}]" + ">" * (cells + 3)
+
+    # A bit moves the head on, to as far past its cell as the last is wide.
+    for text in reads[counted:-1]:
+        cells //= 2
+        code += f"{text}[{'>' * cells}]"
+    away = 2 + (len(levels) >> counted)
+    code += "<" * away + f"[-{'>' * away}+{'<' * away}]" + ">" * away
+    code += f"+>{reads[-1]}[-<->]" + "," * gaps[-1] + "[-]" * (gaps[-1] > 0)
+    # One over the level less the last input: 2 and 3 are ones.
+    return code + f"<[-[->+<[-[->-<]]]]>{PRINT}"
 
 
 def _constant(truth_table: str, n: int) -> str | None:
@@ -151,8 +176,7 @@ def obrainfuck(truth_table: str) -> str:
         # The index and its start fit a byte.
         if len(summed.outputs) < 256
     ]
-    if fixed := _constant(truth_table, n):
-        programs.append(fixed)
+    programs += filter(None, (_chunk(truth_table, n), _constant(truth_table, n)))
     if found := machine(truth_table):
         programs.append(_walk(found, n))
     # Two parts meet on moves that undo each other.

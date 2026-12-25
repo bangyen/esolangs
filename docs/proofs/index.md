@@ -248,8 +248,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   line four rows, and adds each input's weight to the address.
 - moar cheese :3: Queues the answers and lets each input keep one half; it has a
   tree too, but three inputs save too little on it to show.
-- oBrainfuck: Lays the table on the tape and moves the head by each input
-  bit across a zero block.
+- oBrainfuck: Lays the table on the tape and moves the head by each input's
+  place, or rewrites a chunk of it in place a step at a time.
   `essential_inputs` drops ignored inputs; a constant table prints its bit.
 - Piet: Packs row pairs into strips one pointer crosses, or compares one signed
   sum of the inputs.
@@ -399,7 +399,7 @@ alone.
 | Monotonic Boolfuck | tree | a decision tree over the inputs, a constant span a leaf; or a tree over the first inputs writes one word of rows and one reader jumps inside it; or a signed sum of the inputs jumps over a flat tape of the outputs; or one loop walks a small state machine over the inputs | linear in characters | proved | linear in commands | linear in bits |
 | Nandypants | finite lookup | set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, selects a shared suffix word by backward label and prints at a forward label; a table few states answer loops a block a state | linear in characters | proved | sqrt T in commands | poly n in bits |
 | Nybbleist | linear lookup | packs four answers per pushed nybble, jumps to the block the first inputs name, drops half the front per zero and shifts by the last two essential inputs; a table few states answer walks a labelled block a state, counting the inputs in the deque | linear in characters | proved | linear in steps | linear in bits |
-| oBrainfuck | linear lookup | two rows a cell, laid on the tape; a raw input sum walks to one under ordinal pairing and each later input moves the head by its place; a table few weighted sums settle keeps an answer a sum, and one few states answer is a loop over the inputs | linear in characters | proved | linear in commands | linear in bits |
+| oBrainfuck | linear lookup | a row a cell, laid on the tape, each input moving the head by its place, or a few cells of two rows rewritten in place between two counters that count the first inputs down, the later ones picking a cell and its row; a table few weighted sums settle keeps an answer a sum, and one few states answer is a loop over the inputs | linear in characters | proved | linear in commands | linear in bits |
 | OwO | linear lookup | four cells hold one chunk's answers and c0 the chunk index; laps joined by / each take one off c0 and add V[j+1] - V[j-1], and once c0 is 0 a / skips one lap and lands inside the next, so index i runs laps 1..i, i+2, i+4, ... and leaves V[i] plus a constant; the last two inputs then walk to the answer; a signed sum of the inputs indexes one answer a lap, or two cells walk a small state machine | linear in characters | proved | linear in steps | poly n in bits |
 | Painfuck | tree | tree branches read and halt at a leaf; a word of four-answer values is walked to one, under forks on the leading inputs; a signed sum steps a preset answer, and a small state machine walks the inputs | linear in characters | proved | poly n in commands | poly n in bits |
 | Piet | finite lookup | two-row strips of packed pairs; a signed sum of the inputs read by one comparison or one remainder; or a loop to the input's end over a wheel of three cells a state on the stack, rolled by the input and then by the turn that brings up, the third cell the answer | linear in codels | proved | linear in steps | linear in bits |
