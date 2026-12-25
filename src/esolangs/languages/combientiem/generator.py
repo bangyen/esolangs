@@ -12,8 +12,9 @@ constant table is ``R<bit>D`` and the inputs.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) takes a node a
 state, which the inputs revisit (:func:`_walked`): divisibility by 5 at n=12 is
-94 chars.  Others race a symbol a block of four answers, counted past by the first
-inputs (:func:`_stored`).  What definitions repeat gets a name (:func:`_named`).
+94 chars.  Others race a symbol a block of two or four answers, counted past by
+the first inputs (:func:`_stored`).  What definitions repeat
+gets a name (:func:`_named`).
 
 Size:
     Diagram: 8 chars a node or leaf bit used, plus n + 17.
@@ -39,6 +40,8 @@ _INPUT = InputSlot(1, PAIR)
 #: Characters with a meaning of their own here: commands, the inputs, the
 #: answer values, the template character and the initial pointer.
 _RESERVED = frozenset("NMRDLab01$猫^~")
+#: The inputs a stored table's symbol takes: one is shorter to eight inputs or so.
+_HELD = (1, 2)
 #: Names for what definitions repeat: each adds its text to the one being written.
 _PARTS = {"~": "NRLDMb", "^": "LDMa"}
 
@@ -94,8 +97,10 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
         # mode the undefined inputs do nothing.
         inputs: list[Unit] = [[_INPUT] for _ in range(n)]
         return [[f"R{bit}D"], *inputs], False
-    stored, walked = _stored(truth_table, n), _walked(truth_table, n)
-    built = [_named(units) for units in (walked, stored) if units is not None]
+    tables = [_stored(truth_table, n, held) for held in _HELD]
+    stored = [_named(units) for units in tables if units is not None]
+    walked = _walked(truth_table, n)
+    built = [*([] if walked is None else [_named(walked)]), *stored]
     ids = subtree_ids(truth_table)
     nodes = {
         (depth, node): (ids[depth + 1][2 * k], ids[depth + 1][2 * k + 1])
@@ -107,7 +112,7 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
     if not built or 8 * len(nodes) < min(map(_size, built)):
         built.insert(0, _named(_diagram(nodes, ids[0][0], n)))
     best = min(built, key=_size)
-    return best, stored is not None and best is built[-1]
+    return best, any(best is units for units in stored)
 
 
 def _diagram(
@@ -154,11 +159,13 @@ def _walked(truth_table: str, n: int) -> list[Unit] | None:
     return [*units, ["MR0D"], [name[0], *[_INPUT] * n]]
 
 
-def _stored(truth_table: str, n: int) -> list[Unit] | None:
-    """Return a table of one symbol a block of four answers, or None below 3 inputs.
+def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
+    """Return a table of one symbol a block of ``2**held`` answers, one input or two.
+
+    None if no input comes before those.
 
     In Comp mode a symbol fires its Comp entry, the counter's lowest digit; in
-    Interp mode it binds the last two inputs to its halves, as a node does.  The
+    Interp mode it binds the last inputs to its halves, as a node does.  The
     program runs the table in Comp mode, so each symbol only ticks, until the count
     runs out and leaves the next one to be read in Interp mode.
 
@@ -173,28 +180,28 @@ def _stored(truth_table: str, n: int) -> list[Unit] | None:
     Interp entry ``N``, which points at ``c`` and appends ``O``; ``a`` does
     nothing, so ``c`` is still undefined and ``O`` runs, writing ``Z``.
     """
-    if n < 3:
+    if n <= held:
         return None
-    high = [i for i in essential_inputs(truth_table, n) if i < n - 2]
-    rows = read_at(truth_table, (*high, n - 2, n - 1), n)
-    blocks = [rows[at : at + 4] for at in range(0, len(rows), 4)]
+    high = [i for i in essential_inputs(truth_table, n) if i < n - held]
+    rows = read_at(truth_table, (*high, *range(n - held, n)), n)
+    size = 1 << held
+    blocks = [rows[at : at + size] for at in range(0, len(rows), size)]
     zero, one, rise, fall, digit, *spare = _names(5 + 3 * len(high) + 16)
-    halves = {"00": zero, "11": one, "01": rise, "10": fall}
-    units = [
-        _node(zero, "0", "0"),
-        _node(one, "1", "1"),
-        _node(rise, zero, one),
-        _node(fall, one, zero),
-    ]
+    halves = {"0": zero, "1": one, "00": zero, "11": one, "01": rise, "10": fall}
+    units = [_node(zero, "0", "0"), _node(one, "1", "1")]
+    if held == 2:
+        units += [_node(rise, zero, one), _node(fall, one, zero)]
     symbol = dict(zip(dict.fromkeys(blocks), spare[3 * len(high) :], strict=False))
     units += [
-        _node(name, halves[block[:2]], halves[block[2:]], first="NRLD")
+        _node(
+            name, halves[block[: size // 2]], halves[block[size // 2 :]], first="NRLD"
+        )
         for block, name in symbol.items()
     ]
     units += [[f"M{name}{digit}D"] for name in symbol.values()]
     # A digit's entry runs last in its tick, so it may leave Comp mode on.
     # An ignored input points at 0's empty entry, or does nothing.
-    place = dict.fromkeys(range(n - 2), "0D")
+    place = dict.fromkeys(range(n - held), "0D")
     for i in reversed(high):
         full, empty, above = (spare.pop(0) for _ in range(3))
         units += [[f"N{full}N{digit}{empty}D"], [f"N{empty}N{digit}{full}LD{above}D"]]
@@ -205,7 +212,7 @@ def _stored(truth_table: str, n: int) -> list[Unit] | None:
     # One tick comes first, so a count of r selects block r.
     units.append(["R" + symbol[blocks[0]]])
     units += [[symbol[block]] for block in blocks]
-    return [*units, [_INPUT] * 2]
+    return [*units, [_INPUT] * held]
 
 
 def _layout(units: list[Unit], *, table: bool, width: int = 0) -> TemplateLayout:

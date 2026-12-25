@@ -258,3 +258,20 @@ def _check_constants() -> None:
             )
             assert_constant_output(run, program, io, bit + "\n", n)
             assert io.input_num() == 7
+
+
+def test_a_mask_of_digits_answers_every_chunk() -> None:
+    """Every digit, an ignored input, a chunk of zeros and rows of both kinds."""
+    digits = "".join(f"{digit:05b}" for digit in range(32))
+    table = (digits * 7)[:1024] + "0" * 512 + (digits * 4)[:512]
+    ignoring = table[:1024] * 2 + table[1024:] * 2
+    for rows, n, prefix in ((table, 11, ""), (ignoring, 12, "0&ab|")):
+        essential = [i for i in range(n) if n == 11 or i != 1]
+        names = [_NAMES[i] for i in essential]
+        (program,) = boolean._digits(table, names, prefix)
+        for row in (*range(0, 1 << n, 61), 1535, 1536, (1 << n) - 1):
+            stdin = "\n".join(f"{row:0{n}b}") + "\n"
+            outcome = execute_program(
+                "Algebraic Programming Language", program, stdin=stdin
+            )
+            assert outcome.unwrap().output.strip() == rows[row]

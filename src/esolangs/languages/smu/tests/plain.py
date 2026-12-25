@@ -34,4 +34,5 @@ ROUTES = {
     "ignored inputs": ("subtree_ids", _apart),
     "walk": ("walked", None),
     "four-row macros": ("_packed", None),
+    "delimiter macros": ("_DELIMITERS", ()),
 }

@@ -10,7 +10,7 @@ admitted = 2026-09-02T10:34:05-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "repeated expressions are named once, in base-26 names, which are unbounded; or one mask of the answers is read at the bit a weighted sum of the inputs names, or at the row, whose power of two one operator an input builds"
+qualification = "repeated expressions are named once, in base-26 names, which are unbounded; or one mask of the answers is read at the bit a weighted sum of the inputs names, or at the row, whose power of two one operator an input builds, the mask in decimal or in chunks of 512 rows, a digit operator for every five"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 15, "5" = 15, "6" = 17, "7" = 17 }, source_units = 11 }
@@ -125,3 +125,16 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
 notes = "The mask was read by a function at 2**(a+2*b+...), whose weights take five characters an input past the first three. One operator that squares and doubles takes two an input, and one more reads the bit. Three random tables are 0.866 at n=6, 0.886 at n=8, 0.937 at n=10 and 0.975 at n=12, where the decimal mask is 1,233 characters; no program is longer."
+
+[ablations.digit_operators]
+kind = "replay"
+baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 5037, after = 3782, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 8191, 16383]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
+notes = "A decimal digit holds 3.3 rows. Thirty-two operators, defined in 279 characters, each write five rows after the number to their left, and the first inputs pick one mask of 512 rows, so a line's work stays bounded. Three random tables are 0.922 at n=12 and 0.757 at n=14 beside the shift operators; no program is longer."

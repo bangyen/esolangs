@@ -9,7 +9,8 @@ drop the byte's other bits, one run each, and ``()`` is the node's own
 of ``'0'``/``'1'``. The final node or pad pushes six skips, so its
 leaf runs on the byte's last bit. A node whose halves are equal, as at an input the
 table ignores, is a pad of its one half; a constant subtree is pads all
-the way down to its leaf.  A node is 5 characters, a pad 3.
+the way down to its leaf.  A node is 5 characters, or 3 once ``)(`` and
+``)n`` are macros (:func:`_delimited`), a pad 3.
 
 Equal subtables at one level are one subtree, and a subtree two parents
 reach is a macro of its own when that is shorter: defined once, named at
@@ -24,7 +25,7 @@ variable, looping to the input's end (walk.py): two adjacent ones at n=12:
 
 Size:
     O(T) worst case.  O(n) steps, one run per input bit.  n=10 parity: 152 chars,
-    n=10 and: 152 chars, n=10 random 1847: 1,118 chars. Constants: n=8: 109 chars;
+    n=10 and: 152 chars, n=10 random 1847: 1,016 chars. Constants: n=8: 109 chars;
     55n-1 commands.
 
 Decisions:
@@ -62,8 +63,11 @@ _FINAL_PAD = "0v(+)=(+)()+(|)=()+kkkkkk()0v"
 _FIXED = (_SKIP, _NODE, _PAD, *_LEAVES, _FINAL_NODE, _FINAL_PAD)
 
 
-#: Macro names end in one of 46 unreserved letters; digits extend them.
-_LETTERS = "".join(c for c in ascii_letters if c not in "knmzo")
+#: What ends or joins two halves, each a macro where its uses pay for it.
+_DELIMITERS = (("X", ")("), ("Y", ")n"))
+
+#: Macro names end in one of 45 unreserved letters; digits extend them.
+_LETTERS = "".join(c for c in ascii_letters if c not in "knmzoXY")
 
 
 def _name(index: int) -> str:
@@ -75,9 +79,20 @@ def _name(index: int) -> str:
 def smu(truth_table: str) -> str:
     """Return a Smu program printing ``truth_table``'s row for its input bytes."""
     _validate_truth_table(truth_table)
-    tree = _drop_unused(_shared_tree(truth_table))
+    tree = _delimited(_shared_tree(truth_table))
     programs = (tree, walked(truth_table), _packed(truth_table))
     return min(filter(None, programs), key=len)
+
+
+def _delimited(program: str) -> str:
+    """Name ``)(`` and ``)n`` where that is shorter, and drop unused definitions."""
+    fixed = "".join(_FIXED)
+    program = program.removeprefix(fixed)
+    for name, text in _DELIMITERS:
+        # A definition writes its name twice and its text once.
+        if program.count(text) > len(text) + 2:
+            program = f"{name}{text}{name}" + program.replace(text, name)
+    return _drop_unused(fixed + program)
 
 
 #: A macro name: digits, then one ASCII letter.
@@ -176,7 +191,7 @@ def _packed(truth_table: str) -> str | None:
         ends = (~at & at + 1).bit_length() - 1 if at < last else 0
         rows = int(truth_table[4 * at : 4 * at + 4], 2)
         text += ended[0 if ends > 2 else ends][rows], between[ends]
-    return _drop_unused("".join([*parts, *text, "n", ")n" * (n - 3)]))
+    return _delimited("".join([*parts, *text, "n", ")n" * (n - 3)]))
 
 
 def smu_request(request: GenerationRequest) -> Program:

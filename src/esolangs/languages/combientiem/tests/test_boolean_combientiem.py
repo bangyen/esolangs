@@ -36,15 +36,16 @@ def test_a_node_is_a_state_the_inputs_revisit() -> None:
         assert _answers(esolangs.generate("Combientièm", table).source, 8) == table
 
 
+@pytest.mark.parametrize("held", [1, 2])
 @pytest.mark.parametrize("width", [0, 17])
-def test_stored_table_answers_every_row(width: int) -> None:
+def test_stored_table_answers_every_row(width: int, held: int) -> None:
     """Idle inputs, constant blocks and line breaks inside the table."""
     rng = Random(1847)
     idle = "".join(rng.choice("01") for _ in range(64))
     tables = [idle * 2, "0" * 60 + "0110" + idle, "01" * 64]
     tables.append("".join(idle[r & 31] for r in range(128)))
     for table in tables:
-        units = generator._stored(table, 7)
+        units = generator._stored(table, 7, held)
         assert units is not None
         template = generator._layout(units, table=True, width=width).source
         if width:
