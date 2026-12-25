@@ -8,7 +8,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "a decision tree over the inputs, a constant span a leaf; or a tree over the first inputs writes one word of rows and one reader jumps inside it; or a signed sum of the inputs jumps over a flat tape of the outputs; or one loop walks a small state machine over the inputs"
+qualification = "a decision tree over the inputs, a constant span a leaf; or a tree over the first inputs writes one word of rows and one reader jumps to a block of up to four rows inside it; or a signed sum of the inputs jumps over a flat tape of the outputs; or one loop walks a small state machine over the inputs"
 
 
 [generator_sizes]
@@ -46,17 +46,18 @@ audited = 2026-12-24
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 notes = "The flat tape was jumped by binary places. It is now jumped by the weights of one signed sum (generation.projection.signed_sum), over an output a sum: 0.646 over the 12 benchmark tables against the tree, words and walk alone."
 
-[ablations.word_tree]
-kind = "measurement"
+[ablations.row_blocks]
+kind = "replay"
+baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 11151, unit = "chars" }
-budget = 30
+source = { before = 11151, after = 8538, unit = "chars" }
+budget = 60
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
-notes = "The flat tape spends 2T characters on jumps that index every row. A tree over the first n-K writes one word of 2^K rows left to right and stops on its far end, so one reader serves every word and jumps only inside it. Raced: random tables save 9.6%, 14.1%, 22.7%, 27.3% at n=5..8 (200 each), 32.5%, 35.5% at n=9, 10, 39.9% at n=12, 42.2% at n=14; structured ones 6.9%, 8.3%, 18.4%, 23.6%, 31.9%, 34.7%, 44.7%, 49.8%; none grew (notes/next-20261219/mbf_measure.py). K is within 1.3% of the best width at n=5..14."
+notes = "Up to four rows share one blank cell, 1.75 chars a row against 2.5, and a tree over the last two inputs, written once, reads the bit out of its block. The word is still one of 2^k rows, written by a tree over the first inputs and read by one reader; a row a block is the old word. Three random tables at n=12: 11,166, 11,199, 11,197 -> 8,553, 8,586, 8,584; n=14: 0.73; 12 benchmark tables 0.938, none longer. Two rows a block alone: 0.82 at n=12, best at n=8 to 10; eight rows: 9,340, first ahead at n=14."
 
 [audits]
 trick_prototype = 2026-11-01
@@ -95,7 +96,7 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 arity = 12
 rule = "random"
 seed = 1847
-size = 11151
+size = 8538
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
