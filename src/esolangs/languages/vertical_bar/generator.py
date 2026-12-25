@@ -1,8 +1,8 @@
 """Vertical bar Boolean generator: a table on the tape, read at a weighted offset.
 
-Two rows.  The table's complement is written one cell an index, the index 0
-cell last, parking the pointer just above it: row 0 writes the first half
-and turns down, and row 1 writes the rest leftward and wraps round into the
+The read takes two rows.  The table's complement is written one cell an index,
+the index 0 cell last, parking the pointer just above it: row 0 writes the first
+half and turns down, and row 1 writes the rest leftward and wraps round into the
 detours, which are laid out turned 180 degrees.  Each input with
 weight ``w`` then writes its bit and tests it; a 1 turns into the other
 row, which runs back, moves the pointer ``w`` cells down, and turns back
@@ -15,38 +15,24 @@ enters by writing 1.  Either loop keeps the pointer still, on the answer.
 Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
-Balanced, a decision tree folded square (:func:`_tree`) replaces it once
-squarer: the detours are straight runs of up to T/2 cells.
+The weights are the inputs' in a sum of either sign that decides the table
+(n=12 majority 171,720 -> 284 cells).
 
-Interchangeable inputs share a weight, so a symmetric table writes its
-answers by count.
+A decision tree folded square (:func:`_tree`) serves any table, and balances the
+rows, whose detours are straight runs of up to T/2 cells.
 
-Where the trailing inputs leave only two tables, one lookup finds which; the
-detour test then reads that cell and writes one of two second tables below it
-(:func:`_split`), and so on down a chain (three random 5-input tables xored:
-3,030 -> 1,230 chars).
-
-A table few states answer also races a walk whose state is a row of the grid
-(:mod:`.walk`; n=12 two adjacent ones 16,590 -> 167 chars, two 6-bit numbers
-sharing a bit 3,038 -> 266).
+A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
+17,956 -> 480 cells).
 
 Size:
-    O(T) characters: as one lookup 4*2^k+12k+4n+14 for k >= 1 inputs of
-    nonzero weight, 2 less for each ignored input after the last read one
-    (2n+18 for none); at most 4T+16n+14.  n=4 parity: 102 chars.
+    O(T) cells: n=4 parity: 112, n=10 random 1847: 5,624.
 """
 
 from collections.abc import Sequence
 
+from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import (
-    SignedSum,
-    SplitLookup,
-    chained_lookups,
-    input_weights,
-    reflected_table,
-    signed_sums,
-)
+from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -56,30 +42,26 @@ from esolangs.generation.template import (
 )
 from esolangs.generation.token_balance import rendered_side
 from esolangs.languages.vertical_bar.descriptor import PAIR
-from esolangs.languages.vertical_bar.walk import grid_walks
+from esolangs.languages.vertical_bar.walk import grid_walk
 
 _INPUT = InputSlot(1, PAIR)
 _COMPLEMENT = str.maketrans("01", "10")
 
 
 def _layout(truth_table: str) -> TemplateLayout:
+    """Return the tree, the read or the walk, whichever covers the least area."""
     n = _validate_truth_table(truth_table)
-    lookup = input_weights(truth_table, n)
-    # Interchangeable inputs share a weight, a class of g a digit of g + 1
-    # values: majority at n=12 16,590 -> 282 chars.
-    plain = SignedSum(lookup.weights, 0, lookup.table)
-    drawn = [_drawn(found) for found in (plain, *signed_sums(lookup))]
-    # Execution takes the last input first, so the split is of the table
-    # with its inputs reversed.
-    drawn += [
-        _split(split)
-        for split in chained_lookups(
-            input_weights(reflected_table(truth_table, n), n),
-            lambda found: len(found.table) + sum(map(abs, found.weights)),
-        )
-    ]
-    drawn += map(layout_fragments, grid_walks(truth_table, n, _INPUT))
-    return min(drawn, key=lambda layout: len(layout.source))
+    drawn = [_tree(truth_table)]
+    used = essential_inputs(truth_table, n)
+    summed = signed_sum(read_at(truth_table, used, n), len(used))
+    if summed is not None:
+        weights = [0] * n
+        for i, weight in zip(used, summed.weights, strict=True):
+            weights[i] = weight
+        drawn.append(_drawn(weights, summed.outputs))
+    if (walk := grid_walk(truth_table, n, _INPUT)) is not None:
+        drawn.append(layout_fragments(walk))
+    return min(drawn, key=lambda layout: grid_rank(layout.source))
 
 
 #: Top-row code and, under it, its row-0 columns.
@@ -125,41 +107,9 @@ def _writes(table: str) -> str:
     return ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
 
 
-def _split(splits: Sequence[SplitLookup]) -> TemplateLayout:
-    """Find a bit, then write the next table it picks and read that, in turn."""
-    first = splits[0].first.weights
-    lead = max(i for i, weight in enumerate(first) if weight) + 1
-    top, bottom = _reads(first[:lead][::-1])
-    for split in splits:
-        # Each row is written downward from the bit's cell, and the pointer
-        # returns there; the bit's cell holds its complement, so a 1 runs the
-        # detour and overwrites the bit-1 row with the bit-0 row.
-        clear, held = (
-            "".join("<" + bit for bit in row.translate(_COMPLEMENT)) + ">" * len(row)
-            for row in split.blocks()
-        )
-        top.append("<" + held)
-        bottom.append(" " * (len(held) + 1))
-        second = split.second.weights
-        stop = len(second)
-        if split is not splits[-1]:
-            stop = max(i for i, weight in enumerate(second) if weight) + 1
-        body = clear + "0" + "?" * (len(clear) % 2) + ">1"
-        for over, under in (_detour(" ", body), _reads(second[lead:stop][::-1])):
-            top += over
-            bottom += under
-        lead = stop
-    return _closed(splits[0].first.table, top, bottom)
-
-
-def _drawn(lookup: SignedSum) -> TemplateLayout:
-    """Draw the table's writes and a detour an input."""
-    top, bottom = _reads(lookup.weights)
-    return _closed(lookup.outputs, top, bottom)
-
-
-def _closed(table: str, top: list[TemplateToken], bottom: list[str]) -> TemplateLayout:
-    """Write ``table`` ahead of the parts, and read the cell they reach."""
+def _drawn(weights: Sequence[int], table: str) -> TemplateLayout:
+    """Write ``table`` ahead of a detour an input, and read the cell they reach."""
+    top, bottom = _reads(weights)
     writes = _writes(table)
     top.append("<??1?" + writes[0])
     bottom.append(" 0?1?")

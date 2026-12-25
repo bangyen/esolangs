@@ -79,7 +79,6 @@ tubes
 unary
 underload
 unlambda
-vertical_bar
 whitespace
 ztoalc_l
 """.strip().splitlines()

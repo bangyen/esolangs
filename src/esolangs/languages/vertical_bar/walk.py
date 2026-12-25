@@ -10,33 +10,18 @@ The mark after the last input is 0, which runs on to the answer's loop.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 
-from esolangs.generation.machine import Machine, machine, numberings
-from esolangs.generation.projection import essential_inputs, named_orders, read_at
+from esolangs.generation.machine import Machine, machine
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import InputSlot, TemplateToken
 
 
-def grid_walks(
-    table: str, n: int, slot: InputSlot
-) -> Iterator[tuple[TemplateToken, ...]]:
-    """Yield walks of ``table``, the inputs taken in each named order."""
+def grid_walk(table: str, n: int, slot: InputSlot) -> tuple[TemplateToken, ...] | None:
+    """Return the walk of ``table`` over the inputs it reads, or None."""
     used = essential_inputs(table, n)
-    if not used:
-        return
-    for order in dict.fromkeys(map(tuple, named_orders(used))):
-        found = machine(read_at(table, list(order), n))
-        if found is None:
-            continue
-        for form in numberings(found):
-            columns = min(
-                (_columns(form, way) for way in _ways(len(form.answers))), key=len
-            )
-            yield _drawn(form, columns, order, n, slot)
-
-
-def _ways(states: int) -> tuple[Sequence[int], Sequence[int]]:
-    return range(states), range(states)[::-1]
+    found = machine(read_at(table, used, n)) if used else None
+    return None if found is None else _drawn(found, _columns(found), used, n, slot)
 
 
 def _moves(found: Machine) -> list[tuple[int, int]]:
@@ -48,12 +33,12 @@ def _moves(found: Machine) -> list[tuple[int, int]]:
     ]
 
 
-def _columns(found: Machine, way: Sequence[int]) -> list[int]:
+def _columns(found: Machine) -> list[int]:
     """Give each state a column, so that a 0's lies left of a 1's and not next to it.
 
     A state may have two columns; -1 is an empty one.
     """
-    columns = list(way)
+    columns = list(range(len(found.answers)))
     for zero, one in _moves(found):
         left = columns.index(zero)
         right = len(columns) - 1 - columns[::-1].index(one)

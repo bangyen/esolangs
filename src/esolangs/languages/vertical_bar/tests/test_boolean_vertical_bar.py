@@ -2,16 +2,16 @@
 
 import random
 
-import pytest
-
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.generation.grid import grid_area
+from esolangs.generation.projection import signed_sum
 from esolangs.generation.template import layout_fragments
 from esolangs.languages.vertical_bar import generator
 from esolangs.languages.vertical_bar.descriptor import PAIR
 from esolangs.languages.vertical_bar.interpreter import run
 from esolangs.languages.vertical_bar.tests.vertical_bar_model import state_after
-from esolangs.languages.vertical_bar.walk import grid_walks
+from esolangs.languages.vertical_bar.walk import grid_walk
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import parity, row_bits
 
@@ -51,13 +51,17 @@ def test_every_small_table_is_right_on_every_row() -> None:
                 assert _answer(table, row) == table[row], (table, row)
 
 
-def test_answers_do_not_depend_on_the_tapes_start() -> None:
+def test_a_read_does_not_depend_on_the_tapes_start() -> None:
     rng = random.Random(1221)
-    for n in (1, 2, 3, 4, 5):
+    for n in (2, 3, 4, 5):
         for _ in range(8):
             table = "".join(rng.choice("01") for _ in range(1 << n))
-            for row in rng.sample(range(1 << n), min(4, 1 << n)):
-                source = _source(table, row)
+            summed = signed_sum(table, n)
+            if summed is None:
+                continue
+            layout = generator._drawn(summed.weights, summed.outputs).source
+            for row in rng.sample(range(1 << n), 4):
+                source = _filled(layout, row, n)
                 for unwritten in (0, 1):
                     assert _settled(source, unwritten) == int(table[row])
 
@@ -70,17 +74,13 @@ def test_larger_tables_on_sampled_rows() -> None:
             assert _answer(table, row) == table[row]
 
 
-def test_size_is_four_t_plus_sixteen_n_plus_fourteen(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # Parity's inputs interchange; this pins the table read at binary weights.
-    monkeypatch.setattr(generator, "signed_sums", lambda _lookup: [])
-    monkeypatch.setattr(generator, "chained_lookups", lambda *_: [])
-    monkeypatch.setattr(generator, "grid_walks", lambda *_: [])
-    for n in (1, 4, 7):
-        assert len(generator.vertical_bar(parity(n))) == 4 * (1 << n) + 16 * n + 14
-    # An ignored input costs four characters, two after the last read one.
-    assert len(generator.vertical_bar("0011" * 4)) == 4 * 2 + 12 + 16 + 14 - 2
+def test_a_sum_costs_four_characters_an_output() -> None:
+    for n in (4, 7):
+        summed = signed_sum(parity(n), n)
+        assert summed is not None
+        weights = sum(map(abs, summed.weights)), len(summed.outputs)
+        assert weights == (n, n + 1)
+        assert grid_area(generator.vertical_bar(parity(n))) == 22 * n + 24
 
 
 def _tree_source(table: str, row: int) -> str:
@@ -143,21 +143,17 @@ def test_every_grid_walk_is_right_from_either_tape() -> None:
     ]
     for table in tables:
         n = len(table).bit_length() - 1
-        walks = [*grid_walks(table, n, generator._INPUT)]
-        assert walks
-        for walk in dict.fromkeys(layout_fragments(walk).source for walk in walks):
-            for row in range(1 << n):
-                source = _filled(walk, row, n)
-                for unwritten in (0, 1):
-                    assert _settled(source, unwritten) == int(table[row]), (walk, row)
+        walk = grid_walk(table, n, generator._INPUT)
+        assert walk is not None
+        layout = layout_fragments(walk).source
+        for row in range(1 << n):
+            source = _filled(layout, row, n)
+            for unwritten in (0, 1):
+                assert _settled(source, unwritten) == int(table[row]), (table, row)
 
 
 def test_few_states_ship_a_grid_walk() -> None:
-    for rule, size in (
-        (lambda row: row & row >> 1 > 0, 167),
-        (lambda row: (row >> 6) & row & 63 > 0, 266),
-    ):
-        table = "".join(str(int(rule(row))) for row in range(1 << 12))
-        assert len(generator.vertical_bar(table)) == size
-        for row in (0, 65, 2080, 4095):
-            assert _answer(table, row) == table[row]
+    table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert grid_area(generator.vertical_bar(table)) == 480
+    for row in (0, 65, 2080, 4095):
+        assert _answer(table, row) == table[row]

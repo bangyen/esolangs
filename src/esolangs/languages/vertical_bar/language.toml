@@ -10,7 +10,7 @@ admitted = 2026-12-21T16:10:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the table's complement is written one cell an index below the inputs' start; each input of weight w writes its bit and, on a 1, detours through the second row to move the pointer w cells down; the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape"
+qualification = "a decision tree folded square; where smaller, the table's complement is written one cell an output below the inputs' start, each input of weight w, of either sign, writes its bit and, on a 1, detours through the second row to move the pointer w cells down, and the last ? reads the complement and enters a loop that writes the answer back and stands still; a table few states answer is walked by a grid with two or three rows a state, the inputs and an end mark loaded on the tape"
 
 [catalogue]
 folding_constant = "not a tree: a constant table is one cell, and each input only writes its bit"
@@ -25,11 +25,11 @@ archive_context = {}
 [ablations.stride_one_table]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1158, unit = "chars" }
+source = { value = 1250, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-21
+audited = 2026-12-24
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
 notes = "The table one cell an index, read one cell below the pointer, which every scratch write lies above: 6T+16n+10 in one row of writes, 4T+16n+14 folded (folded_writes). A stride-3 table with scratch tracks and a three-row exit took 23.5 characters a row at n=6 (1,505 against 490; notes/vbar/proto.py)."
 
@@ -37,12 +37,12 @@ notes = "The table one cell an index, read one cell below the pointer, which eve
 kind = "replay"
 baseline_revision = "2770424335e00ebf02bbfe4f1bbbff6011bf54e0"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1674, after = 1158, unit = "chars" }
+source = { before = 1674, after = 1250, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 127, 255]
 scale = 1
-audited = 2026-12-21
+audited = 2026-12-24
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
 notes = "The writes fill only row 0, so row 1 under them was 2T blank columns. Row 0 now writes half and turns down with 1?, row 1 writes the rest leftward and wraps into the detours turned 180 degrees: 6T+16n+10 to 4T+16n+14 characters, 30.3/32.4/32.8/33.0% at n=8/10/11/12 (worst of three random tables). Every table to n=3, 4,960 rows at n=4..8 and 64-row samples to n=12 answer; every cell is written before it is read. Scripts: notes/gap-reattempt/round2/vertical_bar/."
 
@@ -55,7 +55,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 102
+size = 110
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
@@ -89,11 +89,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 97, "1" = 97, "2" = 97, "3" = 97, "4" = 93, "5" = 93, "6" = 89, "7" = 81 }, source_units = 80 }
-"00001100" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 54, "3" = 54, "4" = 59, "5" = 59, "6" = 68, "7" = 68 }, source_units = 64 }
-"00110110" = { commands_by_row = { "0" = 52, "1" = 66, "2" = 71, "3" = 85, "4" = 66, "5" = 85, "6" = 85, "7" = 94 }, source_units = 86 }
-"0110" = { commands_by_row = { "0" = 38, "1" = 57, "2" = 57, "3" = 66 }, source_units = 62 }
-"01101001" = { commands_by_row = { "0" = 48, "1" = 67, "2" = 67, "3" = 76, "4" = 67, "5" = 76, "6" = 76, "7" = 95 }, source_units = 82 }
-"0110100110010110" = { commands_by_row = { "0" = 113, "1" = 113, "2" = 117, "3" = 117, "4" = 121, "5" = 121, "6" = 117, "7" = 117, "8" = 125, "9" = 125, "10" = 121, "11" = 121, "12" = 117, "13" = 117, "14" = 121, "15" = 121 }, source_units = 102 }
+"00000001" = { commands_by_row = { "0" = 48, "1" = 62, "2" = 62, "3" = 76, "4" = 62, "5" = 76, "6" = 76, "7" = 95 }, source_units = 82 }
+"00001100" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 55, "3" = 55, "4" = 60, "5" = 60, "6" = 69, "7" = 69 }, source_units = 66 }
+"00110110" = { commands_by_row = { "0" = 54, "1" = 68, "2" = 73, "3" = 87, "4" = 68, "5" = 87, "6" = 87, "7" = 96 }, source_units = 90 }
+"0110" = { commands_by_row = { "0" = 39, "1" = 58, "2" = 58, "3" = 67 }, source_units = 64 }
+"01101001" = { commands_by_row = { "0" = 49, "1" = 68, "2" = 68, "3" = 77, "4" = 68, "5" = 77, "6" = 77, "7" = 96 }, source_units = 84 }
+"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 83, "2" = 83, "3" = 92, "4" = 83, "5" = 92, "6" = 92, "7" = 111, "8" = 83, "9" = 92, "10" = 92, "11" = 111, "12" = 92, "13" = 111, "14" = 111, "15" = 120 }, source_units = 110 }
 "1101001101101101" = { commands_by_row = { "0" = 75, "1" = 89, "2" = 84, "3" = 103, "4" = 84, "5" = 98, "6" = 103, "7" = 117, "8" = 84, "9" = 103, "10" = 103, "11" = 112, "12" = 103, "13" = 117, "14" = 112, "15" = 131 }, source_units = 118 }
-"11111110" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 93, "3" = 93, "4" = 89, "5" = 89, "6" = 85, "7" = 77 }, source_units = 80 }
+"11111110" = { commands_by_row = { "0" = 53, "1" = 67, "2" = 67, "3" = 81, "4" = 67, "5" = 81, "6" = 81, "7" = 90 }, source_units = 82 }
