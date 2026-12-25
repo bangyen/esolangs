@@ -146,8 +146,9 @@ def _counted(table: str, n: int, beat: int) -> Iterator[TemplateLayout]:
     An ignored input is on 5.  The count cannot ride 2: a doubled numerator
     would cancel against the denominator (``10/2048`` is ``5/1024``).
     """
+    used = essential_inputs(table, n)
+    summed = signed_sum(read_at(table, used, n), len(used), negative=False)
     # The k denominators alone are over k**2 / 5 digits.
-    summed = signed_sum(table, n, negative=False)
     if summed is None or len(summed.outputs) ** 2 >= 5 * beat:
         return
     counts = summed.outputs
@@ -158,7 +159,10 @@ def _counted(table: str, n: int, beat: int) -> Iterator[TemplateLayout]:
     ]
     if counts[0] == "0":
         fractions.append("2/1")
-    yield fraction_template([3**w if w else 5 for w in summed.weights], fractions)
+    slots = [5] * n
+    for i, weight in zip(used, summed.weights, strict=True):
+        slots[i] = 3**weight
+    yield fraction_template(slots, fractions)
 
 
 def _layouts(table: str) -> list[TemplateLayout]:
