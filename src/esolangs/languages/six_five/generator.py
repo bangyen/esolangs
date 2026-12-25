@@ -14,7 +14,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,036 chars.
+    n=10 and: 70 chars, n=10 random 1847: 1,057 chars.
 """
 
 import string
@@ -79,40 +79,39 @@ def _six_five_walk(weights: Sequence[int], answers: str) -> str:
     return out + "13" + _six_five_const(48) + "A"
 
 
-def _packed_fours() -> tuple[list[str], str]:
-    """Return what adds each four answers to a blank cell, and the ones' keys.
-
-    A cell plus 11, plus 5 for a 1 in the first of the last two inputs and 6 in the
-    second, is a key exactly where the answer is 1.  Each four answers in turn take
-    the first value that agrees with the keys so far, fewest tokens first.
-    """
-    values = sorted(range(-35, 36), key=lambda value: (len(_add(value)), value))
-    # No operand names a key outside 0..35.
-    keys = {key: "0" for key in range(-24, 58) if not 0 <= key < len(_LABELS)}
-    texts = []
-    for answers in range(16):
-        for value in values:
-            cell = dict(
-                zip(
-                    (value + 11, value + 17, value + 16, value + 22),
-                    f"{answers:04b}",
-                    strict=True,
-                )
-            )
-            if all(keys.get(key, bit) == bit for key, bit in cell.items()):
-                keys |= cell
-                texts.append(_add(value))
-                break
-    return texts, "".join(_LABELS[key] for key in sorted(keys) if keys[key] == "1")
+def _torus(a: int, b: int) -> str:
+    """Return a cell of a 4 x 4 de Bruijn torus: each 2 x 2 window stands once."""
+    a, b = a % 4, b % 4
+    return "1" if (a + 3 * b * b + 6 * a * b + 5) % 8 < 4 else "0"
 
 
-_PACKED_TEXT, _PACKED_ONES = _packed_fours()
+#: What adds each four answers to a blank cell, five a row of the torus and six a
+#: column from (1, 1), where they are the window.  A 1 in the first of the last two
+#: inputs adds 5 and one in the second 6, so the cell and 5 is a key exactly where
+#: the answer is 1.
+_PACKED_TEXT = {
+    _torus(a, b) + _torus(a, b + 1) + _torus(a + 1, b) + _torus(a + 1, b + 1): _add(
+        5 * (a - 1) + 6 * (b - 1)
+    )
+    for a in range(4)
+    for b in range(4)
+}
+_PACKED_ONES = [
+    _LABELS[key]
+    for key in sorted(
+        5 * a + 6 * b - 6 for a in range(5) for b in range(5) if _torus(a, b) == "1"
+    )
+]
 
 
 #: The marks that head the later blocks, the commonest the shortest: no stored four
 #: is one.  The last ends the walk home.
 _SIX_FIVE_MARKS = sorted(
-    (mark for mark in range(1, len(_LABELS)) if _add(mark) not in _PACKED_TEXT),
+    (
+        mark
+        for mark in range(1, len(_LABELS))
+        if _add(mark) not in _PACKED_TEXT.values()
+    ),
     key=lambda mark: len(_add(mark)),
 )
 _SIX_FIVE_HOME = _SIX_FIVE_MARKS.pop()
@@ -155,9 +154,7 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
     inputs = len(live) - 2
     if inputs < 0 or inputs + _PACKED_LABELS > _SIX_FIVE_MAX_LABEL:
         return ""
-    stored = [
-        "1" + _PACKED_TEXT[int(table[j : j + 4], 2)] for j in range(0, len(table), 4)
-    ]
+    stored = ["1" + _PACKED_TEXT[table[j : j + 4]] for j in range(0, len(table), 4)]
     loops = _six_five_loops(inputs)
     block = len(stored) >> loops
     for j in range(1, 1 << loops):
@@ -169,7 +166,7 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
     for at, weight in enumerate(weights):
         if at == live[-2]:
             # From the last read's cell to the landing cell and the one before it.
-            out += f"113{_six_five_const(11)}3"
+            out += f"113{_six_five_const(5)}3"
         out += "B"
         if not weight:
             continue
