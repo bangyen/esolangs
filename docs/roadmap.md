@@ -239,6 +239,10 @@ blanks ended by one or two words take 3.54, 19.6% before a decoder.  10%
 leaves the decoder 2,030 characters; finding the run takes 2,061 alone (no
 copy of a stack value, so pointer and count go through cells), the run's
 length and the last two inputs 1,570 more: about 2%, 15% at n=14.
+An offset into a de Bruijn run costs its value in words: 128 characters a row
+for eight rows on one line.  Spread over lines it takes 3.98 for four rows and
+3.65 for eight (ten lines), no better than the run of blanks, and the lines
+must still be turned into the offset.
 No further lever at n=8 (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
 row; a line's value is its chicken count, so packing two rows costs 6.5
 a row), 224 alignment lines and ~2,000 of loop code at 8 chars a
