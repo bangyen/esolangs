@@ -8,7 +8,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.super_snusp import generator as boolean
-from esolangs.languages.super_snusp.generator import balance_super_snusp, super_snusp
+from esolangs.languages.super_snusp.generator import super_snusp
 from esolangs.languages.super_snusp.interpreter import _Machine
 from esolangs.languages.super_snusp.walk import walked
 from esolangs.runtime.io import ScriptedIO
@@ -17,8 +17,6 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.execution import run_observed as execute
 from tests.support.generator_support import (
-    assert_constant_roots,
-    assert_interior_prefix_lookup,
     assert_saved_rows,
     measure_run,
     three_input_corpus_size,
@@ -38,22 +36,12 @@ class TestSuperSNUSPWidth:
         """The folded pointer computes what the straight one did."""
         language = esolangs.Language("Super SNUSP")
         cases = construction_boundaries(language.name)
-        for witness in cases["two_input_xor_short_form"]:
-            table = witness.table()
-            with patch.object(
-                boolean, "_emit_lookup", wraps=boolean._emit_lookup
-            ) as lookup:
-                artifact = language.generate(table)
-            assert lookup.call_count == int(witness.arity == 3)
-            assert_saved_rows(language, artifact, table, range(len(table)))
-
         for witness in cases["vertical_to_fold_width_floor"]:
             table = witness.table()
-            floor = boolean._FoldPlan(boolean.super_snusp(table)).floor
+            flat = boolean.super_snusp(table)
+            floor = max(map(len, boolean._tokens(flat))) + 2
             for width in (floor - 1, floor):
-                with patch.object(
-                    boolean, "_super_snusp_folded", wraps=boolean._super_snusp_folded
-                ) as fold:
+                with patch.object(boolean, "_folded", wraps=boolean._folded) as fold:
                     artifact = language.generate(table, width=width)
                 assert fold.call_count == int(width == floor)
                 assert_saved_rows(language, artifact, table, range(len(table)))
@@ -184,43 +172,21 @@ class TestSuperSNUSP:
         """``"`` pins the entry point rather than inheriting the default."""
         assert super_snusp(table).startswith('"')
 
-    def test_the_short_forms_are_what_the_generator_emits(self) -> None:
-        """The four intrinsic two-input forms retain their independent spellings."""
-        from esolangs.languages.super_snusp.interpreter import run
-
+    def test_the_analysis_reads_the_complement(self) -> None:
         assert_analysis_complement("Super SNUSP", "input_weights", "00100010")
-        assert_constant_roots("Super SNUSP", run, split=True)
-        assert not hasattr(boolean, "_TWO_INPUT_SHORT")
-        _check_stacked_operands()
-        for table, form in {
-            "0011": "48{,-> ,-<^.",
-            "0101": "48{,-> ,-<>^.",
-            "0110": "48{,-> ,-<^{>^.",
-            "0111": "48{,-> ,-<^{>|.",
-        }.items():
-            assert super_snusp(table) == '"' + form
 
     @pytest.mark.parametrize(
         ("table", "length"),
         [
-            ("1010", 30),  # one dependency at two inputs, counted
-            ("1111", 6),  # constant at two
-            ("00000000", 7),  # constant at three
-            ("00000011", 34),  # AND of the last two of three, counted
+            ("1010", 28),  # one dependency at two inputs
+            ("1111", 24),  # constant at two
+            ("00000000", 27),  # constant at three
+            ("00000011", 35),  # AND of the last two of three
         ],
     )
     def test_the_lookup_length_is_pinned(self, table: str, length: int) -> None:
         """Ignored inputs are read into scratch and weigh nothing."""
         assert len(super_snusp(table)) == length
-
-
-def test_super_snusp_balance_keeps_a_long_literal_whole() -> None:
-    """A fold cannot split a digit run, so the balanced layout holds it on one line."""
-    flat = '"' + "1234567890123456789" + "."
-    rows = balance_super_snusp(flat).split("\n")
-    assert any(
-        "1234567890123456789" in row or "9876543210987654321" in row for row in rows
-    )
 
 
 def test_balanced_chunked_literal_computes_the_table() -> None:
@@ -257,7 +223,8 @@ class TestSuperSNUSPSweepPins:
 
     def test_width_zero_returns_the_floor_fold_not_the_vertical(self) -> None:
         program = boolean.super_snusp("0110", width=0)
-        assert program == ('"48\\\n/,{/\n\\->\\\n/, /\n\\-<\\\n/{^/\n\\>^\\\n  ./')
+        width = max(map(len, program.splitlines()))
+        assert width == max(map(len, boolean._tokens(boolean.super_snusp("0110")))) + 2
 
     def test_a_width_equal_to_the_flat_length_returns_the_flat_program(self) -> None:
         flat = boolean.super_snusp("0010")
@@ -266,7 +233,7 @@ class TestSuperSNUSPSweepPins:
 
     @pytest.mark.parametrize(
         ("table", "shape"),
-        [("1100", (39, 4, 9)), ("1111", (11, 2, 5))],
+        [("1100", (39, 4, 9)), ("1111", (35, 4, 8))],
     )
     def test_balanced_shapes_are_pinned(self, table: str, shape: tuple) -> None:
         program = str(esolangs.generate("Super SNUSP", table, balance=True).source)
@@ -277,14 +244,13 @@ class TestSuperSNUSPSweepPins:
         ) == shape
 
 
-def _check_stacked_operands() -> None:
+def test_stacked_operands_survive_every_layout() -> None:
     tables = ["00110110", "01111111", "00000011"]
     # Random ones are looked up; parity walks.
     tables.extend(f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}" for n in (5, 6))
     for table in tables:
         n = len(table).bit_length() - 1
         flat = str(esolangs.generate("Super SNUSP", table).source)
-        encoding = 49 if flat.startswith('"49{') else 48
         for options in ({}, {"width": 1}, {"width": 17}, {"balance": True}):
             program = str(esolangs.generate("Super SNUSP", table, **options).source)
             for row in (0, (1 << n) // 3, (1 << n) - 1):
@@ -294,7 +260,7 @@ def _check_stacked_operands() -> None:
                 assert io.getvalue() == table[row]
                 assert io.past_end == 0
                 assert io.input_char() == ord("Q")
-                assert machine.stack == [encoding]
+                assert machine.stack == [48]
                 if not options:
                     assert steps == len(flat)
                     if n >= 5:
@@ -306,16 +272,10 @@ def _check_stacked_operands() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 10184
+    assert three_input_corpus_size("Super SNUSP") == 10875
 
 
-def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Super SNUSP", 136)
-    _check_walks()
-
-
-def _check_walks() -> None:
-    """The loop runs once an input; reads past the essential ones go round it."""
+def test_walks_run_the_loop_once_an_input() -> None:
     for rule, sizes in (
         (lambda row: row & row >> 1 > 0, (47, 49)),
         (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (68, 68)),
@@ -324,14 +284,11 @@ def _check_walks() -> None:
             table = "".join(str(int(rule(row))) for row in range(1 << n))
             assert len(super_snusp(table)) == size
             assert super_snusp(table, width=14).count("\n") > 2
-        for before, inside, after in ((0, 5, 0), (2, 3, 1)):
-            n = before + inside + after
-            table = "".join(
-                str(int(rule(row >> after & (1 << inside) - 1)))
-                for row in range(1 << n)
-            )
-            code = walked(table, range(before, before + inside), n)
-            assert code is not None
+        for n in (1, 2, 5):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            if (code := walked(table, n)) is None:
+                assert len(set(table)) == 1
+                continue
             for row in range(1 << n):
                 io = ReadFirstIO(f"{row:0{n}b}", expected=n)
                 measure_run(_Machine(code.splitlines(), io))

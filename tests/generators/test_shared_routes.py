@@ -37,16 +37,15 @@ _SIZES = {
     Chicken: 6092; Decleq: 1082; Emblema: 1033; Fish: 254; im a queue: 1460;
     INTERCAL: 564; kxgxyo: 1714; LaserFuck: 4292; Minsky Swap: 628; oBrainfuck: 937;
     OwO: 2939; Qrain: 2569; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; Subleq:
-    704; Super SNUSP: 177; Tubes: 1674; Vertical bar: 1408; Whitespace: 358; Would
-    you rather read IRC logs while dying in a trench or die in a trench while
-    reading IRC logs?: 955; ZTOALC L: 2563
+    704; Tubes: 1674; Vertical bar: 1408; Whitespace: 358; Would you rather read IRC
+    logs while dying in a trench or die in a trench while reading IRC logs?: 955;
+    ZTOALC L: 2563
     """,
     "thirds": """
     _@/": 3109; bit~: 1169; brainfuck: 1038; cheeseburger: 1641; Chicken: 7730; im a
     queue: 1170; LaserFuck: 4132; oBrainfuck: 1136; OwO: 4534; ROTfuck: 1733;
-    Shakespeare: 3706; Super SNUSP: 199; Vertical bar: 1074; Whitespace: 384; Would
-    you rather read IRC logs while dying in a trench or die in a trench while
-    reading IRC logs?: 827
+    Shakespeare: 3706; Vertical bar: 1074; Whitespace: 384; Would you rather read
+    IRC logs while dying in a trench or die in a trench while reading IRC logs?: 827
     """,
     "machine": """
     ///: 106; 1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455;

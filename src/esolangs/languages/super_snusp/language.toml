@@ -2,7 +2,6 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-two_input_xor_short_form = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_super_snusp.py::TestSuperSNUSPWidth::test_a_width_folds_the_line_and_it_still_computes" }
 vertical_to_fold_width_floor = { tables = [{ arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_super_snusp.py::TestSuperSNUSPWidth::test_a_width_folds_the_line_and_it_still_computes" }
 
 [curation]
@@ -11,17 +10,17 @@ admitted = 2026-09-03T18:39:07-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "all reads precede a finite literal/shift lookup; persistent stack operands survive the read and chunk phases; incrementing a read before its remainder complements that input; a table few states answer walks them in a loop, one remainder a step"
+qualification = "all reads precede a finite literal/shift lookup, the shift the sum of the inputs' weights; persistent stack operands survive the read and chunk phases; a table few states answer walks them in a loop, one remainder a step"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38 }, source_units = 38 }
+"00000001" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39 }, source_units = 39 }
 "00001100" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35 }, source_units = 35 }
-"00110110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 42 }
-"0110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16 }, source_units = 16 }
-"01101001" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38 }, source_units = 38 }
-"0110100110010110" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 46, "5" = 46, "6" = 46, "7" = 46, "8" = 46, "9" = 46, "10" = 46, "11" = 46, "12" = 46, "13" = 46, "14" = 46, "15" = 46 }, source_units = 46 }
-"1101001101101101" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 52, "5" = 52, "6" = 52, "7" = 52, "8" = 52, "9" = 52, "10" = 52, "11" = 52, "12" = 52, "13" = 52, "14" = 52, "15" = 52 }, source_units = 52 }
-"11111110" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38 }, source_units = 38 }
+"00110110" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44 }, source_units = 44 }
+"0110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32 }, source_units = 32 }
+"01101001" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39 }, source_units = 39 }
+"0110100110010110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 47, "3" = 47, "4" = 47, "5" = 47, "6" = 47, "7" = 47, "8" = 47, "9" = 47, "10" = 47, "11" = 47, "12" = 47, "13" = 47, "14" = 47, "15" = 47 }, source_units = 47 }
+"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 59, "2" = 59, "3" = 59, "4" = 59, "5" = 59, "6" = 59, "7" = 59, "8" = 59, "9" = 59, "10" = 59, "11" = 59, "12" = 59, "13" = 59, "14" = 59, "15" = 59 }, source_units = 59 }
+"11111110" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39 }, source_units = 39 }
 
 [ablations]
 archive_refs = [
@@ -51,7 +50,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
-notes = "A table at most 15 states answer walks them in a three-row loop: a state is an odd code d, the next N % (character + 2d), one N by the Chinese remainder theorem. Chars at n=6 / 8 / 10 / 12: two adjacent ones 76 -> 47, 131 -> 47, 268 -> 49, 595 -> 49; contains 101 82 -> 54, 156 -> 54, 403 -> 54, 1,177 -> 54; runs of ones by threes 82 -> 54, 156 -> 68, 403 -> 68, 1,344 -> 68; row % 5 82 -> 64, 135 -> 64, 171 -> 64, 225 -> 64; parity and AND 133 -> 49 at n=16. The codes are a fixed sequence a count of states and accepting states. A capped search for small codes with modulus character + d took 50, 60, 75 and 75 at n=12 and 65 on majority, which the fixed ones leave at 103. Ignored inputs outside the first and last essential ones are read around the loop; 168 tables with some at n=5..10 16,806 -> 10,920. Random tables are unchanged and none of 2,542 tables grew in chars or area; the 277 changed ones answer every row checked and miss each flipped one (notes/machine-screen/sscheck.py)."
+notes = "A table at most 63 states answer walks them in a three-row loop: a state is an odd code d, the next N % (character + 2d), one N by the Chinese remainder theorem. 0.690 of the area over the 12 benchmark tables, six of them smaller. Cells at n=8 / 12: parity 47 / 50, multiples of three 50 / 50, three 1s in a row 56 / 56, balanced brackets 83 / 122."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -73,15 +72,7 @@ version = 1
 [[evidence.anchors]]
 arity = 2
 rule = "parity"
-size = 16
-unit = "chars"
-scale = 1
-construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
-
-[[evidence.anchors]]
-arity = 16
-rule = "and"
-size = 49
+size = 32
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
@@ -97,14 +88,6 @@ construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 47
-unit = "chars"
-scale = 1
-construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
-
-[[evidence.anchors]]
-arity = 8
-rule = "and"
 size = 47
 unit = "chars"
 scale = 1
@@ -115,16 +98,12 @@ version = 3
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 
 [resource_evidence.execution]
-# The popcount route uses one fewer command per read and at most n+1
-# literal bits. The accumulator holds at most n, and the table and
-# cursors are bounded by the positional lookup limits. Every one-input
-# table counts, one command short; one minus row 1 attains from n=2.
+# One line, run once, its literal a digit a command; a walk runs a loop an input.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A fold stages a dense stretch of at most T bits beside a shifted number of
-# at most T+1.
+# The table is one T-bit cell, and a chunked literal stages it beside a shift.
 growth = "linear"
 unit = "bits"
 

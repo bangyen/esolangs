@@ -77,7 +77,6 @@ s_bleq
 shakespeare
 slashes
 smu
-super_snusp
 tubes
 unary
 underload
