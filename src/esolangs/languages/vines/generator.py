@@ -3,8 +3,10 @@
 Writer vines, value ``F``, climb the table in columns side by side, so one
 newline serves them all: ``b`` or ``d`` steps to the next cell and ``@``
 writes ``F`` where the row's bit is 1.  Each pair starts from one cell, one
-column going up and one down; ``^`` nudges set the cell from its hex digits
-and a branch makes the pair.  Memory stems size the plane at T + 2 cells.
+column going up and one down.  Its vine spells the cell on the way up, ``b``
+a unit and ``^`` a hex digit, a ``0`` vine beside it feeding every ``^``, and
+a branch makes the pair: two columns at any arity.  Memory stems size the
+plane at T + 2 cells.
 Each input is a seed, ``0`` or ``F``; four rows of ``<`` and ``>`` leaves turn
 it into its bit of the address, and the bits of one hex digit fold into one
 vine by merges (NOR) and ``o``.  The digit vines run diagonally to the reader
@@ -21,8 +23,8 @@ state, a hex digit, and at each input reads its next state from the cell that
 the two address, seven rows of three characters an input.
 
 Size:
-    lookup: by area, T log T: each pair of columns spells its first cell in
-    k / 4 hex digits on the ground line; n=4 parity: 201 chars.
+    lookup: 2^((k-1)/2) pairs of columns under 2^((k+1)/2) + O(k) rows and an
+    O(k)-square reader: 2T + O(k sqrt(T)) cells; n=4 parity: 201 chars.
     walk: seven rows an input, three columns a move; n=12 parity: 534 chars.
 """
 
@@ -54,9 +56,9 @@ def _put(grid: _Grid, row: int, col: int, ch: str) -> None:
 def _pairs(k: int) -> int:
     """Return the pairs of writer columns: a pair costs width, saves height.
 
-    The power of two of least area on random tables at each k from 6 to 14.
+    The power of two of least area on random tables at each k from 6 to 16.
     """
-    return 1 << (k + 1) // 3 if k > 5 else 1
+    return 1 << (k - 1) // 2 if k > 5 else 1
 
 
 def _ways(span: int) -> tuple[int, int]:
@@ -64,78 +66,48 @@ def _ways(span: int) -> tuple[int, int]:
     return (span + 1) // 2, span // 2
 
 
-def _starts(k: int) -> list[tuple[int, str, int]]:
-    """Return each nudged pair's seed column, start cell in hex and branch row."""
-    pairs, column, out = _pairs(k), 3, []
-    for i in range(1, pairs):
-        digits = format((i << k) // pairs, "X")
-        nudged = 2 if len(digits) == 1 else len(digits) + 2
-        out.append((column, digits, nudged + column - (2 * i + 1)))
-        column += len(digits) + 1
-    return out
+def _climb(grid: _Grid, row: int, col: int, bits: str, step: str, lead: int) -> None:
+    """Write F at each 1 of ``bits``, ``lead`` steps before the first."""
+    climb = "".join(step + "@" * (bit == "1") for bit in bits).rstrip(step)
+    _stamp(grid, row, col, *(step * lead + climb.removeprefix(step) if climb else ""))
 
 
-def _climb(
-    grid: _Grid, row: int, col: int, bits: str, step: str, *, lead: int, guard: int = 0
-) -> None:
-    """Write F at each 1 of ``bits``, ``lead`` steps before the first.
-
-    No ``@`` sits on row ``guard``: a branch arriving beside it would enter it.
-    """
-    pending = lead
-    for bit in bits:
-        if bit == "1":
-            for ch in step * pending + "|" * (row + pending == guard) + "@":
-                _put(grid, row, col, ch)
-                row += 1
-            pending = 0
-        pending += 1
-
-
-def _nudge(grid: _Grid, column: int, digits: str) -> int:
-    """Append ``digits`` to an F vine's pointer; return the row above."""
-    for c, ch in enumerate("F" + digits, column):
-        _put(grid, 0, c, ch)
-    _put(grid, 1, column, "^")
-    rest = len(digits) - 1
-    if not rest:
-        return 2
-    # A slanting first character would be a memory stem.
-    for j in range(rest):
-        _put(grid, 1, column + 2 + j, "|")
-        _put(grid, 2, column + 1 + j, "\\")
-    _put(grid, 2, column, "|")
-    for row in range(3, 3 + rest):
-        _put(grid, row, column, "^")
-        for j in range(rest - row + 2):
-            _put(grid, row, column + 1 + j, "\\")
-    return 3 + rest
+def _spelled(cell: int) -> str:
+    """Return the climb of a vine to ``cell``: ``b`` a unit, ``^`` a hex digit."""
+    return "^".join("b" * int(digit, 16) for digit in f"{cell:X}")
 
 
 def _writers(grid: _Grid, table: str, k: int) -> int:
-    """Grow the writer columns; return the first column clear of their seeds."""
-    starts = _starts(k)
-    span = len(table) // _pairs(k)
-    guards = [branch + 1 for _, _, branch in starts] + [0]
+    """Grow the writer columns; return the first column clear of them.
+
+    A pair is two columns wide at any ``k``.  Its vine climbs to its first cell
+    beside a ``0`` vine that feeds every ``^``, then branches where all do.
+    """
+    pairs = _pairs(k)
+    span = len(table) // pairs
     up, down = _ways(span)
-    for col in range(1 + (down > 0)):
+    spelled = [_spelled(i * span) for i in range(pairs)]
+    branch = max(map(len, spelled)) + 1
+    for i, climb in enumerate(spelled):
+        col, cell, row = 2 * i + (down > 0), i * span, 1
         _put(grid, 0, col, "F")
-    _climb(grid, 1, int(down > 0), table[:up], "b", lead=0, guard=guards[0])
-    # The last two cells are the spare one and the answer's.
-    _climb(grid, 1, 0, table[::-1][:down], "d", lead=3)
-    for i, (column, digits, branch) in enumerate(starts, 1):
-        row, col = _nudge(grid, column, digits), 2 * i + 1
-        for j in range(column - col):
-            _put(grid, row + j, column - 1 - j, "\\")
-        _put(grid, branch, col, "|")
-        _put(grid, branch, col - 1, "\\")
-        # Buds take only a straight vine.
-        _put(grid, branch + 1, col - 1, "|")
-        cell = int(digits, 16)
-        above, below = table[cell : cell + up], table[cell - down : cell][::-1]
-        _climb(grid, branch + 1, col, above, "b", lead=0, guard=guards[i])
-        _climb(grid, branch + 2, col - 1, below, "d", lead=1)
-    return starts[-1][0] + len(starts[-1][1]) + 1 if starts else 3
+        if pairs > 1:
+            _stamp(grid, 1, col, *climb.ljust(branch + 1, "|"))
+            if nudges := climb.rfind("^") + 1:
+                _stamp(grid, 0, col + 1, "0", *"|" * (nudges - 1))
+            # Clear of the row where a branch would enter an ``@`` beside it.
+            row = branch + 2
+            if down:
+                _put(grid, branch, col - 1, "\\")
+                # Buds take only a straight vine.
+                _put(grid, branch + 1, col - 1, "|")
+        elif down:
+            _put(grid, 0, col - 1, "F")
+        _climb(grid, row, col, table[cell : cell + up], "b", 0)
+        # The last two cells are the spare one and the answer's.
+        below = table[cell - down : cell] if i else table[-down:] if down else ""
+        _climb(grid, row, col - 1, below[::-1], "d", 1 if i else 3)
+    return 2 * pairs + 1
 
 
 def _weights(k: int) -> list[list[int]]:
