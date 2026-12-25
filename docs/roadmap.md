@@ -23,7 +23,7 @@ change of route between n=12 and n=14 distorts it):
 | BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
 | Malbolge | 18.7 / 8.1 / 4.5 | artppeice | 7.8 / 4.3 / 3.1 |
 | Collatz Multiverse | 17.1 / 11.7 / 9.9 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
-| Chicken | 15.2 / 14.0 / 13.6 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
+| Chicken | 13.6 / 11.6 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
 | Blindfolded Arithmetic | 10.9 / 10.3 / 10.1 | Tubes | 6.5 / 5.7 / 5.4 |
 | Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.9 / 5.3 / 5.2 |
 | Vines | 9.6 / 7.7 / 7.1 | Lorry | 5.7 / 4.2 / 3.8 |
@@ -279,19 +279,14 @@ add 6 Tails: ~7.6% at n=8, by price, and a loss from n=10.  Setup is fixed,
 so the ratio falls to 4.4 at n=12.
 Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8), and from n=9 its
 rows start right after the code, no alignment lines (15% at n=12,
-2026-12-25).  Priced again 2026-12-25 on
-random n=12: rows are 88% at 4.5 characters each, and four rows as a run of
-blanks ended by one or two words take 3.54, 19.6% before a decoder.  10%
-leaves the decoder 2,030 characters; finding the run takes 2,061 alone (no
-copy of a stack value, so pointer and count go through cells), the run's
-length and the last two inputs 1,570 more: about 2%, 15% at n=14.
-An offset into a de Bruijn run costs its value in words: 128 characters a row
-for eight rows on one line.  Spread over lines it takes 3.98 for four rows and
-3.65 for eight (ten lines), no better than the run of blanks, and the lines
-must still be turned into the offset.  An answer that is its cell XOR a flip shared by
-its block is as cheap to read as a code gets: one flip takes 3.97 a row at best, 10.2%
-with 40 characters left for the second load, and a flip a row and a column of 4 x 4
-takes 3.83, 13% with 640 left for two loads of at least 330 (2026-12-25).
+2026-12-25).  A random table from
+11 inputs is popped off the stack in pairs of lines since 2026-12-25, 3.67
+characters a row (11% at n=12, 16% at n=14).  A line of k words costs 8k characters,
+so useful programs carry 0.323 bits a character: the floor is 12,688 characters at n=12
+and 50,761 at n=14, and the gap 1.46 and 1.25 (`notes/counting/grammar/chicken.py`).
+What is left at n=12 is 3,600 characters of code and 2,300 of table above the floor.
+Four rows as a run of blanks take 3.54, a flip shared by a block 3.83 to 3.97 (both
+priced against the one-line rows, 2026-12-25): neither pays for its longer reader.
 No further lever at n=8 (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
 row; a line's value is its chicken count, so packing two rows costs 6.5
 a row), 224 alignment lines and ~2,000 of loop code at 8 chars a

@@ -6,7 +6,7 @@ backlinks = 55
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the essential input bits fold into a row number from a pushed base, one by one or in a loop, and a load reads that row's chicken count back out of the program's own lines; a table few states answer is a loop moving a state through lines it jumps over"
+qualification = "the essential input bits fold into a row number from a pushed base, one by one or in a loop, and a load reads that row's chicken count back out of the program's own lines, or from ten inputs a loop pops the rows, packed in pairs of lines, until it reaches the row; a table few states answer is a loop moving a state through lines it jumps over"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 1242 }
@@ -81,6 +81,15 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.chicken.generator:chicken_request"
 
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 18594
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.chicken.generator:chicken_request"
+
 [catalogue]
 folding_constant = "there is no tree to fold; a constant table is 1 or 24 chars, and a constant half still takes its lines, blank for 0s: 2,920 and 3,827 chars at n=8 against 3,376 for random"
 folding_ignored_read = "projection drops the input from the table, but the input loop needs a consecutive run, so an interior ignored input falls back to unrolled reads: 824 chars at n=8 against 721 for a real input; one at either end costs 16 or 0.  Stepping over the gap inside the loop costs at least 420 (a skip compare 513+8p)"
@@ -90,8 +99,9 @@ version = 3
 construction = "esolangs.languages.chicken.generator:chicken_request"
 
 [resource_evidence.execution]
-# The worst row runs 10 commands a fold, 24 a loop input and a constant: O(n).
-growth = "poly n"
+# A looked-up row runs 10 commands a fold, 24 a loop input and a constant; from 11
+# inputs a random table is scanned, some 25 commands a pair of lines: O(T).
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
@@ -115,12 +125,25 @@ tests = [
 [ablations.rows_after_code]
 kind = "replay"
 baseline_revision = "547629ddd183f43c9a61b119d7381d9662bd5fb2"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 7607, after = 7020, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 93, 304, 512, 777, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.chicken.generator:chicken_request"
+notes = "The rows began at the first multiple of 2^m past 33 lines of code, so up to T blank lines came before them. Now the row number starts at 0 and the code adds its own length to it, 50 chickens and an addition. It is raced with the blank lines, which are shorter through n = 8. On three random tables it saved 14.9% at n = 12, which now scans its rows."
+
+[ablations.scanned_pairs]
+kind = "replay"
+baseline_revision = "aafa51db854f10987143e337bde4bc307c60b7d9"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 24379, after = 20720, unit = "chars" }
+source = { before = 20720, after = 18594, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.chicken.generator:chicken_request"
-notes = "The rows began at the first multiple of 2^m past 33 lines of code, so nearly T blank lines came before them, 4,061 of the 24,379 characters. Now the row number starts at 0 and the code adds its own length to it, 50 chickens and an addition. It is raced with the blank lines, which are shorter through n = 8. On three random tables it saves 14.9% at n = 12 and 13.2% at n = 14."
+notes = "A row was a line, 4.5 characters on a random table. A pair of lines now holds a 0, or a 1 and the row after it: 2 or 9 characters for 1.5 rows on average, 3.67 a row. The rows are the last lines, so they are the stack, and a loop pops them without an address; an entry's rows are its sum plus one, so the loop counts them without a branch. The code is some 1,100 characters longer. Off alone on three random tables: 0.890 at n = 12, 0.837 at n = 14; raced, so never longer. A row runs O(T) commands, where a lookup ran O(n)."

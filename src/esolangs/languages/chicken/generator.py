@@ -14,13 +14,20 @@ in the program's spent first line.  It costs a fixed 1,933+8n characters against
 300 a position unrolled, but aligns the base to ``2**m``
 ([ablations.input_loop_20261217]).
 
+From ten inputs the rows may instead lie at the very end, packed (:func:`_packed`)
+and popped off the stack two cells at a time (:func:`_scan`), 3.67 characters a row
+against 4.5.  The code is some 1,100 characters longer, so a random table takes it from
+11 inputs ([ablations.scanned_pairs]).
+
 A table few states answer is walked: one loop moves the state through a table it jumps
 over (:func:`_walk`; n=12 two adjacent ones: 2,809 chars).
 
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per stored
-    one-line, one per blank, and at most some 420 to line the rows up.
+    one-line, one per blank, and at most some 420 to line the rows up; 11 a row read as
+    1 and the row after it, two a 0, when scanned.
     n=4 parity: 1,677 chars; n=8 parity: 2,567 chars; n=10 random 1847: 7,020 chars.
+    n=12 random 1847: 18,594 chars, and a row takes O(T) commands.
     Constants: 1/24 chars, 1/2 commands and
     8n+5/8n+9 written bits for zero/one, including the halt latch.
 """
@@ -61,7 +68,12 @@ def chicken(truth_table: str) -> str:
         return _line(_ADD) + "\nchicken" if bit == "1" else "\n"
     used = essential_inputs(truth_table, n)
     rows = read_at(truth_table, used, n)
-    programs = (_lookup(rows, used), _loop(rows, used), _walk(truth_table, n))
+    programs = (
+        _lookup(rows, used),
+        _loop(rows, used),
+        _scan(rows, used),
+        _walk(truth_table, n),
+    )
     # The loader pads the code with one EXIT, so a closing empty line (an
     # explicit EXIT) is the same cell: drop it.
     return min((each for each in programs if each), key=len).removesuffix("\n")
@@ -122,6 +134,66 @@ def _added(setup: list[str], body: list[str]) -> str:
     start = 3 + len(setup) + len(body) + 5
     code = [*setup, _push(0), *body, _push(start), _line(_ADD), *_CELL, "\n"]
     return "".join(code)
+
+
+#: Cell 1, the input until it is read, then holds the rows still to pass.
+_LEFT = [_push(1), *_CELL]
+#: Push ``true``, which adds and subtracts as 1.
+_TRUE = [_line(_CHICKEN), _line(_CHICKEN), _line(_CMP)]
+
+
+def _packed(rows: str) -> list[int]:
+    """Return the cells holding ``rows``: ``00`` a 0, ``b(1-b)`` a 1 and then ``b``.
+
+    A pair is worth one row more than its sum.  No pair is two 1s, 16 characters.
+    """
+    cells: list[int] = []
+    at = 0
+    while at < len(rows):
+        if rows[at] == "0":
+            cells += [0, 0]
+            at += 1
+        else:
+            after = int(rows[at + 1 : at + 2] == "1")
+            cells += [after, 1 - after]
+            at += 2
+    return cells
+
+
+def _scan(rows: str, used: list[int]) -> str | None:
+    """Pop pairs off the table until they have passed the row; None unless it applies.
+
+    The rows are the last lines, so the table is the stack.  Cell 2 is spent after the
+    first line runs, and that line's own count, ``m`` chickens, starts the counter: from
+    ten on a line pushes a number, here made 0 by the pad under it.  The inputs are read
+    last to first, each doubling the number and taken off, which leaves minus the row.
+    Each pair adds its worth, and the first number not negative is 0 or 1: only those
+    two name a cell that holds something, the array and the 1 itself.
+    """
+    m = len(used)
+    if m < _PUSH or used != list(range(m)):
+        return None
+    ordered = "".join(rows[int(f"{at:0{m}b}"[::-1], 2)] for at in range(len(rows)))
+    trip = [_push(2), _line(_MUL), *_COUNT, *_TRUE, _line(_SUB), _push(2)]
+    trip += [_line(_STORE), *_COUNT, *_BIT, _line(_SUB), *_COUNT]
+    program = [_line(m), _line(_MUL), *trip, *_back(len(trip))]
+    # Before any pair the number is 0 only at row 0, and the answer then is cell 2:
+    # the spent counter, 0.  A 1 there is a row to pass like the others.
+    if ordered[0] == "1":
+        program += [*_TRUE, _line(_SUB)]
+    else:
+        ordered = ordered[1:]
+    check = [_push(1), _line(_STORE), *_LEFT, *_CELL]
+    # Cell 2 keeps the pair's first cell, the row after a 1.
+    pair = [_push(2), _line(_STORE), *_COUNT, _line(_ADD), *_LEFT, _line(_ADD)]
+    pair += [*_TRUE, _line(_ADD), _line(_CHICKEN)]
+    leave = [_push(len(pair) + 4), _line(_JUMP)]
+    program += [*check, *leave, *pair, *_back(len(check) + len(leave) + len(pair))]
+    # A number of 1 is itself the answer, in cell 1; at 0 the answer is in cell 2.
+    program += [_push(2), *_LEFT, _line(_SUB), *_CELL, "\n"]
+    cells = _packed(ordered)[::-1]
+    # The closing empty line is the pad the first line's number is multiplied by.
+    return "".join([*program, *(_line(1) if cell else "\n" for cell in cells), "\n"])
 
 
 #: The first line after the jump over a state machine's table.

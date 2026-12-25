@@ -21,5 +21,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "input loop": ("_loop", None),
     "rows after the code": ("_added", None),
+    "scanned pairs": ("_scan", None),
     "state walk": ("_walk", None),
 }
