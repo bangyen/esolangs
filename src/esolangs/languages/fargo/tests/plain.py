@@ -19,4 +19,5 @@ ROUTES = {
     "constants": ("_is_zero", lambda _: False),
     "shared subtrees": ("_is_worth_naming", lambda *_: False),
     "counted sums": ("signed_sums", ()),
+    "row lookup": ("_lookup_program", []),
 }

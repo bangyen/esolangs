@@ -10,10 +10,12 @@ line read before execution -- the only place the mapping appears. A repeated
 node gets a shared definition where that is shorter (:func:`_packed_program`).
 
 Where inputs interchange, a word of answers by count, halved once for each set
-input, races it (:func:`_counted_program`).
+input, races it (:func:`_counted_program`).  So does a call tree over letters
+that name four rows each (:func:`_lookup_program`), which ships most tables
+from n=8.
 
 Size:
-    O(T) characters; n=10 parity: 79 chars, n=10 random 1847: 1,826 chars.
+    O(T) characters; n=10 parity: 79 chars, n=10 random 1847: 1,100 chars.
 
 Decisions:
     ``balance`` packs the same nodes into lines of a chosen width, with or
@@ -157,6 +159,7 @@ def fargo(truth_table: str, width: int | None = None) -> str:
     programs = [
         _packed_program(expression),
         *filter(None, map(_counted_program, lookups)),
+        *_lookup_program(truth_table, n),
     ]
     if width is not None:
         narrow = _packed_program(expression, width)
@@ -192,6 +195,55 @@ def _counted_program(counted: SignedSum) -> str | None:
             bits += f" {len(counted.weights) - 1 - i:b}"
     word = int(counted.outputs[::-1], 2)
     return "\n".join([*lines, f"% 0 {calls}{word:b}{bits}", "$"])
+
+
+#: The functions of the last two inputs, named by their answers in binary, and
+#: the selectors' part.  The two constants are their digits.
+_MASKS = "0ABCDEFGHIJKLMN1"
+_MASK_LINES = """\
+C @ 1
+E @ 0
+J ^ 1 E
+L ^ 1 C
+A & C E
+B & C J
+D & L E
+F ^ C E
+G | C E
+H & L J
+I ^ C J
+K | C J
+M | L E
+N | L J"""
+
+
+def _lookup_program(table: str, n: int) -> list[str]:
+    """Name four rows by a letter and select among them, 16 arguments a call.
+
+    Nothing under three inputs.
+    """
+    if n < 3:
+        return []
+    lines = [_MASK_LINES]
+    lines += [f"S{i} p q ^ p & @ {i:b} ^ p q" for i in range(2, n)]
+    words = [_MASKS[int(table[at : at + 4], 2)] for at in range(0, len(table), 4)]
+    for low in range(2, n, 4):
+        names = body = [*ascii_lowercase[: 1 << min(n - low, 4)]]
+        for i in range(low, min(low + 4, n)):
+            pairs = zip(body[::2], body[1::2], strict=True)
+            body = [f"S{i} {zero} {one}" for zero, one in pairs]
+        lines.append(f"z{low} {' '.join(names)} {body[0]}")
+        blocks = [
+            words[at : at + len(names)] for at in range(0, len(words), len(names))
+        ]
+        # A block of one constant is its digit.
+        words = [
+            block[0]
+            if block[0] in "01" and len(set(block)) == 1
+            else " ".join([f"z{low}", *block])
+            for block in blocks
+        ]
+    return ["\n".join([*lines, f"% 0 {words[0]}", "$"])]
 
 
 def _balance(table: str) -> str:
