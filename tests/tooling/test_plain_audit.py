@@ -44,6 +44,31 @@ def test_every_optimization_is_listed(name) -> None:
 
 
 @pytest.mark.weekly
+@pytest.mark.cost_evidence("a route that only takes over past six inputs, unlisted")
+@pytest.mark.parametrize("name", GENERATORS)
+def test_every_optimization_is_listed_at_eight_inputs(name) -> None:
+    """As :func:`test_every_optimization_is_listed`, on the 12 benchmark tables."""
+    _assert_listed(name, list(plain_audit.benchmark(8).values()))
+
+
+def _assert_listed(name: str, tables: list[str]) -> None:
+    assert plain_audit.unlisted(name, tables) == []
+
+
+@pytest.mark.medium
+def test_a_route_unlisted_only_at_eight_inputs_is_found(monkeypatch) -> None:
+    """A difference from the plain program at n=8 passes tables of n<=6."""
+    chosen = plain_audit.package("brainfuck", "tests.plain")
+    plain = chosen.plain
+    monkeypatch.setattr(
+        chosen, "plain", lambda t: plain(t) + ("+" if len(t) == 256 else "")
+    )
+    _assert_listed("brainfuck", [plain_audit.benchmark(6)["parity"]])
+    with pytest.raises(AssertionError):
+        _assert_listed("brainfuck", [plain_audit.benchmark(8)["parity"]])
+
+
+@pytest.mark.weekly
 @pytest.mark.cost_evidence("an optimization that later work made worthless")
 @pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_clears_the_bar(name) -> None:
