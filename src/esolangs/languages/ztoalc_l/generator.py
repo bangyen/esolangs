@@ -9,8 +9,8 @@ from and ``jump if 1`` where it moves up one instead.  Two programs race:
   ``print t[v[49]][input]...`` reads the rest: a cell names an array of the two
   under it at 48 and 49, and equal subfunctions share an array.
 - Walk: an array a state names the next state's, so ``[input]`` steps it.  It
-  reads the inputs in order, or two numbers' bits in step, the first number's
-  waiting in names.
+  reads the inputs in order, an ignored one into ``x`` with the state held in
+  ``s``, or two numbers' bits in step, the first number's waiting in names.
 
 The page leaves a new array's cells unstated, so every cell read is written
 first.
@@ -41,6 +41,22 @@ def _names() -> Iterator[str]:
         for letters in product(ascii_letters, repeat=size):
             if letters not in {("t",), ("v",)}:
                 yield "".join(letters)
+
+
+def _constant(truth_table: str, n: int) -> str | None:
+    """Read every input, two a line down the powers of two, if constant.
+
+    ``v[input] = input`` reads an index then a value; cells 48 and 49 exist.
+    """
+    if len(set(truth_table)) > 1:
+        return None
+    reads = (n + 1) // 2
+    top = 1 << (reads + 2)
+    lines = {top: "v = [50]", 2: f"print {48 + int(truth_table[0])}"}
+    for j in range(reads):
+        lines[top >> (j + 1)] = "x = input" if 2 * j + 1 == n else "v[input] = input"
+    body = (lines.get(line, "") for line in range(2, top + 1))
+    return "\n".join([str(top), *body]) + "\n"
 
 
 def _subfunctions(truth_table: str, n: int) -> Iterator[tuple[list[str], list[str]]]:
@@ -94,6 +110,8 @@ def _lookup(values: list[str], arrays: list[str], used: list[int], n: int) -> li
 def _walk(found: Machine, inputs: list[str]) -> list[str]:
     """Return the commands stepping ``found`` over ``inputs``, an index each.
 
+    An empty index is an ignored input.
+
     A state's cells 48 and 49 hold the arrays of its two moves, by reference,
     and cell 0 its answer.
     """
@@ -106,8 +124,17 @@ def _walk(found: Machine, inputs: list[str]) -> list[str]:
             for cell, to in moves
             if to is not None
         ]
-    indexes = "".join(f"[{word}]" for word in inputs)
-    return [*commands, f"print {names[found.start]}{indexes}[0]"]
+    held = names[found.start]
+    for word in inputs:
+        if word:
+            held += f"[{word}]"
+            continue
+        # An ignored input waits for the steps before it.
+        if "[" in held:
+            commands.append(f"s = {held}")
+            held = "s"
+        commands.append("x = input")
+    return [*commands, f"print {held}[0]"]
 
 
 def _in_step(truth_table: str, n: int) -> list[str] | None:
@@ -141,11 +168,15 @@ def ztoalc_l(truth_table: str) -> str:
     routes = [
         min(lookups, key=lambda held: sum(map(len, held)) + _PER_COMMAND * len(held))
     ]
-    if found := machine(truth_table):
-        routes.append(_walk(found, ["input"] * n))
+    # Stepping on an ignored input can be shorter than reading it aside.
+    for kept in dict.fromkeys((tuple(range(n)), tuple(used))):
+        if found := machine(read_at(truth_table, kept, n)):
+            inputs = ["input" if i in kept else "" for i in range(n)]
+            routes.append(_walk(found, inputs))
     if stepped := _in_step(truth_table, n):
         routes.append(stepped)
-    return min(map(_program, routes), key=len)
+    programs = [*map(_program, routes), *filter(None, [_constant(truth_table, n)])]
+    return min(programs, key=len)
 
 
 def ztoalc_l_request(request: GenerationRequest) -> Program:

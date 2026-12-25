@@ -67,7 +67,7 @@ construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 notes = "The first half is read into names, and the answer's index alternates a name and an input. 0.854 of the size over the 12 benchmark tables, two of them shorter. Chars at n=8 / 10 / 12: a < b 414 / 451 / 407. The witness rules name no such table, so its generator test pins a < b."
 
 [catalogue]
-folding_constant = "a constant table folds to one state that names itself (118 chars at n=8); inside a table equal subfunctions share one nested array, and a sum's cells are written one by one, alike or not"
+folding_constant = "a constant table reads its inputs down the powers of two and prints, or from n=7 is one state that names itself (118 chars at n=8); inside a table equal subfunctions share one nested array, and a sum's cells are written one by one, alike or not"
 
 [audits]
 # Clean-room interpreter from page rev. 195222 alone (notes/blind/ztoalc_l):
@@ -111,7 +111,7 @@ unit = "characters"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }
-"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 194 }
+"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 179 }
 "00110110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 269 }
 "0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 141 }
 "01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 148 }

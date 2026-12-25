@@ -281,8 +281,6 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   walks a state machine's moves in the heap.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
-- ZTOALC L: Writes one cell a value of the summed inputs and adds up its
-  address; equal subfunctions share an array.
 
 ## Generator ledger
 

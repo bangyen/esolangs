@@ -30,6 +30,7 @@ def _codes(table: str, _n: int) -> list[tuple[list[str], list[str]]]:
 
 
 ROUTES = {
+    "constants": ("_constant", None),
     "ignored inputs": ("essential_inputs", _every_input),
     "shared subtrees": ("_subfunctions", _codes),
     "state walk": ("machine", None),
