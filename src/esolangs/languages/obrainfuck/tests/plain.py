@@ -16,7 +16,7 @@ def _every_input(_table: str, n: int) -> list[int]:
 ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("essential_inputs", _every_input),
-    "chunk rewritten in place": ("_chunk", None),
+    "groups of two-row cells": ("_grouped", ...),
     "weighted sums": ("signed_sums", []),
     "state walk": ("machine", None),
 }

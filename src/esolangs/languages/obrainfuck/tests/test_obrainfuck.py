@@ -8,7 +8,12 @@ import esolangs
 from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import ExecutionCapError
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import input_weights, signed_sums
+from esolangs.generation.projection import (
+    essential_inputs,
+    input_weights,
+    read_at,
+    signed_sums,
+)
 from esolangs.languages.obrainfuck import generator
 from esolangs.languages.obrainfuck.interpreter import ordinal_brackets, run
 from esolangs.runtime.io import ScriptedIO
@@ -54,6 +59,8 @@ def test_every_program_answers_under_ordinal_pairing(n: int) -> None:
             for summed in signed_sums(input_weights(table, n))
             if len(summed.outputs) < 256
         ]
+        if len(used := essential_inputs(table, n)) > 1:
+            programs.append(generator._grouped(read_at(table, used, n), used, n))
         if found := machine(table):
             programs.append(generator._walk(found, n))
         rows = range(size) if n < 5 else (0, 1, size // 3, size - 2, size - 1)
@@ -65,4 +72,4 @@ def test_every_program_answers_under_ordinal_pairing(n: int) -> None:
 def test_few_states_are_walked_in_one_loop() -> None:
     """Two adjacent ones at n=12."""
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert len(esolangs.generate("oBrainfuck", table).source) == 169
+    assert len(esolangs.generate("oBrainfuck", table).source) == 165

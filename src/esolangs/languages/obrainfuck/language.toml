@@ -11,11 +11,11 @@ bf_derivative = true
 folds_without_tree = true
 
 [catalogue]
-folding_constant = "a constant span of zeros is cells the head steps over, trimmed at the far end; elsewhere a cell pays for its rows, alike or not, or a chunk for its step"
+folding_constant = "a constant span of zeros is cells the head steps over, trimmed at the far end; elsewhere a cell pays for its rows, alike or not"
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a row a cell, laid on the tape, each input moving the head by its place, or a few cells of two rows rewritten in place between two counters that count the first inputs down, the later ones picking a cell and its row; a table few weighted sums settle keeps an answer a sum, and one few states answer is a loop over the inputs"
+qualification = "a row a cell, laid on the tape, each input moving the head by its place, or two rows a cell in groups, the first inputs counting strides to a group and the later ones picking a cell and its row; a table few weighted sums settle keeps an answer a sum, and one few states answer is a loop over the inputs"
 
 
 [ablations]
@@ -37,7 +37,7 @@ notes = "The answers are indexed by a sum that few values settle (generation.pro
 [ablations.interleaved_scratch_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1758, unit = "chars" }
+source = { value = 1413, unit = "chars" }
 rows = [0, 49, 151, 488, 846, 1023]
 budget = 30
 band = "fast"
@@ -46,18 +46,18 @@ audited = 2026-12-24
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 chars. A zero scratch beside each table bit (stride 2) costs 4T + ones + 52n + 47 chars, 5,175 here: its layout and head moves sum to 4(T - 1) where the zero block's sum to 3T. Both executed on every row n <= 6 and 40 sampled rows per table n = 7..10."
 
-[ablations.chunk_between_counters_20261224]
+[ablations.groups_of_pairs_20261225]
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 6549, after = 5613, unit = "chars" }
+source = { before = 6549, after = 4673, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-notes = "The first inputs count steps that rewrite a chunk of cells in place, two rows a cell, so an entry costs its cell's change and no move. Against a row a cell, 0.298 on three random tables at n=12 and 0.752 over the 12 benchmark tables. It replaces two rows a cell and raw digits summed into an index, which add 0.955 to it. Choosing each cell's level among two along the steps adds 0.917."
+notes = "The whole table is written out, two rows a cell, an empty cell a group. The first inputs count strides to a group, the next pick a cell of it by moving the head as far right as the cell lies from the group's left end, in cells cleared on the way, so one fixed distance copies it over. An entry costs its cell and one move, 1.03 chars a row at n=12 against 1.13. It replaces a chunk of cells rewritten in place between two counters (n=12 random 1847: 5,613): three random tables at n=12 5,620, 5,599 and 5,589 -> 4,690, 4,723 and 4,721, n=14 0.869, n=10 0.803, the 12 benchmark tables 0.900 at n=12, no table longer. Steps at n=12 6,814 -> 99,266: the count is carried a stride at a time. 4,602 rows at n=2 to 14 right, ignored inputs among them; with 01 stored as 10 is, 854 are wrong. Offline search found no shorter loop that drops a group's cells one by one, up to three loops (notes/obf-delete/)."
 
 [evidence]
 version = 1
@@ -74,7 +74,7 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1758
+size = 1413
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"

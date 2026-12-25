@@ -35,7 +35,7 @@ _SIZES = {
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 760; Container: 189; Decleq:
     238; EGL: 115; Emblema: 408; Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 236;
     IEBEL: 156; Inject: 141; INTERCAL: 405; Lorry: 662; Markont: 878; Nandypants:
-    132; oBrainfuck: 169; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
+    132; oBrainfuck: 165; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
     ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata: 130; StackFlow: 758; Subleq: 133;
     Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
     554; Would you rather read IRC logs while dying in a trench or die in a trench
