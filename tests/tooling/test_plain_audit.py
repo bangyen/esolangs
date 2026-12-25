@@ -63,7 +63,6 @@ laserfuck
 line
 malbolge
 minsky_swap
-monotonic_boolfuck
 obrainfuck
 one_866_025_4037
 qrain

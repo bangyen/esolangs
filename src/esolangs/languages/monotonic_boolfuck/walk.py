@@ -4,17 +4,11 @@ A frame is a flag, a read cell and its guard, one cell a state and as many
 zero cells again.  One loop reads into the frame and sets the next frame's
 cell for the new state; a bit cannot be cleared, so every pass is on new
 cells.  Only the set state's test runs: it moves to a zero cell from which
-the later tests' steps end on the next flag.  The step's text is stored once:
-n=12 two adjacent ones, 2,425 -> 306 chars.  Or loops fill the frames first,
-two numbers' halves in step (:mod:`esolangs.generation.held_frames`): n=12 a
-shared bit, 2,813 -> 535.
+the later tests' steps end on the next flag.  The step's text is stored once.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
-from esolangs.generation.held_frames import frame_orders, frame_reads
 from esolangs.generation.helpers import move_text
 from esolangs.generation.machine import Machine, machine, ranked
 from esolangs.generation.projection import essential_inputs, read_at
@@ -25,23 +19,16 @@ def _go(at: int, to: int) -> str:
 
 
 def walk(table: str, n: int) -> str | None:
-    """Return the shortest walk, or None for a constant or past the state cap."""
-    return min(walks(table, n), key=len, default=None)
-
-
-def walks(table: str, n: int) -> Iterator[str]:
-    """Yield a walk that reads as it goes, then those that hold the inputs."""
+    """Return the walk, or None past the state cap; the table reads an input."""
     used = essential_inputs(table, n)
-    if not used:
-        return
-    span = range(used[0], used[-1] + 1)
-    for held, order in enumerate([[*range(len(span))], *frame_orders(len(span))]):
-        if found := machine(read_at(table, [span[at] for at in order], n)):
-            yield _render(found, len(span), span.start, n - span.stop, held)
+    before, after = used[0], n - 1 - used[-1]
+    span = [*range(before, n - after)]
+    found = machine(read_at(table, span, n))
+    return None if found is None else _render(found, len(span), before, after)
 
 
-def _render(found: Machine, passes: int, before: int, after: int, held: int) -> str:
-    """Return the program, where ``held`` is 0 to read in the loop.
+def _render(found: Machine, passes: int, before: int, after: int) -> str:
+    """Return the program.
 
     ``before`` and ``after`` count the ignored inputs round the walked ones.
     """
@@ -61,10 +48,6 @@ def _render(found: Machine, passes: int, before: int, after: int, held: int) -> 
     # A read into a set cell changes nothing, so ignored inputs use flags.
     head = "1" + "," * (8 * before) + ("<" * width + "1") * (passes - 1)
     body = [">,>1,,,,,,,>"]
-    if held:
-        reads = frame_reads(passes, width, "1", ">,>1,,,,,,,", 2)[held - 1]
-        head = "1" + "," * (8 * before) + reads.removeprefix("1")
-        body = [">>>"]
     head += _go(0, 3 + start) + "1" + _go(3 + start, 0)
 
     for state in range(states):

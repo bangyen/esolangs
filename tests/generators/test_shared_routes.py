@@ -29,8 +29,7 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    brainfuck: 191; Monotonic Boolfuck: 535; oBrainfuck: 221; ROTfuck: 387;
-    Whitespace: 221
+    brainfuck: 191; oBrainfuck: 221; ROTfuck: 387; Whitespace: 221
     """,
     "halves": """
     Backstroke: 3587; bit~: 1650; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
@@ -53,18 +52,18 @@ _SIZES = {
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740; Container: 189; Decleq:
     238; EGL: 115; Emblema: 408; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236;
     IEBEL: 156; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry:
-    662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306; Nandypants: 132;
-    oBrainfuck: 164; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294; S*bleq:
-    214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu: 169; Sonata: 130; StackFlow:
-    758; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very
-    logical esolang: 554; Would you rather read IRC logs while dying in a trench or
-    die in a trench while reading IRC logs?: 99; ZTOALC L: 289
+    662; Markont: 878; Minsky Swap: 175; Nandypants: 132; oBrainfuck: 164; Painfuck:
+    74; Pilas: 106; Qrain: 217; ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893;
+    Smallfuck: 217; Smu: 169; Sonata: 130; StackFlow: 758; Subleq: 133; Suffolk:
+    460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang: 554; Would
+    you rather read IRC logs while dying in a trench or die in a trench while
+    reading IRC logs?: 99; ZTOALC L: 289
     """,
     "weights": """
     ///: 430; 1-866-025-4037: 985; artppeice: 1729; Backstroke: 1763; BFStack: 903;
     Blindfolded Arithmetic: 761; Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682;
-    Minsky Swap: 487; Monotonic Boolfuck: 521; Painfuck: 264; SLOW ACV MAMMALIAN:
-    4483; Suffolk: 2516; Underload: 232; Unlambda: 922
+    Minsky Swap: 487; Painfuck: 264; SLOW ACV MAMMALIAN: 4483; Suffolk: 2516;
+    Underload: 232; Unlambda: 922
     """,
 }
 _CASES = [

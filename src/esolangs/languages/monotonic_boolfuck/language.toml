@@ -8,17 +8,17 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared subtables occupy tape blocks selected by the pointer; from five inputs a tree over the first inputs writes one word of rows and one reader jumps inside it; one loop walks a small state machine over the inputs, their halves in step if shorter"
+qualification = "a decision tree over the inputs, a constant span a leaf; or a tree over the first inputs writes one word of rows and one reader jumps inside it; or a signed sum of the inputs jumps over a flat tape of the outputs; or one loop walks a small state machine over the inputs"
 
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 61, "3" = 65, "4" = 61, "5" = 65, "6" = 65, "7" = 69 }, source_units = 66 }
-"00001100" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 58, "3" = 58, "4" = 60, "5" = 60, "6" = 64, "7" = 64 }, source_units = 62 }
-"00110110" = { commands_by_row = { "0" = 61, "1" = 67, "2" = 65, "3" = 71, "4" = 67, "5" = 73, "6" = 71, "7" = 77 }, source_units = 74 }
-"0110" = { commands_by_row = { "0" = 41, "1" = 45, "2" = 45, "3" = 49 }, source_units = 47 }
-"01101001" = { commands_by_row = { "0" = 58, "1" = 62, "2" = 62, "3" = 66, "4" = 62, "5" = 66, "6" = 66, "7" = 70 }, source_units = 67 }
-"0110100110010110" = { commands_by_row = { "0" = 70, "1" = 74, "2" = 74, "3" = 78, "4" = 74, "5" = 78, "6" = 78, "7" = 82, "8" = 74, "9" = 78, "10" = 78, "11" = 82, "12" = 78, "13" = 82, "14" = 82, "15" = 86 }, source_units = 82 }
-"1101001101101101" = { commands_by_row = { "0" = 95, "1" = 101, "2" = 99, "3" = 105, "4" = 95, "5" = 101, "6" = 99, "7" = 105, "8" = 99, "9" = 105, "10" = 103, "11" = 109, "12" = 99, "13" = 105, "14" = 103, "15" = 109 }, source_units = 108 }
+"00001100" = { commands_by_row = { "0" = 57, "1" = 57, "2" = 61, "3" = 61, "4" = 63, "5" = 63, "6" = 67, "7" = 67 }, source_units = 65 }
+"00110110" = { commands_by_row = { "0" = 69, "1" = 73, "2" = 75, "3" = 79, "4" = 79, "5" = 83, "6" = 85, "7" = 89 }, source_units = 86 }
+"0110" = { commands_by_row = { "0" = 47, "1" = 51, "2" = 53, "3" = 57 }, source_units = 55 }
+"01101001" = { commands_by_row = { "0" = 69, "1" = 73, "2" = 75, "3" = 79, "4" = 79, "5" = 83, "6" = 85, "7" = 89 }, source_units = 86 }
+"0110100110010110" = { commands_by_row = { "0" = 114, "1" = 118, "2" = 114, "3" = 118, "4" = 118, "5" = 122, "6" = 118, "7" = 122, "8" = 114, "9" = 118, "10" = 114, "11" = 118, "12" = 118, "13" = 122, "14" = 118, "15" = 122 }, source_units = 124 }
+"1101001101101101" = { commands_by_row = { "0" = 124, "1" = 128, "2" = 122, "3" = 126, "4" = 130, "5" = 134, "6" = 128, "7" = 132, "8" = 122, "9" = 126, "10" = 120, "11" = 124, "12" = 128, "13" = 132, "14" = 126, "15" = 130 }, source_units = 136 }
 "11111110" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 61, "3" = 65, "4" = 61, "5" = 65, "6" = 65, "7" = 69 }, source_units = 66 }
 
 [ablations]
@@ -37,27 +37,14 @@ archive_context = { audited = "2026-10-29" }
 [ablations.class_weights]
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 137, after = 90, unit = "chars" }
+witness = { arity = 10, rule = "parity" }
+source = { before = 781, after = 222, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
-notes = "The flat tape was jumped by binary places, and a symmetric table had a block of cells a count. Both now race the flat tape jumped by class weights. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 311 -> 156, 884 -> 222, 2,935 -> 297, 9,511 -> 381; the even inputs' above the odd ones' 311 -> 150, 884 -> 214, 2,935 -> 287, 9,511 -> 369; row divisible by 3 311 -> 158, 877 -> 223, 1,914 -> 296, 2,352 -> 379. Of 10,749 corpus tables 4,034 programs changed, none longer, the best 78.0% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 154,376 rows ran right."
-
-[ablations.flat_tape]
-kind = "replay"
-baseline_revision = "fa46f0d74d26d74d2066a48a7911f6903e6604be"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 78062, after = 11151, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 1365, 4095]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
-notes = "Added path: _flat_tape lays out the projected table in stride-2 (0, bit) tape blocks and indexes via power-of-two forward jumps from six essential inputs, racing the tree, counted, and shared routes (which stay for structured tables and below n=6). Added state: none. Reduces n=12 random 1847 from 78,062 to 18,576 chars (4.20x) and lowers the scaling ceiling from 49T/2 - 19 to 5T + 13n + 9 from n=6. First recorded at 78,062 -> 18,576 chars (2026-12-13, bdfd9f8e7); later changes took the rest."
+notes = "The flat tape was jumped by binary places. It is now jumped by the weights of one signed sum (generation.projection.signed_sum), over an output a sum: 0.646 over the 12 benchmark tables against the tree, words and walk alone."
 
 [ablations.word_tree]
 kind = "measurement"
@@ -67,9 +54,9 @@ budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
-notes = "The flat tape spends 2T characters on jumps that index every row. From five essential inputs a tree over the first n-K writes one word of 2^K rows left to right and stops on its far end, so one reader serves every word and jumps only inside it. Raced: random tables save 9.6%, 14.1%, 22.7%, 27.3% at n=5..8 (200 each), 32.5%, 35.5% at n=9, 10, 39.9% at n=12, 42.2% at n=14; structured ones 6.9%, 8.3%, 18.4%, 23.6%, 31.9%, 34.7%, 44.7%, 49.8%; none grew (notes/next-20261219/mbf_measure.py). At n=4 it loses by 0.8%, so it starts at five. K is within 1.3% of the best width at n=5..14."
+notes = "The flat tape spends 2T characters on jumps that index every row. A tree over the first n-K writes one word of 2^K rows left to right and stops on its far end, so one reader serves every word and jumps only inside it. Raced: random tables save 9.6%, 14.1%, 22.7%, 27.3% at n=5..8 (200 each), 32.5%, 35.5% at n=9, 10, 39.9% at n=12, 42.2% at n=14; structured ones 6.9%, 8.3%, 18.4%, 23.6%, 31.9%, 34.7%, 44.7%, 49.8%; none grew (notes/next-20261219/mbf_measure.py). K is within 1.3% of the best width at n=5..14."
 
 [audits]
 trick_prototype = 2026-11-01
@@ -91,7 +78,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 82
+size = 124
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -118,8 +105,7 @@ version = 3
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 
 [resource_evidence.execution]
-# The counted route ships from n=7; any other program's longest run stays
-# within the same bound.
+# Every program writes its tape once and moves over it a bounded number of times.
 growth = "linear"
 unit = "commands"
 
