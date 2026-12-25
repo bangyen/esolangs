@@ -188,17 +188,12 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
 
 
 def _six_five_const(value: int) -> str:
-    """Instructions adding nonnegative ``value`` to the current cell, fewest first.
+    """Instructions adding ``value``, 5 or at least 20, to the current cell.
 
-    ``k = ceil(value / 6)`` tokens of ``6``/``5`` reach all of ``[5k, 6k]``;
-    below 20, ``6``s then ``62`` pairs.
+    ``k = ceil(value / 6)`` tokens of ``6``/``5`` reach all of ``[5k, 6k]``.
     """
     k = -(-value // 6)
-    if 5 * k <= value:
-        return "6" * (value - 5 * k) + "5" * (6 * k - value)
-    q, r = divmod(value, 6)
-    # A remainder of five already satisfies 5*k <= value.
-    return "6" * q + "62" * r
+    return "6" * (value - 5 * k) + "5" * (6 * k - value)
 
 
 def six_five_request(request: GenerationRequest) -> Program:

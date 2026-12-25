@@ -62,8 +62,6 @@
 ]
 
 "globe/generator.py" = [
-    "arm: if states[0] == \"S\": -> rules += (\"F0Y:Y@1\", \"F0:$!\", \"F1:$+!\")",
-    "arm: while depth < levels: -> return depth, string, decoding",
     "line: return _layout(truth_table).source",
 ]
 
@@ -74,10 +72,6 @@
 "line/generator/walk.py" = [
     "arm: if state != found.start and state not in owners: -> continue",
     "line: continue",
-]
-
-"malbolge/generator/emitter.py" = [
-    "arm: if rest is not None: -> for source in range(self.d, len(self.mem)):",
 ]
 
 "malbolge/generator/lookup_diagram.py" = [
@@ -100,11 +94,6 @@
     "line: return _layout(truth_table).source",
 ]
 
-"owo/generator.py" = [
-    "arm: if not away % 7: -> return lap * amount",
-    "line: return lap * amount",
-]
-
 "qrain/generator.py" = [
     "arm: if weights[last] < 0: -> weights, table = tuple(-weight for weight in weights), table[::-1]",
     "line: weights, table = tuple(-weight for weight in weights), table[::-1]",
@@ -112,21 +101,6 @@
 
 "quassaunt/generator.py" = [
     "arm: if isqrt(CELL_ASPECT * len(default)) < max(map(len, words)): -> return wrap_space_delimited(\" \".join(words), balanced_token_width(words, \" \"))",
-]
-
-"six_five/generator.py" = [
-    "arm: if 5 * k <= value: -> q, r = divmod(value, 6)",
-    "line: q, r = divmod(value, 6)",
-    "line: return \"6\" * q + \"62\" * r",
-]
-
-"three_x/generator.py" = [
-    "arm: for code in map(_constant, count()): -> return codes",
-]
-
-"thue/generator.py" = [
-    "arm: if len(names) > _LEVEL_SYMBOLS: -> break",
-    "line: break",
 ]
 
 "turing_code/generator.py" = [
@@ -146,6 +120,6 @@
 
 "ztoalc_l/generator.py" = [
     "arm: for size in count(1): -> <exit>",
-    "arm: if (found := looped_walk(*map(len, (before, lead, body, tail, after)))) is None: -> return None",
+    "arm: if (found := looped_walk(len(before), len(after))) is None: -> return None",
     "line: return None",
 ]

@@ -216,17 +216,16 @@ def _rows(table: str, reads: list[str], ended: str) -> str | None:
     return "".join(out)
 
 
-def _add(amount: int, away: int = 0) -> str:
+def _add(amount: int, away: int) -> str:
     """Add ``amount`` to the cell ``away`` right of the pointer and come back.
 
-    ``>-`` only moves; a ``>`` alone also counts one up, once a lap.
+    ``>-`` only moves; a ``>`` alone also counts one up, once a lap.  ``away``
+    is no multiple of the 7 cells.
     """
     there, back = ">-" * (away % 7), ">-" * (-away % 7)
     if amount <= 0:
         return there + "-" * -amount + back
     lap = ">-" * 6 + ">"
-    if not away % 7:
-        return lap * amount
     return ">-" * (away % 7 - 1) + ">" + lap * (amount - 1) + back
 
 
@@ -240,7 +239,8 @@ def _walk(found: Machine, n: int) -> str:
     """
     states = len(found.moves[0])
     here, there, read = 0, 1, 2
-    out = [_add(found.start)]
+    # The start is state 0, which the first cell holds already.
+    out: list[str] = []
     for stage in range(n):
         moves = [to for bit in (0, 1) for to in found.moves[bit]]
         if stage == n - 1:
