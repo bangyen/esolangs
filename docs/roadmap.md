@@ -217,7 +217,10 @@ its digits alone carry 3.3 bits a character.
   127 since subtables of two inputs stand once, at most 16 blocks
   (2026-12-19).  Each three-input node is a tap, a read, two arms and two
   labels.  Sharing three inputs needs up to 256 blocks and loses through
-  n=16 (10.2M cells to 4.8M).  No U-trap is shorter than 5 ops
+  n=16 (10.2M cells to 4.8M).  Half the columns are traps: 2,115 at n=12, three
+  columns and a wall each, one an arm and one a tap.  They stay: a T sends every passing cod up
+  the arm, only `_` turns one back, and only when it swims up, so a loop needs
+  two valves side by side.  No U-trap is shorter than 5 ops
   (notes/cod-leaves/trap.py), and a split-free `01` leaf is a
   [wall](limitations.md#optimizations-not-shipped).  Under the bar
   (2026-12-20, notes/cod-merged/gen_ma3.py): a leaf's two arms share one
