@@ -143,3 +143,13 @@ def test_a_few_states_are_named_calls() -> None:
         artifact = esolangs.generate("moar cheese :3", table)
         assert artifact.source.endswith("$ o")
         assert len(artifact.source) == 63 + 2 * n
+
+
+@pytest.mark.medium
+def test_a_table_past_its_names_spells_runs_by_their_halves() -> None:
+    """At n=13 not every run of six has a name; none is an input's counter."""
+    table = f"{random.Random(3).getrandbits(1 << 13):0{1 << 13}b}"
+    artifact = esolangs.generate("moar cheese :3", table)
+    for row in (0, 1, 2730, 4095, 4096, 5461, 8191):
+        bits = [row >> at & 1 for at in reversed(range(13))]
+        assert artifact.evaluate(bits).answer == table[row]

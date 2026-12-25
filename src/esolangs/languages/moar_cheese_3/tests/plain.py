@@ -19,6 +19,6 @@ ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("essential_inputs", _every_input),
     "queued lookup": ("_lookup", None),
-    "named runs": ("_RUN", 1),
+    "named runs": ("_RUNS", (1,)),
     "state walk": ("_walk", None),
 }

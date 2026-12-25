@@ -6,13 +6,14 @@ and the last call enqueues the answer.  Two more programs race it:
 - Lookup: the answers are queued, and each input keeps one half.  ``K`` makes a
   bit's call enqueue it again and ``Z`` drops it; an input's own byte, queued
   ahead of the table, sets which half gets which.  A pass counts its dequeues by
-  names that double.  Four answers in a row have a name once they recur.  An
-  ignored input's call only sets what its next dispatch sets again.
+  names that double.  Runs of four to six answers have names, defined by their
+  halves; as a name queues its answers one by one, a run need not fit the
+  inputs.  An ignored input's call only sets what its next dispatch sets again.
 - Walk: a table few states answer has a name a state, which sets ``n``, ``y`` and
   the answer ``o`` prints if no input comes.
 
 Size:
-    O(T) characters: n=4 parity: 51 chars, n=10 random 1847: 934 chars.
+    O(T) characters: n=4 parity: 51 chars, n=10 random 1847: 898 chars.
 
 Decisions:
     The screening probe's tree, which redefines the dispatch at each node,
@@ -33,9 +34,11 @@ from esolangs.languages.moar_cheese_3.descriptor import PAIR
 
 _SLOT = InputSlot(1, PAIR)
 #: Names free for definitions; ``$`` marks an input's slot.
-_NAMES = [c for c in map(chr, range(33, 127)) if c not in "$()01FKZnoy"]
-#: Answers a name may stand for, and so at most 16 of the names.
-_RUN = 4
+_NAMES = "".join(c for c in map(chr, range(33, 127)) if c not in "$()01FKZnoy")
+#: Answers a name may stand for.
+_RUNS = (4, 5, 6)
+#: Uses that pay for a name: 7 characters define it and each saves 2.
+_USES = 4
 
 
 def _tree(table: str) -> str:
@@ -54,13 +57,39 @@ def _constant(table: str, n: int) -> str | None:
     return None if len(set(table)) > 1 else "$ " * n + f"({table[0]})"
 
 
-def _table(table: str, run: int) -> str:
-    """Call every answer, ``run`` of them at a time where their name is shorter."""
-    runs = [" ".join(table[at : at + run]) for at in range(0, len(table), run)]
-    shared = [bits for bits, uses in Counter(runs).items() if uses > 1 and run > 1]
-    names = dict(zip(shared, _NAMES, strict=False))
-    defined = "".join(f"{name}({bits}) " for bits, name in names.items())
-    return f"{defined}K " + " ".join(names.get(bits, bits) for bits in runs)
+def _named(table: str, run: int, names: str) -> tuple[dict[str, str], str]:
+    """Return a definition a name, and the names that spell ``table``.
+
+    A run of ``run`` answers used :data:`_USES` times has a name, defined by its
+    two halves; the others are spelled by their halves in place, and so on down.
+    """
+    runs = [table[at : at + run] for at in range(0, len(table), run)]
+    uses = Counter(runs)
+    often: list[str] = []
+    for size in range(run, 1, -1):
+        for row in [row for row in uses if len(row) == size]:
+            named = uses[row] >= _USES
+            often += [row] * named
+            for half in (row[: size // 2], row[size // 2 :]):
+                uses[half] += 1 if named else uses[row]
+    # The short runs first, as the names may run out.
+    given = dict(zip(reversed(often), names, strict=False))
+
+    def halves(row: str) -> str:
+        return spelled(row[: len(row) // 2]) + spelled(row[len(row) // 2 :])
+
+    def spelled(row: str) -> str:
+        return row if len(row) == 1 else given.get(row) or halves(row)
+
+    defined = {name: halves(row) for row, name in given.items()}
+    return defined, "".join(map(spelled, runs))
+
+
+def _table(table: str, run: int, names: str) -> str:
+    """Call every answer, by the names of runs of up to ``run``."""
+    defined, calls = _named(table, run, names)
+    heads = [f"{name}({' '.join(body)})" for name, body in defined.items()]
+    return " ".join([*heads, "K", *calls])
 
 
 def _lookup(table: str, n: int) -> str | None:
@@ -68,11 +97,13 @@ def _lookup(table: str, n: int) -> str | None:
     kept = essential_inputs(table, n)
     if not kept:
         return None
-    units = ["()", *_NAMES[16:]][: len(kept)]
+    units = ["()", *reversed(_NAMES)][: len(kept)]
+    answers = read_at(table, kept, n)
+    names = _NAMES[: 1 - len(units) or None]
     code = [
         *"$" * kept[0],
         "($) K(0((0)) 1((1))) Z(0() 1())",
-        _table(read_at(table, kept, n), _RUN),
+        min((_table(answers, run, names) for run in _RUNS), key=len),
         "n(K F(Z)) y(Z F(K))",
         *(f"{name}({half} {half})" for half, name in pairwise(units)),
     ]

@@ -178,6 +178,11 @@ lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
 1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). Unlambda's last-input echo saved 8.3% and
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
+Emblema's entry is a two-letter label and a `+`, three characters for four
+rows; a label for eight needs up to 256 lines of eight characters or more, and
+at n = 12 the entries and shortest lines come to 0.94 of the 3,308 (2026-12-25).
+Cyclic tag's table is 4,096 of its 5,077 characters at n = 12, so 10% needs half
+the rest gone: with no pads at all it is 0.96 (2026-12-25).
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist

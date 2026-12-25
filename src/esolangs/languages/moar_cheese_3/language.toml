@@ -21,7 +21,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a tree nests each input's two calls, the last enqueuing the answer; or the queue holds the answers, written as calls that re-enqueue themselves, with a name for each run of four that recurs, and doubling calls count dequeues while each input keeps one half; or a small state machine's states are named calls that redefine the inputs' own"
+qualification = "a tree nests each input's two calls, the last enqueuing the answer; or the queue holds the answers, written as calls that re-enqueue themselves, with names for runs of four to six, and doubling calls count dequeues while each input keeps one half; or a small state machine's states are named calls that redefine the inputs' own"
 
 [evidence]
 version = 1
@@ -38,7 +38,7 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 934
+size = 898
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -63,7 +63,7 @@ notes = "An input is a call of n or y, and a state's name redefines both and o, 
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 446, after = 289, unit = "chars" }
+source = { before = 446, after = 258, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -75,7 +75,7 @@ notes = "The answers are queued as calls that enqueue themselves again, and each
 kind = "replay"
 baseline_revision = "54db2a24a3e1d5ad7c5680839cbf196c00816d5a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1632, after = 934, unit = "chars" }
+source = { before = 1632, after = 898, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -83,6 +83,19 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
 notes = "K runs before the table, so an answer is its bare call, and four in a row that recur get a name. 0.715 of the size over the 12 benchmark tables, six of them shorter."
+
+[ablations.halved_runs]
+kind = "replay"
+baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2510, after = 2178, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "A name stood for four answers, spelled one by one. A name queues its answers one at a time, so a run need not fit the inputs: runs of six now have names, defined by the names of their halves in 7 chars. Three random tables are 0.961 at n=10, 0.871 at n=12 and 0.746 at n=14; none is longer."
 
 [resource_evidence]
 version = 3
@@ -105,7 +118,7 @@ growth = "linear"
 unit = "characters"
 
 [catalogue]
-folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other; at n=8 a constant table is 19 chars and one with a constant half 452 or 457, against 505 for random"
+folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other; at n=8 a constant table is 19 chars and one with a constant half 421 or 420, against 453 for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }

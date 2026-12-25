@@ -1,4 +1,4 @@
-r"""Bruijndejx Boolean program generator: a list of small trees of ``?`` reads.
+r"""Bruijndejx Boolean program generator: a tree of ``?`` reads or a list of leaves.
 
 ``Q = [[1 0 1?:.]]`` is the two-way read: ``one zero Q:`` reads a bit and
 continues with ``zero`` or ``one``, and with ``zero`` at EOF, so a missing
@@ -7,15 +7,15 @@ with its one argument, so an input the table ignores costs ``I.``.  Leaves
 ``*/.`` and ``*\.`` write their bit and halt.
 
 A tree of those is the whole program through a few inputs (:func:`_tree`).
-Larger tables name each distinct tree of the last inputs and list the names by
-the inputs before (:func:`_list`).  Interchangeable inputs drop answers from a
-list of leaves instead (:func:`_counted`): majority at n=12 162 -> 84 chars.
+Larger tables apply a selector to a list of leaves, with names for the runs of
+four to six (:func:`_list`).  Interchangeable inputs drop answers from such a
+list by their weights (:func:`_counted`): majority at n=12 162 -> 84 chars.
 A state machine declares each state once (:func:`_walk`): two adjacent ones at
 n=12 1,213 -> 94 chars.
 
 Size:
-    O(T): the list by two last inputs takes about T/2 + 2n characters.
-    n=4 parity: 44 chars, n=10 random 1847: 899 chars.  Constant
+    O(T): the list takes about 2T/5 characters and its names.
+    n=4 parity: 44 chars, n=10 random 1847: 770 chars.  Constant
     tables: 2n + 16.
 """
 
@@ -47,8 +47,10 @@ _STEP = "[[[0 0 1.0?:.[0 2.2.]2:]]]"
 _IGNORED = "[[[0I.1 2:]]]"
 
 
-#: Last inputs a listed tree may read; three pay only from about 17 inputs.
-_LAST = (1, 2)
+#: Answers a name may stand for.
+_RUNS = (4, 5, 6)
+#: Uses that pay for a name: 9 characters declare it and each saves 2.
+_USES = 5
 
 
 def _tree(table: str, reads: Sequence[bool]) -> str:
@@ -65,28 +67,56 @@ def _tree(table: str, reads: Sequence[bool]) -> str:
     return _tree(one, reads[1:]) + _tree(zero, reads[1:]) + "Q:"
 
 
-def _list(table: str, reads: Sequence[bool], last: int) -> str:
-    """List the trees of the ``last`` inputs that count, by the ones before.
+def _named(table: str, run: int, names: str) -> tuple[dict[str, str], str]:
+    """Return a definition a name, and the names that spell ``table``.
 
-    Missing dots are added at the end, so ``e_m .. e_0 S`` applies the
-    selector S to every entry, row 0 first.  S is STEP once an input,
-    applied inside out to ``K``, which drops one entry, and the identity; the
-    entry it picks reads the remaining inputs and halts, so the entries after
-    it never run.
+    A run of ``run`` answers used :data:`_USES` times has a name, defined by its
+    two halves; the others are spelled by their halves in place, and so on down.
     """
-    cut = [at for at, counts in enumerate(reads) if counts][-last]
-    rows = [table[at : at + (1 << last)] for at in range(0, len(table), 1 << last)]
-    names = _NAMES[: 2 + len(set(rows))]
-    step, ignored = names[0], names[1]
-    named = dict(zip(dict.fromkeys(rows), names[2:], strict=True))
+    runs = [table[at : at + run] for at in range(0, len(table), run)]
+    uses = Counter(runs)
+    often: list[str] = []
+    for size in range(run, 1, -1):
+        for row in [row for row in uses if len(row) == size]:
+            named = uses[row] >= _USES
+            often += [row] * named
+            for half in (row[: size // 2], row[size // 2 :]):
+                uses[half] += 1 if named else uses[row]
+    # The short runs first, as the names may run out.
+    given = dict(zip(reversed(often), names, strict=False))
+
+    def halves(row: str) -> str:
+        return spelled(row[: len(row) // 2]) + spelled(row[len(row) // 2 :])
+
+    def spelled(row: str) -> str:
+        return row if len(row) == 1 else given.get(row) or halves(row)
+
+    defined = {name: halves(row) for row, name in given.items()}
+    return defined, "".join(map(spelled, runs))
+
+
+def _list(table: str, reads: Sequence[bool], run: int) -> str:
+    """Apply a selector to every answer, row 0 first, by names for runs of them.
+
+    An answer's name applies its argument to the leaf, and a run's is its two
+    halves' composed, so a run need not fit the inputs.  The selector is STEP
+    once an input, applied inside out to ``K``, which drops one leaf, and the
+    identity; the leaf it picks halts, so those after it never run.
+    """
+    step, ignored, zero, one = list(_NAMES[:4])
     head = f"{step}={_STEP};"
-    if not all(reads[:cut]):
-        head += f"{ignored}={_IGNORED};"
-    for row, name in named.items():
-        head += f"{name}={_tree(row, reads[cut:])};"
-    entries = " ".join(named[row] for row in reversed(rows))
-    levels = "".join((step if counts else ignored) + "." for counts in reads[:cut])
-    return f"{head}{entries}[0][[1]][[0]]{levels}:"
+    if not all(reads):
+        head += f"{_IGNORE}{ignored}={_IGNORED};"
+    head += f"{zero}=[{_LEAF[0]}0];{one}=[{_LEAF[1]}0];"
+    named = {"0": zero, "1": one}
+    defined, applied = _named(table, run, _NAMES[4:])
+
+    def terms(body: str) -> str:
+        return "".join(named.get(name, name) + "." for name in body)
+
+    head += "".join(f"{name}=[0{terms(body)}];" for name, body in defined.items())
+    levels = "".join((step if counts else ignored) + "." for counts in reads)
+    return f"{head}[0][[1]][[0]]{levels}:{terms(applied)}"
 
 
 def _counted(counted: SignedSum) -> str:
@@ -147,11 +177,10 @@ def bruijndejx(truth_table: str) -> str:
     kept = essential_inputs(truth_table, n)
     weights, table = weighed = input_weights(truth_table, n, essential=kept)
     reads = [weight > 0 for weight in weights]
-    texts = [_tree(table, reads)]
-    texts += [_list(table, reads, last) for last in _LAST if last < len(kept)]
     head = _BRANCH * any(reads) + _IGNORE * (not all(reads))
-    texts = [head + text for text in texts]
+    texts = [head + _tree(table, reads)]
     if kept:
+        texts += [_list(table, reads, run) for run in _RUNS]
         texts += map(_counted, signed_sums(weighed))
         texts += filter(None, [_walk(truth_table)])
     return min(map(_implicit_dots, texts), key=len)
