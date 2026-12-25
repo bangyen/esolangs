@@ -53,7 +53,11 @@ the value; priced 2026-12-25 on random tables, a character for every word is
 0.91 and a scene that reads every input 0.96; together with the two commonest
 words on stage as `I` and `you` 0.86, no part 10% alone.  A loop has nothing to
 repeat: a word costs ten characters and a name, and a second name in it 21 for
-five rows more against 16.  Lorry: trips write both ways
+five rows more against 16.  Vertical bar: 74% of a random
+n=12 program is the table, 1.5 cells a row, in 32 of 41 rows.  Clearing the
+cells to the last input would let `0`, `1` or nothing write two rows in 1.67,
+but its negation has no character, and three cells for four rows need a
+decoder and four ways to clear (2026-12-25).  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows.  OwO: laps (87%) telescope; dry
 passes count the index up for nothing.  Back: a
 left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
@@ -229,7 +233,8 @@ each chunk bit is copied there through a branch; chunk widths are raced
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
 further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
 a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)
-and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails).
+and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails);
+the reader now shares one stored step (1,302, 2026-12-25).
 Base-4 digits would trade the table for 72 chars but double the data and
 add 6 Tails: ~7.6% at n=8, by price, and a loss from n=10.  Setup is fixed,
 so the ratio falls to 4.4 at n=12.
