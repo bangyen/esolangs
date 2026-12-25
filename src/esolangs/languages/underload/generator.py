@@ -84,10 +84,15 @@ _COMMANDS = {"00": "^", "01": "*", "11": "~*", "10": "~^"}
 #: A string that pushes itself when run, so it stays on top of empty ones.
 _LASTING = "(:a~*):a~*"
 #: Two spare empty strings, then what pushes a marker and runs the string found
-#: on top.  A marker is two strings over empty ones.  The first pair leaves
-#: ``_LASTING`` where ``*`` or ``~*`` met it, the second where ``~*`` or ``~^`` did.
-#: Found by trying pairs of short strings in order of length (2026-12-25), as no
-#: rule for them is known; at most 13 stacks follow a command, all printing right.
+#: on top.  A marker is two strings over empty ones.  The second pair leaves
+#: ``_LASTING`` where ``~*`` or ``~^`` met it: each string drops the top and pushes its
+#: own answer, so the one that runs last decides, and a ``~`` makes it the lower one.
+#: The first leaves it where ``*`` or ``~*`` did, telling two strings joined from one
+#: run alone.  It was found by trying short strings in order of length (2026-12-25).
+#: Strings that push their answer below the top, so that the first to run decides,
+#: would split the commands as well, but ``~^`` runs the upper string one command early
+#: and they do not stand that: every labelling fails a row of three-input tables.
+#: At most 13 stacks follow a command, all printing right.
 _MARKERS = f"()~()~((({_LASTING})~^*:)~((!)~^~)~)(!(!({_LASTING}))~(!(!))~)()"
 #: Print 1 if ``_LASTING`` is on top, 0 if an empty string is.
 _SHOW = "^^(0)~(1)~^!S"

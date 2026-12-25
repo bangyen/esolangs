@@ -325,9 +325,7 @@ as 6-5's sixteen values did (a de Bruijn torus, 2026-12-25). Tries are the most 
 one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
 generator and the route still clears its bar.
 
-- **Once, for fixed pieces:** Malbolge's 17-input decoder glyphs (8 a cell),
-  Underload's two marker pairs (found offline, short strings in order of length),
-  Collatz Multiverse's step of 98 between array values (best of eleven).
+- **Once, for fixed pieces:** Collatz Multiverse's step of 98 between array values (best of eleven).
 - **A constant or offset a table:** Collatz Multiverse's quotient cells (25 to
   60,042 at n=12; digits in one base try nothing, but random tables at n=12 were 18%
   longer, before the setup shrank), SendStuff's modulus (9), Blindfolded Arithmetic's
@@ -335,12 +333,23 @@ generator and the route still clears its bar.
   fitting outward from a power of two leaves programs up to 28% longer), SLOW ACV
   MAMMALIAN's `SEED` counts (8 to 256), Taglate's ASCII
   seed (one pass over the characters makes it 25% longer, 2.4 times at worst).
-- **A stored cell's text:** Painfuck's, by shortest path over at most 4,352 numbers a
-  start (44,363 in all at n=8 and 10).
-- **Walks and padding:** ROTfuck's pads (4), Malbolge's lookup phase (one of 94
-  values, the same for every table; 40 work, no pattern seen), ZTOALC L's loops at
+- **Walks and padding:** ZTOALC L's loops at
   line 379 (a constant picked offline from a list of starts and bands), Line's
   strand cuts (three kept a cut).
+
+Looked at and staying (2026-12-25, notes/search-rules/):
+
+- Painfuck's cell text, a shortest path: at most one half, square or zero and then the
+  nearest step each time leaves random programs 1.24, 1.30 and 1.36 of the size at n=8,
+  10 and 12; sums and zero, spelled as short as can be, are 5.97 characters a cell to 4.36.
+- Malbolge's lookup phase is computed, not tried: each instruction rules out the same
+  five phases moved by its opcode (4, 5, 23, 39, 40, 62, 68, 81), a tap 15 more, and the
+  first of the 40 left is taken. The opcodes are the specification's, so no formula.
+- Malbolge's 17-input decoder glyphs: a cell has eight legal characters, one an
+  instruction, and takes the first that leads to the hub it needs; every instruction is
+  taken, 21 to 104 times in 534.
+- Underload's first marker pair, a constant; the second has a rule. The rule's mirror
+  for the first fails a row under each of 96 labellings.
 
 ## Scaling-removed languages
 

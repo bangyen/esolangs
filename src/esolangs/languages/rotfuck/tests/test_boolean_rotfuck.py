@@ -16,21 +16,36 @@ from tests.generators.boolean_runners import _runner
 from tests.interpreters.runner import run_program
 
 
-class TestRotfuck:
-    """The ROTfuck boolean generator."""
+@pytest.mark.parametrize("rotation", ["backward", "forward"])
+def test_a_pad_is_the_shortest_hidden_net_zero_run(rotation: str) -> None:
+    """Against every ``+-><`` run through six, for each seek or two loops may open."""
+    cycle = boolean.ROTFUCK_CYCLES[rotation]
+    seen: set[int] = set()
+    for seeks in ((), (0,), (0, 3), (0, 4), (0, 5)):
+        for rot, ahead in product(range(8), range(0, 8, 2)):
+            builder = _Builder(cycle)
+            builder._seeks, builder.rot = [*seeks], rot
 
-    def test_net_zero_runs_are_pairs_wrapped_in_inverses_and_chained(self) -> None:
-        """The brute-force pad set (every ``+-><`` run <= 6) is the grammar's."""
-        inverse = {"+": "-", "-": "+", "<": ">", ">": "<"}
-        grown: dict[int, set[str]] = {0: {""}}
-        for size in range(2, 7, 2):
-            made = {
-                step + run + inverse[step] for step in "+-><" for run in grown[size - 2]
-            }
-            for left in range(2, size, 2):
-                made |= {a + b for a in grown[left] for b in grown[size - left]}
-            grown[size] = made
-        assert set(_search_pads()) == set().union(*grown.values()) - {""}
+            def hidden(run: Iterable[str], start: int = rot) -> bool:
+                return all(
+                    builder._hidden(cmd, start + at)  # noqa: B023
+                    for at, cmd in enumerate(run)
+                )
+
+            target = (rot + ahead) % 8
+            builder._pad_until(lambda at: at == target)  # noqa: B023
+            run = "".join(
+                boolean._rotfuck_rot(char, rot + at, cycle)
+                for at, char in enumerate(builder.src)
+            )
+            seen.add(len(run))
+            assert _is_net_zero(run)
+            assert hidden(run)
+            assert len(run) % 8 == ahead
+            if len(run) > ahead:
+                fits = (pad for pad in _search_pads() if len(pad) == ahead)
+                assert not any(map(hidden, fits))
+    assert seen == {0, 2, 4, 6, 10}
 
 
 @pytest.mark.medium
@@ -52,11 +67,12 @@ def test_rotation_is_checked() -> None:
             assert runner("".join(builder.src), []) == chr((-48 * weight - low) % 256)
     builder = _Builder()
     with (
-        patch.object(builder, "_unit", return_value=None),
-        patch.object(builder, "_wrapped", return_value=None),
-        pytest.raises(boolean._UnplaceableError, match="no neutral pad"),
+        patch.object(builder, "_pair", return_value=None),
+        pytest.raises(boolean._UnplaceableError, match="hidden from every"),
     ):
-        builder._pad(4)
+        builder._pad_until(lambda rot: rot == 2)
+    with pytest.raises(boolean._UnplaceableError, match="reaches the target"):
+        builder._pad_until(lambda rot: rot == 1)
 
 
 run_rotfuck = _runner("rotfuck")
@@ -71,7 +87,7 @@ def run_rotfuck_forward(program: str, inputs: list[str]) -> str:
 
 @cache
 def _search_pads() -> tuple[str, ...]:
-    """Every net-zero run of ``+-><`` of even length <= 6 (the old pad set)."""
+    """Every net-zero run of ``+-><`` of even length <= 6."""
     return tuple(
         "".join(run)
         for length in range(2, 7, 2)
