@@ -29,22 +29,22 @@ def test_every_row_prints_its_answer(monkeypatch) -> None:
 
 
 @pytest.mark.medium
-def test_each_code_reads_its_inputs_then_prints_its_row() -> None:
-    """Every four-row leaf, alone with its arguments."""
+def test_each_leaf_reads_its_input_then_prints_its_row() -> None:
+    """Every two-row leaf, alone with its arguments."""
     from esolangs.languages.one_866_025_4037.generator import _ARGUMENTS, _LEAVES
     from esolangs.languages.one_866_025_4037.interpreter import _Machine
     from esolangs.runtime.io import ScriptedIO
 
-    assert len(_LEAVES) == 16
+    assert len(_LEAVES) == 4
     for answers, leaf in _LEAVES.items():
         for row, answer in enumerate(answers):
-            io = ScriptedIO(f"{row:02b}")
+            io = ScriptedIO(str(row))
             machine = _Machine("`" * len(_ARGUMENTS) + leaf + "".join(_ARGUMENTS), io)
             while not machine.halted:
                 before = io.getvalue(), io.progress()
                 machine.step()
                 if io.getvalue() and not before[0]:
-                    assert before[1] == 2
+                    assert before[1] == 1
             assert io.getvalue() == answer, (leaf, row)
 
 

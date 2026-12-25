@@ -7,7 +7,7 @@ admitted = 2026-12-03T13:34:20+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints; or, in a flat list of short combinators for four rows each, the inputs but two drop those before the row's, and arguments put after it read the last two and print. Where shorter, a list of answers is [indexed by set-bit count](phone-profile.md) or another weighted sum, or a state machine's step is applied once an input"
+qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints; or, in a flat list of one combinator for two rows each, the inputs but the last drop those before the row's, and arguments put after it read the last and print. Where shorter, a list of answers is [indexed by set-bit count](phone-profile.md) or another weighted sum, or a state machine's step is applied once an input"
 
 [ablations]
 version = 1
@@ -16,14 +16,14 @@ archive_context = {}
 [ablations.flat_list]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1249, unit = "chars" }
+source = { value = 1139, unit = "chars" }
 rows = [0, 341, 682, 1023]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
-notes = "A tree over the same four-row leaves took 1,651: three characters for each read above them. The leaves now stand in one list, a backtick each, and a term that drops arguments, doubled once an input, drops those before the row's. The three random tables at n=12: 6,399, 6,403, 6,385 -> 4,463, 4,457, 4,445 (0.697); n=14 25,721 -> 17,649; n=5 and 6 are longer, 83 -> 125 and 137 -> 195. A row takes up to 13,353 rewrites at n=12, 26 before. A leaf goes on with the leaves left after it, so the program halts at a read past the input, once; the tree did not read there, and a replay against it needs the same reads."
+notes = "Two characters for each two rows: a backtick and the letter that makes six fixed arguments read the last input and print. A tree over annealed four-row leaves took 1,651, a flat list of those 1,249. The three random tables at n=12: 6,399, 6,403, 6,385 with that tree -> 4,215 each (0.659); n=14 25,721 -> 16,507; n=5 takes 137 against the bare tree's 125 at most. A leaf goes on with the leaves left after it, so the program halts at a read past the input, once; the tree did not read there, and a replay against it needs the same reads."
 
 [catalogue]
 folding_ignored_read = "a read is itself the branch: ? reads on every path, so an ignored input keeps a read node per path below it, and a K'OQR term cannot name the subtree they share"
@@ -51,7 +51,7 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 arity = 10
 rule = "random"
 seed = 1847
-size = 1249
+size = 1139
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"

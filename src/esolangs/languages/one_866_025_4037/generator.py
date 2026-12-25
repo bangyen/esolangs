@@ -2,10 +2,10 @@
 
 A bare 0 or 1 prints and halts. Above the leaves, ? reads and chooses a
 half. On equal halves, ? k k k X reads once and continues with X.
-From three inputs a table may instead be a flat list of leaves of four rows
-(:func:`_listed`).  All but the last two inputs, doubling a term that drops
-arguments, drop the leaves before theirs; the leaf is a short combinator that
-makes the arguments put after it read those two and print (:data:`_LEAVES`).
+A table may instead be a flat list of leaves of two rows (:func:`_listed`).
+All but the last input, doubling a term that drops arguments, drop the leaves
+before theirs; the leaf is the combinator that makes the arguments put after it
+read that input and print (:data:`_LEAVES`).
 A read at the end of input halts it, whatever leaves are left.
 Every table also races a list of its outputs by a weighted sum of the inputs,
 the number of ones where it is symmetric: each one read takes that many tails,
@@ -15,14 +15,15 @@ step's text applied once an input (:func:`_walked`; two adjacent ones at n=12:
 123 chars against 2,491).
 
 Size:
-    Worst 4T-3 chars through n=5, then at most 1.5T+2n+115. n=4 parity: 57 chars,
-    n=10 parity: 69 chars, n=10 random 1847: 1,249 chars.
+    Worst 4T-3 chars through n=5, then at most T+2n+95 (189 at
+    n=6, one input in the middle ignored). n=4 parity: 57 chars,
+    n=10 parity: 69 chars, n=10 random 1847: 1,139 chars.
     A list over the number of ones costs 8n+31 chars; a walk of k states
     O(k^2), plus 2 an input.
 
 Decisions:
-    A tree over the four-row leaves saved 3% on the 12 benchmark tables beside
-    the flat list and nothing on random ones, so it went.
+    Leaves of four rows with annealed arguments were 6% longer on random
+    tables at n=12 than two of these, a letter each.
 """
 
 from collections.abc import Callable, Sequence
@@ -50,31 +51,17 @@ _TWICE_MORE = f"``q{_TWICE}`q{_K}"
 #: Read an input and go on with the drop done twice, and once more on a 1.
 _INDEX = f"``?`q{_TWICE_MORE}`q{_TWICE}"
 
-#: What a four-row leaf is applied to, and the leaf for each answer
-#: list.  Found by annealing the arguments for short leaves: a head combinator
-#: only rearranges what follows it, so distinct leaves make the arguments read
-#: the last two inputs and answer differently.  Each read comes before the
-#: print, and no argument copied by o prints twice.  The ? after a print reads
-#: the end of input.
-_ARGUMENTS = ("```?`kko``rr?", "`r`rk", "`ko", "k", "o", "`1?", "`0?")
-_LEAVES = {
-    "0000": "`ok",
-    "0001": "`ro",
-    "0010": "`qr",
-    "0011": "`q`rr",
-    "0100": "r",
-    "0101": "`rr",
-    "0110": "`q`qr",
-    "0111": "`q`oq",
-    "1000": "`rk",
-    "1001": "``qor",
-    "1010": "q",
-    "1011": "o",
-    "1100": "`rq",
-    "1101": "`r`oo",
-    "1110": "`kk",
-    "1111": "`qk",
-}
+#: What a leaf is applied to: a read, then the terms that print.  With 1 and 0
+#: for the last two, a leaf ``s`` before them goes on as
+#:
+#:     k  ? k k 1 0        k 1 0 = 0 either way
+#:     q  ? (k k) k 1 0    k k 1 0 = 1 on a 1, k 1 0 = 0 on a 0
+#:     o  ? (k ?) k k 1 0  k ? k 1 0 = 0 on a 1, k k 1 0 = 1 on a 0
+#:     r  ? k k k 1 0      k k 1 0 = 1 either way
+#:
+#: The ? after a print reads the end of input.
+_ARGUMENTS = ("k", "?", "k", "k", "`1?", "`0?")
+_LEAVES = {"00": "k", "01": "q", "10": "o", "11": "r"}
 
 
 def one_866_025_4037(truth_table: str) -> str:
@@ -127,27 +114,27 @@ def _tree(truth_table: str) -> str:
 
 
 def _listed(truth_table: str) -> str:
-    """Return the list of four-row leaves, or nothing under three inputs.
+    """Return the list of two-row leaves, or nothing under two inputs.
 
     A leaf runs one of the two printing arguments once, which reads the ignored
     last inputs first.
     """
-    if len(truth_table) < 8:
+    if len(truth_table) < 4:
         return ""
     late = 0
-    while len(truth_table) > 8 and truth_table[::2] == truth_table[1::2]:
+    while len(truth_table) > 4 and truth_table[::2] == truth_table[1::2]:
         truth_table, late = truth_table[::2], late + 1
     n = len(truth_table).bit_length() - 1
-    live = [i for i in essential_inputs(truth_table, n) if i < n - 2]
-    rows = read_at(truth_table, [*live, n - 2, n - 1], n)
-    leaves = [_LEAVES[rows[at : at + 4]] for at in range(0, len(rows), 4)]
+    live = [i for i in essential_inputs(truth_table, n) if i < n - 1]
+    rows = read_at(truth_table, [*live, n - 1], n)
+    leaves = [_LEAVES[rows[at : at + 2]] for at in range(0, len(rows), 2)]
     *arguments, one, zero = _ARGUMENTS
     skip = _SKIP * late
     # The drop, done, is followed by the leaf: run it, then the arguments.
     done = f"``r{_thrush([*arguments, skip + one, skip + zero])}{_I}"
     index = _tails(
         done,
-        [i in live for i in range(n - 2)],
+        [i in live for i in range(n - 1)],
         lambda _: _INDEX,
         lambda term: f"``q{term}{_SKIP[1:]}",
     )
