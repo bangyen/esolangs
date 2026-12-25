@@ -12,7 +12,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "one input cell and a decision tree whose equal subtrees stand once a level, or a small state machine walked a block of lines a state; width requests retain tree/spatial readers"
+qualification = "one input cell and a decision tree whose equal subtrees stand once a level, a small state machine walked a block of lines a state, or a tree over most inputs into a dictionary of four-row words; width requests retain tree/spatial readers"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 29, "2" = 29, "3" = 32, "4" = 28, "5" = 29, "6" = 28, "7" = 28 }, source_units = 349 }
@@ -40,6 +40,20 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-27" }
+
+[ablations.word_bank]
+kind = "replay"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 37502, after = 25861, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.brainif.generator:brainif_request"
+notes = "The first three inputs are kept as a value, a tree over the next reads each leaf into a jump a value, and a dictionary holds each distinct four-row word once. Three random tables at n=12: 0.673; 12 benchmark tables 0.980 (one shorter). Selectors of 2 and 4 inputs: 0.835 and 0.678."
+
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -72,7 +86,7 @@ construction = "esolangs.languages.brainif.generator:brainif_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 12552
+size = 9427
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainif.generator:brainif_request"

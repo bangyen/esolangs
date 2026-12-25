@@ -3,14 +3,16 @@
 A shared decision tree reads every input into one cell, whose last digit
 guards each read and jump.  Where few states read the inputs one at a time, a
 block of lines a state walks them (:mod:`.walk`): n=12 two adjacent ones
-2,380 -> 557 chars.  Width requests take a tree or a linear spatial lookup,
+2,380 -> 557 chars.  From six inputs a tree over most of them, into a dictionary
+of four-row words, races both (:mod:`.bank`): n=12 random 38,657 -> 25,861 chars.
+Width requests take a tree or a linear spatial lookup,
 which stores the table one cell an entry and walks to the selected one, its
 widest levels by loop.
 Cells only count up, so a '0' after a '1' read climbs 48 lines in a fresh cell.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:
-    12,552 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
+    9,427 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
     28n+11 for one;
     n=8 zero: 994 chars.
 
@@ -30,6 +32,7 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import align_fields
 from esolangs.languages.brainif._assembly import _climb, _Lines, _resolve
 from esolangs.languages.brainif._linear import _brainif_linear
+from esolangs.languages.brainif.bank import bank
 from esolangs.languages.brainif.walk import walk
 from esolangs.runtime._program import Program
 
@@ -47,9 +50,8 @@ def brainif(truth_table: str, width: int | None = None) -> str:
     """
     n = _validate_truth_table(truth_table)
     if width is None:
-        shared = _shared_tree(truth_table)
-        walked = walk(truth_table, n)
-        return shared if walked is None else min(shared, walked, key=len)
+        routes = [_shared_tree(truth_table), walk(truth_table, n), bank(truth_table)]
+        return min((text for text in routes if text is not None), key=len)
     if truth_table.count(truth_table[0]) == len(truth_table):
         return _shared_tree(truth_table)
     essential = essential_inputs(truth_table, n)
