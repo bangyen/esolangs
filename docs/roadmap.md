@@ -233,7 +233,13 @@ add 6 Tails: ~7.6% at n=8, by price, and a loss from n=10.  Setup is fixed,
 so the ratio falls to 4.4 at n=12.
 Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8), and from n=9 its
 rows start right after the code, no alignment lines (15% at n=12,
-2026-12-25).  No further lever at n=8 (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
+2026-12-25).  Priced again 2026-12-25 on
+random n=12: rows are 88% at 4.5 characters each, and four rows as a run of
+blanks ended by one or two words take 3.54, 19.6% before a decoder.  10%
+leaves the decoder 2,030 characters; finding the run takes 2,061 alone (no
+copy of a stack value, so pointer and count go through cells), the run's
+length and the last two inputs 1,570 more: about 2%, 15% at n=14.
+No further lever at n=8 (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
 row; a line's value is its chicken count, so packing two rows costs 6.5
 a row), 224 alignment lines and ~2,000 of loop code at 8 chars a
 chicken.  Subtracting each read character (``-`` coerces ``"1"``, so no

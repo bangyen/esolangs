@@ -55,7 +55,7 @@ notes = "the scan at one column per row instead of two: the input marks move off
 [ablations.folded_scan_20261220]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3219, after = 2196, unit = "chars" }
+source = { before = 3219, after = 1677, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -64,6 +64,19 @@ audited = 2026-12-24
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "the index over 2^k levels and 2^(n-k) columns, read back and forth past one cell, against one column a row: the index runs fall from T characters to about 17 sqrt T and only one answer's rows need a letter.  Random tables: 7.7% n=7, 16.9% n=8, 32.3% n=10, 41.3% n=12, 45.4% n=14; nothing at n<=6, where it ships only sparse or dense tables."
+
+[ablations.two_levels_a_pass]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 7359, after = 5296, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
+baseline_revision = "2387f7b418374b4cdddf12c77147b066f889e0fb"
+notes = "The folded scan walked one level a pass under the white cell, a step a row. The next level, two rows up, passes above the cell at the same step, so an S drops its ants onto it as an N lifts the lower ones: a step serves two rows, 1 character a row on random tables instead of 1.5. Random tables: 17% shorter at n=8, 24% at n=10, 28% at n=12, 30% at n=14 and 32% at n=16; none longer. It needs an even number of passes, so five live inputs."
 
 [audits]
 trick_prototype = 2026-11-02
