@@ -48,7 +48,6 @@ backstroke
 bfstack
 bifunge
 bit_tilde
-blindfolded_arithmetic
 brainfuck
 bruijndejx
 caballo

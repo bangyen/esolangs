@@ -1,21 +1,23 @@
 """Tests for the Blindfolded Arithmetic Boolean generator."""
 
-from functools import cache, partial
+import re
 from math import log2
 
 import pytest
 
 import esolangs
-from esolangs.languages.blindfolded_arithmetic.generator import _MIXED, _windows
+from esolangs.languages.blindfolded_arithmetic.generator import (
+    _numbers,
+    blindfolded_arithmetic,
+)
+from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine
+from esolangs.languages.blindfolded_arithmetic.walk import walked
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
 from tests.proofs._locality import worst_commands
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
     assert_every_row,
-    assert_interior_prefix_lookup,
-    assert_three_parts,
-    assert_two_halves,
     measure_run,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -32,7 +34,7 @@ def test_the_input_is_the_row_number() -> None:
     assert esolangs.describe("Blindfolded Arithmetic").input_shape == "row_number"
     assert esolangs.encode_inputs("Blindfolded Arithmetic", [0, 0]) == "1\n"
     assert esolangs.encode_inputs("Blindfolded Arithmetic", [1, 0]) == "3\n"
-    assert_analysis_complement("Blindfolded Arithmetic", "read_at")
+    assert_analysis_complement("Blindfolded Arithmetic", "input_weights")
     _check_alternating_rounds()
     for n in range(1, 13):
         for bit in "01":
@@ -49,32 +51,29 @@ def test_the_input_is_the_row_number() -> None:
                     assert state.bits <= n + 8
 
 
-def test_both_bases_tell_rows_apart_and_race() -> None:
-    """Both bases answer every row; the shorter ships, the mixed one on dense n=8."""
-    from esolangs.languages.blindfolded_arithmetic import generator as boolean
-
+def test_windowed_digits_build_the_number() -> None:
+    """Both codes leave the number, with the registers they name; digits win at n=8."""
     dense = "".join(str(row * row % 37 % 2) for row in range(256))
-    # Runs of both bits, entered mid-window, reach the power shift.
     broken = dense[:21] + "1" * 90 + dense[111:130] + "0" * 101 + dense[231:]
-    language = esolangs.Language("Blindfolded Arithmetic")
-    for table in (dense, broken):
+    # A carry out of the last window, and one row.
+    for table in (dense, broken, "1" * 9, "1", "0110"):
         sizes = []
-        for base in ("octal", "mixed"):
-            code = boolean._table_integer(table, base)
+        for code, held in _numbers(table):
             sizes.append(len(code))
-            lookup, counter = boolean._lookup(8, list(range(8)))
-            program = ";".join(
-                boolean._finish(code + lookup, counter, flip=False, held=False)
-            )
-            for row in (0, 1, 20, 21, 110, 127, 128, 130, 231, 254, 255):
-                result = language.run(program, stdin=f"{row + 1}\n").unwrap()
-                assert result.output == table[row]
-        assert sizes[1] < sizes[0]
+            env = dict.fromkeys("abcde", 0) | {"i": 7}
+            for line in code:
+                left, op, right = re.fullmatch(r"\w=(\w)(.)(\w)", line).groups()
+                x, y = env[left], env[right]
+                env[line[0]] = {"+": x + y, "-": x - y, "*": x * y, "/": x // (y or 1)}[
+                    op
+                ]
+            assert env["b"] == int(table[::-1], 2)
+            assert all(env[name] == 1 << log for log, name in held.items())
+        assert len(sizes) == 2
+        assert len(table) < 256 or sizes[1] < 0.7 * sizes[0]
 
 
 def _check_alternating_rounds() -> None:
-    from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine
-
     # Both counter parities, ignored positions and complemented/mirrored answers.
     for table in (
         "0110",
@@ -106,92 +105,22 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     assert worst_commands("Blindfolded Arithmetic", n) >= t / log2(864)
 
 
-def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Blindfolded Arithmetic", 953)
-
-
-def test_the_table_takes_at_most_3_instructions_for_4_rows() -> None:
-    """Windows kept inside six-row blocks bound the parse, which may cross them.
-
-    A block maps the costs of its carries out to those of its carries in, so
-    the dearest table is a longest path over the costs' gaps.  Its share falls
-    with n, 49 of 64 rows at n=6 and 742 of 1,024 at n=10.
-    """
-    sums, shifts, moves = _windows("mixed")
-    carries = range(-_MIXED.carry, _MIXED.carry + 1)
-    block = max(shifts)
-    far = 99
-
-    def gaps(costs: list[int]) -> tuple[int, tuple[int, ...]]:
-        least = min(costs)
-        return least, tuple(cost - least for cost in costs)
-
-    @cache
-    def below(above: tuple[int, ...], digit: int) -> tuple[int, tuple[int, ...]]:
-        costs = {block: list(above)}
-        for at in range(block - 1, -1, -1):
-            costs[at] = [
-                min(
-                    costs[at + width][out + _MIXED.carry] + price
-                    for width in shifts
-                    if at + width <= block
-                    for out, price in moves[width][
-                        (digit >> at & ((1 << width) - 1)) + carry
-                    ]
-                )
-                for carry in carries
-            ]
-        return gaps(costs[0])
-
-    for n in range(6, 11):
-        blocks, top = divmod((1 << n) - 1, block)
-        front: dict[tuple[int, ...], int] = {}
-        for digit in range(2 << top):
-            least, state = gaps([len(sums.get(digit + c, "?" * far)) for c in carries])
-            front[state] = max(front.get(state, 0), least)
-        for _ in range(blocks):
-            after: dict[tuple[int, ...], int] = {}
-            for state, common in front.items():
-                for digit in range(1 << block):
-                    least, following = below(state, digit)
-                    after[following] = max(after.get(following, 0), common + least)
-            front = after
-        worst = max(common + state[_MIXED.carry] for state, common in front.items())
-        assert worst <= 3 * (1 << n) // 4 + 1
-
-
-def test_parts_are_looked_up_one_after_the_other() -> None:
-    """One table of six inputs xor another: 9,941 chars as one lookup."""
-    assert_two_halves("Blindfolded Arithmetic", 1_325)
-    # Three tables of four inputs xored: 1,163 chars as two lookups.
-    assert_three_parts("Blindfolded Arithmetic", 911)
-    _check_walks()
-
-
-def _check_walks() -> None:
+def test_walks_rerun_once_an_input() -> None:
     """The program runs twice to reach the start, then once an input."""
-    from esolangs.languages.blindfolded_arithmetic import generator as boolean
-    from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine
-    from esolangs.languages.blindfolded_arithmetic.walk import walked
-
-    bases = {
-        boolean._POWERS[name]: partial(boolean._table_integer, name=name)
-        for name in boolean._NAMES
-    }
     for rule, sizes in (
-        (lambda row: row & row >> 1 > 0, (293, 299)),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (467, 473)),
+        (lambda row: row & row >> 1 > 0, (299, 305)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (473, 479)),
         # No state goes to the start on a 0: a code of its own leads the first run in.
         (lambda row: row & 15 == 6, None),
     ):
         for n, size in zip((8, 12), sizes or (), strict=False):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
-            assert len(boolean.blindfolded_arithmetic(table)) == size
+            assert len(blindfolded_arithmetic(table)) == size
         for n in (2, 4, 6):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
             if len(set(table)) < 2:
                 continue
-            code = walked(table, n, bases)
+            code = walked(table, n, _numbers)
             assert code is not None
             for row in range(1 << n):
                 io = ScriptedIO(f"{row + 1} 99")

@@ -222,11 +222,11 @@ most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46.  Its
 pointer walks (1,063 of n = 8's 2,175 chars) are near optimal: cells
 renumbered by use save 1.7% and 1.2% (2026-12-21).
-Blindfolded Arithmetic's lookup is 47% and 35% of n = 7, 8: eight
-instructions an input (the bit in three, the divisor `1 + bit * (Q - 1)` in
-two, the division, and Q squared in two), and the 20% bar needs under four,
-so at most 4-8% is left.  Its table registers are already the searched best
-of 12,936 sets.
+Blindfolded Arithmetic takes an input's bit in three instructions, its
+divisor in one, a square a place of its weight and a division.  A divisor
+`1 + bit * (Q - 1)` with Q squared an input saves under 3% over the 12
+benchmark tables.  Its table registers are already the searched best of
+12,936 sets.
 Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted

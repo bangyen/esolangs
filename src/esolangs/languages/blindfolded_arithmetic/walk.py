@@ -14,7 +14,7 @@ divisor, and ``i`` holds the code over a power of two: the answer.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from itertools import count
 from math import gcd
 
@@ -32,12 +32,14 @@ def _split(rejecting: int, accepting: int, last: int) -> int:
 
 
 def walked(
-    table: str, n: int, bases: Mapping[tuple[int, int], Callable[[str], list[str]]]
+    table: str,
+    n: int,
+    numbers: Callable[[str], Iterable[tuple[list[str], Mapping[int, str]]]],
 ) -> str | None:
     """Return the shortest walk, if a machine is found.
 
-    ``bases`` build a number, its bits given lowest first, into ``b`` from 0;
-    each leaves a = 1, c = 2 and d and e the powers of two that name it.
+    ``numbers`` gives each code building a number, its bits given lowest first,
+    into ``b`` from 0, and the registers left holding powers of two, by log2.
     """
     if (found := machine(table, _STATES)) is None:
         return None
@@ -71,8 +73,8 @@ def walked(
             ";".join(
                 [
                     "b=b-b",
-                    *build(f"{number:b}"[::-1]),
-                    *_power(n + 2, {0: "a", 1: "c", powers[0]: "d", powers[1]: "e"}),
+                    *build,
+                    *_power(n + 2, held),
                     # The modulus in d, the bits unread in i.
                     *("i=i+i", "d=i/c", "e=d*c", "i=i-e"),
                     *("e=d+a", "e=a/e", "i=i-e", *["e=e+e"] * doublings, "d=d+e"),
@@ -83,7 +85,7 @@ def walked(
                     *("i=e/c", "d=a/d", "i=b*a"),
                 ]
             )
-            for powers, build in bases.items()
+            for build, held in numbers(f"{number:b}"[::-1])
         ),
         key=len,
     )

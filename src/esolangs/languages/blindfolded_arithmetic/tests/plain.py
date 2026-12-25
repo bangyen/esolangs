@@ -1,28 +1,35 @@
 """The simplest Blindfolded Arithmetic generator: a number shifted by the row.
 
-``b`` holds an answer a bit.  Each input bit, last first, divides it by ``e``,
-``2**2**k``, or by 1, and ``i`` ends as the lowest bit left.
+``b`` holds an answer a bit.  Each input's bit, last first, divides it by
+``2**2**k`` or by 1, squared up from ``1 + bit``, and ``i`` ends as the lowest
+bit left.
 """
+
+from esolangs.generation.projection import WeightedLookup
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    code = ["a=i/i", "c=a+a", "e=c*a", "i=i-a"]
+    code = ["a=i/i", "c=a+a"]
     for entry in reversed(table):
         code += ["b=b+b"] + ["b=b+a"] * int(entry)
-    for _ in range(n):
-        code += ["d=i/c", "i=i-d", "i=i-d"]
-        # The bit times e - 1, and 1 more.
-        code += ["e=e-a", "i=i*e", "i=i+a", "b=b/i", "e=e+a", "e=e*e", "i=d*a"]
-    code += ["d=b/c", "b=b-d", "i=b-d", "e=a-a", "e=e/e"]
+    code.append("i=i-a")
+    for k in range(n):
+        x, y = "id" if k % 2 == 0 else "di"
+        code += [f"{y}={x}/c", f"{x}={x}-{y}", f"{x}={x}-{y}", f"{x}={x}+a"]
+        code += [f"{x}={x}*{x}"] * k + [f"b=b/{x}"]
+    code += ["e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e"]
     return ";".join(code)
 
 
+def _every_input(table: str, n: int) -> WeightedLookup:
+    return WeightedLookup(tuple(1 << k for k in reversed(range(n))), table)
+
+
 ROUTES = {
-    "background prefix": ("background_prefixes", ()),
-    "digit runs": ("interchangeable_runs", [1]),
-    "class counts": ("counted_lookup", None),
-    "signed weights": ("signed_lookups", []),
-    "split": ("split_chains", ()),
+    "constants": ("constant_output", None),
+    "ignored inputs": ("input_weights", _every_input),
+    "windowed digits": ("_digits", None),
+    "weighted sums": ("signed_lookups", []),
     "state walk": ("walked", None),
 }

@@ -7,17 +7,17 @@ admitted = 2026-10-16T16:30:03-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its essential inputs is one integer built from the top by shifts and signed register additions, and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer; reversing selected inputs changes only their divisors and races the plain build; a table few states answer reruns the program once an input, one remainder a step"
+qualification = "the table read at its inputs' weights is one integer built from the top by shifts and signed register additions, and each weighted bit of the row divides it by 1 + bit squared up to its weight, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 155 }
-"00001100" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 131 }
-"00110110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29 }, source_units = 173 }
-"0110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21 }, source_units = 125 }
-"01101001" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 161 }
-"0110100110010110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33, "8" = 33, "9" = 33, "10" = 33, "11" = 33, "12" = 33, "13" = 33, "14" = 33, "15" = 33 }, source_units = 197 }
-"1101001101101101" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35, "8" = 35, "9" = 35, "10" = 35, "11" = 35, "12" = 35, "13" = 35, "14" = 35, "15" = 35 }, source_units = 209 }
-"11111110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 161 }
+"00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 167 }
+"00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 137 }
+"00110110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 191 }
+"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 137 }
+"01101001" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29 }, source_units = 173 }
+"0110100110010110" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35, "8" = 35, "9" = 35, "10" = 35, "11" = 35, "12" = 35, "13" = 35, "14" = 35, "15" = 35 }, source_units = 209 }
+"1101001101101101" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38, "8" = 38, "9" = 38, "10" = 38, "11" = 38, "12" = 38, "13" = 38, "14" = 38, "15" = 38 }, source_units = 227 }
+"11111110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 179 }
 
 [ablations]
 archive_refs = [
@@ -55,7 +55,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 197
+size = 209
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -63,7 +63,16 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 227
+size = 245
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 3623
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -78,8 +87,7 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# b holds the T-bit table; e and the counter hold Q - 1 and Q + 1, Q <= 2^(T/2);
-# a squared run register has <= T bits: O(T) bits live.
+# b holds the T-bit table; a divisor squares up to 2^weight, a weight <= T/2.
 growth = "linear"
 unit = "bits"
 
@@ -99,56 +107,33 @@ tests = [
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 245, after = 203, unit = "chars" }
+source = { before = 245, after = 233, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "Only neighbouring interchangeable inputs shared a divisor. A bit's 1 + bit now squares up to its weight instead, a square a place and a division a set place, so the classes come in any order. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 341 -> 323, 455 -> 449, 563 -> 557, 665 -> 665; the even inputs' above the odd ones' 503 -> 323, 995 -> 449, 2,609 -> 557, 8,537 -> 707; row divisible by 3 557 -> 341, 1,229 -> 473, 3,629 -> 575, 12,941 -> 737. Of 10,749 corpus tables 3,385 programs changed, none longer, the best 28.6% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,136 rows ran right."
-
-[ablations.redundant_divisor_setup_20261104]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 131 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: The generic octal table builder already leaves c=2. Remove the duplicate lookup assignment; the parity builder alone restores c from 3 to 2. Generic nonconstants lose six characters and one command, constants and parity sizes stay fixed. Tighten source/step ceilings by 6/1 and the pre-tail workspace cursor by one; parity at n=4 still meets the reduced ceiling. All eight size/command pins are remeasured, and both parity Size anchors remain unchanged."
-
-[ablations.shared_divisor_runs]
-kind = "replay"
-baseline_revision = "5a877dad0794a41327857aa7badede0624c57e03"
-witness = { arity = 4, rule = "parity" }
-source = { before = 317, after = 197, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "Each essential input divided b by its own Q = 2^2^m, so every table paid 2^e rows. Neighbouring inputs the table cannot tell apart (every block's 01 and 10 quarters agree) now divide by one shared Q, raised to its power g + 1 after a run of g: the packed table is mixed radix, a digit of g + 1 values a run, n + 1 rows when symmetric. The first run's Q is 2, so its divisor is 1 + bit with no multiply, which also takes one instruction off every other table. chars at n=4 / 8 / 12: parity 317 -> 197, 1145 -> 335, 11417 -> 473; majority 299 -> 191, 1001 -> 317, 8243 -> 437; AND 275 -> 185, 491 -> 305, 707 -> 425; threshold-2 287 -> 191, 641 -> 317, 1265 -> 437. Corpus (notes/blind-count/sym_check.py, step 7): 10,749 tables, 245,320 rows right, 10,723 shorter (best 88.1%), none longer. Controls (notes/blind-count/control.py): 280 two- and three-run tables at n=3..9, 40,640 rows right; raising Q one power too far, or always squaring it, reads 10000110 wrong."
+notes = "A bit's 1 + bit squares up to its weight, a square a place and a division a set place, so the inputs weigh in any order and the packed table has an entry a sum, a negative weight dividing on a 0: 0.773 of the size over the 12 benchmark tables, six of them shorter. Chars at n=12: majority 491, a < b 731, palindromes 707, one input selecting another 1,919, against 12,431 for a random table."
 
 [ablations.free_shifts]
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3443 }
+source = { unit = "chars", value = 3623 }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "The rows are cut into windows of 1 row (b=b+b) or as many as a power-of-two register shifts, each summed from signed registers with a carry out, by one shortest-path pass; 5, 16, 25 and 64 replace radix 32's 2, 8, 13 and 32 and its digit code. Random tables, old to new: 4.8% at n=6, 8.0% and 10.8% at n=7 and 8 (200 tables each), 13.4%, 14.9% and 17.0% at n=9, 10 and 12, still growing; n=10 parity 4,037 to 3,257. The registers are the cheapest of 12,936 sets a seven-instruction setup reaches below 131, at each of n=7, 8, 10 and 12 (notes/leads-20261220c/setup.cpp, rate.cpp). Carries past 2 save 0.3 instructions at n=8 for twice the generation time, which rises from 4 to 52 us a row."
+notes = "The rows are cut into windows of 1, 4 or 6, each summed from the signed registers 5, 16 and 25 with a carry out, by one shortest-path pass: 0.534 of the size over the 12 benchmark tables, all of them shorter, against doubling and adding 1 a row. The registers are the cheapest of 12,936 sets a seven-instruction setup reaches below 131, at each of n=7, 8, 10 and 12."
 
 [ablations.state_machine]
 kind = "replay"
 baseline_revision = "d1efc44a3967ac925d3cac48dbc7eef370ba2f39"
 witness = { arity = 10, rule = "parity" }
-source = { before = 407, after = 227, unit = "chars" }
+source = { before = 407, after = 245, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "A table at most 15 states answer walks them, the program rerun once an input: i is an odd code d over the bits unread and a 1, the next code is N % (2d + bit), one N by the Chinese remainder theorem. Chars at n=6 / 8 / 10 / 12: two adjacent ones 491 -> 293, 851 -> 293, 1,691 -> 293, 3,671 -> 299; contains 101 509 -> 365, 1,055 -> 365, 2,435 -> 365, 6,371 -> 371; runs of ones by threes 509 -> 377, 1,001 -> 467, 2,765 -> 467, 10,451 -> 473; parity and AND at n=16 617 -> 233 and 545 -> 269. The same steps in line, seven commands an input, took 701, 755 and 893 at n=12. Ignored inputs are walked too: 168 tables with some at n=5..10 96,042 -> 75,198. Majority, a < b and carry are unchanged at n=12, and so are all 260 random tables of n=5..12. None of the 2,542 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/bacheck.py)."
+notes = "A table at most 40 states answer walks them, the program rerun once an input: i is an odd code d over the bits unread and a 1, the next code is N % (2d + bit), one N by the Chinese remainder theorem. 0.721 of the size over the 12 benchmark tables, five of them shorter. Chars at n=12: parity 251, multiples of three 335, three 1s in a row 365, balanced brackets 593."
