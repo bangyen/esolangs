@@ -13,7 +13,7 @@ tell apart share a weight, so the strip has an answer a sum
 ([ablations.class_weights]).
 
 A prefix of the inputs can mark one word of answers for the rest to address
-(:mod:`.lookup`), which takes a cell a digit of two rows and no more than 12n
+(:mod:`.lookup`), which takes a cell a digit of two rows and no more than 24n
 cells to walk.
 
 A table a few states answer also races one loop over the inputs

@@ -59,13 +59,13 @@ version = 3
 construction = "esolangs.languages.qrain.generator:qrain_request"
 
 [resource_evidence.execution]
-# A word is <= 12n cells, walked at O(1) a cell and an input: O(n).  The strip
+# A word is <= 24n cells, walked at O(1) a cell and an input: O(n).  The strip
 # by place value, O(T) steps, loses to it from n=6.
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A word is at most 12n cells of 4 bits (3 * 2^k / 4 by suffix_bits), prefix
+# A word is at most 24n cells of 4 bits (2^(k - 1) by suffix_bits), prefix
 # inputs fork, and the strip by place value loses to it from n=6: O(n) bits.
 growth = "poly n"
 unit = "bits"
@@ -82,11 +82,24 @@ tests = [
     "src/esolangs/languages/qrain/tests/oracle_checks.py::check_raw_qrain",
 ]
 
+[ablations.packed_word]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 7227, after = 5685, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.qrain.generator:qrain_request"
+notes = "Every two digits had an empty cell before them for a read, a third of the cells and 1,024 characters at n=12, and the walk back over the word was 190 more. The word is now written last row first and read from its right end: a read stands right of the rows still in question, on a cell no read used, so only dead digits need clearing, ten characters a read. A digit is the last input's two rows, so the walk ends on one digit. Three random tables at n=12: 7,208 -> 5,724, 7,271 -> 5,783, 7,221 -> 5,790; random 1847 at n=14 27,459 -> 21,793. No benchmark table grew; 3,996 rows run, 0 wrong. A word is n-1 inputs below n=8 and at most n-2 and 24n cells above."
+
 [ablations.two_row_digits]
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9763, after = 7227, unit = "chars" }
+source = { before = 9763, after = 5685, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -111,7 +124,7 @@ notes = "The counted walk stepped 3 cells a read and 3 more on a 1 only when eve
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2137 }
+source = { unit = "chars", value = 1631 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -122,7 +135,7 @@ notes = "Prefix branches set the flags for one word. A shared suffix walks betwe
 [ablations.one_way_words]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2137, unit = "chars" }
+source = { value = 1631, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -133,7 +146,7 @@ notes = "Both arms of a prefix fork finish past the word's last flag, so the pro
 [ablations.wider_word_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2137, unit = "chars" }
+source = { value = 1631, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -144,10 +157,10 @@ notes = "suffix bits min(n-1, bl(3n)+1) from n=4 instead of min(n, bl(3n)-1): wo
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2137, unit = "chars" }
+source = { value = 1631, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.qrain.generator:qrain_request"
-notes = "On the 12 benchmark tables at n=8, 10 and 12 a strip of answers walked by place value is the base; each kept route switched off alone: a word of answers 0.689 (4 tables shorter), signed weights 0.773 (5), the state walk 0.690 (5). Gone, priced beside those: the shared flag tree with its complement 0.947, the walk over two numbers in step 0.969, a word of the zeros 0.999 and the split of a table 1.000."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 a strip of answers walked by place value is the base; each kept route switched off alone: a word of answers 0.540 (6 tables shorter), signed weights 0.870 (5), the state walk 0.739 (5). Gone, priced beside those: the shared flag tree with its complement 0.947, the walk over two numbers in step 0.969, a word of the zeros 0.999 and the split of a table 1.000."
