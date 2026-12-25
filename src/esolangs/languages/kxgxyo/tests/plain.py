@@ -28,6 +28,7 @@ def _apart(table: str) -> list[list[int]]:
 ROUTES = {
     "ignored inputs": ("subtree_ids", _apart),
     "weighted sums": ("weighted_kxgxyo", None),
-    "stored lookup": ("lookup_kxgxyo", None),
+    "four rows an entry": ("four_rows", None),
+    "eight rows an entry": ("eight_rows", None),
     "walk": ("walked", None),
 }

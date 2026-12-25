@@ -10,7 +10,7 @@ from esolangs.exceptions import HaltError
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import input_weights
 from esolangs.languages.kxgxyo.interpreter import _execute, _Machine
-from esolangs.languages.kxgxyo.lookup import lookup_kxgxyo, weighted_kxgxyo
+from esolangs.languages.kxgxyo.lookup import eight_rows, four_rows, weighted_kxgxyo
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import assert_two_classes_of_six
@@ -174,10 +174,11 @@ def test_lookup_answers_every_row(n: int) -> None:
     ]
     for table in (core, *ignored):
         arity = len(table).bit_length() - 1
-        program = lookup_kxgxyo(*input_weights(table, arity))
-        assert program is not None
-        rows = rng.sample(range(len(table)), min(len(table), 48))
-        assert _answers(program, arity, rows) == "".join(table[row] for row in rows)
+        for lookup in (four_rows, eight_rows):
+            program = lookup(*input_weights(table, arity))
+            assert program is not None
+            rows = rng.sample(range(len(table)), min(len(table), 48))
+            assert _answers(program, arity, rows) == "".join(table[r] for r in rows)
 
 
 def test_weighted_sums_answer_every_row() -> None:
