@@ -86,7 +86,6 @@ nandypants
 nybbleist
 obrainfuck
 one_866_025_4037
-one_i
 owo
 q_bal
 qrain

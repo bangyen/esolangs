@@ -5,19 +5,22 @@
 backlinks = 1
 admitted = 2026-10-15T13:25:54-04:00
 
+[catalogue]
+folding_constant_local = "constant_output"  # a node reads the rest and pushes the answer
+
 [proof_status]
 labels = ["tree"]
-qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; where shorter, inputs are summed at weights of either sign and the sum is compared with each change of its outputs; where shorter, a straight line keeps the index of the current distinct subtable and steps it by comparisons each level; from seven inputs a tree over the first inputs picks a Gaussian integer whose binary digits are the rows, and one loop doubles to the digit wanted"
+qualification = "a node pushes its two child functions and B? invokes one; a leaf reads the last input, or takes the last two by arithmetic, and constants drain the remaining inputs; where shorter, inputs are summed at weights of either sign and the sum is compared with each change of its outputs, or one function steps a state machine once an input"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 8 }
+"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
 "00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 10 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 22 }
-"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 12 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 14 }
-"0110100110010110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16, "8" = 16, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 16 }, source_units = 16 }
-"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 42 }
-"11111110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 12 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 19 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 10 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 25 }
+"0110100110010110" = { commands_by_row = { "0" = 144, "1" = 144, "2" = 144, "3" = 144, "4" = 144, "5" = 144, "6" = 144, "7" = 144, "8" = 144, "9" = 144, "10" = 144, "11" = 144, "12" = 144, "13" = 144, "14" = 144, "15" = 144 }, source_units = 52 }
+"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 37 }
+"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 20 }
 
 [ablations]
 archive_refs = [
@@ -37,17 +40,6 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
-
-[ablations.gaussian_words]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2424, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-19
-construction = "esolangs.languages.one_i.generator:one_i_request"
-notes = "From seven inputs a tree over the first n-K picks a word of 2^K rows, one Gaussian integer in signed binary digits, 4.4 characters a digit pair. Raced, random tables save 9.2%, 20.5% at n=7 and 8 (200 each), 25.5% at n=9, 28.5% at n=10, 30.4% at n=12, 31.1% at n=14; structured ones 3.2%, 9.8%, 19.2%, 22.4%, 27.4%, 28.4%; none grew (notes/five-20261219/one_i_measure.py). Runs rise from 4n+4 to about 1,840 steps at n=8 to 15. One suffix bit more saves 0.8 points at n=10 for twice the steps; the whole table as one number saved 31.7% there at 14,063 steps, but T/2 loops. Non-adjacent form costs 0.2 characters a digit more than the cost-weighted threshold."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -77,7 +69,7 @@ construction = "esolangs.languages.one_i.generator:one_i_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2424
+size = 2886
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_i.generator:one_i_request"
@@ -87,13 +79,13 @@ version = 3
 construction = "esolangs.languages.one_i.generator:one_i_request"
 
 [resource_evidence.execution]
-# Linear for the straight-line routes, whose L is O(T); a word lookup is O(n).
+# Linear for a sum, whose L is O(T); a tree and a walk are O(n).
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Two retained functions a level, a 17-bit tail and one frame; the shared
-# route's stack holds O(w) numbers its own text builds.
+# Two retained functions a level, a leaf and one frame; a sum's or a walk's stack
+# holds the numbers its own text builds.
 growth = "linear"
 unit = "bits"
 
@@ -114,14 +106,3 @@ tests = [
     "src/esolangs/languages/one_i/tests/test_one_i.py::test_errors_halt",
     "src/esolangs/languages/one_i/tests/test_one_i.py::test_malformed_programs_raise",
 ]
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2424, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.one_i.generator:one_i_request"
-notes = "The first number waits at the bottom of the stack and one step a pair rolls its next bit up. Chars at n=8 / 10 / 12: a & b not 0 391 -> 57 / 888 -> 64 / 2,074 -> 71; a < b keeps its weighted sum, 117 at n=12 against 132. 1,633 tables: 92 changed, none grew, 1,104 of their rows right, 11 of 11 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
