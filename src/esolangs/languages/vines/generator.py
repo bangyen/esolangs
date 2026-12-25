@@ -1,10 +1,13 @@
 """Vines Boolean program generator: a memory table and a hex-addressed read.
 
-Writer vines, value ``F``, climb the table in columns side by side, so one
-newline serves them all: ``b`` or ``d`` steps to the next cell and ``@``
-writes ``F`` where the row's bit is 1.  Each pair starts from one cell, one
-column going up and one down; ``^`` nudges set the cell from its hex digits
-and a branch makes the pair.  Memory stems size the plane at T + 2 cells.
+Writer vines, value ``F``, climb the table: ``b`` or ``d`` steps to the next
+cell and ``@`` writes ``F`` where the row's bit is 1.  A pair of columns goes
+up from the first cell and down from the last.  From about eight inputs on more
+pairs stand over the reader, whose rows are mostly blank: one vine slants over
+it and branches up into each.  A pair's vine spells its cell on the way up,
+``b`` a unit and ``^`` a hex digit, a ``0`` vine beside it feeding every ``^``,
+and parts into one column up and one down; the pairs share the table so that
+all end about level.  Memory stems size the plane at T + 2 cells.
 Each input is a seed, ``0`` or ``F``; four rows of ``<`` and ``>`` leaves turn
 it into its bit of the address, and the bits of one hex digit fold into one
 vine by merges (NOR) and ``o``.  The digit vines run diagonally to the reader
@@ -12,46 +15,46 @@ column, high digit first, where ``^`` appends each to the reader's pointer;
 the reader then blooms its cell with ``*`` and writes it to the last cell
 (``q d @``).  Where the climb outlasts the read, the second generation reads
 the whole table and the third changes nothing: the run halts with the answer
-in the last cell.  The complement's layout, ``o`` NOTting the read, races it.
+in the last cell.
 
 A table that a machine of at most 15 states answers, reading the inputs in
-order or their halves in step, from either end
-(:mod:`esolangs.generation.machine`), also races a walk.  The inputs and the
-machine's moves are written to cells of their own; one vine carries the state,
-a hex digit, and at each input reads its next state from the cell that the two
-address, seven rows of three characters an input.
-
-Where the table is parts xored, one plane holds a small table for each and
-the reads run in turn, each one's vine the next's first input (three xored
-fifths: 7,791 -> 6,975 chars).
+order (:mod:`esolangs.generation.machine`), also races a walk.  The inputs and
+the machine's moves are written to cells of their own; one vine carries the
+state, a hex digit, and at each input reads its next state from the cell that
+the two address, seven rows of three characters an input.
 
 Size:
-    lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
-    per row of columns, plus O(n^2) for the digits; n=4 parity: 201 chars.
-    walk: about 42 chars an input and 20 a state; n=12 a < b: 644 chars.
+    lookup: O(k) pairs of columns, O(T/k) rows, over an O(k)-square reader:
+    1.5T + O(T/k) cells for a random table; n=4 parity: 201 chars.
+    walk: seven rows an input, three columns a move; n=12 parity: 534 chars.
 """
 
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterator
+from bisect import bisect_left, bisect_right
+from collections.abc import Sequence
 
+from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import Machine, machines
-from esolangs.generation.projection import (
-    essential_inputs,
-    read_at,
-    split_chains,
-)
+from esolangs.generation.machine import Machine, machine
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.vines.descriptor import PAIR
-from esolangs.languages.vines.machine import coded, writes
 
 _INPUT = InputSlot(1, PAIR)
 #: Weights of a hex digit's inputs, in input order: neighbours then never need
 #: the leaf column between them on the same row.
 _ORDER = (2, 3, 0, 1)
+
+#: Whether writers also stand over the reader, both raced.
+_OVER = (False, True)
+#: Whether a pair has its column down, 1 or 0.
+_DOWN = 1
+#: The first column past the ground's pair, and one clear: a vine from there
+#: would enter an ``@`` beside it.
+_CLEAR = 4
 
 type _Grid = dict[tuple[int, int], str]
 
@@ -61,83 +64,102 @@ def _put(grid: _Grid, row: int, col: int, ch: str) -> None:
     grid[row, col] = ch
 
 
-def _pairs(k: int) -> int:
-    """Return the pairs of writer columns: a pair costs width, saves height."""
-    return 1 << max(0, (k - 5) // 3)
+def _climb(grid: _Grid, row: int, col: int, bits: str, step: str, lead: int) -> None:
+    """Write F at each 1 of ``bits``, ``lead`` steps before the first."""
+    climb = "".join(step + "@" * (bit == "1") for bit in bits).rstrip(step)
+    _stamp(grid, row, col, *(step * lead + climb.removeprefix(step) if climb else ""))
 
 
-def _starts(k: int) -> list[tuple[int, str, int]]:
-    """Return each nudged pair's seed column, start cell in hex and branch row."""
-    pairs, column, out = _pairs(k), 3, []
-    for i in range(1, pairs):
-        digits = format((i << k) // pairs, "X")
-        nudged = 2 if len(digits) == 1 else len(digits) + 2
-        out.append((column, digits, nudged + column - (2 * i + 1)))
-        column += len(digits) + 1
-    return out
+def _spelled(cell: int) -> str:
+    """Return the climb of a vine to ``cell``: ``b`` a unit, ``^`` a hex digit."""
+    return "^".join("b" * int(digit, 16) for digit in f"{cell:X}")
 
 
-def _climb(
-    grid: _Grid, row: int, col: int, bits: str, step: str, *, lead: int, guard: int = 0
-) -> None:
-    """Write F at each 1 of ``bits``, ``lead`` steps before the first.
+type _Span = tuple[int, int, int, int]
 
-    No ``@`` sits on row ``guard``: a branch arriving beside it would enter it.
+
+def _pack(table: str, starts: Sequence[int]) -> list[_Span]:
+    """Share the table out to pairs whose climbs start at rows ``starts``.
+
+    A pair's span ``low, cell, cell, high`` climbs down from its cell and up.
+    Each fills the least height that holds the table; the first pair goes up
+    from the first cell and down from the last.
     """
-    pending = lead
-    for bit in bits:
-        if bit == "1":
-            for ch in step * pending + "|" * (row + pending == guard) + "@":
-                _put(grid, row, col, ch)
-                row += 1
-            pending = 0
-        pending += 1
+    size = len(table)
+    # The rows a climb to each cell takes: a step, and a write at a 1.
+    rows = [0, *itertools.accumulate(1 + (bit == "1") for bit in table)]
+
+    def reached(cell: int, room: int) -> int:
+        return bisect_right(rows, rows[cell] + max(0, room)) - 1
+
+    def fill(height: int) -> list[_Span]:
+        room = height - starts[0]
+        low = reached(0, room)
+        # The spare cell and the answer's are the last two.
+        high = max(low, bisect_left(rows, rows[-1] + 2 - room)) if _DOWN else size
+        high = min(high, size)
+        spans = [(high, size, 0, low)]
+        for start in starts[1:]:
+            if low < high:
+                room = height - start
+                # A cell that ends in a 0 digit is spelled without its units.
+                cell = min(reached(low, room * _DOWN), high - 1) // 16 * 16
+                up = min(high, reached(cell, room))
+                spans.append((min(low, cell), cell, cell, up))
+                low = max(low, up)
+        return spans if low >= high else []
+
+    heights = range(starts[0] + 2 * size + 3)
+    return fill(bisect_left(heights, 1, key=lambda height: bool(fill(height))))
 
 
-def _nudge(grid: _Grid, column: int, digits: str) -> int:
-    """Append ``digits`` to an F vine's pointer; return the row above."""
-    for c, ch in enumerate("F" + digits, column):
-        _put(grid, 0, c, ch)
-    _put(grid, 1, column, "^")
-    rest = len(digits) - 1
-    if not rest:
-        return 2
-    # A slanting first character would be a memory stem.
-    for j in range(rest):
-        _put(grid, 1, column + 2 + j, "|")
-        _put(grid, 2, column + 1 + j, "\\")
-    _put(grid, 2, column, "|")
-    for row in range(3, 3 + rest):
-        _put(grid, row, column, "^")
-        for j in range(rest - row + 2):
-            _put(grid, row, column + 1 + j, "\\")
-    return 3 + rest
+def _over(grid: _Grid) -> list[tuple[int, int]]:
+    """Return the rows and columns of the pairs over the reader, lowest first.
+
+    One vine slants left over the reader, all that ``grid`` holds yet, and
+    branches up every other column.
+    """
+    right = max(col for _, col in grid) + 2
+    right += (right - _CLEAR) % 2
+    rise = max(row + col for row, col in grid) + 2 - right
+    return [(rise + right - col, col) for col in range(right, _CLEAR, -2)]
 
 
-def _writers(grid: _Grid, table: str, k: int) -> int:
-    """Grow the writer columns; return the first column clear of their seeds."""
-    starts = _starts(k)
-    span = len(table) // _pairs(k)
-    guards = [branch + 1 for _, _, branch in starts] + [0]
-    up, down = (span + 1) // 2, span // 2
-    _put(grid, 0, 0, "F")
-    _put(grid, 0, 1, "F")
-    _climb(grid, 1, 1, table[:up], "b", lead=0, guard=guards[0])
-    # The last two cells are the spare one and the answer's.
-    _climb(grid, 1, 0, table[::-1][:down], "d", lead=3)
-    for i, (column, digits, branch) in enumerate(starts, 1):
-        row, col = _nudge(grid, column, digits), 2 * i + 1
-        for j in range(column - col):
-            _put(grid, row + j, column - 1 - j, "\\")
-        _put(grid, branch, col, "|")
-        _put(grid, branch, col - 1, "\\")
-        # Buds take only a straight vine.
-        _put(grid, branch + 1, col - 1, "|")
-        cell = int(digits, 16)
-        above, below = table[cell : cell + up], table[cell - down : cell][::-1]
-        _climb(grid, branch + 1, col, above, "b", lead=0, guard=guards[i])
-        _climb(grid, branch + 2, col - 1, below, "d", lead=1)
-    return starts[-1][0] + len(starts[-1][1]) + 1 if starts else 3
+def _writers(grid: _Grid, table: str, over: Sequence[tuple[int, int]]) -> None:
+    """Grow a pair of writer columns left of the reader, and pairs at ``over``.
+
+    A pair is two columns wide at any size.  Its vine climbs to its first cell
+    beside a ``0`` vine that feeds every ``^``, then branches where all do.
+    """
+    # The longest climb, and clear of the next pair's.
+    branch = max(len(_spelled(cell)) for cell in range(0, len(table), 16)) + 2
+    begin = branch + 2 if over else 1
+    pairs = [(0, _DOWN), *((row + 2, col - 1) for row, col in over)]
+    spans = _pack(table, [row + begin for row, _ in pairs])
+    if over:
+        _stamp(grid, 0, over[0][1], "F", *"|" * (over[0][0] - 1))
+    taken = over[: len(spans) - 1]
+    for at, (row, col) in enumerate(taken, 1):
+        # Up, and left to the next; the branch parts into a pair's two vines.
+        _stamp(grid, row, col - 1, "\\|" if at < len(taken) else " |", "\\|")
+        if at < len(taken):
+            _put(grid, row + 1, col - 2, "\\")
+    for (row, col), (low, down, cell, high) in zip(pairs, spans, strict=False):
+        _put(grid, row, col, "|" if row else "F")
+        if over:
+            climb = _spelled(cell)
+            _stamp(grid, row + 1, col, *climb.ljust(branch + 1, "|"))
+            if nudges := climb.rfind("^") + 1:
+                feed = "o" if row else "0"
+                _stamp(grid, row, col + 1, feed, *"|" * (nudges - 1))
+            if low < down:
+                _put(grid, row + branch, col - 1, "\\")
+                # Buds take only a straight vine.
+                _put(grid, row + branch + 1, col - 1, "|")
+        elif _DOWN:
+            _put(grid, 0, col - 1, "F")
+        _climb(grid, row + begin, col, table[cell:high], "b", 0)
+        _climb(grid, row + begin, col - 1, table[low:down][::-1], "d", 1 if cell else 3)
 
 
 def _weights(k: int) -> list[list[int]]:
@@ -149,26 +171,21 @@ def _weights(k: int) -> list[list[int]]:
 
 
 def _sow(
-    grid: _Grid,
-    seeds: list[tuple[str, tuple[int, int] | None]],
-    k: int,
-    reader: int,
-    base: int = 1,
+    grid: _Grid, places: list[tuple[int, int] | None], k: int, reader: int
 ) -> tuple[list[int], list[list[int]]]:
-    """Sow ``seeds`` right of ``reader``; return their columns and bit vines.
+    """Sow the inputs right of ``reader``; return their columns and bit vines.
 
-    Each is its seed and its digit and bit in it, None for an ignored one;
-    an empty seed is a vine arriving on row ``base``, where the leaves start.
-    An ignored input's seed, under a leaf or nothing, stops at once.
+    Each place is the input's digit and bit in it, None for an ignored one,
+    whose seed, under a leaf or nothing, stops at once.
     """
     inputs: list[int] = []
     columns: list[list[int]] = []
     # The next column free of seeds, and the next clear of the last bit's leaves.
     free, x = reader + 1, reader + 2
-    for seed, place in seeds:
+    for place in places:
         if place is None:
             inputs.append(free)
-            _put(grid, 0, free, seed)
+            _put(grid, 0, free, "0")
             free += 1
             continue
         digit, position = place
@@ -178,17 +195,14 @@ def _sow(
         x = max(x, free)
         inputs.append(x)
         columns[-1].append(x)
-        if seed:
-            _put(grid, 0, x, seed)
-            for row in range(1, base):
-                _put(grid, row, x, "|")
+        _put(grid, 0, x, "0")
         side, leaf = (1, ">") if position < 2 else (-1, "<")
-        for row in range(_shifted(k)):
-            _put(grid, base + row, x, "|")
-            if row < 3:
-                _put(grid, base + row, x + side, leaf)
+        for row in range(1, 1 + _shifted(k)):
+            _put(grid, row, x, "|")
+            if row < 4:
+                _put(grid, row, x + side, leaf)
         if position in (1, 2):
-            _put(grid, base + 3, x - side, "<" if position == 1 else ">")
+            _put(grid, 4, x - side, "<" if position == 1 else ">")
         free, x = x + 1, x + 2
     return inputs, columns
 
@@ -198,8 +212,9 @@ def _places(k: int) -> list[tuple[int, int]]:
     return [(d, w % 4) for d, ws in enumerate(_weights(k)) for w in ws]
 
 
-def _read(grid: _Grid, digits: list[tuple[int, int]], reader: int, top: int = 1) -> int:
+def _read(grid: _Grid, digits: list[tuple[int, int]], reader: int) -> int:
     """Run the digit vines into the reader column; return the row above."""
+    top = 1
     rise = max((row for _, row in digits), default=top)
     # Parallel diagonals to the reader, each arriving a row after the last.
     for start, low in digits:
@@ -261,15 +276,12 @@ def _fold(grid: _Grid, xs: list[int], row: int) -> tuple[int, int]:
     return x + 3, row + 4
 
 
-def _grid(truth_table: str, *, invert: bool = False) -> tuple[_Grid, list[int]]:
+def _grid(truth_table: str, *, over: bool) -> tuple[_Grid, list[int]]:
     """Return the characters by (row above the ground, column) and input columns.
 
-    ``invert`` writes the complement table and NOTs the read (``o`` above
-    ``*``), so a table of mostly ones writes few cells.
+    ``over`` stands a part of the writers over the reader.
     """
     n = _validate_truth_table(truth_table)
-    if invert:
-        truth_table = truth_table.translate(str.maketrans("01", "10"))
     essential = essential_inputs(truth_table, n)
     k = len(essential)
     # Address bit w reads the essential input of weight w.
@@ -277,8 +289,7 @@ def _grid(truth_table: str, *, invert: bool = False) -> tuple[_Grid, list[int]]:
     ranked = sorted(zip(weights, essential, strict=True), reverse=True)
     table = read_at(truth_table, [i for _, i in ranked], n)
     grid: _Grid = {}
-    # A column clear: a stem's vine would enter an @ beside it.
-    col = _writers(grid, table, k) + 1
+    col = _CLEAR
     for digit in format(len(table) // 2 + 1, "X"):
         _put(grid, 0, col, digit)
         _put(grid, 1, col - 1, "\\")
@@ -286,154 +297,13 @@ def _grid(truth_table: str, *, invert: bool = False) -> tuple[_Grid, list[int]]:
     reader = col - 1
     _put(grid, 0, reader, "0")
     place = dict(zip(essential, _places(k), strict=True))
-    seeds = [("0", place.get(i)) for i in range(n)]
-    inputs, columns = _sow(grid, seeds, k, reader)
+    inputs, columns = _sow(grid, [place.get(i) for i in range(n)], k, reader)
     digits = [_fold(grid, xs, _shifted(k) + 1) for xs in columns]
     top = _read(grid, digits, reader)
-    for row, ch in enumerate("*oqd@" if invert else "*qd@", top):
+    for row, ch in enumerate("*qd@", top):
         _put(grid, row, reader, ch)
+    _writers(grid, table, _over(grid) if over else [])
     return grid, inputs
-
-
-def _placed(sizes: list[int]) -> tuple[int, list[tuple[set[int], set[int]]]]:
-    """Return the address bits and each earlier table's free and set bits.
-
-    The last table takes the low addresses.  Every other one leaves free the
-    bit its arriving vine lands on, the first :func:`_weights` names, and the
-    lowest others; its set bits are the least that clear the tables placed.
-    """
-    for k in itertools.count(max(sizes) + 1):
-        lead = _weights(k)[0][0]
-        others = [w for w in range(k) if w != lead]
-        # Each table's fixed bits and their values.
-        taken = [dict.fromkeys(range(sizes[-1], k), 0)]
-        found = []
-        for size in sizes[:-1]:
-            free = {lead, *others[: size - 1]}
-            fixed = [w for w in range(k) if w not in free]
-            for code in range(1, 1 << len(fixed)):
-                values = {w: code >> j & 1 for j, w in enumerate(fixed)}
-                if all(
-                    any(values.get(w, bit) != bit for w, bit in other.items())
-                    for other in taken
-                ):
-                    taken.append(values)
-                    found.append((free, {w for w in fixed if values[w]}))
-                    break
-            else:
-                break
-        else:
-            return k, found
-    raise AssertionError
-
-
-def _chained_grid(
-    tables: tuple[str, ...], *, invert: bool, last: bool
-) -> tuple[_Grid, list[int]] | None:
-    """Return one plane holding every table, read by a vine each in turn.
-
-    The last sits at address 0, the others above it, their fixed address bits
-    seeds sown as ``F``.  Of two, the first's are all the high bits where
-    ``last`` puts it at the plane's end, else the top one; a longer chain's
-    are :func:`_placed`'s.  Each read's vine branches into the next reader
-    and that table's first input.
-    """
-    arity = [len(table).bit_length() - 1 for table in tables]
-    used = [essential_inputs(t, m) for t, m in zip(tables, arity, strict=True)]
-    if not all(used) or any(ess[0] != 0 for ess in used[1:]):
-        return None
-    sizes = [len(ess) for ess in used]
-    if len(tables) == 2:
-        a, k = sizes[0], max(sizes) + 1
-        places = [(set(range(a)), set(range(a, k)) if last else {k - 1})]
-    else:
-        k, places = _placed(sizes)
-    b = sizes[-1]
-    places.append((set(range(b)), set()))
-    plane = ["0"] * (1 << k)
-    holds: list[dict[int, int]] = []
-    for at, (free, ones) in enumerate(places):
-        columns_of = _weights(b if at == len(tables) - 1 else k)
-        weights = [w for digit in columns_of for w in digit if w in free]
-        holds.append(dict(zip(weights, used[at], strict=True)))
-        ranked = sorted(zip(weights, used[at], strict=True), reverse=True)
-        out = read_at(tables[at], [i for _, i in ranked], arity[at])
-        for index, bit in enumerate(out):
-            address = sum(1 << w for w in ones)
-            for j, (w, _) in enumerate(reversed(ranked)):
-                address |= (index >> j & 1) << w
-            plane[address] = bit if not invert else "10"[int(bit)]
-    table = "".join(plane)
-
-    grid: _Grid = {}
-    col = _writers(grid, table, k) + 1
-    for digit in format(len(table) // 2 + 1, "X"):
-        _put(grid, 0, col, digit)
-        _put(grid, 1, col - 1, "\\")
-        col += 2
-    reader = col - 1
-    _put(grid, 0, reader, "0")
-    inputs: list[int] = []
-    base = row = 1
-    for at, ((_, ones), owned) in enumerate(zip(places, holds, strict=True)):
-        bits = b if at == len(tables) - 1 else k
-        seeds: list[tuple[str, tuple[int, int] | None]] = []
-        sown: list[bool] = []
-        held = 0
-        flat = (w for digit in _weights(bits) for w in digit)
-        for w, spot in zip(flat, _places(bits), strict=True):
-            if w not in owned:
-                seeds.append(("F" if w in ones else "0", spot))
-                sown.append(False)
-                continue
-            # Ignored inputs keep their place in the ground line's order.
-            seeds += [("0", None)] * (owned[w] - held)
-            sown += [True] * (owned[w] - held)
-            # A later table's first input is the arriving vine.
-            arrives = at > 0 and owned[w] == 0
-            seeds.append(("" if arrives else "0", spot))
-            sown.append(not arrives)
-            held = owned[w] + 1
-        seeds += [("0", None)] * (arity[at] - held)
-        sown += [True] * (arity[at] - held)
-        columns_x, columns = _sow(grid, seeds, bits, reader, base)
-        inputs += [x for x, kept in zip(columns_x, sown, strict=True) if kept]
-        digits = [_fold(grid, xs, base + _shifted(bits)) for xs in columns]
-        if at:
-            # The arriving vine stands where ``_sow`` puts its first column.
-            assert columns_x[0] == reader + 2
-            _put(grid, base, reader, "|")
-            _put(grid, base + 1, reader, "q")
-        row = _read(grid, digits, reader, base + 2 if at else 1)
-        if at == len(tables) - 1:
-            break
-        for ch in "*o" if invert else "*":
-            _put(grid, row, reader, ch)
-            row += 1
-        # The branch point, two clear of this lookup's columns.
-        fork = max(*columns_x, reader) + 3
-        for j in range(fork - reader):
-            _put(grid, row + j, reader + j, "/")
-        row += fork - reader
-        _put(grid, row, fork, "|")
-        _put(grid, row + 1, fork - 1, "\\")
-        _put(grid, row + 1, fork, "/")
-        base = row + 2
-        reader = fork - 1
-    for down, ch in enumerate("*oqd@" if invert else "*qd@", row):
-        _put(grid, down, reader, ch)
-    return grid, inputs
-
-
-def _chained_layouts(truth_table: str) -> Iterator[TemplateLayout]:
-    """Yield the layouts of each split of the inputs into a chain of lookups."""
-    n = _validate_truth_table(truth_table)
-    for tables in split_chains(truth_table, n):
-        ends = (False, True) if len(tables) == 2 else (False,)
-        for invert, last in itertools.product((False, True), ends):
-            drawn = _chained_grid(tables, invert=invert, last=last)
-            if drawn is not None:
-                yield _drawn(*drawn)
 
 
 def _stamp(grid: _Grid, row: int, col: int, *lines: str) -> None:
@@ -455,59 +325,54 @@ _SKIP = (*_STEP[:4], "q b", "/ b", " |b")
 _ANSWER = 14
 
 
-def _machine_grid(
-    n: int, order: list[int], found: Machine, *, invert: bool
-) -> tuple[_Grid, list[int]]:
+def _machine_grid(n: int, order: list[int], found: Machine) -> tuple[_Grid, list[int]]:
     """Draw a walk of the inputs ``order`` by ``found``, and the input columns.
 
     Row ``s`` of sixteen cells is state ``s``'s: its moves on 0 and F at those
     digits, its answer at E and stored inputs at 1 to 13.  One generation
-    fills the plane, the next walks it.  ``invert`` stores the complement's
-    answers and NOTs the last read.
+    fills the plane, the next walks it.
     """
     grid: _Grid = {}
     _stamp(grid, 0, 1, f"{found.start:X}0", "|b", "|*")
     row = 3
     for i in range(1, len(order) + 1):
-        _stamp(grid, row, 0, *(_STEP if (i + 1) % 13 else _SKIP))
-        row += len(_STEP)
+        step = _STEP if (i + 1) % 13 else _SKIP
+        _stamp(grid, row, 0, *step)
+        row += len(step)
     # The last cell walked holds E, so the last read is the answer's.
-    tail = "*oqd@" if invert else "*qd@"
-    _stamp(grid, row, 0, "\\||", "^\\", "^", *tail)
+    _stamp(grid, row, 0, "\\||", "^\\", "^", *"*qd@")
     # The cells walked, as a state's row and a digit.
     place = {i: divmod(at, 13) for at, i in enumerate([*order, n])}
     col = 3
     inputs: list[int] = []
     for i in range(n + 1):
         inputs.append(col)
-        if i not in place:
+        if i in place:
+            high, low = place[i]
+            seed = "0" if i < n else f"{_ANSWER:X}"
+            col = _store(grid, col, seed, high, low + 1)
+        else:
             _put(grid, 0, col, "0")
             col += 1
-            continue
-        high, low = place[i]
-        col = _store(grid, col, "0" if i < n else f"{_ANSWER:X}", high, low + 1)
     constant = inputs.pop()
     assert grid[0, constant] == f"{_ANSWER:X}"
-    for value, state, zero, one in writes(found):
-        if zero:
-            col = _store(grid, col, f"{value:X}", state, 0, "d@" * one)
-        else:
-            col = _store(grid, col, f"{value:X}", state - 1, 15)
+    for digit, moves in zip((0, 15), found.moves, strict=True):
+        for state, to in enumerate(moves):
+            if to:
+                col = _store(grid, col, f"{to:X}", state, digit)
     for state, answer in enumerate(found.answers):
-        if answer is not None and answer != invert:
+        if answer:
             col = _store(grid, col, "F", state, _ANSWER)
     _stamp(grid, 0, col, " 80", "\\\\")
     return grid, inputs
 
 
-def _store(
-    grid: _Grid, col: int, value: str, high: int, low: int, more: str = ""
-) -> int:
+def _store(grid: _Grid, col: int, value: str, high: int, low: int) -> int:
     """Write ``value`` to cell ``16 * high + low``; return the next free column."""
     if high:
-        _stamp(grid, 0, col, f"{value}{high:X}{low:X}", "^ |", "|\\", "^", "@", *more)
+        _stamp(grid, 0, col, f"{value}{high:X}{low:X}", "^ |", "|\\", "^", "@")
         return col + 3
-    _stamp(grid, 0, col, f"{value}{low:X}", "^", "@", *more)
+    _stamp(grid, 0, col, f"{value}{low:X}", "^", "@")
     return col + 2
 
 
@@ -515,31 +380,21 @@ def _store(
 _STATES = 15
 
 
-def _machine_layouts(truth_table: str, least: int) -> Iterator[TemplateLayout]:
-    """Yield the state machines' layouts, unless none can be under ``least``."""
+def _walk(truth_table: str) -> TemplateLayout | None:
+    """Return the layout of the walk by a machine, if few states answer the table."""
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
-    k = len(essential)
-    # Three characters and a newline a row, less the slants' trailing blanks.
-    if not 0 < k < 13 * _STATES or 27 * k >= least:
-        return
-    for order, found in machines(read_at(truth_table, essential, n), k, _STATES):
-        walk = [essential[i] for i in order]
-        invert = 2 * found.answers.count(True) > len(found.answers)
-        yield _drawn(*_machine_grid(n, walk, coded(found), invert=invert))
+    found = machine(read_at(truth_table, essential, n), _STATES) if essential else None
+    return found and _drawn(*_machine_grid(n, essential, found))
 
 
 def _layout(truth_table: str) -> TemplateLayout:
-    """Return the shortest of the table's, its complement's and its machines' layouts.
-
-    The complement wins on tables of mostly ones ([ablations.complement_writers]),
-    a machine on tables few states answer ([ablations.state_machine]).
-    """
-    layouts = [_drawn(*_grid(truth_table, invert=invert)) for invert in (False, True)]
-    least = min(len(layout.source) for layout in layouts)
-    layouts += _machine_layouts(truth_table, least)
-    layouts += _chained_layouts(truth_table)
-    return min(layouts, key=lambda layout: len(layout.source))
+    """Return the table's layout or its walk's, whichever has the least area."""
+    lookups = [_drawn(*_grid(truth_table, over=over)) for over in _OVER]
+    return min(
+        filter(None, (*lookups, _walk(truth_table))),
+        key=lambda drawn: grid_rank(drawn.source),
+    )
 
 
 def _drawn(grid: _Grid, inputs: list[int]) -> TemplateLayout:

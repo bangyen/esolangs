@@ -1,22 +1,23 @@
 """Tests for the Pilas Boolean generator."""
 
 import random
+from collections.abc import Iterable
 
 import pytest
 
 import esolangs
-from esolangs.languages.pilas import generator
+from esolangs.languages.pilas import lookup
 from esolangs.languages.pilas.interpreter import _Machine, run
-from esolangs.languages.pilas.lookup import _entries, _program
+from esolangs.languages.pilas.lookup import stored_lookup
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.execution import run_observed
 from tests.support.generator_support import (
     three_input_corpus_size,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
+from tests.support.witness_tables import row_bits
 
 
 @pytest.mark.medium
@@ -25,10 +26,9 @@ def test_every_row_prints_its_answer() -> None:
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
-            _check_shared_route()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 19240
+            assert three_input_corpus_size("Pilas") == 22446
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -53,7 +53,6 @@ def test_every_row_prints_its_answer() -> None:
 
 
 def _check_constants() -> None:
-    assert_analysis_complement("Pilas", "subtree_ids")
     for n in range(1, 13):
         keep = n  # every read stays on the stack
 
@@ -87,62 +86,31 @@ def _check_constants() -> None:
                         )
 
 
-def _check_shared_route() -> None:
-    """The shared route answers, its bounds are exact, and each move counts."""
-    from esolangs.languages.pilas.shared import shared_bounds, shared_pilas
-    from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow
-
-    table = mod3_narrow(16)
-    # Its signed sum is shorter.
-    assert len(esolangs.generate("Pilas", table).source) < 547
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(generator, "signed_lookups", lambda _: [])
-        program = esolangs.generate("Pilas", table).source
-    assert program == shared_pilas(table)
-    assert len(program) == 547
-    for row in range(0, 1 << 16, 1021):
-        stdin = esolangs.encode_inputs("Pilas", list(map(int, f"{row:016b}")))
-        io = ScriptedIO(stdin)
-        run(program, io)
-        assert io.getvalue() == table[row], row
-    for table in ("0110", "1000", "00100111", mod3_narrow(4), "1101001101101101"):
-        program = shared_pilas(table)
-        assert program is not None
-        assert shared_bounds(program) == measure(
-            "Pilas", table, written=True, program=program
-        )
-    # Positive control: without its last move "1000" misanswers a row.
-    program = shared_pilas("1000")
-    assert program is not None
-    last = program.rindex(":", 0, program.rindex("{"))
-    cut = program[:last] + program[program.rindex("}") + 1 :]
-    answers = ""
-    for row in range(4):
-        io = ScriptedIO(esolangs.encode_inputs("Pilas", [row >> 1, row & 1]))
-        run(cut, io)
-        answers += io.getvalue()
-    assert answers != "1000"
-
-
-@pytest.mark.parametrize("m", [1, 3])
-def test_lookup_answers_at_every_block_width(m: int) -> None:
+@pytest.mark.parametrize("counted", range(5))
+def test_lookup_answers_however_many_inputs_are_counted(
+    counted: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Counted and uncounted blocks, with an ignored input in each phase."""
-    core = "".join(random.Random(m).choices("01", k=64))
-    parts = _entries(core, m)
+    monkeypatch.setattr(lookup, "_counted", lambda _: counted)
+    core = "".join(random.Random(counted).choices("01", k=64))
     for ignored in (None, 0, 3, 6):
-        weights = [1] * 6
-        if ignored is not None:
-            weights.insert(ignored, 0)
-        for q in range(7 - m):
-            program = _program(parts, tuple(weights), q, m)
-            if program is None:  # a one-digit pass is too short for line two
-                assert (q, m) == (0, 1)
-                continue
-            for row in random.Random(q).sample(range(64), 12):
-                bits = list(map(int, f"{row:06b}"))
-                if ignored is not None:
-                    bits.insert(ignored, q & 1)
-                io = ScriptedIO(esolangs.encode_inputs("Pilas", bits))
-                run(program, io)
-                assert io.getvalue() == core[row], (ignored, q, row)
+        n = 6 if ignored is None else 7
+        rows = [row_bits(row, n) for row in range(1 << n)]
+        table = "".join(
+            core[int("".join(str(b) for i, b in enumerate(bits) if i != ignored), 2)]
+            for bits in rows
+        )
+        program = stored_lookup(table, n)
+        assert program is not None
+        sample = random.Random(counted).sample(range(1 << n), 12)
+        assert "." not in program[: program.rindex(",")]
+        assert _answers(program, n, sample) == "".join(table[row] for row in sample)
+
+
+def _answers(program: str, n: int, rows: Iterable[int]) -> str:
+    out = ""
+    for row in rows:
+        io = ScriptedIO(esolangs.encode_inputs("Pilas", row_bits(row, n)))
+        run(program, io)
+        out += io.getvalue()
+    return out

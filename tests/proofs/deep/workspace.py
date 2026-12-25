@@ -44,15 +44,11 @@ from tests.support.witness_tables import row_bits
 BAND = "by-hand"
 COST = 140.0
 
-#: Quadratic is x4 an input; the margin matches the other classes'.
-QUADRATIC_GROWTH = 4.5
-
 BOUND = {
     "poly n": POLY_GROWTH,
     "sqrt T": SQRT_GROWTH,
     "linear": MAX_GROWTH,
     "T log T": LOG_GROWTH,
-    "T**2": QUADRATIC_GROWTH,
 }
 
 #: ``poly n`` rows whose dense increments may outgrow ``STEP_GROWTH`` at

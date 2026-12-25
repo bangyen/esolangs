@@ -12,55 +12,39 @@ from tests.support.witness_tables import row_bits
 
 _DRAW = random.Random(3)
 _FIRST, _SECOND = ([_DRAW.randrange(2) for _ in range(64)] for _ in range(2))
-_THIRDS = [[_DRAW.randrange(2) for _ in range(32)] for _ in range(3)]
 _RULES = {
     # One random table of six inputs xor another: two lookups in turn.
     "halves": lambda row: _FIRST[row >> 6] ^ _SECOND[row & 63],
-    # Three random tables of five inputs xored: each lookup reads the last's bit.
-    "thirds": lambda row: (
-        _THIRDS[0][row >> 10] ^ _THIRDS[1][row >> 5 & 31] ^ _THIRDS[2][row & 31]
-    ),
+    # Two numbers share a bit: few states once their halves lie in step.
+    "held": lambda row: (row >> 6) & row & 63 != 0,
     # Two adjacent ones: a state machine walks the inputs.
     "machine": lambda row: row & row >> 1 > 0,
+    # Inputs weigh 1 to 12: 79 sums, or 3,823 of least weights with signs.
+    "weights": lambda row: 2 * sum(i + 1 for i in range(12) if row >> i & 1) > 78,
 }
 _SIZES = {
-    "halves": """
-    3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2958; Algebraic Programming
-    Language: 351; Back: 2080; Backstroke: 3587; Befunge: 260; Bitwise Cyclic Tag:
-    4800; bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
-    Circlefuck: 323; Circuit Diagram: 885; Collatz Multiverse: 4187; Container:
-    1526; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082; Dimensional: 462;
-    EGL: 1644; Emblema: 538; FALSE: 228; Fish: 254; Flipscript: 1510; Forbin: 1196;
-    FRACTRAN: 832; Globe: 818; IEBEL: 1061; im a queue: 1460; Inject: 362; INTERCAL:
-    564; Jumpless Language: 1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024;
-    Markont: 2062; Minsky Swap: 628; Nandypants: 766; oBrainfuck: 937; OwO: 2939;
-    Pilas: 586; Qrain: 2569; Quassaunt: 2042; REFRACTRAN: 990; Retrograde: 713;
-    ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707;
-    Smallfuck: 1414; Sonata: 339; StackFlow: 4026; Subleq: 704; Super SNUSP: 177;
-    Taglate: 651; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines: 3164;
-    Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
-    in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
-    ZTOALC L: 2563
+    "held": """
+    ROTfuck: 387
     """,
-    "thirds": """
-    3x: 485; cheeseburger: 1641; Circlefuck: 370; Collatz Multiverse: 5028;
-    Dimensional: 602; FALSE: 223; im a queue: 1170; Q-BAL: 141; Shakespeare: 3706;
-    Sonata: 344; Super SNUSP: 199; Vines: 6975; Whitespace: 384; Would you rather
-    read IRC logs while dying in a trench or die in a trench while reading IRC
-    logs?: 827
+    "halves": """
+    Emblema: 1033; Subleq: 704
     """,
     "machine": """
-    ///: 106; 3x: 177; 6-5: 85; A Painter Ant: 2971; Algebraic Programming Language:
-    130; Back: 1406; bit~: 309; Bleh: 144; brainfuck: 129; Bruijndejx: 94;
-    cheeseburger: 911; Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 1182;
-    Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
-    FALSE: 83; Fargo: 175; Flipscript: 428; Forbin: 423; IEBEL: 150; im a queue:
-    1672; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry: 1057; Nandypants: 127;
-    oBrainfuck: 840; OwO: 2605; Painfuck: 74; Qrain: 217; Quassaunt: 1401; ROTfuck:
-    294; S*bleq: 214; Sonata: 130; StackFlow: 758; Stisp: 136; Subleq: 133; Trml:
-    48; Unsquare: 160; Vertical bar: 2512; Would you rather read IRC logs while
-    dying in a trench or die in a trench while reading IRC logs?: 1958; ZTOALC L:
-    289
+    1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back: 156; Bifunge:
+    917; Bitdeque: 432; Bleh: 144; Boolfuck: 180; brainfuck: 129; BrainIf: 557;
+    Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740; Container: 189; Decleq:
+    238; EGL: 115; Emblema: 408; Eval: 159; FALSE: 32; Flipscript: 169; Forbin: 236;
+    IEBEL: 156; Inject: 141; INTERCAL: 405; Lorry: 662; Markont: 878; Nandypants:
+    132; oBrainfuck: 169; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
+    ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata: 130; StackFlow: 758; Subleq: 133;
+    Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
+    554; Would you rather read IRC logs while dying in a trench or die in a trench
+    while reading IRC logs?: 134; ZTOALC L: 328
+    """,
+    "weights": """
+    ///: 430; 1-866-025-4037: 985; BFStack: 1015; Blindfolded Arithmetic: 761;
+    Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Painfuck: 264; SLOW ACV
+    MAMMALIAN: 4483; Suffolk: 2516; Underload: 232; Unlambda: 928
     """,
 }
 _CASES = [
@@ -73,9 +57,8 @@ _CASES = [
 @pytest.mark.medium
 @pytest.mark.parametrize(("route", "language", "size"), _CASES)
 def test_a_shared_route_ships_its_size(route: str, language: str, size: str) -> None:
-    n = 15 if route == "thirds" else 12
-    table = "".join(str(int(_RULES[route](row))) for row in range(1 << n))
+    table = "".join(str(int(_RULES[route](row))) for row in range(1 << 12))
     artifact = esolangs.generate(language, table)
     assert len(str(artifact.source)) == int(size)
     for row in (0, len(table) - 1, *random.Random(3).sample(range(len(table)), 30)):
-        assert artifact.evaluate(row_bits(row, n)).answer == table[row], row
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row

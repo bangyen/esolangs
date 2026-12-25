@@ -6,11 +6,23 @@ from random import Random
 
 import pytest
 
+import esolangs
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
-from esolangs.languages.markont.generator import _parts, _shortest, _spans, _wrap
-from esolangs.languages.markont.interpreter import run
+from esolangs.generation.wrap import balance_score
+from esolangs.languages.markont import generator
+from esolangs.languages.markont.generator import (
+    _length,
+    _packed,
+    _row_inputs,
+    _shortest,
+    _spell,
+    _wrap,
+)
+from esolangs.languages.markont.interpreter import _Machine, run
+from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
+from tests.support.generator_support import row_bits
 
 _PAGE = """
 when ( A < 3 ) {
@@ -92,6 +104,43 @@ def test_copies_are_placed_one_at_a_time() -> None:
     assert _out(code) == "Z 1\nA 4\n"
 
 
+def test_bulk_orders_pass_through_the_single_steps_states() -> None:
+    rng = Random(20261224)
+    fates = {"rest": 0, "trade": 0, "partial": 0, "halt": 0}
+    for _ in range(400):
+        # Block k runs once: a trade first sets its symbol's price to 1.
+        blocks = []
+        for name in "YZ":
+            orders = " ".join(
+                f"{rng.choice(('BUY', 'SELL'))} {rng.randrange(6)} {rng.choice('AB')} "
+                + rng.choice(("MARKET", *(f"LIMIT {p}" for p in range(5))))
+                for _ in range(8)
+            )
+            once = f"BUY 1 {name} LIMIT 1 SELL 1 {name} LIMIT 1"
+            blocks.append(f"when({name}<1){{{once} {orders}}}")
+        code = "".join(blocks)
+        single, bulk = _Machine(code, ScriptedIO()), _Machine(code, ScriptedIO())
+        while not bulk.halted:
+            left = bulk.state[3]
+            prices = bulk.snapshot()[0]
+            if bulk.bulk():
+                after = bulk.state[3]
+                assert left is not None
+                partial = after is not None and after[:2] == left[:2]
+                halted = bulk.state[4]
+                traded = bulk.snapshot()[0] != prices
+                fate = "partial" if partial else "trade" if traded else "rest"
+                fates["halt" if halted else fate] += 1
+            else:
+                bulk.step()
+            for _ in range(8):
+                if single.snapshot() == bulk.snapshot():
+                    break
+                single.step()
+            assert single.snapshot() == bulk.snapshot(), code
+    assert min(fates.values()) > 50, fates
+
+
 def test_the_first_active_block_runs_and_repeats_while_active() -> None:
     # Both blocks start active; the first lays SELLs at 2, 4 and 6, then the
     # second trades up the ladder until A > 4.
@@ -141,21 +190,42 @@ def test_every_small_table_is_answered(n: int) -> None:
         assert _wrong(_shortest(bits), bits) == []
 
 
-@pytest.mark.parametrize(
-    ("row", "slot"), [(1, 0), (1, 3), (2, 0), (2, 2), (3, 0), (3, 1), (3, 2)]
-)
-def test_every_split_answers_every_row(row: int, slot: int) -> None:
-    """Random, repeating and sparse chunks, whether or not the split ships."""
+@pytest.mark.parametrize("slots", range(4))
+def test_packed_rows_answer_every_row(
+    slots: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Random, repeating and sparse chunks, whether or not the program ships."""
+    monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
     for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        spans = _spans(list(range(6)), row, slot)
-        assert spans is not None
-        assert _wrong(_parts(table, 6, *spans), table) == []
+        for q in _row_inputs(6):
+            assert _wrong(_packed(table, 0, 0, q), table) == []
+    # An ignored input before and one after.
+    padded = "".join(bit * 2 for bit in _random(5)) * 2
+    assert _wrong(_packed(_random(5), 1, 1, 3), padded) == []
+    if not slots:
+        _check_walks()
+
+
+def _check_walks() -> None:
+    """Walks answer every row, ignored inputs among them."""
+    used = [0, 2, 3, 5]
+    for rule in (0b1101, 0b0110, 0b1000):
+        for inputs in (used, [*range(6)]):
+            bits = [[row >> 5 - i & 1 for i in inputs] for row in range(64)]
+            table = "".join(
+                str(rule >> 2 * (sum(b) % 2) + (b[-1] & b[-2]) & 1) for b in bits
+            )
+            parts = walk(table, 6, inputs)
+            assert parts is not None
+            assert _wrong(_spell(parts), table) == []
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert _length(_shortest(adjacent)) == 878
 
 
 def test_a_count_off_by_one_misses_a_row() -> None:
     """Positive control for the sweeps above."""
     table = _random(4)
-    parts = _parts(table, 4, range(1), range(1, 1), range(1, 4))
+    parts = _packed(table, 0, 0, 3)
     assert _wrong(parts, table) == []
     last = parts[-1]
     assert isinstance(last, str)
@@ -184,7 +254,7 @@ def test_ignored_inputs_are_dropped_wherever_they_stand(
 def test_sixteen_rows_a_count() -> None:
     """A count of 16 rows ships from n=9, too slow to run whole; forced at n=5."""
     table = _random(5)
-    parts = _parts(table, 5, range(0), range(1), range(1, 5))
+    parts = _packed(table, 0, 0, 4)
     for row in (0, 1, 15, 30):
         source = "".join(
             p if isinstance(p, str) else f"{row:05b}"[sum(map(_slot, parts[:i]))]
@@ -211,8 +281,8 @@ def test_line_breaks_keep_the_answer() -> None:
 
 def test_balanced_lines_show_their_blocks() -> None:
     """Orders are indented, counts share a column, a ``when`` line takes the ``}``."""
-    parts = _shortest(_random(4))
-    for width in range(16, 60):
+    parts = _shortest(_random(5))
+    for width in range(16, 50):
         lines = _wrap(parts, width).source.split("\n")
         orders = [line for line in lines if not line.startswith(("}", "when"))]
         assert orders
@@ -228,3 +298,20 @@ def test_balanced_lines_show_their_blocks() -> None:
             source.count("when")
         )
         assert all(lines)
+
+
+def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
+    """Eight weighted inputs past half: the shortest one's least side is 47."""
+    weights = 3, 2, 4, 3, 1, 3, 2, 3
+    rows = [f"{row:08b}" for row in range(256)]
+    table = "".join(
+        str(int(2 * sum(w for w, x in zip(weights, row, strict=True) if x == "1") > 21))
+        for row in rows
+    )
+    parts = _shortest(table)
+    layouts = (_wrap(parts, width).source for width in range(16, 80))
+    assert min(balance_score(layout)[0] for layout in layouts) == 47
+    artifact = esolangs.generate("Markont", table, balance=True)
+    assert balance_score(str(artifact.source))[0] == 46
+    for row in range(0, 256, 5):
+        assert artifact.evaluate(row_bits(row, 8)).answer == table[row]

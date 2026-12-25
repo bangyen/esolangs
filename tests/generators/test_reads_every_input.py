@@ -26,7 +26,20 @@ IGNORING = [
     "00001111",  # first-input projection distinguishes reversed reads
     "00101101",  # asymmetric, with every input essential
     "".join(c * 2 for c in "0110" * 8),
+    "11001111",
 ]
+
+
+def _ignoring_last(unread, answer):
+    """Ten inputs, the last ``unread`` ignored, which lookups and walks still read."""
+    return "".join(str(int(answer(row >> unread))) for row in range(1 << 10))
+
+
+#: Past the arity where stored tables, chains and walks take over; two rows each.
+LARGE = (
+    _ignoring_last(1, lambda row: (row >> 4) ** 3 % 7 % 2 != (row & 15) ** 3 % 5 % 2),
+    _ignoring_last(3, lambda row: row & row >> 1 > 0),
+)
 INFOS = {n: esolangs.describe(n) for n in esolangs.list_languages()}
 
 
@@ -44,7 +57,9 @@ def _audit(
     made, early = [], []
 
     def new(stdin=""):
-        io = made.append(ScriptedIO(stdin + ("Q\n" if sentinel else ""))) or made[-1]
+        # A reader of one token takes the record as a number: end it.
+        after = ("" if stdin.endswith("\n") else "\n") + "Q\n" if sentinel else ""
+        io = made.append(ScriptedIO(stdin + after)) or made[-1]
         read_all = io.input_all
 
         def all_input(*args, **kwargs):
@@ -177,10 +192,11 @@ def test_every_input_is_read(name, path) -> None:
     controls = load_certification(LANGUAGES[name]).benchmark_tables if not path else ()
     if controls:
         assert_proved_resource_cap(name)
-    for table in dict.fromkeys((*IGNORING, *controls)):
+    for table in dict.fromkeys((*IGNORING, *LARGE, *controls)):
         n = (len(table) - 1).bit_length()
-        if n > (INFOS[name].generator_max_inputs or 6):
+        if n > (INFOS[name].generator_max_inputs or (10 if table in LARGE else 6)):
             continue
+        selected = (341, 1022) if table in LARGE else None
         try:
             program = esolangs.generate(name, table, **path)
         except esolangs.GeneratorCapError:
@@ -193,7 +209,12 @@ def test_every_input_is_read(name, path) -> None:
             continue
         whole_stream = []
         rows, unread, past, early = _audit(
-            name, program, n, table=table, whole_stream=whole_stream
+            name,
+            program,
+            n,
+            table=table,
+            selected=selected,
+            whole_stream=whole_stream,
         )
         assert rows > 0
         assert unread == 0, (name, table)
@@ -201,12 +222,9 @@ def test_every_input_is_read(name, path) -> None:
         # A language that ends at EOF probes it once a row, no more.
         assert past in (0, rows), (name, table)
         if past == 0 and not whole_stream:
-            assert _audit(name, program, n, table=table, sentinel=True) == (
-                rows,
-                0,
-                0,
-                0,
-            )
+            assert _audit(
+                name, program, n, table=table, selected=selected, sentinel=True
+            ) == (rows, 0, 0, 0)
     assert built, f"{name} never built an input-consumption control"
 
 

@@ -9,21 +9,18 @@ A cell holds two answers as a depth below zero, modulo four, so that every cell
 but the picked one stays negative and out of the final print.
 """
 
+from collections.abc import Sequence
+from itertools import pairwise
+
 from esolangs.generation.projection import essential_inputs, read_at
-from esolangs.generation.two_counters import TOP_LEVEL, levels
 from esolangs.languages.laserfuck._reader import _LASER_BIAS
 
 #: A pair's depth modulo four.  A last input of 0 takes one off, leaving 2 or 3
 #: modulo four for an answer of one.
-_DEPTH = {"00": 1, "01": 2, "11": 3, "10": 0}
+_DEPTH = {"00": 1, "01": 2, "11": 3, "10": 4}
 _MIRROR = str.maketrans("{}", "}{")
 #: Leave a digit as -1 for zero or 0 for one.
 _READ = "," + "-" * (_LASER_BIAS + 1)
-
-
-def chunk_splits(inputs: int) -> tuple[int, ...]:
-    """Return the chunk inputs to try: near-square grids are the smallest."""
-    return tuple(sorted({(inputs - 1) // 2, inputs // 2}))
 
 
 class _Beam:
@@ -114,7 +111,7 @@ class _Beam:
         )
 
 
-def _pick() -> list[str]:
+def _pick(deepest: int) -> list[str]:
     """Turn the depth beside the last input's cell into its answer.
 
     Counting up from each depth, the beam leaves at zero, adding the answer.
@@ -123,11 +120,11 @@ def _pick() -> list[str]:
     rows = {0: dict(enumerate("#v)->")), 1: dict(enumerate(" }>+"))}
     rows[0][6], rows[1][6] = "}", "^"
     col = 7
-    for count in range(TOP_LEVEL + 1):
+    for count in range(deepest + 1):
         row = count % 2
         one = "+" * (count % 4 in (2, 3))
         more = "+" * (count > 0)
-        if count < TOP_LEVEL:
+        if count < deepest:
             text = f"{more}#{'^' if row else 'v'}){one}x"
             turn = col + len(more) + 1
             rows[1 - row][turn] = "}"
@@ -147,34 +144,28 @@ def _change(amount: int) -> str:
     return "-" * amount if amount > 0 else "+" * -amount
 
 
-def _paths(places: list[list[int]]) -> list[list[int]]:
-    """Choose each cell's depth in every chunk, then again to even the rows.
+def _depths(pairs: Sequence[int], crowd: Sequence[int]) -> list[int]:
+    """Choose a cell's depth in every chunk, 1 to 7, for the least change.
 
-    The widest row sets the grid's width, so the second choice prices a move by
-    how near that its row already is.
+    ``crowd`` holds what the cells before it change in each row: a move costs
+    more there, as the widest row sets the grid's width.
     """
-    paths = [levels(place, low=1) for place in places]
-    chunks = range(1, len(places[0]))
-    used = [sum(abs(path[i] - path[i - 1]) for path in paths) for i in chunks]
-    even = []
-    for place, path in zip(places, paths, strict=True):
-        for i in chunks:
-            used[i - 1] -= abs(path[i] - path[i - 1])
-        full = max(used) - 4
-        weights = [1, *(3 + 3 * max(0, u - full) ** 2 for u in used)]
-        even.append(levels(place, weights, low=1))
-        for i in chunks:
-            used[i - 1] += abs(even[-1][i] - even[-1][i - 1])
-    return min(
-        paths,
-        even,
-        key=lambda rows: max(sum(abs(p[i] - p[i - 1]) for p in rows) for i in chunks),
-    )
+    paths: dict[int, tuple[int, list[int]]] = {0: (0, [])}
+    for pair, used in zip(pairs, [0, *crowd], strict=True):
+        paths = {
+            depth: min(
+                (cost + (1 + used) * abs(depth - last), [*path, depth])
+                for last, (cost, path) in paths.items()
+            )
+            for depth in range(pair, 8, 4)
+        }
+    return min(paths.values())[1]
 
 
-def laserfuck_chunks(truth_table: str, n: int, split: int) -> str:
-    """Look the row up, ``split`` of its inputs counting the chunks."""
+def laserfuck_chunks(truth_table: str, n: int) -> str:
+    """Look the row up, the first half of its inputs counting the chunks."""
     kept = essential_inputs(truth_table, n)
+    split = (len(kept) - 1) // 2
     gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
     table = read_at(truth_table, kept, n)
     count, ahead, beside = gaps[:split], gaps[split:-2], gaps[-2:]
@@ -182,16 +173,24 @@ def laserfuck_chunks(truth_table: str, n: int, split: int) -> str:
     width = 2 * cells
     # A zero input adds to the counters, so chunks run from the last back.
     starts = range(len(table) - width, -1, -width)
-    paths = _paths(
-        [[_DEPTH[table[at + 2 * cell :][:2]] for at in starts] for cell in range(cells)]
-    )
+    paths: list[list[int]] = []
+    crowd = [0] * (chunks - 1)
+    for cell in range(cells):
+        path = _depths([_DEPTH[table[at + 2 * cell :][:2]] for at in starts], crowd)
+        crowd = [
+            used + abs(after - before)
+            for used, (before, after) in zip(crowd, pairwise(path), strict=True)
+        ]
+        paths.append(path)
     moves = [
         [_change(path[i] - path[i - 1]) for path in paths] for i in range(1, chunks)
     ]
-    pick = _pick()
+    pick = _pick(max(map(max, paths)))
     beam = _Beam(
         max(
             max(map(len, pick)) + 2,
+            # The ring spans cells + 10 columns, clear of the west edge's lane.
+            cells + 11,
             cells + 9 + max(len("".join(move)) for move in moves),
         )
     )

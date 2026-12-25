@@ -1,10 +1,11 @@
-"""Every row of small tables and of the full-chain witness answers."""
+"""Every row of small tables and of random ones answers."""
+
+import random
 
 import pytest
 
 from esolangs import Language
 from esolangs.languages.b_tapemark.interpreter import _Machine
-from esolangs.languages.b_tapemark.tests.resource_witnesses import full_chain
 from tests.support.event_io import ReadFirstIO, count_steps
 
 
@@ -29,8 +30,8 @@ def test_small_layouts(n: int) -> None:
 
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [5, 8, 9])
-def test_the_full_chain_answers(n: int) -> None:
-    table = full_chain(n)
+def test_random_tables_answer(n: int) -> None:
+    table = f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}"
     source = str(Language("B-tapemark").generate(table).source)
     for row in range(0, 1 << n, 37):
         _native(source, table, n, row)

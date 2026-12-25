@@ -10,55 +10,35 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order or their halves in step, from either end, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input"
+qualification = "writer vines climb the table in paired columns, most of them over the reader, and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.paired_columns_20261219]
+[ablations.pairs_over_reader_20261225]
 kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 932, unit = "chars" }
+audited = 2026-12-25
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 9266, unit = "chars" }
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
 budget = 30
 band = "fast"
-scale = 1
-audited = 2026-12-19
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "pairs of writer columns share each newline, and the inputs sit two columns apart: against one writer column and three-column inputs (9b3a06008), 934 against 1927 at n=8 parity; means over 40 random tables 4499 against 7987 at n=11 and 8072 against 14321 at n=12 (43.7, 43.6%); the pairs rule alone saves 15.4 and 19.4% there over one pair (notes/vines/ablate_columns.py).  Parity at n=8 walks since 2026-12-23 (ablations.state_machine)"
+notes = "Pairs of writer columns stood beside the reader, 34 of 99 columns at n=12 under blank rows; they now stand over it, sharing the table so that all end about level. This table took 12,870 cells and takes 9,282: 0.71 on three random tables at n=12, 0.76 at n=14, and 0.889 over the 12 benchmark tables at n=8, 10 and 12, eleven of them shorter; palindrome is longer, 6,039 to 6,981 at n=12. Without them, one pair alone, the 12 tables take 3.05 times the cells. Pairs beside the reader as well saved nothing: 1.044 on random tables. A pair's second column, climbing down, takes 0.753. Characters do not fall, as the blank was mostly at the ends of rows: 9,146 to 9,266 here, and 1.43 times over the 12 tables. The program is taller, 238 rows for 132 at n=12, so it runs 595 steps for 297."
 
-[ablations.complement_writers]
+[ablations.state_walk]
 kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1814 }
-source = { value = 920, unit = "chars" }
+witness = { arity = 10, rule = "parity" }
+source = { value = 458, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
-audited = 2026-12-21
+audited = 2026-12-24
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "The writers paid an @ a 1, so a table of mostly ones cost more than random (OR 1,094 against 940 at n=8). The complement's layout with o above the reader's * now races: OR and NAND fall 41.6, 47.6, 73.8, 87.1% at n=7, 8, 10, 12 (n=8 1,094 -> 573), thresh2 27.2, 31.3, 45.5, 68.3%; AND, NOR, parity, majority unchanged; random tables (seed 5000+n, 200 to n=8) summed 0.63-1.33% at n=5..8. No program grows; n <= 4 unchanged (every n <= 3 table). Every row of the 313 changed programs checked (exhaustive to n=8, 64 sampled at 9..12). Script: notes/research-scan/vines_complement.py.  Since 2026-12-23 OR, NAND and thresh2 walk from n=5; the complement still saves 26.2, 27.7, 36.1% at n=7, 8, 10 where one random row in 16 is 0 (20 tables each), and 976 -> 920 on this witness."
-
-[ablations.state_machine]
-kind = "measurement"
-witness = { arity = 8, rule = "parity" }
-source = { value = 410, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-23
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "A table that a machine of at most 15 states answers walks its inputs, linear in n for a fixed machine, where the lookup writes a cell a row.  chars at n=8 / 10 / 12: a < b 992 -> 476, 2849 -> 560, 8803 -> 644; a == b 774 -> 440, 1875 -> 524, 5673 -> 608; majority 900 -> 460, 2558 -> 565, 8187 -> 670; parity 934 -> 410, 2635 -> 494, 7985 -> 578; row % 5 834 -> 464, 2236 -> 548, 6609 -> 632; count % 3 866 -> 422, 2412 -> 506, 7217 -> 590.  Random tables unchanged from n=4 and none of 1,355 tables grew; the 252 changed ones answer every row checked and miss each flipped one.  No pointer wraps but the page's d from cell 0."
-
-[ablations.backward_walks_20261223]
-kind = "measurement"
-witness = { arity = 8, rule = "majority" }
-source = { value = 485, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-23
-construction = "esolangs.languages.vines.generator:vines_request"
-notes = "The walks also read both orders last input first, where a sum carries one bit: a + b >= 2^(n/2) takes 4 states at any n and past 15 from the first.  chars at n = 8 / 10 / 12: a + b >= 2^(n/2) 958 -> 482, 2761 -> 566, 8785 -> 650; top bit of a + b 930 -> 563, 2620 -> 647, 7977 -> 731; a + b == 2^(n/2) 769 -> 467, 1976 -> 551, 5519 -> 635; row < k 798 -> 528, 2295 -> 612, 2297 -> 626; a < b 573 -> 517, 657 -> 601, 741 -> 685; majority, a == b, row % 7 and random tables unchanged.  Reading a before b as well would bring a < b to 647, 5.6%, under the bar."
+notes = "A table that a machine of at most 15 states answers, the inputs in order, walks them, linear in n for a fixed machine: 0.930 of the lookup's area over the 12 benchmark tables, four of them smaller. Cells at n=10 / 12: parity 3,535 -> 2,880, 9,243 -> 3,760; at n=12 multiples of three 8,463 -> 4,230, three 1s in a row 9,633 -> 4,606, majority 8,736 -> 8,178. The lookup is smaller at n=8."
 
 [evidence]
 version = 1
@@ -71,13 +51,21 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.vines.generator:vines_request"
 
+[[evidence.anchors]]
+arity = 12
+rule = "parity"
+size = 534
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.vines.generator:vines_request"
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.vines.generator:vines_request"
 
 [resource_evidence.execution]
 # A step grows every vine one row or ends a generation, so a generation costs
-# the program's H lines, and at most three run.
+# the program's O(T/k) lines, and at most three run.
 growth = "linear"
 unit = "steps"
 
@@ -88,8 +76,10 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
+# O(k) pairs of columns, two wide each, of O(T/k) rows, over an O(k)-square
+# reader: 1.5T + O(T/k) on a random table, 2T at most.
 growth = "linear"
-unit = "characters"
+unit = "cells"
 
 [semantic_evidence]
 version = 1
@@ -106,18 +96,18 @@ tests = [
     "src/esolangs/languages/vines/tests/test_vines.py::test_random_gardens_match_the_reference_model",
 ]
 
+[catalogue]
+folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (42 chars at n=8), and a constant half costs 1663 against 1717 for random"
+
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 93 }, source_units = 182 }
+"00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 "00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 130 }
 "00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 "0110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28 }, source_units = 129 }
 "01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 "0110100110010110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
 "1101001101101101" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
-"11111110" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 93 }, source_units = 173 }
-
-[catalogue]
-folding_constant = "a writer column climbs to its segment's last 1 and hides behind a taller one to its right, so a constant half costs what random does or little less (8,019 head, 7,177 tail, 8,019 random characters at n=12) unless a state machine answers the whole; constant tables fold to 46 through essential_inputs"
+"11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 
 [schemes]
 folds_without_tree = true

@@ -65,6 +65,7 @@ and example generation use `scripts/docs/generate.py`.
 | `just proofs` | Run the ledger tests and deep proofs |
 | `just tracediff LANGUAGE` | Compare interpreter step traces against another revision |
 | `just gendiff LANGUAGE` | Compare emitted programs against another revision |
+| `just plain-audit LANGUAGE...` | Price each optimization in the package's `tests/plain.py` on the 12 benchmark tables, and check that none is unlisted |
 
 Both diff commands default to `main`. Use `--mutant FILE` for a positive
 control and `--speed` to check for regressions. The scripts are

@@ -6,7 +6,7 @@ backlinks = 0
 admitted = 2026-12-02T23:00:00+00:00
 
 [catalogue]
-folding_constant_local = "_flip"  # complement leading inputs so a constant run tops the index
+folding_constant_local = "_changes"  # one guard withdraws a run of rows that answer alike
 
 [ablations]
 version = 1
@@ -15,72 +15,50 @@ archive_context = {}
 [ablations.change_rides_guard_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 2310, unit = "chars" }
+source = { value = 2453, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-18
+audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "each answer change rides the first guard past its row: the guard carries the change's fuel to depot 2 and back home burns the unwithdrawn units with + into depot 0, so one [ tests the run and one ] closes it (the change was its own trip after count [ and count ]). Seed 1847 at n=8 fell from 3055 to 2310 chars. Random tables against main (200 at n=3..8): 9.2% n=3, 15.1% n=4, 18.2% n=5, 20.4% n=6, 22.1% n=7, 24.5% n=8, 1.3% n=9 (chunks win above), none larger. Every row correct on every table through n=3 and on random, ignored-input, constant-half and sparse tables at n=4..10. Applying a change on the trip testing its own row is wrong when a later guard of the gap fails (01111110 row 1)."
 
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4868, unit = "chars" }
+source = { value = 5035, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "the 16-row chunked lookup races the unary chain from e = 9 (it was alone from e = 11): low inputs are tested, emptying their depots, before digits are written, and ignored depots are drained. Seed 1847 at ten inputs fell from 11201 to 7297 chars. Random tables against main (200 at n=8, 40 at n=9/10): 0% n=8, 6.8% n=9, 33.9% n=10; forced at n=8 it never won on 40 tables. Every row correct on 10 tables at n=9..11 (ignored inputs at the front, middle and back); chunk digits laid for the reversed table get 534/1024 rows wrong."
-
-[ablations.split_prefix_20261208]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3055, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-08
-construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point. The current run guards, doubling through the emptied depot 2, use 3055 chars at n=8 (3227 through depot n+1). Before grouping, 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
 
 [ablations.gray_levels_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 17362, after = 12880, unit = "chars" }
+source = { before = 17362, after = 14130, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "A chunk was 8 or 16 rows in binary three-bit depots. It is now 16, 32 or 64 rows, each depot four rows as a Gray level in 0..23, so a digit moves at most eight and a shortest path picks the level. One loop shifts the wanted digit down, where a test an entry copied it. Random tables: 21.6% n=9, 24.4% n=10, 30.5% n=11, 25.8% n=12, 22.8% n=14, 22.8% n=16. Two loops of strides 4 and 1 take a third of the steps for 0.4% to 4% more characters."
-
-[ablations.reversed_index]
-kind = "replay"
-baseline_revision = "f63b7cb21b58854992aaa69e8f2a867bda4b00d0"
-witness = { arity = 8, rule = "and" }
-source = { before = 931, after = 731, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "The chain stops at the table's last change, so AND paid every row. Below 11 essential inputs the index also races read inverted, T-1-row, against the reversed table: a Horner stage adds 1-b (one, then a loop taking one back), unary weights are deposited at once and each input's loop takes its weight back, and input 1 is complemented first. AND 695 -> 614 (11.7%) at n=7, 931 -> 731 (21.5%) at n=8, 1605 -> 977 at n=10; NAND 699 -> 608, 935 -> 725; OR, NOR, parity, majority, thresh2 and random unchanged. 584 reversed programs, every table to n=3 and 150 random at n=4, 5, correct on every row (notes/research-scan/lorry_reverse.py)."
+notes = "A chunk was 8 or 16 rows in binary three-bit depots. It is now 16, 32 or 64 rows, each depot four rows as a Gray level in 0..23, so a digit moves at most eight and a shortest path picks the level. One loop shifts the wanted digit down, where a test an entry copied it. Random tables: 21.6% n=9, 24.4% n=10, 30.5% n=11, 25.8% n=12, 22.8% n=14, 22.8% n=16. Two loops of strides 4 and 1 take a third of the steps for 0.4% to 4% more characters. Since 2026-12-24 a digit is one level in 0..15: choosing between two saved 2.8% over the 12 tables."
 
 [ablations.counted_index]
 kind = "replay"
 baseline_revision = "be5d4472cef17bce8d9849beb349f71709b70ccc"
 witness = { arity = 8, rule = "parity" }
-source = { before = 2770, after = 322, unit = "chars" }
+source = { before = 2770, after = 320, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-22
+audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "Every table paid its full row index, 2^e values. Inputs the table cannot tell apart (swapping them leaves it unchanged) now share one unary weight: a group of g is a digit of g + 1 values in a mixed-radix index, raced against the other routes; a symmetric table's index is its count of ones, e + 1 rows. Parity 251 -> 134, 2770 -> 322, 10746 -> 574 at n=4, 8, 12; majority 204 -> 109, 1744 -> 253, 8153 -> 461; AND 165 -> 103, 731 -> 251, 2947 -> 463. Corpus (notes/lorry-counted/sym_check.py, step 7): 10,749 tables, 245,320 rows right, 3,999 shorter (best 91.5%), none longer; random tables have no interchangeable pair and are unchanged. Controls: two-group tables at n=3..7 (7,440 rows, notes/lorry-counted/control.py); depositing every input at weight 1 reads 10101000 row 2 wrong."
+notes = "Every table paid its full row index, 2^e values. Inputs the table cannot tell apart (swapping them leaves it unchanged) now share one unary weight: a group of g is a digit of g + 1 values in a mixed-radix index, raced against the other routes; a symmetric table's index is its count of ones, e + 1 rows. Parity 251 -> 134, 2770 -> 322, 10746 -> 574 at n=4, 8, 12; majority 204 -> 109, 1744 -> 253, 8153 -> 461; AND 165 -> 103, 731 -> 251, 2947 -> 463. Corpus (notes/lorry-counted/sym_check.py, step 7): 10,749 tables, 245,320 rows right, 3,999 shorter (best 91.5%), none longer; random tables have no interchangeable pair and are unchanged. Controls: two-group tables at n=3..7 (7,440 rows, notes/lorry-counted/control.py); depositing every input at weight 1 reads 10101000 row 2 wrong. First recorded at 2,770 -> 322 chars (2026-12-22, 5a877dad0); later changes took the rest."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -102,7 +80,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4866
+size = 5035
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -111,7 +89,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 12878
+size = 14130
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -133,7 +111,7 @@ execution = 12
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1"
+qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; each input adds its unary weight to the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1; from nine inputs a chunk of rows may be stored as Gray levels, one depot a four-row digit; a table few states answer is walked by one loop, whose pass looks the next state up and moves the inputs left down a depot in one round trip"
 
 [resource_evidence]
 version = 3

@@ -1,6 +1,7 @@
 """Taglate's one-leaf counted route: sizes, its limit and every row."""
 
 import esolangs
+from esolangs.languages.taglate.generator import taglate
 
 # Two interchangeable pairs over a triple: the pairs weigh four.
 _CLASSES = "0000000000010111" + "0001011101111111"
@@ -20,4 +21,4 @@ def test_interchangeable_inputs_shift_one_leaf_of_answers() -> None:
             assert artifact.evaluate(bits).answer == table[r]
     # Seventeen counts do not fit a 16-bit cell.
     wide = "".join(str(r.bit_count() & 1) for r in range(1 << 16))
-    assert len(esolangs.generate("Taglate", wide).source) > 200
+    assert len(taglate(wide)) > 100

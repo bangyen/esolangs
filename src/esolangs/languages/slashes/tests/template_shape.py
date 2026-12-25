@@ -8,15 +8,11 @@ from esolangs.languages.slashes.generator import (
     _DROP_INPUTS,
     _IDEOGRAPHS,
     _IGNORE,
-    _ROW_RULES_TO,
     _RUNS,
-    _SWEEP_DEF,
     _SYMBOLS,
     _UNARY,
-    _run,
     _shared,
     _sweep_rules,
-    _sweeps,
 )
 
 
@@ -48,15 +44,9 @@ def _is_unfilled_template(code: str) -> bool:
     if TEMPLATE_CHAR in code and re.fullmatch(r"/[$ab]+//[01]", code):
         return True
     rules, delimiter, data = code.partition(_DROP_INPUTS)
-    if delimiter and (row := re.fullmatch(r"([$ab]+)([01])", data)):
-        n, default = len(row[1]), row[2]
-        minority = "10"[default == "1"]
-        pattern = rf"(?:/[ab]{{{n}}}{default}/{minority}/)+"
-        return (
-            TEMPLATE_CHAR in row[1]
-            and n <= _ROW_RULES_TO
-            and re.fullmatch(pattern, rules) is not None
-        )
+    if delimiter and (row := re.fullmatch(r"([$ab]+)0", data)):
+        pattern = rf"(?:/[ab]{{{len(row[1])}}}0/1/)+"
+        return TEMPLATE_CHAR in row[1] and re.fullmatch(pattern, rules) is not None
     # Run and shared-subtable rules lead; check the literal they grow.
     _rules, delimiter, data = _expand(code)[0].partition(_DECODE)
     slots, cursor, table = data.partition(">")
@@ -82,8 +72,5 @@ def _rows_source(bits: str, slots: str) -> str:
     """Rebuild the program for ``bits`` around ``slots``."""
     rules, root = _shared(bits)
     head = _IGNORE if "X" in slots else ""
-    sweeps = _sweep_rules(bits)
-    if sweeps.startswith(_SWEEP_DEF):
-        lead, run = _run(_sweeps(bits))
-        rules, sweeps = lead + rules, _SWEEP_DEF + run
-    return rules + head + _UNARY + sweeps + _DECODE + slots + ">" + root
+    lead, sweeps = _sweep_rules(bits)
+    return lead + rules + head + _UNARY + sweeps + _DECODE + slots + ">" + root

@@ -114,6 +114,13 @@ def _number(word: str) -> _Number:
 type _ParseFrame = Generator[_ParseFrame, _Node, _Node]
 
 
+def _may_match(pattern: str, word: str | None, *, leading: bool) -> bool:
+    """Whether ``pattern`` can match before ``word``; a slot there takes any."""
+    if pattern.startswith("\0") != leading:
+        return False
+    return pattern[leading] in ("\0", word)
+
+
 class _Parser:
     """Parse one expression against the definitions active on its line.
 
@@ -144,6 +151,7 @@ class _Parser:
             (d for d in defs.values() if "\0" in d.name),
             key=lambda d: -len(d.name),
         )
+        self._candidates: dict[tuple[bool, str | None], list[_Definition]] = {}
 
     def peek(self) -> str | None:
         """Return the next token, or None at the end of the expression."""
@@ -270,10 +278,16 @@ class _Parser:
         operator, and None when looking for a *prefix* one, whose pattern
         opens with a symbol and so takes nothing from its left.
         """
-        for definition in self.operator_patterns:
-            leading = definition.name.startswith("\0")
-            if leading != (left is not None):
-                continue
+        # Trying all 41 patterns of a generated n=13 program at every operand
+        # took 0.23 s; the next symbol leaves about one.
+        key = (left is not None, self.peek())
+        if key not in self._candidates:
+            self._candidates[key] = [
+                d
+                for d in self.operator_patterns
+                if _may_match(d.name, key[1], leading=key[0])
+            ]
+        for definition in self._candidates[key]:
             saved = self.ind
             args = yield from self._try_pattern(definition, left)
             if args is not None:

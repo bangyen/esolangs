@@ -7,7 +7,7 @@ admitted = 2026-08-14T08:52:07-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared decision trees race packed word pages in a binary de Bruijn dictionary; a table symmetric in its essential inputs counts its set inputs down in one cell"
+qualification = "shared decision trees race packed eight-row words in a binary de Bruijn cycle; a signed sum of the inputs, or the state of a small machine, is counted down in one cell"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
@@ -40,7 +40,7 @@ archive_context = { audited = "2026-10-19" }
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-29
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [
@@ -57,7 +57,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1597
+size = 1750
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.decleq.generator:decleq_request"
@@ -94,10 +94,21 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1597 }
+source = { unit = "chars", value = 1750 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.decleq.generator:decleq_request"
-notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements. Four random seeds per arity save 0% at seven inputs, 10.5% at eight, peak at 75.0% at seventeen and save 70.6% and 69.7% at twenty-two and twenty-three. At twenty-one inputs the diagram retains parity at 1046 characters against 932343 packed. The three-input totals stay at 44532 characters and 479796 commands. Seed 1847 at ten inputs drops from 3507 to 1745 characters, 591 to 102 peak commands and 5914 to 2359 peak written bits across all 1024 rows. Four-row words (a 19-cell cycle tiled to 45 cells so ASCII 48/49 still address 1/2) race from three essential inputs: 200 seeded tables save 21.2% at n=7 (790.6 -> 623.0) and 32.7% at n=8 (1131.8 -> 762.0); 30 tables save 10.1% at n=6 and 20.3% at n=9; seed 1847 at ten inputs falls to 1597."
+notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements. Eight-row words, a 263-cell cycle placed so that ASCII 48/49 address 1/2, race from four essential inputs. Chars of random 1847 at n=8 / 9 / 10 / 11 / 12: 1,132 / 1,464 / 1,750 / 2,273 / 3,280."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1750, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.decleq.generator:decleq_request"
+notes = "On the 12 benchmark tables at n=8, 10 and 12 the shared tree is the base and three routes stay: packed eight-row words 0.882, and 0.295 on three random tables at n=12, signed weights 0.893, the state walk 0.783. Four-row words in their place are 0.4% shorter over the 12 and 24.7% longer on the three random tables; both together are 3.3% shorter over the 12 than these alone, for a second dictionary. Gone, each priced beside the three: class counts 0.983, threshold chains and the split of a table 1.000."

@@ -1,15 +1,16 @@
 """Input-order coverage for a projected word lookup."""
 
+from random import Random
+
 import pytest
 
 import esolangs
-from esolangs.languages.qrain.tests.resource_witnesses import resource_tables
 from tests.support.generator_support import assert_saved_rows
 
 
 @pytest.mark.parametrize("position", [0, 3, 6])
 def test_word_reads_ignored_byte_in_order(position: int) -> None:
-    (word,) = resource_tables(6)
+    word = f"{Random(6).getrandbits(64):064b}"
     stride = 1 << (6 - position)
     table = "".join(
         word[(row // (2 * stride)) * stride + row % stride] for row in range(128)

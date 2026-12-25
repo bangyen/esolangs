@@ -3,7 +3,6 @@
 
 [construction_boundaries]
 narrow_constant_chunk_cutoff = { tables = [{ arity = 6, rule = "zero" }, { arity = 7, rule = "zero" }], benchmark = false, test = "test_boolean_thue.py::test_narrow_sources_execute_every_three_input_table[1]" }
-shared_lookup_execution_budget = { tables = [{ arity = 8, rule = "parity" }], benchmark = false, test = "test_boolean_thue.py::test_an_exactly_repeated_block_builds_below_the_block_alone" }
 narrow_constant_layout_arity_cutoff = { tables = [{ arity = 3, rule = "zero" }, { arity = 4, rule = "zero" }], benchmark = false, test = "test_boolean_thue.py::test_narrow_sources_execute_every_three_input_table[1]" }
 
 [curation]
@@ -11,16 +10,16 @@ backlinks = 158
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one rule a row matches the read inputs through three; beyond, the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose; a table few states answer is walked instead, two rules a state, one rewrite possible at a time"
+qualification = "the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose; a table few states answer is walked instead, two rules a state, one rewrite possible at a time"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 "00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 99 }
-"00110110" = { commands_by_row = { "0" = 13, "1" = 15, "2" = 10, "3" = 12, "4" = 15, "5" = 17, "6" = 12, "7" = 14 }, source_units = 115 }
-"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 61 }
+"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 119 }
+"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 68 }
 "01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 "0110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 70 }
-"1101001101101101" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 16, "3" = 18, "4" = 22, "5" = 24, "6" = 19, "7" = 21, "8" = 16, "9" = 18, "10" = 13, "11" = 15, "12" = 19, "13" = 21, "14" = 16, "15" = 18 }, source_units = 143 }
+"1101001101101101" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 145 }
 "11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 
 [ablations]
@@ -39,7 +38,7 @@ archive_context = { audited = "2026-10-19" }
 
 [audits]
 trick_prototype = 2026-11-02
-plain_rewrite = 2026-10-28
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [
@@ -49,19 +48,6 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = {  }
-
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 203, after = 119, unit = "chars" }
-seed = 0
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-23
-construction = "esolangs.languages.thue.generator:thue_request"
-notes = "A rule a count matched the ones of a symmetric table, X by X. Each set input now strips its weight from a table of the outputs, an entry a character. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; the even inputs' above the odd ones' 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; row divisible by 3 251 -> 131, 309 -> 143, 363 -> 157, 417 -> 173. Of 10,749 corpus tables 3,976 programs changed, none longer, the best 56.6% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 153,632 rows ran right."
 
 [ablations.deep_packing]
 kind = "replay"
@@ -127,15 +113,12 @@ version = 3
 construction = "esolangs.languages.thue.generator:thue_request"
 
 [resource_evidence.execution]
-# The popcount route reads and restores a marker n times; halving and
-# returning across the survivors cost 2(T-1), and the shared route ships only
-# below 2T+2n-1 rewrites.
+# Halving and returning across the survivors cost 2(T-1).
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# At n=1 the constant's n+2 characters top the row state's n+1. At two
-# and three inputs a counted table's L, n reads, R and E top both.
+# At n=1 the constant's n+2 characters top the table's.
 growth = "linear"
 unit = "bits"
 
@@ -160,7 +143,7 @@ tests = [
 
 [ablations.single_entry_chunk_sweep_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 5, rule = "random", seed = 1847 }
 source = { unit = "chars", value = 219 }
 scale = 1
@@ -169,6 +152,18 @@ band = "fast"
 construction = "esolangs.languages.thue.generator:thue_request"
 seed = 0
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: correctness repair: a queued single-entry layout now carries R left after chunk expansion, before S reads. All9932 small candidate rows pass with one active rewrite, including the formerly broken LSaRE state; old failure control halts without output. Public default/narrow/balanced source comparisons stay byte-identical; default bounds, pins and anchors unchanged. Fold prose corrected to eight extra rules,78 newline-inclusive chars."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 2, rule = "parity" }
+source = { value = 68, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.thue.generator:thue_request"
+notes = "Three routes removed. A constant half stored once: 0 of 44 tables with one at n=4..14 shorter by default or at width 40 since pairs pack again; balanced side 5.9% and 1.8% less on random halves at n=12 and 13, 0% at n=8..11, 14 and 15, and up to 16.5% on mostly empty ones at n=13 and 14. [ablations.constant_half_fold]'s 20.4% and 40.3% at n=10 and 12 predate the deeper packing: on 60 such tables more, n=7..15, none changes by default. A repeated block expanded before the lookup: 0 of 123 tables of repeated blocks at n=4..14, default, balanced or at width 40. A rule a count of ones: nothing at n=7 and 8; xor of two 61 -> 68, all n=3 tables 25,632 -> 25,760, at most 4.3% at n=4; symmetric tables at width 20 grow up to 30.1% at n=9 and 10."
 
 [ablations.state_machine]
 kind = "replay"

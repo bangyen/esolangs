@@ -22,6 +22,7 @@ def _backend() -> BackendDefinition:
     from esolangs.registry._backend import (
         BooleanBackend,
         ConstructedLayout,
+        Shape,
         TemplateSpec,
     )
     from esolangs.registry._functions import FunctionRef
@@ -42,6 +43,8 @@ def _backend() -> BackendDefinition:
             ),
         ),
         template=TemplateSpec(pair=PAIR, char=TEMPLATE_CHAR),
+        # Every sixteen answers are a literal, whatever they say.
+        shape=Shape.LOOKUP,
     )
 
 

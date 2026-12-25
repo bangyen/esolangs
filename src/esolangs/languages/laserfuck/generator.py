@@ -1,42 +1,30 @@
-"""LaserFuck Boolean program generator: a reader ring, then a decision tree.
+"""LaserFuck Boolean program generator: a decision tree, a lookup or a grid of chunks.
 
-The reader normalizes the input characters into cells 1..n; the tree tests
-them with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the
-cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
-subtrees are never shared (the default build races :mod:`.shared`, which
-does).  Input order stays the identity (see
-:func:`_laserfuck_pool`).  Without a width the tree races the weighted
-linear-space lookup by area, and from eight inputs a lookup that rewrites one
-chunk of cells a grid row (:mod:`._chunks`); it is built only when its rows
-times 2n + 1 undercut the lookup, which keeps generation O(T) and never skips
-a winner.  Inputs the table cannot tell apart share one lookup weight
-(:func:`~esolangs.generation.projection.counted_lookups`), so a symmetric
-table presets n + 1 cells: n=10 majority 2,641 -> 1,096 chars.  Where the
-leading inputs leave only two tables, one lookup finds which and a second
-starts on that bit (:func:`_laserfuck_split`).  A table that at most 127
-states answer races a loop over the inputs (:func:`_laserfuck_walk`; two
-adjacent ones at n=12: 5,681 -> 1,562 chars).  Constants
+A reader ring turns the input characters into cells 1..n and the tree tests
+them with ``>#v)`` nodes, one row per *one* edge; each leaf retires the cells
+and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
+subtrees are never shared.  Input order stays the identity (see
+:func:`_laserfuck_pool`).  A width gets the tree.  The default is the least
+area of it, a lookup by a weighted sum of the inputs (:func:`_laserfuck_lookup`;
+majority at n=12: 302,016 cells to 1,404), and from eight inputs one that
+rewrites a chunk of cells a grid row (:mod:`._chunks`; random at n=12: 17,732
+to 7,500).  The tree is built only when its rows times 2n + 1 undercut the
+lookups, which keeps generation O(T) and never skips a winner.  Constants
 without a width read into one cell, zero it with a ring, then add their
 answer bit.
 
 Size:
-    Weighted lookup with two answers a cell, snaked to a width that
-    minimizes area, or a chunk a row: 1.4T chars at n=14 random 1847;
-    n=4 random 1847: 440 chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
-    n=10 random 1847: 2,749 chars. The
-    counted lookup takes symmetric tables: n=8 and: 888 chars,
-    n=16 and: 1,250 chars.
+    1.35T chars at n=14 random 1847;
+    n=4 random 1847: 472 chars, n=5 random 1847: 649 chars, n=6 random 1847: 926 chars,
+    n=10 random 1847: 2,749 chars. Few
+    sums decide symmetric tables: n=8 and: 888 chars,
+    n=16 and: 1,764 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
-    Balanced: the snaked lookup, sized for a square (side 67 at n=7, 79 at
-    n=8, 186 at n=12, random 4242).
-    Where its area is smaller, the default build takes a shared route
-    (:mod:`.shared`): narrow_automaton(16, 4, 1) 7,730 chars against 53,633.
 
 Decisions:
     Constant subtrees fold in the tree, which wins sparse tables through
-    six inputs (AND at n=6: 728 against 732 cells) and loses random ones
-    (2.2x at n=8)
+    six inputs and loses random ones
     ([ablations.tree_race_20261203]). Equal subtrees are not shared in the
     tree: a shared jump needs its own crossing rows.
     The narrowest-reader (width=1) layout is 13.1% shorter by length at n=4
@@ -45,7 +33,7 @@ Decisions:
     the identity order is built instead.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from itertools import zip_longest
 from math import isqrt
@@ -53,19 +41,10 @@ from math import isqrt
 from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import Machine
-from esolangs.generation.projection import (
-    SplitLookup,
-    WeightedLookup,
-    essential_inputs,
-    input_weights,
-    signed_sums,
-    split_lookups,
-)
+from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.tape_walk import cancelled, walk_answer, walk_passes, walks
 from esolangs.generation.token_balance import CELL_ASPECT
-from esolangs.languages.laserfuck._chunks import chunk_splits, laserfuck_chunks
+from esolangs.languages.laserfuck._chunks import laserfuck_chunks
 from esolangs.languages.laserfuck._layout import (
     MARGIN,
     _laserfuck_flip,
@@ -88,179 +67,8 @@ def _arm(weight: int) -> str:
     return "--" * (weight < 0) + ">" * abs(weight)
 
 
-def _laserfuck_weighted(lookup: str | WeightedLookup) -> str:
-    """Index a table preset leftward, retiring each input before the next read.
-
-    Normalizing by 49 gives -1 for zero and 0 for one. Zero takes the
-    weighted arm and leaves its cell negative. One skips the arm and the
-    straight path decrements its cell. Ignored bits always decrement.
-    Reads start at the leftmost preset and the arms sum to T-1-row, so one
-    step right lands on that answer's negative preset, past every cell the
-    row read; a rewind instead costs T cells (16% of area at n=8).
-    Only the selected cell becomes nonnegative.  Any weights do, so long as
-    the table has one cell more than they sum to.
-    """
-    if isinstance(lookup, str):
-        lookup = input_weights(lookup, _validate_truth_table(lookup))
-    weights, truth_table = lookup
-    line = _Line()
-    line.presets(truth_table)
-    line.reads(weights)
-    line.straight(">++x")
-    return line.render()
-
-
-class _Line:
-    """The unsnaked lookup: a read line, its arms a row below."""
-
-    def __init__(self) -> None:
-        """Start with the funnel, which lands the beam heading right."""
-        self.rows = [list(" }}}"), list("|o^ "), list(" _  "), list("    ")]
-
-    def straight(self, text: str, row: int = 0) -> None:
-        """Extend one row, which defaults to the top."""
-        self.rows[row].extend(text)
-
-    def align(self) -> int:
-        """Pad every row to the widest; return that column."""
-        width = max(map(len, self.rows))
-        for row in self.rows:
-            row.extend(" " * (width - len(row)))
-        return width
-
-    def presets(self, truth_table: str) -> None:
-        """Write the table leftward, -1 for a one and -2 for a zero."""
-        self.straight(
-            "".join(("-" if bit == "1" else "--") + "<" for bit in truth_table)
-        )
-
-    def reads(self, weights: tuple[int, ...]) -> None:
-        """Read each input and walk its weight where it says."""
-        for arm in weights:
-            self.straight("," + "-" * (_LASER_BIAS + (arm >= 0)))
-            if not arm:
-                self.straight("-")
-                continue
-            # The straight path needs a decrement slot even at weight one.
-            run = _arm(arm)
-            gap = max(1, len(run) - 1)
-            at = self.align()
-            self.straight("#v)-" + " " * (gap - 1) + "}")
-            self.straight(" }" + run + " " * (gap - len(run) + 1) + "^", 1)
-            assert len(self.rows[0]) == len(self.rows[1]) == at + gap + 4
-
-    def fork(self, state: int) -> None:
-        """Test the answer under the pointer; move ``state`` on for a one.
-
-        The two paths each run right to the first unused cell, the only zero
-        past the answer, so the pointer is the same whichever cell it left.
-        A negative ``state`` moves on for a zero's sake instead.
-        """
-        self.straight(">+")
-        at = self.align()
-        # ``#v)`` sends the zero's cell, still nonzero, down two rows.
-        self.straight("#v)-}>#/)")
-        self.straight(" " * 4 + "^  {", 1)
-        self.straight("}-}>#/)", 2)
-        self.rows[2][at:at] = " "
-        self.straight(" " * 3 + "^  {", 3)
-        self.straight(">" * max(-state, 0))
-        self.straight(">" * max(state, 0), 2)
-        self.align()
-        self.straight("}")
-        self.straight("^", 2)
-
-    def render(self) -> str:
-        """Join the rows, dropping the unused ones."""
-        text = ["".join(row).rstrip() for row in self.rows]
-        return "\n".join(text).rstrip("\n")
-
-
-def _laserfuck_split(split: SplitLookup) -> str:
-    """Index a bit, then walk the second table on it without a read.
-
-    The second table is preset first, a cell right of the first's: that
-    unused cell is where both walks of the bit end, and the second's reads
-    start (:func:`~esolangs.generation.projection.split_lookups`).
-    """
-    cut = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
-    line = _Line()
-    line.presets(split.second.table)
-    line.straight("<")
-    line.presets(split.first.table)
-    line.reads(split.first.weights[:cut])
-    line.fork(split.state)
-    line.reads(split.second.weights[cut:])
-    line.straight(">++x")
-    return line.render()
-
-
-type _Box = tuple[int, int, dict[tuple[int, int], str]]
-
-
-def _boxed(code: str, at: int = 0) -> tuple[_Box, int]:
-    """Lay brainfuck out from ``code[at]`` to its ``]``; return the end too.
-
-    A box is entered and left heading right on its top row.  A loop's is
-    ``}#v)``: a nonzero cell turns back into the ``v``, runs the body a row
-    down, and returns underneath to the ``}``; a zero goes on past it.
-    """
-    width, height, cells = 0, 1, dict[tuple[int, int], str]()
-    while at < len(code) and code[at] != "]":
-        if code[at] != "[":
-            cells[0, width] = code[at]
-            width, at = width + 1, at + 1
-            continue
-        (inner, rows, body), at = _boxed(code, at + 1)
-        end = width + 3 + inner
-        for column, char in enumerate("}#v)"):
-            cells[0, width + column] = char
-        cells[1, width + 2] = "}"
-        for (row, column), char in body.items():
-            cells[row + 1, width + 3 + column] = char
-        cells[1, end] = "v"
-        cells[rows + 1, end], cells[rows + 1, width] = "{", "^"
-        width, height, at = end + 1, max(height, rows + 2), at + 1
-    return (width, height, cells), at
-
-
-def _laserfuck_walk(found: Machine, used: set[int], n: int) -> str:
-    """Run a state machine (:func:`~esolangs.generation.tape_walk.walk_passes`).
-
-    Every cell left nonnegative is printed, so all but the answer's end at -1;
-    ``+-`` makes a zero answer count as written.
-    """
-    # A dropped byte is drained: nonnegative, it would be printed.
-    passes = walk_passes(found, used, n, drop="[-]")
-    code = ">>>>" + passes + walk_answer(found) + "+-" + ">-" * 4
-    (_, _, body), _ = _boxed(cancelled(code) + "x")
-    cells = {(row, column + 4): char for (row, column), char in body.items()}
-    funnel = (" }}}", "|o^", " _")
-    for row, line in enumerate(funnel):
-        cells.update({(row, at): char for at, char in enumerate(line) if char != " "})
-    return _render_cells(cells)
-
-
-#: A preset's depth for its answer, or for the answers to a last read of 0 and
-#: 1.  That read adds one for a 0, so a pair's depth indexes 0, 0, 1, 1, 0,
-#: where every pair of answers is a pair of neighbours.
-_DEPTH = {"1": 1, "0": 2, "00": 1, "01": 2, "11": 3, "10": 4}
-#: Entered heading right on a last read held as -1 or 0.  A 0 drops, so it
-#: alone adds one to the answer cell; three zero tests then follow, and what is
-#: left is 1 or 0 after adding two.  Mirrored, it is entered heading left.
-_PAIR_PICK = (
-    "#v)->v",
-    " }>+ }#v)x",
-    "  x)v#+{",
-    "    }+#v)+x",
-    "       }++x",
-)
-#: The most essential inputs for which one answer a cell still races.
-_SINGLE_ANSWERS = 6
 #: The fewest essential inputs for which a chunk a row (:mod:`._chunks`) races.
 _CHUNKED_FROM = 8
-_PAIR_SPAN = max(map(len, _PAIR_PICK))
-_MIRROR = str.maketrans("{}", "}{")
 
 
 def _render_cells(grid: dict[tuple[int, int], str]) -> str:
@@ -277,9 +85,8 @@ def _snake_width(run: int, rows: int, *, square: bool) -> int:
     """Return the width for ``run`` cells snaked around ``rows`` fixed rows.
 
     A row holds ``width - 4`` cells of the run, so the area is least near
-    ``4 + sqrt(4*run/rows)``: within 0-8% of the best width on random tables
-    at n=4..13 ([ablations.paired_answers]).  ``square`` solves for a
-    width of ``CELL_ASPECT`` times the height instead.
+    ``4 + sqrt(4*run/rows)``.  ``square`` solves for a width of
+    ``CELL_ASPECT`` times the height instead.
     """
     if not square:
         return 4 + isqrt(4 * run // rows)
@@ -287,33 +94,26 @@ def _snake_width(run: int, rows: int, *, square: bool) -> int:
     return 4 + half + isqrt(half * half + CELL_ASPECT * run)
 
 
-def _laserfuck_snaked(
-    lookup: str | WeightedLookup, *, paired: bool = True, square: bool = False
-) -> str:
-    """Snake a weighted lookup into an ``O(sqrt T)``-wide rectangle.
+def _laserfuck_lookup(truth_table: str, n: int, *, square: bool = False) -> str:
+    """Snake a lookup by a weighted sum into an ``O(sqrt T)``-wide rectangle.
 
-    ``paired`` keeps two answers a cell: the reads but the last walk as in
-    ``_laserfuck_weighted``, on half the cells, and the last is held beside
-    the cell they land on to pick one of its answers.  That needs two
-    essential inputs, the last of weight 1 and the rest even.  Otherwise it
-    is ``_laserfuck_weighted``, folded.
+    Few sums may decide the table; else the weights are the row number's.  The
+    answers are preset leftward, -1 for a one and -2 for a zero.  Each read
+    leaves its cell negative, a 0 walking its weight right first, so the walks
+    end on the row's answer.
     """
-    if isinstance(lookup, str):
-        lookup = input_weights(lookup, _validate_truth_table(lookup))
-    weights, truth_table = lookup
-    span = 2 if paired else 1
-    last = max(i for i, weight in enumerate(weights) if weight)
-    arms = [weight // 2 for weight in weights[:last]] if paired else weights
-    table_ops = "".join(
-        "-" * _DEPTH[truth_table[i : i + span]] + "<"
-        for i in range(0, len(truth_table), span)
-    )
+    used = essential_inputs(truth_table, n)
+    answers = read_at(truth_table, used, n)
+    arms = [len(answers) >> i + 1 for i in range(len(used))]
+    if (signed := signed_sum(answers, len(used))) is not None:
+        arms, answers = list(signed.weights), signed.outputs
+    by_input = dict(zip(used, arms, strict=True))
+    weights = [by_input.get(i, 0) for i in range(n)]
+    table_ops = "".join("-<" if answer == "1" else "--<" for answer in answers)
     # The run is the table, its arms and a 51-cell bias an input; each arm
-    # adds about three fixed rows and the paired read four.  The small tables
-    # that race one answer a cell do better charging ignored reads too.
-    run = len(table_ops) + len(truth_table) // span - 1 + 51 * len(weights)
-    rows = 3 * sum(map(bool, arms)) + 4 if paired else 3 * len(arms)
-    width = max(_PAIR_SPAN + 3 if paired else 0, _snake_width(run, rows, square=square))
+    # adds about three fixed rows.
+    run = len(table_ops) + len(answers) - 1 + 51 * n
+    width = _snake_width(run, 3 * n, square=square)
 
     grid: dict[tuple[int, int], str] = {}
     for r, line in enumerate((" }}}v", "|o^ ", " _  ")):
@@ -348,7 +148,7 @@ def _laserfuck_snaked(
             col += direction * len(piece)
 
     emit_snake(table_ops)
-    for arm in arms:
+    for arm in weights:
         emit_snake("," + "-" * (_LASER_BIAS + (arm >= 0)))
         if not arm:
             emit_snake("-")
@@ -372,24 +172,7 @@ def _laserfuck_snaked(
         grid[row, width - 1] = "{"
         col, direction = width - 2, -1
 
-    if not paired:
-        emit_snake(">++x")
-        return _render_cells(grid)
-    emit_snake("," + "-" * (_LASER_BIAS + 1))
-    for _ in weights[last + 1 :]:
-        # An ignored read goes on the cell before, which is never an answer.
-        emit_snake("<," + "-" * (_LASER_BIAS + 2) + ">")
-    if not 0 <= col + direction * (_PAIR_SPAN - 1) < width:
-        turn()
-    grid.update(
-        (
-            (row + r, col + direction * c),
-            ch if direction == 1 else ch.translate(_MIRROR),
-        )
-        for r, line in enumerate(_PAIR_PICK)
-        for c, ch in enumerate(line)
-        if ch != " "
-    )
+    emit_snake(">++x")
     return _render_cells(grid)
 
 
@@ -397,6 +180,8 @@ def _laserfuck_snaked(
 class _LaserTree:
     runs: list[list[tuple[int, str]]]
     upright: list[str]
+    #: Programs by reader and placement: all a width decides.
+    placed: dict[tuple[_LaserReader, bool, bool], str] = field(default_factory=dict)
 
     @property
     def span(self) -> int:
@@ -529,17 +314,13 @@ def _laserfuck_attach_tree(
     grid: _LaserGrid,
     reader: _LaserReader,
     tree: _LaserTree,
-    width: int | None,
     *,
+    straight: bool,
     vertical_tree: bool,
 ) -> None:
     """Place the tree straight, rotated, or hanging beneath its reader."""
     margin = MARGIN
     reader_rows, reader_exit_row, reader_exit_col = reader
-    # Carry straight on into the tree if the width allows reader + tree
-    # end to end; otherwise mirror it and hang it underneath (a '/' faces
-    # the beam left, so no return row is needed).
-    straight_width = margin + reader_exit_col + tree.span
     if vertical_tree:
         entry = margin + len(tree.upright) - 1
         exit_col = margin + reader_exit_col
@@ -552,9 +333,8 @@ def _laserfuck_attach_tree(
         else:
             grid.put(reader_exit_row, entry, "v")
         for offset, line in enumerate(tree.turned):
-            for index, char in enumerate(line):
-                grid.put(top + offset, margin + index, char)
-    elif width is None or straight_width + 1 <= width:
+            grid.put_run(top + offset, margin, line)
+    elif straight:
         # Laid from the runs, not from the padded rows: the tree is a
         # staircase, so ``upright`` is mostly blanks, and a blank is
         # re-padded by the next run on its row (or ``rstrip``ed off the
@@ -577,8 +357,7 @@ def _laserfuck_attach_tree(
         top = len(reader_rows)
         grid.put(reader_exit_row, fall, "v")
         for offset, line in enumerate(flipped):
-            for index, char in enumerate(line):
-                grid.put(top + offset, fall - 1 - entry + index, char)
+            grid.put_run(top + offset, fall - 1 - entry, line)
         grid.put(top, fall, "/")
 
 
@@ -652,6 +431,13 @@ def _laserfuck_assemble(
     vertical_tree: bool = False,
 ) -> str:
     """Place one reader and the tree on a grid and render the program."""
+    # Carry straight on into the tree if the width allows reader + tree
+    # end to end; otherwise mirror it and hang it underneath (a '/' faces
+    # the beam left, so no return row is needed).
+    straight = width is None or MARGIN + reader.exit_col + tree.span + 1 <= width
+    key = reader, straight, vertical_tree
+    if key in tree.placed:
+        return tree.placed[key]
     grid = _LaserGrid()
     _laserfuck_funnel(grid)
     # The rings go on rows 0 and 1; the beam leaves them still moving right
@@ -660,8 +446,11 @@ def _laserfuck_assemble(
         for index, char in enumerate(text):
             if char != " ":
                 grid.put(offset, MARGIN + index, char)
-    _laserfuck_attach_tree(grid, reader, tree, width, vertical_tree=vertical_tree)
-    return grid.render()
+    _laserfuck_attach_tree(
+        grid, reader, tree, straight=straight, vertical_tree=vertical_tree
+    )
+    program = tree.placed[key] = grid.render()
+    return program
 
 
 _FUNNEL = ((0, 1, "}"), (0, 2, "}"), (1, 0, "|"), (1, 1, "o"), (1, 2, "^"), (2, 1, "_"))
@@ -690,15 +479,7 @@ def laserfuck(truth_table: str, width: int | None = None) -> str:
     n = _validate_truth_table(truth_table)
     if width is not None:
         return _laserfuck_pool(truth_table, width)
-    default = _laserfuck_default(truth_table, n)
-    # The default build races the shared route by area; ties keep the default.
-    from esolangs.languages.laserfuck.shared import _FUNNEL as _SHARED_FUNNEL
-    from esolangs.languages.laserfuck.shared import shared_laserfuck
-
-    shared = shared_laserfuck(truth_table, grid_area(default) // len(_SHARED_FUNNEL))
-    if shared is not None and grid_area(shared) < grid_area(default):
-        return shared
-    return default
+    return _laserfuck_default(truth_table, n)
 
 
 def _laserfuck_default(
@@ -710,54 +491,16 @@ def _laserfuck_default(
         top = " }}" + "," * n + "}-#/)" + ("+" if constant == "1" else "") + "x"
         middle = "|o^" + " " * n + "^  {"
         return top + "\n" + middle + "\n _"
-    # The lookup races at every arity: at n=6 random it is 1,659 cells
-    # against the tree's 4,576; the tree still wins n <= 3.
-    weighted = min(_laserfuck_lookups(truth_table, n), key=grid_rank)
+    lookups = [_laserfuck_lookup(truth_table, n)]
+    if len(essential_inputs(truth_table, n)) >= _CHUNKED_FROM:
+        lookups.append(laserfuck_chunks(truth_table, n))
+    lookup = min(lookups, key=grid_rank)
     # Every tree path ends in a full-depth leaf run of at least 2n+1
     # cells, so the tree's area is at least rows*(2n+1).  Building it
     # only below the lookup's area keeps generation O(T).
-    if _tree_rows(truth_table, n) * (2 * n + 1) >= grid_area(weighted):
-        return weighted
-    tree_program = _laserfuck_pool(truth_table, None, tree=tree)
-    return min(weighted, tree_program, key=grid_rank)
-
-
-def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
-    """Return every lookup layout that races for a nonconstant table."""
-    projected = input_weights(truth_table, n)
-    lookups = [_laserfuck_weighted(projected)]
-    essential = sum(map(bool, projected.weights))
-    # One answer a cell wins some tables through six inputs; a lone input has
-    # no pair of cells to walk.
-    if essential <= _SINGLE_ANSWERS:
-        lookups.append(_laserfuck_snaked(projected, paired=False))
-    if essential > 1:
-        lookups.append(_laserfuck_snaked(projected))
-    lookups += map(
-        _laserfuck_split, split_lookups(projected, lambda lookup: len(lookup.table))
-    )
-    for shared, low, answers in signed_sums(projected):
-        counted = WeightedLookup(shared, answers)
-        # Interchangeable inputs share a weight ([ablations.counted_weights]):
-        # a symmetric table presets essential + 1 cells, not 2^essential.
-        lookups += [
-            _laserfuck_weighted(counted),
-            _laserfuck_snaked(counted, paired=False),
-        ]
-        # Two answers a cell need the last read alone to weigh an odd unit:
-        # paired on a shared digit, 01001001 reads row 0 as 1.
-        last = max(i for i, weight in enumerate(counted.weights) if weight)
-        odd = [i for i, weight in enumerate(counted.weights) if weight % 2]
-        if not low and odd == [last]:
-            lookups.append(_laserfuck_snaked(counted))
-    lookups += [
-        _laserfuck_walk(found, used, n) for found, used in walks(truth_table, n)
-    ]
-    if essential >= _CHUNKED_FROM:
-        lookups += [
-            laserfuck_chunks(truth_table, n, split) for split in chunk_splits(essential)
-        ]
-    return lookups
+    if _tree_rows(truth_table, n) * (2 * n + 1) >= grid_area(lookup):
+        return lookup
+    return min(lookup, _laserfuck_pool(truth_table, None, tree=tree), key=grid_rank)
 
 
 def _tree_rows(truth_table: str, n: int) -> int:
@@ -896,14 +639,9 @@ def balance_laserfuck(table: str) -> str:
     # Local: a module-level import changes the dump's callable keys.
     from esolangs.generation.wrap import balance_score
 
-    square = (
-        [_laserfuck_snaked(table, square=True)]
-        if len(essential_inputs(table, n)) > 1
-        else []
-    )
     return min(
         default,
-        *square,
+        _laserfuck_lookup(table, n, square=True),
         *(
             _laserfuck_pool(table, width, tree=tree, primary=measured.pop(width, None))
             for width in sorted(widths)

@@ -24,7 +24,7 @@ class Machine(NamedTuple):
     None marks a move or an answer that no row reaches.
     """
 
-    moves: tuple[tuple[int | None, ...], tuple[int | None, ...]]
+    moves: tuple[tuple[int | None, ...], ...]
     answers: tuple[bool | None, ...]
     start: int
 
@@ -226,6 +226,51 @@ def machine(table: str, states: int = STATES) -> Machine | None:
     return Machine((zero, one), tuple(answers), 0)
 
 
+def halves_machine(table: str, n: int, states: int = STATES) -> Machine | None:
+    """Return a machine reading two numbers, the halves of the inputs, in step."""
+    if n % 2:
+        return None
+    _, step, *_ = named_orders(range(n))
+    return machine(read_at(table, step, n), states)
+
+
+def paired(table: str, n: int, states: int = STATES) -> Machine | None:
+    """Return a machine on two numbers, the halves of the inputs, or None.
+
+    Each move takes a bit of either: ``moves[2 * a + b]`` for the first's ``a``.
+    States only between the bits of a pair are left out; the rest keep the order
+    :func:`machine` numbers them in, the start 0.  ``states`` bounds them all.
+    """
+    if (found := halves_machine(table, n, states)) is None:
+        return None
+    moves = [
+        [None if mid is None else second[mid] for mid in first]
+        for first in found.moves
+        for second in found.moves
+    ]
+    kept: set[int | None] = {found.start}
+    while (
+        more := {half[at] for half in moves for at in kept if at is not None}
+        - kept
+        - {None}
+    ):
+        kept |= more
+    old = sorted(state for state in kept if state is not None)
+    code: dict[int | None, int] = {state: at for at, state in enumerate(old)}
+    return Machine(
+        tuple(tuple(code.get(half[state]) for state in old) for half in moves),
+        tuple(found.answers[state] for state in old),
+        code[found.start],
+    )
+
+
+def stays(found: Machine) -> list[list[int]]:
+    """Return ``found``'s moves, one that no row makes leaving its state."""
+    return [
+        [at if to is None else to for at, to in enumerate(half)] for half in found.moves
+    ]
+
+
 def ranked(
     found: Machine, cost: Callable[[int], int]
 ) -> tuple[list[list[int]], list[bool], int]:
@@ -245,19 +290,6 @@ def ranked(
         for half in found.moves
     ]
     return moves, [bool(found.answers[state]) for state in old], code[found.start]
-
-
-def machines(
-    table: str, n: int, states: int = STATES
-) -> Iterator[tuple[list[int], Machine]]:
-    """Yield the walks a machine answers: the inputs as given, their halves in step.
-
-    Each is walked from both ends: from the last input a sum carries one bit
-    in four states, where from the first it takes five.
-    """
-    for order in named_orders(range(n)):
-        if found := machine(read_at(table, order, n), states):
-            yield order, found
 
 
 def state_cells(found: Machine, first: int, shift: int = 0) -> str:
@@ -289,9 +321,9 @@ def numberings(found: Machine) -> Iterator[Machine]:
                     ages, key=lambda s: (bool(found.answers[s]) == first, sign * by[s])
                 )
                 code = {state: at for at, state in enumerate(order)}
-                zero, one = (
+                moves = tuple(
                     tuple(None if (to := half[s]) is None else code[to] for s in order)
                     for half in found.moves
                 )
                 answers = tuple(found.answers[s] for s in order)
-                yield Machine((zero, one), answers, code[found.start])
+                yield Machine(moves, answers, code[found.start])

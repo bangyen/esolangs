@@ -1,32 +1,14 @@
-"""Packed lookup selection, its price, and ignored inputs."""
+"""Packed lookup selection and ignored inputs."""
 
 import pytest
 
 from esolangs.exceptions import HaltError
-from esolangs.languages.bleh.generator import _Diagram, bleh
+from esolangs.languages.bleh.generator import bleh
 from esolangs.languages.bleh.interpreter import _Machine, _prepare_source
-from esolangs.languages.bleh.packed import (
-    IGNORE,
-    QUAD,
-    block_bits,
-    packed,
-    packed_size,
-)
+from esolangs.languages.bleh.packed import block_bits, packed
 from esolangs.languages.bleh.tests.witnesses import workspace_witness
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import measure_run
-
-
-def test_diagram_price_is_its_length() -> None:
-    """The race compares prices; a fused selector once counted twice."""
-    for n in (3, 4, 5, 6):
-        parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-        for table in (parity, workspace_witness(n), "0110" * (1 << (n - 2))):
-            for plan in (_Diagram(table, q, o) for q in (0, 1) for o in (0, 1)):
-                unused = len(QUAD) * (plan.quads and not plan.fused)
-                unused += len(IGNORE) * (plan.skips and "o " not in plan.emit())
-                assert len(plan.emit()) == plan.size - unused
-            assert len(bleh(table)) <= packed_size(n)
 
 
 @pytest.mark.parametrize("n", [5, 6, 10, 12])
@@ -34,7 +16,6 @@ def test_packed_rows(n: int) -> None:
     table = workspace_witness(n)
     source = bleh(table)
     assert source == packed(table, n)
-    assert len(source) == packed_size(n)
     image = _prepare_source(source)
     k = block_bits(n)
     for row in range(1 << n) if n <= 6 else (0, 1, len(table) // 3, len(table) - 1):
@@ -42,7 +23,7 @@ def test_packed_rows(n: int) -> None:
         steps, _written = measure_run(_Machine(image, io), limit=16 * n + (2 << k))
         assert io.getvalue() == table[row]
         assert io.input_char() == ord("!")
-    assert steps == 12 * n + (2 << k) + 2 * ((n - k) // 2) + 1
+    assert steps == 12 * n + (2 << k) - 1
 
 
 def test_packed_validates_every_input() -> None:

@@ -9,11 +9,9 @@ from esolangs import run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.cli_support import call_main
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
-    assert_interior_prefix_lookup,
     constant_programs,
     evaluate_generated,
 )
@@ -56,7 +54,7 @@ def _check_constants() -> None:
         assert peak == 5 + (2 * n + 3).bit_length() + (2 * n).bit_length()
     assert (
         sum(len(esolangs.generate("Whitespace", f"{v:08b}").source) for v in range(256))
-        == 22305
+        == 22463
     )
 
 
@@ -93,63 +91,11 @@ def _check_power_steps() -> None:
         assert run("Whitespace", source, stdin="0\n1\n").unwrap().output == "0"
 
 
-@pytest.mark.parametrize("table", ["01", "0101", "0011", "0000", "0110"])
-def test_exact_saved_commands_preserve_the_final_line_feed(
-    tmp_path: Path, table: str
-) -> None:
-    from esolangs.languages.whitespace.generator import whitespace
-
-    source = whitespace(table)
-    path = tmp_path / "program.ws"
-    path.write_bytes(source.encode())
-    assert_every_row("Whitespace", table, program=path)
-
-
-def test_cli_exports_exact_command_bytes(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from esolangs.languages.whitespace.generator import whitespace
-
-    output = call_main(["generate", "Whitespace", "0110"], capsys)
-    assert output == whitespace("0110")
-    path = tmp_path / "generated.ws"
-    path.write_bytes(output.encode())
-    assert run("Whitespace", path, stdin="0\n1\n").unwrap().output == "1"
-
-
-def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Whitespace", 303)
-    _check_one_run_under_a_zero_top()
-    _check_many_runs_stay_poly_n()
-
-
-def _check_many_runs_stay_poly_n() -> None:
-    from esolangs.languages.whitespace.generator import _folded_push
-
-    # 16 runs at n=10 exceeds the n-run cap, keeping K and steps O(n^2).
-    table = ("0" * 64 + "1" * 64) * 8
-    assert _folded_push(table) is None
-
-
-def _check_one_run_under_a_zero_top() -> None:
-    """A folded one run is -1 only at the top; below a zero top it is 2**L - 1.
-
-    Complementing the top input moves this table's zero run to the top, and
-    the shipped fold once printed 1 on all 128 rows below it.
-    """
-    table = "0" * 129 + "1" * 127
-    artifact = esolangs.generate("Whitespace", table)
-    for row in (0, 1, 127, 128, 129, 255):
-        stdin = artifact.bind(list(map(int, f"{row:08b}"))).stdin
-        output = run("Whitespace", artifact.source, stdin=stdin).unwrap().output
-        assert output == table[row], row
-
-
 def _check_walks() -> None:
     """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
     for rule, size in (
-        (lambda row: row & row >> 1 > 0, 155),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 265),
+        (lambda row: row & row >> 1 > 0, 190),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 311),
     ):
         table = "".join(str(int(rule(row))) for row in range(256))
         assert len(esolangs.generate("Whitespace", table).source) == size

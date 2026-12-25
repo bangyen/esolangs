@@ -1,11 +1,13 @@
-Set 4 *48
-Set 5 *48
-Set 6 *49
-Input 0
-Toggle 0
-Input 1
-Toggle 1
-Set 0 |1
-Set 0 -92
-Output |0
+Set 48 3
+Set 50 49
+Set 51 3
+Set 52 3
+Set 53 48
+Input *0
+Toggle *0
+Move |*0
+Move |0
+Copy 6 2 2
+Copy 1 -5 4
+Output 50
 Halt

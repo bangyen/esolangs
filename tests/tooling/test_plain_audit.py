@@ -1,0 +1,57 @@
+"""Every optimization is listed and clears the bar, and plain programs are right."""
+
+import importlib
+import itertools
+import random
+
+import pytest
+
+from esolangs.registry import LANGUAGES
+from scripts import plain_audit
+
+GENERATORS = [
+    name for name, declaration in LANGUAGES.items() if declaration.backend is not None
+]
+
+
+@pytest.mark.parametrize("name", GENERATORS)
+def test_plain_generators_answer_every_row(name) -> None:
+    chosen = importlib.import_module(
+        f"esolangs.languages.{LANGUAGES[name].runtime.interpreter}.tests.plain"
+    )
+    rng = random.Random(name)
+    tables = ["".join(bits) for bits in itertools.product("01", repeat=4)]
+    tables += ["01", "10", *(f"{rng.getrandbits(1 << n):0{1 << n}b}" for n in (3, 4))]
+    tables = plain_audit.admitted(name, tables)
+    assert tables
+    for table in tables:
+        n = len(table).bit_length() - 1
+        rows = [[int(bit) for bit in f"{row:0{n}b}"] for row in range(len(table))]
+        got = plain_audit.answers(name, chosen.plain, table, rows)
+        assert "".join(got) == table
+
+
+@pytest.mark.parametrize("name", GENERATORS)
+def test_every_optimization_is_listed(name) -> None:
+    """With each route in ``ROUTES`` off, the generator writes the plain program."""
+    rng = random.Random(name)
+    tables = ["".join(b) for n in (2, 4) for b in itertools.product("01", repeat=n)]
+    tables += [f"{rng.getrandbits(1 << n):0{1 << n}b}" for n in (3, 4, 5, 6)]
+    tables += [plain_audit.benchmark(6)[family] for family in ("parity", "greater")]
+    assert plain_audit.unlisted(name, tables) == []
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence("an optimization that later work made worthless")
+@pytest.mark.parametrize("name", GENERATORS)
+def test_every_optimization_clears_the_bar(name) -> None:
+    """Each route alone saves 10% on two tables or more: size, or steps for free."""
+    found = plain_audit.price([name], 2)[name]
+    assert [label for label, sizes in found.items() if isinstance(sizes, str)] == []
+    assert plain_audit.failing(found) == []
+
+
+def test_every_grid_language_is_measured_by_area() -> None:
+    by_area = {name for name in GENERATORS if plain_audit.by_area(name)}
+    category = {name: LANGUAGES[name].runtime.category for name in GENERATORS}
+    assert {name for name in GENERATORS if category[name] == "grid_based"} <= by_area

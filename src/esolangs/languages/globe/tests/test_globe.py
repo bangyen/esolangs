@@ -140,47 +140,28 @@ def _check_large_projected_layout() -> None:
         template = language.generate(table, balance=balance)
         assert isinstance(template.source, str)
         if not balance:
-            assert len(template.source) == 790
+            assert len(template.source) == 852
         for row in (0, 1, 42, 127, 128, 255, 65535):
             native = language.instantiate(template, list(map(int, f"{row:016b}")))
             assert esolangs.read_answer("Globe", _output(native.source)) == table[row]
 
 
-@pytest.mark.medium
-def test_quarter_folds_steer_every_constant_quarter(monkeypatch) -> None:
-    from random import Random
-
+def test_balance_may_leave_the_counted_route() -> None:
+    """The sum of the inputs can ship shorter but less square than the blocks."""
     import esolangs
     from esolangs.generation.wrap import balance_score
     from esolangs.languages.globe import generator
 
-    language = esolangs.Language("Globe")
-    for n in (3, 4, 6):
-        quarter = 1 << (n - 2)
-        # Parity keeps every other quarter, and so both halves, live.
-        live = "".join(str(i.bit_count() & 1) for i in range(3 * quarter))
-        for q in range(4):
-            for digit in "01":
-                table = live[: q * quarter] + digit * quarter + live[q * quarter :]
-                assert generator._constant_quarters(table, n) == [q]
-                layout = generator._quartered(table, n, q)
-                with monkeypatch.context() as patch:
-                    patch.setattr(generator, "_layout", lambda *_, fixed=layout: fixed)
-                    template = language.generate(table)
-                for row, expected in enumerate(table):
-                    bits = list(map(int, f"{row:0{n}b}"))
-                    native = language.instantiate(template, bits).source
-                    assert esolangs.read_answer("Globe", _output(native)) == expected
-    # The race picks it from n=13: 2,410 chars against 2,648 here.
-    rows = f"{Random(13).getrandbits(6144):06144b}"
-    assert "\nL1Z:" in generator.globe("1" * 2048 + rows)
-    # The counted route can ship shorter but less square than the plain layout.
     table = "0" * 31 + "1"
-    folded, plain = generator._layout(table).source, generator._layout(table, 0).source
-    assert len(folded) < len(plain)
-    assert balance_score(plain)[0] < balance_score(folded)[0]
+    counted, blocks = (
+        generator._layout(table).source,
+        generator._layout(table, 0).source,
+    )
+    assert len(counted) < len(blocks)
+    assert balance_score(blocks)[0] < balance_score(counted)[0]
+    language = esolangs.Language("Globe")
     balanced = language.generate(table, balance=True)
-    assert balance_score(balanced.source)[0] <= balance_score(plain)[0]
+    assert balance_score(balanced.source)[0] <= balance_score(blocks)[0]
     for row, expected in enumerate(table):
         native = language.instantiate(balanced, list(map(int, f"{row:05b}"))).source
         assert esolangs.read_answer("Globe", _output(native)) == expected

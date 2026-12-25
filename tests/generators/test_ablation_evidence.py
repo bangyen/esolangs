@@ -19,7 +19,7 @@ from esolangs.registry import LANGUAGES
 from scripts.docs import ablation_replay, ablations
 from tests.support.reference import REFERENCE
 
-_BASELINE = "f7b3e290cf5e6fc555bdeb87a9570d76ef9d4fd7"
+_BASELINE = "67d1e2b188ef18ef104e968e4dd28f326a061ffc"
 #: Each replays at ``_BASELINE``, so a language audited only since cannot be one.
 _PILOTS = {
     next(
@@ -40,27 +40,12 @@ _PILOTS = {
 }
 
 
-def _cases():
-    for name in sorted(LANGUAGES):
-        audits = ablations.load_groups(name)
-        bands = [
-            record.band
-            for audit in audits.values()
-            for record in audit.records.values()
-            if isinstance(record, ablation_replay.ReplayRecord)
-        ]
-        marks = pytest.mark.slow if "slow" in bands else pytest.mark.medium
-        yield pytest.param(name, audits, id=name, marks=marks)
-
-
-@pytest.mark.parametrize(
-    ("language", "audits"),
-    [],
-)
+@pytest.mark.weekly
+@pytest.mark.cost_evidence("107 ledger sizes went stale while this ran no cases")
+@pytest.mark.parametrize("language", sorted(LANGUAGES))
 @pytest.mark.usefixtures("retired_source_adapters")
-def test_audit_evidence(
-    language: str, audits: dict[str, ablations.AuditFile], tmp_path: Path, monkeypatch
-) -> None:
+def test_audit_evidence(language: str, tmp_path: Path, monkeypatch) -> None:
+    audits = ablations.load_groups(language)
     if LANGUAGES[language].backend is not None:
         assert "ablations" in audits
         audit = audits["ablations"]
@@ -171,10 +156,10 @@ def _controls(tmp_path, monkeypatch):
         "audited": date(2026, 11, 5),
         "witness": {"arity": 2, "rule": "parity"},
         "baseline_revision": revision,
-        "source": {"unit": "chars", "before": 186, "after": len(source)},
+        "source": {"unit": "chars", "before": 50, "after": len(source)},
         "balanced": {
             "unit": "cells",
-            "before": 190,
+            "before": 50,
             "after": grid_area(balanced),
         },
         "scale": 1,

@@ -41,9 +41,6 @@ def walked(table: str, n: int, most: int, label: str) -> str:
         return ""
     sections = [_ordered(found.moves[bit]) for bit in (0, 1)]
     ones = [j for j, answer in enumerate(found.answers) if answer]
-    zeros = [j for j, answer in enumerate(found.answers) if not answer]
-    hit = int(len(ones) <= len(zeros))
-    tested = ones if hit else zeros
     top, end = object(), object()
     other = object()
     parts: list[object] = ["1" + "5" * n, top, "3B992", ("7V8", other), "3"]
@@ -62,10 +59,15 @@ def walked(table: str, n: int, most: int, label: str) -> str:
             # A read 1 still has to step back to the state.
             parts.append(("8", end))
     parts += [end, "1270", ("8", top), "33"]
-    for j in tested:
+    for j in ones:
         after = object()
-        parts += [(f"7{label[j]}8", after), "11" + _print(hit), after]
-    parts.append("11" + _print(1 - hit))
+        parts += [(f"7{label[j]}8", after), "11" + _print(1) + "0", after]
+    parts.append("11" + _print(0))
+    return _numbered(parts, most, label)
+
+
+def _numbered(parts: Sequence[object], most: int, label: str) -> str:
+    """Spell the markers and the jumps to them, or ``""`` past ``most`` markers."""
     marks = [part for part in parts if type(part) is object]
     if len(marks) > most:
         return ""
@@ -83,4 +85,4 @@ def walked(table: str, n: int, most: int, label: str) -> str:
 
 def _print(bit: int) -> str:
     """Raise a blank cell to ``0`` or ``1`` and print it."""
-    return _add(48 + bit) + "A0"
+    return _add(48 + bit) + "A"

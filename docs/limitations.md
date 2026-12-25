@@ -169,35 +169,17 @@ characters: never smaller, so not shipped (notes/tubes-sqrt, 2026-12-21).
 Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
-keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
-FALSE's `poly n` split cost 1.36x at n = 12. Kiss's shared route reaches `T**2` workspace only
-because shared references are charged each time: its lazy state is an
-unforced chain that each level copies into w pending arguments, and at
-w = 16, n = 14 the peak holds 2,700,700 charged atoms in 4,540 distinct nodes
-from 10,567 characters (2026-12-22). Applying the state before passing it
-down cut that peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
-places an argument as `K c f`, which references `f` (2026-12-08).
-Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
-program (`T log² T` steps) because each round re-appends a P-bit copy of
-every input still to be read, 84-86% of its tag steps on narrow tables at
-n = 12 and 14. The copy must stay that long: a tag `0` appends nothing, so an
-input survives only as a present `1`, and an absent copy must not move the
-phase. Carrying inputs as phases fails because material derived from an
-earlier queue item always stays ahead of later material, so a copy's length
-drifts every later read by the running sum of the inputs, never by one
-input alone. Tolerating that drift needs about `m^2` productions, and every
-node region is a production long (2026-12-09).
+keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 
-Malbolge keeps a breadth-first `goto` through sixteen inputs: the cheapest
-closed-form navigation needs 11,364 commands at n = 1 against the search's
-3,539 plus 1,531 slack, the gap in the label phase (2026-10-21). At
+Malbolge's cheapest closed-form navigation needs 11,364 commands at n = 1
+against a breadth-first search's 3,539 plus 1,531 slack, the gap in the label
+phase (2026-10-21). At
 seventeen a per-trit symbolic planner works (8,366 against static taint's
 8,608) but saves no characters. Line's per-operation outline packing
 lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
 1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). Unlambda's last-input echo saved 8.3% and
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
-Smallfuck's root band cell and band 4 saved nothing at n = 7..11;
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist
@@ -223,29 +205,30 @@ queue, and every group start is some address's landing.  Four answers a
 group would cut the word walk 3.2/3.6/6.8% at n = 8/10/12 before its
 two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
 skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
-`@` a one: 84% of n = 12, where the rest (~14%) is newlines and wiring, so
-a cut there needs cells holding several rows' bits and a new reader.  At
-n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
-`/` and `\`, a column a row, and a digit vine enters `^` from the right, so
-the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
-right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
-at n = 7/8/10/12, every row checked: declining, under 20%.
+`@` a one, so a cut there needs cells holding several rows' bits and a new
+reader.  Vines turn only by `/` and `\`, a column a row, and a digit vine
+enters `^` from the right, so the k-th digit tree sits ~8k columns out; writers
+stand over that blank since 2026-12-25.  With them beside it, moving the
+memory-size stems right of the trees and the reader beside the writers saved
+14.4/10.6/6.8/2.5% of the characters at n = 7/8/10/12, under the bar.
 Counting on the pointer's overflow (with 30 cells `^` appends mod 15)
 answers a symmetric table of up to 14 inputs, majority in 566 characters at
 n = 12 (`notes/vines-count/price.py`), but the page (rev. 203360) says "Going
 too far along the memory plane will cause it to wrap around" only beside the
 `b`/`d` buds, so the wrap on `^` is this interpreter's reading.  The shipped
-walk needs no such wrap and takes 695 (2026-12-23).
+walk needs no such wrap and takes 769 (2026-12-24).
 Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
 most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46.  Its
 pointer walks (1,063 of n = 8's 2,175 chars) are near optimal: cells
 renumbered by use save 1.7% and 1.2% (2026-12-21).
-Blindfolded Arithmetic's lookup is 47% and 35% of n = 7, 8: eight
-instructions an input (the bit in three, the divisor `1 + bit * (Q - 1)` in
-two, the division, and Q squared in two), and the 20% bar needs under four,
-so at most 4-8% is left.  Its table registers are already the searched best
-of 12,936 sets.
+Blindfolded Arithmetic takes an input's bit in three instructions, its
+divisor in one, a square a place of its weight and a division.  A divisor
+`1 + bit * (Q - 1)` with Q squared an input saves under 3% over the 12
+benchmark tables.  Its table registers are already the searched best of
+12,936 sets.  Of a random n = 12 program 92% spells the table's integer, 6
+characters a statement and 2.15 bits; the best of 693 sets whose second shift
+register is a digit too saves 7.4% of that (2026-12-25).
 Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
@@ -257,18 +240,9 @@ and a jump number an input over AND (109 against 81 chars at n = 8).  im a
 queue's one conditional, `0x`, fires on a front 1, so an input can only add
 on a 1 and a count of zeros (threshold-2's reversed word, 79 against 64 at
 n = 8) has no reader; its complement half ships as the negated pick
-(2026-12-22).  BrainIf's NAND and NOR (1,401 and 1,376 chars at n = 8
-against OR's 615) are OR plus the 758-char climb: on the all-ones row
+(2026-12-22).  BrainIf's NAND and NOR are OR plus the 758-char climb: on the all-ones row
 every read leaves 49, and a cell reaches 48 only through 48 increments
 guarded by 0..47, so any table answering 0 there pays it.
-Nybbleist's weights mod 16 come from trying up to 225 for the second and
-third class, not from a rule.  Mixed radix (each weight the product of the
-classes before) always works when the classes have at most 16 combinations,
-but makes every sum distinct, and `_counted` spells a label a sum: the search
-finds weights whose sums collide only where the answers agree.  Radix lost on
-27 of 280 random two- and three-class tables at n = 4..10 (+0.42% in all,
-up to +46.3%), 22 of them where radix fits, and on 2 of 204 named and random
-tables (2026-12-24, notes/nybbleist-radix/).
 Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
 the last input's seven padding bits: skipping them saves about 7 characters
 a program but leaves an input byte half-consumed (ruled 2026-12-22).
@@ -277,13 +251,11 @@ See the archived measurements for the other trials.
 
 ### Searches
 
-Malbolge routes the data pointer through fixed landing intervals. Each
-interval is read from cumulative bit masks indexed by landing, and the
-lowest eligible source bit gives the jump. The largest gap between legal
-encodings supplies the initial walk budget. Successive intervals halve it
-until it fits within the reset's alignment walk, then try the exact landing. A fixed reset handles
-backward walks. Continuation pages occupy gaps between readout blocks.
-The earlier scan-greedy router and its fixed-probe lower bounds are
+Malbolge moves the data pointer by the shortest walk with at most one jump
+through a cell whose word is known. Up to twelve inputs a few moves need two
+jumps. Code that runs out of room goes on in the next 729-cell block no
+table cell enters.
+The earlier routers and their fixed-probe lower bounds are
 recorded in the history of this section.
 
 The historical 420-cell routing graph admits an algebraic optimal first
@@ -317,9 +289,8 @@ fixed-probe bound. The
 [executable replay](../src/esolangs/languages/malbolge/tests/proof_navigation.py)
 checks all 10,000 four-cell graph and endpoint combinations.
 
-Short-layout hubs use ternary masks, and stubs use the gaps left by
-held reads. The hub and stub layout checks every occupied cell against the
-readout set.
+The hubs sit on walked cells below the code and the stubs in the first free
+block past it. The build checks every occupied cell against the readout set.
 
 ### Largest input counts
 
@@ -371,7 +342,7 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-1,461 (n=14, area over 2 colours, 2026-12-20), SLOW ACV MAMMALIAN 65;
+1,464 (n=14, area over 2 colours, 2026-12-24), SLOW ACV MAMMALIAN 65;
 Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
 1.35, Q-BAL 1.39.
 
@@ -386,8 +357,7 @@ against 3(n+1); by area, not the 2n+2 characters the search counted);
 1 + i's ignored reads that open a body keep their value (`B$` -> `B`);
 APL's reads line juxtaposes its names (`0&abc|`); BFStack's reads below a
 projection or constant stay (`,<` -> `,`; the search's "n<=3" was wrong).
-The same keep-the-read rule then held for FALSE's stored-input prologues
-and Quassaunt's opening reads; not Underload (every drop changed broke).
+The same keep-the-read rule then held for Quassaunt's opening reads; not Underload (every drop changed broke).
 The search scored the last printed character, so 12 of its 65 hits print
 a non-bit (`-1`, `10`, `01`); Painfuck's all do, or print before the last
 read (`itt` prints `-1` for NOT 0), leaving it no rule.
@@ -410,8 +380,8 @@ outgrow the table must stop at the size it has to beat.
 A row's time should grow as its steps do, about 4x from 14 to 16 inputs;
 on random tables only Line grows faster:
 
-- Line's time is loading, 5.1x from 14 to 16 inputs. A 16-input drawing is
-  313,668 by 300 pixels, loads and runs a row in 28 s and takes 2.1 GB.
+- Line's time is loading, 5x from 14 to 16 inputs. A 16-input drawing is
+  313,668 by 300 pixels, loads and runs a row in 28 s and takes 1.9 GB.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
   Its area per entry tends to at most 0.41 cells, two per five-bit letter.
@@ -419,19 +389,20 @@ on random tables only Line grows faster:
 
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
   `Theta(T)` worst-case source. Each run uses `O(n)` commands and stores
-  input factors, a row address and at most `n - 7` words of answers.
+  input factors, a row address and one word of answers.
 
 #### Sharing repeated subtables
 
 The canonical sharing rule applies unless a measurement or a construction
-exemption covers it. Boolfuck's potential is 2.5% at n=5.
-Piet strips have no jump to a shared subtable. Line and Circuit Diagram
-compare complete layouts by emitted area. Their standalone proofs describe
-the constructions and witnesses
-([Line](proofs/line-sharing.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md)).
+exemption covers it.
+Piet strips have no jump to a shared subtable. Line's tree draws a repeated
+subtable again: a drawing that joined them was larger than its lookup on each
+of the 12 benchmark tables ([proof](proofs/line-sharing.md#equal-subtables)).
+Circuit Diagram compares complete layouts by emitted area
+([proof](proofs/circuit-diagram-sharing.md)).
 
 Back has a construction exemption supported by its admission tests.
-ROTfuck and Dimensional use lookups without decision-tree nodes.
+Boolfuck and ROTfuck use lookups without decision-tree nodes.
 
 #### Ignored inputs and constants
 
@@ -442,16 +413,14 @@ test checks the helpers and declared exceptions. Generators with
 quarter, shipping it where smaller. StackFlow, Dimensional, Trml, Turing
 Code, A Painter Ant and Slow ACV Mammalian fold natively
 (`folding_constant_local`);
-Lorry complements its two leading inputs so a constant half or quarter tops
-the index, where its lookup chain drops it. Malbolge does not fold;
+Lorry withdraws a run of rows that answer alike in one visit. Malbolge does not fold;
 `folding_constant` in its `language.toml` gives the measured reason.
 
 #### Suffix banks
 
 Each word defers its largest repeat in its own body. A bank block needs
 a distinct unused flag at its depth or deeper because a shallower
-ancestor may overwrite its own flag before dispatch. Painfuck uses one
-cell per input level for the pool.
+ancestor may overwrite its own flag before dispatch.
 
 #### Run time and memory
 
@@ -470,43 +439,37 @@ measurements, witnesses and reopening conditions for the older audits.
 
 - Bleh's workspace is linear in T, since pending arguments hold the unread
   literals.
-- IEBEL's first five source maxima are 47, 74, 138, 208 and 342
-  characters. Register banks then undercut the chains, whose ten-input maximum
-  is 5,151. One family attains the maximum read and jump counts together
-  at every arity, within O(T/n) characters of the source ceiling.
-  [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark's `T log T` workspace class is the model's floor, not the layout's: every mark
   is charged its coordinate widths, so any program of Ω(T) cells costs
   Ω(T log T) bits.
-- INTERCAL uses exact per-program statement counts and worst-row written
-  workspace. Its worst-case source size is the packed-word price at every
-  arity. [Proof](proofs/intercal-size.md)
-- Subleq and S*bleq switch from one cell per bit to packed chunks at n=10
-  and n=11 respectively.
+- INTERCAL's source is at most the packed-word price at every arity.
+  [Proof](proofs/intercal-size.md)
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 78 non-`poly n` workspace rows in the [generator
-ledger](proofs/index.md#generator-ledger) (`2D-Reverse`, `B-tapemark`,
-`Bruijndejx`, `Line`, `SendStuff` and `Tubes` `T log T`, `Kiss` `T**2`,
-`A Painter Ant` `sqrt T`, 70 `linear`), 43 are forced by mutable
-program/tape/grid state or string/term/queue rewriting (`///`, `1-866-025-4037`,
-`2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`, `Backstroke`,
-`Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`, `Circlefuck`,
-`Circuit Diagram`, `Combientièm`, `Cyclic tag`, `Dimensional`, `EGL`, `Globe`,
-`Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`, `moar cheese :3`,
-`oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`, `Smu`, `Sonata`,
-`Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`, `Underload`,
-`Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`), and the remaining
-35 (`1 + i`, `3x`, `6-5`, `Back`, `Bifunge`, `Blindfolded Arithmetic`,
-`Boolfuck`, `Bruijndejx`, `Caballo`, `Collatz Multiverse`, `Container`,
-`CreativeScript v2`, `Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`,
-`INTERCAL`, `kxgxyo`, `Line`, `Markont`, `Monotonic Boolfuck`, `Nybbleist`,
-`Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
-`SLOW ACV MAMMALIAN`, `StackFlow`, `Super SNUSP`, `Unsquare`, `Whitespace`,
-`ZTOALC L`) ship packed lookups or shared routes over a larger `poly n` tree.
+Of the 81 non-`poly n` workspace rows in the
+[generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
+`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Line`, `SendStuff` and `Tubes`
+`T log T`, `A Painter Ant` `sqrt T`, 73 `linear`), 43 are forced by mutable
+program/tape/grid state or string/term/queue rewriting (`///`,
+`1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
+`Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
+`Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`, `Dimensional`,
+`EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
+`moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
+`Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`), and
+the remaining 38 (`1 + i`, `3x`, `6-5`, `Algebraic Programming Language`,
+`Back`, `Bifunge`, `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
+`cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
+`Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`,
+`Jumpless Language`, `kxgxyo`, `Line`, `Markont`, `Monotonic Boolfuck`,
+`Nybbleist`, `Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
+`SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Super SNUSP`, `Unsquare`,
+`Whitespace`, `ZTOALC L`) ship packed lookups or
+shared routes over a larger `poly n` tree.
 
 ## Curation
 
@@ -563,8 +526,8 @@ does, so its interpreter invented the core, the invented semantics the
 its one loop example calls an undefined `or`. A page that defers its core
 to a general-purpose host (renamed Python, C++, Java, Lua, Batch or BASIC;
 LOLScript, AggressionAplo) or to other languages' runtimes (Basilisk)
-fixes nothing of its own and fails the same way (user, 2026-11-18; no
-member is affected).
+fixes nothing of its own and fails the same way (2026-11-18; no member is
+affected).
 
 A first implementation's generated answers may not depend on a reading
 the page leaves open. Edge cases may be judgment calls: EOF, limits,
@@ -726,12 +689,7 @@ k >= n - 2 log n, n log n characters each.
 - B-tapemark: the spec leaves the marker moved after a swap ambiguous.
   The alternate reading caused 147 of 218 rows from the default generator
   to hang. Both readings now have a registered dialect with a generator.
-  The alternate marker offset depends on both turn headings, so the
-  experimental common layout used a cancelling lane and an intercept.
-  Its wide prototype worked under both readings at about 30% larger size.
-  Its strip-width rule has an approved exception to the size bar: area
-  falls 46.8% at n=8 and 12.5% at n=14, for +23.9% commands and +57.0%
-  text at n=8. It is one closed-form candidate: no search, table or cap.
+  They share the lookup, its stages a row and a column out under the alternate.
 - Quassaunt rejects the separate `%%Multithread` extension.
 - SendStuff implements the base language; its separate extended version
   adds `/` commands, node sets, fragments and strings.

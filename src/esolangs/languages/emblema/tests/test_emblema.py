@@ -9,7 +9,7 @@ from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
-from esolangs.languages.emblema.generator import _broken, _lookup, _lookups, _Ruler
+from esolangs.languages.emblema.generator import _broken, _held_lookup, _lookups, _Ruler
 from esolangs.languages.emblema.interpreter import _advance, _parse, run
 from esolangs.runtime.io import ScriptedIO
 
@@ -94,19 +94,18 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
                 bit = int(table[row])
                 assert _final(source, swap_values=False) == (bit, bit)
                 assert _final(source, swap_values=True) == (bit, bit)
-    # Inputs held until after the count, at sizes where no such lookup ships.
-    for held in (1, 2, 3):
-        table = f"{random.Random(held).getrandbits(64):064b}"
-        lookup = _lookup(table, held)
-        assert lookup is not None
-        layout = _broken(lookup)
-        for row in range(64):
-            source = layout.source
-            for k in reversed(range(6)):
-                source = source.replace("$$", PAIR[row >> k & 1], 1)
-            for swap_values in (False, True):
-                bit = int(table[row])
-                assert _final(source, swap_values=swap_values) == (bit, bit)
+    # Two inputs held until after the count, at a size where no such lookup ships.
+    table = f"{random.Random(2).getrandbits(64):064b}"
+    lookup = _held_lookup(table, 6)
+    assert lookup is not None
+    layout = _broken(lookup)
+    for row in range(64):
+        source = layout.source
+        for k in reversed(range(6)):
+            source = source.replace("$$", PAIR[row >> k & 1], 1)
+        for swap_values in (False, True):
+            bit = int(table[row])
+            assert _final(source, swap_values=swap_values) == (bit, bit)
     # The readings differ on a program that leaves a and b apart.
     assert _final("st + ! hh\nhh hh", swap_values=True) == (0, 1)
     assert _final("st + ! hh\nhh hh", swap_values=False) == (1, 0)

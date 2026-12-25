@@ -13,7 +13,7 @@ from esolangs.runtime._definition import RuntimeSpec
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import BalanceRequest, GenerationRequest
     from esolangs.generation.wrap import wrap_space_delimited
-    from esolangs.registry._backend import BooleanBackend, SourceLayout
+    from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -27,7 +27,8 @@ def _backend() -> BackendDefinition:
                 "esolangs.languages.quassaunt.generator", "quassaunt_balance_request"
             ),
         ),
-        # Whitespace separates words and a word holds none, so break only there.
+        # The answers are one stored string, indexed without a branch.
+        shape=Shape.LOOKUP,
     )
 
 

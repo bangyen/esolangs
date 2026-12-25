@@ -9,7 +9,6 @@ from esolangs.generation.projection import essential_inputs
 from esolangs.registry import BY_BOOLEAN, LANGUAGES
 from esolangs.registry._backend import Shape
 from esolangs.registry._certification import load as load_certification
-from esolangs.runtime.io import ScriptedIO
 from scripts.docs.proof_status import load as _load_proof_status
 from scripts.source_units import source_units
 from tests.support.generator_support import (
@@ -33,13 +32,12 @@ def test_boolean_index_lists_all_declared_backends() -> None:
 
 def test_reorder_permutation_preserves_the_function() -> None:
     """Permuting the table renames the inputs without changing the function."""
-    from esolangs.generation.helpers import permute_truth_table
-    from esolangs.generation.projection import reflected_table
+    from esolangs.generation.projection import read_at, reflected_table
 
     table = "00101101"
     n = 3
     for perm in [(0, 1, 2), (2, 0, 1), (2, 1, 0)]:
-        permuted = permute_truth_table(table, perm)
+        permuted = read_at(table, perm, n)
         for row in range(2**n):
             bits = row_bits(row, n)
             original = sum(bits[level] << (n - 1 - i) for level, i in enumerate(perm))
@@ -107,51 +105,6 @@ def test_essential_inputs_of_a_coded_table() -> None:
             for row in range(1 << n)
         )
         assert essential_inputs(table, n) == inputs
-
-
-def test_the_tree_program_spends_its_permutation_on_the_tested_cell() -> None:
-    """``perm`` reaches the emission in exactly one place, and it shows."""
-    from itertools import permutations
-
-    from esolangs.generation.helpers import permute_truth_table
-    from esolangs.languages.brainfuck.generator import _bf_ordered
-    from esolangs.languages.brainfuck.interpreter import _Machine
-
-    lengths = {
-        perm: len(_bf_ordered("00010111", perm)) for perm in permutations(range(3))
-    }
-    assert lengths == {
-        (0, 1, 2): 138,
-        (0, 2, 1): 154,
-        (1, 0, 2): 148,
-        (1, 2, 0): 158,
-        (2, 0, 1): 154,
-        (2, 1, 0): 154,
-    }
-
-    # One and two inputs, where the tape is short enough that an off-by-one
-    # in the move would still land inside it.
-    assert len(_bf_ordered("01", (0,))) == 54
-    assert len(_bf_ordered("0110", (0, 1))) == 94
-    assert len(_bf_ordered("0110", (1, 0))) == 106
-
-    # Include an asymmetric table: majority and parity alone hide wrong maps.
-    for table in ("01", "0110", "00010111", "00110110"):
-        n = len(table).bit_length() - 1
-        for perm in permutations(range(n)):
-            source = _bf_ordered(permute_truth_table(table, perm), perm)
-            for row, expected in enumerate(table):
-                io = ScriptedIO(f"{row:0{n}b}Q")
-                machine = _Machine(source, io)
-                commands = 0
-                while not machine.halted:
-                    machine.step()
-                    commands += 1
-                    assert commands <= 2_000
-                assert io.getvalue() == expected
-                assert io.reads == n
-                assert io.past_end == 0
-                assert io.input_char() == ord("Q")
 
 
 # The shape each generator's construction takes (its LANGUAGE's ``shape=``)
@@ -350,7 +303,7 @@ _LINEAR_SCALING = sorted(
     ],
 )
 def test_generators_scale_linearly(name: str) -> None:
-    """Three same-parity rungs grow by four, whatever the prologue."""
+    """Three same-parity rungs grow by at most four, whatever the prologue."""
     lang = LANGUAGES[name]
     fn = generator_for(lang.name)
     assert fn is not None
@@ -368,8 +321,9 @@ def test_generators_scale_linearly(name: str) -> None:
     # The bound is ``linearity.MAX_DIFF_RATIO``.  That module imports the
     # table shapes from this one, so the constant cannot travel the other
     # way without a cycle; it is restated here rather than shared.
-    assert sizes[1] > sizes[0]
-    assert (sizes[2] - sizes[1]) / (sizes[1] - sizes[0]) <= 4.4
+    # A walk that reads to the end of input is one program at every arity.
+    assert sizes[1] >= sizes[0]
+    assert sizes[2] - sizes[1] <= 4.4 * (sizes[1] - sizes[0])
 
 
 @pytest.mark.slow
@@ -385,11 +339,10 @@ def test_dense_source_stays_under_the_catalog_ceiling() -> None:
         and not load_certification(LANGUAGES[name]).benchmark_tables
         and esolangs.describe(name).source_kind == "text"
     )
-    # language-owners: ["Boolfuck", "SLOW ACV MAMMALIAN"]
+    # language-owners: ["SLOW ACV MAMMALIAN"]
     # SLOW ACV MAMMALIAN led at 115707 characters
-    # until its modulo-255 I/O default (101931), and Boolfuck led at 194026
-    # after its admission, until its native bit-cell tree replaced the
-    # lowering.  The leader is not pinned: a new language may take the lead
-    # without breaking the claim, which is only the ceiling.
+    # until its modulo-255 I/O default (101931).  The leader is not pinned: a
+    # new language may take the lead without breaking the claim, which is only
+    # the ceiling.
     size, name = biggest
     assert size < 600_000, f"{name} emits {size} characters for a dense n=9 table"

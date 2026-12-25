@@ -16,7 +16,7 @@ first pass starts painting; each painted cell is entered by a pair such as
 ``nN``, which steps once whatever its colour, so a pass repaints the same cells.
 
 Size:
-    T chars for the steps and one a marked row, T/2 at most; 5X + 15Y to set
+    T chars for the steps and one a row of a one; 5X + 15Y to set
     the index, paint and gather, near 17 sqrt T.
 """
 
@@ -33,20 +33,18 @@ def levels(essential: int) -> int:
 
 
 def folded(
-    table: str, weights: Sequence[int], slot: InputSlot, *, marked: str
-) -> list[TemplateToken]:
-    """Lay the scan out; rows holding ``marked`` hop.  Needs three inputs."""
+    weights: Sequence[int], table: str, slot: InputSlot
+) -> list[TemplateToken] | None:
+    """Lay the scan out, or None below three live inputs."""
     u = sum(map(bool, weights))
+    if u < 3:
+        return None
     k = levels(u)
     rows, cols = 1 << k, 1 << (u - k)
-    if marked == "1":
-        # Both kinds rest one column west of the walls' nearer one.  C lies
-        # west of the walls, and a wall cell above the top level holds its hops.
-        start = "sw" + "s" * (2 * rows - 1) + "sSPe" + "nNP" + "neEPnwWP" * rows
-        out: list[TemplateToken] = [start + "n" + "e" * (cols + 1)]
-    else:
-        start = "swee" + "s" * (2 * rows) + "sSPwww" + "nNP" + "neEP"
-        out = [start + "nwWPneEP" * (rows - 1) + "nn" + "e" * cols]
+    # Both kinds rest one column west of the walls' nearer one.  C lies west of
+    # the walls, and a wall cell above the top level holds its hops.
+    start = "sw" + "s" * (2 * rows - 1) + "sSPe" + "nNP" + "neEPnwWP" * rows
+    out: list[TemplateToken] = [start + "n" + "e" * (cols + 1)]
     # Paint A, then go to the lane, a row north of the top level's scan row and
     # a column east of the scan, along P's row: no pass paints that.
     out.append("eEPs" + "e" * (cols + 1) + "n")
@@ -69,8 +67,8 @@ def folded(
         east = level & 1
         row = table[level * cols : (level + 1) * cols][:: -1 if east else 1]
         walk = "we"[east]
-        out.append("".join(walk + "N" * (bit == marked) for bit in row))
+        out.append("".join(walk + "N" * (bit == "1") for bit in row))
         # One step more, so that no ant comes down onto A.
         out.append(walk * (level < rows - 1) + "ss")
-    out.append("w" * (2 * cols + 1) + ("WnW" if marked == "1" else "N"))
+    out.append("w" * (2 * cols + 1) + "WnW")
     return out

@@ -20,8 +20,8 @@ from esolangs.languages.cod.interpreter import (
     _Cod,
     _move,
     _parse,
-    _readers,
 )
+from esolangs.languages.cod.tests.cod_compiler import readers
 
 BIG = 10**9  # the class of a value beyond the bound, with its sign
 _STAND_IN = 10**6  # a value of that class
@@ -57,7 +57,7 @@ class _Graph:
         out: Step
         try:
             to = _move(self.image, cod)[:2]
-            if _readers((cod,), self.image):
+            if readers((cod,), self.image):
                 out = ("read", [], to)
             else:
                 after, _ = _advance((cod,), self.image, ())
@@ -171,7 +171,7 @@ def decide(
         if ticks is not None:
             for _ in range(ticks):
                 try:
-                    k = _readers(state, image)
+                    k = readers(state, image)
                     if k > len(feed):
                         return "error", loop
                     state, _ = _advance(state, image, feed[:k])

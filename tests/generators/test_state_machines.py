@@ -3,8 +3,8 @@
 from itertools import combinations
 from math import gcd
 
-from esolangs.generation.machine import Machine, machine, machines
-from esolangs.generation.projection import read_at
+from esolangs.generation.machine import Machine, machine, paired
+from esolangs.generation.projection import named_orders, read_at
 from esolangs.generation.remainder import codes, residues
 
 
@@ -44,8 +44,8 @@ def test_a_machine_answers_its_table_with_few_states() -> None:
             bits = [row >> (n - 1 - i) & 1 for i in range(n)]
             assert _answer(found, bits) == (table[row] == "1")
     # In step, two numbers compare with as many states at any width.
-    walks = {tuple(order): walk for order, walk in machines(_table(_less, 6), 6)}
-    in_step = walks[0, 3, 1, 4, 2, 5]
+    in_step = machine(read_at(_table(_less, 6), [0, 3, 1, 4, 2, 5], 6))
+    assert in_step is not None
     assert len(in_step.answers) == 5
     table = read_at(_table(_less, 6), [0, 3, 1, 4, 2, 5], 6)
     for row in range(64):
@@ -65,7 +65,9 @@ def test_a_sum_carries_one_bit_from_the_last_input() -> None:
     for half in (4, 5):
         size = 1 << half
         table = _table(lambda row, s=size: row // s + row % s >= s, 2 * half)
-        walks = list(machines(table, 2 * half, 15))
+        orders = [*named_orders(range(2 * half))]
+        found = [machine(read_at(table, order, 2 * half), 15) for order in orders]
+        walks = [pair for pair in zip(orders, found, strict=True) if pair[1]]
         assert [len(walk.answers) for _, walk in walks] == [5, 4]
         order, walk = walks[1]
         assert order[:2] == [2 * half - 1, half - 1]
@@ -93,3 +95,21 @@ def test_one_number_holds_any_moves() -> None:
         moves = [found[7 * k % states] for k in range(len(moduli))]
         number = residues(zip(moduli, moves, strict=True))
         assert [number % modulus for modulus in moduli] == moves
+
+
+def test_paired_steps_a_machine_two_inputs_at_a_time() -> None:
+    for rule in (lambda row: row >> 4 < row & 15, lambda row: row >> 4 & row & 15):
+        table = _table(lambda row, rule=rule: bool(rule(row)), 8)
+        found = paired(table, 8)
+        assert found is not None
+        for row, bit in enumerate(table):
+            state: int | None = found.start
+            for at in (3, 2, 1, 0):
+                assert state is not None
+                state = found.moves[2 * (row >> at + 4 & 1) + (row >> at & 1)][state]
+            assert state is not None
+            assert found.answers[state] == bool(int(bit))
+        # Every state kept is one some pairs reach.
+        moved = {to for half in found.moves for to in half} | {found.start}
+        assert moved >= {*range(len(found.answers))}
+    assert paired("0" * 8, 3) is None

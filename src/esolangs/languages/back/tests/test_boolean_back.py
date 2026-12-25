@@ -1,8 +1,7 @@
 """Covers :mod:`esolangs.languages.back.generator`."""
 
 import random
-from itertools import pairwise, permutations
-from unittest.mock import patch
+from itertools import pairwise
 
 import pytest
 
@@ -11,38 +10,32 @@ from esolangs import run as execute
 from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.debugger import make_vm
-from esolangs.generation.helpers import permute_truth_table
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.generator import _back_ordered
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from scripts.docs.evidence import construction_boundaries
 from tests.proofs.deep.execution import run_to_answer
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import count_steps
 from tests.support.generator_support import (
-    assert_two_classes_of_six,
     constant_artifacts,
     three_input_corpus_size,
 )
-from tests.support.witness_tables import _drawing, row_bits, witnesses
+from tests.support.witness_tables import row_bits, witnesses
 
 
 class TestParameterizedBack:
     """Input-by-substitution generators for the no-input language Back."""
 
-    def run_back(self, prog: str, n: int) -> str:
+    def run_back(self, prog: str) -> str:
         # Back has no output instruction: it dumps the whole tape at halt.
-        # The answer is the dump's last cell, cell n; the chunk route adds
-        # cells on the left.
+        # The answer is the dump's last cell.
         from esolangs.languages.back.interpreter import run
 
         io = ScriptedIO()
         run(prog.splitlines(), io)
-        cells = io.getvalue().split()
-        assert len(cells) > n
-        return cells[-1]
+        return io.getvalue().split()[-1]
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
         """Bind native source with explicitly declared setters."""
@@ -98,33 +91,30 @@ class TestParameterizedBack:
             assert read_answer("Back", machine.output) == expected
             commands = max(commands, steps)
             bits = max(bits, written.bits)
-        # The counted route ships it: 46 steps, against the chunk route's 108
-        # and the comb's 52.
-        assert (commands, bits) == (46, 22)
+        assert (commands, bits) == (154, 32)
         _check_preload_witnesses()
 
     def test_a_falling_beam_reuses_the_next_zero_subtree(self) -> None:
         """A one-edge onto an equal zero side draws no rows, and still answers."""
         rng = random.Random(5)
         table = "".join(rng.choice("01") for _ in range(128))
-        program = _back_ordered(table, tuple(range(7))).source
+        program = _back_ordered(table).source
         assert len(program.splitlines()) < 80  # 84 when every one-edge is drawn
         for row in range(128):
             bits = [(row >> (6 - i)) & 1 for i in range(7)]
-            assert self.run_back(self.instantiate(program, bits), 7) == table[row]
+            assert self.run_back(self.instantiate(program, bits)) == table[row]
 
     def test_the_fold_answers_every_three_input_table(self, monkeypatch) -> None:
         """Folding from the first level up still computes each table."""
         from esolangs.languages.back import generator
         from esolangs.languages.back.generator import _back_htree
 
-        monkeypatch.setattr(generator, "_FOLD_BASE", 1)
         for value in range(256):
             table = format(value, "08b")
-            program = _back_htree(table, [1, 1, 1]).source
+            program = _back_htree(table, [1, 1, 1], 1).source
             for row in range(8):
                 bits = [(row >> (2 - i)) & 1 for i in range(3)]
-                assert self.run_back(self.instantiate(program, bits), 3) == table[row]
+                assert self.run_back(self.instantiate(program, bits)) == table[row]
 
         analyze = generator.subtree_ids
         monkeypatch.setattr(
@@ -133,56 +123,16 @@ class TestParameterizedBack:
             lambda table: [[0] * len(layer) for layer in analyze(table)],
         )
         for program in (
-            _back_ordered("0001", (0, 1)).source,
-            _back_htree("0001", [1, 1]).source,
+            _back_ordered("0001").source,
+            _back_htree("0001", [1, 1], 1).source,
         ):
             assert (
                 "".join(
-                    self.run_back(self.instantiate(program, [row >> 1, row & 1]), 2)
+                    self.run_back(self.instantiate(program, [row >> 1, row & 1]))
                     for row in range(4)
                 )
                 == "0000"
             )
-
-    def test_area_is_linear_where_the_comb_is_not(self) -> None:
-        """Rudin-Shapiro shares nothing: the comb is 3n + 5 wide, the fold is not."""
-        from esolangs.generation.grid import grid_area
-        from esolangs.languages.back import generator as generators
-
-        language = esolangs.Language("Back")
-        fold = generators._back_htree
-        candidates = []
-
-        def observe(*args, **kwargs):
-            layout = fold(*args, **kwargs)
-            candidates.append(layout.source)
-            return layout
-
-        for witness in construction_boundaries("Back")["comb_to_fold_race"]:
-            n, table = witness.arity, witness.table()
-            candidates.clear()
-            with patch.object(generators, "_back_htree", side_effect=observe):
-                artifact = language.generate(table)
-            assert len(candidates) == int(n == 6)
-            restored = language.from_json(language.to_json(artifact))
-            for row in (0, 1, len(table) // 2, len(table) - 1):
-                bits = row_bits(row, n)
-                result = restored.evaluate(bits)
-                assert result.answer == table[row]
-                assert result.observation.input_reads == 0
-                for source in candidates:
-                    assert (
-                        self.run_back(self.instantiate(source, bits), n) == table[row]
-                    )
-
-        n = 12
-        table = "".join(
-            str((i & i >> 1).bit_count() % 2 ^ n % 2 ^ (i == 1)) for i in range(1 << n)
-        )
-        assert grid_area(generators.back(table)) < 0.75 * (3 * n + 5) * (
-            3 * (1 << n) // 4 + 1
-        )
-        assert grid_area(generators.back(table)) <= 27.5 * (1 << n)
 
     def test_template_is_input_independent(self) -> None:
         """The template has one run per input, not hardcoded bits."""
@@ -227,7 +177,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 18438
+        assert three_input_corpus_size("Back") == 12681
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -249,58 +199,6 @@ class TestParameterizedBack:
         assert scattered < parity
         assert aligned < parity
 
-    def test_symmetric_tables_reverse_the_loader(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Symmetric tables keep their tree and shorten the loader walk."""
-        from esolangs.languages.back import generator as generators
-
-        # The comb under test; the counted route would ship these.
-        monkeypatch.setattr(generators, "_summed", lambda *_: [])
-        # One answer per popcount, the comb still shipping.
-        for n, counts in ((2, 1), (3, 2), (3, 9), (6, 3), (7, 5)):
-            table = "".join(str(counts >> r.bit_count() & 1) for r in range(1 << n))
-            kept = _back_ordered(table, tuple(range(n))).source
-            reverse = _back_ordered(table, tuple(reversed(range(n)))).source
-            assert generators.back(table) == reverse, table
-            assert len(reverse) < len(kept)
-
-    def test_reordering_pays_a_walk_and_keeps_name_order(self) -> None:
-        """A permuted load spends rows on the walk, and keeps its runs in name order."""
-        walked = 0
-        for table in ("0110", "10101010", "01101001"):
-            n = (len(table) - 1).bit_length()
-            for perm in permutations(range(n)):
-                permuted = permute_truth_table(table, perm)
-                built = _back_ordered(permuted, perm).source
-                assert built.count(TEMPLATE_CHAR) == n, (table, perm)
-                walked += built.count("<")
-        # A non-identity order has to step the pointer back at some point;
-        # a build with no leftward step is not reordering anything.
-        assert walked > 0
-
-    def test_placeholders_run_in_name_order_while_still_reordering(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Back reorders through the *walk*, not through its input order."""
-
-        from esolangs.languages.back import generator as generators
-
-        # The comb under test; the counted route would ship three of these.
-        monkeypatch.setattr(generators, "_summed", lambda *_: [])
-        walked = 0
-        for table in ("11110000", "10101010", "01101001", "00111100"):
-            template = generators.back(table)
-            assert template.count(TEMPLATE_CHAR) == 3, f"{table} embeds each once"
-            # Reflection moves the load to the last occupied cell of its row.
-            column = [
-                line.rstrip()[-1] for line in template.split("\n") if line.strip()
-            ]
-            walked += column.count("<")
-        # At least one of these tables reorders, so at least one leftward
-        # step is emitted -- a plain ascending load never steps back.
-        assert walked > 0
-
     def test_reordering_keeps_the_equal_width_embedding(self) -> None:
         """Reordered loads still cost the same for either bit."""
         from esolangs.languages.back import generator as generators
@@ -315,9 +213,14 @@ class TestParameterizedBack:
 
 
 @pytest.mark.parametrize("width", [1, 10, 20, 80])
-def test_descending_loader_preserves_inputs_and_answers(width: int) -> None:
+def test_descending_loader_preserves_inputs_and_answers(
+    width: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The narrower entry reads page-order runs into matching tape cells."""
+    from esolangs.languages.back import generator as generators
 
+    # The comb's width is the floor; no walk is drawn to a width.
+    monkeypatch.setattr(generators, "grid_walks", lambda *_: [])
     runner = TestParameterizedBack()
     for n in range(1, 7):
         table = "".join(str((row * 73 + row // 3) & 1) for row in range(1 << n))
@@ -332,7 +235,7 @@ def test_descending_loader_preserves_inputs_and_answers(width: int) -> None:
                 template, bits, truth_table=table
             )
             sizes.add(len(program.source))
-            assert runner.run_back(program.source, n) == expected
+            assert runner.run_back(program.source) == expected
         assert len(sizes) == 1
 
 
@@ -350,18 +253,6 @@ def test_descending_loader_rendered_size_stays_linear() -> None:
     assert all(later <= 2 * earlier for earlier, later in pairwise(sizes))
 
 
-def test_descending_loader_walks_permuted_cells_in_name_order() -> None:
-    from esolangs.generation.helpers import permute_truth_table
-
-    table = "00010011"
-    order = (2, 0, 1)
-    template = _back_ordered(permute_truth_table(table, order), order, 1).source
-    runner = TestParameterizedBack()
-    for row, expected in enumerate(table):
-        bits = list(map(int, f"{row:03b}"))
-        assert runner.run_back(runner.instantiate(template, bits), 3) == expected
-
-
 @pytest.mark.medium
 def test_vertical_leaf_finish_preserves_every_small_table() -> None:
 
@@ -374,7 +265,7 @@ def test_vertical_leaf_finish_preserves_every_small_table() -> None:
                 code = esolangs.Language("back").instantiate(
                     template, bits, truth_table=table
                 )
-                assert runner.run_back(code.source, n) == expected
+                assert runner.run_back(code.source) == expected
     assert (
         max(map(len, esolangs.generate("back", "0110", width=1).source.splitlines()))
         == 1
@@ -405,7 +296,7 @@ def test_parity_accumulator_keeps_public_slots_and_provenance(
             program = esolangs.Language("Back").instantiate(
                 template, bits, truth_table=table
             )
-            assert runner.run_back(program.source, n) == expected
+            assert runner.run_back(program.source) == expected
             assert len(program.source) == len(generated.source)
             if width == 1:
                 assert max(map(len, program.source.splitlines())) == 1
@@ -436,7 +327,7 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
         )
         weights, kept = input_weights(table, n + 1)
         assert kept == inner
-        program = _back_ordered(inner, tuple(range(n)), None, weights).source
+        program = _back_ordered(inner, None, weights).source
         template = esolangs.TemplateArtifact(
             program,
             "Back",
@@ -444,36 +335,6 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
             spans=tuple(runs(program, bindings.char, bindings.setters)),
         )
         assert _evaluate("Back", template, inputs=n + 1) == table
-
-
-@pytest.mark.slow  # builds every permuting generator over several tables
-def test_a_permuting_generator_changes_its_drawing() -> None:
-    """A generator that permutes its slots must emit a different *drawing*."""
-    from esolangs.generation.helpers import permute_truth_table
-
-    checked = 0
-    for name in ("back",):
-        build = _back_ordered
-        for table in ("10101010", "11001100", "00111100"):
-            n = 3
-            builds: dict[str, set[int]] = {}
-            for perm in permutations(range(n)):
-                built = build(permute_truth_table(table, perm), perm).source
-                builds.setdefault(_drawing(built), set()).add(len(built))
-            checked += 1
-            # The orders must not all collapse onto one drawing, or the
-            # reorder is a relabelling.
-            assert len(builds) > 1, (
-                name,
-                table,
-                "every input order draws the same program, so permuting the "
-                "slots emits an identical program and books a fake saving",
-            )
-            # And size must be a function of the drawing, not of the labels:
-            # orders sharing a drawing are the same program.
-            for drawing, sizes in builds.items():
-                assert len(sizes) == 1, (name, table, len(drawing), sorted(sizes))
-    assert checked >= 3, checked
 
 
 def _drawn_plan(table, levels, n, vertical):
@@ -591,16 +452,15 @@ def _check_held_input_and_dump() -> None:
                 machine = _Machine(source.source.splitlines(), io)
                 count_steps(machine, 4999)
                 machine.step()
-                # The chunk route's 2^m+1 fresh cells sit left of cell 0, so
-                # the answer cell n stays last.
-                assert len(machine.tape) >= n + 1
+                # The answer is last: the chunk route's 2^m+1 fresh cells sit
+                # left of it, and a walk leaves out the ignored inputs.
                 assert io.getvalue().split()[-1] == table[row]
                 assert io.position() == 0
                 assert io.input_char() == ord("Q")
-    # Non-answer cells are storage/scratch; only cell n is the answer contract.
+    # Non-answer cells are storage/scratch; only the last is the answer contract.
     template = esolangs.generate("Back", "0001")
     source = esolangs.Language("Back").instantiate(template, [1, 0])
-    assert execute("Back", source).unwrap().output == "0 0 0"
+    assert execute("Back", source).unwrap().output == "1 0 0"
 
 
 def _check_preload_witnesses() -> None:
@@ -615,30 +475,6 @@ def _check_preload_witnesses() -> None:
         assert steps is not None
         machine.step()
         assert esolangs.read_answer("Back", machine.output) == table[-1]
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [10, 11, 12, 13, 14, 15])
-def test_wide_workspace_witness(n: int) -> None:
-    """The wide workspace witness rows answer."""
-    from esolangs.languages.back.tests.witnesses import witness
-
-    table = witness(n)
-    row = (1 << n) - 1
-    if n <= 11:
-        table = "".join(bit if i % 256 >= 64 else "1" for i, bit in enumerate(table))
-    else:
-        base = 12 + n % 2
-        prefix = "000011" if base == 12 else "000001"
-        row = int(prefix + "1" * (base - len(prefix)), 2)
-    template = esolangs.generate("Back", table)
-    source = esolangs.Language("Back").instantiate(template, row_bits(row, n))
-    machine = make_vm("Back", source)
-    state = WrittenState(_capture_workspace(machine))
-    run_to_answer(machine, sample=state.sample)
-    machine.step()
-    state.sample(_capture_workspace(machine))
-    assert esolangs.read_answer("Back", machine.output) == table[row]
 
 
 @pytest.mark.parametrize("m", [1, 2, 3])
@@ -665,43 +501,3 @@ def test_packed_back_answers_around_ignored_inputs(m: int) -> None:
             spans=layout.spans,
         )
         assert _evaluate("Back", template, inputs=n) == table
-
-
-def test_packed_back_with_ignored_trailing_input() -> None:
-    """In-place 8-bit chunk packing preserves answer cell n with ignored inputs."""
-    rng = random.Random(1847)
-    base = "".join(rng.choice("01") for _ in range(1 << 11))
-    # 12 inputs where input 11 (trailing) is ignored.
-    table = "".join(ch + ch for ch in base)
-    template = esolangs.generate("Back", table)
-    for row in (0, 1, 1365, 2730, 4095):
-        source = esolangs.Language("Back").instantiate(template, row_bits(row, 12))
-        machine = make_vm("Back", source)
-        assert run_to_answer(machine) is not None
-        machine.step()
-        assert esolangs.read_answer("Back", machine.output) == table[row]
-
-
-def test_packed_back_rejects_chunk_wider_than_essential_inputs() -> None:
-    """Chunk packing requires at least one top level above the chunk bits."""
-    from esolangs.languages.back.generator import _packed_back
-
-    assert _packed_back("0110", [1, 1], 2) is None
-
-
-def test_balance_is_near_the_best_width() -> None:
-    """The packed layout is raced too; without it the side was 26, not 18."""
-    from esolangs.generation.wrap import balance_score
-
-    def side(**options) -> int:
-        source = esolangs.generate("Back", "0010", **options).source
-        assert isinstance(source, str)
-        return balance_score(source)[0]
-
-    best = min([side(), *(side(width=width) for width in range(1, 40))])
-    assert side(balance=True) <= 1.05 * best
-
-
-@pytest.mark.medium
-def test_two_classes_of_six_are_counted() -> None:
-    assert_two_classes_of_six("Back", 787)

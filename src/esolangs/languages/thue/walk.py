@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from string import ascii_letters, punctuation
 
-from esolangs.generation.machine import machine
+from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import read_at
 
 _STATES = "".join(c for c in ascii_letters + punctuation if c not in "MSETIK:=~")
@@ -29,12 +29,22 @@ def _walk(table: str, n: int, used: set[int]) -> str | None:
     rules = ["MS::=:::"]
     if len(used) < n:
         rules += ["MT::=KI", "I::=:::", "K0::=M", "K1::=M"]
-    for state, zero, one, answer in zip(
-        _STATES, *found.moves, found.answers, strict=False
-    ):
-        moves = enumerate((zero, one))
-        rules += [f"{state}{b}::={_STATES[to]}M" for b, to in moves if to is not None]
-        if answer is not None:
-            rules.append(f"{state}ME::=~{int(answer)}")
+    rules += _moves(found)
     queue = "".join("S" if i in used else "T" for i in range(n))
     return "\n".join([*rules, "::=", f"{_STATES[found.start]}M{queue}E"])
+
+
+def _moves(found: Machine) -> list[str]:
+    """Return the rules of ``found``'s moves and answers."""
+    rules = []
+    for state, *moves, answer in zip(
+        _STATES, *found.moves, found.answers, strict=False
+    ):
+        rules += [
+            f"{state}{b}::={_STATES[to]}M"
+            for b, to in enumerate(moves)
+            if to is not None
+        ]
+        if answer is not None:
+            rules.append(f"{state}ME::=~{int(answer)}")
+    return rules

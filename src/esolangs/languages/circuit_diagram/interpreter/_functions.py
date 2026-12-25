@@ -13,6 +13,7 @@ from esolangs.languages.circuit_diagram.interpreter._hints import Hint
 from esolangs.runtime.io import ScriptedIO
 
 if TYPE_CHECKING:
+    from esolangs.languages.circuit_diagram.interpreter import _Topology
     from esolangs.languages.circuit_diagram.interpreter._parse import _Gate
 
 
@@ -189,6 +190,11 @@ class _FunctionEvaluation:
         self.outputs: dict[tuple[str, tuple[tuple[int, ...], ...]], tuple[int, ...]] = (
             {} if parent is None else parent.outputs
         )
+        # Compiled bodies: with one set of definitions, the name and the input
+        # widths determine a body's diagram.
+        self.bodies: dict[tuple[str, tuple[int, ...]], _Topology] = (
+            {} if parent is None else parent.bodies
+        )
         self.callers: tuple[str, ...] = (
             ()
             if parent is None
@@ -257,8 +263,12 @@ class _FunctionEvaluation:
             if frame.request.type_only:
                 inputs = tuple((0,) * len(value) for value in inputs)
             try:
-                output = _evaluate_function_body(
-                    frame.request.gate, inputs, frame.clock
+                gate = frame.request.gate
+                key = (gate.kind, tuple(map(len, inputs)))
+                if key not in self.bodies:
+                    self.bodies[key] = _compile_function_body(gate, inputs)
+                output = _run_function_machine(
+                    gate, self.bodies[key], inputs, frame.clock
                 )
             except _NeedFunctionError as dependency:
                 dependency.__traceback__ = None
@@ -420,19 +430,14 @@ class _BundleIO(ScriptedIO):
 
 def _run_function_machine(
     gate: _Gate,
-    expanded: list[str],
+    topology: _Topology,
     inputs: tuple[tuple[int, ...], ...],
     clock: _ClockStream | None,
 ) -> tuple[int, ...]:
-    """Run the expanded body atomically and return its emitted bits."""
+    """Run the compiled body atomically and return its emitted bits."""
     from esolangs.languages.circuit_diagram.interpreter import _emitted, _Machine
 
-    declarations = [
-        line
-        for name, body in gate.definitions.items()
-        for line in (f"{{{name}", *body, "}")
-    ]
-    machine = _Machine(declarations + expanded, _BundleIO(inputs), clock=clock)
+    machine = _Machine(topology, _BundleIO(inputs), clock=clock)
     seen: set[tuple[object, ...]] = set()
     emitted: list[str] = []
     while not machine.halted:
@@ -457,12 +462,19 @@ def _run_function_machine(
     return tuple(int(bit) for bit in output)
 
 
-def _evaluate_function_body(
-    gate: _Gate, inputs: tuple[tuple[int, ...], ...], clock: _ClockStream | None
-) -> tuple[int, ...]:
-    """Evaluate one custom gate atomically for ``inputs``."""
+def _compile_function_body(
+    gate: _Gate, inputs: tuple[tuple[int, ...], ...]
+) -> _Topology:
+    """Return one custom gate's diagram for inputs as wide as ``inputs``."""
+    from esolangs.languages.circuit_diagram.interpreter import _compile
+
     if gate.body is None:  # pragma: no cover - callers select custom gates
         raise Hint.FUNCTION_BODY.error(f"{gate.kind!r} has no function body")
     bindings = _bind_function_inputs(gate, gate.body, inputs)
     expanded = _expand_function_body(gate, gate.body, bindings)
-    return _run_function_machine(gate, expanded, inputs, clock)
+    declarations = [
+        line
+        for name, body in gate.definitions.items()
+        for line in (f"{{{name}", *body, "}")
+    ]
+    return _compile(tuple(declarations + expanded))

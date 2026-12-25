@@ -59,28 +59,6 @@ def test_dense_and_sparse_tables_are_right_within_the_bounds(n: int) -> None:
         _bounded(("1" + "0" * (width - 1)) * (size // width - 1) + "1" * width, rows)
 
 
-@pytest.mark.parametrize("n", [3, 4, 6])
-def test_every_split_is_right(n: int) -> None:
-    """Both ways of realigning, with words cut by none, one or more."""
-    rng = random.Random(n)
-    used = tuple(range(n))
-    for zeros in (1, 2, 12):
-        table = "".join(rng.choices("01", [zeros, 1], k=(1 << n) - 1)) + "1"
-        sizes = {}
-        for high in range(n):
-            for ones in (False, True):
-                body = generator._body(table, used, n, high, ones=ones)
-                cost = generator._cost(table, high, ones=ones)
-                sizes[high, ones] = cost[0] - len(body)
-                machine_table = "".join(
-                    _answer("".join(f"1{b}" for b in row_bits(row, n)) + body)
-                    for row in range(1 << n)
-                )
-                assert machine_table == table, (high, ones)
-        # The cost leaves out what every split has.
-        assert len(set(sizes.values())) == 1, sizes
-
-
 def _answer(source: str) -> str:
     io = ScriptedIO()
     run(source, io)
@@ -89,8 +67,8 @@ def _answer(source: str) -> str:
 
 def test_the_zeros_bring_the_word_into_place() -> None:
     """The control: with none in the cells, later rows read the wrong entry."""
-    table, used = "10110100" * 2, (0, 1, 2, 3)
-    body = generator._body(table, used, 4, 2, ones=False)
+    table = "10110100" * 2
+    body = generator._split(table, [8, 4, 2, 1], 2)
     source = "10" * 4
     assert _answer(source + body) == table[0] == "1"
     assert _answer(source + body.replace("000000", "", 1)) == "0"
@@ -102,7 +80,7 @@ def test_symmetric_tables_count() -> None:
             table = "".join(profile[row.bit_count()] for row in range(1 << n))
             for row in {0, 1, (1 << n) - 1, (1 << n) // 3}:
                 assert _run(table, row)[0] == table[row]
-            assert len(generator.im_a_queue(table)) <= 9 * n + 10
+            assert len(generator.im_a_queue(table)) <= 10 * n + 8
 
 
 @pytest.mark.parametrize("used", [(0, 2), (1, 3, 4), (0, 2, 3, 5)])

@@ -1,9 +1,10 @@
 """Generator round-trip checks for the development suite."""
 
 import random
-from collections.abc import Iterable
-from itertools import pairwise
+from collections.abc import Callable, Iterable
+from itertools import pairwise, product
 from math import isqrt
+from operator import lt
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
@@ -122,6 +123,42 @@ def assert_two_classes_of_six(name: str, size: int) -> None:
         str(int((3 * (row >> 6).bit_count() + (row & 63).bit_count() ** 2) % 5 < 2))
         for row in range(4096)
     )
+    artifact = esolangs.generate(name, table)
+    assert len(str(artifact.source)) == size
+    for row in (0, 4095, *random.Random(12).sample(range(4096), 14)):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row], row
+
+
+def assert_two_numbers(
+    name: str,
+    size: int,
+    walks: Callable[[str, int], Iterable[esolangs.ProgramSource]] | None = None,
+    arities: Iterable[int] = (4, 6),
+) -> None:
+    """Assert every row of the ``walks`` of two numbers' tables, and one's size.
+
+    The tables are a shared 1, ``a < b``, ``a = b`` and a carry; without
+    ``walks`` the shipped programs run.  ``size`` is a shared 1's at n=12.
+    """
+    for n in arities:
+        half = 1 << n // 2
+        pairs = [divmod(row, half) for row in range(1 << n)]
+        for table in (
+            "".join("01"[a & b > 0] for a, b in pairs),
+            "".join("01"[a < b] for a, b in pairs),
+            "".join("01"[a == b] for a, b in pairs),
+            "".join("01"[a + b >= half] for a, b in pairs),
+        ):
+            if walks is None:
+                shipped = esolangs.generate(name, table)
+                for row, answer in enumerate(table):
+                    assert shipped.evaluate(row_bits(row, n)).answer == answer, row
+                continue
+            forced = [*walks(table, n)]
+            assert forced
+            for program in forced:
+                assert _evaluate(name, program, inputs=n) == table
+    table = "".join("01"[row >> 6 & row & 63 > 0] for row in range(4096))
     artifact = esolangs.generate(name, table)
     assert len(str(artifact.source)) == size
     for row in (0, 4095, *random.Random(12).sample(range(4096), 14)):
@@ -477,3 +514,14 @@ def _assert_parts(language: str, size: int, parts: int, inputs: int) -> None:
     n = parts * inputs
     for row in (0, len(table) - 1, *draw.sample(range(len(table)), 30)):
         assert artifact.evaluate(row_bits(row, n)).answer == table[row]
+
+
+def assert_halves_in_step(
+    language: str, size: int, rule: Callable[[int, int], object] = lt
+) -> None:
+    """``rule`` on two numbers of six bits has the size and answers."""
+    table = "".join(str(int(bool(rule(a, b)))) for a in range(64) for b in range(64))
+    artifact = esolangs.generate(language, table)
+    assert source_units(artifact.source) == size
+    for a, b in product((0, 21, 31, 32, 42, 63), repeat=2):
+        assert artifact.evaluate(row_bits(64 * a + b, 12)).answer == table[64 * a + b]

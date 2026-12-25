@@ -2,6 +2,7 @@
 
 import pytest
 
+import esolangs
 from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import (
     ArgumentError,
@@ -9,6 +10,8 @@ from esolangs.exceptions import (
     InputExhaustedError,
     ProgramError,
 )
+from esolangs.generation.machine import machine
+from esolangs.languages.flipscript.generator import _rolled, _walk
 from esolangs.languages.flipscript.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 
@@ -214,3 +217,36 @@ def test_even_bank_jumps_at_binary64_boundary() -> None:
                 before = vm.ind
                 vm.step()
             assert vm.ind - before == expected
+
+
+def test_walks_answer_every_row() -> None:
+    """Few states or many, any answer at the start."""
+    for table in ("01101001", "00010111", "00000000", "11010010"):
+        found = machine(table)
+        assert found is not None
+        stdin = [f"{row >> 2}\n{row >> 1 & 1}\n{row & 1}\n" for row in range(8)]
+        assert "".join(_out(_walk(found, 3), bits) for bits in stdin) == table
+
+
+def test_a_loop_reads_any_number_of_inputs() -> None:
+    """Counting ones costs a loop, so 12 inputs take what 4 do."""
+    for n in (4, 12):
+        table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
+        artifact = esolangs.generate("Flipscript", table)
+        assert "decay(" in artifact.source
+        assert len(artifact.source) == {4: 122, 12: 125}[n]
+        for row in range(0, 1 << n, max(1, (1 << n) // 64)):
+            bits = [row >> n - 1 - at & 1 for at in range(n)]
+            assert artifact.evaluate(bits).answer == table[row], row
+
+
+def test_rolled_runs_match_their_lines() -> None:
+    """A loop shorter than its lines runs them as often, one in a longer run."""
+    lines = ["num S=0", *["num X=input", "num S=S*2+X"] * 9, "output(S)"]
+    looped = _rolled(lines)
+    assert len(looped) == 6
+    stdin = "1\n0\n1\n1\n0\n0\n1\n0\n1\n"
+    for body in (lines, looped):
+        code = "\n".join(["start(0)", *body])
+        assert _out(code, stdin) == str(0b101100101)
+    assert _rolled(["num X=input"] * 2) == ["num X=input"] * 2

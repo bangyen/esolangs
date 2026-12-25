@@ -1,0 +1,63 @@
+"""The simplest Combientièm generator: a decision tree of named nodes.
+
+A node's name rebinds ``b`` and ``a`` to its two children's names, so the next input
+runs the one it picks.  A leaf binds both to its answer, which a's entry holds when the
+program ends and prints it.
+"""
+
+import unicodedata
+from itertools import count
+
+
+def _names(size: int) -> list[str]:
+    found: list[str] = []
+    for code in count(0x21):
+        c = chr(code)
+        if len(found) == size:
+            return found
+        if (
+            c not in "NMRDLab01$猫"
+            and c.isprintable()
+            and not unicodedata.combining(c)
+            and unicodedata.category(c) not in {"Co", "Cf"}
+        ):
+            found.append(c)
+    return found
+
+
+def plain(table: str) -> str:
+    n = len(table).bit_length() - 1
+    bits = [bit for bit in "01" if bit in table]
+    names = _names(len(bits) + len(table) - 1)
+    leaves, nodes = names[: len(bits)], names[len(bits) :]
+    # Node k's children are 2k + 1 and 2k + 2, the rows after the last node.
+    below = nodes + [leaves[bits.index(row)] for row in table]
+    return (
+        "".join(f"N{c}Mb{bit}LDMa{bit}D" for c, bit in zip(leaves, bits, strict=True))
+        + "".join(
+            f"N{c}Mb{below[2 * k + 2]}LDMa{below[2 * k + 1]}D"
+            for k, c in enumerate(nodes)
+        )
+        + "MR0D"
+        + below[0]
+        + "$" * n
+    )
+
+
+def _unshared(table: str) -> tuple[tuple[int, ...], ...]:
+    """Number every subtree apart, and none as a constant."""
+    ids = count(2)
+    levels = range(len(table).bit_length() - 1)
+    return (
+        *(tuple(next(ids) for _ in range(1 << level)) for level in levels),
+        tuple(map(int, table)),
+    )
+
+
+ROUTES = {
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", lambda _, n: tuple(range(n))),
+    "shared subtrees": ("subtree_ids", _unshared),
+    "stored table": ("_stored", None),
+    "state walk": ("_walked", None),
+}

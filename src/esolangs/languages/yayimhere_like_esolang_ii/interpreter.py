@@ -147,13 +147,15 @@ class _Machine:
 
     def _add(self, node: _Node) -> int:
         self._nodes.append(node)
-        if (len(self._nodes) - self._source_nodes) % CHUNK == 0:
-            self._sealed.append(tuple(self._nodes[-CHUNK:]))
         return len(self._nodes) - 1
 
     def _graph(self) -> tuple[tuple[_Node, ...], ...]:
-        # Share full chunks with the previous workspace sample.
+        # Share full chunks with the previous workspace sample.  Nodes are never
+        # rewritten, so sealing waits for a sample instead of testing every add.
         tail = self._source_nodes + len(self._sealed) * CHUNK
+        while tail + CHUNK <= len(self._nodes):
+            self._sealed.append(tuple(self._nodes[tail : tail + CHUNK]))
+            tail += CHUNK
         return (*self._sealed, tuple(self._nodes[tail:]))
 
     def _apply(self, *terms: int) -> int:
@@ -212,7 +214,13 @@ class _Machine:
         if isinstance(term, int):
             return term
         left, right = term
-        return self._apply(self._store(left), self._store(right))
+        if not isinstance(left, int):
+            left = self._store(left)
+        if not isinstance(right, int):
+            right = self._store(right)
+        nodes = self._nodes
+        nodes.append(_Node("^", left, right))
+        return len(nodes) - 1
 
     def _receive(self, count: int) -> None:
         if self._args or self._tail is None:

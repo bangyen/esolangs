@@ -22,6 +22,7 @@ Errors:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import lru_cache
 from typing import Any
 
 from esolangs.languages.container.lifecycle import CAPABILITIES
@@ -82,6 +83,26 @@ def _tick(obj: list[Con], variables: _Vars) -> _Vars:
     return tuple(sorted((o.name, o.update(old)) for o in obj))
 
 
+#: Whether a condition is ``<=``, then each side's text and its value as a
+#: number, ``None`` if it is not one.
+type _Condition = tuple[bool, str, int | None, str, int | None]
+
+
+def _constant(text: str) -> int | None:
+    try:
+        return parse_integer(text)
+    except ValueError:
+        return None
+
+
+@lru_cache(maxsize=1 << 12)  # reading them again each tick was 70% of a run
+def _condition(text: str) -> _Condition:
+    """Split ``A>=B`` or ``A<=B``; a name wins over a number when evaluated."""
+    below = "<" in text
+    x, y = text.split("<=" if below else ">=")
+    return below, x, _constant(x), y, _constant(y)
+
+
 class Con:
     """A named container whose rules add deltas to its value each tick."""
 
@@ -103,20 +124,15 @@ class Con:
 
     def update(self, var: dict[str, int]) -> int:
         """Return the value after applying every satisfied rule."""
-
-        def val(s: str) -> int:
-            if s in var:
-                return var[s]
-            return parse_integer(s)
-
         res = var[self.name]
         for n, c in self.rules:
-            if "<" in c:
-                x, y = c.split("<=")
-                b = val(x) <= val(y)
-            else:
-                x, y = c.split(">=")
-                b = val(x) >= val(y)
+            below, x, x_constant, y, y_constant = _condition(c)
+            left, right = var.get(x, x_constant), var.get(y, y_constant)
+            if left is None or right is None:
+                # Neither a container nor a number: raises the reader's error.
+                parse_integer(x if left is None else y)
+                raise AssertionError("unreachable")
+            b = left <= right if below else left >= right
 
             if b:
                 res += n

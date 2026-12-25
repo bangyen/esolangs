@@ -13,11 +13,11 @@ admitted = 2026-08-07T14:43:11-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each pass halves the packed leaves by one input; the last inputs shift the remaining leaf to its answer bit; a narrow table races shared subtables"
+qualification = "each pass halves the packed leaves by one input; the last inputs shift the remaining leaf to its answer bit; a table of at most 39 subtables a level races a loop that drops the state's count of cells from the level's own"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 34 }
-"00001100" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 32 }
+"00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 35 }
 "00110110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 42 }
 "0110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24 }, source_units = 30 }
 "01101001" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 34 }
@@ -88,7 +88,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 
 [resource_evidence.execution]
 # Every row runs every token but a level's one skipped loop, and its passes
-# halve.
+# halve.  A walk laps O(n) cells O(1) times an input: O(n^2).
 growth = "linear"
 unit = "commands"
 
@@ -109,6 +109,17 @@ tests = [
     "src/esolangs/languages/taglate/tests/oracle_checks.py::check_raw_taglate",
 ]
 
+[ablations.state_walk]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 430, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.taglate.generator:taglate_request"
+notes = "A loop walks the inputs over a table a level in the queue, 2L cells for the widest level's L subtables: the state is a count of cells to drop, so n(2L + 1) + 2L + 49 chars. Chars at n=8 / 10 / 12: two adjacent ones 252 -> 112, 430 -> 126, 904 -> 140; contains 101 252 -> 130, 430 -> 148, 904 -> 166; two runs of ones 263 -> 166, 443 -> 192, 919 -> 218; row % 7 == 0 85, 430 -> 214, 904 -> 244. Random tables are unchanged. L stops at 39: past it a cell is not printable, and laps cost n^2 L^2 commands. Narrow and balanced layouts race it after wrapping."
+
 [ablations.halving_passes]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
@@ -119,4 +130,4 @@ band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.taglate.generator:taglate_request"
-notes = "Each level spelled rotations past the kept and the dropped half, twelve characters a leaf in all. Leaves are now nonzero and end at a zero, so a six-character pass keeps every second one, and one character a leaf remains. Factors fold while the bits travel, and shifting left makes the answer the top bit. One-input tables print the digit or 97 less it. Leaves carry eight rows, where the replaced ones put sixteen in a character against the 8-bit rule. Full random tables save 63.2% at n=8, 71.5% at n=10, 77.8% at n=12 and 81.2% at n=14; printable leaves, for narrow and balanced output, 84.2% at n=10."
+notes = "Each level spelled rotations past the kept and the dropped half, twelve characters a leaf in all. Leaves are now nonzero and end at a zero, so a six-character pass keeps every second one, and one character a leaf remains. Factors fold while the bits travel, and shifting left makes the answer the top bit. Leaves carry eight rows, where the replaced ones put sixteen in a character against the 8-bit rule. Full random tables save 63.2% at n=8, 71.5% at n=10, 77.8% at n=12 and 81.2% at n=14."

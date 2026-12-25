@@ -24,7 +24,6 @@ def project(
     plan: Prepared, capture: Callable[[Diagram, int, int, int], None]
 ) -> tuple[Diagram, int]:
     """Eliminate colors while reporting the buckets before projection."""
-    assert plan.physical is not None
     offsets = selector_layout().offsets
     arena = Diagram(len(plan.order), _NODE_LIMIT)
     arena.restore(plan.checkpoint)
@@ -70,15 +69,15 @@ def _output_phase_flips() -> tuple[int, ...]:
     )
 
 
-def select_bounded(requested: SelectorRequest) -> tuple[bytes, int]:
+def select(requested: SelectorRequest) -> tuple[bytes, int]:
     """Recover a layout by retaining only the requested output cofactors."""
     layout = selector_layout()
-    right = requested[_RIGHT_OPERAND].value
+    right = requested[_RIGHT_OPERAND]
     logical = sum(
         (right >> slot & 1) << rank for rank, slot in enumerate(layout.pinned_slots)
     )
     output = sum(
-        (requested[word].value >> slot & 1) << offset
+        (requested[word] >> slot & 1) << offset
         for word, slots in layout.offsets.items()
         for slot, offset in slots.items()
     )

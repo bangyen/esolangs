@@ -43,11 +43,9 @@ from itertools import pairwise
 from typing import Any
 
 from esolangs.exceptions import ProgramError
-from esolangs.languages.markont.lifecycle import CAPABILITIES
 from esolangs.runtime import persistent
-from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import CompletionReport
+from esolangs.runtime._lifecycle import HALTED_REPORT, CompletionReport
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
@@ -155,13 +153,18 @@ def _add(side: _Side, price: int, delta: int) -> _Side:
     return tuple(sorted(out))
 
 
-def _place(state: _State, image: _Image, order: _Order) -> _State:
-    """Place one order: trade with the best crossed order, halt, or rest."""
+def _place(
+    state: _State, image: _Image, order: _Order, copies: int
+) -> tuple[_State, int]:
+    """Place up to ``copies`` of an order, and return how many were placed.
+
+    One halts; else all trade at the best crossed price, or all rest.
+    """
     prices, books, active, pc, halted = state
     buy, s, price = order
     bids, asks, market_bids, market_asks = persistent.get(books, s)
     if market_asks if buy else market_bids:
-        return (prices, books, active, pc, True)
+        return (prices, books, active, pc, True), 1
     if buy:
         crossed = [p for p, _ in asks if price is None or p <= price]
         best = crossed[0] if crossed else None
@@ -170,25 +173,23 @@ def _place(state: _State, image: _Image, order: _Order) -> _State:
         best = crossed[-1] if crossed else None
     if best is None:
         if price is None:
-            book = (bids, asks, market_bids + buy, market_asks + (not buy))
+            market_bids += copies * buy
+            market_asks += copies * (not buy)
+            book = (bids, asks, market_bids, market_asks)
         elif buy:
-            book = (_add(bids, price, 1), asks, market_bids, market_asks)
+            book = (_add(bids, price, copies), asks, market_bids, market_asks)
         else:
-            book = (bids, _add(asks, price, 1), market_bids, market_asks)
-        return (prices, persistent.put(books, s, book), active, pc, halted)
+            book = (bids, _add(asks, price, copies), market_bids, market_asks)
+        return (prices, persistent.put(books, s, book), active, pc, halted), copies
+    placed = min(copies, dict(asks if buy else bids)[best])
     if buy:
-        book = (bids, _add(asks, best, -1), market_bids, market_asks)
+        book = (bids, _add(asks, best, -placed), market_bids, market_asks)
     else:
-        book = (_add(bids, best, -1), asks, market_bids, market_asks)
+        book = (_add(bids, best, -placed), asks, market_bids, market_asks)
     on = frozenset(b for b in image.by_symbol[s] if _active(image.blocks[b], best))
     active = (active - frozenset(image.by_symbol[s])) | on
-    return (
-        persistent.put(prices, s, best),
-        persistent.put(books, s, book),
-        active,
-        pc,
-        halted,
-    )
+    traded = persistent.put(prices, s, best), persistent.put(books, s, book)
+    return (*traded, active, pc, halted), placed
 
 
 def _next(image: _Image, block: int, instr: int) -> _Pc:
@@ -201,18 +202,22 @@ def _next(image: _Image, block: int, instr: int) -> _Pc:
     return None
 
 
-def _advance(state: _State, image: _Image) -> _State:
-    """Choose a block, or place one copy of the current instruction's order."""
+def _advance(state: _State, image: _Image, *, bulk: bool = False) -> _State:
+    """Choose a block, or place one copy of the current instruction's order.
+
+    ``bulk`` places every copy that meets the same fate.
+    """
     prices, books, active, pc, halted = state
     if pc is None:
         if not active:
             return (prices, books, active, pc, True)
         return (prices, books, active, _next(image, min(active), 0), halted)
     block, instr, left = pc
-    prices, books, active, _, halted = _place(
-        state, image, image.blocks[block][3][instr][0]
-    )
-    pc = (block, instr, left - 1) if left > 1 else _next(image, block, instr + 1)
+    order = image.blocks[block][3][instr][0]
+    after, placed = _place(state, image, order, left if bulk else 1)
+    prices, books, active, _, halted = after
+    left -= placed
+    pc = (block, instr, left) if left else _next(image, block, instr + 1)
     return (prices, books, active, pc, halted)
 
 
@@ -276,6 +281,13 @@ class _Machine:
         accepted = self._writer.accepted
         return (*boundary, accepted) if accepted else boundary
 
+    def bulk(self) -> bool:
+        """Place every copy that meets the same fate; False with none to place."""
+        if self.state[3] is None or self.state[4]:
+            return False
+        self.state = _advance(self.state, self.image, bulk=True)
+        return True
+
     def step(self) -> None:
         """Choose a block or place one order; at exit print the prices."""
         if self.halted:
@@ -294,8 +306,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run the program and print its last trade prices."""
-    return drive(_Machine(code, io), policy=CAPABILITIES.completion)
+    """Run the program, placing equal orders at once, and print the prices."""
+    machine = _Machine(code, io)
+    while not machine.halted:
+        if not machine.bulk():
+            machine.step()
+    return HALTED_REPORT
 
 
 def run(code: str, io: IO) -> None:

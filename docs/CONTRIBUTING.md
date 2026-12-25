@@ -54,7 +54,7 @@ linear generator and a page whose model constrains how any algorithm in it
 is built ([distinctive semantics](limitations.md#how-a-language-is-admitted)).
 Conventional variables, arithmetic and control flow are insufficient however
 they are spelled. A shared construction or branch mechanism alone does not
-disqualify a language (user ruling, 2026-10-29).
+disqualify a language.
 
 A spec that precludes generation qualifies only through the fame threshold
 under Curation in [limitations](limitations.md). Interpreter-only entries
@@ -196,25 +196,29 @@ avoidable complexity.
 
 Other size optimizations must meet all these rules:
 
-- **Saving:** at least 10% sustained or 20% declining at both of the two
-  largest evaluation arities. Sustained means neither tending to zero nor
-  clearly declining across those arities. The higher bar is a policy premium
-  for limited persistence, not asymptotic equivalence.
-- **Corpus:** use the same arities for both bars, normally seeded random
-  tables at n=7 and n=8. Fix the range before judging; never shorten it to
-  qualify. If saving is still growing at n=8, measure through its peak.
-  Use 200 tables when either result is within two percentage points of its
-  bar. Named functions (parity, majority, and/or, thresholds) are separate:
-  qualifying on one keeps only that family's rule. Constructed firing
-  classes (sparse rows, tilings, guarded affine residuals) do not qualify.
-- **Caps:** an earlier cap counts only where the construction stops or
-  loses; measure its two largest arities and cite the loss beyond it.
-  A cap where saving merely diminishes is invalid. The n=3 total is context,
-  not a qualifying corpus.
-- **Metric:** text uses characters; grids (`grid=True`) use rows × longest
-  row. Grid defaults race by `grid_rank`; Scaling counts cells. Cite evidence
-  beside the code or through its ablation record. Failing size may still
-  qualify with a 25% command reduction, from a proved bound or baseline counts.
+- **Saving:** at least 10% by geometric mean over the 12 `benchmark` tables of
+  `scripts/plain_audit.py` at n=8, 10 and 12, and at least two of the 12
+  shorter; or at least 10% by geometric mean over its three random tables at
+  n=12.  Most tables look random, but only one of the 12 is, so a denser
+  encoding of any table barely moves their mean.  Score before building; never
+  edit either list to suit a change.
+- **Speed comes second:** an optimization that misses both still counts if
+  it makes none of the 36 programs longer, cuts their steps to halt by at least
+  10% by geometric mean, and at least two of the 12 tables run in fewer steps.
+  Generation time never counts.
+- **Kept only while it pays:** each optimization, switched off alone, has to
+  clear one of the three, the canonical set apart.  Two that cover for each other
+  both fail: drop one and price the other again.  Formatting for readability
+  is not an optimization.
+- **No exceptions by name:** no optimization or language is let off by a
+  ruling. A rule that gives a wrong verdict is changed for every language.
+- **Listed:** the package's `tests/plain.py` holds the simplest program and
+  names every optimization in `ROUTES`; with all of them off the generator
+  writes that program, character for character.
+- **Metric:** the unit of the language's `[resource_evidence.scaling]`:
+  characters, or cells for rows × longest row. Every 2D language counts
+  cells, and its defaults race by `grid_rank`. Cite evidence beside the code
+  or through its ablation record.
 - **Scaling:** no size-class breaks. Keep an old candidate only if the new
   build alone would leave the class. A fallback that only saves scattered
   tables a few characters must itself clear the gate.
@@ -227,9 +231,7 @@ Other size optimizations must meet all these rules:
   (`tests/proofs/deep/linearity.py`). Interpreter leniency, truncated keywords
   and missing operands cannot buy size savings.
 
-Execution optimizations need 5% fewer commands summed over every row of the
-three-input tables, with no table slower or larger. Choose by size, then
-steps; bound each piece's upside before choosing it.
+Choose by size, then steps; bound each piece's upside before choosing it.
 
 ## Code shape
 

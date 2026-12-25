@@ -186,6 +186,15 @@ tracediff language *args:
 gendiff language *args:
     {{PYTHON}} scripts/gendiff.py "$@"
 
+# What each optimization in tests/plain.py saves on the 12 benchmark tables, and
+# whether the generator writes the plain program with all of them off.
+# price each optimization of the generators named
+[group('evidence')]
+[no-exit-message]
+[positional-arguments]
+plain-audit *languages:
+    {{PYTHON}} scripts/plain_audit.py "$@"
+
 # generator code no test reaches, vs scripts/baselines/deadcode_known.toml; languages narrow it
 [group('maintenance')]
 [no-exit-message]

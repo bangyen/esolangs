@@ -2,14 +2,12 @@
 
 import random
 
-import pytest
-
-import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.generation.grid import grid_area
+from esolangs.generation.projection import signed_sum
 from esolangs.languages.vertical_bar import generator
 from esolangs.languages.vertical_bar.descriptor import PAIR
 from esolangs.languages.vertical_bar.interpreter import run
-from esolangs.languages.vertical_bar.tests.vertical_bar_model import state_after
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import parity, row_bits
 
@@ -28,36 +26,12 @@ def _answer(table: str, row: int) -> str:
     return out[out.index("[") + 1]
 
 
-def _settled(source: str, unwritten: int) -> int:
-    """Return the cell under the pointer, checking the run ends standing still.
-
-    One full pass past the program's width is enough to reach the final loop.
-    """
-    steps = 4 * len(source)
-    before = state_after(source, steps, unwritten)
-    for later in range(steps + 1, steps + 9):
-        # Every cycle state keeps the pointer and tape: any stop reads alike.
-        assert state_after(source, later, unwritten)[3:] == before[3:]
-    return int(before[3] in before[4])
-
-
 def test_every_small_table_is_right_on_every_row() -> None:
     for n in (1, 2, 3):
         for code in range(1 << (1 << n)):
             table = f"{code:0{1 << n}b}"
             for row in range(1 << n):
                 assert _answer(table, row) == table[row], (table, row)
-
-
-def test_answers_do_not_depend_on_the_tapes_start() -> None:
-    rng = random.Random(1221)
-    for n in (1, 2, 3, 4, 5):
-        for _ in range(8):
-            table = "".join(rng.choice("01") for _ in range(1 << n))
-            for row in rng.sample(range(1 << n), min(4, 1 << n)):
-                source = _source(table, row)
-                for unwritten in (0, 1):
-                    assert _settled(source, unwritten) == int(table[row])
 
 
 def test_larger_tables_on_sampled_rows() -> None:
@@ -68,16 +42,13 @@ def test_larger_tables_on_sampled_rows() -> None:
             assert _answer(table, row) == table[row]
 
 
-def test_size_is_four_t_plus_sixteen_n_plus_fourteen(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # Parity's inputs interchange; this pins the table read at binary weights.
-    monkeypatch.setattr(generator, "signed_sums", lambda _lookup: [])
-    monkeypatch.setattr(generator, "split_lookups", lambda *_: [])
-    for n in (1, 4, 7):
-        assert len(generator.vertical_bar(parity(n))) == 4 * (1 << n) + 16 * n + 14
-    # An ignored input costs four characters, two after the last read one.
-    assert len(generator.vertical_bar("0011" * 4)) == 4 * 2 + 12 + 16 + 14 - 2
+def test_a_sum_costs_four_characters_an_output() -> None:
+    for n in (4, 7):
+        summed = signed_sum(parity(n), n)
+        assert summed is not None
+        weights = sum(map(abs, summed.weights)), len(summed.outputs)
+        assert weights == (n, n + 1)
+        assert grid_area(generator.vertical_bar(parity(n))) == 22 * n + 24
 
 
 def _tree_source(table: str, row: int) -> str:
@@ -103,24 +74,8 @@ def test_the_balanced_tree_is_right_on_every_row() -> None:
                 assert out[out.index("[") + 1] == table[row], (table, row)
 
 
-def test_the_balanced_tree_reads_no_unwritten_cell() -> None:
-    """Both tapes take the same path into the same loop."""
-    rng = random.Random(1223)
-    for n in (2, 4, 5):
-        table = "".join(rng.choice("01") for _ in range(1 << n))
-        for row in rng.sample(range(1 << n), 4):
-            source = _tree_source(table, row)
-            steps = 4 * len(source)
-            for later in range(steps, steps + 8):
-                assert (
-                    state_after(source, later, 0)[:4]
-                    == state_after(source, later, 1)[:4]
-                )
-
-
-def test_balance_takes_the_squarer_layout() -> None:
-    rng = random.Random(1224)
-    table = "".join(rng.choice("01") for _ in range(1 << 8))
-    rows = str(esolangs.generate("Vertical bar", table, balance=True).source)
-    # 2^8 leaves in 78 rows of 144 columns, against 2 rows of 2T+8n+8.
-    assert [len(rows.split("\n")), max(map(len, rows.split("\n")))] == [78, 144]
+def test_few_states_ship_a_grid_walk() -> None:
+    table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert grid_area(generator.vertical_bar(table)) == 480
+    for row in (0, 65, 2080, 4095):
+        assert _answer(table, row) == table[row]

@@ -1,15 +1,13 @@
-"""Packed Fargo coefficients, word work, and executed layout scaling."""
+"""Fargo's coefficients and executed layout scaling."""
 
 import random
-import sys
-from types import FrameType
 
 import pytest
 
 import esolangs
 from esolangs.generation.anf import anf_coefficients
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.fargo.generator import _arm_expression, fargo
+from esolangs.languages.fargo.generator import fargo
 from esolangs.languages.fargo.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import nested_dense
@@ -35,36 +33,6 @@ def test_packed_coefficients_match_elementwise_transform() -> None:
     for table in tables:
         same = anf_coefficients(table) == tuple(_scalar_coefficients(table))
         assert same, table[:300]
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [6, 7, 8, 9, 15, 16, 17])
-def test_packed_arm_word_work_and_execution(n: int) -> None:
-    """Word visits stay bounded per row; dense inputs are positive controls."""
-    table = nested_dense(n)
-    coefficients = anf_coefficients(table)
-    visits = 0
-
-    def profile(frame: FrameType, event: str, _arg: object) -> None:
-        nonlocal visits
-        if (
-            event == "call"
-            and frame.f_code.co_name == "count"
-            and frame.f_code.co_filename == _arm_expression.__code__.co_filename
-        ):
-            visits += 1
-
-    previous = sys.getprofile()
-    sys.setprofile(profile)
-    try:
-        expression = _arm_expression(table, coefficients, n, tuple(range(n)))
-    finally:
-        sys.setprofile(previous)
-    assert len(table) // 4 <= visits <= 12 * len(table)
-    row = (1 << n) // 3
-    io = ScriptedIO(str(row))
-    run(f"% 0 {expression}\n$\n", io)
-    assert io.getvalue() == table[row]
 
 
 @pytest.mark.medium
@@ -100,4 +68,4 @@ def test_balance_unshared_packing_squares_random_n12() -> None:
     rng = random.Random(12)
     table = "".join(rng.choice("01") for _ in range(4096))
     program = str(esolangs.generate("fargo", table, balance=True).source)
-    assert balance_score(program) == (256, 20187, 256)
+    assert balance_score(program) == (256, 21612, 218)

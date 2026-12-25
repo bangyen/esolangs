@@ -51,15 +51,11 @@ class TestPytestScopeCollects:
 
     def test_an_interpreter_runs_shared_contracts_and_its_generator(self) -> None:
         verify = load_scope()
-        scope = verify._pytest_scope(
-            ["src/esolangs/languages/brainfuck/interpreter.py"]
-        )
+        scope = verify._pytest_scope(["src/esolangs/languages/boolfuck/interpreter.py"])
         assert isinstance(scope, list)
         assert set(verify.INTERPRETER_CONTRACT_TESTS) <= set(scope)
-        assert "src/esolangs/languages/brainfuck/tests/test_brainfuck.py" in scope
-        assert (
-            "src/esolangs/languages/brainfuck/tests/test_boolean_brainfuck.py" in scope
-        )
+        assert "src/esolangs/languages/boolfuck/tests/test_boolfuck.py" in scope
+        assert "src/esolangs/languages/boolfuck/tests/test_boolean_boolfuck.py" in scope
         assert all((REPO_ROOT / path).is_file() for path in scope)
 
     def test_the_patterns_match_pyproject(self) -> None:

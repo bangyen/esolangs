@@ -14,7 +14,7 @@ from types import MappingProxyType
 from esolangs.exceptions import TruthTableError
 from esolangs.generation.lookup import prefix_counts as _prefix_counts
 from esolangs.generation.lookup import prefix_totals as _prefix_totals
-from esolangs.generation.projection import _LEAF_BITS, essential_inputs, read_at
+from esolangs.generation.projection import _LEAF_BITS
 from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime.source_hints import with_hint
 
@@ -53,34 +53,6 @@ def constant_span_test(truth_table: str) -> Callable[[int, int], bool]:
         return count in (0, stop - start)
 
     return constant
-
-
-def constant_spans(truth_table: str, least: int) -> list[tuple[int, int, str]]:
-    """Maximal runs of aligned constant spans of at least ``least`` rows.
-
-    Walks the table top-down with :func:`constant_span_test`, keeping a
-    constant span whole and descending into the rest, then merges
-    neighbouring spans of one bit.  Each run is ``(start, stop, bit)``,
-    in row order; O(T / least) tests.
-    """
-    constant = constant_span_test(truth_table)
-    runs: list[tuple[int, int, str]] = []
-
-    def walk(start: int, stop: int) -> None:
-        if stop - start < least:
-            return
-        if constant(start, stop):
-            bit = truth_table[start]
-            if runs and runs[-1][1] == start and runs[-1][2] == bit:
-                start = runs.pop()[0]
-            runs.append((start, stop, bit))
-            return
-        mid = (start + stop) // 2
-        walk(start, mid)
-        walk(mid, stop)
-
-    walk(0, len(truth_table))
-    return runs
 
 
 def subtree_ids(truth_table: str) -> tuple[tuple[int, ...], ...]:
@@ -139,23 +111,6 @@ def subtable_levels(
         }
         levels.append([children[node] for node in nodes[depth]])
     return levels, nodes[-1]
-
-
-def subtree_slot(
-    ids: Sequence[Sequence[int]], level: int, block: int, *, skip: bool
-) -> tuple[int, int, tuple[int, int]]:
-    """Name the subtree at ``block`` of ``level`` for a shared tree's lookup.
-
-    With ``skip``, a test whose halves agree is passed over for its zero
-    half.  The name is ``(level, id)`` for a node and ``(-1, bit)`` for a
-    leaf, which is the same code at every level.
-    """
-    while skip and level + 1 < len(ids) and ids[level][block] >= 2:
-        if ids[level + 1][2 * block] != ids[level + 1][2 * block + 1]:
-            break
-        level, block = level + 1, 2 * block
-    key = ids[level][block]
-    return level, block, (level, key) if key >= 2 else (-1, key)
 
 
 @dataclass(frozen=True, slots=True, init=False, eq=False, repr=False)
@@ -300,37 +255,6 @@ def _validate_shape(truth_table: str) -> int:
             ),
         )
     return n
-
-
-def permute_truth_table(truth_table: str, perm: tuple[int, ...]) -> str:
-    """Rewrite ``truth_table`` so level ``k`` splits on original input ``perm[k]``.
-
-    The same function with its inputs renamed.  A subtree folds only when
-    its rows agree, and the split order decides which rows a subtree
-    covers: ``11110000`` folds after one split, ``10101010`` only at the
-    bottom, and reordering lets the second be emitted as the first.
-    """
-    _validate_truth_table(truth_table)
-    return read_at(truth_table, perm, len(perm))
-
-
-def stored_inputs(truth_table: str, perm: tuple[int, ...]) -> set[int]:
-    """Return the *stream* inputs a decision tree over ``perm`` has to keep.
-
-    Analyze the permuted table in O(T), then map essential levels through
-    ``perm`` to their positions in the original input stream.
-    """
-    n = _validate_truth_table(truth_table)
-    return {perm[k] for k in essential_inputs(truth_table, n)}
-
-
-def in_input_order[T](
-    truth_table: str,
-    build: Callable[[str, tuple[int, ...]], T],
-) -> T:
-    """Build a validated table in input order."""
-    n = _validate_truth_table(truth_table)
-    return build(truth_table, tuple(range(n)))
 
 
 def move_text(start: int, target: int, right: str, left: str) -> str:

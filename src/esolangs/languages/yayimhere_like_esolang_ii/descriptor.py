@@ -15,12 +15,14 @@ from esolangs.runtime._definition import RuntimeSpec
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.wrap import wrap_chars
-    from esolangs.registry._backend import BooleanBackend, SourceLayout
+    from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
     return BooleanBackend(
         layout=SourceLayout(wrap=wrap_chars),
+        # A picker halves the stored pairs or codes; no input selects a branch.
+        shape=Shape.LOOKUP,
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.yayimhere_like_esolang_ii.generator",
             "yayimhere_like_esolang_ii_request",

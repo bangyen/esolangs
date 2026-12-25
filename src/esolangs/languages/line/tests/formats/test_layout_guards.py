@@ -2,10 +2,11 @@
 
 import pytest
 
-from esolangs.languages.line.generator import layout, render
+from esolangs.languages.line.generator.layout import Node
 from esolangs.languages.line.interpreter import extract
 from esolangs.languages.line.interpreter.lattice import Vertex
 from esolangs.languages.line.interpreter.mask import Mask
+from esolangs.languages.line.tests.formats import drawing
 from esolangs.languages.line.tests.formats.bf_to_line import bf_to_line
 
 
@@ -45,12 +46,12 @@ def test_trailing_noise_does_not_complete_a_kink() -> None:
     [(5, 1, False), (20, 0, False), (20, 1, True), (20, -1, True)],
 )
 def test_return_bay_clearance_and_body_axis(spacing, x, possible, monkeypatch) -> None:
-    target = layout.Node("?", nonzero=layout.Node("o"))
-    monkeypatch.setattr(layout, "_subtree_extent", lambda _node, _plan: (0, 10, -2, 2))
-    monkeypatch.setattr(layout, "_arm_spacing", lambda _node, _plan: spacing)
-    plan = layout._Plan()
+    target = Node("?", nonzero=Node("o"))
+    monkeypatch.setattr(drawing, "_subtree_extent", lambda _node, _plan: (0, 10, -2, 2))
+    monkeypatch.setattr(drawing, "_arm_spacing", lambda _node, _plan: spacing)
+    plan = drawing._Plan()
     # In the body's frame this is the near edge (y=0), strictly between its sides.
-    legs = layout._loop_return_legs(
+    legs = drawing._loop_return_legs(
         (-x, spacing), target, {id(target): ((0, 0), (1, 0))}, plan
     )
     assert (legs is not None) is possible
@@ -58,41 +59,18 @@ def test_return_bay_clearance_and_body_axis(spacing, x, possible, monkeypatch) -
 
 def test_return_that_crosses_body_ink_is_refused(monkeypatch) -> None:
     # The body's final stroke heads west: an eastward return retraces its ink.
-    monkeypatch.setattr(layout, "_loop_return_legs", lambda *_args: [((0, 1), 2)])
+    monkeypatch.setattr(drawing, "_loop_return_legs", lambda *_args: [((0, 1), 2)])
     with pytest.raises(ValueError, match="could not be constructed"):
-        render.render(bf_to_line("+[.-]"))
+        drawing.render(bf_to_line("+[.-]"))
 
 
 def test_empty_graph_is_refused() -> None:
     with pytest.raises(ValueError, match="empty path"):
-        render.render(None)
-
-    from esolangs.languages.line.generator import _project_loader
-    from esolangs.languages.line.generator.forward import (
-        _Dag,
-        _Layout,
-        _Router,
-        _StemCursor,
-    )
-
-    with pytest.raises(ValueError, match="no decision body"):
-        _project_loader(1, [0], layout.Node("i"))
-    cursor = _StemCursor(0, 0, (1, 0))
-    with pytest.raises(ValueError, match="runs backward"):
-        cursor.advance((1, 0), -1)
-    assert (cursor.y, cursor.x) == (0, 0)
-    cursor.advance((1, 0), 1)
-    assert (cursor.y, cursor.x) == (1, 0)
-    dag = _Dag(1, {}, {0: None}, ((), (0,)))
-    plan = _Layout({}, {(1, 0): (0, 0)}, {}, {})
-    router = _Router(dag, plan, [], {})
-    with pytest.raises(ValueError, match="terminal residual is not constant"):
-        router.build((1, 0))
-    assert router.graph == {}
+        drawing.render(None)
 
 
 def test_canvas_clips_outside_strokes_and_polygon_fills() -> None:
-    canvas = render.Canvas(3, 3)
+    canvas = drawing.Picture(3, 3)
     canvas.line([(-2, -2), (2, 2)])
     assert [canvas.pixels[i][i] for i in range(3)] == [0, 0, 0]
     canvas.polygon([(-5, 0), (-4, 0), (-4, 2)])

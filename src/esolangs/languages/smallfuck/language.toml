@@ -11,7 +11,7 @@ generation_work = 12
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a pointer walk, whose flags step the pointer to the row's index, interchangeable inputs sharing a weight or all taking the least weights whose sum decides the table, a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete; suffix inputs fold the selected word down to one answer"
+qualification = "a pointer walk, whose flags step the pointer to the row's index, the inputs weighing as the row's bits or as a sum a few values of which decide the table; a packed word lookup, a tree of the leading inputs over words walked back once, whose suffix inputs fold the selected word down to one answer; and one loop walking a small state machine over the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 16, "2" = 16, "3" = 18, "4" = 16, "5" = 18, "6" = 18, "7" = 20 }, source_units = 20 }
@@ -41,11 +41,22 @@ archive_refs = [
 ]
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
-archive_context = { audited = "2026-10-19", unrelated = ["10.4%", "1.2%"] }
+archive_context = { audited = "2026-10-19", unrelated = ["10.4%"] }
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 3, rule = "parity" }
+source = { value = 21, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+notes = "The XOR chain for affine tables removed: the pointer walk or the loop is shorter on every affine table, and no program changes on some 750 tables at n=1..14, default, balanced and at widths 20, 40 and 60."
 
 [audits]
 trick_prototype = 2026-11-02
-plain_rewrite = 2026-10-27
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [
@@ -89,7 +100,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 
 [resource_evidence.execution]
 # The word route folds its 2^k-cell word in each of k ~ n/2 suffix stages:
-# Theta(2^k k) = sqrt T log T, in sqrt T's poly n allowance; trees cost O(n^2).
+# Theta(2^k k) = sqrt T log T, in sqrt T's poly n allowance.
 # The pointer walk's T commands win random tables only through n=11.
 growth = "sqrt T"
 unit = "commands"
@@ -123,7 +134,7 @@ rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "Both polarities write one flag per answer in the gap before the suffix inputs. At ten inputs seed 1847 fell from 9595 to 6362 characters with all 1024 answers correct. Peak commands rose from 422 to 482 and the head still reached cell 30. Four random seeds at fourteen inputs saved 51.95% in aggregate. Sixteen-input parity kept its 272-character XOR chain against 287429 packed."
+notes = "One flag per answer lies in the gap before the suffix inputs, so a run costs sqrt T commands where the pointer walk costs T. On the 12 benchmark tables at n=8, 10 and 12 it saves 4.7% in size and shortens 5, and cuts commands to halt by 18.5% on the same 5; no program is longer with it. Flags for the zeros of a word whose zeros end sooner saved nothing there."
 
 [ablations.one_way_words]
 kind = "measurement"
@@ -135,7 +146,7 @@ rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "Both arms of a prefix fork finish past the word's last mark, beside the moved suffix bits, so no word is walked back; the narrow word before the suffix inputs is gone. Random tables, old to new: 1.2% at n=6, 13.6%, 11.8% at n=7 and 8 (200 each), 21.7% at n=10, 28.7% at n=12, 33.8% at n=14; 60 of 200 grew at n=6, none above (notes/five-20261219/walks_measure.py). The existing width rule stays the best of every k at n=6..16."
+notes = "Both arms of a prefix fork finish past the word's last mark, beside the moved suffix bits, so no word is walked back; the narrow word before the suffix inputs is gone. Random tables, old to new: 1.2 percent at n=6, 13.6%, 11.8% at n=7 and 8 (200 each), 21.7% at n=10, 28.7% at n=12, 33.8% at n=14; 60 of 200 grew at n=6, none above (notes/five-20261219/walks_measure.py). The existing width rule stays the best of every k at n=6..16."
 
 [ablations.far_suffix_20261217]
 kind = "measurement"

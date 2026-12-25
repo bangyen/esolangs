@@ -102,8 +102,13 @@ class _Func:
 type _Value = int | tuple[_Value, ...] | _Func
 
 
+#: The frame stack as ``(below, top)`` pairs.  A flat tuple was copied by every
+#: step: 15 us a step at two-stack height 16, 41 us at 256.
+type _Frames = tuple[()] | _Running
+type _Running = tuple[_Frames, _Frame]
+
 #: What one step leaves: the frame stack, the output bits, and a number to print.
-type _Outcome = tuple[tuple[_Frame, ...], int, int | None]
+type _Outcome = tuple[_Frames, int, int | None]
 
 
 # The builtins, by name.  ``$`` alone takes no arguments, which is why a
@@ -175,14 +180,14 @@ class _Frame:
 class _State:
     """Every changing value in a Fargo run.
 
-    A value, not a record: the frame stack is an immutable tuple and
+    A value, not a record: the frame stack is immutable pairs and
     :func:`_advance` returns a new state rather than editing this one.
     """
 
     number: int
     output: int
     ind: int
-    frames: tuple[_Frame, ...]
+    frames: _Frames
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -269,7 +274,7 @@ class _Machine:
 
     @property
     def frames(self) -> list[_Frame]:
-        return list(self.state.frames)
+        return _unlinked(self.state.frames)
 
     def _read_input(self) -> int:
         """Read the input number, treating empty or invalid input as 0."""
@@ -285,7 +290,7 @@ class _Machine:
     @property
     def halted(self) -> bool:
         """Whether every top-level call has run to completion."""
-        return self.ind >= len(self.calls) and not self.frames
+        return self.ind >= len(self.calls) and not self.state.frames
 
     # The VM's language-shaped view: Prefix-call evaluator; ip is the top-level line
     # cursor.
@@ -298,7 +303,7 @@ class _Machine:
     @property
     def stack(self) -> list[object]:
         """The stack."""
-        return list(self.state.frames)
+        return [*self.frames]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical values and continuations independently of cycle rendering."""
@@ -333,7 +338,7 @@ class _Machine:
                         ),
                     ),
                 )
-                for frame in self.state.frames
+                for frame in self.frames
             ),
             input_cursor=self.io.progress(),
         )
@@ -342,7 +347,7 @@ class _Machine:
         """Return the complete internal state, hashable for cycle detection.
 
         Values retain their ordinary spelling. A non-returning recursion
-        grows the frame tuple, so it is never mistaken for a repeat.
+        grows the frame stack, so it is never mistaken for a repeat.
         """
         boundary = (
             self.ind,
@@ -360,7 +365,7 @@ class _Machine:
                     ),
                     tuple(sorted((k, _value_repr(v)) for k, v in frame.binds)),
                 )
-                for frame in self.state.frames
+                for frame in self.frames
             ),
             self.io.progress(),
         )
@@ -395,9 +400,18 @@ class _Machine:
         self.state = state
 
 
-def _retop(frames: tuple[_Frame, ...], frame: _Frame) -> tuple[_Frame, ...]:
+def _unlinked(frames: _Frames) -> list[_Frame]:
+    """Return the frames, outermost first."""
+    found = []
+    while frames:
+        frames, top = frames
+        found.append(top)
+    return found[::-1]
+
+
+def _retop(frames: _Running, frame: _Frame) -> _Running:
     """Return ``frames`` with its top replaced by ``frame``."""
-    return (*frames[:-1], frame)
+    return (frames[0], frame)
 
 
 def _lookup(name: str, frame: _Frame | None, defs: Mapping[str, _Def]) -> _Func:
@@ -505,7 +519,7 @@ def _wants_raw(frame: _Frame) -> bool:
 
 
 # The semantics are a pure transition: :func:`_advance` maps an immutable
-# ``_State`` (the two numbers, the top-level cursor, the frame tuple) plus
+# ``_State`` (the two numbers, the top-level cursor, the frame stack) plus
 # the parsed definitions to a new state and the number ``$`` asks to print.
 # ``step`` is the shell that performs that one write.  The input number is
 # read once before the run, so no read reaches the transition.
@@ -520,19 +534,21 @@ def _advance(
     """
     number, output, ind, frames = state.number, state.output, state.ind, state.frames
     if not frames:
-        return _State(number, output, ind + 1, (_Frame(calls[ind]),)), None
+        return _State(number, output, ind + 1, ((), _Frame(calls[ind]))), None
     frame = frames[-1]
     if frame.pos >= len(frame.tokens):
-        frames, output, effect = _finish(frames, number, output, defs)
-        return _State(number, output, ind, frames), effect
+        left, output, effect = _finish(frames, number, output, defs)
+        return _State(number, output, ind, left), effect
     token = frame.tokens[frame.pos]
-    frames = _retop(frames, replace(frame, pos=frame.pos + 1))
-    frames, output, effect = _consume(frames, frames[-1], token, number, output, defs)
-    return _State(number, output, ind, frames), effect
+    frame = replace(frame, pos=frame.pos + 1)
+    left, output, effect = _consume(
+        _retop(frames, frame), frame, token, number, output, defs
+    )
+    return _State(number, output, ind, left), effect
 
 
 def _consume(
-    frames: tuple[_Frame, ...],
+    frames: _Running,
     frame: _Frame,
     token: str,
     number: int,
@@ -563,7 +579,7 @@ def _consume(
 
 
 def _supply(
-    frames: tuple[_Frame, ...],
+    frames: _Running,
     value: _Value,
     number: int,
     output: int,
@@ -622,7 +638,7 @@ def _skipped(frame: _Frame, defs: Mapping[str, _Def]) -> int:
 
 
 def _invoke(
-    frames: tuple[_Frame, ...],
+    frames: _Running,
     fn: _Func,
     args: list[_Value] | tuple[_Value, ...],
     number: int,
@@ -632,8 +648,8 @@ def _invoke(
     """Apply ``fn`` to ``args``, pushing a frame for a user function."""
     if fn.name in _BUILTINS and fn.name not in defs:
         result, frames, output, effect = _builtin(frames, fn, args, number, output)
-        frames, output, supplied = _supply(frames, result, number, output, defs)
-        return frames, output, effect if effect is not None else supplied
+        left, output, supplied = _supply(frames, result, number, output, defs)
+        return left, output, effect if effect is not None else supplied
     definition = defs[fn.name]
     binds = tuple(
         zip(
@@ -642,16 +658,19 @@ def _invoke(
             strict=True,
         )
     )
-    _check_outer_call(definition, defs, dict(binds))
+    # Loading checked the body; only a function value or a ``:`` parameter can
+    # change that verdict, and the check reads the whole body.
+    if fn.raw or any(isinstance(value, _Func) for value in args):
+        _check_outer_call(definition, defs, dict(binds))
     return (
-        (*frames, _Frame(definition.code, fn_name=fn.name, binds=binds)),
+        (frames, _Frame(definition.code, fn_name=fn.name, binds=binds)),
         output,
         None,
     )
 
 
 def _finish(
-    frames: tuple[_Frame, ...], number: int, output: int, defs: Mapping[str, _Def]
+    frames: _Running, number: int, output: int, defs: Mapping[str, _Def]
 ) -> _Outcome:
     """Pop a finished frame, delivering its value to its caller.
 
@@ -663,10 +682,10 @@ def _finish(
             "call wants more args",
             "supply every argument required by the pending prefix call",
         )
-    frames = frames[:-1]
-    if frames:
-        return _supply(frames, frame.result, number, output, defs)
-    return frames, output, None
+    below = frames[0]
+    if below:
+        return _supply(below, frame.result, number, output, defs)
+    return below, output, None
 
 
 def _number(value: _Value) -> int:
@@ -694,12 +713,12 @@ _PURE: dict[str, Callable[[Sequence[_Value]], _Value]] = {
 
 
 def _builtin(
-    frames: tuple[_Frame, ...],
+    frames: _Running,
     fn: _Func,
     args: list[_Value] | tuple[_Value, ...],
     number: int,
     output: int,
-) -> tuple[_Value, tuple[_Frame, ...], int, int | None]:
+) -> tuple[_Value, _Running, int, int | None]:
     """Apply one builtin to its finished arguments."""
     name = fn.name
     if name in _PURE:

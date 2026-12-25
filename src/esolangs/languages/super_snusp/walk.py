@@ -15,10 +15,7 @@ Accepting codes come last, over half the largest, so ``d // T`` is the answer.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import read_at
 from esolangs.generation.remainder import codes, residues
 from esolangs.runtime.memory import format_integer
 
@@ -37,15 +34,9 @@ def _separable(_rejecting: int, accepting: int, last: int) -> bool:
     return last < 2 * accepting
 
 
-def walked(table: str, essential: Sequence[int], arity: int) -> str | None:
-    """Return the walk from the first essential input to the last, if any.
-
-    Ignored inputs before and after it are read outside the loop, all of them
-    ahead of the answer.
-    """
-    first, last = essential[0], essential[-1] + 1
-    found = machine(read_at(table, [*range(first, last)], arity), _STATES)
-    if found is None:
+def walked(table: str, n: int) -> str | None:
+    """Return the walk of a table that varies, or None past the states tried."""
+    if len(set(table)) == 1 or (found := machine(table, _STATES)) is None:
         return None
     answers = [bool(answer) for answer in found.answers]
     order = sorted(range(len(answers)), key=answers.__getitem__)
@@ -61,9 +52,9 @@ def walked(table: str, essential: Sequence[int], arity: int) -> str | None:
     rejecting = len(order) - sum(answers)
     divisor = max(ranked[rejecting - 1] + 1, ranked[-1] // 2 + 1)
     return _drawn(
-        f'"{"," * first}{code[found.start]}>{format_integer(number)}',
-        f"<<{last - first}",
-        f"{',' * (arity - last)}{divisor}{{>:#",
+        f'"{code[found.start]}>{format_integer(number)}',
+        f"<<{n}",
+        f"{divisor}{{>:#",
     )
 
 

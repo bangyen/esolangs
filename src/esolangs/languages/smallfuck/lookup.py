@@ -4,7 +4,9 @@ from collections.abc import Sequence
 
 from esolangs.generation.helpers import move_text
 from esolangs.generation.one_way import one_way_tree
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at
+from esolangs.generation.template import TemplateLayout, layout_fragments
+from esolangs.languages.smallfuck.walk import SLOT
 
 _ONE = ">*<[*>*>"
 _ZERO = "]>[*>"
@@ -84,58 +86,32 @@ def _suffix(r: int, k: int, far: int, pos: int) -> str:
     return "".join(code)
 
 
-def _word_body(table: str, n: int, kept: Sequence[int], limit: int) -> str | None:
-    """Word between the prefix bits and the suffix bits, which move past both.
+def word_lookup(table: str, n: int, used: list[int]) -> TemplateLayout | None:
+    """Return the template with words between the leading and the last used inputs.
 
-    Only the cells up to the last mark and one a fork are walked, once back
-    for the whole program ([ablations.one_way_words]).
+    The last bits move past both.  Only the cells up to the last mark and one a
+    fork are walked, once back for the whole program ([ablations.one_way_words]).
     """
-    r = len(kept)
+    r = len(used)
+    if r < 3:
+        return None
+    rows = read_at(table, used, n)
     k = suffix_bits(r)
     h = r - k
     w = 1 << k
     base = 2 * h
-    words = [table[i : i + w] for i in range(0, len(table), w)]
-    best = None
-    for mark in "10":
-        span = 1 + max(0, *(word.rfind(mark) for word in words))
-        # The forks test the h + 1 cells past the last mark empty, and the
-        # suffix folds all w cells however few are marked.
-        far = max(3 * n, base + span + h + 1, base + w)
-        reader = _reader(n, kept, h, far)
-        suffix = _suffix(r, k, far, base + span + h)
-        transfer = _move(2, base) + "[*" + _move(base, 2) + "*" + _move(2, base) + "]"
-        tail = suffix + ("*" if mark == "0" else "") + transfer
-        if len(reader) + len(tail) >= limit:
-            continue
+    words = [rows[i : i + w] for i in range(0, len(rows), w)]
+    span = 1 + max(word.rfind("1") for word in words)
+    # The forks test the h + 1 cells past the last mark empty, and the
+    # suffix folds all w cells however few are marked.
+    far = max(3 * n, base + span + h + 1, base + w)
 
-        def leaf(index: int, mark: str = mark, span: int = span) -> str:
-            pos = 0
-            out: list[str] = []
-            for i, bit in enumerate(words[index]):
-                if bit == mark:
-                    out.append(">" * (i - pos) + "*")
-                    pos = i
-            out.append(">" * (span - pos))
-            return "".join(out)
+    def leaf(index: int) -> str:
+        flags = words[index].ljust(span, "0")[:span]
+        return "".join("*>" if flag == "1" else ">" for flag in flags)
 
-        tree = one_way_tree(table, h, leaf, one=_ONE, zero=_ZERO, fold=">>")
-        body = reader + tree + tail
-        if len(body) < limit:
-            best, limit = body, len(body)
-    return best
-
-
-def shorter_word(table: str, n: int, limit: int) -> str | None:
-    """Return a body shorter than the incumbent after its four-character setters."""
-    if limit <= 3 * n:  # Every word reader returns from the end of the input walk.
-        return None
-    best = _word_body(table, n, range(n), limit)
-    if best is not None:
-        limit = len(best)
-    kept = essential_inputs(table, n)
-    if 6 <= len(kept) < n:
-        projected = _word_body(read_at(table, kept, n), n, kept, limit)
-        if projected is not None:
-            return projected
-    return best
+    tree = one_way_tree(rows, h, leaf, one=_ONE, zero=_ZERO, fold=">>")
+    suffix = _suffix(r, k, far, base + span + h)
+    answer = _move(2, base) + "[*" + _move(base, 2) + "*" + _move(2, base) + "]"
+    body = _reader(n, used, h, far) + tree + suffix + answer
+    return layout_fragments((*(SLOT, ">>>") * n, body))

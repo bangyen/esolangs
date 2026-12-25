@@ -97,3 +97,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/unsquare/tests/oracle_checks.py::check_raw_unsquare",
 ]
+
+[catalogue]
+folding_constant = "there is no tree to fold; the table is one push an entry, so a constant half costs what random does (442 chars at n=8), and a constant table prints its answer (26 or 44)"

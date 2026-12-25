@@ -1,8 +1,9 @@
 start(0)
-num D=input
-num D=D+1
 num X=input
-num D=D*X+D
-num W=4/D
-num X=W%1
-output(W-X%2)
+jump 0-2*X+3
+num X=input
+jump X*2+2
+num X=input
+output("0")
+stop
+output("1")

@@ -1,7 +1,7 @@
 """Raster row-fit regimes with stack-neutral turns and bounded push blocks."""
 
 from bisect import bisect_right
-from itertools import accumulate, chain
+from itertools import accumulate
 from math import isqrt
 from typing import NamedTuple
 
@@ -13,11 +13,10 @@ from esolangs.languages.piet.generator.operations import (
     _POINTER,
     _POP,
     Pixel,
-    _families,
     _next_colour,
     _Operation,
+    _programs,
     _push,
-    _splits,
 )
 from esolangs.languages.piet.generator.packing import _raster_score, _shape_score, pack
 from esolangs.raster import Raster
@@ -53,18 +52,13 @@ def _improves(candidate: tuple[int, int, int], ceiling: tuple[int, int, int]) ->
     return candidate[1] <= ceiling[1] and candidate < ceiling
 
 
-def _bounded_families(table: str) -> list[list[_Operation]]:
-    """Return each product and count and the best lookup and pair of them.
-
-    Fewest codels come first.
+def _bounded_programs(table: str) -> list[list[_Operation]]:
+    """Return the lookup and every sum, fewest codels first.
 
     Blocks take at most three: a left lane of the narrowest fold has room for
     no more, so a pushed 4 is ``2 dup add``, the same four codels.
     """
     four = [_push(2), _Operation(_DUPLICATE), _Operation(_ADD)]
-    n = _validate_truth_table(table)
-    *linear, lookups = _families(table, n, literal=4)
-    halves = sorted(_splits(table, n, literal=4), key=_area)[:1]
     bounded = [
         [
             piece
@@ -73,14 +67,14 @@ def _bounded_families(table: str) -> list[list[_Operation]]:
         ]
         # Keep the halt block away from the preceding vertical turn.
         + [_push(2), _Operation(_POP)]
-        for option in [*chain.from_iterable(linear), min(lookups, key=_area), *halves]
+        for option in _programs(table, _validate_truth_table(table))
     ]
     return sorted(bounded, key=_area)
 
 
 def _bounded_operations(table: str) -> list[_Operation]:
     """Return the fewest codels of commands whose blocks take at most three."""
-    return _bounded_families(table)[0]
+    return _bounded_programs(table)[0]
 
 
 def _area(operations: list[_Operation]) -> int:
@@ -272,9 +266,9 @@ def balance(
         # Fewer codels can fold less square: 1001011001101000 counts in 26 and
         # takes side 18, its 40-codel lookup 17.
         best = default
-        for family in _bounded_families(table):
-            if _area(family) <= _raster_score(best)[0] ** 2:
-                folds = balance(table, default, operations=family)
+        for option in _bounded_programs(table):
+            if _area(option) <= _raster_score(best)[0] ** 2:
+                folds = balance(table, default, operations=option)
                 best = min(best, folds, key=_raster_score)
         return best
     cells = sum(operation.size for operation in operations)

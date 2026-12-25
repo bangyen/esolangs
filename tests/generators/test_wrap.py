@@ -315,7 +315,9 @@ def test_width_honouring_layout_meets_any_width_it_can(name: str) -> None:
         # A random table takes the halving, which bands; parity takes the tree.
         tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "thue":
-        tables = {**tables, "parity4": parity(4)}
+        # Few-state tables are walked and fit; the last is laid out in chunks.
+        dense5 = "11011111100100101001101110111000"
+        tables = {**tables, "parity4": parity(4), "dense5": dense5}
     for label, table in tables.items():
         arity = len(table).bit_length() - 1
         bits = "0" * arity
@@ -348,8 +350,13 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
     if name == "inject":
         # A random table takes the halving, which bands; parity takes the tree.
         tables = {**tables, "random5": "11011111100100101001101110111000"}
+    if name == "b_tapemark":
+        # The other tables fit every tested width.
+        tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "thue":
-        tables = {**tables, "parity4": parity(4)}
+        # Few-state tables are walked and fit; the last is laid out in chunks.
+        dense5 = "11011111100100101001101110111000"
+        tables = {**tables, "parity4": parity(4), "dense5": dense5}
     widths = (1, *_HONOUR_WIDTHS) if name == "container" else _HONOUR_WIDTHS
     for label, table in tables.items():
         emitted = {width: example.emit(table, width=width) for width in (None, *widths)}
@@ -365,7 +372,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
             compact = _laid_out(example, emitted[None], bits, None)
             expected = _behaviour(language.name, compact, stdin)
             if name == "back":
-                assert len(expected.split()) == arity + 1
+                # Its contract is the last cell; the others are scratch.
                 assert set(expected.split()) <= {"0", "1"}
                 expected = esolangs.read_answer(language.name, expected)
                 assert expected == table[combo]
@@ -378,8 +385,6 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 relaid += folded != compact
                 actual = _behaviour(language.name, folded, stdin)
                 if name == "back":
-                    # Its contract is cell n; earlier cells are scratch.
-                    assert len(actual.split()) == arity + 1
                     assert set(actual.split()) <= {"0", "1"}
                     actual = esolangs.read_answer(language.name, actual)
                 if name == "befunge":

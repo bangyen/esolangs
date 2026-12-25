@@ -18,7 +18,7 @@ from esolangs.languages.malbolge.generator.lookup_layout import (
 from esolangs.languages.malbolge.generator.lookup_projection import (
     _WITNESS_LIMIT,
     project,
-    select_bounded,
+    select,
 )
 from esolangs.languages.malbolge.generator.lookup_request import (
     prepare,
@@ -205,7 +205,7 @@ def main() -> int:
     rows = _rows_by_word(decoder)
     groups = packed._selector_groups()
     # Evaluate the emitted layout independently of the projected factors.
-    lookup, phase = select_bounded(unpack_request((0,) * len(groups)))
+    lookup, phase = select(unpack_request((0,) * len(groups)))
     masks = _masks(_domains(decoder, rows, lookup))
     for group, mask in zip(groups, masks, strict=True):
         bits = sum(

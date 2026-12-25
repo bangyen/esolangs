@@ -7,17 +7,17 @@ the last chunk's levels to its own; X back in front and empty skips the rest.
 Past the caps the first inputs fork into chains, so the steps stay polynomial.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable
+from itertools import pairwise
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
-from esolangs.generation.two_counters import TOP_LEVEL, levels
 from esolangs.languages.dragon_eater_67_loves_eating_children.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
-#: A level modulo four by its answers to a last input of 0 and 1, which adds
-#: one to it: levels 2 and 3 modulo four answer one.
+#: A level by its answers to a last input of 0 and 1, which adds one to it:
+#: levels 2 and 3 answer one.
 _LEVEL = {"00": 0, "01": 1, "11": 2, "10": 3}
 #: A chain's most chunk inputs, and its most inputs picking an item.
 _CAP = 7
@@ -54,90 +54,60 @@ def _turn(changes: list[int]) -> str:
 def _chain(rows: str, items: int) -> str:
     """Turn ``Q = [X]`` into the items of the chunk X counts to."""
     width = 2 * items
-    paths = [
-        levels(
-            [_LEVEL[rows[at : at + 2]] for at in range(2 * item, len(rows), width)],
-            change=2,
-        )
-        for item in range(items)
+    chunks = [
+        [_LEVEL[rows[at : at + 2]] for at in range(start, start + width, 2)]
+        for start in range(0, len(rows), width)
     ]
-    out = ["!" * items, ".", _turn([path[0] for path in paths])]
-    chunks = len(rows) // width
-    for i in range(1, chunks):
-        out += ["[v,^.", _turn([path[i] - path[i - 1] for path in paths])]
-    return "".join(out) + "]" * (chunks - 1) + ","
+    out = ["!" * items, ".", _turn(chunks[0])]
+    for last, own in pairwise(chunks):
+        out += ["[v,^.", _turn([a - b for a, b in zip(own, last, strict=True)])]
+    return "".join(out) + "]" * (len(chunks) - 1) + ","
 
 
-def _forks(table: str, forks: int, items: int) -> str:
-    """Run one chain, from ``S = [Q, W_1]`` and back to ``S = [Q]``."""
-    if not forks:
-        return f"v{_chain(table, items)}^"
+def fork(table: str, depth: int, leaf: Callable[[str], str]) -> str:
+    """Test ``depth`` inputs from ``W_1``, running ``leaf`` on the subtable reached."""
     ids = subtree_ids(table)
-    size = len(table) >> forks
-    out = [".v"]
+    size = len(table) >> depth
+    out = []
     stack: list[str | tuple[int, int]] = [(0, 0)]
     while stack:
         task = stack.pop()
         if isinstance(task, str):
             out.append(task)
             continue
-        depth, at = task
-        if depth == forks:
-            chain = _chain(table[at * size :][:size], items)
-            up, down = "^" * (forks + 1), "v" * (forks + 1)
-            out.append(f"{up}.v{chain}^.{down}")
+        level, at = task
+        if level == depth:
+            out.append(leaf(table[at * size : (at + 1) * size]))
             continue
-        zero, one = 2 * at, 2 * at + 1
-        if ids[depth + 1][zero] == ids[depth + 1][one]:
-            parts: list[str | tuple[int, int]] = [",,v", (depth + 1, zero), "^"]
+        zero, one = (level + 1, 2 * at), (level + 1, 2 * at + 1)
+        if ids[level + 1][2 * at] == ids[level + 1][2 * at + 1]:
+            parts: list[str | tuple[int, int]] = [",,v", zero, "^"]
         else:
-            parts = ["[,,v", (depth + 1, one), "^!!.],[,v", (depth + 1, zero), "^!.],"]
+            parts = ["[,,v", one, "^!!.],[,v", zero, "^!.],"]
         stack.extend(reversed(parts))
-    return "".join((*out, "^,"))
+    return "".join(out)
+
+
+def _forks(table: str, forks: int, items: int) -> str:
+    """Run one chain, from ``S = [Q, W_1]`` and back to ``S = [Q]``."""
+    if not forks:
+        return f"v{_chain(table, items)}^"
+    up, down = "^" * (forks + 1) + ".v", "^." + "v" * (forks + 1)
+    chains = fork(table, forks, lambda rows: up + _chain(rows, items) + down)
+    return f".v{chains}^,"
+
+
+#: From ``S = [Q, K]``, K non-empty: Q's one item gets a non-empty queue past its
+#: level, found by dropping the empty ones ahead of it.  Levels 2 and 3 give S an
+#: empty queue, which ends up in front of K.
+_ANSWER = "!.v!^.vv!v!^.!!!,," + ",".join(["[^^!vv,]"] * 2) + "^^,."
 
 
 def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
-    """Look the row up; needs an essential input."""
-    return layout_fragments((*_select(truth_table, n), _ANSWER))
+    """Leave ``S = [Q]`` with Q the row's one item, and scan it.
 
-
-def split_dragon(tables: Sequence[str]) -> TemplateLayout | None:
-    """Look each table up and leave the next one's first marker.
-
-    Only the first may fork.  The marker is ``K``, empty until the scan
-    answers one.
+    Needs an essential input.
     """
-    bits, *others = tables
-    parts = _select(bits, len(bits).bit_length() - 1)
-    for table in others:
-        later = len(table).bit_length() - 1
-        forks, chunk, _ = widths(len(essential_inputs(table, later)))
-        if forks or not chunk:
-            return None
-        # The opening makes Q and enters its first marker; the slot fills it.
-        _, _, after, *more = _select(table, later)
-        assert isinstance(after, str)
-        parts += [_scan("!", ".v!^."), "!.v!^." + after.removeprefix("^"), *more]
-    return layout_fragments((*parts, _ANSWER))
-
-
-def _scan(flag: str, one: str) -> str:
-    """Leave ``S = [K]`` from ``S = [Q]``, running ``one`` in S on an answer one.
-
-    ``flag`` enqueues K.  Q's one item gets a non-empty queue past its level,
-    found by dropping the empty ones ahead of it.
-    """
-    scan = ",".join(f"[^^{one}vv,]" * (at % 4 > 1) for at in range(TOP_LEVEL + 1))
-    return flag + "vv!v!^." + "!" * TOP_LEVEL + scan + "^^,"
-
-
-#: ``S = [Q, K]`` with K non-empty.  Where the scan answers one, S takes an empty
-#: queue, which ends up in front of K.
-_ANSWER = _scan("!.v!^.", "!") + "."
-
-
-def _select(truth_table: str, n: int) -> list[str | InputSlot]:
-    """Leave ``S = [Q]`` with Q the row's one item."""
     kept = essential_inputs(truth_table, n)
     forks, chunk, item = widths(len(kept))
     items = 1 << item
@@ -175,15 +145,4 @@ def _select(truth_table: str, n: int) -> list[str | InputSlot]:
             out += [*marker, f"[,v{'.' * half}^!.],v{'.' * half}{',' * half}^"]
         else:
             out += [*marker, "[,vv!^^!.],"]
-    return _merged(out)
-
-
-def _merged(parts: list[str | InputSlot]) -> list[str | InputSlot]:
-    """Join neighbouring text."""
-    out: list[str | InputSlot] = []
-    for part in parts:
-        if isinstance(part, str) and out and isinstance(out[-1], str):
-            out[-1] += part
-        else:
-            out.append(part)
-    return out
+    return layout_fragments((*out, _ANSWER))

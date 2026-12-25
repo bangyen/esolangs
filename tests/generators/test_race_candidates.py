@@ -28,21 +28,17 @@ from tests.support.witness_tables import (
 #: Length comparisons that are not a choice between two right programs.
 _GUARDS = {
     ("languages/clockwise/generator.py", "_command_ring"),
-    # A shorter hop between code cells of one fixed layout.  Refusing every hop
-    # at n=11 grows the code into the tables, and _merge_code aborts.
+    # The shortest walk between cells of one fixed layout: a longer one runs the
+    # code past its page, and the build aborts.
+    ("languages/malbolge/generator/emitter.py", "_Planner._hop"),
     ("languages/malbolge/generator/emitter.py", "_Planner._route"),
-    ("languages/nandypants/generator.py", "_chain_order"),
-    # More weights than pools: the build declines, and forced past it aborts.
-    ("languages/slow_acv_mammalian/generator.py", "_classed_toggles"),
-    ("languages/stackflow/generator.py", "_stack_names"),
 }
 
 #: Races whose every candidate a cheaper test runs exhaustively, each named.
-#: Forcing ``add``'s up to 126 forms and the reader's 4 through whole programs
+#: Forcing ``add``'s up to 126 forms through whole programs
 #: took brainfuck and oBrainfuck past the 30-minute ceiling (2026-12-20).
 _EXHAUSTED = {
     ("generation/raw_index.py", "add"): "tests/generators/test_raw_index.py",
-    ("languages/brainfuck/generator.py", "_bits"): "tests/generators/test_raw_index.py",
 }
 
 #: Past the corpus: the sites it misses are forced at this arity.
@@ -110,8 +106,8 @@ def _wrong_row(
 
 @pytest.mark.weekly
 @pytest.mark.cost_evidence(
-    "candidates that answer wrong: bit~ nested branch and Unsquare shared route "
-    "(both shipped), EGL one-input constant half (92ced316d)"
+    "candidates that answer wrong: bit~ nested branch (shipped), EGL one-input "
+    "constant half (92ced316d)"
 )
 @pytest.mark.parametrize("name", _generators())
 def test_forced_race_candidates_answer(name: str) -> None:

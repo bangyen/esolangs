@@ -3,8 +3,6 @@
 from collections.abc import Iterator
 from itertools import islice
 
-from tests.support.witness_tables import uniform_word_cycle
-
 
 def _late_pairs(order: list[int]) -> Iterator[tuple[int, int]]:
     """Use both directions between late targets before admitting an earlier one."""
@@ -41,10 +39,3 @@ def _pointer_table(n: int) -> str:
         blocks = [blocks[i] + blocks[j] for i, j in pairs]
     mask = sum(1 << (n - i - 1) for i in range(1, n, 2))
     return "".join(blocks[0][i ^ mask] for i in range(1 << n))
-
-
-def cycle_table(n: int) -> str:
-    """Give each canonical word equal frequency, introducing fresh words on one."""
-    seen = uniform_word_cycle(n)
-    mask = sum(1 << i for i in range(n - 2, -1, -2))
-    return "".join(seen[row ^ mask] for row in range(len(seen)))

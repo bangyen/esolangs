@@ -30,7 +30,7 @@ def test_emitted_witness_answers(n: int) -> None:
 
 @pytest.mark.medium
 def test_stored_table_answers_every_row() -> None:
-    for ignored in [(), (0, 1), (3,), (6, 7), (0, 4, 7)]:
+    for ignored in [(), (0, 1), (3,), (6, 7), (0, 4, 7), (1, 4)]:
         n = 8
         used = [i for i in range(n) if i not in ignored]
         rng = Random(len(ignored))
@@ -39,13 +39,14 @@ def test_stored_table_answers_every_row() -> None:
         table = "".join(
             sub[int("".join(str(bits[i]) for i in used), 2)] for bits in rows
         )
-        for low in (1, 2, 3):
-            layout = stored_table(table, n, used, low)
-            assert len(layout.spans) == n
-            for row, bits in enumerate(rows):
-                io = ScriptedIO()
-                run(fill_spans(layout.source, layout.setters, bits, layout.spans), io)
-                assert io.getvalue() == table[row] + "\n"
+        layout = stored_table(table, n, used)
+        assert len(layout.spans) == n
+        # One pair for every input, read or ignored.
+        assert set(layout.setters) <= {("0", "1")}
+        for row, bits in enumerate(rows):
+            io = ScriptedIO()
+            run(fill_spans(layout.source, layout.setters, bits, layout.spans), io)
+            assert io.getvalue() == table[row] + "\n"
 
 
 def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -53,7 +54,6 @@ def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs._bindings import TEMPLATE_CHAR
 
     monkeypatch.setattr(_text, "POOL", ["!"])
-    monkeypatch.setattr(generator, "POOL", ["!"])
     table = cyclic(10)
     layout = generator._layout(table)
     assert "`" + "!" * 64 + "`" in layout.source
@@ -65,27 +65,3 @@ def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
         io = ScriptedIO()
         run(src, io)
         assert io.getvalue() == bit + "\n"
-
-
-def test_packed_columns_halt_on_a_bit_stack_2_never_holds() -> None:
-    """With input 0 ignored, stack 2 halts on a bit no node puts there.
-
-    Ones only where the top three read inputs are zero leave every decoder
-    node's odd half constant ``0``, so ``1`` gets the halt rule.  The default
-    layout wins this table; every raced candidate must still compute it.
-    """
-    import random
-
-    rng = random.Random(1847)
-    half = "".join(
-        "1" if not row >> 7 and rng.random() < 0.5 else "0" for row in range(1024)
-    )
-    table = half * 2
-    layout = generator._packed_columns(table, 3, 2)
-    assert len(layout.spans) == 11
-    setters = layout.setters or (("0", "1"),) * 11
-    for row in range(2048):
-        bits = [int(b) for b in f"{row:011b}"]
-        io = ScriptedIO()
-        run(fill_spans(layout.source, setters, bits, layout.spans), io)
-        assert io.getvalue() == table[row] + "\n"

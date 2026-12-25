@@ -1,21 +1,13 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-packed_decoder_race_cutoff = { tables = [{ arity = 10, rule = "dense" }, { arity = 11, rule = "dense" }], benchmark = false, test = "test_boolean_s_bleq.py::test_packed_race_cutoff_and_parity_tree" }
-
-[deep_arities]
-# Dense commands jump at each chunk-width doubling (n=12, 15, 17: 513,
-# 903, 1,706), then hold near 1,700 through n=23.
-execution = 20
-
 [curation]
 backlinks = 4
 admitted = 2026-08-12T17:01:43-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "projected bit or packed lookup against a hoisted tree in either polarity; where shorter, inputs are summed at weights of either sign through a cell a weight and the sum is tested against each change of its outputs; or each class of interchangeable inputs is counted in its own cell and tested class by class"
+qualification = "a digit a row or a row pair, the load pointed at the row's; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, each class of interchangeable inputs counted in its own cell and tested class by class, or a state machine looped over the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 64 }
@@ -26,6 +18,9 @@ qualification = "projected bit or packed lookup against a hoisted tree in either
 "0110100110010110" = { commands_by_row = { "0" = 10, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 7, "8" = 9, "9" = 9, "10" = 9, "11" = 7, "12" = 9, "13" = 7, "14" = 7, "15" = 7 }, source_units = 96 }
 "1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 9, "5" = 9, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 12, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 120 }
 "11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 64 }
+
+[catalogue]
+folding_constant = "not a tree: a constant table is one literal, printed after the reads; inside a table a constant run is digits like any other"
 
 [ablations]
 archive_refs = [
@@ -48,29 +43,6 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
-
-[ablations.bit_lookup]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 543, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-03
-construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
-notes = "One complement cell per projected row and a patched load address replace packed division on short tables. 200 seeded tables per arity saved 35.6%, 35.9%, 34.6% and 20.6% at n=7..10. The packed route won again at n=11. Across all three-input tables, 35,480 chars and 19,186 row-steps fell to 27,188 and 15,136. Two rows a one-digit cell (0 to 3) then race it: the last input picks a threshold or an interval test on the loaded value, the interval route falling into the threshold one. 200 seeded tables: 18.1% and 28.1% shorter at n=7 and 8 (470 -> 385, 755 -> 543); 40 tables: 36.1% at n=9, 42.3% at n=10."
-
-[ablations.wider_chunks]
-kind = "measurement"
-witness = { arity = 14, rule = "random", seed = 1847 }
-rows = [0, 5461, 16383]
-source = { value = 9128, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-19
-construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
-notes = "A chunk packs up to four times the least power of two at or above its inputs, the width set by the arity alone: 9,959 -> 9,128 chars here, 13.6% at n=15, 17.0% n=16, 7.4% n=17 where the least width itself doubles, 10.3% n=18, 11.8% n=19, 12.6% n=20. Each chunk row costs fourteen steps, so steps stay O(n)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -119,22 +91,13 @@ construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 version = 3
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 
-[resource_evidence.sparse]
-# n=21 spends ~37M commands. The remaining arities recheck the same packed
-# route and take 28–108s standalone, up to ~2.4× under load.
-provider = "esolangs.languages.s_bleq.tests.resource_witnesses:sparse_rows"
-arities = [21, 22, 23, 24, 25, 26]
-bands = { "21" = "slow", "22" = "weekly", "23" = "weekly", "24" = "weekly", "25" = "weekly", "26" = "weekly" }
-
 [resource_evidence.execution]
-# A tree jumps, reads n inputs and runs at most n tests and n-1 relays; the
-# packed lookup indexes a chunk directly and extracts its bit in O(n).
+# A lookup reads n inputs and loads a digit; a walk loops n times.
 growth = "poly n"
 unit = "instructions"
 
 [resource_evidence.workspace]
-# The image is the whole memory, <= 4 bits a character of a source the race
-# caps at the packed lookup: T/p chunks of p + 2 bits plus O(n) code, O(T).
+# The image is the whole memory: O(T) digits plus O(n) code.
 growth = "linear"
 unit = "bits"
 

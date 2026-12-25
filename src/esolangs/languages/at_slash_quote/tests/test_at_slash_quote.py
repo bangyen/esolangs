@@ -6,12 +6,15 @@ import random
 import pytest
 
 from esolangs.exceptions import InputExhaustedError
+from esolangs.generation.machine import machine
+from esolangs.generation.projection import read_at
 from esolangs.languages.at_slash_quote.generator import _blocks, at_slash_quote
 from esolangs.languages.at_slash_quote.interpreter import (
     _Machine,
     _prepare_tile,
     run,
 )
+from esolangs.languages.at_slash_quote.walk import walked
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import FirstDraw
 from esolangs.vm import run_until_halt_or_all_branches_cycle, run_until_halt_or_cycle
@@ -154,11 +157,23 @@ def test_the_block_walk_answers_every_row(n: int) -> None:
         assert _out(code, "".join(digits)) == table[row]
 
 
-def test_a_constant_half_is_folded_from_five_inputs() -> None:
-    rng = random.Random(2)
-    for n, rows_wide in ((4, 52), (5, 71), (6, 97)):
-        live = "".join(rng.choices("01", k=1 << (n - 1)))
-        for table in (live + "0" * len(live), "1" * len(live) + live):
-            assert at_slash_quote(table).index("\n") == rows_wide
-            for row in range(1 << n):
-                assert _out(at_slash_quote(table), f"{row:0{n}b}") == table[row]
+def test_the_state_walk_reads_past_ignored_inputs() -> None:
+    """Ignored inputs before, between and after the ones it walks."""
+    for used, n in (([0, 1, 2, 3], 4), ([1, 2, 4, 5], 7), ([0, 2, 3], 5)):
+        half = len(used) // 2
+        table = "".join(
+            str(
+                int(
+                    any(
+                        bits[a] & bits[b]
+                        for a, b in zip(used, used[half:], strict=False)
+                    )
+                )
+            )
+            for bits in itertools.product((0, 1), repeat=n)
+        )
+        found = machine(read_at(table, used[::-1], n))
+        assert found is not None
+        code = walked(found, used, n)
+        for row in range(1 << n):
+            assert _out(code, f"{row:0{n}b}") == table[row], (used, row)

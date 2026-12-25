@@ -112,26 +112,35 @@ class Diagram:
         self._projected[key] = result
         return result
 
+    # The three recursions below are methods: a recursive closure holds itself,
+    # and so the arena, until the garbage collector runs.
+
     def compile_bits(self, variables: Sequence[int], allowed: int) -> int:
         """Compile a Boolean bitset whose axes are in reverse decision order."""
+        return self._compile(variables, len(variables) - 1, allowed, {})
 
-        @cache
-        def visit(depth: int, bits: int) -> int:
-            if not bits:
-                return 0
-            if depth < 0:
-                return ALL_PHASES
-            stride = 1 << depth
-            lower = (1 << stride) - 1
-            if bits == lower | (lower << stride):
-                return ALL_PHASES
-            return self.node(
+    def _compile(
+        self,
+        variables: Sequence[int],
+        depth: int,
+        bits: int,
+        memo: dict[tuple[int, int], int],
+    ) -> int:
+        if not bits:
+            return 0
+        if depth < 0:
+            return ALL_PHASES
+        stride = 1 << depth
+        lower = (1 << stride) - 1
+        if bits == lower | (lower << stride):
+            return ALL_PHASES
+        if (depth, bits) not in memo:
+            memo[depth, bits] = self.node(
                 variables[depth],
-                visit(depth - 1, bits & lower),
-                visit(depth - 1, bits >> stride),
+                self._compile(variables, depth - 1, bits & lower, memo),
+                self._compile(variables, depth - 1, bits >> stride, memo),
             )
-
-        return visit(len(variables) - 1, allowed)
+        return memo[depth, bits]
 
     def evaluate(self, entry: int, assignment: int) -> int:
         """Read the compatible phase mask for a fixed assignment."""
@@ -162,36 +171,45 @@ class Diagram:
         self._nodes = old[:_TERMINALS]
         self._unique.clear()
         remap = {i: i for i in range(_TERMINALS)}
-
-        def restore(entry: int) -> int:
-            if entry not in remap:
-                var, low, high = old[entry]
-                remap[entry] = self.node(var, restore(low), restore(high))
-            return remap[entry]
-
         for root in roots:
-            restore(root)
+            self._restore(root, old, remap)
         return remap
+
+    def _restore(self, entry: int, old: list[_Node], remap: dict[int, int]) -> int:
+        if entry not in remap:
+            var, low, high = old[entry]
+            remap[entry] = self.node(
+                var, self._restore(low, old, remap), self._restore(high, old, remap)
+            )
+        return remap[entry]
 
     def cofactor(
         self, entry: int, colors: int, assignment: int, target: Diagram
     ) -> int:
         """Copy a diagram after fixing every axis from colors onward."""
-        copied: dict[int, int] = {}
+        return self._transfer(entry, colors, assignment, target, {})
 
-        def transfer(root: int) -> int:
-            if root < _TERMINALS:
-                return root
-            if root not in copied:
-                variable, low, high = self._nodes[root]
-                if variable >= colors:
-                    result = self.evaluate(root, assignment)
-                else:
-                    result = target.node(variable, transfer(low), transfer(high))
-                copied[root] = result
-            return copied[root]
-
-        return transfer(entry)
+    def _transfer(
+        self,
+        root: int,
+        colors: int,
+        assignment: int,
+        target: Diagram,
+        copied: dict[int, int],
+    ) -> int:
+        if root < _TERMINALS:
+            return root
+        if root not in copied:
+            variable, low, high = self._nodes[root]
+            if variable >= colors:
+                copied[root] = self.evaluate(root, assignment)
+            else:
+                copied[root] = target.node(
+                    variable,
+                    self._transfer(low, colors, assignment, target, copied),
+                    self._transfer(high, colors, assignment, target, copied),
+                )
+        return copied[root]
 
     def color_nodes(self, entry: int, colors: int) -> int:
         """Count the source nodes that could survive any output cofactor."""

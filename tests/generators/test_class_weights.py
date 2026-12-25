@@ -24,10 +24,10 @@ _NAMES = """
     Dimensional; EGL; Emblema; Eval; FALSE; Fargo; Fish; Flipscript; Forbin; Globe;
     Hot; IEBEL; im a queue; Inject; INTERCAL; Jumpless Language; Kiss; kxgxyo;
     LaserFuck; Line; Lorry; Markont; Minsky Swap; moar cheese :3;
-    Monotonic Boolfuck; Nandypants; Nybbleist; oBrainfuck; OwO; Painfuck; Pilas;
+    Monotonic Boolfuck; Nandypants; Nybbleist; oBrainfuck; OwO; Painfuck;
     Qrain; Quassaunt; REFRACTRAN; Retrograde; ROTfuck; Shakespeare;
     SLOW ACV MAMMALIAN; Smallfuck; Smu; Sonata; StackFlow; Stisp; Suffolk;
-    Super SNUSP; Taglate; Thue; Trml; Tubes; Underload; Unlambda; Unsquare;
+    Super SNUSP; Taglate; Trml; Tubes; Underload; Unlambda; Unsquare;
     Vertical bar; Very logical esolang; Whitespace;
     Would you rather read IRC logs while dying in a trench
     or die in a trench while reading IRC logs?;

@@ -27,10 +27,7 @@ def walked(table: str, n: int, kept: list[int]) -> str | None:
     order = list(range(len(kept)))[::-1]
     if (found := machine(read_at(table, order, len(kept)))) is None:
         return None
-    # A state's drops are written once a move to it: the likeliest come first.
-    moves = [to for row in found.moves for to in (*row, found.start)]
-    states = sorted(range(len(found.answers)), key=lambda s: -moves.count(s))
-    drops = {state: "(" + "~!" * rank + ")" for rank, state in enumerate(states)}
+    states, drops, answers = _states(found)
     step = f"({_step(found, states, drops)})"
     parts, i = [drops[found.start]], n
     while i:
@@ -45,8 +42,17 @@ def walked(table: str, n: int, kept: list[int]) -> str | None:
             parts.append("~!")
     while parts[-1] == "~!":
         parts.pop()
+    return "".join(parts) + answers
+
+
+def _states(found: Machine) -> tuple[list[int], dict[int, str], str]:
+    """Return the states by use, their drops and what prints a state's answer."""
+    # A state's drops are written once a move to it: the likeliest come first.
+    moves = [to for row in found.moves for to in (*row, found.start)]
+    states = sorted(range(len(found.answers)), key=lambda s: -moves.count(s))
+    drops = {state: "(" + "~!" * rank + ")" for rank, state in enumerate(states)}
     answers = "".join(f"({int(bool(found.answers[s]))})" for s in reversed(states))
-    return "".join(parts) + f"({answers}()){_PICK}S"
+    return states, drops, f"({answers}()){_PICK}S"
 
 
 def _step(found: Machine, states: list[int], drops: dict[int, str]) -> str:

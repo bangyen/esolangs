@@ -16,11 +16,13 @@ from esolangs.runtime._definition import (
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import BalanceRequest, GenerationRequest
-    from esolangs.registry._backend import BooleanBackend, ConstructedLayout
+    from esolangs.registry._backend import BooleanBackend, ConstructedLayout, Shape
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
     return BooleanBackend(
+        # The answers are pushed in pairs and rolled up, without a branch.
+        shape=Shape.LOOKUP,
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.piet.generator", "piet_request"
         ),

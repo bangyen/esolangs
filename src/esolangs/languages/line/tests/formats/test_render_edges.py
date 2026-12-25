@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from esolangs.languages.line.generator import layout as layout_module
 from esolangs.languages.line.generator.layout import chain
+from esolangs.languages.line.tests.formats import drawing as layout_module
 
 
 class TestChain:

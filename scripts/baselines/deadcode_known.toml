@@ -20,27 +20,9 @@
 # Unreached under the full-suite coverage of weekly run 50852368297
 # (2026-12-21); guards and fallbacks past the tested arities, not
 # individually proved unreachable.
-"circuit_diagram/generator/__init__.py" = [
-    "arm: if grid_width(flat) <= width: -> return flat",
-    "line: return flat",
-]
-
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
 "circuit_diagram/generator/folded_table.py" = [
     "arm: for first in _LETTERS: -> <exit>",
     "arm: for second in _LETTERS: -> for first in _LETTERS:",
-]
-
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"circuit_diagram/generator/layout.py" = [
-    "arm: if index and runs[index - 1][2] == signal and runs[index - 1][1] >= start: -> index -= 1",
-    "line: end = max(end, runs[index][1])",
-    "line: index -= 1",
-    "line: start = runs[index][0]",
 ]
 
 # itertools.count() never exhausts; consumers close the name generator.
@@ -79,30 +61,6 @@
     "arm: if i > run: -> while i < n and i not in kept:",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"line/generator/tape.py" = [
-    "arm: for half in count(): -> <exit>",
-    "arm: if self.end is None: -> shift = self.place(strokes)",
-    "line: shift = self.place(strokes)",
-]
-
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"malbolge/generator/digits.py" = [
-    "arm: if not _compact(n): -> layout = _short_layout(first, last)",
-    "line: layout = _short_layout(first, last)",
-]
-
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"malbolge/generator/emitter.py" = [
-    "arm: if not rest.data and hop - pos + 1 + len(rest.ops) <= walk + len(ops): -> if pos > target:",
-]
-
 # project()'s plan domain is exactly the eight cached prepare() results
 # (pinned_slots is 3 wide), and check_cover() calls project() once per
 # physical value: no plan ever yields a None bucket or an empty projection,
@@ -112,14 +70,6 @@
     "arm: if not projected: -> return arena, 0",
     "line: continue",
     "line: return arena, 0",
-]
-
-# Block 0 of _select_fast never fails: an exhaustive sweep over all 256
-# unpack_request-producible requests returns non-zero phases from the
-# block-0 elimination for every one, so the loop never advances to the
-# next block.
-"malbolge/generator/lookup_request.py" = [
-    "arm: if witness.phases: -> for block in _PHASE_BLOCKS:",
 ]
 
 # Unreached under the full-suite coverage of weekly run 50852368297
@@ -153,26 +103,6 @@
 # Unreached under the full-suite coverage of weekly run 50852368297
 # (2026-12-21); guards and fallbacks past the tested arities, not
 # individually proved unreachable.
-"six_five/generator.py" = [
-    "arm: if inputs + _PACKED_LABELS > _SIX_FIVE_MAX_LABEL: -> return \"\"",
-    "line: return \"\"",
-]
-
-# Unreached, not proved: the fallbacks keep the proved print-tail ceiling.
-# The 1.09 L + 1800 estimate cleared base + tail by 919-1934 tokens on 60
-# symmetric tables (n = 2..20), and by more for every base_len to 200,000
-# on a real print state, so the refine always runs and always fits.
-"slow_acv_mammalian/generator.py" = [
-    "arm: elif (refined := base_len + len(tail_tokens) + 520) < target: -> return tail_tokens, target, st_end",
-    "arm: if base_len + len(refined_tokens) < refined: -> return tail_tokens, target, st_end",
-    "arm: if base_len + len(tail_tokens) >= target: -> target = (base_len * 126) // 100 + 3300",
-    "line: tail_tokens, st_end = _print_tail(target)",
-    "line: target = (base_len * 126) // 100 + 3300",
-]
-
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
 "sonata/generator.py" = [
     "arm: if len(used) > k: -> bits = prefix + \"\".join(f\"^{_name(i)}\" for i in after)",
 ]
@@ -190,8 +120,6 @@
 # individually proved unreachable.
 "vines/generator.py" = [
     "arm: for j in range(slant): -> _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
-    "arm: if not rest: -> return 2",
     "line: _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
-    "line: return 2",
     "line: return _layout(truth_table).source.replace(\"$\", PAIR[0])",
 ]

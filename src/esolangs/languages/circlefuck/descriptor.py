@@ -28,7 +28,7 @@ def _backend() -> BackendDefinition:
             wrap=TokenWrapper(_TOKEN),
         ),
         # A sum, not a tree: a lookup over the essential inputs only.
-        shape=Shape.REDUCING,
+        shape=Shape.LOOKUP,
     )
 
 

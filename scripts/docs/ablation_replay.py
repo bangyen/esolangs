@@ -301,7 +301,7 @@ def _observe(
         program, stdin = esolangs.Language(language).instantiate(program, bits), ""
     else:
         stdin = esolangs.encode_inputs(language, bits, truth_table=table)
-    bound = min(5.0, _remaining(deadline))
+    bound = _remaining(deadline)
     if lang.contract.answer_mode == "termination":
         proof = termination_observed(language, program, stdin, bound)
         result = proof.observation

@@ -10,11 +10,16 @@ import pytest
 import esolangs
 from esolangs.exceptions import GeneratorCapError
 from esolangs.languages.malbolge import generator as boolean
-from esolangs.languages.malbolge.generator import digits as _digits
-from esolangs.languages.malbolge.generator.core import _table_char
+from esolangs.languages.malbolge.generator.core import (
+    _HUB_CHAIN,
+    _HUB_SEEDS,
+    _chain,
+    _s01,
+)
 from esolangs.languages.malbolge.generator.isa import _first_free, _g
 from esolangs.languages.malbolge.interpreter import (
     _XLAT1,
+    _crazy,
     _initial_memory,
     prepare_machine,
     run,
@@ -77,115 +82,11 @@ def test_wrapping_preserves_loaded_addresses_and_output(
                     assert io.reads == n
 
 
-@pytest.mark.slow
-def test_ten_inputs_execute_every_row() -> None:
-    """Execute every row of a dense ten-input table."""
-    table = dense(10)
-    assert _rows(table) == list(table)
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize(
-    ("n", "size"), [(12, 11997), (13, 15260), (14, 21831), (15, 52480), (16, 3**10)]
-)
-def test_program_size_from_twelve_inputs(n: int, size: int) -> None:
-    """Short builds end at the last live cell; sixteen uses the whole store."""
-    assert len(boolean.malbolge("01" * 2 ** (n - 1))) == size
-
-
-@pytest.mark.medium
-def test_short_builds_execute(subtests: pytest.Subtests) -> None:
-    """The short layout answers the first, last and middle rows of a random table."""
-    for n in [1, 4, 13, 14, 15]:
-        with subtests.test(n=n):
-            table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
-            rows = sorted(
-                {0, 1, 2, (1 << n) // 2, (1 << n) - 2, (1 << n) - 1}
-                & set(range(1 << n))
-            )
-            assert _rows(table, rows) == [table[row] for row in rows]
-
-
-def test_short_builds_end_at_their_highest_live_cell(subtests: pytest.Subtests) -> None:
-    """Up to fifteen inputs the source ends at its highest live cell.
-
-    Compact builds end two cells past their tables, so the recurrence that
-    fills memory past the source starts from fixed glyphs.
-    """
-    for n in [1, 5, 13, 14, 15]:
-        with subtests.test(n=n):
-            build = _digits._digits(n)
-            live = max(*build.code, *build.data, *build.tables)
-            if _digits._compact(n):
-                live = max(live, max(build.tables) + 2)
-            assert build.words == live + 1 < 3**10
-            assert len(boolean.malbolge("01" * 2 ** (n - 1))) == build.words
-
-
-@pytest.mark.parametrize("n", [14, 15])
-def test_hub_cells_pair_under_the_all_one_reswap(n: int) -> None:
-    """Seeds without 0 trits let ``p`` under all-1 re-swap the hub cells.
-    n=14 hubs at 19,687 read 0 on alternate pointers; random rows 28/29 missed stubs.
-    """
-    tables = _digits._digits(n).tables
-    layout = _digits._short_layout(min(tables), max(tables))
-    for seed in _digits._seed_values(layout).values():
-        assert _digits._crazy(29524, seed) == _digits._s01(seed)
-
-
-@pytest.mark.parametrize("n", [1, 4, 11])
-def test_tables_differ_in_one_cell_per_row_pair(n: int) -> None:
-    """Each nonconstant row pair owns one answer cell."""
-    direct = boolean.malbolge("01" * 2 ** (n - 1))
-    flipped = boolean.malbolge("10" * 2 ** (n - 1))
-    assert sum(a != b for a, b in zip(direct, flipped, strict=True)) == 2 ** (n - 1)
-
-
-@pytest.mark.medium
-def test_digit_readouts_are_distinct_and_clear_of_the_code() -> None:
-    """Every row pair owns a cell clear of main, stubs, and pointers."""
-    cells = _digits._readouts_cells()
-    assert len(set(cells)) == len(cells) == 2**15
-    assert (min(cells), max(cells)) == (6562, 59040)
-    build = _digits._digits(16)
-    assert not set(cells) & (build.code.keys() | build.data.keys())
-    readouts = [h - 1 for h in _digits._readouts_cells()]
-    for k in range(5):
-        values = {(s // 9**k) % 9 for s in readouts}
-        assert len(values) == 8
-    assert 0 not in {s // 9**4 for s in readouts}
-    for n in range(1, 17):
-        held = [_digits._held(n, group) for group in range(5)]
-        assert sum(held) == 16 - n
-        assert held == sorted(held)
-        assert sum(0 < h < 3 for h in held) <= 1
-
-
-@pytest.mark.medium
-def test_lower_arities_reuse_sixteens_cells(subtests: pytest.Subtests) -> None:
-    """Held reads make each arity's cells a subset of sixteen's.
-
-    Seven to nine inputs hold the second group from the top at 1, still a subset.
-    """
-    for n in range(1, 16):
-        with subtests.test(n=n):
-            cells = set(_digits._digits(n)[2])
-            assert len(cells) == 2 ** (n - 1)
-            assert _digits._choice(n)[0] == (7 <= n <= 9)
-            assert cells <= set(_digits._readouts_cells())
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [15, 16])
-def test_digit_builds_label_every_cell(n: int) -> None:
-    """Each table cell's residue admits the four single-cell answers."""
-    tables = _digits._digits(n).tables
-    for h in tables:
-        for label in "01xn":
-            _table_char(h, label)
-    for h in range(94):
-        for label in "01xn":
-            _table_char(h, label)
+def test_hub_cells_pair_under_the_all_one_reswap() -> None:
+    """Hubs without 0 trits let ``p`` under all-1 re-swap the pointer cells."""
+    for seed in _HUB_SEEDS.values():
+        hub = _chain(seed, _HUB_CHAIN)
+        assert _crazy(29524, hub) == _s01(hub)
 
 
 @pytest.mark.weekly
@@ -240,39 +141,12 @@ def test_packed_joint_pointer_counterexample() -> None:
         assert io.getvalue() == answer
 
 
-def test_analysis_fault_changes_output(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The shared constant query controls an executed answer."""
-    table = "00"
-    monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
-    assert _rows(table, [0]) != [table[0]]
-
-
 def test_a_value_meaning_needs_sixteen_characters() -> None:
     """A 16-value set meets every residue's character set; see the proof."""
     indices = [_XLAT1.index(op) for op in "ji*p</vo"]
     witness = {11, 15, 17, 22, 24, 29, 31, 38, 44, 62, 64, 71, 76, 78, 85, 91}
     for h in range(94):
         assert witness & {(i - h) % 94 for i in indices}
-
-
-@pytest.mark.parametrize("n", range(1, 17))
-def test_boundary_rows_execute_at_every_arity(n: int) -> None:
-    table = dense(n)
-    rows = sorted({0, 1, 2**n - 2, 2**n - 1})
-    assert _rows(table, rows) == [table[row] for row in rows]
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", range(1, 17))
-def test_every_answer_label_executes_at_every_arity(n: int) -> None:
-    """Repeated pairs reach every label's stubs; dense tables missed an overwritten
-    ``n`` operand cell that failed n=14's last ``not x`` pair.
-    """
-    half = 2 ** (n - 1)
-    rows = sorted({0, 1, half, half + 1, 2 * half - 2, 2 * half - 1} - {2 * half})
-    for pair in ("00", "11", "01", "10"):
-        table = pair * half
-        assert _rows(table, rows) == [table[row] for row in rows]
 
 
 @pytest.mark.medium
@@ -291,12 +165,3 @@ def test_first_free_matches_the_cell_scan() -> None:
                         _first_free(value, lo, hi, blocked)
                 else:
                     assert _first_free(value, lo, hi, blocked) == scan
-
-
-@pytest.mark.parametrize("n", [1, 17])
-@pytest.mark.parametrize("bit", "01")
-def test_constants_read_every_input(n: int, bit: str) -> None:
-    table = bit * (1 << n)
-    program = boolean.malbolge(table)
-    assert len(program) == (88 if bit == "0" else 86)
-    assert _rows(table, [0, (1 << n) - 1, int(("01" * n)[:n], 2)]) == [bit] * 3

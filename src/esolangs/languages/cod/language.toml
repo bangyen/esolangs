@@ -12,7 +12,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1439
+size = 1477
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cod.generator:cod_request"
@@ -37,11 +37,11 @@ archive_context = {}
 [ablations.private_corridor_20261218]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 2500, unit = "cells" }
+source = { value = 1512, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.cod.generator:cod_request"
 notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; putting each U-trap's end ops in its corners (5 columns, not 7) cuts 15.5% more; letting the wire's offset rest at or below 0 between a tap's consume and the next guard, riding ops on the risers and reading one column past a tap's column cuts 21.7-21.8% more on random tables at n=6..12 (notes/cod-offset/sizes.py); reading an ignored input in passing (no arms) and giving a constant subtable one arm, its reads done by a copy that dies on `-`, cuts 20.8-20.9% more on random tables at n=7, 8, 11 and 12, the bare reads alone about 10%, and nothing on parity (notes/cod-const/check.py, ignored.py); about 168 cells an entry at n=12 (proof_formulas.area), 126 on random tables.  No U-trap shorter than 5 ops passes exactly 1 and kills every larger value from either side (notes/cod-leaves/trap.py). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
 
@@ -49,34 +49,34 @@ notes = "The pre-order one-wire tree is the only COD tree found that avoids ever
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 71748, after = 57395, unit = "cells" }
+source = { before = 71748, after = 58548, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "Labels are unary and the 16 shared codes, two an eight-entry subtable, stood above every tree code and the answers: 12..27 at n=12. A cut tree now sends no answer (its constants address a shared block), the tree's lowest levels keep the smallest codes, the shared blocks come next and the few nodes of the levels above go last, their taps killing the shared codes: 6..21. The tree's taps stand as far below 0 as there are low levels, nearer its joins. The U-trap folds into 3 columns for 5, at one more row. Random 1847: 16.4% n=8, 20.0% n=10, 23.7% n=12. Added state: a block's two offsets, the labels its tap kills and the least its joins pass."
+notes = "Labels are unary and the 16 shared codes, two an eight-entry subtable, stood above every tree code and the answers: 12..27 at n=12. A cut tree now sends no answer (its constants address a shared block), the tree's lowest levels keep the smallest codes, the shared blocks come next and the few nodes of the levels above go last, their taps killing the shared codes: 6..21. The tree's taps stand as far below 0 as there are low levels, nearer its joins. The U-trap folds into 3 columns for 5, at one more row. With the wire folding too: 16.4% n=8, 20.0% n=10, 23.7% n=12 on random 1847. Added state: a block's two offsets, the labels its tap kills and the least its joins pass. First recorded at 71,748 -> 57,395 cells (2026-12-20, 552b842a2); later changes took the rest."
 
 [ablations.shared_blocks]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 31620, after = 22297, unit = "cells" }
+source = { before = 31620, after = 18648, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "The tree drew every subtable where it stood. Each distinct one of up to `cut` inputs now stands once, east of the tree, and arms send its code: at most 16 blocks at cut 2. Alone that saves 18.8% at n=8, 37.0% at n=10 and 37.7% at n=12. The labels it lengthens go to rows put under the traps, where the wire folds: 25.4%, 43.8% and 45.7%. Cut 3 has up to 256 blocks and still loses at n=16 (10.2M cells to 4.8M)."
+notes = "The tree drew every subtable where it stood. Each distinct one of up to `cut` inputs now stands once, east of the tree, and arms send its code: at most 16 blocks at cut 2. Alone that saves 18.8% at n=8, 37.0% at n=10 and 37.7% at n=12. The labels it lengthens go to rows put under the traps, where the wire folds: 25.4%, 43.8% and 45.7%. One such row is drawn: 10.4% off random tables at n=12; racing up to four takes 2% more. Cut 3 has up to 256 blocks and still loses at n=16 (10.2M cells to 4.8M). First recorded at 31,620 -> 22,297 cells (2026-12-20, 6af0f5fea); later changes took the rest."
 
 [audits]
 blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["tree"]
-qualification = "a pre-order read tree on one eastward wire whose small subtables stand once at its end; each cod carries its target's code and one-sided U-traps sieve it; with every subtable shared a block takes the least code no tap in its label's stretch holds"
+qualification = "a pre-order read tree on one eastward wire whose subtables of one height may stand once at its end; each cod carries its target's code and one-sided U-traps sieve it; with every subtable shared a block takes the least code no tap in its label's stretch holds"
 
 [resource_evidence]
 version = 3
@@ -100,10 +100,10 @@ unit = "cells"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 109, "5" = 109, "6" = 122, "7" = 141 }, source_units = 613 }
-"00001100" = { commands_by_row = { "0" = 71, "1" = 71, "2" = 71, "3" = 71, "4" = 82, "5" = 82, "6" = 101, "7" = 101 }, source_units = 425 }
-"00110110" = { commands_by_row = { "0" = 109, "1" = 109, "2" = 111, "3" = 111, "4" = 131, "5" = 133, "6" = 138, "7" = 157 }, source_units = 803 }
-"0110" = { commands_by_row = { "0" = 72, "1" = 74, "2" = 79, "3" = 98 }, source_units = 440 }
-"01101001" = { commands_by_row = { "0" = 137, "1" = 139, "2" = 118, "3" = 137, "4" = 144, "5" = 163, "6" = 163, "7" = 165 }, source_units = 867 }
-"0110100110010110" = { commands_by_row = { "0" = 189, "1" = 191, "2" = 170, "3" = 189, "4" = 196, "5" = 215, "6" = 215, "7" = 217, "8" = 196, "9" = 215, "10" = 215, "11" = 217, "12" = 241, "13" = 243, "14" = 222, "15" = 241 }, source_units = 1439 }
-"1101001101101101" = { commands_by_row = { "0" = 224, "1" = 224, "2" = 250, "3" = 252, "4" = 234, "5" = 234, "6" = 236, "7" = 236, "8" = 248, "9" = 250, "10" = 258, "11" = 278, "12" = 252, "13" = 252, "14" = 278, "15" = 280 }, source_units = 1753 }
+"00001100" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 107, "5" = 107, "6" = 112, "7" = 112 }, source_units = 547 }
+"00110110" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 141, "3" = 141, "4" = 139, "5" = 141, "6" = 149, "7" = 169 }, source_units = 901 }
+"0110" = { commands_by_row = { "0" = 73, "1" = 75, "2" = 83, "3" = 103 }, source_units = 469 }
+"01101001" = { commands_by_row = { "0" = 139, "1" = 141, "2" = 119, "3" = 139, "4" = 147, "5" = 167, "6" = 167, "7" = 169 }, source_units = 901 }
+"0110100110010110" = { commands_by_row = { "0" = 191, "1" = 193, "2" = 171, "3" = 191, "4" = 201, "5" = 221, "6" = 221, "7" = 223, "8" = 199, "9" = 219, "10" = 221, "11" = 223, "12" = 247, "13" = 249, "14" = 229, "15" = 249 }, source_units = 1477 }
+"1101001101101101" = { commands_by_row = { "0" = 231, "1" = 231, "2" = 231, "3" = 233, "4" = 255, "5" = 255, "6" = 261, "7" = 261, "8" = 257, "9" = 259, "10" = 239, "11" = 259, "12" = 287, "13" = 287, "14" = 289, "15" = 291 }, source_units = 1811 }
 "11111110" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 93, "3" = 93, "4" = 117, "5" = 117, "6" = 125, "7" = 145 }, source_units = 613 }

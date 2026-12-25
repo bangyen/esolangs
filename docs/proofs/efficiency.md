@@ -358,8 +358,9 @@ nothing changes: once nothing is left, all further rounds give nothing, as the m
 rounds at each loop, and counts as 1 or -1 by how many `-` it meets.
 
 A path needs the top nine numbers, as `2` to `9` swap with those, how often each open loop has gone round, and
-one stack of naturals. All numbers are at most `T`. So it is a run of a machine with one stack and `s` bits besides, for `s`
-polynomial in `n` and `log T`, and takes at most `2^s` steps.
+one stack of naturals. With loops nested `d` deep it can be about `n T^d` commands long, more than the run, as each loop always goes round `T` times or
+fewer. A command adds at most 1, so its numbers are no larger than that, and take `O(log n + d log T)` bits. So it is a run of a machine with one stack and `s` bits besides, for `s`
+polynomial in `n` and `log T`, and takes at most `2^s` steps. Zeros at the bottom are not kept, so that equal stacks look the same.
 
 **Is anything left?** Let stack `w` get the number `c(w)`. Something is left iff the sum of all `c(w)^2` is not 0. That is the sum
 over pairs of paths that end in the same stack. Such a pair is one path, then the other one backwards, so it is a run from the

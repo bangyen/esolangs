@@ -8,63 +8,48 @@ neighbourhood, so its text length is fixed by that length, whatever the
 table: each route is priced before any is written, and the shortest ships,
 the earlier on ties.
 
-Blocks (:func:`_block_route`, ``w`` a power of two, ``L = 2^w``): the
+Blocks (:func:`_blocks`, ``w`` the power of two in n/4..n/2, ``L = 2^w``): the
 inputs split into ``log2 w`` rotation bits ``c``, ``H`` block bits and ``w``
-row bits ``J``.  The tape ends in two regions of the page's Fredkin bools,
+row bits ``J``.  After the blocks stand two regions of the page's Fredkin bools,
 ``D1`` (``2L`` cells) and ``D2`` (``L``): ``[(0) 1 3 2]`` and ``[(0) 2 1]``
 where the low ``w`` index bits have the top bit set, else ``[(0)]``; then
-the answers ``0`` and ``1``.  The ``c`` routers rotate the regions' low
-index bits, the block routers bury every block but the row's, whose one
-instruction permutes ``D1`` and ``D2``, and the ``J`` routers XOR the index
-so cell 0 holds old cell ``J``.  The last lifts both cell 0s to run on the
-answers and buries the rest; a true bool swaps the answers, so the first
+the ``J`` inputs and the answers ``0`` and ``1``.  The ``c`` routers rotate
+the regions' low index bits, the block routers bury every block but the
+row's, whose one instruction permutes ``D1`` and ``D2`` and steps over them,
+and the ``J`` routers XOR the index so cell 0 holds old cell ``J``.  The last
+lifts both cell 0s to run on the answers; a true bool swaps them, so the first
 left is bit ``c`` of ``a(J) ^ b(J)``.  A block stores ``f`` on ``Z_2^w`` as
 ``b``, a bijection on ``D2``, and ``a = g + L e`` on ``D1``, where ``g = f ^
 b`` is at most 2-to-1 and ``e`` tells the two apart (:func:`_split`).
 
-Halving (:func:`_routed`): the table's 2^n entries follow the routers, 0 as
-``[(0) 1]`` and 1 as ``[(0) 1 2]``; the second router also moves the low
-half behind itself, and after n routers the first entry left is the
-answer.  A symmetric table keeps its outputs by set count instead, and inputs
-the table cannot tell apart share a weight, the entries a 1 drops from the
-outputs by a count a class ([ablations.class_weights]).  A negative weight's
-router has its arms swapped.
+Sums (:func:`_summed`): the answers follow the routers by a weighted sum of
+the inputs, 0 as ``[(0) 1]`` and 1 as ``[(0) 1 2]``; a 1 drops its input's
+weight of them, and after n routers the first one left is the answer.  Few
+sums may decide the table, else the sum is the row number.  A negative
+weight's router has its arms swapped.
 
 Shared subtables (:func:`_shared`): each subtable of the quasi-reduced
 diagram keeps one router pair in its depth's block, and the router running
 fetches its child's pair behind the next input.
-
-Two halves (:func:`_split`): where the leading inputs leave only two tables,
-halving's entries for the first are input 0's and 1's permutations, and the
-survivor stands where the second's first input would.
 
 An input the table ignores is followed by two nops, so it reads nothing,
 and the table is projected onto the inputs it reads; a constant table is
 one entry.
 
 Size:
-    Blocks: one length per arity and ``w`` for every table reading all n
-    inputs.  Halving: 3 instructions per input, entries of 7 or 9
-    characters.  Shared: two routers of 2k + 3 indices per subtable above k.
-    n=4 parity: 193 chars; n=10 random 1847: 5,030 chars.
+    Blocks: one length per arity for every table reading all n inputs, O(T).
+    Sums: 3 instructions per input, entries of 7 or 9 characters.  Shared: two
+    routers of 2k + 3 indices per subtable above k.
+    n=4 parity: 193 chars; n=10 random 1847: 4,427 chars.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from functools import partial
 
 from esolangs.generation.helpers import subtree_ids
-from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookup,
-    essential_inputs,
-    input_weights,
-    read_at,
-    signed_lookups,
-    split_tables,
-)
+from esolangs.generation.projection import input_weights, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.token_balance import balanced_token_width
@@ -90,22 +75,26 @@ def _digits(stop: int) -> int:
 
 @dataclass(frozen=True)
 class _Perm:
-    """An instruction permuting ``size`` cells, written only if it ships."""
+    """An instruction permuting ``size`` cells, itself the one at ``own``.
+
+    It is written only if it ships.
+    """
 
     size: int
     mapping: Callable[[], Sequence[int]]
+    own: int = 0
 
     def __len__(self) -> int:
-        # Brackets, the parentheses around 0 and a space between entries.
+        # Brackets, the parentheses around its own index and a space between entries.
         return _digits(self.size) + self.size + 3
 
     def text(self) -> str:
-        return _instruction(self.mapping())
+        return _instruction(self.mapping(), self.own)
 
 
-def _instruction(mapping: Sequence[int]) -> str:
-    """Write ``mapping`` (initial index per final slot) with 0, its own, marked."""
-    return "[" + " ".join(f"({a})" if a == 0 else str(a) for a in mapping) + "]"
+def _instruction(mapping: Sequence[int], own: int = 0) -> str:
+    """Write ``mapping`` (initial index per final slot) with ``own`` marked."""
+    return "[" + " ".join(f"({a})" if a == own else str(a) for a in mapping) + "]"
 
 
 type _Unit = tuple[str | InputSlot | _Perm | _Blocks, ...]
@@ -123,17 +112,11 @@ def backstroke(truth_table: str) -> str:
 def _units(truth_table: str) -> list[_Unit]:
     """Return the shortest route's instructions, the earlier on ties."""
     n = len(truth_table).bit_length() - 1
-    routes = [_routed(truth_table, n, None), _shared(truth_table, n)]
-    used = essential_inputs(truth_table, n)
-    projected = input_weights(truth_table, n)
-    # A lone essential input is its own count.
-    counted = projected if len(used) == 1 else counted_lookup(projected)
-    if counted is not None:
-        routes.append(_routed(truth_table, n, counted))
-    routes += [_routed(truth_table, n, signed) for signed in signed_lookups(projected)]
-    routes += _blocks(truth_table, n)
-    for m, bit, rest in split_tables(truth_table, n):
-        routes.append(_halves(bit, m, rest, n - m + 1))
+    weights, table = input_weights(truth_table, n)
+    routes = [_summed(weights, table), _shared(truth_table)]
+    # The rows of the blocks hold about T/2^w bits each: w follows log n.
+    if (essential := sum(map(bool, weights))) >= 4:
+        routes.append(_blocks(weights, table, 1 << essential.bit_length() - 2))
     return min(routes, key=_text_length)
 
 
@@ -142,62 +125,30 @@ def _text_length(units: list[_Unit]) -> int:
     return sum(sum(map(len, unit)) for unit in units) + len(units) - 1
 
 
-def _halves(bit: str, m: int, rest: str, k: int) -> list[_Unit]:
-    """Halve ``bit``'s entries, then run ``rest`` on the one left.
-
-    The entries are the two permutations an input can be, so the survivor
-    feeds ``rest``'s first router pair and ``rest`` takes no first slot.
-    Either arm of a router buries a half: an entry left after the survivor
-    would run too.
-    """
-    later = [_routed(rest, k, None), _shared(rest, k)]
-    counted = counted_lookup(input_weights(rest, k))
-    later += [_routed(rest, k, counted)] if counted is not None else []
-    return [*_buried(bit, m), *min(later, key=_text_length)[1:]]
-
-
-def _buried(table: str, n: int) -> list[_Unit]:
-    """Halve ``table``'s permutation entries until one is left."""
-    used = essential_inputs(table, n)
-    units: list[_Unit] = []
-    left = len(used)
-    for i in range(n):
-        if i not in used:
-            units += _ignored()
-            continue
-        left -= 1
-        units += [_SLOT, *_halving(3 * (n - 1 - i), 1 << left)]
-    reduced = read_at(table, used, n)
-    return [*units, *((f"[(0) {PAIR[int(entry)]}]",) for entry in reduced)]
-
-
 def _ignored() -> list[_Unit]:
     # A 1 swaps two nops: the input is read nowhere.
     return [_SLOT, (_NOP,), (_NOP,)]
 
 
-def _routed(truth_table: str, n: int, counted: WeightedLookup | None) -> list[_Unit]:
-    """Halve the table per input, or if ``counted`` drop a weight's entries per 1.
+def _summed(weights: Sequence[int], table: str) -> list[_Unit]:
+    """Drop a weight's entries per 1, of those that few sums or the rows need.
 
-    A counted router B moves only the first entries behind itself, its
-    input's weight of them, so after n inputs the first entry left is the
-    count's; an ignored input is followed by two nops.  A negative weight
-    drops at a 0, its routers swapped.
+    A router moves the first entries behind itself, its input's weight of
+    them, so after n inputs the first entry left is the sum's; an ignored
+    input is followed by two nops.  A negative weight drops at a 0, its
+    routers swapped.
     """
-    used = essential_inputs(truth_table, n)
-    if counted is not None:
-        table = counted.table
-    else:
-        table = read_at(truth_table, used, n) if used else truth_table[0]
+    used = [i for i, weight in enumerate(weights) if weight]
+    if (signed := signed_sum(table, len(used))) is not None:
+        by_input = dict(zip(used, signed.weights, strict=True))
+        weights = [by_input.get(i, 0) for i in range(len(weights))]
+        table = signed.outputs
     units: list[_Unit] = []
-    left = len(used)
-    for i in range(n):
-        if i not in used:
+    for i, weight in enumerate(weights):
+        if not weight:
             units += _ignored()
             continue
-        left -= 1
-        deeper = 3 * (n - 1 - i)
-        weight = counted.weights[i] if counted is not None else 1 << left
+        deeper = 3 * (len(weights) - 1 - i)
         drop = abs(weight)
         stay: _Unit = ("[1 (0)]",)
         move: _Unit = (_Perm(2 + deeper + drop, _drop(deeper, drop)),)
@@ -211,7 +162,7 @@ def _drop(deeper: int, drop: int) -> Callable[[], list[int]]:
     return lambda: [1, *range(2 + deeper, 2 + deeper + drop), 0, *range(2, 2 + deeper)]
 
 
-def _shared(truth_table: str, n: int) -> list[_Unit]:
+def _shared(truth_table: str) -> list[_Unit]:
     """The quasi-reduced diagram: a router pair per subtable, a level a block.
 
     The tape is x_0, the root's pair, then per depth d from 1 its
@@ -223,6 +174,7 @@ def _shared(truth_table: str, n: int) -> list[_Unit]:
     behind it.  The last routers move the ``0`` behind themselves for 1.
     """
     ids = subtree_ids(truth_table)
+    n = len(ids) - 1
     levels: list[dict[int, int]] = []
     for row in ids:
         first: dict[int, int] = {}
@@ -255,63 +207,67 @@ def _fetch(count: int, c: int) -> Callable[[], list[int]]:
     return mapping
 
 
-def _blocks(truth_table: str, n: int) -> list[list[_Unit]]:
-    """Return the block route at each power-of-two row width that fits."""
-    used = essential_inputs(truth_table, n)
-    if not used:
-        return []
-    table = read_at(truth_table, used, n)
-    routes = []
-    w = 1
-    while w + w.bit_length() - 1 <= len(used):
-        routes.append(_block_route(table, n, used, w))
-        w *= 2
-    return routes
-
-
-def _block_route(table: str, n: int, used: list[int], w: int) -> list[_Unit]:
-    """Lay the c, block and J routers in input order, then D1, D2 and 0 1."""
+def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
+    """Lay the c and block routers, the blocks, D1, D2, the J routers and 0 1."""
+    n = len(weights)
+    used = [i for i, weight in enumerate(weights) if weight]
     k = w.bit_length() - 1
     rows = 1 << w
     high = len(used) - w - k
     cells = 3 * rows
     role = {u: j for j, u in enumerate(used)}
     first_j = used[k + high]
-    # The blocks sit just before the first J input's triple.
-    before, after, blocks = 3 * first_j, 3 * (n - first_j), 1 << high
+    # The blocks and the regions sit just before the first J input's triple.
+    before, blocks = 3 * first_j, 1 << high
     units: list[_Unit] = []
     for i in range(n):
         if i == first_j:
-            units += _block_units(table, w, high, after)
+            block = _Perm(1 + cells, lambda: ())
+            units.append((_Blocks(table, w, high, len(block)),))
+            units += [(_TRUE1 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)] * 2
+            units += [(_TRUE2 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)]
         j = role.get(i)
         if j is None:
             units += _ignored()
             continue
         here = 3 * (i + 1)
         if j < k:
-            gap = before - here + blocks + after
-            step = 1 << (k - 1 - j)
-            router = _router(gap, partial(_rotate, step=step, w=w), cells)
+            gap = before - here + blocks
+            router = _rotating(gap, 1 << (k - 1 - j), w)
             units += [_SLOT, (router,), ("[1 (0)]",)]
         elif j < k + high:
             units += [_SLOT, *_halving(before - here, 1 << (high + k - j - 1))]
+        # Since the regions: the block that ran, the inputs and this one's slot.
         elif j < len(used) - 1:
-            bit = 1 << (len(used) - 1 - j)
-            units += [_SLOT, (_router(3 * n - here, bit.__xor__, cells),)]
-            units.append(("[1 (0)]",))
+            router = _xoring(3 * (i - first_j) + 2, 1 << (len(used) - 1 - j), cells)
+            units += [_SLOT, (router,), ("[1 (0)]",)]
         else:
-            gap = 3 * n - here
-            units += [_SLOT, (_last(gap, 1, rows),), (_last(gap, 0, rows),)]
-    units += [(_TRUE1 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)] * 2
-    units += [(_TRUE2 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)]
+            gap = 3 * (i - first_j) + 2
+            units.append(_SLOT)
+            # Ignored inputs may still follow.
+            units += [(_last(gap, 3 * (n - 1 - i), bit, rows),) for bit in (1, 0)]
     return [*units, (ZERO,), (ONE,)]
 
 
-def _router(gap: int, sig: Callable[[int], int], cells: int) -> _Perm:
-    """Move the twin behind; keep ``gap`` cells; permute ``cells`` by ``sig``."""
+def _rotating(gap: int, step: int, w: int) -> _Perm:
+    """Move the twin behind; keep ``gap`` cells; rotate the regions' indices."""
+    cells = 3 << w
     return _Perm(
         2 + gap + cells,
-        lambda: [1, 0, *range(2, 2 + gap), *(2 + gap + sig(q) for q in range(cells))],
+        lambda: [
+            *(1, 0, *range(2, 2 + gap)),
+            *(2 + gap + _rotate(q, step, w) for q in range(cells)),
+        ],
+    )
+
+
+def _xoring(gap: int, bit: int, cells: int) -> _Perm:
+    """XOR ``bit`` into the indices of the cells ``gap`` back; twin behind."""
+    own = cells + gap
+    return _Perm(
+        own + 2,
+        lambda: [*(q ^ bit for q in range(cells)), *range(cells, own), own + 1, own],
+        own,
     )
 
 
@@ -339,32 +295,17 @@ def _halving(deeper: int, half: int) -> list[_Unit]:
     return [(_Perm(size, keep(low, high)),), (_Perm(size, keep(high, low)),)]
 
 
-def _last(gap: int, bit: int, rows: int) -> _Perm:
-    """XOR ``bit``, then lift D1's and D2's cell 0 before the answers."""
+def _last(gap: int, after: int, bit: int, rows: int) -> _Perm:
+    """XOR ``bit``, then lift D1's and D2's cell 0 over ``after`` cells."""
+    own = 3 * rows + gap
 
     def mapping() -> list[int]:
-        d1 = [2 + gap + (q ^ bit) for q in range(2 * rows)]
-        d2 = [2 + gap + 2 * rows + (q ^ bit) for q in range(rows)]
-        tail = 2 + gap + 3 * rows
-        return [
-            1,
-            *range(2, 2 + gap),
-            *d1[1:],
-            *d2[1:],
-            0,
-            d1[0],
-            d2[0],
-            tail,
-            tail + 1,
-        ]
+        cells = [q ^ bit for q in range(3 * rows)]
+        second, first = cells.pop(2 * rows), cells.pop(0)
+        behind = [*cells, *range(3 * rows, own), own + 1, own]
+        return [*behind, *range(own + 2, own + 2 + after), first, second]
 
-    return _Perm(4 + gap + 3 * rows, mapping)
-
-
-def _block_units(table: str, w: int, high: int, after: int) -> list[_Unit]:
-    """Each block's one instruction, ``after`` instructions before D1."""
-    block = _Perm(1 + after + 3 * (1 << w), lambda: ())
-    return [(_Blocks(table, w, high, after, len(block)),)]
+    return _Perm(own + 2 + after, mapping, own)
 
 
 @dataclass(frozen=True)
@@ -372,20 +313,19 @@ class _Blocks:
     """The ``2^high`` blocks, priced before any is coded.
 
     A block permutes D1 by ``a`` and D2 by ``b`` at once: the regions are
-    disjoint, so one instruction lists both and the identity between once.
+    disjoint, so one instruction lists both, and then itself: it steps over them.
     """
 
     table: str
     w: int
     high: int
-    after: int
     each: int
 
     def __len__(self) -> int:
         return (self.each + 1 << self.high) - 1
 
     def text(self) -> str:
-        w, high, after = self.w, self.high, self.after
+        w, high = self.w, self.high
         rows = 1 << w
         out = []
         for block in range(1 << high):
@@ -398,8 +338,7 @@ class _Blocks:
                     if self.table[base | row] == "1":
                         f[row ^ (rows - 1)] |= 1 << c
             a, b = _coded(f, w)
-            d1, d2 = 1 + after, 1 + after + 2 * rows
-            mapping = [0, *range(1, d1), *(d1 + v for v in a), *(d2 + v for v in b)]
+            mapping = [*(1 + v for v in a), *(1 + 2 * rows + v for v in b), 0]
             out.append(_instruction(mapping))
         return " ".join(out)
 

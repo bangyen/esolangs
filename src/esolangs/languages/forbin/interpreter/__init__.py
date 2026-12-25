@@ -67,6 +67,7 @@ from esolangs.languages.forbin.interpreter._scope import (
     _NeedByte,
     _new_scope,
     _Scope,
+    _ScopeStore,
     _State,
 )
 from esolangs.languages.forbin.interpreter._step import _advance, _run_block
@@ -197,7 +198,7 @@ class _Machine:
         self._next_serial = 0
         global_fn = _Function("$globals")
         global_scope, scopes = _new_scope(
-            MappingProxyType({}), global_fn, None, MappingProxyType({})
+            _ScopeStore(), global_fn, None, MappingProxyType({})
         )
         self._global_scope = global_scope
         global_frame = _Frame(global_fn, global_scope)

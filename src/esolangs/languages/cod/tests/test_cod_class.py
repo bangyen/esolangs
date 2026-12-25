@@ -14,10 +14,15 @@ from esolangs.languages.cod.interpreter import (
     _Cod,
     _Image,
     _parse,
-    _readers,
     run,
 )
-from esolangs.languages.cod.tests.cod_compiler import classify, compare, parity, total
+from esolangs.languages.cod.tests.cod_compiler import (
+    classify,
+    compare,
+    parity,
+    readers,
+    total,
+)
 from esolangs.languages.cod.tests.cod_decide import decide
 from esolangs.languages.cod.tests.cod_model import ponds
 from esolangs.runtime.io import ScriptedIO
@@ -141,7 +146,7 @@ def _ends(code: str, numbers: list[int], ticks: int) -> str:
         if not state:
             return "halt"
         try:
-            k = _readers(state, image)
+            k = readers(state, image)
             if k > len(feed):
                 return "error"
             state, _ = _advance(state, image, feed[:k])

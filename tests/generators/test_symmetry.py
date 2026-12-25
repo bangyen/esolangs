@@ -4,11 +4,12 @@ import random
 from bisect import bisect_right
 from itertools import pairwise, permutations, product
 
+import pytest
+
 from esolangs.generation import helpers
 from esolangs.generation.lookup import (
     change_points,
     constant_output,
-    counted_outputs,
     packed_cells,
     prefix_counts,
     symmetric_outputs,
@@ -20,10 +21,9 @@ from esolangs.generation.projection import (
     input_weights,
     signed_lookups,
     signed_sum,
-    split_chains,
-    split_lookups,
     weighted_sum,
 )
+from tests.support.symmetry import counted_outputs
 from tests.support.witness_tables import parity
 
 
@@ -257,46 +257,45 @@ def test_signed_lookups_index_by_a_set_or_a_clear_input() -> None:
     assert signed_lookups(input_weights("01", 1)) == []
 
 
-def test_split_lookups_answer_through_a_bit_of_the_leading_inputs() -> None:
-    """A split answers whichever sign the bit's own weight has."""
-    rows = [f"{row:07b}" for row in range(128)]
-    # Input 1 is ignored; inputs 4 to 6 are read by how many are 1.
-    leading = {"001", "110", "111"}
-    table = "".join(
-        str(int((r[4:].count("1") > 1) ^ (r[0] + r[2:4] in leading))) for r in rows
-    )
+def test_signed_lookups_add_positive_weights_that_take_fewer_sums() -> None:
+    """Input 2 is ignored, the others weigh 8 to 1 past half: 37 sums, or 222."""
+    used = (0, 1, 3, 4, 5, 6, 7, 8)
 
-    def total(weights: tuple[int, ...], row: str) -> int:
-        pairs = zip(weights, row, strict=True)
-        return sum(abs(w) for w, x in pairs if (x == "1") == (w > 0))
+    def total(row: int) -> int:
+        return sum(8 - at for at, i in enumerate(used) if row >> (8 - i) & 1)
 
-    for sign in (1, -1):
-        (split,) = split_lookups(
-            input_weights(table, 7),
-            lambda lookup, sign=sign: -sign * lookup.weights[0],
-        )
-        assert split.state * sign > 0
+    table = "".join(str(int(2 * total(row) > 36)) for row in range(512))
+    signed, _, plain, turned = signed_lookups(input_weights(table, 9))
+    assert (len(signed.table), len(plain.table)) == (222, 37)
+    assert plain.weights == (8, 7, 0, 6, 5, 4, 3, 2, 1)
+    assert turned.weights == tuple(-w for w in plain.weights)
+    assert turned.table == plain.table[::-1]
+    assert all(plain.table[total(row)] == table[row] for row in range(512))
+
+
+@pytest.mark.parametrize(
+    ("weights", "answer", "sums"),
+    [
+        ((1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1, 2), lambda s: s > 16, 34),
+        ((5, 2, 7, 1, 3, 6, 2, 4, 1, 5, 3, 2), lambda s: s > 20, 42),
+        ((3, 0, -5, 1, 4, 2, -1, 4, 2, 5), lambda s: s > 6, 28),
+        ((3, 5, 1, 4, 2, 6, 1, 5, 2, 4), lambda s: 9 < s < 20, 34),
+    ],
+)
+def test_signed_lookups_weigh_the_inputs_by_sway(weights, answer, sums) -> None:
+    """Out of order the weights are the table's own, where in order none are near."""
+    n = len(weights)
+    rows = [f"{row:0{n}b}" for row in range(1 << n)]
+
+    def total(row: str) -> int:
+        return sum(w for w, x in zip(weights, row, strict=True) if x == "1")
+
+    table = "".join(str(int(answer(total(row)))) for row in rows)
+    lookups = signed_lookups(input_weights(table, n))
+    assert len(lookups[-1].table) == sums
+    assert len(lookups[-1].table) < min(len(found.table) for found in lookups[:-2])
+    for found in lookups:
+        low = sum(min(w, 0) for w in found.weights)
         for row, bit in zip(rows, table, strict=True):
-            found = int(split.first.table[total(split.first.weights, row)])
-            assert split.blocks()[found][total(split.second.weights, row)] == bit
-    # Three tables are left after two inputs, and after three.
-    assert not list(split_lookups(input_weights("0001011001111011", 4), len))
-
-
-def test_split_chains_answer_through_a_bit_a_table() -> None:
-    """Each table reads the bit before it, then its own inputs."""
-    lengths = set()
-    for parts in ("0110 0001 1101", "0110 0001 1101 0111", "01101001 01 0111 0001"):
-        table = "0"
-        for part in parts.split():
-            table = "".join(str(int(a) ^ int(b)) for a in table for b in part)
-        n = len(table).bit_length() - 1
-        for tables in split_chains(table, n):
-            lengths.add(len(tables))
-            for row, answer in enumerate(table):
-                bit, left = "", f"{row:0{n}b}"
-                for stage in tables:
-                    own = len(stage).bit_length() - 1 - len(bit)
-                    bit, left = stage[int(bit + left[:own], 2)], left[own:]
-                assert (bit, left) == (answer, "")
-    assert lengths == {2, 3, 4}
+            at = sum(w for w, x in zip(found.weights, row, strict=True) if x == "1")
+            assert found.table[at - low] == bit

@@ -15,7 +15,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 def test_five_input_source_maximum() -> None:
     # Keep the largest threshold price per final two-bit word and packed price.
     weights = [16, 8, 4, 2, 1]
-    fixed = len(_packed_program(5, weights, 1, iter([0]))) - 1
+    fixed = len(_packed_program(5, weights, 1, iter([1])))
     base = len(_threshold_program(5, weights, "0" * 32))
     states: dict[tuple[int, int], int] = {}
     for h in range(16):
@@ -24,7 +24,8 @@ def test_five_input_source_maximum() -> None:
             first, last = divmod(word, 2)
             inside = (6 + len(str(2 * h + 1)) + first) if first != last else 0
             if not h:
-                following[word, fixed + 1] = base + inside
+                # A zero word is not written.
+                following[word, fixed - 2 * (not word)] = base + inside
                 continue
             for (prior, price), threshold in states.items():
                 extra = len(f"\n{word - prior} b>={16 + h}") if word != prior else 0
@@ -36,21 +37,21 @@ def test_five_input_source_maximum() -> None:
                     following.get(key, 0), threshold + inside + boundary
                 )
         states = following
-    # 427 bounds the packed and threshold prices.  One word sequence reaches
-    # it on both, and it ships as a state walk at 237, so 426 is the maximum.
-    assert max(min(price, v) for (_, price), v in states.items()) == 427
-    reaching = _priced_at_least(427, fixed + 1, base)
+    # 425 bounds the packed and threshold prices.  One word sequence reaches
+    # it on both, and it ships as a state walk at 237, so 424 is the maximum.
+    assert max(min(price, v) for (_, price), v in states.items()) == 425
+    reaching = _priced_at_least(425, fixed, base)
     assert reaching == ["11100100111001001110010011100100"]
     assert len(container(reaching[0])) == 237
-    # Positive control: 4,589 sequences reach 426.
-    assert len(_priced_at_least(426, fixed + 1, base)) == 4589
+    # Positive control: 4,573 sequences reach 424.
+    assert len(_priced_at_least(424, fixed, base)) == 4573
     # An ignored input leaves four essential ones: the packed route's eight
     # blocks take at most seven 9-character word changes.
     for at in range(5):
         lifted = [8, 4, 2, 1]
         lifted.insert(at, 0)
         fixed = len(_packed_program(5, lifted, 1, iter([0])))
-        assert fixed + 7 * len("\n-3 b>=15") < 426
+        assert fixed + 7 * len("\n-3 b>=15") < 424
 
 
 def _priced_at_least(target: int, packed: int, threshold: int) -> list[str]:
@@ -92,7 +93,7 @@ def _priced_at_least(target: int, packed: int, threshold: int) -> list[str]:
                 walk([*words, word], p, c)
 
     for word in range(4):
-        walk([word], packed, threshold + inside(0, word))
+        walk([word], packed - 2 * (not word), threshold + inside(0, word))
     return found
 
 

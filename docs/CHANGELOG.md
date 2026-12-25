@@ -5,6 +5,12 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.9.1
+
+- **Generator fix.** `LaserFuck` programs for some tables of ten or more
+  inputs, those whose neighbouring blocks of rows differ by at most a step,
+  never halted.
+
 ## 2.9.0
 
 - Add `Vines` and `Would you rather read IRC logs while dying in a trench or

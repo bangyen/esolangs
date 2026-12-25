@@ -9,24 +9,12 @@ import pytest
 from checks.certification.fragments import section
 from checks.certification.resource_evidence import PACKAGES, _provider
 from esolangs.registry import LANGUAGES
-from tests.support.witness_tables import parity as _parity
 
 
 def _seeded(n: int, seed: int) -> str:
     """A deterministic random table for the formula corpus."""
     width = 1 << n
     return f"{random.Random(7919 * seed + n).getrandbits(width):0{width}b}"
-
-
-# language-owners: ["BFStack"]
-def _bfstack_worst(n: int) -> str:
-    """Keep one repeat in an alternating block beneath every wide one arm."""
-    if n == 1:
-        return "10"
-    table = "11" + "01" * ((1 << (min(n, 8) - 1)) - 1)
-    while len(table) < 1 << n:
-        table = "1" * len(table) + table
-    return table
 
 
 def _morse(a: str, b: str, n: int) -> str:
@@ -48,43 +36,6 @@ def _caballo_chain(n: int) -> str:
         tree += "0" * (size - 1) + "1"
         size *= 2
     return "".join("10"[c == "1"] for c in tree) if n > 2 else tree
-
-
-# language-owners: ["Bitdeque"]
-def _bitdeque_worst(n: int) -> str:
-    """Every level's zero child an already-placed subtree, read permuted.
-
-    ``Z_k = Z_{k+1} F_{k+1}`` places ``F_{k+1}`` before ``F_k = F_{k+1} W_k``;
-    constants of both kinds keep the last level general, and the tree reads
-    ``table[r ^ mask]``, odd levels complemented.  Three inputs cannot fit
-    both constant kinds: its table is the exhaustive argmax.
-    """
-    if n == 3:
-        return "10110010"
-    z, f = "01", "10"
-    for k in range(n - 2, 0, -1):
-        z, f = z + f, f + str((n - k) % 2) * 2 ** (n - k - 1)
-    seen = z + f
-    mask = sum(1 << (n - 1 - level) for level in range(1, n, 2))
-    return "".join(seen[r ^ mask] for r in range(1 << n))
-
-
-# language-owners: ["Boolfuck"]
-def _boolfuck_flip(n: int) -> str:
-    """Parity with row 5 flipped: not affine, not symmetric, 12 under the tree max."""
-    table = _parity(n)
-    return table[:5] + str(1 - int(table[5])) + table[6:]
-
-
-# language-owners: ["Collatz Multiverse"]
-def _collatz_worst(n: int) -> str:
-    """Cells: the codes' values in order, lowest nonzero last and repeated."""
-    m = min(16, 1 << (n - 2))
-    kept = sorted(range(16), key=lambda v: (v.bit_count(), v))[16 - m :]
-    top = min(v for v in kept if v)
-    values = [*(v for v in sorted(kept) if v != top), top]
-    cells = [*values, *[top] * ((1 << (n - 2)) - m)]
-    return "".join(f"{v & 1}{v >> 1 & 1}{v >> 2 & 1}{v >> 3}" for v in cells)
 
 
 # language-owners: ["Dimensional"]
@@ -142,16 +93,6 @@ def _laserfuck_worst(n: int) -> tuple[str, ...]:
     )
 
 
-# language-owners: ["Bitdeque"]
-def _bitdeque_tokens(n: int) -> str:
-    """8-bit blocks (17j + 8) mod 256, distinct pairs from n = 12: most tokens."""
-    if n >= 12:
-        pairs = ((1 + i % 254, 1 + i // 254 % 254) for i in range(2 ** (n - 4)))
-        return "".join(f"{a:08b}{b:08b}" for a, b in pairs)
-    offset = 75 if n == 3 else 8
-    return "".join(f"{(17 * j + offset) % 256:08b}" for j in range(2 ** (n - 3)))
-
-
 # language-owners: ["FRACTRAN", "SendStuff", "Stisp"]
 def _saturated(n: int, width: int, order: list[str]) -> str:
     """Width-``width`` subtables placed in ``order``, every one if they fit.
@@ -180,47 +121,6 @@ def _unequal_first(n: int) -> str:
     return _saturated(n, s, sorted(rows, key=lambda y: y[: s // 2] == y[s // 2 :]))
 
 
-def _sendstuff_worst(n: int) -> str:
-    """Every size-s table once, the path nodes last: late indices at every level.
-
-    Tables are ordered by which aligned ``0..01`` blocks of smaller sizes they
-    hold (none first), then descending; repeats pair cyclically, first
-    occurrences keeping that order.
-    """
-    s = _first_fit(n, lambda s: (1 << s) - (1 << (s // 2)))
-    count, slots = 1 << s, (1 << n) // s
-
-    def key(t: str) -> tuple[list[bool], int]:
-        flags = []
-        z = s // 2
-        while z:
-            r = "0" * (z - 1) + "1"
-            flags.append(any(t[i : i + z] == r for i in range(0, s, z)))
-            z //= 2
-        return flags, -int(t, 2)
-
-    order = sorted((f"{k:0{s}b}" for k in range(count)), key=key)
-    if slots == count:
-        return "".join(order)
-    m = count - 1
-    out = []
-    for k in range(slots // 2 - 1):
-        out += [order[k % m], order[(k + 1 + k // m) % m]]
-    return "".join(out) + order[0] + order[-1]
-
-
-# language-owners: ["Subleq"]
-def _subleq_worst(n: int) -> str:
-    """Mixed rows, so the packed decoder ships, with chunk 1 all zeros."""
-    from esolangs.generation.packed_decoder import _chunk_shift
-
-    p = 1 << _chunk_shift(n)
-    return "".join(
-        "1" if r == 0 else ("0" if p <= r < 2 * p else str((r * r).bit_count() & 1))
-        for r in range(1 << n)
-    )
-
-
 # language-owners: ["Eval", "Fish", "Sonata"]
 def _low_one(n: int) -> str:
     """One-hot at row T - 2: every input essential, no symmetry."""
@@ -235,191 +135,6 @@ def _one_i_swapped(m: int) -> str:
         half = len(table) // 2
         table = table[half:] + table[:half] + table
     return table
-
-
-# language-owners: ["INTERCAL"]
-#: Distinct-halved pairs of 2-bit tables, the x / ~x pairs first.
-_IC_PAIRS = [
-    ("01", "10"),
-    ("10", "01"),
-    ("00", "01"),
-    ("01", "00"),
-    ("11", "01"),
-    ("01", "11"),
-    ("00", "10"),
-    ("10", "00"),
-    ("11", "10"),
-    ("10", "11"),
-    ("00", "11"),
-    ("11", "00"),
-]
-#: The same pairs, those reading ``10`` (named after ``01``, so never shorter) first.
-_IC_CHAR_PAIRS = [_IC_PAIRS[i] for i in (0, 1, 6, 7, 8, 9, 2, 3, 4, 5, 10, 11)]
-#: Historical old-policy width profiles retained for coverage, n = 3..8;
-#: then a full tree to level n - 5 and two levels of its width, 12 and 2.
-_IC_WIDTHS = {
-    3: (1, 2, 2),
-    4: (1, 2, 3, 2),
-    5: (1, 2, 4, 4, 2),
-    6: (1, 2, 4, 8, 8, 2),
-    7: (1, 2, 4, 8, 10, 10, 2),
-    8: (1, 2, 4, 8, 16, 16, 12, 2),
-}
-
-
-def _intercal_diagram(widths: tuple[int, ...], pairs: list[tuple[str, str]]) -> str:
-    """The table of a diagram with ``widths`` nodes a level over 12 + 2 bottom ones."""
-    n = len(widths)
-    return _intercal_levels([a + b for a, b in pairs[: widths[n - 2]]], widths[: n - 2])
-
-
-def _intercal_levels(level: list[str], widths: tuple[int, ...]) -> str:
-    """Join ``level`` upward, ``widths`` nodes a level, top first."""
-    for w in reversed(widths):
-        k = len(level)
-        if w >= k:  # every node twice or more, every pair distinct
-            edges = [j for i in range(w) for j in (i % k, (i + 1 + i // k) % k)]
-        else:  # up then back (an odd k ends on k - 1 so no pair repeats a node)
-            back = (
-                range(k - 1, -1, -1) if k % 2 == 0 else [*range(k - 2, -1, -1), k - 1]
-            )
-            edges = [*range(k), *back][: 2 * w]
-        level = [level[edges[2 * i]] + level[edges[2 * i + 1]] for i in range(w)]
-    return level[0]
-
-
-def _intercal_worst(n: int) -> str:
-    """Historical old-policy naming witness, retained for coverage."""
-    if n >= 13:
-        # Widest level 2^(n-5) to n = 21, 2^(n-6) from 22, then every ordered
-        # pair of the 256 eight-row tables (240 level n - 3 nodes, 16 doubled).
-        wide = min(1 << (n - 5), 65280) if n < 22 else 1 << (n - 6)
-        rows = [f"{k:08b}" for k in range(256)]
-        top = [min(1 << level, wide) for level in range(n - 4)]
-        return _intercal_levels(rows, (*top, min(wide, 65280)))
-    w = 1 << max(n - 5, 0)
-    widths = _IC_WIDTHS.get(n) or (*(1 << i for i in range(n - 4)), w, w, 12, 2)
-    return _intercal_diagram(widths, _IC_PAIRS)
-
-
-def _intercal_chars_shifted(n: int) -> str:
-    """The shifted cap at n >= 20: level n - 4 holds all 65,280 pairs.
-
-    The level n - 4 occurrence sequence runs in rounds over every
-    ordered pair of distinct eight-row values: round one lists them
-    all (lex order, so the values read extra times come last and take
-    the longest names), each later round re-lists the values whose
-    read count reaches it under its own stride permutation, whose
-    consecutive pairs are new parents, distinct with unequal halves.
-    Reads spread r0 = 2^(n-4) // 65,280 per value plus one more on
-    the last rem values; above the level the tree is full.
-    """
-    from math import gcd
-
-    values = [f"{a:08b}{b:08b}" for a in range(256) for b in range(256) if a != b]
-    cap = len(values)
-    r0, rem = divmod(1 << (n - 4), cap)
-    strides = (7, 11, 13, 19, 23, 29, 31, 37)
-    rounds = [values]
-    for k in range(2, r0 + 2):
-        subset = values if k <= r0 else values[cap - rem :]
-        stride = strides[k - 2]
-        assert gcd(stride, len(subset)) == 1
-        rounds.append([subset[(i * stride) % len(subset)] for i in range(len(subset))])
-    return "".join(v for rnd in rounds for v in rnd)
-
-
-def _intercal_chars_plateau(n: int) -> str:
-    """The shifted cap under a plateau at level n - 5, from n = 22.
-
-    The capped level's occurrence sequence runs in rounds over every
-    value — r0 = 2^(n-5) // 65,280 full rounds (the first in lex
-    order, the rest stride-permuted), then one stride round over the
-    last rem values — as in the shifted build; its consecutive pairs
-    are the plateau's 2^(n-6) distinct nodes, and the level n - 5
-    sequence lists those pairs once in order and once
-    stride-permuted, so every plateau node is read twice and named.
-    At n = 22 this is the original build: rounds at strides 7 and 11
-    over a 512-value tail.
-    """
-    from math import gcd
-
-    values = [f"{a:08b}{b:08b}" for a in range(256) for b in range(256) if a != b]
-    cap = len(values)
-    x = 1 << (n - 6)
-    r0, rem = divmod(2 * x, cap)
-    strides = (7, 11, 13, 19, 23, 29, 31, 37)
-    rounds = [values]
-    for k in range(2, r0 + 1):
-        stride = strides[k - 2]
-        assert gcd(stride, cap) == 1
-        rounds.append([values[(i * stride) % cap] for i in range(cap)])
-    if rem:
-        tail = values[cap - rem :]
-        stride = strides[r0 - 1]
-        assert gcd(stride, len(tail)) == 1
-        rounds.append([tail[(i * stride) % len(tail)] for i in range(len(tail))])
-    seq = [v for rnd in rounds for v in rnd]
-    pairs = [(seq[2 * i], seq[2 * i + 1]) for i in range(x)]
-    assert gcd(13, x) == 1
-    order = [(i * 13) % x for i in range(x)]
-    return "".join(a + b for a, b in pairs) + "".join(
-        pairs[i][0] + pairs[i][1] for i in order
-    )
-
-
-def _intercal_chars_worst(n: int) -> str:
-    """Diagram with the most nodes: a full tree to level n - 3, then 12 and 2.
-
-    From n = 11 level n - 3 is every distinct-halved pair of 4-bit tables
-    (240); the spare slots above re-read its nodes, thirds on the last ones.
-    From n = 20 the cap shifts to level n - 4 (:func:`_intercal_chars_shifted`),
-    from n = 22 under a plateau (:func:`_intercal_chars_plateau`).
-    """
-    if n >= 22:
-        return _intercal_chars_plateau(n)
-    if n >= 20:
-        return _intercal_chars_shifted(n)
-    if n >= 11:
-        rows = [f"{u:04b}{v:04b}" for u in range(16) for v in range(16) if u != v]
-        reads = [*rows, *(rows[i ^ 1] for i in range(240))]
-        slots = 1 << (n - 3)
-        reads = reads[:slots]
-        if slots <= 720:
-            for j in range((slots - 480) // 2):
-                reads += [
-                    rows[240 - (slots - 480) + j],
-                    rows[240 - (slots - 480) // 2 + j],
-                ]
-        else:
-            # Third reads (slots - 480 of them) price at the longest name, so
-            # they pair up rows named with the most digits: level n - 3 names
-            # ascend in first-occurrence (reads) order from 2n + 13, so those
-            # rows are a suffix of rows.  Pairs take strides >= 2 inside the
-            # suffix, in both directions, so no parent repeats one of the
-            # first reads (stride +-1) or another third-read parent.
-            need = (slots - 480) // 2
-            threshold = 10 ** (len(str(2 * n + 252)) - 1)
-            long_rows = rows[max(0, threshold - (2 * n + 13)) :]
-            added: list[tuple[str, str]] = []
-            stride = 2
-            while len(added) < need and stride < len(long_rows):
-                for a in range(len(long_rows) - stride):
-                    added.append((long_rows[a], long_rows[a + stride]))
-                    if len(added) >= need:
-                        break
-                    added.append((long_rows[a + stride], long_rows[a]))
-                    if len(added) >= need:
-                        break
-                stride += 1
-            if len(added) < need:
-                raise ValueError(f"the capped shape ends before n = {n}")
-            for first_row, second_row in added:
-                reads += [first_row, second_row]
-        level = [reads[i] + reads[i + 1] for i in range(0, slots, 2)]
-        return _intercal_levels(level, tuple(1 << i for i in range(n - 4)))
-    widths = (*(1 << i for i in range(n - 2)), min(1 << (n - 2), 12), 2)
-    return _intercal_diagram(widths, _IC_CHAR_PAIRS)
 
 
 def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:

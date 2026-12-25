@@ -1,0 +1,80 @@
+"""Smallfuck that walks a state machine along one frame of tape an input.
+
+A frame is a mark, one cell a state and the input's slot.  Frames are written
+rightward and walked leftward, so the slots' order reads the last input
+first; one loop flips the next frame's cell for the new state, and the frame
+past the first input is marked 0 on the answer's cell.  The step's text is
+stored once: n=12 two adjacent ones, 916 -> 204 chars.
+"""
+
+from __future__ import annotations
+
+from esolangs.generation.helpers import move_text
+from esolangs.generation.machine import machine
+from esolangs.generation.projection import read_at
+from esolangs.generation.template import (
+    InputSlot,
+    TemplateLayout,
+    TemplateToken,
+    layout_fragments,
+)
+
+SLOT = InputSlot(1, ("x", "*"))
+
+
+def _go(at: int, to: int) -> str:
+    return move_text(at, to, ">", "<")
+
+
+def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
+    """Return the template walking from the last of the ``used`` inputs to the first.
+
+    None for a constant or past the state cap.
+    """
+    if not used:
+        return None
+    first, passes = used[0], used[-1] + 1 - used[0]
+    found = machine(read_at(table, [*range(used[-1], first - 1, -1)], n))
+    if found is None:
+        return None
+    states = len(found.answers)
+    bit, width = states + 1, states + 2
+
+    # An ignored slot flips a cell no frame reaches: cell 0, or one past all.
+    parts: list[TemplateToken] = [*(SLOT,) * first]
+    at = 0
+    for frame in range(passes):
+        base = 2 + (frame + 1) * width
+        parts += [_go(at, base), "*", ">" * bit, SLOT]
+        at = base + bit
+    last = 2 + passes * width
+    if stop := n - first - passes:
+        parts += [_go(at, last + width), *(SLOT,) * stop]
+        at = last + width
+    parts.append(_go(at, last + 1 + found.start) + "*" + _go(1 + found.start, 0))
+
+    body = []
+    at = 0
+    for state in range(states):
+        # A move no row makes may go anywhere.
+        zero, one = (half[state] or 0 for half in found.moves)
+        here, low, high = 1 + state, 1 + zero - width, 1 + one - width
+        body.append(_go(at, here) + "[*" + _go(here, low) + "*")
+        cursor = low
+        if zero != one:
+            # On a 1 the flip moves from the zero move's cell to the one's.
+            body.append(_go(low, bit) + "[*" + _go(bit, low) + "*")
+            body.append(_go(low, high) + "*" + _go(high, bit) + "]")
+            cursor = bit
+        body.append(_go(cursor, here) + "]")
+        at = here
+    body.append(_go(at, -width))
+    parts.append("[" + "".join(body) + "]")
+
+    at = 0
+    for state, answer in enumerate(found.answers):
+        if answer:
+            here = 1 + state
+            parts.append(_go(at, here) + "[*" + _go(here, 0) + "*" + _go(0, here) + "]")
+            at = here
+    return layout_fragments(parts)

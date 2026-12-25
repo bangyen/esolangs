@@ -14,8 +14,14 @@ import functools
 import itertools
 from collections.abc import Sequence
 
-from esolangs.languages.cod.interpreter import _advance, _Cod, _Image, _parse, _readers
-from esolangs.languages.cod.tests.cod_compiler import Cells, down, right, shuttle
+from esolangs.languages.cod.interpreter import _advance, _Cod, _Image, _parse
+from esolangs.languages.cod.tests.cod_compiler import (
+    Cells,
+    down,
+    readers,
+    right,
+    shuttle,
+)
 
 #: An AND or an OR of two earlier wires.
 type Gate = tuple[str, int, int]
@@ -33,7 +39,7 @@ def _steps(image: _Image, cod: _Cod, target: tuple[int, int]) -> int:
     """Return the ticks until a cod descended from ``cod`` lands on ``target``."""
     state: tuple[_Cod, ...] = (cod,)
     for tick in range(1, 10**6):
-        state, out = _advance(state, image, [0] * _readers(state, image))
+        state, out = _advance(state, image, [0] * readers(state, image))
         assert not out
         assert state, "every cod died"
         if any(c[:2] == target for c in state):

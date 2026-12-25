@@ -2,36 +2,24 @@
 
 from random import Random
 
-from esolangs import Language
-
 
 def _join(zero: str, one: str) -> str:
     """Join on the last input, which StackFlow reads first."""
     return "".join(a + b for a, b in zip(zero, one, strict=True))
 
 
-def _blocks(n: int, low: int) -> str:
-    """Every kind of ``low``-input block, equally often, in a seeded order."""
-    width = 1 << low
-    blocks = [at % (1 << width) for at in range(1 << (n - low))]
+def _blocks(n: int) -> str:
+    """Every kind of four rows, equally often, in a seeded order."""
+    blocks = [at % 16 for at in range(1 << (n - 2))]
     Random(1847).shuffle(blocks)
     # The last row walks the whole table, then reads on into this block.
-    last = blocks.index((1 << width) // 2 - 1 if low == 1 else 6)
+    last = blocks.index(6)
     blocks[last], blocks[-1] = blocks[-1], blocks[last]
-    return "".join(format(block, f"0{width}b") for block in blocks)
-
-
-def _stored(n: int) -> str:
-    """The block table of the layout that ships shortest."""
-    language = Language("StackFlow")
-    return min(
-        (_blocks(n, low) for low in (1, 2, 3)),
-        key=lambda table: len(language.generate(table).source),
-    )
+    return "".join(format(block, "04b") for block in blocks)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    return (_stored(n),) if n >= 6 else (cyclic(n),)
+    return (_blocks(n),) if n >= 6 else (cyclic(n),)
 
 
 def cyclic(n: int) -> str:

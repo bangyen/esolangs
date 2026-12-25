@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from functools import cache
-from itertools import islice, pairwise
+from itertools import pairwise
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -111,9 +111,8 @@ def read_at(truth_table: str, inputs: tuple[int, ...] | list[int], n: int) -> st
     """Return the ``len(inputs)``-input table read at the given input positions.
 
     Slot ``k`` varies with original input ``inputs[k]``; every input not
-    named is held at 0.  :func:`permute_truth_table` passes all ``n`` (a
-    renaming); projecting generators pass the
-    essential inputs (holding an ignored one at 0 cannot change the answer).
+    named is held at 0.  All ``n`` rename the inputs; projecting generators pass
+    the essential ones (holding an ignored one at 0 cannot change the answer).
     ``n`` is passed because the projected result is narrower than its input.
     """
     if (
@@ -219,19 +218,6 @@ def named_orders(inputs: Sequence[int]) -> Iterator[list[int]]:
     yield from (plain, step, plain[::-1], step[::-1])
 
 
-def background_prefixes(table: str) -> Iterator[tuple[int, int]]:
-    """Yield an XOR mask and final contrasting index after moving its block."""
-    for bit in "01":
-        start = table.find(bit)
-        if start < 0:
-            continue
-        stop = table.rfind(bit)
-        suffix = (1 << (start ^ stop).bit_length()) - 1
-        mask = start & ~suffix
-        if mask:
-            yield mask, stop & suffix
-
-
 def input_weights(
     truth_table: str, n: int, *, essential: list[int] | None = None
 ) -> WeightedLookup:
@@ -259,29 +245,6 @@ def symmetric_lookup(projected: WeightedLookup) -> WeightedLookup | None:
 def reflected_table(table: str, n: int) -> str:
     """Reorder rows by bit-reversed index, so the last input is tested first."""
     return read_at(table, tuple(range(n - 1, -1, -1)), n)
-
-
-def interchangeable_runs(table: str) -> tuple[int, ...]:
-    """Return the lengths of the runs of interchangeable neighbouring inputs.
-
-    From the least significant input.  Swapping two neighbours fixes the
-    table iff every block's (0, 1) and (1, 0) quarters agree, and the swaps
-    within a run generate all its orders.
-    """
-    runs = [1]
-    quarter = 1
-    while 4 * quarter <= len(table):
-        same = all(
-            table[at + quarter : at + 2 * quarter]
-            == table[at + 2 * quarter : at + 3 * quarter]
-            for at in range(0, len(table), 4 * quarter)
-        )
-        if same:
-            runs[-1] += 1
-        else:
-            runs.append(1)
-        quarter *= 2
-    return tuple(runs)
 
 
 def _input_classes(table: str, u: int, *, negated: bool = False) -> list[int]:
@@ -350,12 +313,8 @@ def counted_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
     found = []
     if (counted := counted_lookup(projected)) is not None:
         found.append(counted)
-    kept = [i for i, weight in enumerate(projected.weights) if weight]
-    if (summed := signed_sum(projected.table, len(kept), negative=False)) is not None:
-        weights = [0] * len(projected.weights)
-        for i, weight in zip(kept, summed.weights, strict=True):
-            weights[i] = weight
-        lookup = WeightedLookup(tuple(weights), summed.outputs)
+    if (summed := _projected_sum(projected, negative=False)) is not None:
+        lookup = WeightedLookup(summed.weights, summed.outputs)
         if lookup not in found:
             found.append(lookup)
     return found
@@ -443,7 +402,19 @@ class SignedSum(NamedTuple):
     outputs: str
 
 
-def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None:
+def _sway(table: str, n: int) -> list[int]:
+    """Return how far each input's ones and zeros differ in their rows' ones."""
+    sway = []
+    for i in range(n):
+        half = 1 << (n - 1 - i)
+        ones = sum(table.count("1", a, a + half) for a in range(half, 1 << n, 2 * half))
+        sway.append(abs(2 * ones - table.count("1")))
+    return sway
+
+
+def signed_sum(
+    table: str, n: int, *, negative: bool = True, swayed: bool = False
+) -> SignedSum | None:
     """Weigh the inputs so that few sums decide a table that reads them all.
 
     From the last input back, a class of interchangeable inputs at a time,
@@ -453,11 +424,13 @@ def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None
     negation belongs to it the opposite, and the bits of a residue their own
     residues.  The span of the sums so far always serves, as in a row number,
     and bounds the weight, so the sums leave no gap.  None where they are no
-    fewer than the rows.  Without ``negative`` every weight is above 0.
+    fewer than the rows.  Without ``negative`` every weight is above 0.  Where
+    ``swayed`` the inputs that change the answer least are weighed first.
     """
     group = _input_classes(table, n, negated=negative)
     last = {name: i for i, name in enumerate(group)}
-    order = sorted(range(n), key=lambda i: (last[group[i]], i))
+    sway = _sway(table, n) if swayed else [0] * n
+    order = sorted(range(n), key=lambda i: (-sway[i], last[group[i]], i))
     if order != sorted(order):
         rows = [0]
         for i in order:
@@ -493,14 +466,30 @@ def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None
     return SignedSum(tuple(weights), low, "".join(columns))
 
 
-def _projected_sum(projected: WeightedLookup) -> SignedSum | None:
+def _projected_sum(
+    projected: WeightedLookup, *, negative: bool = True, swayed: bool = False
+) -> SignedSum | None:
     """Return :func:`signed_sum` of two or more read inputs, an ignored one at 0."""
     kept = [i for i, weight in enumerate(projected.weights) if weight]
-    if len(kept) < 2 or (summed := signed_sum(projected.table, len(kept))) is None:
+    if len(kept) < 2:
+        return None
+    summed = signed_sum(projected.table, len(kept), negative=negative, swayed=swayed)
+    if summed is None:
         return None
     found = dict(zip(kept, summed.weights, strict=True))
     weights = tuple(found.get(i, 0) for i in range(len(projected.weights)))
     return summed._replace(weights=weights)
+
+
+def _both_ways(summed: SignedSum | None) -> list[WeightedLookup]:
+    """Return a sum's index and the one with every weight negated."""
+    if summed is None:
+        return []
+    weights, outputs = summed.weights, summed.outputs
+    return [
+        WeightedLookup(weights, outputs),
+        WeightedLookup(tuple(-weight for weight in weights), outputs[::-1]),
+    ]
 
 
 def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
@@ -508,148 +497,28 @@ def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
 
     The index is the sum of ``abs(weight)`` over the inputs that are 1 at a
     positive weight and 0 at a negative one, so it starts at 0 and a reader
-    only ever moves forward.  Negating every weight reverses the table.
+    only ever moves forward.  Negating every weight reverses the table.  The
+    least positive weights follow where they take fewer sums: signs are chosen
+    an input at a time, and inputs weighing 1 to 12 past half take 3,823 sums
+    with them, 79 without.  Weighing by sway comes last, where it takes fewer
+    still: 12 inputs weighing 1 to 5 in turn, past half, 368 sums to 34.
     """
-    if (summed := _projected_sum(projected)) is None:
-        return []
-    weights, _, outputs = summed
-    return [
-        WeightedLookup(weights, outputs),
-        WeightedLookup(tuple(-weight for weight in weights), outputs[::-1]),
+    signed = _projected_sum(projected)
+    plain = _projected_sum(projected, negative=False)
+    if signed and plain and len(plain.outputs) >= len(signed.outputs):
+        plain = None
+    found = [summed for summed in (signed, plain) if summed]
+    least = min((len(summed.outputs) for summed in found), default=None)
+    swayed = [
+        summed
+        for negative in (True, False)
+        if (summed := _projected_sum(projected, negative=negative, swayed=True))
+        and (least is None or len(summed.outputs) < least)
     ]
-
-
-class SplitLookup(NamedTuple):
-    """Two indexes: ``first`` finds a bit, ``second`` weighs it with the later inputs.
-
-    ``first`` weighs only leading inputs and ``second.weights`` only later
-    ones, after ``state``, the bit's own weight.  Its signs read as
-    :func:`signed_lookups`'.
-    """
-
-    first: WeightedLookup
-    state: int
-    second: WeightedLookup
-
-    def blocks(self) -> tuple[str, str]:
-        """Return the entries the later inputs index at the bit's 0 and its 1."""
-        reach = sum(map(abs, self.second.weights)) + 1
-        clear, held = max(0, -self.state), max(0, self.state)
-        table = self.second.table
-        return table[clear : clear + reach], table[held : held + reach]
-
-
-def split_tables(table: str, n: int) -> Iterator[tuple[int, str, str]]:
-    """Yield ``m``, a bit's table over the first ``m`` inputs, and the rest's.
-
-    The second table reads the bit, then the inputs after ``m``.  Only an
-    ``m`` that leaves two tables, reads its last input and one more counts.
-    """
-    for m in range(2, n):
-        size = 1 << (n - m)
-        names: dict[str, str] = {}
-        outputs = []
-        for at in range(0, len(table), size):
-            outputs.append(names.setdefault(table[at : at + size], str(len(names))))
-            if len(names) > 2:
-                break
-        else:
-            bits = "".join(outputs)
-            alone = bits[::2] == bits[1::2] or bits == bits[:2] * (len(bits) // 2)
-            if len(names) == 2 and not alone:
-                yield m, bits, "".join(names)
-
-
-def split_chains(table: str, n: int) -> Iterator[tuple[str, ...]]:
-    """Yield the tables of each split, then of longer chains of splits.
-
-    Every table after the first reads the bit before it, then its own inputs,
-    of which at least one matters.  A chain of three or more tables has the
-    fewest entries of its length; the lengths stop where that stops falling.
-    ``f(x) ^ g(y) ^ h(z)`` over thirds is 2^(n/3) entries and twice that twice.
-    """
-    points = []
-    for m, bits, rest in split_tables(table, n):
-        half = len(rest) // 2
-        if len({*rest[:half]}) > 1 or len({*rest[half:]}) > 1:
-            points.append(m)
-            yield bits, rest
-    # Fewest entries of the first tables up to each point, and their points.
-    ends: dict[int, tuple[int, tuple[int, ...]]] = {m: (1 << m, (m,)) for m in points}
-    fewest = min((size + (2 << n - m) for m, (size, _) in ends.items()), default=0)
-    while ends:
-        ends = {
-            m: min((ends[k][0] + (2 << m - k), (*ends[k][1], m)) for k in before)
-            for m in points
-            if (before := [k for k in ends if k < m])
-        }
-        total, chain = min(
-            ((size + (2 << n - m), at) for m, (size, at) in ends.items()),
-            default=(fewest, ()),
-        )
-        if total >= fewest:
-            return
-        fewest = total
-        tables, rest = [], table
-        for m in chain:
-            size = 1 << (n - m)
-            names: dict[str, str] = {}
-            blocks = (rest[at : at + size] for at in range(0, len(rest), size))
-            bits = "".join(names.setdefault(b, str(len(names))) for b in blocks)
-            tables.append(bits)
-            rest = "".join(names)
-        yield (*tables, rest)
-
-
-def split_lookups(
-    projected: WeightedLookup, price: Callable[[WeightedLookup], int]
-) -> Iterator[SplitLookup]:
-    """Yield a split after each two or more leading inputs that leave two tables.
-
-    ``g(x) ^ h(y)`` or ``g(x) and h(y)`` over halves is 2^(n/2) entries and
-    twice that, not 2^n.  A stage takes the cheapest by ``price`` of its row
-    index, its class counts and its signed sums.
-    """
-    u = sum(map(bool, projected.weights))
-    for _, *tables in split_tables(projected.table, u):
-        yield from _staged(projected, tables, price)
-
-
-def chained_lookups(
-    projected: WeightedLookup, price: Callable[[WeightedLookup], int]
-) -> Iterator[list[SplitLookup]]:
-    """Yield the splits of each of :func:`split_chains`, in order.
-
-    A split's second index is the next one's first.
-    """
-    u = sum(map(bool, projected.weights))
-    for tables in split_chains(projected.table, u):
-        yield _staged(projected, tables, price)
-
-
-def _staged(
-    projected: WeightedLookup,
-    tables: Sequence[str],
-    price: Callable[[WeightedLookup], int],
-) -> list[SplitLookup]:
-    """Index each table by the inputs that are its own, the cheapest way."""
-
-    def cheapest(outputs: str) -> WeightedLookup:
-        plain = input_weights(outputs, len(outputs).bit_length() - 1)
-        return min((plain, *counted_lookups(plain), *signed_lookups(plain)), key=price)
-
-    kept = (i for i, weight in enumerate(projected.weights) if weight)
-    states, stages = [], []
-    for at, found in enumerate(map(cheapest, tables)):
-        own = found.weights[at > 0 :]
-        placed = dict(zip(islice(kept, len(own)), own, strict=True))
-        weights = tuple(placed.get(i, 0) for i in range(len(projected.weights)))
-        states.append(found.weights[0])
-        stages.append(WeightedLookup(weights, found.table))
-    return [
-        SplitLookup(first, state, second)
-        for (first, second), state in zip(pairwise(stages), states[1:], strict=True)
-    ]
+    # Of the two, the signed one unless the positive one takes fewer.
+    if len(swayed) == 2 and len(swayed[1].outputs) >= len(swayed[0].outputs):
+        swayed.pop()
+    return [lookup for summed in found + swayed for lookup in _both_ways(summed)]
 
 
 def signed_sums(projected: WeightedLookup) -> list[SignedSum]:

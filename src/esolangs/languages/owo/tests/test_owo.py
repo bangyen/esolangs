@@ -51,8 +51,8 @@ def test_the_pages_increment_needs_the_clamp() -> None:
     assert state.cells == (3, 0, 0, 0, 0)
 
 
-def test_ignored_inputs_and_both_index_forms() -> None:
-    """Ignored inputs anywhere, and the raised cells that win from n=10."""
+def test_ignored_inputs_and_a_long_index() -> None:
+    """Ignored inputs anywhere, and an index past the first input's 48."""
     core = format(Random(5).getrandbits(16), "016b")
     for low in range(5):  # rows ignore the input worth 2^low
         wide = "".join(core[r >> low + 1 << low | r % (1 << low)] for r in range(32))
@@ -62,7 +62,6 @@ def test_ignored_inputs_and_both_index_forms() -> None:
             assert result.observation.output == wide[row]
     table = format(Random(1847).getrandbits(1 << 10), "01024b")
     program = owo(table)
-    assert program.startswith(">" * 7 * 256)
     for row in (0, 1, 2, 3, 7, 341, 515, 1022, 1023):
         result = esolangs.run("OwO", program, stdin=format(row, "010b"))
         assert result.observation.output == table[row]

@@ -1,8 +1,8 @@
 """Vertical bar Boolean generator: a table on the tape, read at a weighted offset.
 
-Two rows.  The table's complement is written one cell an index, the index 0
-cell last, parking the pointer just above it: row 0 writes the first half
-and turns down, and row 1 writes the rest leftward and wraps round into the
+A read takes two rows.  The table's complement is written one cell an index,
+the index 0 cell last, parking the pointer just above it: row 0 writes the first
+half and turns down, and row 1 writes the rest leftward and wraps round into the
 detours, which are laid out turned 180 degrees.  Each input with
 weight ``w`` then writes its bit and tests it; a 1 turns into the other
 row, which runs back, moves the pointer ``w`` cells down, and turns back
@@ -15,39 +15,29 @@ enters by writing 1.  Either loop keeps the pointer still, on the answer.
 Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
-Balanced, a decision tree folded square (:func:`_tree`) replaces it once
-squarer: the detours are straight runs of up to T/2 cells.
+The weights are those of a sum of either sign that decides the table (n=12
+majority 284 cells).  Any table is read in pages (:func:`_paged`): the first
+inputs pick the one page of rows whose 0s are marked on cleared cells, and the
+others weigh their places in it (n=12 random 171,720 -> 8,364 cells).
 
-Interchangeable inputs share a weight, so a symmetric table writes its
-answers by count.
+A decision tree folded square (:func:`_tree`) serves small tables, and balances
+the rows.
 
-Where the trailing inputs leave only two tables, one lookup finds which;
-the detour test then reads that cell and writes one of two second tables
-below it (:func:`_split`).
-
-A table few states answer also races a walk from the last input: the state is
-one-hot cells, a detour a state writes where each input's bit leads from it,
-and the input's detour picks the entry (:func:`_walk`): n=12 two adjacent
-ones 2,512 chars against 16,590.
+A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
+480 cells).
 
 Size:
-    O(T) characters: as one lookup 4*2^k+12k+4n+14 for k >= 1 inputs of
-    nonzero weight, 2 less for each ignored input after the last read one
-    (2n+18 for none); at most 4T+16n+14.  n=4 parity: 106 chars.
+    O(T) cells: 112 at n=4 parity, 3,150 at n=10 random 1847; n=4 parity: 110 chars.
 """
 
 from collections.abc import Sequence
 
+from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
-    SignedSum,
-    SplitLookup,
-    input_weights,
+    essential_inputs,
     read_at,
-    reflected_table,
-    signed_sums,
-    split_lookups,
+    signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -58,31 +48,28 @@ from esolangs.generation.template import (
 )
 from esolangs.generation.token_balance import rendered_side
 from esolangs.languages.vertical_bar.descriptor import PAIR
+from esolangs.languages.vertical_bar.walk import grid_walk
 
 _INPUT = InputSlot(1, PAIR)
 _COMPLEMENT = str.maketrans("01", "10")
 
 
 def _layout(truth_table: str) -> TemplateLayout:
+    """Return the tree, a read or the walk, whichever covers the least area."""
     n = _validate_truth_table(truth_table)
-    lookup = input_weights(truth_table, n)
-    # Interchangeable inputs share a weight, a class of g a digit of g + 1
-    # values: majority at n=12 16,590 -> 282 chars.
-    plain = SignedSum(lookup.weights, 0, lookup.table)
-    drawn = [_drawn(found) for found in (plain, *signed_sums(lookup))]
-    # Execution takes the last input first, so the split is of the table
-    # with its inputs reversed.
-    drawn += [
-        _split(split)
-        for split in split_lookups(
-            input_weights(reflected_table(truth_table, n), n),
-            lambda found: len(found.table) + sum(map(abs, found.weights)),
-        )
-    ]
-    # Execution takes the last input first, and so does the machine.
-    if found := machine(read_at(truth_table, list(range(n - 1, -1, -1)), n)):
-        drawn.append(_walk(found, n))
-    return min(drawn, key=lambda layout: len(layout.source))
+    drawn = [_tree(truth_table)]
+    used = essential_inputs(truth_table, n)
+    table = read_at(truth_table, used, n)
+    if (summed := signed_sum(table, len(used))) is not None:
+        weights = [0] * n
+        for i, weight in zip(used, summed.weights, strict=True):
+            weights[i] = weight
+        drawn.append(_drawn(weights, summed.outputs))
+    if (paged := _paged(table, used, n)) is not None:
+        drawn.append(paged)
+    if (walk := grid_walk(truth_table, n, _INPUT)) is not None:
+        drawn.append(layout_fragments(walk))
+    return min(drawn, key=lambda layout: grid_rank(layout.source))
 
 
 #: Top-row code and, under it, its row-0 columns.
@@ -128,89 +115,9 @@ def _writes(table: str) -> str:
     return ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
 
 
-def _split(split: SplitLookup) -> TemplateLayout:
-    """Find the bit, then write the second table it picks and read that."""
-    first, second = split.first.weights, split.second.weights
-    lead = max(i for i, weight in enumerate(first) if weight) + 1
-    # Each row is written downward from the bit's cell, and the pointer
-    # returns there; the bit's cell holds its complement, so a 1 runs the
-    # detour and overwrites the bit-1 row with the bit-0 row.
-    clear, held = (
-        "".join("<" + bit for bit in row.translate(_COMPLEMENT)) + ">" * len(row)
-        for row in split.blocks()
-    )
-    body = clear + "0" + "?" * (len(clear) % 2) + ">1"
-    top, bottom = _reads(first[:lead][::-1])
-    top.append("<" + held)
-    bottom.append(" " * (len(held) + 1))
-    for over, under in (_detour(" ", body), _reads(second[lead:][::-1])):
-        top += over
-        bottom += under
-    return _closed(split.first.table, top, bottom)
-
-
-def _walk(found: Machine, n: int) -> TemplateLayout:
-    """Walk ``found``, the state one-hot in the cells from the pointer down.
-
-    With the pointer at ``p`` and ``S`` states, the next entries are written
-    from ``p - 2S``, the bit-0 one first; state 0's outright, and each other
-    state's by a detour its cell drives.  That leaves the pointer at ``p - S``,
-    and the input's detour, started one up, moves it an entry down on a 1; the
-    pointer then goes to the entry, the next state's cells.  The last entries
-    are one cell, the answer's complement, read where the pointer ends.
-    """
-    states = len(found.moves[0])
-    top: list[TemplateToken] = []
-    bottom: list[str] = []
-
-    def run(code: str) -> None:
-        top.append(code)
-        bottom.append(" " * len(code))
-
-    for stage in range(n):
-        last = stage == n - 1
-        width = 1 if last else states
-        entries = []
-        for state in range(states):
-            cells = ""
-            for bit in (0, 1):
-                to = found.moves[bit][state]
-                if last:
-                    one = to is not None and found.answers[to]
-                    cells += "0" if one else "1"
-                else:
-                    cells += "".join("1" if to == t else "0" for t in range(states))
-            entries.append("<".join(cells))
-        back = len(entries[0]) // 2
-        if stage == 0:
-            down = 2 * states
-            run("<" * down + entries[found.start] + ">" * (down + back) + "<" * states)
-        else:
-            down = 2 * states
-            run("<" * down + entries[0] + ">" * (down + back) + "<")
-            for state in range(1, states):
-                down = 2 * states - state
-                code = "<" * down + entries[state] + ">" * (down + back)
-                over, under = _detour(" ", code + "0" + "?" * (len(code) % 2) + ">1")
-                top.extend(over)
-                bottom.extend(under)
-                run("<")
-        run(">")
-        over, under = _reads([width])
-        top.extend(over)
-        bottom.extend(under)
-        run("<" * (states if last else states + 1))
-    return _closed("0", top, bottom)
-
-
-def _drawn(lookup: SignedSum) -> TemplateLayout:
-    """Draw the table's writes and a detour an input."""
-    top, bottom = _reads(lookup.weights)
-    return _closed(lookup.outputs, top, bottom)
-
-
-def _closed(table: str, top: list[TemplateToken], bottom: list[str]) -> TemplateLayout:
-    """Write ``table`` ahead of the parts, and read the cell they reach."""
+def _drawn(weights: Sequence[int], table: str) -> TemplateLayout:
+    """Write ``table`` ahead of a detour an input, and read the cell they reach."""
+    top, bottom = _reads(weights)
     writes = _writes(table)
     top.append("<??1?" + writes[0])
     bottom.append(" 0?1?")
@@ -223,6 +130,129 @@ def _closed(table: str, top: list[TemplateToken], bottom: list[str]) -> Template
     rotated = (part[::-1] if isinstance(part, str) else part for part in top[::-1])
     row0 = first + "1?" + "".join(bottom).ljust(width)[::-1]
     return layout_fragments((row0.rstrip(), "\n", folded, *rotated))
+
+
+def _text(part: _Part) -> tuple[str, str]:
+    """Join a part's two rows, a slot being a ``$``."""
+    top, bottom = part
+    return "".join(p if isinstance(p, str) else "$" for p in top), "".join(bottom)
+
+
+def _marks(page: str) -> str:
+    """Step down a cleared cell a row, the last row first, and set each 0's to 1."""
+    return "".join("<" if row == "1" else "<1" for row in page[::-1])
+
+
+def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
+    """Branch to one of the grid's row pairs, which marks its own rows' cells.
+
+    Rows 0 to 2 clear a page of cells and row 4 writes a strip above them, whose
+    lowest cell alone is 1.  The first inputs step the pointer into the strip.  A
+    stem goes up a row pair for each cell until it reads that 1, the same cell
+    for every pair, and turns right: the pair is its page's marks, folded.  The
+    pages leave by one column, up to the other inputs: the first of those runs
+    right on row 5 and the rest left on row 8, up to the cell they reach.  None
+    below three inputs.
+    """
+    if len(used) < 3:
+        return None
+    options = []
+    for front in range(1, len(used) - 1):
+        pages = 1 << front
+        size = len(table) // pages
+        weights = [0] * n
+        for i, at in enumerate(used):
+            weights[at] = 1 << ((front if i < front else len(used)) - 1 - i)
+        cut = used[front]
+        groups = weights[:cut], weights[cut : cut + 1], weights[cut + 1 :]
+        parts = [_text(_reads(group)) for group in groups]
+        head, wide, rest = (len(top) for top, _ in parts)
+        starts = range(0, len(table), size)
+        most = max(table.count("0", start, start + size) for start in starts)
+        width = max(
+            (size + most + 3) // 2 + 5,
+            (2 * size + 2 * pages + 20) // 3,
+            2 * pages + head + 8,
+            wide + 4,
+            rest + 14,
+            # The slots of row 8 may not wrap: that would change their order.
+            head + parts[2][0].rindex("$") + 3,
+        )
+        options.append((width * (9 + 2 * pages), front, width, parts))
+    _, front, width, parts = min(options)
+    head_top, head_low = parts[0]
+    # The cells read lie above the pointer here, not below.
+    turned = str.maketrans("<>", "><")
+    (wide_top, wide_low), (rest_top, rest_low) = (
+        (top.translate(turned), low.translate(turned)) for top, low in parts[1:]
+    )
+    pages = 1 << front
+    size = len(table) // pages
+    height = 9 + 2 * pages
+    grid = [[" "] * width for _ in range(height)]
+
+    def put(row: int, column: int, text: str, step: int = 1) -> None:
+        for at, char in enumerate(text):
+            if char != " ":
+                grid[row][(column + step * at) % width] = char
+
+    stem = width - len(head_top) - 2
+    strip = 2 * pages
+    # Row 0 runs right and the others left, row 2 wrapping.  Three turns in a
+    # square take row 1 down at the left edge, and row 2 to the strip.  The
+    # square's top is passed on a 0, and a row is left on a cell not yet cleared.
+    bends = {(0, 1), (0, 2), (1, strip - 1), (1, strip)}
+    last = {
+        (0, width - 4): ">",
+        (1, strip + 1): "0",
+        (1, 3): ">",
+        (2, strip + 1): ">",
+    }
+    runs = (
+        range(width - 3),
+        range(width - 3, 2, -1),
+        (1, 0, *range(width - 1, strip, -1)),
+    )
+    clear = "0"
+    for row, columns in enumerate(runs):
+        for column in columns:
+            if (row, column) in bends:
+                put(row, column, "?")
+            elif column != stem and last.get((row, column), clear) == clear:
+                put(row, column, clear)
+                clear = ">" if clear == "0" else "0"
+    put(0, width - 3, "1?")
+    put(1, width - 2, "?")
+    put(1, 1, "?1")
+    put(2, 2, "?")
+    put(2, strip - 1, "?1")
+    put(4, strip, "?" + _writes("1" * (pages - 1) + "0") + head_top + "1?", -1)
+    put(3, -1, head_low, -1)
+    for page in range(pages):
+        # The fewest steps down the strip are the most to its 1.
+        start = len(table) - (page + 1) * size
+        marks = _marks(table[start : start + size]) + "<"
+        # The fold's 1 lands on a new cell, whose own value follows.
+        fold = marks.rindex("<", 0, width - 4) + 1
+        back = marks[fold:] if marks[fold : fold + 1] == "1" else "0" + marks[fold:]
+        low = height - 1 - 2 * page
+        put(low - 1, stem, "?0" + marks[:fold])
+        put(low - 1, stem - 2, "1?")
+        put(low, stem - 1, "?" + back, -1)
+        put(low, stem + 2, "1?<", -1)
+    put(6, stem + 1, "1")
+    put(5, stem + 1, "?" + wide_top)
+    put(6, stem + 2, wide_low)
+    put(5, stem - 1, "1?")
+    # A 0 turns up into a leaf as the tree's; a 1 is written by the square.
+    put(8, stem, "?" + rest_top + " ?  ? >??1?", -1)
+    put(7, stem - 1, rest_low + " ?10?0 ??1?", -1)
+    first, *others = "\n".join(
+        ["".join(grid[0]), *("".join(row).rstrip() for row in grid[1:])]
+    ).split("$")
+    return layout_fragments(
+        (first, *(token for text in others for token in (_INPUT, text)))
+    )
 
 
 def vertical_bar(truth_table: str) -> str:
