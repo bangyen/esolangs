@@ -17,7 +17,7 @@ change of route between n=12 and n=14 distorts it):
 | --- | --- | --- | --- |
 | Line | 1,114 / 1,018 / 986 | Bifunge | 9.3 / 7.7 / 7.2 |
 | COD | 177 / 174 / 173 | OwO | 8.5 / 7.6 / 7.3 |
-| SLOW ACV MAMMALIAN | 75.0 / 69.4 / 67.5 | Markont | 8.1 / 7.8 / 7.7 |
+| SLOW ACV MAMMALIAN | 62.0 / 54.9 / 52.5 | Markont | 8.1 / 7.8 / 7.7 |
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
 | Shakespeare | 23.0 / 18.7 / 17.3 | StackFlow | 7.9 / 6.2 / 5.6 |
 | BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
@@ -109,7 +109,7 @@ The four largest gaps against floors that count only useful programs
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 155 / 152 |
 | Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
-| SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 7.8 / 7.2 |
+| SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 6.5 / 5.7 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
 
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
