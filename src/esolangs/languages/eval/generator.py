@@ -7,13 +7,14 @@ a staged copy of its bit undoing the reversal.  The one left is the row's
 
 Dropping many takes few characters: a string of ``;`` waits on the other stack and
 runs repeatedly, about the square root of the entries it drops (:func:`_drop`).
+Where it is shorter an entry holds two rows, half a table apart (:func:`_paired`).
 
 A table few states answer is walked: one step held in a string and run after each
 input, O(k 2^w) commands a run for k states of w bits (:func:`_walk`; n=12 two
 adjacent ones: 159 chars).
 
 Size:
-    At most 2T + O(sqrt T) chars: n=10 random 1847: 1,385 chars, n=16 and: 122 chars.
+    At most T + O(sqrt T) chars: n=10 random 1847: 1,066 chars, n=16 and: 122 chars.
     Constants: 2n + 2 chars, 2n + 3 commands including frame completion.
 """
 
@@ -67,8 +68,9 @@ def _layout(truth_table: str) -> TemplateLayout:
     built = [
         _summed(each.table, each.weights) for each in (lookup, *signed_lookups(lookup))
     ]
-    if (walk := _walk(truth_table, n)) is not None:
-        built.append(walk)
+    built += filter(
+        None, (_paired(lookup.table, lookup.weights), _walk(truth_table, n))
+    )
     return min(built, key=lambda layout: len(layout.source))
 
 
@@ -97,6 +99,32 @@ def _summed(outputs: str, weights: Sequence[int]) -> TemplateLayout:
             steps.replace("~~", ""),
             ".",
         )
+    )
+
+
+#: The value v holding a pair's rows: on v plus the input picking one, 0 and 1
+#: answer 1, and -1, 2 and 3 answer 0.
+_PAIRS = {"01": "0-", "11": "0", "10": "`", "00": "`+"}
+#: Add the bit and fold 1 onto 0; the test for zero then picks an end of the answers.
+_PICK = "~=~?+^?-=0`~=~?*"
+
+
+def _paired(table: str, weights: Sequence[int]) -> TemplateLayout | None:
+    """Hold two rows an entry; the first input the table reads picks one of them."""
+    half = len(table) // 2
+    if half < 2:
+        return None
+    values = "".join(_PAIRS[table[at] + table[at + half]] for at in range(half))
+    steps = "".join(
+        "~;~"
+        if not weight
+        else _PICK
+        if weight == half
+        else _STEP.format(_drop(weight))
+        for weight in reversed(weights)
+    )
+    return layout_fragments(
+        (*(_EVAL_INPUT,) * len(weights), values, steps.replace("~~", ""), ".")
     )
 
 

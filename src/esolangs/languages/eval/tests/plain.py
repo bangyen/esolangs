@@ -20,5 +20,6 @@ ROUTES = {
     ),
     "drops in a string": ("_drop", lambda size: ";" * size),
     "signed weights": ("signed_lookups", ()),
+    "two rows an entry": ("_paired", None),
     "state walk": ("_walk", None),
 }

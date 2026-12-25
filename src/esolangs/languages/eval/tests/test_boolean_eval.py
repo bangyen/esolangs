@@ -44,11 +44,11 @@ def test_constants_print_with_their_inputs_staged() -> None:
 
 
 def test_the_lookup_answers_with_and_without_string_drops() -> None:
-    """A string first drops entries at six inputs; an ignored input is drained."""
-    for n in (3, 4, 5, 6):
+    """From n=7 a string drops a random table's entries; ignored inputs drain."""
+    for n in (3, 4, 5, 6, 7):
         table = f"{random.Random(n + 40).getrandbits(1 << n):0{1 << n}b}"
         source = esolangs.generate("Eval", table).source
-        assert ('"' in source) == (n >= 6)
+        assert ('"' in source) == (n >= 7)
         _every_row(table)
         _every_row(table + table)
 
