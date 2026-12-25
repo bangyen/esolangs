@@ -3,6 +3,8 @@
 ``s`` reads an input and gives the argument it picks, so only that half reads on.
 """
 
+from esolangs.generation.decision import DecisionLayers
+
 
 def plain(table: str) -> str:
     def tree(entries: str) -> str:
@@ -15,9 +17,20 @@ def plain(table: str) -> str:
     )
 
 
+def _unshared(table: str) -> DecisionLayers:
+    """Return the full tree, a node for every subtable."""
+    row, layers = list(map(int, table)), []
+    while len(row) > 1:
+        pairs = zip(row[::2], row[1::2], strict=True)
+        layers.append(dict(enumerate(pairs)))
+        row = list(layers[-1])
+    return DecisionLayers(0, tuple(reversed(layers)))
+
+
 ROUTES = {
+    "constants": ("constant_output", None),
+    "ignored inputs": ("_SKIPS", (False,)),
+    "shared subtrees": ("decision_layers", _unshared),
     "packed lookup": ("packed", None),
-    "counts": ("_counted", None),
-    "split": ("split_tables", ()),
     "state walk": ("machine", None),
 }

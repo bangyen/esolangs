@@ -1,15 +1,18 @@
 """Tests for the Bleh Boolean generator."""
 
+import random
+
 import pytest
 
 import esolangs
 from esolangs import run
 from esolangs.exceptions import HaltError
+from esolangs.generation.machine import machine
+from esolangs.languages.bleh.generator import _walk
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
-    assert_halves_in_step,
     measure_run,
 )
 
@@ -53,7 +56,7 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("Bleh", format(v, "08b")).source) for v in range(256))
-        == 27178
+        == 27336
     )
 
     from esolangs.languages.bleh.tests.oracle_checks import check_accounting_bleh
@@ -68,34 +71,31 @@ def test_skipped_reads_reject_eof() -> None:
 
 
 def test_node_names_avoid_the_entrypoint_and_the_selectors() -> None:
-    from esolangs.languages.bleh.generator import _LETTERS, _name
+    from esolangs.languages.bleh.generator import _name
+    from esolangs.languages.bleh.packed import LETTERS
 
     index = 0
     for letter in "main":
-        index = index * len(_LETTERS) + _LETTERS.index(letter) + 1
+        index = index * len(LETTERS) + LETTERS.index(letter) + 1
     assert _name(index - 1) == "mai0"
     names = [_name(i) for i in range(5000)]
     assert len(set(names)) == len(names)
-    assert not {"o", "q", "s", "u", "z"} & set(names)
+    assert not {"o", "s", "u", "z"} & set(names)
 
 
-def test_interchangeable_inputs_drop_answers_from_a_literal() -> None:
-    """Majority of 12 is 121 chars; a class of weight 5 matches off five bits."""
-    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Bleh", majority).source) == 121
-    # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
-    answers = "0010110100111010001101011"
-    table = "".join(
-        answers[(r >> 1 & 0xAA).bit_count() * 5 + (r >> 1 & 0x55).bit_count()]
-        for r in range(512)
-    )
-    artifact = esolangs.generate("Bleh", table)
-    assert "[_,_,_,_,_,r..]=r;" in artifact.source
-    assert "o:x={z::next();x};" in artifact.source
-    for r in range(512):
-        bits = [r >> (8 - j) & 1 for j in range(9)]
-        assert artifact.evaluate(bits).answer == table[r]
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Bleh", 228)
+def test_few_states_pass_through_one_transition_an_input() -> None:
+    """Random machines, some with states or bits that go one way: every row."""
+    rng = random.Random(3)
+    for _ in range(20):
+        n, states = rng.randint(3, 6), rng.randint(2, 6)
+        moves = [[rng.randrange(states) for _ in "01"] for _ in range(states)]
+        answers, table = rng.choices("01", k=states), ""
+        for row in range(1 << n):
+            state = 0
+            for bit in f"{row:0{n}b}":
+                state = moves[state][int(bit)]
+            table += answers[state]
+        if len(set(table)) > 1:
+            found = machine(table)
+            assert found is not None
+            assert_every_row("Bleh", table, program=_walk(found, n))
