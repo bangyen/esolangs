@@ -14,9 +14,10 @@ An ignored input is read into a dead local, left on the stack where nothing pops
 below it, or drops nothing in a step.  Constants read and print directly.
 
 Size:
-    O(T) size and construction: base-16 chunks from seven inputs, each a global
-    named by its high input bits. n=10 random 1847: 1,687 chars, n=10 parity:
-    448 chars. n=12 random 1847: 2,811 chars, n=14: 6,233 chars.
+    O(T) size and construction: base-16 chunks from seven inputs and base-256 ones
+    from twelve, each a global named by its high input bits.
+    n=10 random 1847: 1,687 chars, n=10 parity: 448 chars. n=12 random 1847:
+    2,803 chars, n=14: 4,689 chars.
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
@@ -28,6 +29,7 @@ from collections.abc import Sequence
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
@@ -40,9 +42,14 @@ from esolangs.generation.wrap import wrap_space_delimited
 from esolangs.runtime._program import Program
 
 
+def _value(name: str) -> str:
+    """Code pushing the string a global holds, joined from its set over two fillers."""
+    return f"@@?@@?@@[{name}]?%%Obtain?@@?%%Concatenateall"
+
+
 def _call(name: str) -> str:
-    """Run the code a global holds, joined from its set over two fillers."""
-    return f"@@ @@ @@[{name}] %%Obtain @@ %%Concatenateall %%Evaluate"
+    """Run the code a global holds."""
+    return f"{_value(name)}?%%Evaluate".replace("?", " ")
 
 
 #: Stores a name and a string, then runs itself on the pair below unless the
@@ -61,6 +68,26 @@ def _hex_chunk(bits: str) -> str:
     )
 
 
+#: Drops two characters, then runs itself again unless the head is in ``[c]``.
+_FIND = "?".join(
+    (
+        "%%Tail?%%Tail?@@[x]?%%Swap?%%Empty?%%Makecontain?%%Store",
+        _value("x"),
+        _value("f"),
+        _value("x"),
+        "%%Head?%%Empty?%%Makecontain?@@?@@[c]?%%Obtain?%%Ifdisjoint",
+    )
+)
+
+
+def _octet_chunk(bits: str) -> str:
+    """Encode an 8k-bit string as k symbols, by where a byte is in the string."""
+    places = de_bruijn(8)
+    return "".join(
+        chr(0x100 + places.index(bits[at : at + 8])) for at in range(0, len(bits), 8)
+    )
+
+
 _INLINE = 3
 
 
@@ -74,6 +101,9 @@ def _tails(k: int) -> str:
         return "?".join(["%%Tail"] * (1 << k))
     return _call(f"t{k}").replace(" ", "?")
 
+
+#: Inputs that pick a row within one character of a chunk.
+_WITHIN = (2, 3)
 
 #: The last step's next name: the error message starts as the empty set, which
 #: joins to empty code, so control falls back to the top level.
@@ -100,8 +130,12 @@ def _items(bodies: list[str]) -> str:
     )
 
 
-def _chunked(truth_table: str, n: int, essential: list[int]) -> str | None:
-    """Name 2^b-row hex chunks by their high inputs and index one by %%Tail steps.
+def _chunked(truth_table: str, n: int, essential: list[int], within: int) -> str | None:
+    """Name 2^b-row chunks by their high inputs and index one by %%Tail steps.
+
+    A character holds ``2^within`` rows: a hex digit names its four bits, and one
+    of 256 symbols stands ahead of each bit of a string holding every byte, whose
+    eight bits are then two characters apart from it on.
 
     An input besides the ``essential`` ones is a dead local among the high ones
     and a step dropping nothing after them.  None below seven, where one string of
@@ -115,43 +149,57 @@ def _chunked(truth_table: str, n: int, essential: list[int]) -> str | None:
     high = min(4, used // 2 - 1)
     b = used - high
     rows = read_at(truth_table, essential, n)
+    octets = within == 3
+    encoded = _octet_chunk if octets else _hex_chunk
     definitions = [
-        (f"[{i:0{high}b}]", _hex_chunk(rows[i << b : (i + 1) << b]))
+        (f"[{i:0{high}b}]", encoded(rows[i << b : (i + 1) << b]))
         for i in range(1 << high)
     ]
-    # Hex nibble lookup: [0]..[f] -> 4-bit string.
-    definitions += [(f"[{val:x}]", f"{val:04b}") for val in range(16)]
+    if octets:
+        definitions.append(("[f]", _FIND))
+    else:
+        # Hex nibble lookup: [0]..[f] -> 4-bit string.
+        definitions += [(f"[{val:x}]", f"{val:04b}") for val in range(16)]
     definitions += [
         (f"[t{k}]", f"{_tails(k - 1)}?{_tails(k - 1)}")
-        for k in range(_INLINE + 1, b - 2)
+        for k in range(_INLINE + 1, b - within)
     ]
     definitions.append(("[]", _step("1")))
-    drops = dict(zip(essential[high:], [*range(b - 3, -1, -1), 1, 0], strict=True))
+    apart = [3, 2, 1] if octets else [1, 0]
+    drops = dict(
+        zip(essential[high:], [*range(b - within - 1, -1, -1), *apart], strict=True)
+    )
     bodies = [
         _tails(drops[at]) if at in drops else ""
         for at in range(essential[high - 1] + 1, n)
     ]
-    digit = essential[-2] - essential[high - 1] - 1
+    digit = essential[-within] - essential[high - 1] - 1
     named = [
         "%%Inputchar %%Concatenate" if at in essential else _DISCARD
         for at in range(essential[high - 1] + 1)
     ]
     chosen = "@@] %%Concatenate %%Obtain @@ %%Concatenateall"
+    # Two fillers under the string the digit's %%Obtain joins.
+    fillers, decoded = ["@@ @@"], f"@@[ %%Swap %%Concatenate {chosen}"
+    if octets:
+        bits = de_bruijn(8)
+        pairs = "".join(chr(0x100 + at) + bit for at, bit in enumerate(bits))
+        kept = "%%Empty %%Makecontain @@[c] %%Swap %%Store"
+        fillers, decoded = [], f"{kept} @@00{pairs} {_call('f')} %%Tail"
     return " ".join(
         (
             f"@@[s] @@{_STORE_LOOP} %%Empty %%Makecontain %%Store @@x @@",
             *(f"@@{name} @@{body}" for name, body in definitions),
             _call("s"),
-            # Two fillers under each string an %%Obtain joins.
             _items(bodies[digit:]),
-            "@@ @@",
+            *fillers,
             _items(bodies[:digit]),
             "@@ @@ @@[",
             *named,
             chosen,
             _call(""),
-            "%%Head @@[ %%Swap %%Concatenate",
-            chosen,
+            "%%Head",
+            decoded,
             _call(""),
             "%%Head %%Printtoconsole",
         )
@@ -212,7 +260,8 @@ def quassaunt(truth_table: str) -> str:
     if constant := _constant(truth_table, n):
         return constant
     essential = essential_inputs(truth_table, n)
-    best = _chunked(truth_table, n, essential) or ""
+    chunked = [_chunked(truth_table, n, essential, within) for within in _WITHIN]
+    best = min(filter(None, chunked), key=len, default="")
     lookup = input_weights(truth_table, n, essential=essential)
     summed = [(each.weights, each.outputs) for each in signed_sums(lookup)]
     for weights, answers in (lookup, *summed):

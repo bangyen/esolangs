@@ -26,5 +26,6 @@ ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "named chunks": ("_chunked", None),
+    "eight rows a symbol": ("_WITHIN", (2,)),
     "signed weights": ("signed_sums", ()),
 }

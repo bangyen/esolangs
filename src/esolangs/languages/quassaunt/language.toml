@@ -13,7 +13,7 @@ admitted = 2026-10-15T12:24:04-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a table of few rows by weight is one string of answers, from which each set input drops its weight in characters; any other is hex strings, each in the variable its high inputs name, that the low inputs index the same way"
+qualification = "a table of few rows by weight is one string of answers, from which each set input drops its weight in characters; any other is strings of a hex digit for four rows or a symbol for eight, each in the variable its high inputs name, that the low inputs index the same way"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 81, "1" = 82, "2" = 82, "3" = 83, "4" = 82, "5" = 83, "6" = 83, "7" = 84 }, source_units = 343 }
@@ -59,7 +59,7 @@ notes = "Three cuts, one route. The high input chars build a global's name ([011
 kind = "replay"
 baseline_revision = "9e6f300d8b75146519e993f6b9fb01cb39f430d2"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 3182, after = 2811, unit = "chars" }
+source = { before = 3182, after = 2803, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -79,6 +79,19 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 notes = "The answers by weighted index stand on the stack as one string; a stored step reads an input, runs a code string of %%Tail on the answers when it is 1 and evaluates the next step named on the stack, the last name ##Errormessage, whose empty set joins to empty code, so %%Head is the answer. Inputs the table cannot tell apart share one weight: a symmetric table is n + 1 answers and a 15-character step an input. Binary weights cost 7 characters a row, so random tables take the chunks from about n=7. On the 12 benchmark tables at n=8, 10 and 12 signed weights save 38.8% beside the chunks and shorten 6, and the chunks 48.9% beside them and shorten 7."
+
+[ablations.octets_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 6233, after = 4689, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 5461, 16383]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
+notes = "A character of a chunk may name eight rows. 256 symbols alternate with the bits of a string that holds every byte once; a stored loop drops two characters until the head is the symbol, and the last three inputs drop eight, four and two more to the bit. Random tables at n=12 / 13 / 14: 0.997, 0.870, 0.752."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -125,7 +138,7 @@ construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 2811
+size = 2803
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
