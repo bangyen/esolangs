@@ -11,7 +11,7 @@ A table may also be a flat list of $T/4$ codes, each a combinator that makes
 the arguments put after it read the last two inputs, then print. A code has
 one to five characters and a backtick. The first $n-2$ inputs apply one step
 $n-2$ times by $o$, two characters each, and the rest is constant, so the
-program costs at most $6T/4+2n+111$, less than $4T-3$ from six inputs. An
+program costs at most $6T/4+2n+115$, less than $4T-3$ from six inputs. An
 ignored last input halves $T$ and adds 16 characters. One among the others
 halves $T$, adds nine and may repeat the step.
 

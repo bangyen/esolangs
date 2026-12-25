@@ -15,8 +15,8 @@ step's text applied once an input (:func:`_walked`; two adjacent ones at n=12:
 123 chars against 2,491).
 
 Size:
-    Worst 4T-3 chars through n=5, then at most 1.5T+2n+111. n=4 parity: 57 chars,
-    n=10 parity: 69 chars, n=10 random 1847: 1,245 chars.
+    Worst 4T-3 chars through n=5, then at most 1.5T+2n+115. n=4 parity: 57 chars,
+    n=10 parity: 69 chars, n=10 random 1847: 1,249 chars.
     A list over the number of ones costs 8n+31 chars; a walk of k states
     O(k^2), plus 2 an input.
 
@@ -151,6 +151,8 @@ def _listed(truth_table: str) -> str:
         lambda _: _INDEX,
         lambda term: f"``q{term}{_SKIP[1:]}",
     )
+    # Two k past the last leaf let its rows read the end of input as the rest do.
+    leaves += ["k", "k"]
     return "".join(("`" * len(leaves), f"`{index}{_I}", *leaves))
 
 
