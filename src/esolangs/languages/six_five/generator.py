@@ -2,7 +2,8 @@
 
 Answers stand on every other cell, and each input, read between them where the
 ones before it lead, moves the pointer on by its weight; an input the table
-ignores is only read, so a constant is one answer.  Three programs race it:
+ignores is only read.  A constant table reads them all and prints.  Three programs
+race the walk:
 
 - One storing two rows a cell, whose first inputs run to a block's mark
   (:func:`_six_five_packed`).
@@ -20,6 +21,7 @@ import string
 from collections.abc import Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
@@ -47,6 +49,8 @@ _SIX_FIVE_HELD = "992"
 def six_five(truth_table: str) -> str:
     """Build a 6-5 program for ``truth_table`` (length ``2**n``, MSB first)."""
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        return "B" * n + "1" + _six_five_const(ord(bit)) + "A"
     weights, table = input_weights(truth_table, n)
     raced = [
         _six_five_walk(weights, table),

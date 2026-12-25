@@ -6,7 +6,7 @@ backlinks = 2
 admitted = 2026-08-14T00:27:50-04:00
 
 [catalogue]
-folding_constant = "a constant table ignores its inputs and is one answer (21 chars at n=8); inside one the pointer walks every answer alike (a constant half costs 373 against 417 for random at n=8), and the tree that folded one missed the 12-table bar beside mark loops"
+folding_constant = "a constant table ignores its inputs and is one answer (19 chars at n=8); inside one the pointer walks every answer alike (a constant half costs 373 against 417 for random at n=8), and the tree that folded one missed the 12-table bar beside mark loops"
 
 [proof_status]
 labels = ["finite lookup"]
