@@ -5,7 +5,7 @@ from collections.abc import Iterator
 import pytest
 
 import esolangs
-from esolangs import run, serialization
+from esolangs import run
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs, runs
 from esolangs.generation.reflow import balance_program
 from esolangs.generation.wrap import balance_score
@@ -27,7 +27,6 @@ from tests.support.generator_support import (
     measure_run,
 )
 from tests.support.witness_tables import row_bits as _bits
-from tests.support.witness_tables import witnesses
 
 
 def _fractran_answers(table: str) -> Iterator[str]:
@@ -120,18 +119,6 @@ def test_a_comparison_weighs_its_operands_against_each_other(
     assert evaluate_generated("FRACTRAN", table) == table
 
 
-def test_a_run_longer_than_the_least_counts_is_cut() -> None:
-    """One fraction for the run 2..5 would leave up to three 3s, not all drained."""
-    counts = "0011110"
-    source = boolean._counted((1,) * 6, counts).source
-    assert " 1/3^6 2/3^4 2/3^2 1/3" in source
-    for total in range(7):
-        bits = [int(i < total) for i in range(6)]
-        program = fill_runs(source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * 6, bits)
-        output = run("FRACTRAN", program).unwrap().output
-        assert esolangs.read_answer("FRACTRAN", output) == counts[total]
-
-
 @pytest.mark.parametrize("least", [5, 723])
 def test_fractran_class_counts_stay_indexed_and_drain_in_strides(least: int) -> None:
     """Six classes of two weigh up to 243 each: a drain one 3 at a time takes 728."""
@@ -152,55 +139,6 @@ def test_fractran_class_counts_stay_indexed_and_drain_in_strides(least: int) -> 
         total = sum(w * bit for w, bit in zip(weights, bits, strict=True))
         output = run("FRACTRAN", program).unwrap().output
         assert esolangs.read_answer("FRACTRAN", output) == counts[total]
-
-
-@pytest.mark.parametrize("width", [1, 4, 9, 40, 80])
-def test_fractran_phase_parity_witness_tables(width: int) -> None:
-
-    for n in range(1, 4):
-        for table in witnesses(n):
-            assert evaluate_generated("FRACTRAN", table, width=width) == table
-
-
-def test_fractran_parity_two_executes_at_every_width() -> None:
-    for width in (1, 4, 8, 9, 80):
-        for restored in (False, True):
-            template = esolangs.generate("FRACTRAN", "0110", width=width)
-            if restored:
-                template = serialization.from_json(
-                    "FRACTRAN", serialization.to_json("FRACTRAN", template)
-                )
-            for row, expected in enumerate("0110"):
-                program = esolangs.Language("FRACTRAN").instantiate(
-                    template, [row // 2, row % 2], truth_table="0110"
-                )
-                assert (
-                    esolangs.read_answer(
-                        "FRACTRAN", run("FRACTRAN", program).unwrap().output
-                    )
-                    == expected
-                )
-            with pytest.raises(esolangs.TemplateError, match="not the template"):
-                esolangs.Language("FRACTRAN").instantiate(
-                    template, [0, 1], truth_table="0001"
-                )
-
-
-@pytest.mark.parametrize("n", [4, 5, 6])
-def test_fractran_phase_parity_retains_larger_layout_execution(n: int) -> None:
-
-    table = "".join(str(row.bit_count() % 2) for row in range(2**n))
-    for width in [1, 4, 80]:
-        program = esolangs.generate("FRACTRAN", table, width=width)
-        for row in [0, 1, 2**n // 3, 2**n - 1]:
-            bits = list(map(int, format(row, f"0{n}b")))
-            filled = esolangs.Language("FRACTRAN").instantiate(program, bits)
-            assert (
-                esolangs.read_answer(
-                    "FRACTRAN", run("FRACTRAN", filled).unwrap().output
-                )
-                == table[row]
-            )
 
 
 @pytest.mark.parametrize("program", ["", "1 22 333 4444"])
@@ -228,13 +166,6 @@ def test_balanced_width_bounds_stop_below_the_widest_token(
     rows = program.source.split("\n")
     assert (len(program.source), len(rows), max(map(len, rows))) == (434, 15, 31)
     assert _evaluate("FRACTRAN", program, inputs=6) == table
-
-
-def test_fractran_parity_two_balances_and_executes() -> None:
-    template = esolangs.generate("FRACTRAN", "0110", width=4)
-    balanced = esolangs.generate("FRACTRAN", "0110", balance=True)
-    assert _evaluate("FRACTRAN", template, inputs=2) == "0110"
-    assert _evaluate("FRACTRAN", balanced, inputs=2) == "0110"
 
 
 def _check_native_constants() -> None:

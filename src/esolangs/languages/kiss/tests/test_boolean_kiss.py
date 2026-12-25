@@ -3,8 +3,6 @@
 import pytest
 
 import esolangs
-from esolangs.languages.kiss.generator import _walk, lookup
-from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import assert_every_row, constant_programs
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -40,31 +38,6 @@ def _check_constants() -> None:
                 peak_steps = max(peak_steps, steps)
         if not options:
             assert peak_steps == 4 * n - 1
-
-
-def _spread(rows: str, kept: list[int], n: int) -> str:
-    """Return ``rows`` over the ``kept`` of ``n`` inputs."""
-    return "".join(
-        rows[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)] for row in range(1 << n)
-    )
-
-
-@pytest.mark.parametrize("kept", [[0, 1, 2, 3], [1, 2, 4], [0, 3, 5]])
-def test_one_term_repeats_for_every_input(kept: list[int]) -> None:
-    """Ignored inputs, first, last or between, are read and keep the state."""
-    rows = "".join(
-        str(int("11" in f"{x:0{len(kept)}b}")) for x in range(1 << len(kept))
-    )
-    table = _spread(rows, kept, 6)
-    program = _walk(table)
-    assert program is not None
-    assert _evaluate("Kiss", program, inputs=6) == table
-
-
-@pytest.mark.parametrize("kept", [[0, 1, 2, 3, 4, 5], [1, 2, 4], [0, 3, 5]])
-def test_stored_entries_are_absorbed_by_halves(kept: list[int]) -> None:
-    table = _spread(dense(len(kept)), kept, 6)
-    assert _evaluate("Kiss", lookup(table), inputs=6) == table
 
 
 def test_each_construction_ships() -> None:

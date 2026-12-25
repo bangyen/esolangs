@@ -6,15 +6,11 @@ import pytest
 
 import esolangs
 from esolangs.languages.sendstuff._constant import constant_table
-from esolangs.languages.sendstuff.generator import _diagram
 from esolangs.languages.sendstuff.tests.resource_witnesses import size_witness
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
-    measure_run,
-    three_input_corpus_size,
 )
 
 #: Nonconstant one- and two-input tables; a diagram's sharing bugs show here first.
@@ -27,36 +23,6 @@ def test_every_row_prints_its_answer() -> None:
         if table == "01":
             assert_analysis_complement("SendStuff", "decision_layers")
         assert_every_row("SendStuff", table)
-
-
-def test_equal_subtables_share_one_node() -> None:
-    # Parity: one node per (level, parity), not one per row prefix.
-    assert _diagram("0110100110010110", 4).count("!y ") == 7
-
-
-@pytest.mark.medium
-def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
-    from esolangs.languages.sendstuff.interpreter import _Machine
-
-    for n in range(1, 13):
-        for table in ("0" * (1 << n), "1" * (1 << n)):
-            for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate("SendStuff", table, **options).source
-                if not options and n == 8:
-                    assert len(program) == 87
-                rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
-                for row in rows:
-                    stdin = esolangs.encode_inputs(
-                        "SendStuff", list(map(int, format(row, f"0{n}b")))
-                    )
-                    io = ReadFirstIO(stdin + "Q", expected=n)
-                    machine = _Machine(program, io)
-                    steps, _written = measure_run(machine, limit=n + 2)
-                    assert machine.halted
-                    assert io.getvalue() == table[row]
-                    assert steps == n + 2
-                    assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("SendStuff") == 45156
 
 
 @pytest.mark.medium

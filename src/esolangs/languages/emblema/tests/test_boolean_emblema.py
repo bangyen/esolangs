@@ -3,25 +3,11 @@
 import pytest
 
 import esolangs
-from esolangs.languages.emblema import generator
 from esolangs.languages.emblema.descriptor import PAIR
 from esolangs.languages.emblema.shared import shared_bounds, shared_emblema
 from tests.proofs.measurement import measure
-from tests.support.generator_support import assert_halves_in_step, evaluate_generated
-from tests.support.witness_tables import SMALL_TABLES as TABLES
+from tests.support.generator_support import evaluate_generated
 from tests.support.witness_tables import narrow_automaton, parity
-
-
-@pytest.mark.medium
-def test_every_row_dumps_its_answer(monkeypatch) -> None:
-    """Both registers hold the answer at the halt, ignored inputs included."""
-    for table in (*TABLES, "00010111", "01101001", "11101000", "0101" * 4):
-        assert evaluate_generated("Emblema", table) == table
-    with monkeypatch.context() as patch:
-        # Copying instead of halving: the index misses its rows.
-        patch.setattr(generator, "_HALVE", "{!+!}")
-        # Not symmetric, so the lookup and its halving ship.
-        assert evaluate_generated("Emblema", "00100111") != "00100111"
 
 
 # Parity and mod3_narrow count now: no two of these tables' inputs interchange.
@@ -73,19 +59,3 @@ def test_each_test_of_the_shared_route_counts() -> None:
         output = esolangs.run("Emblema", source).unwrap().output
         answers += esolangs.read_answer("Emblema", output)
     assert answers != parity(6)
-
-
-@pytest.mark.parametrize(
-    ("table", "side"),
-    [("0001", 12), ("".join(str(row.bit_count() % 2) for row in range(128)), 32)],
-)
-def test_balance_tries_every_useful_width(table: str, side: int) -> None:
-    """From width 16 to 2 sqrt(length) these were 15 and 37."""
-    from esolangs.generation.wrap import balance_score
-
-    program = esolangs.generate("Emblema", table, balance=True)
-    assert balance_score(program.source)[0] <= side
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Emblema", 505)

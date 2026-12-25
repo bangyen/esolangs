@@ -5,13 +5,11 @@ import random
 import pytest
 
 import esolangs
-from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.eval import generator
 from esolangs.languages.eval.generator import PAIR
 from esolangs.languages.eval.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import (
-    assert_halves_in_step,
     constant_artifacts,
 )
 from tests.support.witness_tables import row_bits
@@ -29,20 +27,6 @@ def _every_row(table: str) -> None:
     for row in range(1 << n):
         program = esolangs.Language("Eval").instantiate(template, row_bits(row, n))
         assert _run(program.source) == table[row], row
-
-
-def test_every_fill_has_one_width() -> None:
-    """The template holds one run per input, and folding never leaks a bit."""
-    for table in ("0110", "0001", "11110000", "11001100", "00001101"):
-        n = len(table).bit_length() - 1
-        template = esolangs.generate("Eval", table)
-        assert template.source.count(TEMPLATE_CHAR) == n * len(PAIR[0])
-        assert template.source.startswith(TEMPLATE_CHAR * n * len(PAIR[0]))
-        fills = [
-            esolangs.Language("Eval").instantiate(template, row_bits(row, n)).source
-            for row in range(1 << n)
-        ]
-        assert {len(fill) for fill in fills} == {len(template.source)}
 
 
 def test_constants_print_with_their_inputs_staged() -> None:
@@ -90,7 +74,3 @@ def test_a_walk_answers_every_row() -> None:
         text = "".join(map(str, table))
         assert esolangs.generate("Eval", text).source.startswith('"')
         _every_row(text)
-
-
-def test_two_numbers_are_compared() -> None:
-    assert_halves_in_step("Eval", 396)

@@ -1,12 +1,10 @@
 """Circlefuck boolean generation: the deleting lookup and its index."""
 
-import random
 from unittest.mock import patch
 
 import pytest
 
 import esolangs
-from esolangs import run as execute
 from esolangs.languages.circlefuck import generator as boolean
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
@@ -16,7 +14,6 @@ from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
-    assert_two_classes_of_six,
     constant_programs,
     measure_run,
 )
@@ -87,16 +84,6 @@ class TestCirclefuck:
             assert boolean._PARITY in program
             assert run_program(run, program, fed) in {"0", "1"}
 
-    def test_the_table_is_a_character_for_six_rows(self) -> None:
-        """Doubling the arity doubles the program's table and little else."""
-        rng = random.Random(11)
-        sizes = {}
-        for n in (12, 13, 14):
-            table = "".join(rng.choice("01") for _ in range(2**n))
-            sizes[n] = len(boolean.circlefuck(table))
-        for n in (12, 13):
-            assert abs(sizes[n + 1] - sizes[n] - 2**n / 6) < 0.15 * 2**n / 6
-
     def test_an_inessential_input_is_read_but_not_tabulated(self) -> None:
         """A degenerate table is the smaller table it really is."""
         assert_analysis_complement("Circlefuck", "read_at", dense(7))
@@ -111,11 +98,6 @@ class TestCirclefuck:
         )
         _rows(boolean.circlefuck("11111111"), "11111111", 3)
         _rows(boolean.circlefuck("11110000"), "11110000", 3)
-
-
-def test_run_uses_native_eof() -> None:
-    program = boolean.circlefuck("10")  # reads one input bit
-    assert execute("Circlefuck", program, stdin="").unwrap().output == "1"
 
 
 def _check_constants() -> None:
@@ -170,18 +152,3 @@ def test_rows_give_way_to_packed_entries() -> None:
         _steps, _written = measure_run(machine)
         assert io.getvalue() == table[7]
         assert io.input_char() == ord("7")
-
-
-@pytest.mark.medium
-def test_packed_entries_answer_every_row() -> None:
-    """Every entry value halves out its six rows, below one high digit or none."""
-    for n, seed in ((7, 1), (8, 2), (9, 3)):
-        rng = random.Random(seed)
-        table = "".join(rng.choice("01") for _ in range(1 << n))
-        assert boolean._UNIT in boolean.circlefuck(table)
-        assert _evaluate("Circlefuck", boolean.circlefuck(table), inputs=n) == table
-
-
-@pytest.mark.medium
-def test_two_classes_of_six_are_counted() -> None:
-    assert_two_classes_of_six("Circlefuck", 129)

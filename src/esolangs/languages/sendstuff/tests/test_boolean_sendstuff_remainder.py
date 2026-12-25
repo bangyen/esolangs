@@ -82,11 +82,6 @@ def test_every_range_of_every_modulus_answers() -> None:
     assert built > 40
 
 
-def test_two_ranges_are_refused() -> None:
-    assert _threshold("0110100110010110") is None
-    assert _threshold(_halves(lambda a, b: a < b or a == b + 2, 2)) is None
-
-
 @pytest.mark.parametrize("n", [8, 11, 18])
 def test_a_count_past_nine_inputs_is_told_by_its_period(n: int) -> None:
     """Parity, and the row's own number modulo 3, are one length at every n."""

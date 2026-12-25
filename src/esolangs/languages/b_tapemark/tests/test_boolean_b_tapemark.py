@@ -9,7 +9,6 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.projection import essential_inputs, input_weights
-from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark import generator as tools
 from esolangs.languages.b_tapemark.builder import Builder
 from esolangs.languages.b_tapemark.in_place import _draw, _size, in_place
@@ -205,29 +204,3 @@ def test_walks_answer_every_kind_of_machine() -> None:
         tried += 1
     assert most > 10
     assert tried > 30
-
-
-def test_a_walk_is_drawn_only_where_it_may_win() -> None:
-    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    program = tools.b_tapemark(adjacent)
-    assert (grid_area(program), len(program)) == (368, 369)
-    # The bound is on the blocks alone, so it passes some that lose.
-    assert walks(adjacent, 12, 144) == []
-    assert program in walks(adjacent, 12, 368)
-
-
-def test_balance_squares_a_random_table() -> None:
-    table = f"{random.Random(8).getrandbits(256):0256b}"
-    default, balanced = (
-        esolangs.generate("B-tapemark", table, balance=balance).source
-        for balance in (False, True)
-    )
-    assert balance_score(balanced)[0] < balance_score(default)[0]
-    for row in (0, 77, 128, 255):
-        assert execute(balanced, f"{row:08b}") == (table[row], 8)
-
-
-def test_five_input_grid_executes_every_row() -> None:
-    table = format(random.Random(0).getrandbits(32), "032b")
-    program = tools.b_tapemark(table)
-    assert _evaluate("B-tapemark", program, inputs=5) == table

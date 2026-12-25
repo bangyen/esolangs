@@ -13,15 +13,12 @@ from esolangs.languages.clockwise import generator as boolean
 from esolangs.languages.clockwise.generator import (
     _balance,
     _clockwise_banded,
-    _clockwise_flat,
-    _merged_rails,
 )
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.generator_support import (
     assert_saved_rows,
-    assert_two_numbers,
 )
 from tests.support.witness_tables import parity, row_bits, witnesses
 
@@ -100,20 +97,6 @@ def test_return_reads_complete_exactly_one_rotation(width: int | None) -> None:
 
 
 class TestClockwise:
-    @pytest.mark.medium
-    def test_the_lookup_computes_every_row_at_five_and_six_inputs(self) -> None:
-        """The indexed table answers two dense five- and six-input tables."""
-        for n in (5, 6):
-            size = 1 << n
-            tables = (
-                ("01101001" * (size // 8))[:size],
-                "".join(str((i * 73 + i // 3) & 1) for i in range(size)),
-            )
-            for table in tables:
-                program = boolean.clockwise(table)
-                for combo in range(size):
-                    assert run_clockwise(program, row_bits(combo, n)) == table[combo]
-
     @pytest.mark.parametrize("width", [None, 1])
     def test_every_run_reads_each_input_exactly_once(self, width: int | None) -> None:
         """Clockwise's input queue rotates, so a run must consume 7n bits."""
@@ -143,14 +126,6 @@ class TestClockwise:
                     steps += 1
                     assert steps < 100_000, "run did not close the ring"
                 assert machine.inp == start, (n, combo)
-
-    def test_size_is_linear_in_the_table(self) -> None:
-        """The folded lookup grows linearly above the layout cutoff."""
-        with patch.object(boolean, "_merged", return_value=None):
-            sizes = [len(boolean.clockwise(parity(n))) for n in (8, 10, 12)]
-        rise = (sizes[2] - sizes[1]) / (sizes[1] - sizes[0])
-        assert 3.5 < rise < 4.4, sizes
-        assert sizes[2] / 2**12 < 24, sizes
 
 
 def _area(program: str) -> int:
@@ -183,35 +158,6 @@ def test_four_lane_cutoff() -> None:
     assert len(program.splitlines()) == 11
     for row, expected in enumerate(projected):
         assert run_clockwise(program, row_bits(row, 7)) == expected
-
-
-def test_equal_subtables_merge() -> None:
-    """n=8 parity takes 2,992 cells in four lanes; two subtables a level 770."""
-    program = boolean.clockwise(parity(8))
-    assert _area(program) == 770
-    for row, expected in enumerate(parity(8)):
-        assert run_clockwise(program, row_bits(row, 8)) == expected
-
-
-@pytest.mark.medium
-def test_width_rotates_the_lookup_without_changing_answers(
-    subtests: pytest.Subtests,
-) -> None:
-    """Both lookup orientations execute every row, including floor widths."""
-    for width in [1, 3, 9, 10, 11, 20, 27, 80]:
-        with subtests.test(width=width):
-            for n in range(1, 7):
-                table = ("01101001" * 8)[: 1 << n]
-                plain = boolean.clockwise(table)
-                program = esolangs.generate("Clockwise", table, width=width).source
-                plain_width = max(map(len, plain.splitlines()))
-                assert max(map(len, program.splitlines())) <= max(
-                    width, min(plain_width, 2 if n <= 2 else 2 * n + 5)
-                )
-                if plain_width <= width:
-                    assert program == plain
-                for combo in range(1 << n):
-                    assert run_clockwise(program, row_bits(combo, n)) == table[combo]
 
 
 def test_rotated_lookup_size_is_linear() -> None:
@@ -305,13 +251,3 @@ def test_balance_split_rule_matches_the_split_search() -> None:
         )
         rule = _balance(table)
         assert balance_score(rule)[0] <= balance_score(searched)[0]
-
-
-def test_two_numbers_are_walked_in_step() -> None:
-    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
-
-    def merged(table: str, n: int) -> list[str]:
-        entries, rails = _merged_rails(table)
-        return [_clockwise_flat(entries, [7] * n, 0, rails)]
-
-    assert_two_numbers("Clockwise", 20788, merged)

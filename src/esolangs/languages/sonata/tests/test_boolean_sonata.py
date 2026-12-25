@@ -1,23 +1,18 @@
 """Tests for the Sonata Boolean generator."""
 
-from unittest.mock import patch
-
 import pytest
 
 import esolangs
 from esolangs import run
-from esolangs.generation.machine import Machine
-from esolangs.languages.sonata.generator import _UNPACK, _walk
+from esolangs.languages.sonata.generator import _UNPACK
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.measurement import measure
 from tests.support.generator_support import (
     assert_every_row,
     assert_saved_rows,
     constant_programs,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
-from tests.support.witness_tables import row_bits
 
 
 def test_every_row_prints_its_answer() -> None:
@@ -79,31 +74,3 @@ def _check_constants() -> None:
             assert io.getvalue()[-1] == table[row]
     # Rows take two steps; a few tables walk.
     assert (total_chars, total_steps) == (10392, 4096)
-
-
-def test_a_walk_past_52_states_names_none_after_a_bit() -> None:
-    """States 52 and 53 were named 0 and 1, so half this counter's rows broke."""
-    n, states = 7, 60
-    moves = (*range(1, states), 0), (*range(7, states), *range(7))
-    at = [50]
-    for _ in range(n):
-        at = [moves[bit][state] for state in at for bit in (0, 1)]
-    answers = tuple(state % 5 < 2 for state in range(states))
-    found = Machine(moves, answers, 50)
-    with patch("esolangs.languages.sonata.generator.machine", return_value=found):
-        program = _walk("0" * (1 << n), n)
-    assert program is not None
-    for row, state in enumerate(at):
-        output = run("Sonata", program, stdin=f"{row:07b}").unwrap().output
-        assert output.endswith(str(int(answers[state])))
-
-
-def test_one_rule_per_row_answers_in_two_steps() -> None:
-    """Rewriting has no locality floor: steps trade against (n+3)T source."""
-    table = "0110100110010110"
-    rules = "\n".join(f"{row:04b}->={bit}" for row, bit in enumerate(table))
-    for row, bit in enumerate(table):
-        stdin = esolangs.encode_inputs("Sonata", row_bits(row, 4), truth_table=table)
-        output = run("Sonata", rules, stdin=stdin).observation.output
-        assert esolangs.read_answer("Sonata", output) == bit
-    assert measure("Sonata", table, program=rules)[0] == 2

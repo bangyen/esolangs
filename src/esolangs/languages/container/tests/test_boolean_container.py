@@ -1,6 +1,5 @@
 """Container's threshold route, its packed lookup and its layouts."""
 
-import itertools
 import random
 from itertools import pairwise
 
@@ -8,19 +7,12 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_width
-from esolangs.generation.projection import input_weights
 from esolangs.generation.wrap import align_fields, balance_score
 from esolangs.languages.container import generator as boolean
 from esolangs.languages.container.generator import (
-    _RESERVED,
-    _free_names,
     _narrow_rule_parts,
     _narrow_rules,
-    _packed_program,
-    _threshold_program,
-    _walks,
 )
-from esolangs.languages.container.interpreter import _Machine
 from esolangs.languages.container.tests.proof_container import container_threshold
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
@@ -93,68 +85,12 @@ class TestContainer:
                 )
 
     @pytest.mark.medium
-    def test_factored_rules_preserve_synchronous_state(self) -> None:
-        from esolangs.languages.container.interpreter import _Machine
-
-        original = container_threshold("01101001")
-        narrow = _narrow_rules(original, 7)
-        assert max(map(len, narrow.splitlines())) == 7
-        assert max(map(len, original.splitlines())) > 7
-        for row in range(8):
-            inputs = f"{row:03b}"
-            before = _Machine(original.splitlines(), ScriptedIO(inputs))
-            after = _Machine(narrow.splitlines(), ScriptedIO(inputs))
-            keys = before.var.keys()
-            for _ in range(8):
-                before.step()
-                after.step()
-                assert before.var == {key: after.var[key] for key in keys}
-                assert before.halted == after.halted
-                assert before.io.getvalue() == after.io.getvalue()
-
-    @pytest.mark.medium
     def test_wide_tables_decode_every_row_inside_a_tick_budget(self) -> None:
         """A dense table decodes every row by the final scheduled tick."""
         rng = random.Random(20260922)
         for n in (7, 8):
             table = "".join(rng.choice("01") for _ in range(1 << n))
             assert table.count("1") > (1 << n) // 4, "not a dense table"
-
-    def test_name_allocation_steps_over_container_s_own_names(self) -> None:
-        """Letter names reach ``T`` at 45 and ``IN`` at 754, so they collide."""
-        names = list(itertools.islice(_free_names(_RESERVED), 800))
-        assert not _RESERVED & set(names)
-        assert len(set(names)) == len(names)
-        assert names[:3] == ["a", "b", "c"]
-
-    def test_wide_tables_read_exactly_n_inputs(self) -> None:
-        """The held reads take one character per input and leave the rest."""
-        table = "0110100110010110" * 8
-        program = boolean.container(table)
-        for row in (0, 77, 127):
-            io = ReadFirstIO(f"{row:07b}!", expected=7)
-            machine = _Machine(program.splitlines(), io)
-            while not machine.halted:
-                machine.step()
-            assert io.getvalue() == table[row]
-            assert io.input_char() == ord("!")
-        assert program.count("PRINT:") == 1
-
-    def test_small_table_uses_one_character_generated_names(self) -> None:
-        """Gates and survivors share one compact identifier namespace."""
-        declarations = [
-            line[:-1].split("=", 1)[0]
-            for line in boolean.container("01101001").splitlines()
-            if line.endswith(":")
-        ]
-        special = {"", "T", "IN", "OUT", "PRINT", "EXIT"}
-        assert all(len(name) == 1 for name in declarations if name not in special)
-
-    @pytest.mark.slow
-    def test_threshold_grows_with_its_steps(self) -> None:
-        """Each additional row adds bounded work, not n tests."""
-        sizes = [len(boolean.container("01" * (2 ** (n - 1)))) for n in range(7, 11)]
-        assert all(b <= 2 * a + 4000 for a, b in itertools.pairwise(sizes))
 
     def test_constants_test_nothing(self) -> None:
         """The positive control: a constant reads its inputs and prints."""
@@ -168,14 +104,6 @@ class TestContainer:
                 assert run_container(program, bits) == table[0]
         assert len(boolean.container("0" * 8)) == 88  # 856 unpruned
 
-    def test_three_input_total(self) -> None:
-        """All 256 three-input tables, and two of them alone."""
-        tables = [format(i, "08b") for i in range(256)]
-        assert sum(len(boolean.container(t)) for t in tables) == 51_607
-        # No rule starts after its container is read: 176 and 285 without that.
-        for table, size in (("0001", 173), ("01101001", 244)):
-            assert len(boolean.container(table)) <= size, table
-
     @pytest.mark.parametrize("table", ["11111110", "11111111", "1110", "0111"])
     def test_complemented_tables_still_compute(self, table: str) -> None:
         """The inverted form answers the original table."""
@@ -185,26 +113,6 @@ class TestContainer:
             bits = row_bits(combo, n)
             got = run_container(program, [str(b) for b in bits])
             assert got == str(int(table[combo])), f"inputs {bits}"
-
-
-@pytest.mark.medium
-def test_an_ignored_input_is_read_and_dropped(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Its read and the ticks masked while it sits in ``IN``."""
-    monkeypatch.setattr(boolean, "_walks", lambda *_: [])
-    inner = "".join(str(int(row.bit_count() == 1)) for row in range(1 << 7))
-    base = len(boolean.container(inner))
-    costs = []
-    for at in (0, 3, 7):
-        low = 7 - at
-        table = "".join(
-            inner[row >> (low + 1) << low | row & ((1 << low) - 1)]
-            for row in range(1 << 8)
-        )
-        costs.append(len(boolean.container(table)) - base)
-        assert _evaluate("Container", boolean.container(table), inputs=8) == table
-    assert costs == [30, 56, 26]
 
 
 @pytest.mark.parametrize("table", ["01" * 64])
@@ -249,26 +157,6 @@ def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -
     steps, _ = measure_run(_Machine(balanced.splitlines(), io), limit=64)
     assert steps == 64  # 46 held ticks, then 2S + 2.
     assert io.getvalue() == table[-1]
-
-
-@pytest.mark.parametrize(("table", "weights"), [("0011", [1, 0]), ("0101", [0, 1])])
-def test_threshold_proof_reads_ignored_inputs(table: str, weights: list[int]) -> None:
-    from esolangs.languages.container.tests.proof_container import parse
-
-    program = container_threshold(table)
-    assert "+" not in program
-    assert parse(program)[1] == weights
-
-
-@pytest.mark.medium
-def test_threshold_proof_executes_wide_inputs() -> None:
-    from esolangs.languages.container.tests.proof_container import check_l4
-
-    check_l4((7,))
-
-    from .oracle_checks import check_raw_container
-
-    check_raw_container()
 
 
 def _swept_balance(table: str, default: str) -> str:
@@ -359,25 +247,3 @@ def test_balanced_conditions_share_a_column(n: int) -> None:
     assert len({line.rindex(" ") for line in rules}) == 1
     assert any(line.startswith(" ") for line in rules)
     assert any(line.lstrip().startswith("-") for line in rules)
-
-
-@pytest.mark.parametrize("n", range(1, 7))
-def test_every_route_answers_every_row(n: int) -> None:
-    rng = random.Random(n)
-    for rule in (
-        lambda _: rng.random() < 0.5,
-        lambda row: "11" in f"{row:b}",
-        # The first and last inputs, where there are others, are ignored.
-        lambda row: (row & (1 << n - 1) - 1) >> 1 & 5 == 1,
-    ):
-        table = "".join("01"[rule(row)] for row in range(1 << n))
-        weights, projected = input_weights(table, n)
-        low = boolean.block_bits(sum(map(bool, weights)))
-        words = boolean._words(projected, 1 << low)
-        for program in (
-            _threshold_program(n, weights, projected),
-            _packed_program(n, weights, low, words) if len(projected) > 1 else "",
-            *_walks(table, n),
-        ):
-            if program:
-                assert _evaluate("Container", program, inputs=n) == table

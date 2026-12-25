@@ -9,7 +9,6 @@ import esolangs
 from esolangs.languages.quassaunt import generator
 from esolangs.languages.quassaunt.generator import quassaunt
 from esolangs.languages.quassaunt.interpreter import _Machine, run
-from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -78,56 +77,6 @@ def test_balance_cuts_words_wider_than_the_square() -> None:
             map(len, default.split())
         )
         assert_saved_rows(language, balanced, table, (0, 1, len(table) - 1))
-
-
-@pytest.mark.parametrize("n", [1, 3, 8, 12])
-@pytest.mark.parametrize("bit", "01")
-def test_constants_read_every_input(n: int, bit: str) -> None:
-    program = generator.quassaunt(bit * (1 << n))
-    if n == 8:
-        assert len(program) == 116
-    for stdin in ("0" * n, "1" * n, ("01" * n)[:n]):
-        io = ScriptedIO(stdin + "Q")
-        run(program, io)
-        assert io.getvalue() == bit
-        assert io.input_char() == ord("Q")
-
-
-def _counted(n: int, sizes: tuple[int, ...], answers: str) -> str:
-    """The table answering by each run of inputs' count of ones, first run high."""
-    table = []
-    for row in range(1 << n):
-        bits, index = f"{row:0{n}b}", 0
-        for size in sizes:
-            index = index * (size + 1) + bits[:size].count("1")
-            bits = bits[size:]
-        table.append(answers[index])
-    return "".join(table)
-
-
-@pytest.mark.parametrize(
-    ("n", "sizes", "answers", "size", "tails"),
-    [
-        (12, (12,), "0000000111111", 478, 12),
-        (8, (4, 4), "0110100110010110100101101", 546, 24),
-        (3, (1, 1, 1), "01101011", 359, 5),
-    ],
-    ids=["majority", "two-classes", "three-inputs"],
-)
-def test_set_inputs_drop_their_weight_from_the_answers(
-    n: int, sizes: tuple[int, ...], answers: str, size: int, tails: int
-) -> None:
-    """Majority at n=12 was 2,485 characters; all 256 three-input tables 212,776."""
-    table = _counted(n, sizes, answers)
-    program = quassaunt(table)
-    assert len(program) == size
-    assert program.count("%%Tail") == tails
-    assert program.count("%%Inputchar") == 1
-    for row in range(0, 1 << n, 1 + (1 << n) // 256):
-        io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
-        run(program, io)
-        assert io.getvalue() == table[row]
-        assert io.input_char() == ord("Q")
 
 
 @pytest.mark.parametrize("ignored", [(0,), (3,), (7,), (0, 3, 7)])

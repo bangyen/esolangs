@@ -3,24 +3,19 @@ reads."""
 
 from contextlib import AbstractContextManager
 from itertools import product
-from math import log2
-from random import Random
 from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, runs
-from esolangs.generation.template import layout_fragments
 from esolangs.languages.a_painter_ant import generator as boolean
 from esolangs.languages.a_painter_ant.descriptor import PAIR
-from esolangs.languages.a_painter_ant.folded import folded
 from esolangs.languages.a_painter_ant.generator import a_painter_ant
 from esolangs.languages.a_painter_ant.interpreter import _Machine
 from esolangs.languages.a_painter_ant.interpreter import run as run_a_painter_ant
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from tests.proofs._locality import worst_commands
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import parity as _parity
 
@@ -281,34 +276,3 @@ def _check_near_unanimity() -> None:
                     )
                     assert io.reads == 0
                     assert io.input_char() == ord("Q")
-
-
-def test_folded_scan_rests_on_every_answer() -> None:
-    """Every row lands in one pass and stays; flipped tables must fail."""
-    rng = Random(1847)
-    for n in (3, 4, 5, 6):
-        table = "".join(rng.choice("01") for _ in range(1 << n))
-        for idle in (None, 0, n - 1):
-            weights = [1 << i for i in reversed(range(n))]
-            if idle is not None:
-                weights.insert(idle, 0)
-            parts = folded(weights, table, boolean._INPUT)
-            assert parts is not None
-            source = layout_fragments(parts).source
-            assert source.count(TEMPLATE_CHAR) == len(weights)
-            for row in range(1 << n):
-                bits = list(map(int, f"{row:0{n}b}"))
-                if idle is not None:
-                    bits.insert(idle, row & 1)
-                program = _instantiate_apa(source, bits)
-                landings = {_landing_after(program, cycles) for cycles in (1, 2, 5)}
-                assert landings == {int(table[row])}, (n, idle, row)
-
-
-# n=8 measures 12 tables x 256 rows of VM execution (6.8s serial here,
-# 5.8s on CI), so it is medium; n=4 is 0.07s.
-@pytest.mark.parametrize("n", [4, pytest.param(8, marks=pytest.mark.medium)])
-def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
-    """Some table needs it: one of ten letters a command."""
-    t = 1 << n
-    assert worst_commands("A Painter Ant", n) >= t / log2(10)

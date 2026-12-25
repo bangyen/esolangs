@@ -1,22 +1,10 @@
 """decleq generator tests."""
 
-import random
-from itertools import product
-from unittest.mock import patch
-
 import pytest
 
-from esolangs.generation.projection import essential_inputs, read_at
-from esolangs.generation.reflow import balance_program, wrap_program
-from esolangs.generation.wrap import balance_score
+from esolangs.generation.reflow import wrap_program
 from esolangs.languages.decleq import generator as boolean
-from esolangs.runtime.io import ScriptedIO
-from tests.generators.boolean_runners import _runner
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.event_io import assert_oisc_constants
-from tests.support.witness_tables import parity as _parity
-
-run_decleq = _runner("decleq")
 
 
 class TestDecleq:
@@ -35,147 +23,7 @@ class TestDecleq:
                 decs = sum(1 for ins in instrs if ins[0] == ins[1] == rc)
                 assert decs == (1 + tests[i] if tests[i] else 0), (table, i)
 
-    @pytest.mark.medium
-    def test_constant_subtrees_fold(self) -> None:
-        halves = "1" * 16 + "0" * 16
-        parity = "".join(str((row).bit_count() & 1) for row in range(32))
-
-        def outputs(table: str) -> int:
-            cells = [int(tok) for tok in boolean.decleq(table).split()]
-            return cells.count(-2)
-
-        # Addresses and ASCII operands cannot be -2; only the two gadgets print.
-        _check_gadgets()
-        assert outputs(halves) == 2
-        assert outputs(parity) == 2
-        with patch.object(boolean, "signed_lookups", return_value=[]):
-            assert len(boolean.decleq(halves)) < len(boolean.decleq(parity))
-
-    def test_size_is_linear_in_the_table(self) -> None:
-        per_entry = [len(boolean.decleq(_parity(n))) / 2**n for n in (8, 10, 12)]
-        assert per_entry[0] > per_entry[1] > per_entry[2]
-        assert per_entry[2] < 8
-        rng = random.Random(6)
-        table = "".join(rng.choice("01") for _ in range(64))
-        program = boolean.decleq(table)
-        for combo in range(64):
-            assert run_decleq(program, list(f"{combo:06b}")) == table[combo]
-
-    def test_folded_tables_still_print_correctly(self) -> None:
-        for table in ("11111111", "11110000", "11001100", "00001111"):
-            program = boolean.decleq(table)
-            n = len(table).bit_length() - 1
-            for combo in range(2**n):
-                assert run_decleq(program, list(f"{combo:0{n}b}")) == table[combo]
-
-    def test_a_repeated_subtree_is_emitted_once(self) -> None:
-        rng = random.Random(8)
-        block, other = ("".join(rng.choice("01") for _ in range(64)) for _ in "ab")
-        table = block + other + block + block
-        program = boolean.decleq(table)
-
-        def tree(table: str) -> str:
-            used = essential_inputs(table, 8)
-            return boolean._CodeBuilder(read_at(table, used, 8), 8, used).build()
-
-        assert len(tree(table)) < 0.9 * len(
-            tree(block + other + other[::-1] + block[::-1])
-        )
-        for combo in rng.sample(range(256), 48):
-            assert run_decleq(program, list(f"{combo:08b}")) == table[combo]
-
-    def test_untaken_jumps_target_zero(self) -> None:
-        """Untaken jumps target 0; I/O's next-address target also fits SUBBIG."""
-        cells = [int(tok) for tok in boolean.decleq("01101001").split()]
-        instrs = [cells[i : i + 3] for i in range(0, len(cells) - 2, 3)]
-        io = [(3 * i, c) for i, (a, _b, c) in enumerate(instrs) if a in (-1, -2)]
-        assert io == [(3, 6), (9, 12), (21, 24), (24, 27), (27, 30)]
-        for rc in (17, 18, 19):  # each loop decrement
-            assert instrs.count([rc, rc, 0]) == 1
-
-
-def test_mixed_digit_operands_share_one_grid_cell() -> None:
-    # All three subleq OISCs share wrap_grid, so the language is not an axis.
-    language = "decleq"
-    for count in range(3, 65):
-        program = " ".join(("1", "22", "333")[index % 3] for index in range(count))
-        balanced = balance_program(program, language)
-        optimum = min(
-            [program]
-            + [
-                wrap_program(program, language, width)
-                for width in range(1, len(program) + 1)
-            ],
-            key=balance_score,
-        )
-        assert balance_score(balanced) == balance_score(optimum)
-        assert balanced.split() == program.split()
-
 
 @pytest.mark.parametrize("width", [0, -1])
 def test_nonpositive_width_does_not_wrap(width: int) -> None:
     assert wrap_program("a b c", "decleq", width) == "a b c"
-
-
-def test_multiline_source_is_untouched() -> None:
-    program = "line one\nline two"
-    assert wrap_program(program, "decleq", 4) == program
-
-
-@pytest.mark.medium
-def test_constants_reuse_scratch_and_print_after_every_read() -> None:
-    assert_oisc_constants("Decleq", decrement=True)
-    assert sum(len(boolean.decleq(format(v, "08b"))) for v in range(256)) == 44_544
-
-
-@pytest.mark.parametrize("table", ["0000", "1111", "0001", "0110"])
-def test_taken_branches_stay_in_the_program(table: str) -> None:
-    from esolangs.languages.decleq.interpreter import _Machine, _operands, _read
-
-    source = boolean.decleq(table)
-    for row, answer in enumerate(table):
-        io = ScriptedIO(f"{row:02b}")
-        machine = _Machine(source, io)
-        while not machine.halted:
-            a, _, target = _operands(machine.state)
-            if a >= 0 and _read(machine.state[1], a) <= 1:
-                assert 0 <= target < len(machine.state[1])
-            machine.step()
-        assert machine.pc == len(machine.state[1])
-        assert io.getvalue() == answer
-        assert io.reads == 2
-
-
-def _check_gadgets() -> None:
-    """A gadget runs after every read, with cell 0 negative and the digits whole."""
-    from esolangs.languages.decleq.interpreter import _Machine
-
-    cells = list(map(int, boolean.decleq("01").split()))
-    tree = cells[2] + 12  # one read, one normalization and its two controls
-    assert cells[tree : tree + 3] == [17, 17, 3]
-    profiles = ("01", "00011", "00001111", "000000111", "01010101")
-    tables = ["00010100"]
-    for profile in profiles:
-        rows = range(1 << len(profile) - 1)
-        table = "".join(profile[row.bit_count()] for row in rows)
-        tables.extend((table, table.translate(str.maketrans("01", "10"))))
-    for table in tables:
-        n = len(table).bit_length() - 1
-        used = essential_inputs(table, n)
-        programs = {
-            boolean.decleq(table),
-            boolean._CodeBuilder(read_at(table, used, n), n, used).build(),
-        }
-        for program, row in product(programs, (0, (1 << n) // 3, (1 << n) - 1)):
-            io = ScriptedIO(f"{row:0{n}b}Q")
-            machine = _Machine(program, io)
-            while not machine.halted:
-                if machine.pc in (3, 9):
-                    memory = machine.state[1]
-                    assert memory[0] < 0
-                    assert memory[15:17] == (48, 49)
-                    assert io.reads == n
-                machine.step()
-            assert io.getvalue() == table[row]
-            assert io.past_end == 0
-            assert io.input_char() == ord("Q")

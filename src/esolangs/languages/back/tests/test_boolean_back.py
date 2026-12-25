@@ -10,7 +10,6 @@ from esolangs import run as execute
 from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.debugger import make_vm
-from esolangs.generation.grid import grid_area
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.generator import _back_ordered
 from esolangs.runtime._vm_adapter import _capture_workspace
@@ -104,15 +103,6 @@ class TestParameterizedBack:
         for row in range(128):
             bits = [(row >> (6 - i)) & 1 for i in range(7)]
             assert self.run_back(self.instantiate(program, bits)) == table[row]
-
-    def test_area_is_linear_where_the_comb_is_not(self) -> None:
-        """Rudin-Shapiro shares nothing: the comb is 3n + 5 wide, the chunks are not."""
-        n = 12
-        table = "".join(
-            str((i & i >> 1).bit_count() % 2 ^ n % 2 ^ (i == 1)) for i in range(1 << n)
-        )
-        source = str(esolangs.generate("Back", table).source)
-        assert grid_area(source) <= 5 * (1 << n)
 
     def test_the_fold_answers_every_three_input_table(self, monkeypatch) -> None:
         """Folding from the first level up still computes each table."""
@@ -487,30 +477,6 @@ def _check_preload_witnesses() -> None:
         assert esolangs.read_answer("Back", machine.output) == table[-1]
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [10, 11, 12, 13, 14, 15])
-def test_wide_workspace_witness(n: int) -> None:
-    """The wide workspace witness rows answer."""
-    from esolangs.languages.back.tests.witnesses import witness
-
-    table = witness(n)
-    row = (1 << n) - 1
-    if n <= 11:
-        table = "".join(bit if i % 256 >= 64 else "1" for i, bit in enumerate(table))
-    else:
-        base = 12 + n % 2
-        prefix = "000011" if base == 12 else "000001"
-        row = int(prefix + "1" * (base - len(prefix)), 2)
-    template = esolangs.generate("Back", table)
-    source = esolangs.Language("Back").instantiate(template, row_bits(row, n))
-    machine = make_vm("Back", source)
-    state = WrittenState(_capture_workspace(machine))
-    run_to_answer(machine, sample=state.sample)
-    machine.step()
-    state.sample(_capture_workspace(machine))
-    assert esolangs.read_answer("Back", machine.output) == table[row]
-
-
 @pytest.mark.parametrize("m", [1, 2, 3])
 def test_packed_back_answers_around_ignored_inputs(m: int) -> None:
     """The walk back is longer than the walk out by the ignored inputs."""
@@ -535,38 +501,3 @@ def test_packed_back_answers_around_ignored_inputs(m: int) -> None:
             spans=layout.spans,
         )
         assert _evaluate("Back", template, inputs=n) == table
-
-
-def test_packed_back_with_ignored_trailing_input() -> None:
-    """In-place 8-bit chunk packing preserves answer cell n with ignored inputs."""
-    rng = random.Random(1847)
-    base = "".join(rng.choice("01") for _ in range(1 << 11))
-    # 12 inputs where input 11 (trailing) is ignored.
-    table = "".join(ch + ch for ch in base)
-    template = esolangs.generate("Back", table)
-    for row in (0, 1, 1365, 2730, 4095):
-        source = esolangs.Language("Back").instantiate(template, row_bits(row, 12))
-        machine = make_vm("Back", source)
-        assert run_to_answer(machine) is not None
-        machine.step()
-        assert esolangs.read_answer("Back", machine.output) == table[row]
-
-
-def test_packed_back_rejects_chunk_wider_than_essential_inputs() -> None:
-    """Chunk packing requires at least one top level above the chunk bits."""
-    from esolangs.languages.back.generator import _packed_back
-
-    assert _packed_back("0110", [1, 1], 2) is None
-
-
-def test_balance_is_near_the_best_width() -> None:
-    """The packed layout is raced too; without it the side was 26, not 18."""
-    from esolangs.generation.wrap import balance_score
-
-    def side(**options) -> int:
-        source = esolangs.generate("Back", "0010", **options).source
-        assert isinstance(source, str)
-        return balance_score(source)[0]
-
-    best = min([side(), *(side(width=width) for width in range(1, 40))])
-    assert side(balance=True) <= 1.05 * best

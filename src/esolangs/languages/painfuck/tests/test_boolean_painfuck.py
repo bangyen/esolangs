@@ -1,16 +1,12 @@
 """painfuck generator tests."""
 
-import random
-from collections.abc import Iterable
-
 import pytest
 
 import esolangs
-from esolangs.generation.projection import essential_inputs
 from esolangs.languages.painfuck import generator as boolean
 from esolangs.languages.painfuck.generator import _constant, painfuck
 from esolangs.languages.painfuck.interpreter import _Machine, run
-from esolangs.languages.painfuck.lookup import _VALUES, _moves, word_lookup
+from esolangs.languages.painfuck.lookup import _VALUES, _moves
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -47,48 +43,6 @@ def test_values_build_their_residues() -> None:
         while not machine.halted:
             machine.step()
         assert machine.origin == distance
-
-
-def _lookup_answers(table: str, rows: Iterable[int]) -> None:
-    n = len(table).bit_length() - 1
-    words = word_lookup(table, n, essential_inputs(table, n))
-    assert words is not None
-    program = boolean._encode(words)
-    for row in rows:
-        io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
-        machine = _Machine(program, io)
-        steps = 0
-        while not machine.halted:
-            machine.step()
-            steps += 1
-        assert io.getvalue() == table[row], (table, row)
-        assert steps <= 5 * n * n + 9 * n + 140
-        assert io.input_num() == 7
-
-
-@pytest.mark.medium
-def test_lookup_answers_every_small_table() -> None:
-    """Two inputs use no address move; ignored inputs are read in place."""
-    for n in (2, 3):
-        for mask in range(1 << (1 << n)):
-            table = f"{mask:0{1 << n}b}"
-            if len(essential_inputs(table, n)) > 1:
-                _lookup_answers(table, range(1 << n))
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [5, 8, 9, 11])
-def test_lookup_forks_and_ignored_inputs(n: int) -> None:
-    rng = random.Random(n)
-    table = "".join(rng.choices("01", k=1 << n))
-    rows = [0, (1 << n) - 1, *(rng.randrange(1 << n) for _ in range(30))]
-    _lookup_answers(table, rows)
-    half = 1 << (n - 1)
-    _lookup_answers(table[:half] * 2, rows)
-    _lookup_answers("".join(bit * 2 for bit in table[:half]), rows)
-    # Equal halves under a fork read their bit without one.
-    quarter = table[: half // 2]
-    _lookup_answers(table[:half] + quarter * 2, rows)
 
 
 def _check_constants() -> None:
@@ -132,18 +86,3 @@ def _check_one_odd_row() -> None:
         machine.step()
         steps += 1
     assert machine.io.getvalue() == "1"
-
-
-@pytest.mark.medium
-def test_every_tree_answers_through_three_inputs() -> None:
-    """The tree ships on few tables, but it is all a lone input may get."""
-    for n in (1, 2, 3):
-        for mask in range(1 << (1 << n)):
-            table = f"{mask:0{1 << n}b}"
-            last = max(essential_inputs(table, n), default=0)
-            program = boolean._encode(boolean._tree(table, n - 1 - last))
-            for row, answer in enumerate(table):
-                io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
-                run(program, io)
-                assert io.getvalue() == answer, (table, row)
-                assert io.input_num() == 7

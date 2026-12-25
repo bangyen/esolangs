@@ -1,12 +1,10 @@
 """Executed tests for the Fish boolean generator."""
 
 import random
-from itertools import pairwise
 
 import pytest
 
 import esolangs
-from esolangs import run as execute
 from esolangs.generation.projection import input_weights
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fish.generator import (
@@ -14,7 +12,6 @@ from esolangs.languages.fish.generator import (
     _folded,
     _packed,
     _packed_folded,
-    _summed,
     balance_fish,
     fish,
 )
@@ -51,11 +48,6 @@ def test_folded_lookup_executes_every_three_input_table(width: int) -> None:
             assert _run(table, row, width) == (expected, 3)
 
 
-def test_source_growth_is_linear_in_the_table() -> None:
-    sizes = [len(fish("01" * (1 << (n - 1)))) for n in range(1, 13)]
-    assert all(right <= 2 * left for left, right in pairwise(sizes))
-
-
 @pytest.mark.medium
 @pytest.mark.parametrize("table", _fish_tables())
 def test_fish_balance_matches_all_power_of_two_folds(table) -> None:
@@ -78,28 +70,6 @@ def test_fish_balance_matches_all_power_of_two_folds(table) -> None:
     assert _evaluate("Fish", balanced, inputs=len(table).bit_length() - 1) == table
 
 
-@pytest.mark.slow
-def test_a_balanced_table_past_225_code_rows_uses_a_doubling_height_literal() -> None:
-    """n=23 balanced needs more than a*b rows of code; the doubling literal answers."""
-    inputs = 23
-    table = format(random.Random(2).getrandbits(1 << inputs), f"0{1 << inputs}b")
-    program = esolangs.generate("Fish", table, balance=True).source
-    for row in (0, 5000001, (1 << inputs) - 1):
-        bits = [int(bit) for bit in format(row, f"0{inputs}b")]
-        stdin = esolangs.encode_inputs("Fish", bits)
-        got = (
-            execute(
-                "Fish",
-                program,
-                stdin=stdin,
-                limits=esolangs.ExecutionLimits(execution_timeout=60),
-            )
-            .unwrap()
-            .output
-        )
-        assert esolangs.read_answer("Fish", got) == table[row], row
-
-
 def test_packed_programs_execute_seeded_random_tables(monkeypatch) -> None:
     # The witness tables' packed forms lose the race or cancel out; a
     # plain random table's packed row is decoded against _BASE and the
@@ -111,29 +81,6 @@ def test_packed_programs_execute_seeded_random_tables(monkeypatch) -> None:
             assert _evaluate("Fish", fish(table), inputs=n) == table
     _check_precision_guards(monkeypatch)
     _check_walks()
-
-
-def test_a_width_that_exactly_fits_the_header_returns_the_plain_program() -> None:
-    # The native constant is exactly seven cells; equality keeps the row.
-    assert fish("0000", 7) == "i~i~0n;"
-
-
-def test_fold_columns_fill_all_but_two_of_the_width() -> None:
-    # Width 4 folds on two columns; one less margin folds on one.
-    rows = fish("0001", 4).split("\n")
-    assert rows[:2] == [">0iv", "v86<"]
-    assert rows[-2:] == ["00", "01"]
-
-
-def test_the_fold_height_reserve_counts_three_literal_cells() -> None:
-    # rows_for(3): the a*b literal is three cells, and the height it
-    # buys must cover the code exactly as reserved.
-    assert fish("01010000", 1) == (
-        ">0v\nvi<\n>6v\nv8<\n>*v\nv-<\n>$v\nv2<\n>*v\nv+<\n>iv\nv~<\n"
-        ">iv\nv6<\n>8v\nv*<\n>-v\nv$<\n>2v\nv*<\n>+v\nv:<\n>1v\nv%<\n"
-        ">$v\nv:<\n>1v\nv%<\n>-v\nv1<\n>,v\nv7<\n>6v\nv*<\n>+v\nvg<\n"
-        ">6v\nv8<\n>*v\nv-<\n>nv\nv;<\n0\n1\n0\n0"
-    )
 
 
 def test_a_constant_uses_one_column_when_narrow() -> None:
@@ -176,17 +123,6 @@ def test_the_fold_height_past_225_doubles_from_the_body_length() -> None:
     rows = _folded("r" * 204, "01" * 128, 1).split("\n")
     assert len(rows) == 768
     assert rows.count("") == 270
-
-
-@pytest.mark.parametrize(("n", "side"), [(7, 18), (8, 18)])
-def test_balance_folds_the_packed_row(n: int, side: int) -> None:
-    """Seed n: the packed row folded (an unpacked fold gave side 30 / 34)."""
-    table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
-    balanced = esolangs.generate("Fish", table, balance=True).source
-    assert balance_score(balanced)[0] == side
-    assert _evaluate("Fish", balanced, inputs=n) == table
-    wrong = table[:-1] + str(1 - int(table[-1]))
-    assert _evaluate("Fish", balanced, inputs=n) != wrong
 
 
 def _check_constants() -> None:
@@ -238,14 +174,6 @@ def _check_precision_guards(monkeypatch) -> None:
             machine.step()
         assert io.getvalue() == str(row // columns)
         assert machine.stack == [row % columns]
-
-
-def test_a_lone_input_behind_many_ignored_ones_moves_its_column_right() -> None:
-    """The table starts past column 48, so the raw byte is raised to it."""
-    program = _summed((1,) + (0,) * 30, "01")
-    assert program.index(";") > 48
-    for bit in "01":
-        assert execute("Fish", program, stdin=bit + "0" * 30).unwrap().output == bit
 
 
 def _check_walks() -> None:

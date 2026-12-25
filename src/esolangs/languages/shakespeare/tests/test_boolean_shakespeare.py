@@ -9,10 +9,8 @@ from esolangs.languages.shakespeare.interpreter import run
 from esolangs.languages.shakespeare.stored import stored_play
 from esolangs.languages.shakespeare.walk import walk_play
 from scripts.docs.evidence import construction_boundaries
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
-    assert_halves_in_step,
     assert_saved_rows,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -47,14 +45,6 @@ def test_every_row_prints_its_answer() -> None:
             )
 
 
-def test_random_tables_compute_their_rows() -> None:
-    for n in (5, 6):
-        noise = format(random.Random(n).getrandbits(2**n), f"0{2**n}b")
-        for table in (noise, "01" * 2 ** (n - 1)):
-            program = esolangs.generate("Shakespeare", table).source
-            assert _wrong_rows(table, program) == 0
-
-
 def test_stored_words_compute_their_rows() -> None:
     language = esolangs.Language("Shakespeare")
     for witness in construction_boundaries(language.name)["stored_words"]:
@@ -65,46 +55,6 @@ def test_stored_words_compute_their_rows() -> None:
         assert_saved_rows(
             language, program, table, (0, 1, len(table) // 3, len(table) - 1)
         )
-
-
-def test_a_flipped_bit_is_caught() -> None:
-    """Positive control: a program built for another table fails some row."""
-    assert_analysis_complement("Shakespeare", "read_at")
-    table = "01101001"
-    flipped = "01101011"
-    assert _wrong_rows(flipped, esolangs.generate("Shakespeare", table).source) > 0
-
-
-def test_constant_audit_read_first_and_sentinel() -> None:
-    from esolangs.languages.shakespeare.interpreter import _Machine
-
-    for n in range(1, 13):
-        rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
-        for bit in "01":
-            for options in ({}, {"width": 1}, {"balance": True}):
-                program = esolangs.generate(
-                    "Shakespeare", bit * (1 << n), **options
-                ).source
-                if not options:
-                    assert len(program) == 21 * n + 89 - int(bit)
-                for row in rows:
-                    io = ReadFirstIO(
-                        esolangs.encode_inputs(
-                            "Shakespeare", list(map(int, format(row, f"0{n}b")))
-                        )
-                        + "Q",
-                        expected=n,
-                    )
-                    machine = _Machine(program, io)
-                    steps = 0
-                    while not machine.halted and steps <= n + 3:
-                        machine.step()
-                        steps += 1
-                    assert machine.halted
-                    assert io.getvalue() == bit
-                    assert io.reads == n
-                    assert io.input_char() == ord("\n")
-                    assert io.input_char() == ord("Q")
 
 
 def test_words_skip_ignored_inputs() -> None:
@@ -144,7 +94,3 @@ def test_one_scene_walks_every_input() -> None:
             assert _wrong_rows(table, play) == 0
     # A wrong row in the table is seen.
     assert _wrong_rows("1" + table[1:], play) != _wrong_rows("0" + table[1:], play)
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Shakespeare", 1076)

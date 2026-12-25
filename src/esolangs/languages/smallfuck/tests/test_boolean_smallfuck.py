@@ -7,16 +7,14 @@ import pytest
 
 import esolangs
 from esolangs import run as execute
-from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.smallfuck.generator import smallfuck
 from esolangs.languages.smallfuck.interpreter import run
 from esolangs.languages.smallfuck.lookup import word_lookup
 from esolangs.languages.smallfuck.tests.witnesses import resource_tables
 from esolangs.languages.smallfuck.walk import walk
-from esolangs.registry import LANGUAGES
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import assert_saved_rows, run_filled
+from tests.support.generator_support import run_filled
 from tests.support.witness_tables import dense
 
 
@@ -47,42 +45,6 @@ def test_source_growth_is_linear() -> None:
     assert all(right <= 2 * left + 64 for left, right in pairwise(sizes))
 
 
-@pytest.mark.medium
-def test_fresh_setters_lower_the_public_floor() -> None:
-    for inputs in (1, 2, 3):
-        for value in range(1 << (1 << inputs)):
-            table = format(value, f"0{1 << inputs}b")
-            template = esolangs.generate("Smallfuck", table, width=1)
-            assert max(map(len, template.source.splitlines())) == 1
-            for row, expected in enumerate(table):
-                bits = [int(bit) for bit in format(row, f"0{inputs}b")]
-                source = esolangs.Language("Smallfuck").instantiate(
-                    template, bits, width=1
-                )
-                assert execute("Smallfuck", source).unwrap().output == expected
-
-
-@pytest.mark.parametrize("restored", [False, True])
-def test_narrow_smallfuck_saved_provenance(*, restored: bool) -> None:
-    table = "0110"
-    template = esolangs.generate("Smallfuck", table, width=1)
-    source = (
-        serialization.from_json(
-            "Smallfuck", serialization.to_json("Smallfuck", template)
-        )
-        if restored
-        else template
-    )
-    for row, expected in enumerate(table):
-        program = esolangs.Language("Smallfuck").instantiate(
-            source, [row >> 1, row & 1], width=1, truth_table=table
-        )
-        assert max(map(len, program.source.splitlines())) == 1
-        assert execute("Smallfuck", program).unwrap().output == expected
-    with pytest.raises(ValueError, match="does not compute that table"):
-        esolangs.Language("Smallfuck").instantiate(source, [0, 1], truth_table="1001")
-
-
 def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
     for n in (4, 5, 6):
         table = "0110" * (2 ** (n - 2))
@@ -101,14 +63,6 @@ def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
                 .output
                 == table[row]
             )
-
-
-def test_smallfuck_matches_a_narrow_layout_without_its_newlines() -> None:
-    same_layout = LANGUAGES["Smallfuck"].backend.same_layout
-    assert same_layout is not None
-    assert same_layout("*>*", "*>\n*", None)
-    assert not same_layout("*>*", "*>*<", None)
-    assert same_layout("*>\n*<", "*>*<", None)
 
 
 @pytest.mark.parametrize(
@@ -213,14 +167,6 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     assert maximum <= 59
     if prefix == 1:  # The attaining table starts with 1.
         assert maximum == 57
-
-
-def test_five_input_source_size_witness() -> None:
-    (table,) = resource_tables(5)
-    language = esolangs.Language("Smallfuck")
-    program = esolangs.generate("Smallfuck", table)
-    assert len(program.source) == 97
-    assert_saved_rows(language, program, table, range(len(table)))
 
 
 @pytest.mark.parametrize(

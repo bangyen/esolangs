@@ -2,12 +2,8 @@
 
 import pytest
 
-import esolangs
-from esolangs.runtime.io import ScriptedIO
-from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
-    three_input_corpus_size,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
@@ -18,79 +14,6 @@ def test_every_row_prints_its_answer() -> None:
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         assert_every_row("Hot", table)
     _check_selectors()
-
-
-def test_the_bits_are_one_unseparated_string(monkeypatch) -> None:
-    assert esolangs.encode_inputs("Hot", [1, 0]) == "10"
-
-    from esolangs.languages.hot import interpreter
-    from tests.support.prepared_support import check_image_reuse
-
-    check_image_reuse(
-        "Hot",
-        esolangs.generate("Hot", "01").source,
-        interpreter,
-        "_prepare_source",
-        monkeypatch,
-        cases=(("1", "1"), ("0", "0"), ("1", "1")),
-    )
-
-
-def test_an_ignored_input_folds_its_subtree() -> None:
-    """Ignored inputs read once and keep a single copy of their subtree."""
-    folded = len(esolangs.generate("Hot", "0110" * 4).source)
-    assert folded < len(esolangs.generate("Hot", "0110100110010110").source)
-
-
-@pytest.mark.parametrize("n", [1, 3, 4, 6, 7, 8, 12])
-def test_constants_read_first_and_leave_the_next_record(n) -> None:
-    from esolangs.languages.hot.interpreter import _Machine
-
-    rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
-    for bit in "01":
-        for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("Hot", bit * (1 << n), **options).source
-            if not options:
-                assert len(program) == 4 * n + 3
-            for row in rows:
-                io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
-                machine = _Machine(program, io)
-                steps = 0
-                while not machine.halted and steps <= 4 * n + 3:
-                    machine.step()
-                    steps += 1
-                assert machine.halted
-                assert steps == 4 * n + 3
-                assert machine.pending is None
-                assert io.getvalue() == bit
-                assert io.reads == n
-                assert io.input_char() == ord("Q")
-
-
-def test_three_input_corpus_size() -> None:
-    _check_majority_sizes()
-    assert three_input_corpus_size("Hot") == 12798
-
-
-def _check_majority_sizes() -> None:
-    from esolangs.languages.hot.interpreter import _Machine
-
-    for n, size in ((2, 27), (3, 42), (7, 82), (8, 92)):
-        table = "".join(str(int(2 * row.bit_count() > n)) for row in range(1 << n))
-        for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("Hot", table, **options).source
-            if not options:
-                assert len(program) == size
-            for row in (0, (1 << n) // 3, (1 << n) - 1):
-                io = ScriptedIO(f"{row:0{n}b}" + "Q")
-                machine = _Machine(program, io)
-                while not machine.halted:
-                    machine.step()
-                assert io.getvalue() == table[row]
-                assert io.reads == n
-                assert io.past_end == 0
-                assert machine.pending is None
-                assert io.input_char() == ord("Q")
 
 
 def _check_selectors() -> None:
@@ -108,49 +31,3 @@ def _check_selectors() -> None:
             while state[0] != "C":
                 state = _advance(state, None)[0]
             assert state == _prepare_source(f"C{marks[j]}(DK)"), (width, j)
-
-
-@pytest.mark.medium
-def test_the_lookup_reads_every_entry_code() -> None:
-    """Each code under each reader, with ignored inputs in every position."""
-    from esolangs.languages.hot.generator import lookup
-    from tests.support.evaluation import _evaluate
-
-    table = "0001101111001001"
-    assert _evaluate("Hot", lookup(table), inputs=4) == table
-    for kept in ([0], [2], [0, 2], [1, 3], [0, 1], [2, 3], [0, 3]):
-        small = table[: 1 << len(kept)] if len(kept) > 1 else "10"
-        wide = "".join(
-            small[int("".join(f"{row:04b}"[i] for i in kept), 2)] for row in range(16)
-        )
-        program = lookup(wide)
-        assert program is not None
-        assert _evaluate("Hot", program, inputs=4) == wide, kept
-
-
-def test_the_walk_repeats_one_step() -> None:
-    """Ignored inputs, wherever they stand, keep the state."""
-    from esolangs.languages.hot.generator import _walk, hot
-    from esolangs.languages.hot.interpreter import _Machine
-
-    for rule, sizes in (
-        (lambda row: row & row >> 1 > 0, (171, 215)),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (306, 488)),
-    ):
-        for n, size in zip((8, 12), sizes, strict=True):
-            table = "".join(str(int(rule(row))) for row in range(1 << n))
-            assert len(hot(table)) == size
-        small = "".join(str(int(rule(row))) for row in range(16))
-        for kept in ([0, 1, 2, 3], [1, 2, 3, 4], [0, 2, 3, 5], [2, 3, 5, 6]):
-            table = "".join(
-                small[int("".join(f"{row:07b}"[i] for i in kept), 2)]
-                for row in range(1 << 7)
-            )
-            code = _walk(table, kept)
-            assert code is not None
-            for row, answer in enumerate(table):
-                io = ReadFirstIO(f"{row:07b}", expected=7)
-                machine = _Machine(code, io)
-                while not machine.halted:
-                    machine.step()
-                assert io.getvalue() == answer

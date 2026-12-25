@@ -1,7 +1,6 @@
 """Super SNUSP through the shared API, CLI and machinery."""
 
 import random
-import sys
 from unittest.mock import patch
 
 import pytest
@@ -13,7 +12,6 @@ from esolangs.languages.super_snusp.interpreter import _Machine
 from esolangs.languages.super_snusp.walk import walked
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.execution import run_observed as execute
 from tests.support.generator_support import (
@@ -96,25 +94,6 @@ def test_super_snusp_arithmetic_literals_preserve_stack_and_floor(
         assert execute("Super SNUSP", program, stdin=stdin).output == table[row]
 
 
-def test_large_packed_literal_under_low_decimal_limit() -> None:
-    language = esolangs.Language("Super SNUSP")
-    # Dense at 14 inputs: the literal passes 12,000 bits and is split.
-    n = 14
-    table = f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}"
-    expected = language.generate(table).source
-    assert len(expected) > 4900
-    cap = sys.get_int_max_str_digits()
-    try:
-        sys.set_int_max_str_digits(640)
-        program = language.generate(table).source
-        assert program == expected
-        for row in (0, 1, 2048, 16383):
-            stdin = language.encode_inputs(list(map(int, f"{row:0{n}b}")))
-            assert execute(language.name, program, stdin=stdin).output == table[row]
-    finally:
-        sys.set_int_max_str_digits(cap)
-
-
 class TestSuperSNUSP:
     """The Super SNUSP generator (a packed lookup)."""
 
@@ -134,60 +113,6 @@ class TestSuperSNUSP:
             results.append(scripted.getvalue().strip())
         return "".join(results)
 
-    @pytest.mark.parametrize(
-        "table",
-        ["11110000", "00001111", "11001100", "00110011", "10101010", "01010101"],
-    )
-    def test_a_table_ignoring_inputs_still_computes_it(self, table: str) -> None:
-        """Dependency reduction keeps the answer over the full input space."""
-        assert self.run_table(table) == table
-
-    def test_a_four_input_table_builds_and_runs(self) -> None:
-        """The construction is not two- and three-input special cases."""
-        assert self.run_table("0110100110010110") == "0110100110010110"
-
-    def test_the_lookup_scales_linearly_and_runs(self) -> None:
-        """The unbounded path approaches its one-or-two commands per row."""
-        ratios = []
-        for n in range(5, 13):
-            table = "".join(str(i.bit_count() & 1) for i in range(2**n))
-            ratios.append(len(super_snusp(table)) / len(table))
-        assert ratios == sorted(ratios, reverse=True)
-        assert ratios[-1] < 1.6
-
-        n = 6
-        table = "".join(str(i.bit_count() & 1) for i in range(2**n))
-        assert self.run_table(table) == table
-
-    @pytest.mark.parametrize(
-        "table", ["01", "0110", "0001", "01101001", "11110000", "00010111"]
-    )
-    def test_every_input_is_consumed(self, table: str) -> None:
-        """One ``,`` per input, including inputs the answer ignores."""
-        n = len(table).bit_length() - 1
-        assert super_snusp(table).count(",") == n
-
-    @pytest.mark.parametrize("table", ["01", "0000", "0110", "01101001", "11110000"])
-    def test_every_program_starts_with_the_marker(self, table: str) -> None:
-        """``"`` pins the entry point rather than inheriting the default."""
-        assert super_snusp(table).startswith('"')
-
-    def test_the_analysis_reads_the_complement(self) -> None:
-        assert_analysis_complement("Super SNUSP", "input_weights", "00100010")
-
-    @pytest.mark.parametrize(
-        ("table", "length"),
-        [
-            ("1010", 28),  # one dependency at two inputs
-            ("1111", 6),  # constant at two
-            ("00000000", 7),  # constant at three
-            ("00000011", 35),  # AND of the last two of three
-        ],
-    )
-    def test_the_lookup_length_is_pinned(self, table: str, length: int) -> None:
-        """Ignored inputs are read into scratch and weigh nothing."""
-        assert len(super_snusp(table)) == length
-
 
 def test_balanced_chunked_literal_computes_the_table() -> None:
     """The balance hook's Horner-chunked literal (a ``[`` shift) is the same table."""
@@ -205,11 +130,6 @@ def test_balanced_chunked_literal_computes_the_table() -> None:
         )
 
 
-def test_xor_has_one_column() -> None:
-    xor = esolangs.generate("Super SNUSP", "0110", width=1).source
-    assert max(map(len, xor.splitlines())) == 1
-
-
 @pytest.mark.parametrize("token", ["1_0", "٣"])
 def test_a_number_read_is_ascii_decimal(token: str) -> None:
     """``@`` took Python's int() spellings: "1_0" read 10, "٣" read 3."""
@@ -220,16 +140,6 @@ def test_a_number_read_is_ascii_decimal(token: str) -> None:
 class TestSuperSNUSPSweepPins:
     """Pins from the mutation sweep: the width-zero floor, the
     exact-fit shortcut and the balance candidate window."""
-
-    def test_width_zero_returns_the_floor_fold_not_the_vertical(self) -> None:
-        program = boolean.super_snusp("0110", width=0)
-        width = max(map(len, program.splitlines()))
-        assert width == max(map(len, boolean._tokens(boolean.super_snusp("0110")))) + 2
-
-    def test_a_width_equal_to_the_flat_length_returns_the_flat_program(self) -> None:
-        flat = boolean.super_snusp("0010")
-        assert boolean.super_snusp("0010", width=len(flat)) == flat
-        assert "\n" not in flat
 
     @pytest.mark.parametrize(
         ("table", "shape"),

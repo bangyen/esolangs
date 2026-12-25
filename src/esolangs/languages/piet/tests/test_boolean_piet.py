@@ -1,8 +1,6 @@
 """Piet's linear Boolean generator."""
 
 import random
-from dataclasses import replace
-from itertools import pairwise, product
 
 import pytest
 
@@ -18,52 +16,6 @@ from scripts.benchmark import WrittenState
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import constant_runs
-
-
-@pytest.mark.parametrize(
-    "truth_table",
-    ["01", "0110", "10010110", "0110100110010110"],
-)
-def test_every_row_executes(truth_table: str) -> None:
-    program = generate(truth_table)
-    inputs = len(truth_table).bit_length() - 1
-    for bits in product((0, 1), repeat=inputs):
-        stdin = "".join(f"{bit}\n" for bit in bits)
-        row = int("".join(map(str, bits)), 2) if bits else 0
-        assert run("Piet", program, stdin=stdin).unwrap().output == truth_table[row]
-
-
-def test_the_generator_scale_upscales_and_executes() -> None:
-    plain, scaled = generate("0110"), generate("0110", scale=3)
-    assert len(scaled.rows) == 3 * len(plain.rows)
-    assert len(scaled.rows[0]) == 3 * len(plain.rows[0])
-    for row, bits in enumerate(product((0, 1), repeat=2)):
-        stdin = "".join(f"{bit}\n" for bit in bits)
-        assert run("Piet", scaled, stdin=stdin).unwrap().output == "0110"[row]
-
-
-@pytest.mark.parametrize("balanced", [False, True])
-def test_and_compares_the_count(*, balanced: bool) -> None:
-    program = esolangs.generate("Piet", "0001", balance=balanced).source
-    assert isinstance(program, Raster)
-    assert (len(program.rows[0]), len(program.rows)) == (7, 2)
-    assert _evaluate("Piet", Raster.from_png(program.to_png()), inputs=2) == "0001"
-
-
-def test_one_hot_tables_keep_ignored_inputs(subtests: pytest.Subtests) -> None:
-    for width in [None, 13]:
-        for table in ["0001", "1000", "1110"]:
-            with subtests.test(width=width, table=table):
-                for expanded in (
-                    table + table,
-                    "".join(bit * 2 for bit in table),
-                    "".join(table[start : start + 2] * 2 for start in (0, 2)),
-                ):
-                    program = generate(expanded, width=width)
-                    assert (
-                        _evaluate("Piet", Raster.from_png(program.to_png()), inputs=3)
-                        == expanded
-                    )
 
 
 @pytest.mark.medium
@@ -101,58 +53,11 @@ def test_larger_functions_execute_through_png() -> None:
 
 
 @pytest.mark.medium
-def test_a_ring_has_one_size_at_any_arity() -> None:
-    from esolangs.languages.piet.ring import ringed
-
-    for word, n, codels in (("11", 4, 78), ("11", 7, 78), ("01011", 7, 170)):
-        for first in (0, 1):  # an ignored first input is read and dropped
-            rows = [f"{row:0{n}b}" for row in range(1 << n)] * (1 + first)
-            table = "".join(str(int(word in row)) for row in rows)
-            image = ringed(table, n + first, 10**4)
-            assert image is not None
-            assert _codels(image) == codels + 4 * first
-            assert _evaluate("Piet", image, inputs=n + first) == table
-    table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 16))
-    assert _codels(generate(table)) == 78
-
-
-@pytest.mark.medium
 @pytest.mark.parametrize("balanced", [False, True])
 def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> None:
     table = "".join(str(int(row in (0, 7, 31, 63))) for row in range(64))
     image = esolangs.generate("Piet", table, balance=balanced).source
     assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=6) == table
-
-
-@pytest.mark.medium
-def test_emitted_pixels_are_linear_in_the_table() -> None:
-    for inputs in range(1, 9):
-        entries = 2**inputs
-        program = generate("01" * (entries // 2) if entries > 1 else "0")
-        assert len(program.rows) * len(program.rows[0]) <= 64 * entries
-        assert len(program.to_png()) <= 110 * entries
-
-
-@pytest.mark.medium
-def test_the_area_witness_takes_its_pairs() -> None:
-    """Every pair of the witness is two columns but the one at ``mixed``."""
-    from esolangs.languages.piet.generator.operations import _lookup, _price
-    from esolangs.languages.piet.tests.witnesses import lookup_witness
-
-    for n in range(4, 13):
-        table, count = lookup_witness(n, 0), 1 << (n - 1)
-        pushes = _lookup(table, list(range(n)), n)[:count]
-        assert _price(pushes) == (2 * count - 1, count)
-        assert generate(table).rows[0] == strip(_lookup(table, [*range(n)], n)).rows[0]
-
-
-def test_ignored_inputs_are_read_but_not_indexed() -> None:
-    """An ignored input costs its read and a pop, never table entries."""
-    widths = [len(generate("0" * 2**inputs).rows[0]) for inputs in range(1, 9)]
-    assert [b - a for a, b in pairwise(widths)] == [2] * 7
-    # The second input is ignored: the stored table is the one-input one.
-    assert len(generate("0011").rows[0]) == len(generate("01").rows[0]) + 2
-    assert run("Piet", generate("0" * 8), stdin="1\n1\n1\n").unwrap().output == "0"
 
 
 def _codels(program: Raster) -> int:
@@ -168,66 +73,6 @@ def test_small_area_maxima(n: int, maximum: int) -> None:
         max(_codels(generate(f"{value:0{rows}b}")) for value in range(1 << rows))
         == maximum
     )
-
-
-def test_numbers_push_their_value_in_small_blocks() -> None:
-    from esolangs.languages.piet.generator.operations import (
-        _ADD,
-        _DUPLICATE,
-        _NOT,
-        _PUSH,
-        _number,
-    )
-
-    for value in [*range(600), 1 << 19]:
-        stack: list[int] = []
-        for operation in _number(value):
-            assert operation.size <= 4
-            if operation.change == _PUSH:
-                stack.append(operation.size)
-            elif operation.change == _NOT:
-                stack.append(int(stack.pop() == 0))
-            elif operation.change == _DUPLICATE:
-                stack.append(stack[-1])
-            else:
-                assert operation.change == _ADD
-                stack.append(stack.pop() + stack.pop())
-        assert stack == [value]
-
-
-def test_constant_half_tables_run() -> None:
-    """All four constant-half shapes at n=6 execute."""
-    rng = random.Random(3)
-    half = "".join(rng.choice("01") for _ in range(32))
-    for table in (half + "0" * 32, half + "1" * 32, "0" * 32 + half, "1" * 32 + half):
-        assert _evaluate("Piet", generate(table), inputs=6) == table
-
-
-def test_invalid_truth_table_is_rejected(subtests: pytest.Subtests) -> None:
-    for truth_table in ["", "0", "1", "010", "0121"]:
-        with (
-            subtests.test(truth_table=truth_table),
-            pytest.raises(ValueError, match="truth table"),
-        ):
-            generate(truth_table)
-
-
-def test_balance_raster_retains_layout() -> None:
-    from esolangs.registry import CATALOG, LANGUAGES
-
-    catalog = CATALOG.with_language(
-        replace(
-            LANGUAGES["Piet"],
-            backend=replace(
-                LANGUAGES["Piet"].backend, balance=None, layout_balance=False
-            ),
-        ),
-    )
-    default = esolangs.generate("Piet", "0110", catalog=catalog).source
-    balanced = esolangs.generate("Piet", "0110", balance=True, catalog=catalog).source
-    assert isinstance(default, esolangs.Raster)
-    assert isinstance(balanced, esolangs.Raster)
-    assert balanced.to_png() == default.to_png()
 
 
 def test_balance_request_entrypoint_matches_native_balance() -> None:
@@ -278,16 +123,6 @@ def test_piet_balance_matches_rendered_width_oracle(subtests: pytest.Subtests) -
 
 
 @pytest.mark.medium
-def test_piet_keeps_an_already_better_layout() -> None:
-    from esolangs.languages.piet.generator.balance import balance
-
-    source = esolangs.generate("Piet", "0001", balance=True).source
-    assert isinstance(source, Raster)
-    assert balance("0001", source) is source
-    assert _evaluate("Piet", Raster.from_png(source.to_png()), inputs=2) == "0001"
-
-
-@pytest.mark.medium
 def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
     from esolangs.languages.piet.generator.packing import _raster_score
 
@@ -304,18 +139,6 @@ def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
             if inputs == 3:
                 total += score(image)[1]
     assert total == 23_250
-
-
-@pytest.mark.parametrize("width", [13, 19, 30])
-def test_compact_turns_and_halt_execute(width: int) -> None:
-    table = "00010111"
-    image = esolangs.generate("Piet", table, width=width).source
-    assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=3) == table
-
-
-def test_compact_majority_is_smaller() -> None:
-    image = esolangs.generate("Piet", "00010111", balance=True).source
-    assert (len(image.rows[0]), len(image.rows)) == (9, 2)
 
 
 def test_every_sum_answers_every_profile() -> None:

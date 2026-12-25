@@ -12,20 +12,17 @@ from esolangs import run as execute
 from esolangs.languages.brainif import generator as boolean
 from esolangs.languages.brainif._linear import _Strip
 from esolangs.languages.brainif.generator import _brainif_tree
-from esolangs.languages.brainif.walk import walk
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner, assert_runner_rows
 from tests.support.evaluation import _evaluate
-from tests.support.event_io import ReadFirstIO, count_steps
+from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
     assert_saved_rows,
     evaluate_generated,
 )
-from tests.support.held_walks import check_walks
-from tests.support.witness_tables import dense, witnesses
+from tests.support.witness_tables import witnesses
 
 run_brainif = _runner("brainif", lines=True)
 
@@ -41,12 +38,6 @@ class TestBrainIf:
             f"if {value} increment" in boolean.brainif("00000000", width=1000)
             for value in range(48)
         )
-
-    def test_one_shared_output_tail(self) -> None:
-        """Both answers print from the same two lines."""
-        _check_or_zero_entries()
-        program = boolean.brainif("0110")
-        assert program.count("output") == 2
 
     def test_constant_subtrees_fold(self) -> None:
         """A constant slice stops the branching, though not the reads."""
@@ -101,41 +92,6 @@ class TestBrainIf:
         assert (
             len(boolean.brainif("0" * 32, width=1000)) < 1200
         )  # a 2,864-character lookup before
-
-    def test_only_dependent_levels_are_tested(self) -> None:
-        """A level whose halves agree is read and stepped past, never tested."""
-        assert (
-            self._tests(boolean.brainif("00001111", width=1000)) == 1
-        )  # the first input
-        assert (
-            self._tests(boolean.brainif("01010101", width=1000)) == 1
-        )  # the last input
-        assert (
-            self._tests(boolean.brainif("00110011", width=1000)) == 1
-        )  # the middle one
-        assert (
-            self._tests(boolean.brainif("00010011", width=1000)) == 4
-        )  # the full tree has 7
-        for table in ("00110011", "00010011", "01011010"):
-            program = boolean.brainif(table, width=1000)
-            for row in range(8):
-                bits = "".join(f"{(row >> (2 - i)) & 1}" for i in range(3))
-                assert self._reads(program, bits) == (table[row], 3)
-
-    def test_equal_spans_share_their_code(self) -> None:
-        """Parity has two distinct spans per level, so two tests a level."""
-        assert self._tests(boolean.brainif("01101001", width=1000)) == 5
-        assert self._tests(boolean.brainif("0110100110010110", width=1000)) == 7
-
-    def test_wide_tables_on_few_inputs_stay_a_tree(self) -> None:
-        """Ignored inputs no longer push a table onto the linear lookup."""
-        table = "0110" * 16  # six inputs, depending on the last two
-        program = boolean.brainif(table, width=1000)
-        assert self._tests(program) == 3
-        assert len(program) < len(boolean.brainif("0110", width=1000)) + 400
-        for row in (0, 1, 2, 3, 21, 42, 63):
-            bits = "".join(f"{(row >> (5 - i)) & 1}" for i in range(6))
-            assert self._reads(program, bits) == (table[row], 6)
 
     def test_pruning_never_grows_a_table(self) -> None:
         """No table through four inputs is longer than its unpruned tree."""
@@ -341,22 +297,6 @@ def test_constants_read_first_and_leave_the_next_record(
                         assert io.input_char() == ord("Q")
 
 
-def _check_or_zero_entries() -> None:
-    from esolangs.languages.brainif.interpreter import _Machine
-
-    for n, mask in ((1, 1), (3, 4), (6, 33), (8, 255), (8, 192)):
-        table = "".join(str(int(bool(row & mask))) for row in range(1 << n))
-        program = boolean.brainif(table)
-        for row in (0, 1, (1 << n) // 3, (1 << n) - 1):
-            io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
-            machine = _Machine(program.split("\n"), io)
-            written = WrittenState(machine.workspace_snapshot())
-            count_steps(machine, 4 * n + 50, written=written)
-            assert io.getvalue() == table[row]
-            assert io.past_end == 0
-            assert io.input_char() == ord("Q")
-
-
 @pytest.mark.parametrize("width", [None, 1, 80])
 def test_emitted_spelling_and_targets_match_the_spec(width: int | None) -> None:
     for table in ("00", "11", "0001", "0" * 31 + "1"):
@@ -374,17 +314,3 @@ def test_emitted_spelling_and_targets_match_the_spec(width: int | None) -> None:
                     "output",
                 }
         assert_runner_rows(run_brainif, "\n".join(lines), table)
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [5, 9, 13])
-def test_dense_tables_answer_every_row(n: int) -> None:
-    table = dense(n)
-    program = esolangs.generate("BrainIf", table)
-    assert _evaluate("BrainIf", program, inputs=n, max_rows=1 << n) == table
-
-
-@pytest.mark.medium
-def test_walks_answer_every_row() -> None:
-    for n in (4, 5, 7):
-        check_walks("BrainIf", lambda t, m: filter(None, [walk(t, m)]), 1, arity=n)

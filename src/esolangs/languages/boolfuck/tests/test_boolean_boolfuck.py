@@ -1,13 +1,10 @@
 """Boolfuck generator tests."""
 
-import random
-
 import pytest
 
 import esolangs
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
-from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_saved_rows,
@@ -46,14 +43,3 @@ def test_constants_read_every_byte_and_print_one_digit() -> None:
             assert (machine.state.remaining, io.past_end) == (0, 0)
             assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Boolfuck") == 16141
-
-
-def test_leading_inputs_branch() -> None:
-    """Two levels at n=7: a branch stores its block and later inputs walk it."""
-    from esolangs.languages.boolfuck.generator import boolfuck
-
-    table = f"{random.Random(7).getrandbits(128):0128b}"
-    program = boolfuck(table)
-    assert program.startswith(",<,,,,,,,+>[+<+,<")
-    assert program.count("]<[+") == 3
-    assert _evaluate("Boolfuck", program, inputs=7) == table

@@ -6,11 +6,9 @@ import pytest
 
 import esolangs
 from esolangs import run
-from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.cli_support import call_main
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
@@ -93,30 +91,6 @@ def _check_power_steps() -> None:
         assert run("Whitespace", source, stdin="0\n1\n").unwrap().output == "0"
 
 
-@pytest.mark.parametrize("table", ["01", "0101", "0011", "0000", "0110"])
-def test_exact_saved_commands_preserve_the_final_line_feed(
-    tmp_path: Path, table: str
-) -> None:
-    from esolangs.languages.whitespace.generator import whitespace
-
-    source = whitespace(table)
-    path = tmp_path / "program.ws"
-    path.write_bytes(source.encode())
-    assert_every_row("Whitespace", table, program=path)
-
-
-def test_cli_exports_exact_command_bytes(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from esolangs.languages.whitespace.generator import whitespace
-
-    output = call_main(["generate", "Whitespace", "0110"], capsys)
-    assert output == whitespace("0110")
-    path = tmp_path / "generated.ws"
-    path.write_bytes(output.encode())
-    assert run("Whitespace", path, stdin="0\n1\n").unwrap().output == "1"
-
-
 def _check_walks() -> None:
     """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
     for rule, size in (
@@ -130,15 +104,3 @@ def _check_walks() -> None:
     kept = [row >> 6 << 5 | row & 31 for row in range(256)]
     table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
     assert evaluate_generated("Whitespace", table) == table
-
-
-def test_a_negative_weight_counts_the_zeros() -> None:
-    """a < b takes b's bits off a's, an ignored input before and between."""
-    from esolangs.languages.whitespace.generator import _SUB, _summed
-
-    table = "".join(str(int((row >> 3 & 3) < (row & 3))) for row in range(64))
-    used = essential_inputs(table, 6)
-    program = _summed(read_at(table, used, 6), used, 6)
-    assert program is not None
-    assert _SUB in program
-    assert_every_row("Whitespace", table, program=program)

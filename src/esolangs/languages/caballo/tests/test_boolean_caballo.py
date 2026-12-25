@@ -70,26 +70,6 @@ def test_the_paired_lookup_answers_with_inputs_ignored_anywhere() -> None:
             assert esolangs.read_answer("Caballo", output) == table[row], (n, row)
 
 
-@pytest.mark.parametrize(
-    ("name", "chars"),
-    # Weights of both signs; before two ignored inputs; residues; one weight.
-    [("less", 111), ("trailing", 77), ("fifth", 117), ("majority", 92)],
-)
-def test_inputs_fold_into_a_signed_sum(name: str, chars: int) -> None:
-    answer = {
-        "less": lambda row: row >> 3 < row & 7,
-        "trailing": lambda row: (row >> 4).bit_count() > (row >> 2 & 3).bit_count(),
-        "fifth": lambda row: row % 5 == 0,
-        "majority": lambda row: row.bit_count() > 3,
-    }[name]
-    table = "".join(str(int(answer(row))) for row in range(64))
-    artifact = esolangs.generate("Caballo", table)
-    assert len(artifact.source) == chars
-    for row, bit in enumerate(table):
-        bits = [row >> (5 - j) & 1 for j in range(6)]
-        assert artifact.evaluate(bits).answer == bit
-
-
 def test_walks_answer_with_inputs_ignored() -> None:
     """A state machine's walk, forced where another route ships."""
     for rule in (

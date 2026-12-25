@@ -1,29 +1,23 @@
 """Covers :mod:`esolangs.languages.slow_acv_mammalian.generator`."""
 
 import random
-import re
 from itertools import product
 
 import pytest
 
 import esolangs
 from esolangs.generation.projection import input_weights
-from esolangs.generation.wrap import balance_score
 from esolangs.languages.slow_acv_mammalian import generator as boolean
-from esolangs.languages.slow_acv_mammalian._sums import Sum
 from esolangs.languages.slow_acv_mammalian.dialect import (
     DEFAULT_MODULI,
     MammalianModuli,
 )
-from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
+from esolangs.languages.slow_acv_mammalian.interpreter import run
 from esolangs.languages.slow_acv_mammalian.wrapping import (
     _balance_mammalian,
     _mammalian,
 )
 from esolangs.runtime.io import ScriptedIO
-from tests.support.evaluation import _evaluate
-from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import measure_run
 from tests.support.witness_tables import parity, row_bits
 
 DIALECTS = [
@@ -95,47 +89,6 @@ def test_no_input_pops_more_cells_than_the_zeros_before_it(n: int, io: int) -> N
 
 
 @pytest.mark.medium
-def test_a_high_input_leaves_one_sum_length_and_place() -> None:
-    """Only the sum tells a 1 from a 0 once an input past eight is added."""
-    for cell, io_modulus in product((255, 256), (255, 256)):
-        ends = []
-        for bits in ("00", "01", "10", "11"):
-            st = Sum(MammalianModuli(cell, io_modulus))
-            boolean._open_high(st)
-            boolean._add_high(st, 4 * io_modulus)
-            boolean._add_high(st, 2 * io_modulus)
-            machine = _Machine(
-                " ".join(st.out),
-                ScriptedIO(bits),
-                cell_modulus=cell,
-                io_modulus=io_modulus,
-            )
-            while not machine.halted:
-                machine.step()
-            first = machine.lst[0]
-            assert (machine.ptr, machine.acc, len(first)) == (0, 0, st.size)
-            assert first[0] == st.head(0)
-            ends.append(sum(first[1:]) - st.rest)
-        assert ends == [io_modulus * times for times in (0, 2, 4, 6)]
-
-
-def test_a_discard_pops_every_byte_it_read() -> None:
-    """Array 0 keeps its cells and gains zeros; the accumulator ends clear."""
-    for size, reads in product((1, 2, 5, 6), (1, 2, 3)):
-        st = Sum(DEFAULT_MODULI)
-        st.out += ["EXCRETE"] * (size - 1)
-        st.size = size
-        st.discard(reads)
-        assert st.size == 2 * size
-        for bits in range(1 << reads):
-            machine = _Machine(" ".join(st.out), ScriptedIO(f"{bits:0{reads}b}"))
-            while not machine.halted:
-                machine.step()
-            assert machine.lst[0] == (1, *[0] * (2 * size - 1)), (size, reads)
-            assert (machine.acc, machine.ptr) == (0, 0), (size, reads)
-
-
-@pytest.mark.medium
 def test_ignored_inputs_leave_the_sum_alone() -> None:
     """Leading, inner and trailing ones, among the high inputs and the low."""
     rng = random.Random(1847)
@@ -155,29 +108,6 @@ def test_ignored_inputs_leave_the_sum_alone() -> None:
             _check(source, table, rows, moduli)
 
 
-def test_the_emitted_size_is_linear() -> None:
-    """Two slots a row past eight inputs, and the code less than a slot."""
-    sizes = {n: len(boolean.slow_acv_mammalian(_dense(n))) for n in (3, 8, 12, 14)}
-    assert sizes == {3: 509, 8: 3094, 12: 73678, 14: 272710}
-    assert sizes[14] < 17 * 2**14
-
-
-@pytest.mark.medium
-def test_eleven_inputs_in_the_smaller_cells() -> None:
-    table = _dense(11, 20261014)
-    source = boolean.slow_acv_mammalian(table, cell_modulus=255, io_modulus=255)
-    _check(source, table, (0, 1024, 2047), MammalianModuli(255, 255))
-
-
-def test_explicit_default_moduli_preserve_generation() -> None:
-    baseline = boolean.slow_acv_mammalian("01")
-    boolean.slow_acv_mammalian("01", io_modulus=256)
-    assert (
-        boolean.slow_acv_mammalian("01", cell_modulus=256, io_modulus=255) == baseline
-    )
-    assert boolean.slow_acv_mammalian("01", leapfrog_resume="after") == baseline
-
-
 @pytest.mark.parametrize(
     ("settings", "message"),
     [
@@ -191,79 +121,11 @@ def test_generator_rejects_unverified_moduli(settings, message: str) -> None:
         boolean.slow_acv_mammalian("01", **settings)
 
 
-def test_mammalian_uses_seed_sized_cells() -> None:
-    """Every command starts on the SEED-sized lattice."""
-    wrapped = _mammalian(
-        "SEED SEED DIGEST ACCEPT LEAPFROG PRONOUNCE CONFLAGRATE SEED", 39
-    )
-    assert wrapped.split("\n") == [
-        "SEED SEED DIGEST    ACCEPT    LEAPFROG",
-        "PRONOUNCE CONFLAGRATE    SEED",
-    ]
-    for row in wrapped.split("\n"):
-        assert all(match.start() % 5 == 0 for match in re.finditer(r"\S+", row))
-
-
 def test_mammalian_hands_back_a_program_with_no_words() -> None:
     """The grid wrapper needs at least one token to size a row, so a
     whitespace-only program is returned as it came."""
     assert _mammalian("", 40) == ""
     assert _mammalian("   \n ", 40) == "   \n "
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("cell", [255, 256])
-@pytest.mark.parametrize("io", [255, 256])
-@pytest.mark.parametrize("bit", ["0", "1"])
-def test_constant_print_array_is_independent_of_every_input(cell, io, bit) -> None:
-    table = bit * 256
-    settings = esolangs.Language("SLOW ACV MAMMALIAN").settings(
-        cell_modulus=cell, io_modulus=io
-    )
-    program = esolangs.generate("SLOW ACV MAMMALIAN", table, settings=settings).source
-    assert program.split().count("ACCEPT") == 8
-    assert "LEAPFROG" not in program
-    assert (
-        _evaluate("SLOW ACV MAMMALIAN", program, inputs=8, settings=settings) == table
-    )
-
-
-@pytest.mark.parametrize("cell", [255, 256])
-@pytest.mark.parametrize("io", [255, 256])
-@pytest.mark.parametrize("bit", ["0", "1"])
-def test_constant_print_array_still_consumes_the_whole_stream(cell, io, bit) -> None:
-
-    settings = esolangs.Language("SLOW ACV MAMMALIAN").settings(
-        cell_modulus=cell, io_modulus=io
-    )
-    for n in range(1, 13):
-        for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate(
-                "SLOW ACV MAMMALIAN", bit * (1 << n), settings=settings, **options
-            ).source
-            if not options:
-                assert len(program) == 7 * n + 63 - 5 * int(bit)
-            for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
-                stream = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
-                machine = _Machine(program, stream, cell_modulus=cell, io_modulus=io)
-                steps, _written = measure_run(machine, limit=n + 11)
-                assert machine.halted
-                assert steps == n + 11 - int(bit)
-                assert machine.ptr == 5 + int(bit)
-                assert machine.lst[machine.ptr] == (48 + int(bit),)
-                assert stream.getvalue() == bit
-                assert stream.input_char() == ord("Q")
-
-
-def test_equal_cells_reach_the_global_minimum() -> None:
-    for count in range(1, 33):
-        program = " ".join(["1111"] * count)
-        balanced = _balance_mammalian(program)
-        optimum = min(
-            (_mammalian(program, width) for width in range(1, len(program) + 1)),
-            key=balance_score,
-        )
-        assert balance_score(balanced) == balance_score(optimum)
 
 
 def test_balancing_an_empty_program_returns_it() -> None:

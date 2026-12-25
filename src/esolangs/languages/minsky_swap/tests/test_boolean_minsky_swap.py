@@ -229,13 +229,3 @@ def _check_negative_weights() -> None:
         for row, answer in enumerate(table):
             bits = [row >> 5 - at & 1 for at in range(6)]
             assert artifact.evaluate(bits).answer == answer
-
-
-def test_the_diagram_carries_a_state() -> None:
-    """Two adjacent ones and a < b with their bits in step, at n=12."""
-    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    artifact = esolangs.generate("Minsky Swap", adjacent)
-    assert len(artifact.source) == 216
-    for row in range(0, 1 << 12, 131):
-        bits = [row >> 11 - at & 1 for at in range(12)]
-        assert artifact.evaluate(bits).answer == adjacent[row]

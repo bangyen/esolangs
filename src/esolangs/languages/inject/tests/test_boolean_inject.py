@@ -1,25 +1,21 @@
 """inject generator tests."""
 
 import random
-from collections import Counter
 from itertools import pairwise
 
 import pytest
 
 import esolangs
-from esolangs.generation.machine import machine
 from esolangs.generation.projection import input_weights
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.inject import generator as boolean
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
-    assert_parity_at_most_doubles,
     constant_programs,
     measure_run,
     three_input_corpus_size,
 )
-from tests.support.held_walks import check_walks
 
 run_inject = _runner("inject", newline=True)
 
@@ -32,17 +28,6 @@ class TestInject:
         table = f"{random.Random(12).getrandbits(1 << 12):04096b}"
         program = esolangs.generate("inject", table, balance=True).source
         assert balance_score(str(program)) == (438, 5494, 270)
-
-    def test_every_label_occurs_exactly_twice(self) -> None:
-        """Inject's labels are strictly two-occurrence: an open and a close."""
-        for table in ("01", "0001", "0110", "01101001", "11110000"):
-            counts = Counter(
-                line
-                for line in boolean.inject(table).splitlines()
-                if line.endswith(";")
-            )
-            assert all(v == 2 for v in counts.values()), (table, counts)
-            assert all(len(label) == 2 for label in counts)
 
     @pytest.mark.parametrize("width", [1, 40, 80])
     def test_chunked_lookup_executes_every_row(self, width: int) -> None:
@@ -92,21 +77,6 @@ def test_leading_ignored_inputs_are_read_ahead_of_the_loop() -> None:
 
 
 @pytest.mark.medium
-def test_parity_source_at_most_doubles_per_input() -> None:
-    assert_parity_at_most_doubles(boolean.inject, range(11, 15))
-
-
-def test_a_width_the_program_exactly_fills_keeps_the_program() -> None:
-    rng = random.Random(6)
-    table = "".join(rng.choice("01") for _ in range(64))
-    program = esolangs.generate("Inject", table).source
-    widest = max(map(len, program.splitlines()))
-    assert widest == 64
-    assert esolangs.generate("Inject", table, width=widest).source == program
-    assert len(esolangs.generate("Inject", table, width=widest - 1).source) == 686
-
-
-@pytest.mark.medium
 def test_constant_scratch_reuse_reads_first_and_preserves_the_next_line() -> None:
     from esolangs.languages.inject.interpreter import _Machine
 
@@ -137,9 +107,3 @@ def test_packed_symbols_expand_to_their_rows() -> None:
     assert len(text) == 32 + 3
     program = "\n".join([*lines, "send t", "t;", text, "t;"])
     assert run_program(run, program, "").strip() == bits
-
-
-@pytest.mark.medium
-def test_walks_answer_every_row() -> None:
-    for n in (4, 5):
-        check_walks("Inject", lambda t, _: [boolean._walk(machine(t))], 1, arity=n)

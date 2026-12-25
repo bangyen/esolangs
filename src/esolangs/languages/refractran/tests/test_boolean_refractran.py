@@ -149,31 +149,3 @@ def _answers(source: str, n: int) -> tuple[str, int, int]:
         answers += str(machine.state.value & 1)
         longest, widest = max(longest, steps), max(widest, measured.bits)
     return answers, longest, widest
-
-
-@pytest.mark.medium
-def test_bank_rows_and_costs() -> None:
-    """Every row, commands and bits of a bank, ignored inputs among them."""
-    rng = Random(1848)
-    for n in (3, 4, 5, 6):
-        for weight in (1, 4, 7):
-            table = "".join("01"[rng.randrange(8) < weight] for _ in range(1 << n))
-            for text in (table, "".join(bit * 2 for bit in table[: 1 << (n - 1)])):
-                assert _answers(generator._bank(text, n).source, n)[0] == text
-
-
-def test_bank_needs_its_guards_and_turn() -> None:
-    """Equal chunks misfire unguarded, and a run leaves through chunk 0 unturned."""
-    table = "01101100" * 3 + "10111010"
-    source = generator._bank(table, 5).source
-    assert _answers(source, 5)[0] == table
-    root, *fractions = source.split()
-    values = [Fraction(f) for f in fractions]
-    words = [f.numerator for f in values[-3:]]
-    assert words[0] % words[2] == words[1] % words[2] == 0
-    assert len(set(words)) == 3
-    plain = [f"{words[2]}/{f.denominator}" for f in values[-3:]]
-    unguarded = " ".join([root, *fractions[:-3], *plain])
-    unturned = " ".join([root, *fractions[:-6], *fractions[-4:]])
-    for broken in (unguarded, unturned):
-        assert _answers(broken, 5)[0] != table

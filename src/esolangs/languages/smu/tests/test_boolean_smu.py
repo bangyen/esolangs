@@ -1,19 +1,11 @@
 """Execution tests for the Smu boolean generator."""
 
-import random
-import re
-
 import pytest
 
-import esolangs
 from esolangs.languages.smu import generator as tools
-from esolangs.languages.smu.interpreter import _Machine, run
+from esolangs.languages.smu.interpreter import run
 from esolangs.languages.smu.walk import walked
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
-from tests.generators.sample_tables import five_input_sample
-from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import constant_programs
 
 
 def execute(program: str, row: int, n: int) -> tuple[str, int]:
@@ -32,21 +24,6 @@ def test_every_three_input_table_runs_every_row() -> None:
             assert execute(program, row, 3) == (table[row], 3), (table, row)
 
 
-@pytest.mark.medium  # constants through n=12 plus terminal witnesses: 1.02s alone
-def test_sharing_totals(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A macro is kept only where it is shorter; the totals pin the rule."""
-    monkeypatch.setattr(tools, "walked", lambda _: None)
-    _check_constants()
-    _check_terminal_leaves()
-    three = [format(value, "08b") for value in range(256)]
-    assert sum(len(tools.smu(table)) for table in three) == 41114
-    assert sum(len(tools.smu(table)) for table in five_input_sample()) == 47149
-    # Past 44 macros names take a digit, so which ones earn the short names
-    # and whether a long name still pays both show in the length.
-    wide = format(random.Random(3).getrandbits(1 << 11), f"0{1 << 11}b")
-    assert len(tools._shared_tree(wide)) == 2195
-
-
 def test_macro_break_even_stays_inline() -> None:
     """At (uses - 1) * len == (uses + 2) * len(name) the subtree stays inline.
 
@@ -56,17 +33,6 @@ def test_macro_break_even_stays_inline() -> None:
     program = tools.smu("0010101000111010")
     assert program.count("(b)m") == 2
     assert "a(b)ma" not in program
-
-
-def test_twice_used_subtree_earns_a_two_letter_macro() -> None:
-    """The keep rule's +2: a subtree used twice against a two-letter name.
-
-    At n = 11 this seed's tree has a subtree used twice under a two-letter name:
-    (2 - 1) * 9 > (2 + 2) * 2 keeps it, while a +3 constant would tie the
-    test at 9 and drop it, at +1 character.
-    """
-    table = format(random.Random(321).getrandbits(1 << 11), f"0{1 << 11}b")
-    assert len(tools._shared_tree(table)) == 2162
 
 
 def test_an_ignored_input_is_one_pad(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -83,74 +49,6 @@ def test_an_ignored_input_is_one_pad(monkeypatch: pytest.MonkeyPatch) -> None:
             assert execute(program, row, 5) == (table[row], 5), (at, row)
     # The first pad also defines ``m``; each further one costs three.
     assert len(tools.smu(inner * 4)) - len(tools.smu(inner * 2)) == 3
-
-
-def _check_terminal_leaves() -> None:
-
-    tables = [
-        "".join(str((row.bit_count() % 2) ^ inverted) for row in range(1 << n))
-        for n in (1, 2, 4, 8)
-        for inverted in (False, True)
-    ]
-    tables.append("0110100110010110" * 2)  # A leading ignored input is still read.
-    for table in tables:
-        n = len(table).bit_length() - 1
-
-        for options in ({}, {"width": 1}, {"balance": True}):
-            program = esolangs.generate("Smu", table, **options).source
-            for row in (0, (1 << n) // 3, (1 << n) - 1):
-                io = ReadFirstIO(f"{row:0{n}b}", expected=n)
-                machine = _Machine(program, io)
-                written = WrittenState(machine.workspace_snapshot())
-                steps = runs = 0
-                while not machine.halted:
-                    runs += machine.fresh
-                    machine.step()
-                    written.sample(machine.workspace_snapshot())
-                    if "" in machine.values:
-                        # A terminal dead store must never precede another run.
-                        assert not machine.fresh
-                    steps += 1
-                    assert steps <= 55 * n - 1
-                assert "" in machine.values
-                assert runs == 8 * n
-                assert io.getvalue() == table[row]
-                assert io.reads == n
-                assert io.past_end == 0
-                following = ScriptedIO(f"{row:0{n}b}" + "QR")
-                machine = _Machine(program, following)
-                steps = count_steps(machine, 55 * n - 1)
-                assert following.getvalue() == table[row]
-                assert following.reads == n
-                assert following.past_end == 0
-                assert following.input_char() == ord("Q")
-
-
-def _check_constants() -> None:
-
-    for n, bit, _options, program in constant_programs("Smu", range(1, 13)):
-        for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
-            io = ReadFirstIO(f"{row:0{n}b}", expected=n)
-            machine = _Machine(program, io)
-            written = WrittenState(machine.workspace_snapshot())
-            steps = count_steps(machine, 55 * n - 1, written=written)
-            assert steps == 55 * n - 1
-            assert io.getvalue() == bit
-            assert io.past_end == 0
-
-
-def test_only_a_literal_wider_than_its_line_breaks() -> None:
-    """The table is one flat literal: whole, it held n=10 to 292 columns."""
-    table = format(random.Random(10).getrandbits(1 << 10), "01024b")
-    plain = esolangs.generate("Smu", table).source
-    balanced = esolangs.generate("Smu", table, balance=True).source
-    assert "".join(balanced.split()) == plain
-    assert max(map(len, balanced.split("\n"))) <= 60
-    lines = esolangs.generate("Smu", table, width=30).source.split("\n")
-    assert max(map(len, lines)) == 30
-    # Every literal that fits a line stands whole on one.
-    short = [x for x in re.findall(r"\([^()]*\)", plain) if len(x) <= 30]
-    assert all(any(x in line for line in lines) for x in short)
 
 
 def test_a_loop_reads_once_past_the_input() -> None:

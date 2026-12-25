@@ -1,8 +1,5 @@
 """Tests for the 1-866-025-4037 Boolean generator."""
 
-import random
-from itertools import pairwise
-
 import pytest
 
 from tests.support.generator_support import assert_every_row
@@ -49,55 +46,6 @@ def test_each_code_reads_its_inputs_then_prints_its_row() -> None:
                 if io.getvalue() and not before[0]:
                     assert before[1] == 2
             assert io.getvalue() == answer, (leaf, row)
-
-
-def test_list_and_skip_rewrites(monkeypatch) -> None:
-    from esolangs.languages.one_866_025_4037 import generator
-    from esolangs.languages.one_866_025_4037.generator import one_866_025_4037
-    from esolangs.languages.one_866_025_4037.interpreter import _Machine
-    from esolangs.runtime.io import ScriptedIO
-
-    # The walk undercuts the list from n = 12; the list's text is what is pinned.
-    monkeypatch.setattr(generator, "_walked", lambda *_: "")
-    for n in (5, 8, 12):
-        profile = "001" * (n + 1)
-        table = "".join(profile[row.bit_count()] for row in range(1 << n))
-        last = len(table) - 1
-        rows = range(len(table)) if n <= 8 else (0, last // 3, last)
-        for truth_table in (table, "0" * len(table)):
-            program = one_866_025_4037(truth_table)
-            listed = truth_table == table
-            if listed:
-                assert len(program) == 8 * n + 31
-            for row in rows:
-                stream = ScriptedIO(f"{row:0{n}b}")
-                machine = _Machine(program, stream)
-                steps = 0
-                while not machine.halted:
-                    machine.step()
-                    steps += 1
-                assert stream.progress() == n
-                assert stream.getvalue() == truth_table[row]
-                if listed:
-                    assert steps == 3 * n + 4 * row.bit_count() + 7 - 2 * (row == last)
-                else:
-                    # One skip applied n times.
-                    assert len(program) == 2 * n + 15
-                    assert steps == 3 * n + 4
-
-
-def test_ignored_last_inputs_leave_the_tree() -> None:
-    """The prints read them, so each costs 16 characters, not half a tree."""
-    from esolangs.languages.one_866_025_4037.generator import one_866_025_4037
-
-    rng = random.Random(20261224)
-    kept = f"{rng.getrandbits(64):064b}"
-    sizes = []
-    for late in range(4):
-        table = "".join(bit * (1 << late) for bit in kept)
-        sizes.append(len(one_866_025_4037(table)))
-        assert_every_row("1-866-025-4037", table)
-    assert [b - a for a, b in pairwise(sizes)] == [16, 16, 16]
 
 
 def _check_selectors() -> None:

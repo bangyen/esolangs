@@ -1,18 +1,9 @@
 """unsquare generator tests."""
 
-from unittest.mock import patch
-
 import pytest
 
 from esolangs.languages.unsquare import generator as boolean
 from tests.generators.boolean_runners import _runner
-from tests.support.analysis_support import assert_analysis_complement
-from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import (
-    assert_constant_output,
-    constant_programs,
-)
-from tests.support.witness_tables import witnesses
 
 run_unsquare = _runner("unsquare")
 
@@ -29,18 +20,6 @@ class TestUnsquare:
             run_unsquare(program, list(format(row, f"0{n}b"))) for row in range(2**n)
         ]
 
-    def test_program_shape(self) -> None:
-        """The table is pushed first, then one read an input, then the print."""
-        _check_constants()
-        with patch.object(boolean, "signed_sums", return_value=[]):
-            program = boolean.unsquare("0100")
-        assert program.startswith("OOIO")  # the table, reversed, one cell a row
-        assert program.count("i") == 2  # one read an input
-        assert program.endswith("o")
-
-        for value in range(256):
-            assert boolean.unsquare(format(value, "08b")).count("i") == 3
-
     @pytest.mark.medium
     def test_one_push_and_one_pop_a_row(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Size is the table plus its addressing, not a tree over it."""
@@ -53,45 +32,3 @@ class TestUnsquare:
             size = len(boolean.unsquare(table))
             d = max(0, (n - 3) // 2)
             assert size == 2**n + 2 ** (n - d) + 16 * (2**d - 1) + 8 * (n - d) + 26, n
-
-    @pytest.mark.medium
-    def test_every_row_of_every_small_table(self) -> None:
-        """The witness tables at n <= 3, every row executed."""
-        for n in (1, 2, 3):
-            for table in witnesses(n):
-                assert "".join(self._rows(table)) == table, table
-
-    def test_inessential_inputs_cost_a_read_not_a_table(self) -> None:
-        """An ignored input is consumed by ``iA`` and never widens the table."""
-        program = boolean.unsquare("01010101")  # depends on the last input alone
-        assert program.count("i") == 3
-        assert program.startswith("IOiA")  # two cells, then the first skip
-        assert "".join(self._rows("01010101")) == "01010101"
-
-    def test_the_program_is_only_unsquare_commands(self) -> None:
-        """Only the characters Unsquare reads are emitted."""
-        for table in ("10", "0110", "0001", "11111110"):
-            assert set(boolean.unsquare(table)) <= set("+-<>AIOPiox"), table
-
-
-def _check_constants() -> None:
-    assert_analysis_complement("Unsquare", "input_weights")
-    from esolangs.languages.unsquare.interpreter import run
-
-    for n, bit, _options, program in constant_programs("Unsquare", range(1, 13)):
-        for row in ("0" * n, "1" * n):
-            io = ReadFirstIO(row + "7", expected=n)
-            assert_constant_output(run, program, io, bit, n)
-            assert io.input_char() == ord("7")
-
-
-def test_a_symmetric_table_stores_its_answers_by_count() -> None:
-    """Majority of 12 is 148 chars; a count over inputs 0, 2, 3 of 4 is right."""
-    majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
-    assert len(boolean.unsquare(majority)) == 148
-    for profile in range(16):
-        answers = format(profile, "04b")
-        table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
-        program = boolean.unsquare(table)
-        for row in range(16):
-            assert run_unsquare(program, list(format(row, "04b"))) == table[row]

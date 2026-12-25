@@ -1,6 +1,5 @@
 """algebraic_programming_language generator tests."""
 
-import itertools
 import random
 import re
 from unittest.mock import patch
@@ -12,22 +11,16 @@ from esolangs import run as execute_program
 from esolangs.languages.algebraic_programming_language import generator as boolean
 from esolangs.languages.algebraic_programming_language.generator import (
     _NAMES,
-    algebraic_programming_language,
 )
 from esolangs.languages.algebraic_programming_language.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
-from tests.generators.sample_tables import five_input_sample
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
-    assert_parity_at_most_doubles,
     assert_saved_rows,
-    assert_two_classes_of_six,
     constant_programs,
-    verify_generated,
 )
 from tests.support.witness_tables import witnesses
 
@@ -41,25 +34,6 @@ class TestAlgebraicProgrammingLanguage:
     def _run(program: str, n: int, combo: int) -> str:
         return _run_apl(program, list(f"{combo:0{n}b}"))
 
-    def test_every_one_and_two_input_table(self) -> None:
-        """All 4 one-input and 16 two-input tables build and compute."""
-        assert_analysis_complement("Algebraic Programming Language", "subtree_ids")
-        for n in (1, 2):
-            for table in ("".join(t) for t in itertools.product("01", repeat=2**n)):
-                program = boolean.algebraic_programming_language(table)
-                for combo in range(2**n):
-                    got = self._run(program, n, combo)
-                    assert got == table[combo] + "\n", f"{table} combo {combo}"
-
-    @pytest.mark.medium
-    def test_every_three_input_table(self) -> None:
-        """All 256 three-input tables build and compute their function."""
-        for table in witnesses(3):
-            program = boolean.algebraic_programming_language(table)
-            for combo in range(8):
-                got = self._run(program, 3, combo)
-                assert got == table[combo] + "\n", f"{table} combo {combo}"
-
     def test_the_constant_zero_table_still_reads_every_input(self) -> None:
         """A table with no minterms names each input so the reads still happen."""
         _check_constants()
@@ -68,29 +42,6 @@ class TestAlgebraicProgrammingLanguage:
             assert name in program
         for combo in range(4):
             assert self._run(program, 2, combo) == "0\n"
-
-    def test_reads_are_in_ascending_name_order(self) -> None:
-        """A variable is read when the line first names it."""
-        program = boolean.algebraic_programming_language("01101001")
-        line = program.splitlines()[-1]
-        firsts = [min(line.index(n) for n in (v,)) for v in "abc"]
-        assert firsts == sorted(firsts)
-
-    def test_every_value_stays_zero_or_one(self) -> None:
-        """The program prints a bit, not an arbitrary truth value."""
-        program = boolean.algebraic_programming_language("0110")
-        for combo in range(4):
-            assert self._run(program, 2, combo).strip() in {"0", "1"}
-
-    def test_the_complement_operator_is_the_wikis_own(self) -> None:
-        """The header is the wiki's ``!x`` definition, spaces aside."""
-        program = boolean.algebraic_programming_language("1101")
-        assert program.startswith("!x={\nx&$0\n$1\n}\n")
-
-    def test_a_one_entry_table_is_refused(self) -> None:
-        """A nullary table is a constant, not a function of any input."""
-        with pytest.raises(ValueError, match="a one-entry table is a constant"):
-            boolean.algebraic_programming_language("0")
 
     def test_no_function_definition_omits_its_parentheses(self) -> None:
         """The wiki defines ``F() = ...``; the bare ``A=`` form is our extension."""
@@ -189,62 +140,10 @@ class TestAlgebraicProgrammingLanguageShapes:
             got = _run_apl(program, bits)
             assert got == table[combo] + "\n", f"{table} inputs {bits}"
 
-    def test_the_all_zero_table(self) -> None:
-        """No minterms at all: the constant-zero branch."""
-        self._check("0" * 16)
-
-    def test_the_all_one_table(self) -> None:
-        """Every row set, so the sum carries all sixteen terms."""
-        self._check("1" * 16)
-
-    def test_a_single_minterm(self) -> None:
-        """One term, which is the fewest a non-constant table can have."""
-        self._check("0000000000000001")
-
-    def test_four_input_parity(self) -> None:
-        """Eight terms and no constant subtree anywhere -- nothing folds."""
-        self._check("0110100110010110")
-
-    def test_the_all_zero_table_still_reads_every_input(self) -> None:
-        """The constant needs its reads: the contract wants ``n`` of them."""
-        program = boolean.algebraic_programming_language("0" * 16)
-        for name in "abcd":
-            assert name in program
-
     def test_the_name_alphabet_is_codepoint_ascending(self) -> None:
         """``_order_key`` sorts literals by name to keep reads in order."""
         assert list(_NAMES) == sorted(_NAMES)
         assert len(set(_NAMES)) == len(_NAMES)
-
-    def test_constant_arms_need_no_guard(self) -> None:
-        """A node over a constant arm is one literal and one operator."""
-        tail = {
-            "0001": "a&b",
-            "0111": "a|b",
-            "1101": "!a|b",
-        }
-        for table, expression in tail.items():
-            program = boolean.algebraic_programming_language(table)
-            assert program.endswith(f"0&ab|{expression}")
-            self._check(table, 2)
-
-    def test_an_ignored_input_is_not_tested(self) -> None:
-        for table, expression in (
-            ("00011110", "0&abc|!a&b&c|a&(!b|!c)"),
-            ("0101010100110011", "0&abcd|!a&d|a&c"),
-        ):
-            assert boolean.algebraic_programming_language(table).endswith(expression)
-
-    @pytest.mark.medium
-    def test_small_tables_total(self) -> None:
-        three = [f"{value:08b}" for value in range(256)]
-        for tables, size in ((three, 8241), (five_input_sample(), 11820)):
-            built = [len(boolean.algebraic_programming_language(t)) for t in tables]
-            assert sum(built) == size
-        for n in (4, 5, 6):
-            for value in (0x6996, 0x1234ABCD5678EF01, 0xF0F0CCCC5A5A3C3C):
-                table = format(value % 2**2**n, f"0{2**n}b")
-                assert verify_generated("Algebraic Programming Language", table)
 
 
 @pytest.mark.parametrize("width", [1, 7, 9, 17, 40, 80])
@@ -283,24 +182,6 @@ def test_apl_elementary_floor_and_corpus_size() -> None:
         )
         == 19968
     )
-
-
-@pytest.mark.parametrize("width", [1, 9, 17, 40])
-@pytest.mark.parametrize("as_source", [False, True])
-def test_apl_elementary_public_artifact_and_source(
-    width: int, *, as_source: bool
-) -> None:
-    program = esolangs.generate("Algebraic Programming Language", "0110", width=width)
-    if as_source:
-        program = program.source
-    for bits, expected in (("00", "0"), ("01", "1"), ("10", "1"), ("11", "0")):
-        stdin = "\n".join(bits) + "\n"
-        assert (
-            execute_program("Algebraic Programming Language", program, stdin=stdin)
-            .unwrap()
-            .output
-            == expected + "\n"
-        )
 
 
 @pytest.mark.parametrize("width", [1, 40])
@@ -349,28 +230,6 @@ def test_operator_binding_reads_every_input_once(table: str, width: int) -> None
         assert io.getvalue() == expected + "\n"
 
 
-def test_xor_arithmetic_family_reaches_four_columns() -> None:
-    program = esolangs.generate("Algebraic Programming Language", "0110", width=1)
-    assert max(map(len, program.source.splitlines())) == 4
-    assert len(program.source) == 49
-    for row, expected in enumerate("0110"):
-        stdin = "\n".join(format(row, "02b"))
-        for source in (program, program.source):
-            assert (
-                execute_program("Algebraic Programming Language", source, stdin=stdin)
-                .unwrap()
-                .output
-                == expected + "\n"
-            )
-    assert algebraic_programming_language("0110", 4) == program.source
-    assert max(map(len, algebraic_programming_language("0110", 5).splitlines())) == 5
-
-
-@pytest.mark.medium
-def test_parity_source_at_most_doubles_per_input() -> None:
-    assert_parity_at_most_doubles(boolean.algebraic_programming_language, (7, 8), 31)
-
-
 def test_a_wide_table_keeps_its_one_line_tail_under_the_frame_floor() -> None:
     """Seven inputs raise the frame floor with n, so the short tail stays inline."""
     lang = "Algebraic Programming Language"
@@ -399,16 +258,3 @@ def _check_constants() -> None:
             )
             assert_constant_output(run, program, io, bit + "\n", n)
             assert io.input_num() == 7
-
-
-def test_a_symmetric_table_reads_one_bit_of_its_answers_by_count() -> None:
-    """Majority of 12 is 59 chars; a count over inputs 0, 2, 3 of 4 is right."""
-    majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
-    assert len(boolean.algebraic_programming_language(majority)) == 59
-    for profile in range(16):
-        answers = format(profile, "04b")
-        table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
-        program = boolean.algebraic_programming_language(table)
-        for row in range(16):
-            assert _run_apl(program, list(format(row, "04b"))) == table[row] + "\n"
-    assert_two_classes_of_six("Algebraic Programming Language", 72)

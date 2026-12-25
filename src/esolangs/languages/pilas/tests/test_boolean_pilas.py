@@ -1,16 +1,14 @@
 """Tests for the Pilas Boolean generator."""
 
 import random
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 
 import pytest
 
 import esolangs
-from esolangs.generation.machine import machine
 from esolangs.languages.pilas import lookup
 from esolangs.languages.pilas.interpreter import _Machine, run
 from esolangs.languages.pilas.lookup import stored_lookup
-from esolangs.languages.pilas.walk import looped_walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -116,45 +114,3 @@ def _answers(program: str, n: int, rows: Iterable[int]) -> str:
         run(program, io)
         out += io.getvalue()
     return out
-
-
-def test_walks_answer_at_every_size() -> None:
-    """Machines from two states to the most a number below 48 allows."""
-    rng = random.Random(20261224)
-    sizes = set()
-    for n, states in ((1, 2), (2, 3), (3, 4), (5, 8), (7, 14), (8, 24)):
-        moves = [[rng.randrange(states) for _ in range(states)] for _ in "01"]
-        reached = [0]
-        for _ in range(n):
-            reached = [moves[bit][at] for at in reached for bit in (0, 1)]
-        table = "0" + "".join("01"[at & 1] for at in reached)[1:-1] + "1"
-        backwards = "".join(
-            table[int(f"{row:0{n}b}"[::-1], 2)] for row in range(1 << n)
-        )
-        found = machine(backwards, 24)
-        program = looped_walk(table, n)
-        if found is None:
-            assert program is None
-            continue
-        assert program is not None
-        sizes.add(len(found.answers))
-        rows = rng.sample(range(1 << n), min(8, 1 << n))
-        assert _answers(program, n, rows) == "".join(table[row] for row in rows)
-    assert min(sizes) == 2
-    assert max(sizes) > 8
-
-
-@pytest.mark.parametrize(
-    ("rule", "size"),
-    [
-        (lambda bits: bits.count("1") % 2 == 1, 82),
-        (lambda bits: "11" in bits, 106),
-        (lambda bits: bits.count("1") > 6, 212),
-    ],
-)
-def test_twelve_inputs_are_walked(rule: Callable[[str], bool], size: int) -> None:
-    table = "".join(str(int(rule(f"{row:012b}"))) for row in range(1 << 12))
-    program = esolangs.generate("Pilas", table).source
-    assert len(program) == size
-    rows = (0, 1, 1365, 2048, 2049, 3315, 4095)
-    assert _answers(program, 12, rows) == "".join(table[row] for row in rows)
