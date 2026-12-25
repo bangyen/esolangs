@@ -166,7 +166,7 @@ def _walked(truth_table: str, n: int, moduli: MammalianModuli) -> str | None:
     if (moduli.cell_modulus, moduli.io_modulus) != (256, 255):
         return None
     used = essential_inputs(truth_table, n)
-    first, end = used[0], used[-1] + 1
+    first, end = min(used, default=0), max(used, default=0) + 1
     found = machine(read_at(truth_table, list(range(first, end)), n))
     if found is None:
         return None
