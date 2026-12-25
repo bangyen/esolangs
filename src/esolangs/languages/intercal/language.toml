@@ -6,17 +6,17 @@ backlinks = 100
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "sixteen-row words selected by checkerboard masks; a table symmetric in the inputs it reads takes its answer off how many are set, and one that few states answer looks each move up in an array"
+qualification = "sixteen-row words, two mingled, of which a mask that five inputs build takes one bit, and one mask for each five more takes one of 32 such bits; a table symmetric in the inputs it reads takes its answer off how many are set, and one that few states answer looks each move up in an array"
 evidence = "docs/proofs/intercal-size.md"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 67 }
-"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 90 }
-"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 96 }
+"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 84 }
+"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 92 }
 "0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 62 }
 "01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 68 }
 "0110100110010110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 73 }
-"1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 117 }
+"1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 113 }
 "11111110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 67 }
 
 [catalogue]
@@ -45,14 +45,14 @@ archive_context = { audited = "2026-10-19" }
 [ablations.packed_words_20261203]
 seed = 1847
 kind = "measurement"
-audited = 2026-12-03
+audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1240 }
+source = { unit = "chars", value = 959 }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.intercal.generator:intercal_request"
-notes = "One 16-bit literal stores sixteen answers. Alternating-bit masks select a word, and a one-hot mask selects its bit. Three random tables per arity (seeds 184700+n through 184702+n) save 57.6% and 60.3% at seven and eight inputs, peaking at 63.2% at eleven and saving 61.9% at twelve."
+notes = "One 16-bit literal stores sixteen answers. A mask with one bit set, which five inputs build, takes one bit of two mingled literals, and the next one of 32 such bits. A tree used to select a whole word of each two by a checkerboard mask an input, and the bit last: a select cost 8 chars a word, where mingling two single bits costs 3. Against that tree 0.801 on three random tables at n=12 and 0.858 over the 12 benchmark tables, none longer. Mean chars on random tables before and after: n=6 240 / 200, n=8 494 / 369, n=10 1238 / 955, n=12 3980 / 3194, n=14 14692 / 12008."
 
 [audits]
 plain_rewrite = 2026-10-22
@@ -81,7 +81,7 @@ construction = "esolangs.languages.intercal.generator:intercal_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1240
+size = 959
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.intercal.generator:intercal_request"

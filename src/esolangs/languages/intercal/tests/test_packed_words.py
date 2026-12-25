@@ -16,8 +16,9 @@ from tests.support.generator_support import run_filled
     [
         (1, (0,)),
         (4, (0, 1, 2, 3)),
+        (5, tuple(range(5))),
         (8, tuple(range(8))),
-        # Ignored before the checkerboards, among them, in the mask and last.
+        # Ignored before the first mask, within both masks and last.
         (9, (1, 2, 4, 5, 7)),
         (9, (1, 2, 3, 5, 6, 7)),
     ],

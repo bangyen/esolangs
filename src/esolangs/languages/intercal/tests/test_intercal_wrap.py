@@ -19,7 +19,7 @@ from tests.support.evaluation import _evaluate
 
 def test_intercal_token_floor_and_wrapped_corpus_size() -> None:
     assert max(map(len, intercal("0110", 1).splitlines())) == 6
-    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 33675
+    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 33251
 
 
 @pytest.mark.parametrize("width", [1, 6, 40])
@@ -93,15 +93,15 @@ def test_balance_stays_within_five_percent_of_every_fit_width(seed: int) -> None
 
 
 @pytest.mark.parametrize(
-    ("n", "side"), [(7, 34), pytest.param(8, 41, marks=pytest.mark.medium)]
+    ("n", "side"), [(7, 30), pytest.param(8, 36, marks=pytest.mark.medium)]
 )
 def test_balance_packs_short_statements_into_shared_rows(n: int, side: int) -> None:
     """Seed n: statements start at DO/PLEASE, so a row holds several."""
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("INTERCAL", table, balance=True)
     assert balance_score(balanced.source)[0] == side
-    # The walk of two adjacent ones stores a move a statement.
-    moves = "".join(str(int("11" in f"{row:b}")) for row in range(1 << n))
+    # The walk of two adjacent ones, from n=8, stores a move a statement.
+    moves = "".join(str(int("11" in f"{row:b}")) for row in range(1 << 9))
     packed = esolangs.generate("INTERCAL", moves, balance=True).source
     assert any(
         row.count("DO ") + row.count("PLEASE ") > 1 for row in packed.splitlines()
