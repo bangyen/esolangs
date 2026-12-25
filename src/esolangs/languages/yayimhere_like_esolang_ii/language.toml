@@ -88,6 +88,11 @@ tests = [
     "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_all_two_input_truth_tables",
 ]
 
+[deep_arities]
+# The dense differences read 4.42, 3.76 and 3.87 at n=12, 13 and 14, where 4 is linear:
+# at the default 12 one step past the last route change reads as growth.
+linearity = 14
+
 [proof_status]
 labels = ["tree"]
 qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. The table is a balanced [tree of pairs](yayimhere-profile.md) that one picker halves an input, its leaves coding one row or two and written as pairs or as arguments that build them; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
