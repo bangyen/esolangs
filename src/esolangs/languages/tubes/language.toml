@@ -25,7 +25,7 @@ generation_work = 15
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read; a table few states answer is walked, the pointer's lane being the state and the memory pointer the count"
+qualification = "a junction of the code holds two entries, or row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read; a table few states answer is walked, the pointer's lane being the state and the memory pointer the count"
 
 [evidence]
 version = 1
@@ -42,13 +42,13 @@ construction = "esolangs.languages.tubes.generator:tubes_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1769
+size = 1721
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
 
 [catalogue]
-folding_constant = "memory keeps a cell a row and the inputs only move the pointer, so no branch skips a span; at n=8 a constant table is 12 or 13 chars and one with a constant half 659 or 737, against 659 for random"
+folding_constant = "a junction costs one cell whatever its two entries, and the inputs only move the pointer, so no branch skips a span; at n=8 a constant table is 12 or 13 chars and one with a constant half 623, as is random"
 
 [ablations]
 version = 1
@@ -69,24 +69,24 @@ notes = "The lookup raced binary place values against weight 1 each on a symmetr
 [ablations.memory_lookup_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1764, unit = "cells" }
+source = { value = 1681, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.tubes.generator:tubes_request"
-notes = "Row lookup (memory row walked by weighted double lines, since replaced by the plane at 1,764 cells): 3 rows by 1,537, 4,611 cells; the screening probe's decision tree draws 512 by 512, 262,144 cells (32 sampled rows correct each; notes/ablations/tubes_probe_compare.py)."
+notes = "Row lookup (memory row walked by weighted double lines, since replaced by a plane at 1,764 cells and on 2026-12-25 by the junctions at 1,681): 3 rows by 1,537, 4,611 cells; the screening probe's decision tree draws 512 by 512, 262,144 cells (32 sampled rows correct each; notes/ablations/tubes_probe_compare.py)."
 
-[ablations.plane_20261217]
+[ablations.junctions_20261225]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1764, unit = "cells" }
+source = { value = 1681, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.tubes.generator:tubes_request"
-notes = "Plane: the table in an R x C memory block written by a snake, high inputs moving down and low inputs right on a 0 bit: 1,962 cells with a row a cell against the row lookup's 4,611 (n=10 random 1847).  Mean area saving over 200 random tables: 0% n=5, 14.1% n=6, 34.8% n=7, 45.7% n=8, 52.5% n=9, 56.6% n=10, 61.0% n=12 (notes/bar-audit/tubes2d_price.py)."
+notes = "The table as junctions in the code, two entries a cell, where a snake wrote it into a block of memory, one or two rows a cell. Cells of random 1847 at n=8 / 10 / 12 / 14: 650 -> 600, 1,764 -> 1,681, 6,552 -> 5,329, 23,052 -> 18,769. The three random tables at n=12 0.840; the 12 benchmark tables 1.020 (1.050, 1.021 and 0.990 at n=8, 10 and 12), as a junction costs the same whatever it holds and a sparse row did not: prime 4,284 -> 5,329 at n=12. Beside the junctions both planes save 3.9% there and nothing on the random three, so they went. 7,108 rows of the junctions alone, with every set of ignored inputs that leaves six at n=6 to 9, and 552 of the generator right."
 
 [ablations.double_splitter_20261127]
 kind = "replay"
@@ -104,7 +104,7 @@ notes = "The splitter's double exit saves one column and one command per essenti
 arity = 13
 rule = "random"
 seed = 1847
-size = 12083
+size = 10073
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -114,13 +114,12 @@ version = 3
 construction = "esolangs.languages.tubes.generator:tubes_request"
 
 [resource_evidence.execution]
-# A row lookup or plane runs O(T) cells.
+# A row lookup runs O(T) cells, the junctions O(sqrt(T)).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A plane writes one (x, y, 1) cell a 1 entry at coordinate widths: O(T log T)
-# bits.
+# A row lookup writes a cell a 1 entry at coordinate widths: O(T log T) bits.
 growth = "T log T"
 unit = "bits"
 
@@ -156,13 +155,13 @@ audited = 2026-12-24
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "A table few states answer walks them in one loop: the function pointer's lane is the state, three rows each, and the memory pointer steps west to a marker that ends the inputs. Cells at n=6 / 8 / 10 / 12: two adjacent ones 270 -> 121, 486 -> 132, 624 -> 143, 752 -> 143; contains 101 237 -> 169, 558 -> 169, 1,440 -> 196, 4,554 -> 224; runs of 1s by threes 5,950 -> 264 and longest run odd (20 states) 6,192 -> 1,984 at n=12. The smallest of 22 named state orders ships, none by a traversal: breadth- and depth-first ones were 5% smaller over 385 random machines (n=8 to 11, 3 to 10 states) and gave 1,488 for longest run odd, but generators may not use them. Where no order routes the older layouts ship (12 of 400 machines). The forced walks of 6,916 tables ran 139,526 rows right with those two in the race, reading every input once, and 60 of 60 machines with their answers flipped missed every row tried; 400 tables more ran 19,438 rows right without."
 
-[ablations.plain_audit_20261224]
+[ablations.plain_audit_20261225]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1764, unit = "cells" }
+source = { value = 1681, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.tubes.generator:tubes_request"
-notes = "On the 12 benchmark tables at n=8, 10 and 12, by area, the row lookup is the base and four routes stay: signed weights 0.698, the plane 0.755, the state walk 0.718, and two rows a cell of a plane 0.973, but 0.874 on three random tables at n=12. One pairing serves: the best of six by table, the last input's answers exchanged in half, reads 0.861 there. Gone, each priced beside the first three: the walk over two numbers 0.985, the diagram of distinct subtables and the split of a table 1.000."
+notes = "On the 12 benchmark tables at n=8, 10 and 12, by area, the row lookup is the base and three routes stay: signed weights 0.707, the junctions 0.770 and 0.289 on three random tables at n=12, the state walk 0.745. Gone: the planes, one row or two a cell (junctions_20261225), the walk over two numbers 0.985, the diagram of distinct subtables and the split of a table 1.000."
