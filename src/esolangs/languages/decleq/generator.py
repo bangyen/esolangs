@@ -73,18 +73,20 @@ def decleq(truth_table: str) -> str:
     # only essential ones pay normalization. The historical full-routing race
     # remains rejected ([ablations.routing_race_figures]).
     reduced = read_at(truth_table, essential, n)
-    programs = [
-        _CodeBuilder(reduced, n, essential).build(),
-        *(
-            _SignedBuilder(reduced, n, essential, signed).build()
-            for signed in signed_lookups(input_weights(truth_table, n))
-        ),
-    ]
+    programs = [_CodeBuilder(reduced, n, essential).build()]
     if len(essential) >= 3:
         programs.append(Lookup(n, essential).emit(reduced))
     if walked := _walked(truth_table, n, essential):
         programs.append(walked)
-    return min(programs, key=len)
+    least = min(map(len, programs))
+    # A step between outputs but the first is an instruction, at least six
+    # characters: a sum that cannot win is not built, up to four a table.
+    signed = [
+        _SignedBuilder(reduced, n, essential, found).build()
+        for found in signed_lookups(input_weights(truth_table, n))
+        if 6 * (found.table.count("01") + found.table.count("10") - 1) <= least
+    ]
+    return min((programs[0], *signed, *programs[1:]), key=len)
 
 
 def _walked(truth_table: str, n: int, essential: list[int]) -> str | None:
