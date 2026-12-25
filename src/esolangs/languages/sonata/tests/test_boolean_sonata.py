@@ -30,12 +30,12 @@ def test_every_row_prints_its_answer() -> None:
 
 @pytest.mark.medium
 def test_rows_in_symbols_answer() -> None:
-    """The stored table gives way to symbols of several rows from eight inputs."""
+    """The stored table gives way to symbols of several rows from nine inputs."""
     language = esolangs.Language("Sonata")
     for witness in construction_boundaries("Sonata")["stored_to_packed_lookup"]:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
-        assert ("u_I^s->^suu_I" in artifact.source) == (n == 8)
+        assert ("u_I^s->^suu_I" in artifact.source) == (n == 9)
         assert_saved_rows(language, artifact, table, range(0, len(table), 7))
         for invalid in ("0" * (n - 1), "1" * (n + 1)):
             assert run("Sonata", artifact.source, stdin=invalid).unwrap().output == (
@@ -52,6 +52,17 @@ def test_every_symbol_size_answers_every_row(size: int) -> None:
         program = boolean._packed(table, size, bits, bits)
         for row, answer in enumerate(table):
             output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
+            assert output[-2:] == f"={answer}"
+
+
+def test_a_pair_a_symbol_answers_every_row() -> None:
+    """The last input answers for 01, and indexes 10."""
+    bits = boolean._bits(3)
+    for value in range(256):
+        table = f"{value:08b}"
+        program = boolean._paired(table, bits, bits)
+        for row, answer in enumerate(table):
+            output = run("Sonata", program, stdin=f"{row:03b}").unwrap().output
             assert output[-2:] == f"={answer}"
 
 

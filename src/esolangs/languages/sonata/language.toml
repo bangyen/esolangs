@@ -3,20 +3,20 @@
 
 [construction_boundaries]
 two_input_constant_guard = { tables = [{ arity = 1, rule = "one" }, { arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_sonata.py::test_every_row_prints_its_answer" }
-stored_to_packed_lookup = { tables = [{ arity = 7, rule = "dense" }, { arity = 8, rule = "dense" }], benchmark = false, test = "test_boolean_sonata.py::test_rows_in_symbols_answer" }
+stored_to_packed_lookup = { tables = [{ arity = 8, rule = "dense" }, { arity = 9, rule = "dense" }], benchmark = false, test = "test_boolean_sonata.py::test_rows_in_symbols_answer" }
 
 [curation]
 backlinks = 2
 admitted = 2026-10-21T23:43:42-04:00
 
 [deep_arities]
-# Symbols of several rows start at n=8, so the default 8 has no rung past them; the
-# bits then grow 1.74 to 1.97 an input from n=10 to 14.
-workspace = 10
+# Pairs from n=7 and symbols of several rows from n=9 move the size below the default 8;
+# the bits then grow 1.95 to 2.05 an input at n=12 and 13.
+workspace = 12
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one rule a row answering 1 and one for the rest; from three inputs the essential input bits may double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them; an entry may be a symbol for up to eight rows, renamed step by step to the first one, whose rule writes a string holding every symbol's rows, each step adding a unit; a table few states answer is rules that eat a bit each"
+qualification = "one rule a row answering 1 and one for the rest; from three inputs the essential input bits may double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them; an entry may be a symbol for two rows, the last input picking one, or for up to eight, renamed step by step to the first one, whose rule writes a string holding every symbol's rows, each step adding a unit; a table few states answer is rules that eat a bit each"
 
 [ablations]
 archive_refs = [
@@ -47,8 +47,21 @@ audited = 2026-12-25
 construction = "esolangs.languages.sonata.generator:sonata_request"
 notes = "A symbol held four rows and a rule of 14 characters wrote each one's out. Now a string holds every run of k rows once, and a symbol's rule of 9 characters renames it to the one whose rows start a place before, a unit more for each, until the first is rewritten to the string. Random tables at n=8 / 10 / 12 / 14: 0.842, 0.924, 0.936, 0.793; the 12 benchmark tables at n=12 0.997, four shorter and two longer, 1,239 -> 1,304, which have few distinct blocks of four. The rule that takes the input keeps an s-var a bit, so input of another length still halts unanswered: 36 characters at n=12, without which it is 0.911."
 
+[ablations.pairs_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 368, after = 269, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 85, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.sonata.generator:sonata_request"
+notes = "A symbol may hold two rows, 0 and 1 for equal ones; the last input stays behind the table and answers where the head is a, for 01, and indexes 10 where it is b. Random tables at n=7 / 8 against the rest of the generator: 0.852, 0.868; from n=9 more rows a symbol are shorter. No table is longer. Two rows a symbol were removed at 0.983 of the 12 benchmark tables."
+
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table is one rule (25 chars at n=10), and a constant half still takes its table symbols: 310 chars at n=8, as for random"
+folding_constant = "there is no tree to fold; a constant table is one rule (25 chars at n=10), and a constant half still takes its table symbols: 269 chars at n=8, as for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 19 }

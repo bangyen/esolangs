@@ -5,14 +5,16 @@ rule answers 0 (:func:`_rows`); a constant table is that last rule.  From three 
 a rule with one s-var a bit may keep the essential bits and append their table
 (:func:`_indexed`): each kept bit doubles a unary index between ``@`` and ``#`` in one
 rewrite (``_U_U``, or ``_U_Uu`` for a 1), each ``u`` strips a table entry, and
-``@#^x_T->=^x`` leaves the answer.  A symbol may hold several rows (:func:`_packed`).
+``@#^x_T->=^x`` leaves the answer.  A symbol may hold two
+rows (:func:`_paired`) or several (:func:`_packed`).
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is rules
 that eat one bit each, a marker naming the state (:func:`_walk`; n=12 two
 adjacent ones: 130 chars).
 
 Size:
-    At most (n + 5)T + 2n + 5 chars as rows, T + 4n + 80 stored and
+    At most (n + 5)T + 2n + 5 chars as rows, T + 4n + 80 stored,
+    T/2 + 4n + 109 in pairs and
     T/k + 10*2^k + 2k + 4n + 106 at k rows a symbol. n=4 parity: 72 chars,
     n=10 random 1847: 570 chars.
 
@@ -37,9 +39,11 @@ _RULES = """\
 0_R@_U#_T->_R@_U_U#_T
 1_R@_U#_T->_R@_U_Uu#_T
 @u_U#^x_T->@_U#_T
-@#^x_T->=^x
+{pairs}@#^x_T->=^x
 {bits}->{kept}@#{stored}
 """
+#: The last input answers where a pair of rows is 01, and indexes 10.
+_PAIRS = "@#a_T^z->=^z\n@#b_T^z->^z@#10\n"
 #: The same with symbols: the index strips one for its rows, and ``R`` is the bits
 #: and then the table.  What is left of it goes behind the head symbol, one more
 #: than the rows to skip, and each rename in ``{chain}`` sends the symbol to the end,
@@ -55,6 +59,7 @@ u_I^s->^suu_I
 +_T^x->=^x
 {bits}->{kept}{stored}@
 """
+_PAIR = {"00": "0", "01": "a", "10": "b", "11": "1"}
 #: Rows a symbol may stand for.
 _SIZES = range(3, 9)
 #: Symbols: no digit, and no character of the rules'.
@@ -112,9 +117,17 @@ def _indexed(table: str, n: int) -> str | None:
     entries = read_at(table, used, n)
     # One s-var a bit, so input of another length halts unanswered.
     bits, kept = _bits(n), "".join(f"^{_name(k)}" for k in used)
-    plain = _RULES.format(bits=bits, kept=kept, stored=entries)
+    plain = _RULES.format(bits=bits, kept=kept, stored=entries, pairs="")
+    paired = _paired(entries, bits, kept)
     packed = [_packed(entries, size, bits, kept) for size in _SIZES]
-    return min([plain, *packed], key=len)
+    return min(filter(None, [plain, paired, *packed]), key=len)
+
+
+def _paired(entries: str, bits: str, kept: str) -> str | None:
+    """Store two rows a symbol, the last bit kept behind them to pick one."""
+    pairs = [_PAIR[entries[at : at + 2]] for at in range(0, len(entries), 2)]
+    stored = "".join(pairs) + kept[-2:]
+    return _RULES.format(bits=bits, kept=kept[:-2], stored=stored, pairs=_PAIRS)
 
 
 def _packed(entries: str, size: int, bits: str, kept: str) -> str:
