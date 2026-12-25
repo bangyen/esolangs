@@ -32,5 +32,6 @@ ROUTES = {
     ),
     "signed weights": ("signed_sums", []),
     "plane": ("_plane", None),
+    "two rows a cell": ("_PAIRED", (False,)),
     "state walk": ("machine", None),
 }

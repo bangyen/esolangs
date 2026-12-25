@@ -42,7 +42,7 @@ construction = "esolangs.languages.tubes.generator:tubes_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1979
+size = 1769
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -69,24 +69,24 @@ notes = "The lookup raced binary place values against weight 1 each on a symmetr
 [ablations.memory_lookup_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1962, unit = "cells" }
+source = { value = 1764, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.tubes.generator:tubes_request"
-notes = "Row lookup (memory row walked by weighted double lines, since replaced by the plane at 1,962 cells): 3 rows by 1,537, 4,611 cells; the screening probe's decision tree draws 512 by 512, 262,144 cells (32 sampled rows correct each; notes/ablations/tubes_probe_compare.py)."
+notes = "Row lookup (memory row walked by weighted double lines, since replaced by the plane at 1,764 cells): 3 rows by 1,537, 4,611 cells; the screening probe's decision tree draws 512 by 512, 262,144 cells (32 sampled rows correct each; notes/ablations/tubes_probe_compare.py)."
 
 [ablations.plane_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1962, unit = "cells" }
+source = { value = 1764, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.tubes.generator:tubes_request"
-notes = "Plane: the table in an R x C memory block written by a snake, high inputs moving down and low inputs right on a 0 bit: 1,962 cells against the row lookup's 4,611 (n=10 random 1847).  Mean area saving over 200 random tables: 0% n=5, 14.1% n=6, 34.8% n=7, 45.7% n=8, 52.5% n=9, 56.6% n=10, 61.0% n=12 (notes/bar-audit/tubes2d_price.py)."
+notes = "Plane: the table in an R x C memory block written by a snake, high inputs moving down and low inputs right on a 0 bit: 1,962 cells with a row a cell against the row lookup's 4,611 (n=10 random 1847).  Mean area saving over 200 random tables: 0% n=5, 14.1% n=6, 34.8% n=7, 45.7% n=8, 52.5% n=9, 56.6% n=10, 61.0% n=12 (notes/bar-audit/tubes2d_price.py)."
 
 [ablations.double_splitter_20261127]
 kind = "replay"
@@ -104,7 +104,7 @@ notes = "The splitter's double exit saves one column and one command per essenti
 arity = 13
 rule = "random"
 seed = 1847
-size = 13871
+size = 12083
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -159,10 +159,10 @@ notes = "A table few states answer walks them in one loop: the function pointer'
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1962, unit = "cells" }
+source = { value = 1764, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.tubes.generator:tubes_request"
-notes = "On the 12 benchmark tables at n=8, 10 and 12, by area, the row lookup is the base and three routes stay: signed weights 0.697, the plane 0.775, the state walk 0.718. A plane of two rows a cell in its place is 5.5% smaller, under the 10% that would buy its decoder. Gone, each priced beside the three: the walk over two numbers 0.985, the diagram of distinct subtables and the split of a table 1.000. The 36 programs are 7.9% larger in all, greater at n=12 68.5% the most."
+notes = "On the 12 benchmark tables at n=8, 10 and 12, by area, the row lookup is the base and four routes stay: signed weights 0.698, the plane 0.755, the state walk 0.718, and two rows a cell of a plane 0.973, but 0.874 on three random tables at n=12. One pairing serves: the best of six by table, the last input's answers exchanged in half, reads 0.861 there. Gone, each priced beside the first three: the walk over two numbers 0.985, the diagram of distinct subtables and the split of a table 1.000."

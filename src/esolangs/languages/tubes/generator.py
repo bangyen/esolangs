@@ -17,7 +17,9 @@ against 1,805 ([ablations.class_weights]).
 Plane: from 64 entries the table can instead fill a block of memory R
 rows by C columns, written by a snake of R code rows; high inputs move the
 pointer down a row per C of weight and low inputs right, so the unary
-moves are about R + C cells, not T (:func:`_plane`).
+moves are about R + C cells, not T (:func:`_plane`).  A cell may hold two
+rows: the last input picks one after the climb, and a decoder of 15 rows
+prints it (:func:`_decode_pair`).
 
 Walk: a table few states answer is walked, the state being the function
 pointer's lane and the memory pointer counting the inputs, three rows a state
@@ -27,8 +29,8 @@ All race on grid area, the lookup winning ties.
 
 Size:
     At most 3max(2T, T + 3n + 4) cells.
-    n=4 parity: 63 chars (lookup); n=10 random 1847: 1,979 chars,
-    n=13 random 1847: 13,871 chars (both planes).
+    n=4 parity: 63 chars (lookup); n=10 random 1847: 1,769 chars,
+    n=13 random 1847: 12,083 chars (both planes).
     A plane is R + 2 rows: its widest snake row, gadget columns and climb.
 """
 
@@ -94,6 +96,9 @@ def _draw(lookup: SignedSum) -> str:
     )
 
 
+#: Whether a plane's cells hold a row or two.
+_PAIRED = (False, True)
+
 type _Canvas = dict[tuple[int, int], str]
 
 
@@ -142,7 +147,53 @@ def _plane_lo(canvas: _Canvas, x: int, y: int, w: int) -> int:
     return x + 2 + k
 
 
-def _plane(lookup: WeightedLookup, cols: int) -> str | None:
+#: The decoder in columns 1 to 3 right of the climb, from row 0: past the last
+#: read, the upper lane tells 0 and 1 from 2 and 3, the lower adds 1 and does
+#: the same.
+_DECODER = (
+    "─═┐",
+    "┌┐◇",
+    "◆◉│",
+    "▷◉│",
+    "┌┼╡",
+    "◆◉│",
+    "▷◆│",
+    " ▷│",
+    " ┌╛",
+    " ◉ ",
+    "┌┼┐",
+    "◉◆◉",
+    "◉▷◆",
+    "◆ ▷",
+    "▷  ",
+)
+
+
+def _paired(table: str) -> list[int]:
+    """Return a value for each two rows, which :data:`_DECODER` tells apart.
+
+    One more, a value is where its answers stand in the cycle 1100.
+    """
+    values = {"01": 0, "00": 1, "10": 2, "11": 3}
+    return [values[table[at : at + 2]] for at in range(0, len(table), 2)]
+
+
+def _decode_pair(canvas: _Canvas, x: int) -> None:
+    """Read the last input right of a climb in column ``x``, and print by it.
+
+    The climb arrives at row 1 on the pair.  A ``═`` steps onto the next cell
+    for the read, whose splitter steps back on either side.  Each lane's ``┼``
+    sends 0 and 3 one way, 1 and 2 the others.
+    """
+    _put(canvas, x, 0, "┌")
+    canvas[(x, 1)] = "◉"
+    for row, text in enumerate(_DECODER):
+        for col, ch in enumerate(text, x + 1):
+            if ch != " ":
+                canvas[(col, row)] = ch
+
+
+def _plane(lookup: WeightedLookup, cols: int, *, paired: bool) -> str | None:
     """Write ``lookup`` as a block of ``cols`` columns; None if it cannot.
 
     Entry ``(hi, lo)`` sits at memory ``(cols-1-lo, rows-1-hi)``, written
@@ -151,12 +202,21 @@ def _plane(lookup: WeightedLookup, cols: int) -> str | None:
     columns of gadgets left of the snake, then each low input's 0 moves
     right ``w`` along a band under it, and a climb of ``rows`` lands on the
     entry.  Only fresh cells are landed on.
+
+    ``paired`` cells hold two rows each, and the last input is read at the
+    top, so it must be essential.
     """
-    size = len(lookup.table)
     weights = lookup.weights
+    paint = [int(bit) for bit in lookup.table]
+    if paired:
+        if weights[-1] != 1:
+            return None
+        paint = _paired(lookup.table)
+        weights = tuple(weight // 2 for weight in weights[:-1])
+    size = len(paint)
     rows = size // cols
     # Below 64 entries no plane won any of 200 random tables at n=5.
-    if size < 64 or rows < 2 or rows % 2 or size & (size - 1):
+    if len(lookup.table) < 64 or rows < 2 or rows % 2 or size & (size - 1):
         return None
     last = max((i for i, w in enumerate(weights) if w >= cols), default=-1)
     high = [w // cols for w in weights[: last + 1]]
@@ -174,7 +234,6 @@ def _plane(lookup: WeightedLookup, cols: int) -> str | None:
     if used > rows - 1 or any(h > 1 and h + 3 > rows for h in high):
         return None
     canvas: _Canvas = {}
-    paint = [int(bit) for bit in lookup.table]
     entries = [
         [paint[(rows - 1 - y) * cols + cols - 1 - x] for x in range(cols)]
         for y in range(rows)
@@ -215,8 +274,11 @@ def _plane(lookup: WeightedLookup, cols: int) -> str | None:
     canvas[(x, rows + 1)] = "╜"
     for row in range(2, rows + 1):
         canvas[(x, row)] = "║"
-    canvas[(x, 1)] = "◆"
-    canvas[(x, 0)] = "▷"
+    if paired:
+        _decode_pair(canvas, x)
+    else:
+        _put(canvas, x, 0, "▷")
+        _put(canvas, x, 1, "◆")
     left = min(cx for cx, _ in canvas)
     return _render({(cx - left, cy): ch for (cx, cy), ch in canvas.items()})
 
@@ -243,7 +305,11 @@ def tubes(truth_table: str) -> str:
     candidates += signed_sums(projected)
     programs: list[str | None] = [min(map(_draw, candidates), key=len)]
     sides = range(1, len(projected.table).bit_length())
-    programs += [_plane(projected, 1 << side) for side in sides]
+    programs += [
+        _plane(projected, 1 << side, paired=paired)
+        for paired in _PAIRED
+        for side in sides
+    ]
     if found := machine(truth_table):
         programs.append(walk(found, n))
     return min(filter(None, programs), key=grid_rank)
