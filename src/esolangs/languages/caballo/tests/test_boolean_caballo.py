@@ -73,7 +73,7 @@ def test_the_paired_lookup_answers_with_inputs_ignored_anywhere() -> None:
 @pytest.mark.parametrize(
     ("name", "chars"),
     # Weights of both signs; before two ignored inputs; residues; one weight.
-    [("less", 111), ("trailing", 100), ("fifth", 117), ("majority", 92)],
+    [("less", 111), ("trailing", 77), ("fifth", 117), ("majority", 92)],
 )
 def test_inputs_fold_into_a_signed_sum(name: str, chars: int) -> None:
     answer = {

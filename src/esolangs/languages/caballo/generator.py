@@ -129,14 +129,19 @@ def summed_lookup(truth_table: str) -> str | None:
     ends ``p-`` with -1.
     """
     n = _validate_truth_table(truth_table)
-    if (signed := signed_sum(truth_table, n)) is None:
+    used = essential_inputs(truth_table, n)
+    signed = signed_sum(read_at(truth_table, used, n), len(used))
+    if signed is None:
         return None
+    weights = dict(zip(used, signed.weights, strict=True))
     steps = [
         (j, "p" if new == "1" else "p-")
         for j, (old, new) in enumerate(pairwise("0" + signed.outputs))
         if old != new
     ]
-    return _finish("q" + "".join(map(_add, signed.weights)) + _forks(steps), n)
+    return _finish(
+        "q" + "".join(_add(weights.get(i, 0)) for i in range(n)) + _forks(steps), n
+    )
 
 
 def _mapped(targets: Sequence[int]) -> str:
