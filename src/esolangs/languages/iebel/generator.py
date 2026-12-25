@@ -12,7 +12,8 @@ walks them (:func:`_walked`): n=12 two adjacent ones 415 -> 156 chars.
 
 Size:
     O(T) characters: O(T/n) nodes, each jump naming a line in O(n) characters.
-    n=4 parity: 113 chars; n=10 random 1847: 2,673 chars.  Constants: 7n+13.
+    n=4 parity: 113 chars; n=10 random 1847: 2,673 chars.  Constants: 8n+6
+    through n=7, then 7n+13.
 """
 
 from collections.abc import Callable, Sequence
@@ -36,7 +37,11 @@ def iebel(truth_table: str) -> str:
     """Build an IEBEL program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        return "\n".join([*["0 0 -3"] * n, f"1 {48 + int(bit)} 0", "1 2 -2"])
+        digit = 48 + int(bit)
+        # Up to seven reads load the digit first, each into the register it is in.
+        loaded = [*[f"0 {digit} -3"] * n, "0 1 -2"]
+        last = [*["0 0 -3"] * n, f"1 {digit} 0", "1 2 -2"]
+        return min("\n".join(loaded), "\n".join(last), key=len)
     inputs = essential_inputs(truth_table, n)
     programs = [
         _branched(SubtreeDiagram(read_at(truth_table, order, n)), order, n)

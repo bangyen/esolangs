@@ -32,7 +32,7 @@ def _check_constants() -> None:
 
     for n in range(1, 13):
         for bit in "01":
-            commands = n + 2
+            commands = n + (1 if n <= 7 else 2)
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("IEBEL", bit * (1 << n), **options).source
                 peak = 0
@@ -50,7 +50,7 @@ def _check_constants() -> None:
                     peak = max(peak, written.bits)
                     assert written.bits == 266 + commands.bit_length() + n.bit_length()
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("IEBEL") == 23026
+    assert three_input_corpus_size("IEBEL") == 23018
 
 
 def test_a_repeated_subtable_is_laid_once() -> None:
