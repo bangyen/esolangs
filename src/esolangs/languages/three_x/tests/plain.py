@@ -19,5 +19,7 @@ ROUTES = {
     "constants": ("_constant_table", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "signed weights": ("signed_sums", ()),
+    "two rows an entry": ("_pair_lookup", None),
+    "blocks popped whole": ("_block_inputs", 0),
     "state walk": ("_walk", None),
 }

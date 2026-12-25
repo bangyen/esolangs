@@ -7,7 +7,7 @@ admitted = 2026-08-13T16:00:01-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "Set inputs pop their weights, the row's or a sum's a few of which decide the table, from the reversed answers; a table few states answer stores their moves as variables and walks them."
+qualification = "Set inputs pop their weights, the row's or a sum's a few of which decide the table, from the reversed answers, or from entries of two rows, where loops pop whole blocks; a table few states answer stores their moves as variables and walks them."
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 34, "2" = 34, "3" = 40, "4" = 34, "5" = 40, "6" = 40, "7" = 46 }, source_units = 46 }
@@ -79,7 +79,7 @@ construction = "esolangs.languages.three_x.generator:three_x_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2163
+size = 1516
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -89,12 +89,12 @@ version = 3
 construction = "esolangs.languages.three_x.generator:three_x_request"
 
 [resource_evidence.execution]
-# The all-ones row enters every guard, which pops its weight.
+# The all-ones row enters every guard, which pops its weight.  Only a block repeats.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The stack lookup pushes every answer, T rationals, about 2T bits at the peak.
+# The stack lookup pushes every answer, T rationals (T/2 for pairs), about 2T bits at the peak.
 growth = "linear"
 unit = "bits"
 
@@ -114,10 +114,23 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2163 }
+source = { unit = "chars", value = 1516 }
 scale = 1
 budget = 10
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.three_x.generator:three_x_request"
 notes = "Reverse stack lookup, one guard per essential input. A clear answer is pushed as 3 and a set one as 3^, whose key holds 0: the decoder 3#3x is then four characters shorter than for the plain polarity, and choosing between the two saved nothing on the 12 benchmark tables. All n=3 tables totalled 36,866 characters as decision trees and 14,080 here (2026-12-03)."
+
+[ablations.pair_lookup]
+kind = "replay"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 2163, after = 1516, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.three_x.generator:three_x_request"
+notes = "An entry packs two rows as 3 and up to three carets, chained through variables, 1.25 characters a row against 1.5. Entries are nonzero, so a zero ends a block and one loop discards it whole. The last bit and the entry form a key, and only the answers that are 1 are stored. On three random tables at n=12 it saves 33.8%, of which the loops save 13.4%."

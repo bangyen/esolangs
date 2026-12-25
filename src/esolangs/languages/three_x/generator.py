@@ -3,14 +3,15 @@
 The answers are pushed in reverse and each set input discards its weight from the
 stack, one ``v`` per pair (:func:`_stack_lookup`).  The weights are the row's, or a
 sum's a few of which decide the table, so a symmetric table pushes its answers
-by count.  A table that few states answer
+by count.  A longer table is stored two rows an entry, and leading inputs pop whole
+blocks in a loop (:func:`_pair_lookup`).  A table that few states answer
 (:mod:`esolangs.generation.machine`) stores their moves as variables and walks
 them, five characters an input (:func:`_walk`).
 
 Size:
-    About 2T characters, a row costing one or two and half a discard;
+    About 5T/4 characters, an entry costing one to four;
     n=10 parity: 127 chars,
-    n=10 and: 123 chars, n=10 random 1847: 2,163 chars.
+    n=10 and: 123 chars, n=10 random 1847: 1,516 chars.
     Constants: n + 3 chars and n + 1 commands.
 """
 
@@ -72,7 +73,8 @@ def three_x(truth_table: str) -> str:
     sums = [_stack_lookup(each.weights, each.outputs) for each in signed_sums(lookup)]
     walk = _walk(truth_table, n)
     base = _stack_lookup(lookup.weights, lookup.table)
-    return min([base, *sums, *([walk] if walk else [])], key=len)
+    others = [_pair_lookup(lookup.weights, lookup.table), walk]
+    return min([base, *sums, *filter(None, others)], key=len)
 
 
 def _constant_table(table: str, n: int) -> str | None:
@@ -152,6 +154,51 @@ def _stack_lookup(weights: Sequence[int], table: str) -> str:
         else:
             parts.append("?3v")
     return "".join(parts) + "3#3x!"
+
+
+#: Make ``3^`` 1, ``3^^`` 2/3 and ``3^^^`` 7/3, so ``k`` carets push symbol ``k``,
+#: then store the set answers of symbols 2 and 3, bit ``s`` of symbol ``u`` under
+#: ``(s - u) / 3``.  Symbol 1's key is 0, which pops rebind: it waits for the last.
+_PAIRS = "33333x3xv3^33^3xv3^^3^3^^3xv333^^^x333xv333^^x333xv33^^^3^x333xv"
+
+
+def _block_inputs(steps: int) -> int:
+    """Return how many of the ``steps`` inputs before the last pop whole blocks.
+
+    One over k blocks takes 5k + 4 characters, and a block 4 for its zero; one
+    over w entries takes about w / 2 + 11.
+    """
+    return max(0, (steps - 4) // 2)
+
+
+def _pair_lookup(weights: Sequence[int], table: str) -> str | None:
+    """Push two rows an entry, discard by blocks, then look the pair up.
+
+    Entries are nonzero, so ``(v)`` pops a block's pairs up to the zero that
+    ends it, from an even count.  The last bit the table reads and the entry left
+    on top form a key; a variable is 3 until set, and 3 prints as 0.
+    """
+    if len(table) < 8:
+        return None
+    last = weights.index(1)
+    entries = ["3" + "^" * int(table[i : i + 2], 2) for i in range(0, len(table), 2)]
+    block = len(entries) >> _block_inputs(len(entries).bit_length() - 1)
+    stored = [
+        "".join(entries[at : at + block][::-1]) for at in range(0, len(entries), block)
+    ]
+    parts = [_PAIRS, _ZERO.join(reversed(stored))]
+    for weight in weights[:last]:
+        size = weight // 2
+        if not size:
+            parts.append("?3v")
+        elif size >= block:
+            # The last block's zero closes the guard.
+            parts.append(f"?({'v'.join(['3(v)'] * (size // block))})3v")
+        else:
+            drop = "v" if size == 1 else "3v" + "v" * (size // 2)
+            parts.append(f"?({drop}{_ZERO})3v")
+    ignored = "?3v" * (len(weights) - 1 - last)
+    return "".join(parts) + f"{2 * _ZERO}v3#?x^{ignored}3#3x!"
 
 
 def three_x_request(request: GenerationRequest) -> Program:
