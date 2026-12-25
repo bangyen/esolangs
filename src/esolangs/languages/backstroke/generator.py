@@ -10,14 +10,14 @@ the earlier on ties.
 
 Blocks (:func:`_blocks`, ``w`` the power of two in n/4..n/2, ``L = 2^w``): the
 inputs split into ``log2 w`` rotation bits ``c``, ``H`` block bits and ``w``
-row bits ``J``.  The tape ends in two regions of the page's Fredkin bools,
+row bits ``J``.  After the blocks stand two regions of the page's Fredkin bools,
 ``D1`` (``2L`` cells) and ``D2`` (``L``): ``[(0) 1 3 2]`` and ``[(0) 2 1]``
 where the low ``w`` index bits have the top bit set, else ``[(0)]``; then
-the answers ``0`` and ``1``.  The ``c`` routers rotate the regions' low
-index bits, the block routers bury every block but the row's, whose one
-instruction permutes ``D1`` and ``D2``, and the ``J`` routers XOR the index
-so cell 0 holds old cell ``J``.  The last lifts both cell 0s to run on the
-answers and buries the rest; a true bool swaps the answers, so the first
+the ``J`` inputs and the answers ``0`` and ``1``.  The ``c`` routers rotate
+the regions' low index bits, the block routers bury every block but the
+row's, whose one instruction permutes ``D1`` and ``D2`` and steps over them,
+and the ``J`` routers XOR the index so cell 0 holds old cell ``J``.  The last
+lifts both cell 0s to run on the answers; a true bool swaps them, so the first
 left is bit ``c`` of ``a(J) ^ b(J)``.  A block stores ``f`` on ``Z_2^w`` as
 ``b``, a bijection on ``D2``, and ``a = g + L e`` on ``D1``, where ``g = f ^
 b`` is at most 2-to-1 and ``e`` tells the two apart (:func:`_split`).
@@ -40,14 +40,13 @@ Size:
     Blocks: one length per arity for every table reading all n inputs, O(T).
     Sums: 3 instructions per input, entries of 7 or 9 characters.  Shared: two
     routers of 2k + 3 indices per subtable above k.
-    n=4 parity: 193 chars; n=10 random 1847: 5,030 chars.
+    n=4 parity: 193 chars; n=10 random 1847: 4,427 chars.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from functools import partial
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.projection import input_weights, signed_sum
@@ -76,22 +75,26 @@ def _digits(stop: int) -> int:
 
 @dataclass(frozen=True)
 class _Perm:
-    """An instruction permuting ``size`` cells, written only if it ships."""
+    """An instruction permuting ``size`` cells, itself the one at ``own``.
+
+    It is written only if it ships.
+    """
 
     size: int
     mapping: Callable[[], Sequence[int]]
+    own: int = 0
 
     def __len__(self) -> int:
-        # Brackets, the parentheses around 0 and a space between entries.
+        # Brackets, the parentheses around its own index and a space between entries.
         return _digits(self.size) + self.size + 3
 
     def text(self) -> str:
-        return _instruction(self.mapping())
+        return _instruction(self.mapping(), self.own)
 
 
-def _instruction(mapping: Sequence[int]) -> str:
-    """Write ``mapping`` (initial index per final slot) with 0, its own, marked."""
-    return "[" + " ".join(f"({a})" if a == 0 else str(a) for a in mapping) + "]"
+def _instruction(mapping: Sequence[int], own: int = 0) -> str:
+    """Write ``mapping`` (initial index per final slot) with ``own`` marked."""
+    return "[" + " ".join(f"({a})" if a == own else str(a) for a in mapping) + "]"
 
 
 type _Unit = tuple[str | InputSlot | _Perm | _Blocks, ...]
@@ -205,7 +208,7 @@ def _fetch(count: int, c: int) -> Callable[[], list[int]]:
 
 
 def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
-    """Lay the c, block and J routers in input order, then D1, D2 and 0 1."""
+    """Lay the c and block routers, the blocks, D1, D2, the J routers and 0 1."""
     n = len(weights)
     used = [i for i, weight in enumerate(weights) if weight]
     k = w.bit_length() - 1
@@ -214,42 +217,57 @@ def _blocks(weights: Sequence[int], table: str, w: int) -> list[_Unit]:
     cells = 3 * rows
     role = {u: j for j, u in enumerate(used)}
     first_j = used[k + high]
-    # The blocks sit just before the first J input's triple.
-    before, after, blocks = 3 * first_j, 3 * (n - first_j), 1 << high
+    # The blocks and the regions sit just before the first J input's triple.
+    before, blocks = 3 * first_j, 1 << high
     units: list[_Unit] = []
     for i in range(n):
         if i == first_j:
-            block = _Perm(1 + after + cells, lambda: ())
-            units.append((_Blocks(table, w, high, after, len(block)),))
+            block = _Perm(1 + cells, lambda: ())
+            units.append((_Blocks(table, w, high, len(block)),))
+            units += [(_TRUE1 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)] * 2
+            units += [(_TRUE2 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)]
         j = role.get(i)
         if j is None:
             units += _ignored()
             continue
         here = 3 * (i + 1)
         if j < k:
-            gap = before - here + blocks + after
-            step = 1 << (k - 1 - j)
-            router = _router(gap, partial(_rotate, step=step, w=w), cells)
+            gap = before - here + blocks
+            router = _rotating(gap, 1 << (k - 1 - j), w)
             units += [_SLOT, (router,), ("[1 (0)]",)]
         elif j < k + high:
             units += [_SLOT, *_halving(before - here, 1 << (high + k - j - 1))]
+        # Since the regions: the block that ran, the inputs and this one's slot.
         elif j < len(used) - 1:
-            bit = 1 << (len(used) - 1 - j)
-            units += [_SLOT, (_router(3 * n - here, bit.__xor__, cells),)]
-            units.append(("[1 (0)]",))
+            router = _xoring(3 * (i - first_j) + 2, 1 << (len(used) - 1 - j), cells)
+            units += [_SLOT, (router,), ("[1 (0)]",)]
         else:
-            gap = 3 * n - here
-            units += [_SLOT, (_last(gap, 1, rows),), (_last(gap, 0, rows),)]
-    units += [(_TRUE1 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)] * 2
-    units += [(_TRUE2 if q >> (w - 1) & 1 else _NOP,) for q in range(rows)]
+            gap = 3 * (i - first_j) + 2
+            units.append(_SLOT)
+            # Ignored inputs may still follow.
+            units += [(_last(gap, 3 * (n - 1 - i), bit, rows),) for bit in (1, 0)]
     return [*units, (ZERO,), (ONE,)]
 
 
-def _router(gap: int, sig: Callable[[int], int], cells: int) -> _Perm:
-    """Move the twin behind; keep ``gap`` cells; permute ``cells`` by ``sig``."""
+def _rotating(gap: int, step: int, w: int) -> _Perm:
+    """Move the twin behind; keep ``gap`` cells; rotate the regions' indices."""
+    cells = 3 << w
     return _Perm(
         2 + gap + cells,
-        lambda: [1, 0, *range(2, 2 + gap), *(2 + gap + sig(q) for q in range(cells))],
+        lambda: [
+            *(1, 0, *range(2, 2 + gap)),
+            *(2 + gap + _rotate(q, step, w) for q in range(cells)),
+        ],
+    )
+
+
+def _xoring(gap: int, bit: int, cells: int) -> _Perm:
+    """XOR ``bit`` into the indices of the cells ``gap`` back; twin behind."""
+    own = cells + gap
+    return _Perm(
+        own + 2,
+        lambda: [*(q ^ bit for q in range(cells)), *range(cells, own), own + 1, own],
+        own,
     )
 
 
@@ -277,26 +295,17 @@ def _halving(deeper: int, half: int) -> list[_Unit]:
     return [(_Perm(size, keep(low, high)),), (_Perm(size, keep(high, low)),)]
 
 
-def _last(gap: int, bit: int, rows: int) -> _Perm:
-    """XOR ``bit``, then lift D1's and D2's cell 0 before the answers."""
+def _last(gap: int, after: int, bit: int, rows: int) -> _Perm:
+    """XOR ``bit``, then lift D1's and D2's cell 0 over ``after`` cells."""
+    own = 3 * rows + gap
 
     def mapping() -> list[int]:
-        d1 = [2 + gap + (q ^ bit) for q in range(2 * rows)]
-        d2 = [2 + gap + 2 * rows + (q ^ bit) for q in range(rows)]
-        tail = 2 + gap + 3 * rows
-        return [
-            1,
-            *range(2, 2 + gap),
-            *d1[1:],
-            *d2[1:],
-            0,
-            d1[0],
-            d2[0],
-            tail,
-            tail + 1,
-        ]
+        cells = [q ^ bit for q in range(3 * rows)]
+        second, first = cells.pop(2 * rows), cells.pop(0)
+        behind = [*cells, *range(3 * rows, own), own + 1, own]
+        return [*behind, *range(own + 2, own + 2 + after), first, second]
 
-    return _Perm(4 + gap + 3 * rows, mapping)
+    return _Perm(own + 2 + after, mapping, own)
 
 
 @dataclass(frozen=True)
@@ -304,20 +313,19 @@ class _Blocks:
     """The ``2^high`` blocks, priced before any is coded.
 
     A block permutes D1 by ``a`` and D2 by ``b`` at once: the regions are
-    disjoint, so one instruction lists both and the identity between once.
+    disjoint, so one instruction lists both, and then itself: it steps over them.
     """
 
     table: str
     w: int
     high: int
-    after: int
     each: int
 
     def __len__(self) -> int:
         return (self.each + 1 << self.high) - 1
 
     def text(self) -> str:
-        w, high, after = self.w, self.high, self.after
+        w, high = self.w, self.high
         rows = 1 << w
         out = []
         for block in range(1 << high):
@@ -330,8 +338,7 @@ class _Blocks:
                     if self.table[base | row] == "1":
                         f[row ^ (rows - 1)] |= 1 << c
             a, b = _coded(f, w)
-            d1, d2 = 1 + after, 1 + after + 2 * rows
-            mapping = [0, *range(1, d1), *(d1 + v for v in a), *(d2 + v for v in b)]
+            mapping = [*(1 + v for v in a), *(1 + 2 * rows + v for v in b), 0]
             out.append(_instruction(mapping))
         return " ".join(out)
 
