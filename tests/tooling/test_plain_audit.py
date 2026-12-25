@@ -89,7 +89,6 @@ rotfuck
 s_bleq
 shakespeare
 slashes
-slow_acv_mammalian
 smu
 stisp
 super_snusp

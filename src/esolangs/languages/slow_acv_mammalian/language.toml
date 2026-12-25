@@ -1,12 +1,8 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-mod255_tree_to_chain = { tables = [{ arity = 1, rule = "parity" }, { arity = 2, rule = "parity" }], benchmark = false, test = "test_boolean_slow_acv_mammalian.py::test_coprime_chain_generates_asymmetric_tables" }
-
 [deep_arities]
-# The Horner arm starts at n=9 (943 -> 4,779 dense commands, 29558802a);
-# five rungs past it need n=13 (14,327; 147,901 at 17).
+# Inputs past eight start at n=9; five rungs past it need n=13.
 execution = 13
 
 [curation]
@@ -15,7 +11,7 @@ admitted = 2026-08-14T22:09:07-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the slot address; up to eight pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of the stride; from its slot every later slot runs (two tokens guarded, or one when packed for the known LEAPFROG reading, 512 rows per 765 slots at I/O 255), and the DIGESTs toggle the printed sum"
+qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for the last eight inputs; an earlier one moves the pointer to another array on a 0, so that a run of cells, 510 for each 256 rows, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
@@ -24,12 +20,11 @@ qualification = "a read chain banks each bit on array 16 and the dispatch's `DIG
 "0110" = { commands_by_row = { "0" = 80, "1" = 79, "2" = 79, "3" = 78 }, source_units = 485 }
 "01101001" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
 "0110100110010110" = { commands_by_row = { "0" = 84, "1" = 83, "2" = 83, "3" = 82, "4" = 83, "5" = 82, "6" = 82, "7" = 81, "8" = 83, "9" = 82, "10" = 82, "11" = 81, "12" = 82, "13" = 81, "14" = 81, "15" = 80 }, source_units = 503 }
-"1101001101101101" = { commands_by_row = { "0" = 133, "1" = 132, "2" = 131, "3" = 130, "4" = 129, "5" = 128, "6" = 127, "7" = 126, "8" = 125, "9" = 124, "10" = 123, "11" = 122, "12" = 121, "13" = 120, "14" = 119, "15" = 118 }, source_units = 977 }
+"1101001101101101" = { commands_by_row = { "0" = 136, "1" = 134, "2" = 135, "3" = 133, "4" = 137, "5" = 135, "6" = 136, "7" = 134, "8" = 135, "9" = 133, "10" = 134, "11" = 132, "12" = 136, "13" = 134, "14" = 135, "15" = 133 }, source_units = 930 }
 "11111110" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
 
 [catalogue]
-folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
-folding_ignored_read = "an ignored input is popped off array 0: zeros pad the array until its byte is the middle cell, and one more CONSUME, of a zero, clears the accumulator, so no sum changes; after the last essential input the tail reads it, one ACCEPT. Five of ten inputs, scattered: 28,459 -> 4,818 chars"
+folding_ignored_read = "an ignored input is popped off array 0: zeros pad the array until its byte is the middle cell, and one more CONSUME, of a zero, clears the accumulator, so no sum changes; after the last essential input the tail reads it, one ACCEPT"
 
 [schemes]
 folds_without_tree = true
@@ -72,7 +67,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 48865
+size = 23550
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -81,7 +76,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 84664
+size = 73678
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -115,8 +110,8 @@ version = 3
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [resource_evidence.execution]
-# Each read is O(1) and each later slot runs once, at most two tokens a row;
-# trampolines take 3 tokens per 255 of one rising sum, O(T/255) in all: O(T).
+# A high input pads array 0, doubling it: O(T/256) in all, and as many cells
+# are added; each later slot runs once, two a row: O(T).
 growth = "linear"
 unit = "commands"
 
@@ -138,56 +133,6 @@ tests = [
     "src/esolangs/languages/slow_acv_mammalian/tests/oracle_checks.py::check_raw_slow_acv_mammalian",
 ]
 
-[ablations.leaf_carry_deltas_20261104]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 509 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Current replay includes the common in-range print tail; original repair evidence is scoped in its commit: construction repair: precompute weight-minus-suffix carry deltas, then update a leaf address at the lowest set bit of each binary row. Weight reads n5/6/7 fall160/384/896->5/6/7, removing the nT scan without changing leaf order or tokens.562 before/after programs are byte-identical;102 native controls include generic n5..12 and both IO moduli. All8 pins and Size anchors remain unchanged; numerical proof bounds/scopes unchanged. Pool wording now distinguishes the four blind pooled weights from the first light read arm."
-
-[ablations.tight_print_bank]
-kind = "replay"
-baseline_revision = "9cc018fbf2367ba1c2ba5c647a2ea77448439613"
-witness = { arity = 8, rule = "parity" }
-source = { before = 138910, after = 634, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 85, 255]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Replaced the 2 * len(tokens) + 8192 print-bank target in _emit (via shared _close_print_tail) and _mammalian_compact._Chain.emit with a two-pass closed-form estimate and (L * 126) // 100 + 3300 fallback. No extra construction path or state. Reduces n=4 random 1847 from 98,851 to 37,631 chars (2.63x), n=8 parity/and from 138,910 to 57,868 chars (2.40x), n=10 random 1847 from 260,455 to 130,644 chars (1.99x), and n=12 from 583,406 to 316,678 chars (1.84x). First recorded at 138,910 -> 57,868 chars (2026-12-13, bdfd9f8e7); later changes took the rest."
-
-[ablations.exact_ballast]
-kind = "replay"
-baseline_revision = "c8c32d9fdae62e6fb1773127c321a1877f457adf"
-witness = { arity = 8, rule = "parity" }
-source = { before = 55703, after = 634, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 85, 255]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Minimal spelling, exempt from the 10% bar (CONTRIBUTING.md:181): _chain_bound reserved an 817-token arm where arms run 100-238, so most levels carried one surplus stash chunk and ~255 never-executed pad SEEDs (the 0-branch jumps past them, the 1-branch lands after). _level now measures the fit and divides; no construction path added, net -28 lines. Random 1847 x40: n=7 -2.7%, n=8 -4.6%, n=10 -4.9%. First recorded at 55,703 -> 49,516 chars (2026-12-16, 606d27c2a); later changes took the rest."
-
-[ablations.lean_merge]
-kind = "replay"
-baseline_revision = "1d0657edc926f181ef8c053a4f015c486fac8e71"
-witness = { arity = 8, rule = "parity" }
-source = { before = 49516, after = 634, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 85, 255]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "The merge demanded equal hops, so the arm appended a ~253 tuning byte and the level padded a whole extra window: ~780 tokens a level, half never executed. A closing solve sets the head from the sum alone, so equal sums suffice: the 0-branch leads SEED DIGEST EXCRETE (appends 49) and the arm DIGEST EXCRETE (48), and the level merges at the earliest address both trampolines reach. Removes _settle's tuning byte and the window-end merge; adds no state. Size is table-independent; 200 random tables: n=7 45,258 -> 35,353 (21.9%), n=8 53,163 -> 38,330 (27.9%); n=12 -17.5%, n=16 -2.2%. Smaller at every n=1..16 in all four 256-cell dialects. First recorded at 49,516 -> 34,566 chars (2026-12-17, 9233600a7); later changes took the rest."
-
 [ablations.horner_runs]
 kind = "replay"
 baseline_revision = "2a44b8928fa1b0fcc2072b5b1add4c82a6907153"
@@ -205,7 +150,7 @@ notes = "The Horner arm doubled array 0's sum before every read, so its 2^n slot
 kind = "replay"
 baseline_revision = "a56a0c8f833911bb001a63fec3044616b363593d"
 witness = { arity = 8, rule = "parity" }
-source = { before = 31215, after = 3249, unit = "chars" }
+source = { before = 31215, after = 634, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
@@ -235,4 +180,4 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Counted leaves, a jump per count to a shared print tail for symmetric tables, removed with that tail: 33,405 chars at n=8 where the Horner arm's one undoubled run needs 634 at any symmetric table.  Idle on 313 tables at n=1..16 and the programs are identical without them on 393 builds at n=1..12 in four dialects."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 the doubled sum, symmetric counts, one ring and one walk stay: symmetric counts 0.832, the ring 0.694, the walk 0.818. The doubled sum now reaches any n in every dialect: an input before the last eight adds whole moduli. Gone, each 1.000 beside those: the read chain with its guarded and packed tables, class counts, the split, the constant half; undoubled runs of neighbours 0.999. The chain, tree and quarter fold for cell modulus 255 went with them. The 36 programs are 18.1% shorter in all, 2.9% longer to 59% shorter each; totals at n=2, 3 and 4 are 0%, 5.6% and 2.3% longer. Half the slots past eight inputs are idle at I/O 255, so a random table is longer from n=13: 115,760 -> 140,033, n=16 575,438 -> 1,059,692."

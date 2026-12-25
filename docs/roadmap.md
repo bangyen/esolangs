@@ -85,57 +85,16 @@ rows, counts against brute force).
   the wire, so its arm's 3-10 ops run sideways (~30% wider lane).  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
-- **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
-  per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
-  minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
-  slots for the known `leapfrog_resume` reading (to 116,934; n=16
-  787,119; 256 rows per 256 slots at I/O 256, 512 per 765 at I/O 255),
-  merging on equal sums at the earliest address (to 96,489; n=16
-  769,644), and (m+9)/2 free weights from n=13 (n=16 586,693).  No
-  chain lever (2026-12-18): a level's dead slack and pad are fixed mod 256
-  (a SEED moves address and head together, so filler only trades dead
-  SEEDs for live no-ops), leaving each merge's hop as the one choice.
-  All dead tokens are 18.0% of n=8 and 14.9% of n=12, under the 20% bar
-  even if removed; a searched one-step lookahead over the hop saves
-  11.1/11.9/4.6/7.3% at n=9..12 on the thrifty-solve chain (2026-12-22,
-  notes/sacv-combo/combo.py; every random table the same size).  Choosing each
-  pool's hop cell saves 17.5%/13.2% at n=7/8, also under it
-  (notes/slow/hop_choice.diff).  Thrifty solves (cheapest byte a cell
-  allows, raced against the forced ones) cut n=8 38,330 to 31,215 and
-  n=12 96,489 to 84,664; the table and the chain's trampoline solves are
-  what remain (notes/sacv-math/report.md surveys the math: no table
-  encoding beats one token a row).  Doubling residue solves (`DIGEST
-  EXCRETE` doubles array 0's sum mod 255: 84 chars against a 635-char
-  unary run) fit only one-path solves, since a merge's two branches would
-  append different cells; on the table jump they move n=5..10 by -16.5,
-  -10.7, -10.0, +5.4, +5.1, -9.3% (notes/sacv-next/binary_solve.diff),
-  the ~4% saved lost in the chain's scatter.  Live array-0 solves are 20%
-  of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
-  The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
-  ones would save at most 9.1% (2026-12-20).  Through n=8 a Horner arm ships (array 0's sum doubles per read; n=8
-  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255.  Runs of
-  interchangeable neighbours add undoubled, so symmetric tables keep the arm
-  at any n (n=12 parity 49,776 to 3,277, 2026-12-22); the 86.2 is random tables.  A chain over
-  the high inputs feeding a Horner low eight, through a ladder that adds a
-  block stride to array 0's sum (notes/gap-reattempt/sacv-hybrid/), wins
-  46.9/35.4/14.9% at n=9/10/11 and loses 1.8% at 12 under I/O 255: a block
-  must step a multiple of 255, so 510 addresses hold 256 rows and 3,810
-  dead SPRINTs fill n=12's table.  Under the bar.  I/O 256 tiles densely
-  and needs no search (2026-12-21, notes/sacv-rule/front.py): the window is
-  dense iff array 0's sum is not 2 mod 4, one stash chunk (255) fixes that,
-  and the ladder, loop and 475-token print tail go first behind the opening
-  jump, as `_emit` places its table.  It saves setup only, both spending a
-  token a row: 47.5/49.0/35.6/17.7/10.4/1.6% at n=9..14, every checked row
-  right.  Under the bar.
-  Rows cannot share its slots either (2026-12-20): `SEED`s between `DIGEST`s
+- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 73,678 chars for a
+  random table at n=12 and 1,059,692 at n=16.  A block of 256 rows must step a
+  multiple of the I/O modulus, so at 255 it takes 510 slots and half stand
+  idle; at 256 blocks abut (595,642 at n=16).  Pooled weights packed 512 rows
+  in 765 (575,438), but cost more at n=8, 10 and 12 (2026-12-24).
+  Rows cannot share a slot (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
   for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
   of Fibonacci numbers, so this holds for every t.
-  Moving array 0's `SEED` solves to odd-index arrays, where a solve can be
-  shorter, saves at most 7.4/3.1/2.7% at n=8/10/12 with routing free
-  (2026-12-20): array 0's live `SEED`s are 26.8/18.9/14.0% of the program, and
-  each new host needs its own stash chunks to follow the address.
 - **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
   letting alternate lanes climb a second column, so no lane needs a spacer
   row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,

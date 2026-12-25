@@ -22,10 +22,9 @@ from copy import deepcopy
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.machine import Machine
-from esolangs.languages.slow_acv_mammalian._sums import _MODULUS
 from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
 
-_IO = 255
+_MODULUS, _IO = 256, 255
 #: An even slot is five tokens and a SEED for each earlier state, 16 at most.
 _STATES = 11
 #: Print arrays by digit.  Array ``k``'s head is a multiple of ``k + 1``, so at

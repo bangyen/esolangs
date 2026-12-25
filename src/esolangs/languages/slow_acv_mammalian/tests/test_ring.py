@@ -6,6 +6,8 @@ import pytest
 
 from esolangs.generation.projection import WeightedLookup, input_weights
 from esolangs.languages.slow_acv_mammalian import generator as boolean
+from esolangs.languages.slow_acv_mammalian._ring import ringed
+from esolangs.languages.slow_acv_mammalian.dialect import MammalianModuli
 from esolangs.languages.slow_acv_mammalian.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 
@@ -43,20 +45,10 @@ def test_doublings_turn_through_every_weight() -> None:
     ):
         lookup = _lookup(weights, 1847)
         for resume in ("at", "after"):
-            source = boolean._ringed(lookup, 255, resume)
+            source = ringed(lookup, MammalianModuli(leapfrog_resume=resume))
             assert source is not None
             rows = list(range(1 << len(weights)))
             _check(source, lookup, rows, leapfrog_resume=resume)
-
-
-def test_io_256_only_shifts() -> None:
-    """Without the turn, weights fall to one; any other order is declined."""
-    falling = _lookup((-4, 2, 2, -1, 1), 7)
-    for resume in ("at", "after"):
-        source = boolean._ringed(falling, 256, resume)
-        assert source is not None
-        _check(source, falling, list(range(32)), io_modulus=256, leapfrog_resume=resume)
-        assert boolean._ringed(_lookup((1, 2), 7), 256, resume) is None
 
 
 def test_an_odd_factor_adds_the_input_so_many_times() -> None:
@@ -71,35 +63,25 @@ def test_an_odd_factor_adds_the_input_so_many_times() -> None:
     ):
         lookup = _lookup(weights, 1847)
         for resume in ("at", "after"):
-            source = boolean._ringed(lookup, 255, resume)
+            source = ringed(lookup, MammalianModuli(leapfrog_resume=resume))
             assert source is not None
             rows = list(range(1 << len(weights)))
             _check(source, lookup, rows, leapfrog_resume=resume)
-    falling = _lookup((-12, 3, 5, 0, -7), 7)
-    source = boolean._ringed(falling, 256, "after")
-    assert source is not None
-    _check(source, falling, list(range(32)), io_modulus=256)
 
 
 def test_what_the_ring_cannot_index_is_declined() -> None:
-    """More sums than residues."""
-    assert boolean._ringed(_lookup((128, 64, 32, 16, 8, 4, 2, 1), 7), 255, "at") is None
-
-
-def test_classes_are_respelled_in_powers_of_two() -> None:
-    """Counts of 0..2 and 0..1 index by 1 and 3; the ring takes 1 and 4."""
-    respelled = boolean._binary_classes(WeightedLookup((1, 3, 1), "011010"))
-    assert respelled == WeightedLookup((1, 4, 1), "0110010")
-    signed = WeightedLookup((1, -2, 2), "011010")
-    assert boolean._binary_classes(signed) is signed
+    """More sums than residues, and dialects whose doublings do not turn."""
+    assert ringed(_lookup((128, 64, 32, 16, 8, 4, 2, 1), 7), MammalianModuli()) is None
+    for cell, io in ((255, 255), (256, 256)):
+        assert ringed(_lookup((2, 1), 7), MammalianModuli(cell, io)) is None
 
 
 @pytest.mark.medium
 def test_a_comparison_of_two_numbers_ships_the_ring() -> None:
-    """``a < b`` on 12 inputs needs 127 sums: 84,664 characters before."""
+    """``a < b`` on 12 inputs needs 127 sums: 73,678 by row."""
     table = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
     source = boolean.slow_acv_mammalian(table)
-    assert len(source) == 5148
+    assert len(source) == 4629
     for row in random.Random(1847).sample(range(1 << 12), 24):
         io = ScriptedIO(f"{row:012b}")
         run(source, io)
@@ -112,6 +94,6 @@ def test_seven_unlike_inputs_fit_the_ring() -> None:
     """A random table's 128 rows are 128 sums."""
     rng = random.Random(1847)
     table = "".join(rng.choice("01") for _ in range(128))
-    source = boolean._ringed(input_weights(table, 7), 255, "after")
+    source = ringed(input_weights(table, 7), MammalianModuli())
     assert source is not None
     _check(source, input_weights(table, 7), list(range(128)))

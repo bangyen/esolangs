@@ -38,10 +38,9 @@ _SIZES = {
     1082; Dimensional: 461; Emblema: 538; Fish: 254; IEBEL: 736; im a queue: 1460;
     INTERCAL: 564; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024; Minsky Swap: 628;
     oBrainfuck: 937; OwO: 2939; Qrain: 2569; REFRACTRAN: 990; ROTfuck: 1414; S*bleq:
-    892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707; Subleq: 704; Super SNUSP: 177;
-    Tubes: 1674; Vertical bar: 1408; Whitespace: 358; Would you rather read IRC logs
-    while dying in a trench or die in a trench while reading IRC logs?: 955; ZTOALC
-    L: 2563
+    892; Shakespeare: 3744; Subleq: 704; Super SNUSP: 177; Tubes: 1674; Vertical
+    bar: 1408; Whitespace: 358; Would you rather read IRC logs while dying in a
+    trench or die in a trench while reading IRC logs?: 955; ZTOALC L: 2563
     """,
     "thirds": """
     _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck: 1038; cheeseburger:
@@ -71,7 +70,7 @@ _SIZES = {
     !dragon!eater!67!loves!eating!children!: 2384; ///: 430; 1-866-025-4037: 985;
     artppeice: 1729; Backstroke: 1763; BFStack: 903; Blindfolded Arithmetic: 683;
     Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Minsky Swap: 487; Monotonic
-    Boolfuck: 521; Painfuck: 264; SLOW ACV MAMMALIAN: 7503; Suffolk: 2516;
+    Boolfuck: 521; Painfuck: 264; SLOW ACV MAMMALIAN: 4483; Suffolk: 2516;
     Underload: 232; Unlambda: 922
     """,
 }
