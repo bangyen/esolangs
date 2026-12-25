@@ -1,33 +1,35 @@
-"""The simplest Tubes generator: a full decision tree of movers.
+"""The simplest Tubes generator: the table in memory, walked to by weight.
 
-A 0 leaves the tee east and a 1 south, down to its own subtree.  A leaf turns
-the last input, still in the cell, into the answer.
+Row 0 writes the table right to left, a ``◉`` a 1, and ``╖`` leaves it.  Row 1
+runs left: ``◇`` reads a bit, and ``╤`` sends a 1 as many cells left as its
+weight, a 0 around it.  Both set their cell to 1, on which ``┬`` goes left.  Then
+``╚`` climbs to the table and ``◆`` prints.
 """
+
+from esolangs.generation.projection import WeightedLookup
 
 
 def plain(table: str) -> str:
-    rows: list[str] = []
-
-    def draw(entries: str, left: str, below: str) -> None:
-        """Draw a subtree after ``left``; ``below`` continues it on later rows."""
-        if len(entries) == 1:
-            # The rows alternate: the last input is 0 on even ones.
-            steps = (int(entries) - len(rows)) % 2 * (1 if len(rows) % 2 == 0 else 3)
-            rows.append(left + "◉" * steps + "◆▷")
-            return
-        half = len(entries) // 2
-        draw(entries[:half], left + "◇┬", below + " │")
-        draw(entries[half:], below + " └", below + "  ")
-
-    draw(table, "▶", " ")
-    return "\n".join(rows)
+    inputs = len(table).bit_length() - 1
+    top = "▶" + "═".join("◉" * int(bit) for bit in reversed(table)) + "╖"
+    middle, bottom = "▷◆┐┌", "  ╚┘"
+    for place in range(inputs):
+        width = (1 << place) - 1
+        middle += "┬◉" + "═" * width + "╤◇"
+        bottom += "└◉" + "─" * width + "┘ "
+    middle += "┘"
+    # The upper row's end stands over the middle one's.
+    over = len(middle) - len(top)
+    pad = " " * max(0, -over)
+    return "\n".join([" " * over + top, pad + middle, (pad + bottom).rstrip()])
 
 
 ROUTES = {
+    "ignored inputs": (
+        "input_weights",
+        lambda table, n: WeightedLookup(tuple(1 << i for i in range(n))[::-1], table),
+    ),
     "signed weights": ("signed_sums", []),
-    "diagram": ("_diagram", None),
     "plane": ("_plane", None),
-    "split": ("split_lookups", ()),
     "state walk": ("machine", None),
-    "paired walk": ("paired_walk", None),
 }

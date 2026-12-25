@@ -53,7 +53,6 @@ one_866_025_4037
 qrain
 rotfuck
 slashes
-tubes
 unary
 underload
 """.strip().splitlines()
