@@ -385,43 +385,33 @@ def _tree(truth_table: str) -> TemplateLayout:
     height, width, _ = shapes[n]
     grid = [[" "] * (prefix + 1 + width) for _ in range(height)]
 
-    def cell(row: int, col: int, char: str) -> None:
-        grid[row][col] = char
+    def put(row: int, col: int, text: str) -> None:
+        grid[row][col : col + len(text)] = text
+
+    def bend(row: int, col: int) -> None:
+        put(row - 1, col - 1, "?")
+        put(row, col - 1, "??")
 
     def place(h: int, row: int, col: int, index: int) -> None:
         if not h:
-            for dr, line in enumerate(_LEAVES[truth_table[index]]):
-                for dc, char in enumerate(line):
-                    cell(row + dr, col + dc, char)
+            for at, line in enumerate(_LEAVES[truth_table[index]]):
+                put(row + at, col, line)
             return
         child_height, child_width, _ = shapes[h - 1]
         stacked = shapes[h][2]
-        zero, one = 2 * index, 2 * index + 1
-        cell(row, col, "?")
+        put(row, col, "?>" if stacked else "?1")
+        below = row + (child_height if stacked else 1)
+        bend(below + 1, col)
+        put(below, col + 1, ">")
+        place(h - 1, below, col + 2, 2 * index + 1)
         if stacked:
-            cell(row, col + 1, ">")
-            place(h - 1, row, col + 2, zero)
-            bend = row + child_height + 1
-            for r, c in ((bend, col), (bend, col - 1), (bend - 1, col - 1)):
-                cell(r, c, "?")
-            cell(bend - 1, col + 1, ">")
-            place(h - 1, bend - 1, col + 2, one)
+            place(h - 1, row, col + 2, 2 * index)
             return
-        for r, c in ((row + 2, col), (row + 2, col - 1), (row + 1, col - 1)):
-            cell(r, c, "?")
-        cell(row + 1, col + 1, ">")
-        place(h - 1, row + 1, col + 2, one)
         turn = col + child_width + 3
-        cell(row, col + 1, "1")
-        for r, c in (
-            (row, turn),
-            (row + 2, turn),
-            (row + 2, turn - 1),
-            (row + 1, turn - 1),
-        ):
-            cell(r, c, "?")
-        cell(row + 1, turn + 1, ">")
-        place(h - 1, row + 1, turn + 2, zero)
+        put(row, turn, "?")
+        bend(row + 2, turn)
+        put(row + 1, turn + 1, ">")
+        place(h - 1, row + 1, turn + 2, 2 * index)
 
     place(n, 0, prefix + 1, 0)
     lines = ["".join(row).rstrip() for row in grid]
