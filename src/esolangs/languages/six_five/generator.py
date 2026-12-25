@@ -5,7 +5,7 @@ ones before it lead, moves the pointer on by its weight; an input the table
 ignores is only read.  A constant table reads them all and prints.  Three programs
 race the walk:
 
-- One storing two rows a cell, whose first inputs run to a block's mark
+- One storing four rows a cell, whose first inputs run to a block's mark
   (:func:`_six_five_packed`).
 - One loop over the inputs, for a table a few states answer (:mod:`.walk`; two
   adjacent ones at n=12: 85 chars).
@@ -14,7 +14,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,164 chars.
+    n=10 and: 70 chars, n=10 random 1847: 1,036 chars.
 """
 
 import string
@@ -28,7 +28,7 @@ from esolangs.generation.projection import (
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.six_five.walk import walked
+from esolangs.languages.six_five.walk import _add, walked
 from esolangs.runtime._program import Program
 
 __all__ = ["six_five"]
@@ -37,10 +37,6 @@ __all__ = ["six_five"]
 # past ``Z`` is undefined behaviour (``docs/limitations.md``), not a feature.
 _LABELS = string.digits + string.ascii_uppercase
 _SIX_FIVE_MAX_LABEL = len(_LABELS) - 1
-
-#: The select read's -40, 48/49 to 8/9, in the fewest tokens: seven (``9`` is
-#: -6, ``2`` is -5), not eight ``2``s.
-_SIX_FIVE_NORMALIZE = "9999922"
 
 #: A read's 48/49 to 31/32: under ``7n``'s cap of 35 by three tokens.
 _SIX_FIVE_HELD = "992"
@@ -83,21 +79,47 @@ def _six_five_walk(weights: Sequence[int], answers: str) -> str:
     return out + "13" + _six_five_const(48) + "A"
 
 
-#: What adds each pair of answers to a blank cell: 0, 6, -5 and -6.
-_PACKED_TEXT = ("", "6", "2", "9")
-#: The cell under the select bit, plus 6 and plus 10 more for a 1, where the
-#: bit's answer of the pair is 1.
-_PACKED_ONES = "01AM"
+def _packed_fours() -> tuple[list[str], str]:
+    """Return what adds each four answers to a blank cell, and the ones' keys.
+
+    A cell plus 11, plus 5 for a 1 in the first of the last two inputs and 6 in the
+    second, is a key exactly where the answer is 1.  Each four answers in turn take
+    the first value that agrees with the keys so far, fewest tokens first.
+    """
+    values = sorted(range(-35, 36), key=lambda value: (len(_add(value)), value))
+    # No operand names a key outside 0..35.
+    keys = {key: "0" for key in range(-24, 58) if not 0 <= key < len(_LABELS)}
+    texts = []
+    for answers in range(16):
+        for value in values:
+            cell = dict(
+                zip(
+                    (value + 11, value + 17, value + 16, value + 22),
+                    f"{answers:04b}",
+                    strict=True,
+                )
+            )
+            if all(keys.get(key, bit) == bit for key, bit in cell.items()):
+                keys |= cell
+                texts.append(_add(value))
+                break
+    return texts, "".join(_LABELS[key] for key in sorted(keys) if keys[key] == "1")
 
 
-#: The cell that ends the walk home, and the marks that head the later blocks:
-#: none is a stored pair, and the commonest is one token.
-_SIX_FIVE_HOME = 10
-_SIX_FIVE_MARKS = (5, 11, 12, 1, *range(15, 19), *range(20, 36))
+_PACKED_TEXT, _PACKED_ONES = _packed_fours()
 
 
-#: Labels besides the walk's: the home loop's and the decoder's six.
-_PACKED_LABELS = 7
+#: The marks that head the later blocks, the commonest the shortest: no stored four
+#: is one.  The last ends the walk home.
+_SIX_FIVE_MARKS = sorted(
+    (mark for mark in range(1, len(_LABELS)) if _add(mark) not in _PACKED_TEXT),
+    key=lambda mark: len(_add(mark)),
+)
+_SIX_FIVE_HOME = _SIX_FIVE_MARKS.pop()
+
+
+#: Labels besides the walk's: the home loop's, the two last inputs' and the decoder's.
+_PACKED_LABELS = 5 + len(_PACKED_ONES)
 
 
 def _six_five_loops(inputs: int) -> int:
@@ -109,61 +131,58 @@ def _six_five_loops(inputs: int) -> int:
     best = 1 << inputs, 0
     for h in range(1, min(inputs, _SIX_FIVE_MAX_LABEL - _PACKED_LABELS - inputs) + 1):
         marks = sum(
-            1 + len(_six_five_const(_SIX_FIVE_MARKS[level])) << h - 1 - level
-            for level in range(h)
+            1 + len(_add(_SIX_FIVE_MARKS[level])) << h - 1 - level for level in range(h)
         )
         best = min(best, (marks + 9 * h + (1 << inputs - h), h))
     return best[1]
 
 
 def _six_five_packed(weights: Sequence[int], table: str) -> str:
-    """Emit a positional walk storing two rows a cell.
+    """Emit a positional walk storing four rows a cell.
 
-    ``""`` past the labels, or for a constant.
+    ``""`` past the labels, or for under two inputs that matter.
 
-    The last input read selects within the cell: cell ``j`` holds rows ``2j`` and
-    ``2j + 1`` as one of four one-token values, so the stored part and the
-    strides both halve ([ablations.packed_pairs_20261217]).  Inputs are read in
-    the odd cells between.  Marks head the blocks in ruler order, so the first
+    The last two inputs read select within the cell: cell ``j`` holds rows ``4j``
+    to ``4j + 3`` as one of sixteen short values, so the stored part and the
+    strides shrink ([ablations.packed_fours]).  Inputs are read in the odd cells
+    between.  Marks head the blocks in ruler order, so the first
     inputs move a block's width by running right to the next mark of their level
-    ([ablations.mark_loops]); the others step.  Then the select bit is read
-    left of the landing cell, and the decoder jumps to the answer by the cell
-    value plus ten for a 1.
+    ([ablations.mark_loops]); the others step.  Then the last two are read
+    left of the landing cell and add to it, and the decoder jumps to the answer
+    by its value.
     """
-    if len(table) == 1:
-        return ""
-    select = max(i for i, weight in enumerate(weights) if weight)
-    inputs = sum(map(bool, weights[:select]))
-    if inputs + _PACKED_LABELS > _SIX_FIVE_MAX_LABEL:
+    live = [i for i, weight in enumerate(weights) if weight]
+    inputs = len(live) - 2
+    if inputs < 0 or inputs + _PACKED_LABELS > _SIX_FIVE_MAX_LABEL:
         return ""
     stored = [
-        "1" + _PACKED_TEXT[int(table[j : j + 2], 2)] for j in range(0, len(table), 2)
+        "1" + _PACKED_TEXT[int(table[j : j + 4], 2)] for j in range(0, len(table), 4)
     ]
     loops = _six_five_loops(inputs)
     block = len(stored) >> loops
     for j in range(1, 1 << loops):
         level = (j & -j).bit_length() - 1
-        stored[j * block] = (
-            "1" + _six_five_const(_SIX_FIVE_MARKS[level]) + stored[j * block]
-        )
+        stored[j * block] = "1" + _add(_SIX_FIVE_MARKS[level]) + stored[j * block]
     label = 1
-    out = f"55{''.join(stored)}437{_LABELS[_SIX_FIVE_HOME]}813"
-    for weight in (weight // 2 for weight in weights[:select]):
+    home = _add(_SIX_FIVE_HOME)
+    out = f"{home}{''.join(stored)}437{_LABELS[_SIX_FIVE_HOME]}813"
+    for at, weight in enumerate(weights):
+        if at == live[-2]:
+            # From the last read's cell to the landing cell and the one before it.
+            out += f"113{_six_five_const(11)}3"
         out += "B"
         if not weight:
             continue
         out += _SIX_FIVE_HELD + "7W8"
-        if weight >= block:
-            mark = _LABELS[_SIX_FIVE_MARKS[(weight // block).bit_length() - 1]]
+        if weight >= 4 * block:
+            mark = _LABELS[_SIX_FIVE_MARKS[(weight // 4 // block).bit_length() - 1]]
             out += _LABELS[label + 2] + f"3417{mark}8" + _LABELS[label + 1] + "34"
             label += 2
         else:
             label += 1
-            out += _LABELS[label] + "1" * weight + "4"
-    label += 1
-    out += "11363B" + _SIX_FIVE_NORMALIZE + "798" + _LABELS[label] + "135534"
-    # Inputs after the select bit are read into its spent cell.
-    out += "B" * (len(weights) - 1 - select) + "13"
+            step = "1" * (weight // 4) or f"13{7 - weight}3"
+            out += f"{_LABELS[label]}{step}4"
+    out += "13"
     one = _LABELS[label + len(_PACKED_ONES)]
     for skip, key in enumerate(_PACKED_ONES[:-1], label + 1):
         out += f"7{key}8{_LABELS[skip]}8{one}4"

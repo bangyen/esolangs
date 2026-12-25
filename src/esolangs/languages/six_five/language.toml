@@ -6,11 +6,11 @@ backlinks = 2
 admitted = 2026-08-14T00:27:50-04:00
 
 [catalogue]
-folding_constant = "a constant table ignores its inputs and is one answer (19 chars at n=8); inside one the pointer walks every answer alike (a constant half costs 373 against 417 for random at n=8), and the tree that folded one missed the 12-table bar beside mark loops"
+folding_constant = "a constant table ignores its inputs and is one answer (19 chars at n=8); inside one the pointer walks every answer alike (a constant half costs 391 for zeros and 487 for ones against 446 for random at n=8), and the tree that folded one missed the 12-table bar beside mark loops"
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a walk over packed pairs whose first inputs run to a block's mark races a state machine's loop and a walk along the answers by weighted sum; past its labels, the same walk along the table, by conditional steps that need none"
+qualification = "a walk over cells of four rows, whose first inputs run to a block's mark and whose last two add to the cell, races a state machine's loop and a walk along the answers by weighted sum; past its labels, the same walk along the table, by conditional steps that need none"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 37, "2" = 37, "3" = 38, "4" = 37, "5" = 38, "6" = 38, "7" = 39 }, source_units = 42 }
@@ -40,29 +40,29 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.packed_pairs_20261217]
+[ablations.packed_fours]
 kind = "measurement"
-audited = 2026-12-24
+audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1164 }
+source = { unit = "chars", value = 1036 }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.six_five.generator:six_five_request"
-notes = "A walk storing two rows a cell races the plain walk. The last essential input selects within the cell; the four pairs are stored as 0, 6, -5, -6 (one token each, 00 free, avoiding the home loop's 5), so rows and strides both halve. The select bit is read into the odd cell left of the landing cell, adds 10 to the shifted value when 1, and the decoder tests the four of the eight keys that answer 1."
+notes = "A walk storing four rows a cell races the plain walk. The last two essential inputs are read into the odd cell left of the landing cell and add 5 and 6 to it, and with 11 more the decoder tests the fifteen keys that answer 1. First fit picks the sixteen values: four answers in counting order take the first value that agrees with the keys so far, fewest tokens first. That is 29 tokens in all, the fewest sixteen values can take, and none for four 0s; a random search found twelve keys at as many tokens (0.831). Counting down from four 1s takes eleven keys but charges four 0s, 0.821 on random tables and 1.039 over the 12. Two rows a cell cost 1.75 chars a cell and four cost 2.81, so random tables spend 0.70 a row for 0.875; all else is about 70 chars longer at n=6, and the decoder's labels end this walk at 17 inputs, not 29. Against two rows a cell 0.839 on three random tables at n=12 and 0.948 over the 12 benchmark tables; switched off alone 0.135 and 0.528. Mean chars on random tables before and after: n=6 211 / 211, n=8 429 / 429, n=10 1162 / 1047, n=12 3956 / 3296, n=14 14845 / 12349."
 
 [ablations.mark_loops]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1599, after = 1164, unit = "chars" }
+source = { before = 1599, after = 1036, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.six_five.generator:six_five_request"
-notes = "Half the stored part was strides: one character per cell an input moved. A mark now heads each block, its value the block index's trailing zeros, so a short loop runs right to the next mark of an input's level. Reading in the odd cells drops the stride every input shared. Full random tables save 16.1% at n=7, 20.5% at n=8, 28.5% at n=10 and 34.8% at n=14, and six inputs join the race."
+notes = "Half the stored part was strides: one character per cell an input moved. A mark now heads each block, its value the block index's trailing zeros, so a short loop runs right to the next mark of an input's level. Reading in the odd cells drops the stride every input shared. Full random tables save 16.1% at n=7, 20.5% at n=8, 28.5% at n=10 and 34.8% at n=14, and six inputs join the race. With four rows a cell: switched off alone 0.793 on three random tables at n=12 and 0.935 over the 12."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -100,7 +100,7 @@ construction = "esolangs.languages.six_five.generator:six_five_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1164
+size = 1036
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_five.generator:six_five_request"
@@ -110,7 +110,7 @@ version = 3
 construction = "esolangs.languages.six_five.generator:six_five_request"
 
 [resource_evidence.execution]
-# A walk preloads about 3 tokens a row, crosses home once at 5 a cell and steps
+# A walk preloads about 3 tokens a cell, crosses home once at 5 a cell and steps
 # at most T times in all, each a few tokens: O(T).
 growth = "linear"
 unit = "commands"

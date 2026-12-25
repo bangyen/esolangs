@@ -59,13 +59,26 @@ def test_every_route_answers_every_row(n: int) -> None:
 def test_the_plain_walk_takes_over_past_the_labels(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Past 29 inputs only the walk that needs no label is left."""
+    """Past 17 inputs only the walk that needs no label is left."""
     table = _dense(6)
     monkeypatch.setattr(boolean, "signed_sums", lambda _: [])
     assert boolean.six_five(table) == _six_five_packed(_full(6), table)
     monkeypatch.setattr(boolean, "_SIX_FIVE_MAX_LABEL", 11)
     assert boolean.six_five(table) == _six_five_walk(_full(6), table)
     assert _six_five_walk(_full(6), table).count("4") == 0
+
+
+def test_every_four_answers_have_a_value() -> None:
+    """A stored value plus 11, 5 and 6 names the answer by the decoder's keys."""
+    keys = [_LABELS.index(key) for key in boolean._PACKED_ONES]
+    add = {"5": 5, "6": 6, "2": -5, "9": -6}
+    values = [sum(add[token] for token in text) for text in boolean._PACKED_TEXT]
+    for answers, value in enumerate(values):
+        found = [value + 11 + shift in keys for shift in (0, 6, 5, 11)]
+        assert found == [bit == "1" for bit in f"{answers:04b}"]
+    # No mark is a stored value.
+    marks = {boolean._SIX_FIVE_HOME, *boolean._SIX_FIVE_MARKS}
+    assert not marks & set(values)
 
 
 def test_six_five_keeps_an_operand_with_its_command() -> None:
@@ -77,7 +90,7 @@ def test_six_five_keeps_an_operand_with_its_command() -> None:
 
 
 def test_marked_walk_stays_within_the_labels() -> None:
-    """Loops give way to steps so every walk through 29 inputs has its labels."""
-    for inputs in range(1, 29):
+    """Loops give way to steps so every walk through 17 inputs has its labels."""
+    for inputs in range(1, 16):
         loops = boolean._six_five_loops(inputs)
         assert inputs + loops + boolean._PACKED_LABELS <= boolean._SIX_FIVE_MAX_LABEL
