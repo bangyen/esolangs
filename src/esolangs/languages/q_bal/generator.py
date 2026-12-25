@@ -39,12 +39,18 @@ def _lookup(weights: Sequence[int], table: str) -> str:
     return f"{format_integer(int(table[::-1], 2))}/2^({terms})|2->out"
 
 
+def _constant(table: str, n: int) -> str | None:
+    """Read every input and print the one answer, if there is one."""
+    if len(set(table)) > 1:
+        return None
+    return f"{'1+' * int(table[0])}0\\({'+'.join(['in'] * n)})->out"
+
+
 def q_bal_request(request: GenerationRequest) -> Program:
-    """Emit the shorter of a lookup and a walk."""
+    """Emit the shortest of the lookups, the walk and a constant."""
     table = request.table
     n = len(table).bit_length() - 1
     plain = input_weights(table, n)
     programs = [_lookup(*lookup) for lookup in (plain, *signed_lookups(plain))]
-    if (walk := walked(table)) is not None:
-        programs.append(walk)
+    programs += filter(None, (walked(table), _constant(table, n)))
     return min(programs, key=len)
