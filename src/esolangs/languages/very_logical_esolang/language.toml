@@ -21,7 +21,7 @@ folding_ignored_read = "the lookup makes a real input cheap before it can fold a
 
 [proof_status]
 labels = ["tree"]
-qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows. A table symmetric in a run of inputs keeps a window of its outputs by one-count, a read dropping one end. A walk keeps the state as a selector that puts its next state ahead of the entries it passed over; the answer prints and one read at the end of input erases what is left"
+qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows. A walk keeps the state as a selector that puts its next state ahead of the entries it passed over; the answer prints and one read at the end of input erases what is left"
 
 [evidence]
 version = 1
@@ -29,7 +29,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 348
+size = 362
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -37,7 +37,7 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 334
+size = 407
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -50,19 +50,19 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "d41cf84ffe3b79661378509aba46cc492154eff3"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4063, after = 1460, unit = "chars" }
+source = { before = 4063, after = 1474, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
-notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax N STEP FINAL B I then the entries 1/0, one char each; the Church numeral N (the shortest from I and 2 = W B by successor, product B a b and power a b) iterates STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. A leading or trailing ignored input is a ?II read; a middle one folds into a chain abstracted over STEP. T+N+283 chars on every table using all inputs. 200 seeded random tables (notes/vle/bar.py): unchanged at n=7 (the tree wins), 204,306 -> 128,800 chars at n=8 (37.0%); 64.3% at n=10, 72.3% at n=12. Rewrites and workspace are walked over every row."
+notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax N STEP FINAL B I then the entries 1/0, one char each; the Church numeral N (by doubling from I and 2 = W B) iterates STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. A leading or trailing ignored input is a ?II read; a middle one folds into a chain abstracted over STEP. T + 283 chars and the numeral on every table using all inputs; the tree wins to n=7. Rewrites and workspace are walked over every row."
 
 [ablations.root_bindings]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 348, unit = "chars" }
+source = { value = 362, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
@@ -70,18 +70,6 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
 notes = "Binding every repeated subtree at the root, not its immediate dominator, gave random n=8 tables about 30,000 chars against the plain tree's 1,023. Dominator lets with a size cap give mod3_narrow 2,521 chars at n=16 against 262,143."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1460, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
-notes = "A read of the first half composes one of two steps, so the held inputs are a function of the state the second half runs. Chars at n=10 / 12 / 14: a < b 1,460 -> 868 / 4,005 -> 882 / 4,758 -> 930, a = b 1,460 -> 701 / 4,005 -> 715 / 4,758 -> 763, a & b not 0 1,460 -> 701 / 4,532 -> 715 / 12,159 -> 763. 527 corpus tables: 12 changed, none grew, 204,643 -> 165,580, 48 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
 
 [resource_evidence]
 version = 3
@@ -114,7 +102,7 @@ tests = [
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 29 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 27 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 29 }
 "00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 31 }
 "0110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4 }, source_units = 15 }
 "01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 31 }
