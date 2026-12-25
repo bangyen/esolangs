@@ -210,7 +210,7 @@ def _reads(registers: Sequence[str], junk: str) -> str:
 def mask_inputs(n: int) -> int:
     """Largest k <= 6 with 2^k + 2k <= n, at least 2: at most 64 suffix rows.
 
-    The best k on random tables at n=5..16 but 14, where 2 is 2.4% shorter.
+    The best k on random tables at n=5..16 but 14, where 2 is shorter.
     """
     k = 2
     while k < 6 and (1 << (k + 1)) + 2 * (k + 1) <= n:

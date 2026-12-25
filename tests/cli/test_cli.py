@@ -601,8 +601,16 @@ class TestOutputAndAbridging:
             f"note: --width has no effect on {shown} -- "
             "the generator retains its original layout\n"
         )
-        # IEBEL balances without taking a width, and was told it had not.
-        assert call_both(["generate", "--balance", "iebel", "0110"], capsys)[1] == ""
+        # One that balances without taking a width was told it had not.
+        balancer = next(
+            name
+            for name in languages(
+                width_effect="none", source_kind="text", parameterized=False
+            )
+            if (backend := LANGUAGES[name].backend) is not None
+            and (backend.layout.balance or backend.layout.layout_balance)
+        )
+        assert call_both(["generate", "--balance", balancer, "0110"], capsys)[1] == ""
         bound = scope.bind(text.id)
         result = bound.run(source, stdin=bound.encode_inputs([1])).unwrap()
         assert bound.read_answer(result.output) == "1"
