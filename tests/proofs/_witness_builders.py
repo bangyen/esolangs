@@ -8,20 +8,6 @@ cuts on, exactly as in the parent module.
 """
 
 
-# language-owners: ["S*bleq"]
-def _sbleq_worst(n: int) -> str:
-    """Decoder-wide chunks, each the widest decimal, from a golden-ratio walk."""
-    from esolangs.generation.packed_decoder import _chunk_shift
-
-    k = _chunk_shift(n)
-    p = 1 << k
-    chunks = 1 << (n - k)
-    low = 10 ** (len(str((1 << p) - 1)) - 1)
-    span = (1 << p) - low
-    golden = 0x9E3779B97F4A7C15F39CC0605CEDC835
-    return "".join(f"{low + (j * golden) % span:0{p}b}" for j in range(chunks))
-
-
 # language-owners: ["BFStack"]
 def _bfstack_block(i: int, e: int) -> str:
     """2^e rows alternating from 1, repeating once: the worst block, distinct by ``i``.

@@ -60,7 +60,6 @@ obrainfuck
 one_866_025_4037
 qrain
 rotfuck
-s_bleq
 shakespeare
 slashes
 tubes
