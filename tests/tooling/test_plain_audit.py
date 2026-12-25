@@ -26,10 +26,9 @@ def test_plain_generators_answer_every_row(name) -> None:
     assert tables
     for table in tables:
         n = len(table).bit_length() - 1
-        for row, right in enumerate(table):
-            bits = [int(bit) for bit in f"{row:0{n}b}"]
-            got = plain_audit.answer(name, chosen.plain, table, bits)
-            assert got == right, (table, row)
+        rows = [[int(bit) for bit in f"{row:0{n}b}"] for row in range(len(table))]
+        got = plain_audit.answers(name, chosen.plain, table, rows)
+        assert "".join(got) == table
 
 
 @pytest.mark.parametrize("name", GENERATORS)

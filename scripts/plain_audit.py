@@ -30,7 +30,7 @@ import random
 import signal
 import sys
 import tomllib
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from functools import cache
 from multiprocessing import get_context
 from pathlib import Path
@@ -394,32 +394,43 @@ def _speed(by_route: Mapping[str, Sizes | str], route: str) -> str:
     return f"; steps {ratio:.3f}, {fewer} tables faster"
 
 
-def answer(
-    name: str, plain: Callable[[str], Any] | None, table: str, bits: list[int]
-) -> str:
-    """Return what the plain program, or the shipped one, prints for ``bits``."""
+def answers(
+    name: str,
+    plain: Callable[[str], Any] | None,
+    table: str,
+    rows: Iterable[list[int]],
+) -> list[str]:
+    """Return what the plain program, or the shipped one, prints for each row.
+
+    Each program is built once: Unary's compress for longer than they run.
+    """
     language = esolangs.Language(name)
     shipped = esolangs.generate(name, table)
-    program: Any = shipped if plain is None else plain(table)
-    if isinstance(shipped, esolangs.TemplateArtifact):
-        if plain is None:
-            program = shipped.bind(bits).program
+    built: Any = shipped if plain is None else plain(table)
+    found = []
+    for bits in rows:
+        program, stdin = built, ""
+        if isinstance(shipped, esolangs.TemplateArtifact):
+            if plain is None:
+                program = shipped.bind(bits).program
+            else:
+                # An input the shipped program ignores may be written alike for both.
+                pair = next(two for two in shipped.bindings.setters if two[0] != two[1])
+                for bit in bits:
+                    slot = shipped.bindings.char * len(pair[bit])
+                    program = program.replace(slot, pair[bit], 1)
+        elif LANGUAGES[name].contract.answer_mode == "termination":
+            result = esolangs.ProgramArtifact(program, name).evaluate(bits)
+            found.append(str(result.answer))
+            continue
         else:
-            # An input the shipped program ignores may be written alike for both.
-            pair = next(two for two in shipped.bindings.setters if two[0] != two[1])
-            for bit in bits:
-                slot = shipped.bindings.char * len(pair[bit])
-                program = program.replace(slot, pair[bit], 1)
-        stdin = ""
-    elif LANGUAGES[name].contract.answer_mode == "termination":
-        return str(esolangs.ProgramArtifact(program, name).evaluate(bits).answer)
-    else:
-        stdin = esolangs.encode_inputs(name, bits, truth_table=table)
-    output = language.run(program, stdin=stdin).observation.output
-    # A failed run prints nothing, which has no answer to read.
-    with contextlib.suppress(esolangs.ProgramError):
-        return esolangs.read_answer(name, output)
-    return ""
+            stdin = esolangs.encode_inputs(name, bits, truth_table=table)
+        output = language.run(program, stdin=stdin).observation.output
+        # A failed run prints nothing, which has no answer to read.
+        found.append("")
+        with contextlib.suppress(esolangs.ProgramError):
+            found[-1] = esolangs.read_answer(name, output)
+    return found
 
 
 def main(argv: list[str] | None = None) -> int:
