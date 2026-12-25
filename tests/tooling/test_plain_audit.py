@@ -95,7 +95,6 @@ owo
 q_bal
 qrain
 refractran
-retrograde
 rotfuck
 s_bleq
 shakespeare

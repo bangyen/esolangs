@@ -4,7 +4,7 @@ admitted = 2026-11-01T17:12:11-05:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a single turn chooses one emitted child in either direction when its two functions match the siblings; backward ids are interned bottom-up; input bits and entry direction are restored, ordered setters precede the tree and the final cell carries the answer; a table symmetric in its essential inputs walks one cell a set input to its output by one-count"
+qualification = "a tree of conditionals over the inputs, set in order; each restores its input bit, the pointer and the direction, and the cell past the inputs carries the answer; a stored lookup walks to its entry; a table read by a signed sum of the inputs walks its weight a set input to the output"
 
 [ablations]
 archive_refs = [
@@ -24,45 +24,23 @@ archive_context = { audited = "2026-11-01", n3_source_units = 16081, n3_commands
 kind = "replay"
 baseline_revision = "9391d3a87cb89ff4dcc0a5377e68e30c43da9127"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 85, after = 76, unit = "chars" }
+source = { before = 85, after = 77, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "The counted walk stepped one cell a set input, on a table symmetric in its essential inputs only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a 1 steps that many cells, every cell ahead still fresh, over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 206 -> 131, 568 -> 188, 1,413 -> 252, 1,941 -> 323; the even inputs' above the odd ones' 206 -> 131, 568 -> 188, 1,395 -> 252, 1,923 -> 323; row divisible by 3 206 -> 131, 561 -> 187, 794 -> 249, 980 -> 319; majority and random 1847+n unchanged. Of 10,749 corpus tables 333 programs changed, their 5,328 rows right, every one shorter (best 9.4%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every step cut to one cell reads 1101000101000101 row 2 wrong."
-
-[ablations.one_kind_kept_20261127]
-kind = "measurement"
-witness = { arity = 8, rule = "parity" }
-source = { value = 79, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-11-27
-construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "Kept 2026-11-27 (plain-rewrite audit) on the named-function rule: the one kind (a single turn running the one child when its backward function is the zero child) emits 69 / 79 chars for parity at n=7 / 8 against 1,293 / 2,577 as a branch, saving 94.7% / 96.9% (balanced 94.5% / 96.8%). Random saving 8.2% / 8.4% (200 tables each, balanced 8.2% / 8.3%) fails the 10% bar; majority 0%. No parity-only branch separates from it, so gating would add a detector and lose the random saving."
-
-[ablations.complement_route]
-kind = "measurement"
-witness = { arity = 8, rule = "or" }
-source = { value = 115, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-21
-construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "The halt prints the current bit, so the complement's program plus a trailing * computes the table at one character (a trailing /, the forward-only toggle, which no route ends on). Racing it: OR and NAND 159 -> 100, 191 -> 115, 261 -> 145, 339 -> 175 chars at n=7, 8, 10, 12 (37.1, 39.8, 44.4, 48.4%); thresh2 0, 16.5, 29.8, 19.3%; AND, NOR, parity, majority unchanged; 200 seeded random tables summed 0.17-0.19% at n=7, 8 (the lookup already stores dense tables complemented). No program grows. Every row of the 972 changed programs checked (exhaustive to n=8, 64 sampled above); dropping the / fails n=7 row 0. Costs one step: the execution bound gains 1 from n=2. Script: notes/research-scan/retro_complement.py."
+notes = "The counted walk stepped one cell a set input, on a table symmetric in its essential inputs only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a 1 steps that many cells, every cell ahead still fresh, over the outputs by a count a class. A step cut to one cell reads 1101000101000101 row 2 wrong."
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 25, "5" = 25, "6" = 34, "7" = 34 }, source_units = 39 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 28 }
-"00110110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 45 }
-"0110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20 }, source_units = 19 }
-"01101001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 29 }
-"0110100110010110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 39 }
+"00000001" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 25, "5" = 25, "6" = 33, "7" = 36 }, source_units = 44 }
+"00001100" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 30, "5" = 30, "6" = 25, "7" = 25 }, source_units = 35 }
+"00110110" = { commands_by_row = { "0" = 40, "1" = 42, "2" = 43, "3" = 45, "4" = 42, "5" = 44, "6" = 45, "7" = 47 }, source_units = 55 }
+"0110" = { commands_by_row = { "0" = 26, "1" = 28, "2" = 28, "3" = 30 }, source_units = 35 }
+"01101001" = { commands_by_row = { "0" = 39, "1" = 41, "2" = 37, "3" = 39, "4" = 41, "5" = 43, "6" = 39, "7" = 41 }, source_units = 51 }
+"0110100110010110" = { commands_by_row = { "0" = 51, "1" = 53, "2" = 49, "3" = 51, "4" = 53, "5" = 55, "6" = 51, "7" = 53, "8" = 49, "9" = 51, "10" = 47, "11" = 49, "12" = 51, "13" = 53, "14" = 49, "15" = 51 }, source_units = 66 }
 "1101001101101101" = { commands_by_row = { "0" = 61, "1" = 63, "2" = 58, "3" = 60, "4" = 64, "5" = 66, "6" = 61, "7" = 63, "8" = 58, "9" = 60, "10" = 55, "11" = 57, "12" = 61, "13" = 63, "14" = 58, "15" = 60 }, source_units = 77 }
-"11111110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 26, "5" = 26, "6" = 35, "7" = 35 }, source_units = 40 }
+"11111110" = { commands_by_row = { "0" = 39, "1" = 41, "2" = 41, "3" = 43, "4" = 41, "5" = 43, "6" = 43, "7" = 45 }, source_units = 53 }
 
 [audits]
 plain_rewrite = 2026-11-27
@@ -81,17 +59,6 @@ scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 notes = "A stored lookup races the tree and shared routes: the top max(1,(k-2)//2) essential inputs branch in code from prefix cells, each arm writing only its block and ending on a fresh cell marked 1 on the one-arm (the only cell its closing braces test); the rest walk 2^place cells with a move idiom that on a 1 moves and marks its fresh landing cell, so walk bits are prefix XORs of the inputs and the block is stored in Gray order. 200 seeded random tables (notes/rg/bar.py): 167,066 -> 70,203 chars at n=7 (58.0%), 333,393 -> 119,317 at n=8 (64.2%); n=16 random 1847 reaches 100,971. The depth is the shortest on 30 random tables an arity from n=3 to 16 (notes/rg/proto2.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; storing the block unpermuted fails 53/100 rows."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1938, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "The shared and split routes are drawn for the table with its inputs in step, and their slots move ahead of the commands, each to its cell. A route whose conditional moves the pointer, a stored lookup, is passed over: its slots have no cell of their own, and moving them missed 162 of 3,832 rows. Chars at n=10 / 12 / 14: a < b unchanged, a = b 314 -> 287 / 531 -> 395 / 940 -> 599, a & b not 0 725 -> 308 / 1,765 -> 422 / 4,543 -> 630. 527 corpus tables: 18 changed, none grew, 172,623 -> 166,179, 72 of their rows right; 200 random machines forced onto the route, 3,728 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a & b not 0."
 
 [interpreter_ablations]
 archive_refs = [

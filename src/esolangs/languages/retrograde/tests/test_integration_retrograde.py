@@ -31,6 +31,6 @@ def test_language_contract(monkeypatch: pytest.MonkeyPatch) -> None:
             vm.step()
             steps += 1
         assert vm.halted
-        assert steps == 12 * n - 2
+        assert steps == 12 * n
         assert vm.ptr == n
         assert vm.output == "1"
