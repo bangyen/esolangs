@@ -3,7 +3,7 @@
 
 [construction_boundaries]
 width_one_bare_axis_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_dimensional.py::test_bare_axis_leaves_execute_all_small_tables" }
-painted_to_byte_lookup = { tables = [{ arity = 2, rule = "dense" }, { arity = 3, rule = "random", seed = 2 }], benchmark = false, test = "test_boolean_dimensional.py::TestDimensional::test_a_byte_holds_eight_entries_from_three_kept_inputs" }
+tree_to_byte_lookup = { tables = [{ arity = 3, rule = "random", seed = 2 }, { arity = 4, rule = "random", seed = 2 }], benchmark = false, test = "test_boolean_dimensional.py::TestDimensional::test_the_tree_gives_way_to_bytes" }
 
 [deep_arities]
 workspace = 7
@@ -14,23 +14,20 @@ admitted = 2022-05-09T19:20:51-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "weighted lookups double the input index on dimension 1; coordinate guards select a suffix block to paint or chain with a common reader"
+qualification = "a tree branches on the coordinate a read moves along; where shorter, the reads double an index over bytes of eight entries, the tree over the first inputs selecting the block painted from eleven, or step along the answers by a sum of the inputs"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 67, "1" = 67, "2" = 67, "3" = 67, "4" = 67, "5" = 67, "6" = 67, "7" = 67 }, source_units = 76 }
-"00001100" = { commands_by_row = { "0" = 65, "1" = 65, "2" = 65, "3" = 65, "4" = 65, "5" = 65, "6" = 65, "7" = 65 }, source_units = 73 }
-"00110110" = { commands_by_row = { "0" = 72, "1" = 72, "2" = 72, "3" = 72, "4" = 72, "5" = 72, "6" = 72, "7" = 72 }, source_units = 82 }
-"0110" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63 }, source_units = 70 }
-"01101001" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 68, "3" = 68, "4" = 68, "5" = 68, "6" = 68, "7" = 68 }, source_units = 76 }
-"0110100110010110" = { commands_by_row = { "0" = 72, "1" = 72, "2" = 72, "3" = 72, "4" = 72, "5" = 72, "6" = 72, "7" = 72, "8" = 72, "9" = 72, "10" = 72, "11" = 72, "12" = 72, "13" = 72, "14" = 72, "15" = 72 }, source_units = 82 }
-"1101001101101101" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 93, "3" = 93, "4" = 93, "5" = 93, "6" = 93, "7" = 93, "8" = 93, "9" = 93, "10" = 93, "11" = 93, "12" = 93, "13" = 93, "14" = 93, "15" = 93 }, source_units = 112 }
-"11111110" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 69, "5" = 69, "6" = 69, "7" = 69 }, source_units = 76 }
+"00000001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 37 }
+"00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 32 }
+"00110110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 70 }
+"0110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18 }, source_units = 31 }
+"01101001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 39 }
+"0110100110010110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 49 }
+"1101001101101101" = { commands_by_row = { "0" = 1333, "1" = 3804, "2" = 3304, "3" = 3938, "4" = 2639, "5" = 3886, "6" = 3637, "7" = 3959, "8" = 1124, "9" = 3198, "10" = 2781, "11" = 3308, "12" = 2225, "13" = 3267, "14" = 3055, "15" = 3329 }, source_units = 121 }
+"11111110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 37 }
 
 [catalogue]
-folding_constant_local = "_program"  # reads and literal output
-
-[schemes]
-folds_without_tree = true
+folding_constant_local = "constant_output"  # reads and literal output
 
 [ablations]
 archive_refs = [
@@ -71,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 741
+size = 745
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -79,7 +76,7 @@ construction = "esolangs.languages.dimensional.generator:dimensional_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 117
+size = 93
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -87,7 +84,7 @@ construction = "esolangs.languages.dimensional.generator:dimensional_request"
 [[evidence.anchors]]
 arity = 10
 rule = "majority"
-size = 118
+size = 93
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -101,19 +98,6 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
 
-[ablations.byte_chain]
-kind = "replay"
-baseline_revision = "c96463fac6bba5c92870022ddb2d51b954e04713"
-witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 8647, after = 7513, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 770, 7793, 13532, 16380, 16383]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.dimensional.generator:dimensional_request"
-notes = "A bare > after a byte steps along the dimension the byte names, so a slot costs three characters, not four; clearing up to 254 dimensions costs 910 once. Random tables save 2.8, 13.2, 18.9, 21.9, 23.5 and 24.2% at n=13..18, toward 25%, and nothing before. A slot's key then holds up to 255 coordinates, so workspace rises from 8T to at most 32T."
-
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -125,8 +109,8 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The painted cells sum bl(k) over the table; the byte lookup's T/8 bytes take
-# about n+12 bits each.
+# The byte lookup paints T/8 bytes of about n+12 bits each, and from eleven inputs
+# a block of T/n entries.
 growth = "linear"
 unit = "bits"
 

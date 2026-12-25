@@ -7,24 +7,20 @@ import pytest
 
 import esolangs
 from esolangs import run
-from esolangs.generation.projection import input_weights
 from esolangs.generation.reflow import wrap_program
 from esolangs.languages.dimensional import generator as boolean
-from esolangs.languages.dimensional.generator import _byte_lookup, dimensional
+from esolangs.languages.dimensional.generator import dimensional
 from esolangs.languages.dimensional.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_saved_rows,
-    assert_two_classes_of_six,
     constant_programs,
-    evaluate_generated,
 )
-from tests.support.witness_tables import row_bits, witnesses
+from tests.support.witness_tables import witnesses
 
 run_dimensional = _runner("dimensional", newline=True)
 
@@ -133,68 +129,74 @@ def _check_coordinate_route() -> None:
             assert (io.getvalue(), io.reads) == (table[row], n)
 
 
-#: The counted routes off, for a test of the painted or byte lookup.
-_NO_COUNTS = {
-    **dict.fromkeys(("symmetric_lookup", "counted_lookup"), lambda _: None),
-    "signed_sums": lambda _: [],
-    "machine": lambda _: None,
-}
+def _wide(core: str, n: int, live: list[int]) -> str:
+    """The table of ``n`` inputs that reads ``core`` at the inputs ``live``."""
+    return "".join(
+        core[int("".join(str(row >> n - 1 - i & 1) for i in live), 2)]
+        for row in range(1 << n)
+    )
+
+
+def _answers(program: str, table: str, rows: list[int]) -> None:
+    """Every row answers and reads its inputs and no more."""
+    n = len(table).bit_length() - 1
+    for row in rows:
+        io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)
+        machine = _Machine(program, io)
+        count_steps(machine, 50_000)
+        assert (io.getvalue(), io.past_end, io.input_num()) == (table[row], 0, 7)
+
+
+@pytest.mark.parametrize(
+    ("n", "live"),
+    [
+        (3, [0, 1, 2]),
+        (5, [0, 1, 2, 3, 4]),
+        (6, [1, 3, 4]),
+        (7, [0, 2, 3, 5]),
+        (12, [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11]),
+        (12, [*range(11)]),
+    ],
+)
+def test_a_byte_holds_eight_entries(n: int, live: list[int]) -> None:
+    """Ignored inputs anywhere, and the guards from eleven live ones."""
+    rng = random.Random(n)
+    m = len(live)
+    core = f"{rng.getrandbits(1 << m):0{1 << m}b}"
+    skips = ["d" * (b - a - 1) for a, b in zip([-1, *live], [*live, n], strict=True)]
+    program = boolean._packed(core, skips)
+    assert program is not None
+    assert boolean._HALVE in program
+    assert ("}{1!1" in program) == (m == 11)
+    table = _wide(core, n, live)
+    _answers(program, table, rng.sample(range(1 << n), min(16, 1 << n)))
+    assert boolean._packed("0110", ["", "", ""]) is None
+
+
+@pytest.mark.parametrize("name", ["majority", "parity", "residue"])
+def test_inputs_of_one_weight_step_along_their_sum(name: str) -> None:
+    """Of either sign, and with ignored inputs before, between and after."""
+    rule = {
+        "majority": lambda row: row.bit_count() > 2,
+        "parity": lambda row: row.bit_count() & 1,
+        "residue": lambda row: row % 3 == 0,
+    }[name]
+    core = "".join(str(int(rule(row))) for row in range(1 << 4))
+    program = boolean._summed(core, ["d", "", "d", "", "d"])
+    assert program is not None
+    _answers(program, _wide(core, 7, [1, 2, 4, 5]), [*range(1 << 7)])
+    # The inputs of a comparison weigh by their places.
+    assert boolean._summed("0000100011001110", [""] * 5) is None
 
 
 class TestDimensional:
-    def test_a_bare_move_is_the_addressing(self) -> None:
-        """A bare >/< takes its dimension from the cell, which is the point."""
-        assert_analysis_complement("Dimensional", "input_weights", "0001")
-        from esolangs.generation.lookup import change_points
-
-        assert boolean.change_points is change_points
-        with patch.object(boolean, "change_points", return_value=[]) as corrupted:
-            assert evaluate_generated("Dimensional", "0001") == "0000"
-            assert corrupted.called
-        # Parity's inputs interchange; this pins the doubled index.
-        with patch.multiple(boolean, **_NO_COUNTS):
-            program = boolean.dimensional("0110")
-        bare = [
-            i
-            for i, c in enumerate(program)
-            if c in "><" and not program[i + 1 :][:1].isdigit()
-        ]
-        assert len(bare) == 4, program  # two painted ones, two d> reads
-
-    def test_dense_tables_cost_the_same(self) -> None:
-        """Every dense table costs the same; a zero run is a loop."""
-        rng = random.Random(7)
-        alternating, other = (
-            "".join(rng.choice("01") for _ in range(64)) for _ in range(2)
-        )
-        one = "0" * 63 + "1"
-        assert len(boolean.dimensional(alternating)) == len(boolean.dimensional(other))
-        assert len(boolean.dimensional(one)) < len(boolean.dimensional(alternating))
-        # A ones-heavy table stores its complement's bytes, a zero run, and
-        # decodes through swapped landings.
-        full, spaced = "0" + "1" * 255, "01" * 127 + "11"
-        with patch.multiple(boolean, **_NO_COUNTS):
-            assert boolean._SWAPPED in boolean.dimensional(full)
-            assert len(boolean.dimensional(full)) < len(boolean.dimensional(spaced))
-        parity = "".join("1" if (i).bit_count() % 2 else "0" for i in range(64))
-        assert len(boolean.dimensional(parity)) < 10_000
-
-    def test_a_byte_holds_eight_entries_from_three_kept_inputs(self) -> None:
-        """Dense tables store eight entries a byte and execute; so does or, negated."""
+    def test_the_tree_gives_way_to_bytes(self) -> None:
         language = esolangs.Language("Dimensional")
-        for witness in construction_boundaries("Dimensional")["painted_to_byte_lookup"]:
+        for witness in construction_boundaries("Dimensional")["tree_to_byte_lookup"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            assert (boolean._HALVE in artifact.source) == (n == 3)
-            restored = language.from_json(language.to_json(artifact))
-            prepared = language.prepare(restored)
-            for row in range(0, len(table), 5):
-                result = prepared.evaluate(row_bits(row, n))
-                assert result.answer == table[row]
-                assert result.observation.input_position == 2 * n - 1
-        either = "0" + "1" * 255
-        with patch.multiple(boolean, **_NO_COUNTS):
-            assert boolean._SWAPPED in esolangs.generate("Dimensional", either).source
+            assert (boolean._HALVE in artifact.source) == (n == 4)
+            assert_saved_rows(language, artifact, table, range(len(table)))
 
     def test_a_sparse_table_with_trailing_zeros_executes(self) -> None:
         """Trailing zeros are painted like any other run; every row answers."""
@@ -262,35 +264,6 @@ def test_fourteen_input_lookup_stays_within_step_cap(kind: str) -> None:
         assert (io.getvalue(), io.reads) == (table[row], n)
 
 
-@pytest.mark.parametrize("kind", ["random", "ignored", "small bytes"])
-def test_a_chain_of_bytes_answers_from_fourteen_inputs(kind: str) -> None:
-    """Bytes 0 and 1 link along the dimensions the guards test again."""
-    # With an input ignored, the unguarded lookup fits through sixteen.
-    n, rng = 17 if kind == "ignored" else 14, random.Random(14)
-    size = 1 << n
-    if kind == "small bytes":
-        # Bit a+2b+4c of a byte holds entry abc: bytes 0..3 set only bits 0, 1.
-        blocks = ("00000000", "10000000", "00001000", "10001000")
-        table = "".join(rng.choices(blocks, k=size // 8))
-    else:
-        table = f"{rng.getrandbits(size):0{size}b}"
-    if kind == "ignored":
-        table = "".join(table[row & ~4] for row in range(size))
-    # The small bytes' halves also split in two, which is shorter.
-    with patch.object(boolean, "split_chains", return_value=[]):
-        program = dimensional(table)
-    assert "!!1" in program
-    for row in (0, 5, size // 2 - 1, size // 2, size - 1, *rng.sample(range(size), 8)):
-        io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)
-        machine = _Machine(program, io)
-        for _ in range(50_000):
-            if machine.halted:
-                break
-            machine.step()
-        assert machine.halted
-        assert (io.getvalue(), io.past_end, io.input_num()) == (table[row], 0, 7)
-
-
 def _check_constants() -> None:
     for n, bit, options, program in constant_programs("Dimensional", range(1, 13)):
         if not options:
@@ -332,9 +305,6 @@ def _check_first_essential_read() -> None:
             esolangs.generate("Dimensional", table, width=1).source,
             esolangs.generate("Dimensional", table, balance=True).source,
         ]
-        weights, projected = input_weights(table, 7)
-        if (byte := _byte_lookup(projected, weights)) is not None:
-            programs.append(byte)
         for program in programs:
             for row in (0, 1, 21, 63, 127):
                 io = ReadFirstIO(" ".join(f"{row:07b}") + " 7", expected=7)
@@ -348,20 +318,3 @@ def _check_first_essential_read() -> None:
                 assert io.reads == 7
                 assert io.past_end == 0
                 assert io.input_num() == 7
-
-
-@pytest.mark.medium
-def test_two_classes_of_six_are_counted() -> None:
-    assert_two_classes_of_six("Dimensional", 206)
-
-
-def test_a_chained_byte_lookup_prints_only_its_answer() -> None:
-    """The first table's bit, found in a byte, is carried on and not printed."""
-    rng = random.Random(7)
-    high, low = ([rng.randrange(2) for _ in range(size)] for size in (32, 16))
-    table = "".join(str(high[row >> 4] ^ low[row & 15]) for row in range(1 << 9))
-    program = dimensional(table)
-    assert any(tail in program for tail in ("Ā>8:ā", "ā>8:Ā"))
-    for row in range(0, 1 << 9, 37):
-        ran = run("dimensional", program, stdin="\n".join(f"{row:09b}") + "\n")
-        assert ran.unwrap().output == table[row]

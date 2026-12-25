@@ -410,7 +410,7 @@ the constructions and witnesses
 ([Line](proofs/line-sharing.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md)).
 
 Back has a construction exemption supported by its admission tests.
-Boolfuck, ROTfuck and Dimensional use lookups without decision-tree nodes.
+Boolfuck and ROTfuck use lookups without decision-tree nodes.
 
 #### Ignored inputs and constants
 
