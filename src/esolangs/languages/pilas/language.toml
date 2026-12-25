@@ -5,9 +5,6 @@
 backlinks = 1
 admitted = 2026-10-27T10:54:26+00:00
 
-[deep_arities]
-workspace_step_exempt = "dense increments are 1-5 bits (46, 47, 51, 56, 59 at n=8..12): the 2n+25-bit literal and the bl(L) pointer, too small for an increment ratio to mean anything"
-
 [catalogue]
 folding_constant_local = "constant_output"  # one leaf reads the rest and prints the answer
 

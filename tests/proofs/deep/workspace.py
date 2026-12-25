@@ -59,10 +59,6 @@ BOUND = {
     "T log T": LOG_GROWTH,
 }
 
-#: ``poly n`` rows whose dense increments may outgrow ``STEP_GROWTH`` at
-#: these arities, by language id; each reason is in the fixture.
-STEP_EXEMPT = frozenset(deep_arities("workspace_step_exempt"))
-
 # language-owners: ["BFStack", "FALSE"]
 #: Arity ceilings, fixed for the reason ``linearity.py`` gives.  Written
 #: state is recounted every step, so a rung costs ~4x the last: 9 throughout
@@ -251,14 +247,11 @@ def main() -> int:
             growth = dense
         step = dense.step
         if poly and step is not None and step > STEP_GROWTH:
-            if key in STEP_EXEMPT:
-                print(f"  {row.generator}: x{step:.3f} steps, exempt below its cap")
-            else:
-                growth = Growth(
-                    row.generator,
-                    row.workspace_class,
-                    reason=f"dense increments grow x{step:.3f}, a hidden T",
-                )
+            growth = Growth(
+                row.generator,
+                row.workspace_class,
+                reason=f"dense increments grow x{step:.3f}, a hidden T",
+            )
         measured.append(growth)
     # A cap row has no asymptotic growth to fit: Unary's generation cap stops
     # it at n = 2, below MIN_RUNGS.  Its formula is proved in tests/proofs; a
