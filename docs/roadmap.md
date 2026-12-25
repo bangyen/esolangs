@@ -77,6 +77,13 @@ all as long as their mean would save 7%.  Backstroke: 78% is blocks, 64 rows in 
 orders of 16 indices; an index of 256 for eight times the rows makes its routers'
 lists longer than the program.  StackFlow: a symbol is four rows in four characters,
 its shortest; one of eight needs up to 256 rules of 27 to 42 characters.
+Three more at random n=12 (2026-12-25, notes/five-41-75/).  Forbin: 79% is a name and
+a comma for four rows, and the other 547 characters are the reads, the countdown and
+the masks; eight rows an item take up to 256 names.  !dragon!eater!67!loves!eating!children!:
+chunks of 32 or 128 items are 1.08 and 1.01 of the 64 shipped, and edits free to run
+sixteen items ahead 0.98.  Container: 64% is a line for 32 rows, 26% the two lists of
+powers that strip the word and mark the row; the mark's alone is 10%, so it would
+have to go for nothing.
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
