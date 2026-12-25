@@ -6,21 +6,21 @@ below ends on the entry at that index (:func:`_chosen`).  Inputs before the last
 branch instead, and their arms rejoin.
 
 An entry is an answer, where the inputs' own place values or a few weighted sums index
-the table, or a code for the four rows that the last two inputs pick from: its place in
-a sequence holding every such pattern, so those inputs add their own place to it and
-one shared lookup answers (:func:`_coded`).  A table that few states answer is one loop
-that reads each input, the state in the cell on top (:func:`_walk`; n=12 two adjacent
-ones: 180 chars).
+the table.  Or the program pushes a code for each four rows and each input pops its
+weight in codes, so the row's code is on top: its place in a string holding every such
+pattern, to which the last two inputs add their own (:func:`_popped`).  A table that
+few states answer is one loop that reads each input, the state in the cell on top
+(:func:`_walk`; n=12 two adjacent ones: 180 chars).
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 161 chars,
-    n=10 and: 163 chars, n=10 random 1847: 3,677 chars.
+    n=10 and: 163 chars, n=10 random 1847: 2,517 chars.
     Constants: n + 50 + b chars and commands, b the answer.
 
 Decisions:
-    A code dips below zero while its differences unwind, so cells must wrap
-    or be signed.  Codes for 8 rows would move the cell
-    64 steps an entry on average, 8 a row against the 2.8 a row of 4.
+    A code is signed, so cells must wrap or be signed.  Four random rows cost 6.5
+    chars: a push, 4.5 steps and a pop.  The string puts the patterns of few ones
+    next to code 0.
 """
 
 from collections.abc import Sequence
@@ -43,8 +43,9 @@ _READ = "," + "-" * _ASCII_ZERO
 #: The values a cell holds, and the inputs whose place values index that many.
 _BYTE = 256
 _BLOCK_INPUTS = 8
-#: A cyclic sequence holding each pattern of four rows once.
-_PATTERNS = "0000100110101111"
+#: Each pattern of four rows starts at one of the places 0 to 16 but 8.  Of the 144
+#: such strings, the one that keeps patterns of few ones nearest to 8.
+_PATTERNS = "01111001000001101011"
 
 
 def bfstack(truth_table: str) -> str:
@@ -58,7 +59,7 @@ def bfstack(truth_table: str) -> str:
         for each in signed_lookups(lookup)
         if len(each.table) <= 1 << _BLOCK_INPUTS
     ]
-    others = _coded(*lookup), _walk(truth_table, n)
+    others = _popped(*lookup), _walk(truth_table, n)
     built += [program for program in others if program]
     return min([_summed(*lookup), *built], key=len)
 
@@ -111,22 +112,32 @@ def _summed(weights: Sequence[int], table: str) -> str:
     return _answer("0") + _chosen(weights, [*map(int, table)]) + "."
 
 
-def _coded(weights: Sequence[int], table: str) -> str | None:
-    """Return the lookup of a code an entry, or None for under three inputs.
+def _popped(weights: Sequence[int], table: str) -> str | None:
+    """Return the pushes of a code for each four rows, or None for under three inputs.
 
-    The code is built in the cell over the answer, and the last two inputs the
-    table reads add their own places to it.
+    The first code is pushed last, and a 1 pops its weight in codes, so the row's
+    code ends on top.  It is a place in ``_PATTERNS`` less 8, to which the last two
+    inputs the table reads add their own; it is never 0.
     """
     if len(table) < 8:
         return None
-    last = weights.index(2)
-    codes = [
-        (_PATTERNS * 2).index(table[row : row + 4]) for row in range(0, len(table), 4)
-    ]
-    chosen = _chosen([weight // 4 for weight in weights[:last]], codes)
-    # The sequence is cyclic: the last code reaches three entries past it.
-    answers = [*map(int, _PATTERNS + _PATTERNS[:3])]
-    return f"{_answer('0')}>{chosen}{_index(weights[last:])}{_decoder(answers)}<."
+    pushes = ""
+    for row in reversed(range(0, len(table), 4)):
+        block = table[row : row + 4]
+        code = next(
+            at - 8 for at in range(17) if at != 8 and _PATTERNS.startswith(block, at)
+        )
+        pushes += ">" + ("+" if code > 0 else "-") * abs(code)
+    reads = "".join(
+        f"{_READ}[{'<' * (weight // 4 + 1)}>]<" if weight >= 4 else _index([weight])
+        for weight in weights
+    )
+    # The place counts down on entering a level each.  Leaving, the first level's
+    # ``<`` finds the cell under the place, a code or the 1 at the bottom: it turns
+    # that into the answer and leaves two 0s on it, so the other levels skip.
+    levels = "]".join(f"<[[-]{'+' * int(bit)}>]>" for bit in reversed(_PATTERNS))
+    opens = "[-" * (len(_PATTERNS) - 1)
+    return f">+{pushes}{reads}{'+' * 8}{opens}{levels}<<{'+' * _ASCII_ZERO}."
 
 
 def _walk(table: str, n: int) -> str | None:

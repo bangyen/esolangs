@@ -17,7 +17,7 @@ from tests.support.generator_support import (
 
 @pytest.mark.medium
 def test_the_byte_index_does_not_wrap() -> None:
-    """Eight inputs index at most 255, and ten and eleven branch or hold codes."""
+    """Eight inputs index at most 255, and ten and eleven pop codes."""
     language = esolangs.Language("BFStack")
     for witness in construction_boundaries(language.name)["eight_input_index"]:
         table = witness.table()
@@ -41,8 +41,8 @@ def test_the_byte_index_does_not_wrap() -> None:
 
 
 def test_every_pattern_of_four_rows_has_one_code() -> None:
-    cyclic = generator._PATTERNS + generator._PATTERNS[:3]
-    assert len({cyclic[at : at + 4] for at in range(16)}) == 16
+    places = [at for at in range(17) if at != 8]
+    assert len({generator._PATTERNS[at : at + 4] for at in places}) == 16
 
 
 def test_a_walk_past_a_byte_is_not_tried(monkeypatch: pytest.MonkeyPatch) -> None:

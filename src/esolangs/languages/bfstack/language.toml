@@ -18,7 +18,7 @@ folding_constant = "there is no tree to fold; a constant table is its reads and 
 
 [proof_status]
 labels = ["minterms"]
-qualification = "zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 4 rows, on unwind"
+qualification = "zero-based byte index, where a guarded decrement ladder applies the differences of answers on unwind; or a push of a code for each 4 rows, of which each input pops its weight, and a ladder of fixed size turns the code on top into the answer"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 311, "1" = 330, "2" = 330, "3" = 349, "4" = 324, "5" = 343, "6" = 337, "7" = 342 }, source_units = 156 }
@@ -63,13 +63,13 @@ notes = "A table that few states answer walks them in one loop, so the 49 charac
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 3677, unit = "chars" }
+source = { before = 7786, after = 2517, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "The cell under the index held an answer, and every block read its own last inputs and printed. It now holds a code for 4 rows: their place in a cyclic sequence that holds each such pattern once. The last two inputs add their own places after the branches rejoin, and one shared lookup answers. On the 12 benchmark tables at n=8, 10 and 12 it saves 18.6% and shortens 4."
+notes = "The cell under the index held an answer, and every block of 256 rows read its own last inputs and printed. Now the program pushes a code for each 4 rows, the first last, and an input that is 1 pops its weight in codes, so the row's code is on top. It is the place of the 4 rows in a string that holds every such pattern, less 8 and never 0. The last two inputs add their places, and a ladder of 19 levels, about 200 chars, puts the answer into the cell below, telling a first visit by its not being 0. It replaced a ladder with a level a code, 5 chars and the difference to the last code, 0.897 of that over the 12 benchmark tables and 0.557 on three random ones at n=12: 4 random rows cost 6.5 chars against about 13. Switched off alone it is 0.730 over the 12 and 0.250 on random tables. Mean chars on three random tables before and after: n=8 1297 / 1154, n=10 3571 / 2490, n=12 13579 / 7612, n=14 54037 / 27629."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -107,7 +107,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3677
+size = 2517
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -117,15 +117,13 @@ version = 3
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
 
 [resource_evidence.execution]
-# Skipped inputs cost O(1) each; a block of <= 8 inputs walks a <= 255 index
-# and codes <= 15 apart, a constant: O(n).  A walk takes a pass an input: O(n).
-growth = "poly n"
+# Pushing a code for each 4 rows takes O(T).
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# From n=9 at most 255 opens and n-9 branches nest, each an O(n)-bit address,
-# over O(n) stack bits.
-growth = "poly n"
+# T / 4 cells of a byte each hold the codes.
+growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
