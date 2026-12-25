@@ -12,19 +12,19 @@ archive_context = {}
 [ablations.memory_table_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 817, unit = "chars" }
+source = { value = 682, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "the table written into memory 2 and indexed by blocks that join their two paths again on x (817 since the serpentine turns at column 0): 1527 chars against 9768 for a decision tree, whose paths do not join (n=8 random 1847); 183 against 368 at n=4"
+notes = "the table written into memory 2 and indexed by blocks that join their two paths again on x (682 since two interleaved serpentines turn at columns 0 and 1): 1527 chars against 9768 for a decision tree, whose paths do not join (n=8 random 1847); 183 against 368 at n=4"
 
 [ablations.paired_cells]
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9191, after = 7135, unit = "chars" }
+source = { before = 9191, after = 6973, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -33,16 +33,18 @@ audited = 2026-12-24
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 notes = "Two rows a cell, as (0, 0), (+-1, 0), (0, -1) or (+-2, 0), written by 0, 2, 3 or 3 commands, where each row took a step and, for a one, 2. The first input read is reached last and picks one of two lanes; each swaps the pair in and tests out its own answer, so no path has to join. On three random tables at n=12 it saves 20.7% of the area; here 23,074 -> 18,952 cells."
 
-[ablations.wrapped_serpentine_20261217]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 817, unit = "chars" }
+[ablations.interleaved_serpentines]
+kind = "replay"
+baseline_revision = "718276fb163830995973fb6aedd859903672976e"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 7135, after = 6973, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-25
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "every serpentine turn at column 0 through the edge wrap, and the top row's exit wrapping north to the index line: the full-width turn rows and the return column go.  Mean saving over 200 random tables: 26.1% n=5, 36.5% n=6, 38.4% n=7, 44.7% n=8, 49.8% n=10, 51.6% n=12, never larger (notes/bar-audit/tdr_size.py)."
+notes = "One serpentine left every other row holding a lone 2, the step to the next memory row.  A second one, turning at column 1, comes down through those rows and steps over the first one's 2s, as the first does over its, so the table fills both.  At n=12 it cuts 18,584 cells to 9,945 (46%), three random tables 0.46 to 0.53; the characters hardly move."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -64,7 +66,7 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 2589
+size = 1956
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
@@ -85,13 +87,13 @@ generation_work = 13
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1; or two rows a cell, as (0, 0), (0, -1), (2, 0) or (1, 0) up to sign, where the first read input's block comes last and its X picks one of two lanes, each swapping the cell in and testing its own answer out; or the diagram: level d's X sends input d's 0 north and 1 south, a child's edges meet on x heading north on a nonzero cell and south on a zero one (+ on the lowest edge, C on the rest, + between joins), the spent cell is never read again, and an edge into a constant halts with the answer under pointer 1 (as is, s from untouched memory 2, or +); or the sum: each run of inputs of one size of weight embeds on one cell, CC negating it between two of opposite signs, and a ring of two rows runs its payload once a unit of the count, its x telling the way in from a lap by the laps counted on the cell's horizontal value; the payloads step pointer 2 along the answers by sum, and the swap brings the answer in"
+qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; two interleaved serpentines, one climbing and one descending, write stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap, each stepping over the other's turns; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1; or two rows a cell, as (0, 0), (0, -1), (2, 0) or (1, 0) up to sign, where the first read input's block comes last and its X picks one of two lanes, each swapping the cell in and testing its own answer out; or the diagram: level d's X sends input d's 0 north and 1 south, a child's edges meet on x heading north on a nonzero cell and south on a zero one (+ on the lowest edge, C on the rest, + between joins), the spent cell is never read again, and an edge into a constant halts with the answer under pointer 1 (as is, s from untouched memory 2, or +); or the sum: each run of inputs of one size of weight embeds on one cell, CC negating it between two of opposite signs, and a ring of two rows runs its payload once a unit of the count, its x telling the way in from a lap by the laps counted on the cell's horizontal value; the payloads step pointer 2 along the answers by sum, and the swap brings the answer in"
 
 [[evidence.anchors]]
 arity = 14
 rule = "random"
 seed = 1847
-size = 26578
+size = 26287
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
@@ -101,8 +103,8 @@ version = 3
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 
 [resource_evidence.execution]
-# The serpentine lookup's B rows each cross the padded width once, B and the
-# width about sqrt T apart: O(T).
+# The lookup's stored rows each cross the padded width once, both about sqrt T:
+# O(T).
 # A sum ships only where its grid is no larger than the lookup's; outside its
 # rings a path crosses each row once, and a ring's laps cost its own width.
 growth = "linear"

@@ -179,17 +179,17 @@ def test_a_signed_sum_picks_the_answer(subtests: pytest.Subtests) -> None:
 
 def test_wide_sums_keep_their_steps_linear() -> None:
     """The answers fold: a ring crosses the grid's width, not the table's."""
-    weights = [256, 256, 128, 64, 32, 16, 8, 4, 2, 1, 1]
+    weights = [128, 128, 128, 64, 64, 32, 16, 8, 4, 2, 1, 1]
     rng = random.Random(3)
     answers = [rng.randint(0, 1) for _ in range(sum(weights) + 1)]
     table = "".join(
-        str(answers[sum(w for i, w in enumerate(weights) if row >> (10 - i) & 1)])
-        for row in range(1 << 11)
+        str(answers[sum(w for i, w in enumerate(weights) if row >> (11 - i) & 1)])
+        for row in range(1 << 12)
     )
     artifact = esolangs.generate("2D-Reverse", table)
     assert "+C+x" in artifact.source
-    assert max(map(len, artifact.source.split("\n"))) < 300
-    for row in (0, 1, 1023, 1024, 2047):
-        bits = [row >> (10 - i) & 1 for i in range(11)]
-        limits = ExecutionLimits(max_steps=20 << 11)
+    assert max(map(len, artifact.source.split("\n"))) < 150
+    for row in (0, 1, 2047, 2048, 4095):
+        bits = [row >> (11 - i) & 1 for i in range(12)]
+        limits = ExecutionLimits(max_steps=20 << 12)
         assert artifact.evaluate(bits, limits=limits).answer == table[row]
