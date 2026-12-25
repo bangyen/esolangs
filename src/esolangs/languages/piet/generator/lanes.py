@@ -104,11 +104,19 @@ def _ending(tail: list[_Operation], room: int) -> Iterator[list[_Operation]]:
 def laned(table: str, essential: list[int], inputs: int) -> Raster | None:
     """Return the lookup of ``table``, over the essential inputs, on three lanes.
 
-    ``None`` where no layout tried keeps the ends apart.
+    ``None`` where no layout tried keeps the ends apart.  Duplicating repeated
+    pairs can leave none at any width where pushing them all has one (n=6 prime:
+    141 codels, against 166 on the strip), so both are laid out.
     """
     pairs = _pairs(read_at(table, essential, inputs))
-    entries = _entries(pairs)
     tail = _select(len(pairs), essential, inputs)
+    pushed = [operation for pair in pairs for operation in _entries([pair])]
+    found = (_lanes(entries, tail) for entries in (_entries(pairs), pushed))
+    return min(filter(None, found), key=lambda it: len(it.rows[0]), default=None)
+
+
+def _lanes(entries: list[_Operation], tail: list[_Operation]) -> Raster | None:
+    """Return the pushes and the lookup's end on the narrowest lanes, if any."""
     turns = [*_turn(1), *_START, *_turn(3), *_START]
     least = (_length([*entries, *tail, *turns]) + _SPARE) // 3 + 1
     for width in range(least, least + _TRIES):
