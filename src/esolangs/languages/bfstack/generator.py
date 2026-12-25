@@ -14,7 +14,7 @@ few states answer is one loop that reads each input, the state in the cell on to
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 161 chars,
-    n=10 and: 163 chars, n=10 random 1847: 2,517 chars.
+    n=10 and: 163 chars, n=10 random 1847: 2,526 chars.
     Constants: n + 50 + b chars and commands, b the answer.
 
 Decisions:
@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     essential_inputs,
@@ -43,9 +43,10 @@ _READ = "," + "-" * _ASCII_ZERO
 #: The values a cell holds, and the inputs whose place values index that many.
 _BYTE = 256
 _BLOCK_INPUTS = 8
-#: Each pattern of four rows starts at one of the places 0 to 16 but 8.  Of the 144
-#: such strings, the one that keeps patterns of few ones nearest to 8.
-_PATTERNS = "01111001000001101011"
+#: The de Bruijn cycle from its tenth digit, with a fifth 0 in its run of them.  Every
+#: pattern of four rows starts at one of the places 0 to 16 but 8, where 0000 stands
+#: again, and those of few ones are near it.
+_PATTERNS = de_bruijn(4)[9:16] + "0" + de_bruijn(4)[:12]
 
 
 def bfstack(truth_table: str) -> str:

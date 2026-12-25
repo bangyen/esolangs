@@ -63,13 +63,13 @@ notes = "A table that few states answer walks them in one loop, so the 49 charac
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 2517, unit = "chars" }
+source = { before = 7786, after = 2526, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "The cell under the index held an answer, and every block of 256 rows read its own last inputs and printed. Now the program pushes a code for each 4 rows, the first last, and an input that is 1 pops its weight in codes, so the row's code is on top. It is the place of the 4 rows in a string that holds every such pattern, less 8 and never 0. The last two inputs add their places, and a ladder of 19 levels, about 200 chars, puts the answer into the cell below, telling a first visit by its not being 0. It replaced a ladder with a level a code, 5 chars and the difference to the last code, 0.897 of that over the 12 benchmark tables and 0.557 on three random ones at n=12: 4 random rows cost 6.5 chars against about 13. Switched off alone it is 0.730 over the 12 and 0.250 on random tables. Mean chars on three random tables before and after: n=8 1297 / 1154, n=10 3571 / 2490, n=12 13579 / 7612, n=14 54037 / 27629."
+notes = "The cell under the index held an answer, and every block of 256 rows read its own last inputs and printed. Now the program pushes a code for each 4 rows, the first last, and an input that is 1 pops its weight in codes, so the row's code is on top. It is the place of the 4 rows in the de Bruijn cycle with a fifth 0 in its run of them, less 8 and never 0. The last two inputs add their places, and a ladder of 19 levels, about 200 chars, puts the answer into the cell below, telling a first visit by its not being 0. It replaced a ladder with a level a code, 5 chars and the difference to the last code, 0.897 of that over the 12 benchmark tables and 0.557 on three random ones at n=12: 4 random rows cost 6.5 chars against about 13. Switched off alone it is 0.730 over the 12 and 0.250 on random tables. Mean chars on three random tables before and after: n=8 1297 / 1155, n=10 3571 / 2494, n=12 13579 / 7600, n=14 54037 / 27631."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -107,7 +107,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2517
+size = 2526
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
