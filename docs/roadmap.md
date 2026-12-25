@@ -100,6 +100,28 @@ Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
 
+The four largest gaps against floors that count only useful programs
+(2026-12-25, `notes/counting/grammar/`; each script says what it still overcounts):
+
+| Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
+| --- | --- | --- | --- |
+| COD | 1,412 / 5,652 cells | 1.15x | 155 / 152 |
+| Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
+| SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 7.8 / 7.2 |
+| Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 303 / 276 |
+
+COD: unreached cells become waves, ops slide together, and a reached corridor cell
+has at most two open neighbours.  Four-column grids set the floor; for grids of 12
+rows, as shipped, it is 1,644 and the gap 133.  Clockwise gains nothing: runs can
+join only at a cell entered in two headings, and in a grid crossed everywhere any
+character is useful.  A gain needs a bound on how many cells runs can share; shipped
+programs share a quarter.  SLOW ACV MAMMALIAN: its programs are strings of ten words, 0.434
+bits a character; commands that commute are not merged, since a jump may land
+between them.  Line: strokes counted by their pixels, one blank pixel apart.  The floor
+is partial: strokes that touch are not counted, and strokes that cross bring it to
+4,573 (gap 1,212).  A table written by moves and adds alone, as shipped, needs 157,091
+pixels at n=12 (38 a row, gap 35), before kinks have to fit side by side.
+
 - **COD 177:** 53 cells an entry at n=12 since the wire folds again
   (2026-12-25), from 60, and from 68 when the shared blocks'
   codes fell from 12..27 to 6..21 (2026-12-20), and from
