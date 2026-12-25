@@ -165,7 +165,7 @@ stacked, since their column 0 carries the lane merges
 `O(sqrt T)` since its table is junctions in the code (2026-12-25); a row
 lookup its weights shorten to `T/8` entries still wins on area and is linear.
 Of the jump and random-access
-generators, Subleq and Whitespace moved to `poly n` steps; 1 + i, S*bleq,
+generators, Whitespace moved to `poly n` steps; 1 + i, Subleq, S*bleq,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 

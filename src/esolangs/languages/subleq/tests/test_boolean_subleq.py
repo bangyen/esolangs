@@ -3,7 +3,7 @@
 import pytest
 
 from esolangs.generation.bit_lookup import bit_lookup
-from esolangs.languages.subleq.generator import subleq
+from esolangs.languages.subleq.generator import _packed, subleq
 from esolangs.languages.subleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import count_steps
@@ -28,6 +28,14 @@ def test_public_candidate_computes_every_small_table(n) -> None:
             output, reads, steps = _execute_count(public, f"{row:0{n}b}")
             assert (output, reads) == (bit, n)
             assert steps <= 8 * n + 3
+
+
+def test_packed_rows_answer() -> None:
+    """The row number ends 48 past a power of two, so chunks start 16 rows in."""
+    for table in ("0110100110010111" * 4, "1" + "0" * 63, "0" * 63 + "1", "1" * 64):
+        program = _packed(table, 6)
+        for row, bit in enumerate(table):
+            assert _execute_count(program, f"{row:06b}")[:2] == (bit, 6)
 
 
 def _check_io_targets() -> None:

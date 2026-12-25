@@ -1,21 +1,22 @@
 """Subleq Boolean program generator: a stored table, a sum or a loop.
 
 The base stores a digit a row and moves the load's address by each input's
-weight (:mod:`bit_lookup`).  Three routes race it: 32 rows a literal
-(:func:`_chunked`; n=12 random 8,554 -> 1,833 chars), a sum of the inputs at weights
-of either sign (:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 368
-chars), and, where at most 127 states answer, one loop over the inputs
-(:func:`_walked`; n=12 divisible by 3: 133 chars).  Ignored inputs are read and dropped.
+weight (:mod:`bit_lookup`).  Three routes race it: 32 rows a literal under one
+loop that reads every input (:func:`_packed`; n=12 random 8,554 -> 1,570 chars),
+a sum of the inputs at weights of either sign (:mod:`summed_reads`; n=12,
+``a < b`` on six bits each: 368 chars), and, where at most 127 states answer,
+one loop over the inputs (:func:`_walked`; n=12 divisible by 3: 133 chars).
+Ignored inputs are read and dropped.
 
 Size:
-    O(T) text, the shortest route; n=10 random 1847: 734
+    O(T) text, the shortest route; n=10 random 1847: 544
     chars, n=10 parity: 124 chars (the state loop).  A summed read is 6 cells
     an essential input, 3 an ignored one and 3 a change of output by count.
     Constants use 7n+7 chars and n+1 commands; written bits are loaded-image
     bits + 4 + bl(3n+3) + bl(n).
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 
 from esolangs.generation.bit_lookup import _Image, bit_lookup
 from esolangs.generation.helpers import _validate_truth_table
@@ -36,59 +37,68 @@ def subleq(truth_table: str) -> str:
         return _sbleq_constant(n, bit, direct=True)
     weights, kept = input_weights(truth_table, n)
     routes = [bit_lookup(weights, kept, direct=True), *_walks(truth_table, n)]
-    if (packed := _chunked(weights, kept)) is not None:
-        routes.append(packed)
+    if n > _LOW:
+        routes.append(_packed(truth_table, n))
     best = min(routes, key=len)
     summed = subleq_summed(truth_table, n, len(best))
     return best if summed is None else min(best, summed, key=len)
 
 
-#: Low inputs a chunk packs: 32 rows a literal.
-_PACKED = 5
+#: Low inputs a literal packs: 32 rows.
+_LOW = 5
 
 
-def _chunked(weights: Sequence[int], table: str) -> str | None:
-    """Return a lookup storing 32 rows a literal, or None below six inputs.
+def _packed(table: str, n: int) -> str:
+    """Return a lookup storing 32 rows a literal, all inputs read by one loop.
 
-    The low inputs count the doublings that bring their row's bit to the top.
-    ``R`` is the chunk less ``half - 1``, so positive where its top bit is 1;
-    doubled, a 1 loses ``2 * half`` and either way ``half - 1`` comes back.
+    ``row`` starts at 49; doubled, less the byte, an input, it ends at
+    ``2**n + 48`` less the row.  Each 32 taken off steps the load to the next
+    literal, until 0 to 31 below zero is left: the doublings that bring the
+    row's bit to the top.  ``value`` is ``half - 1`` less the literal, so it is
+    negative where the top bit is 1; doubled, a 1 loses ``2 * half`` and either
+    way ``half - 1`` comes back.
     """
-    size = 1 << _PACKED
-    if len(table) <= size:
-        return None
+    size = 1 << _LOW
     half = 1 << (size - 1)
     image = _Image()
-    # The jump over the cells leaves 0 and 1 at zero.  The slot of weight -1 is
-    # the last, and turns the 48 into the answer.
-    image.emit(0, 0, "code", 48, 0, 1, 1, half, 2 * half, 1 - half)
-    byte, one, count, value, twice, back = range(4, 10)
-    slots = {}
-    for i, weight in enumerate(weights):
-        if weight:
-            slots[i] = len(image.cells)
-            image.emit(-(weight >> _PACKED or weight))
-    image.mark("code")
-    for i, weight in enumerate(weights):
-        image.emit(-1, byte, 0)
-        if weight:
-            target = "load" if weight >= size else count
-            image.emit(3, byte, len(image.cells) + 6, slots[i], target, 0)
-    image.mark("load")
-    image.emit("data", value, "loop")
-    image.mark("loop")
-    image.emit(one, count, "done")
-    image.emit(value, 0, len(image.cells) + 3, 0, value, "low")
-    image.emit(twice, value, "low")
-    image.mark("low")
-    image.emit(back, value, len(image.cells) + 3, 0, 0, "loop")
-    image.mark("done")
-    image.emit(1, value, "print", max(slots.values()), 3, 0)
-    image.mark("print")
-    image.emit(3, -1, 0, 0, 0, -1)
-    image.mark("data")
-    flipped = table.translate(str.maketrans("01", "10"))
-    image.emit(*(int(flipped[at : at + size], 2) for at in range(0, len(table), size)))
+    # The jump over the cells leaves 0 and 1 at zero: a spare and the byte.
+    spare, byte = 0, 1
+    image.emit(0, 0, "read", 49, -1, half - 1, 48, 1 - n, size, half + 1, 1 - half)
+    row, less, value, answer, inputs, chunk, one, none = range(3, 11)
+
+    def put(name: str, a: int | str, b: int | str, c: int | str = 0) -> None:
+        """Take cell ``a`` from ``b``; a result not positive jumps to ``c``."""
+        if name:
+            image.mark(name)
+        image.emit(a, b, c)
+
+    put("read", spare, spare, "double")
+    put("double", row, spare, "twice")
+    put("twice", spare, row)
+    put("", -1, byte)
+    put("", byte, row)
+    put("", less, inputs, "read")
+    put("divide", chunk, row, "load")
+    put("", less, "load")
+    put("", spare, spare, "divide")
+    put("load", "table", value, "decode")
+    put("decode", less, row, "shift")
+    put("", value, spare, "show")
+    put("", less, answer)
+    put("show", answer, -1)
+    put("", spare, spare, -1)
+    put("shift", value, spare, "zero")
+    put("", one, spare, "add")
+    put("zero", none, spare, "add")
+    put("add", spare, value, "again")
+    put("again", spare, spare, "decode")
+
+    # Literal k serves the values up to 32k, from k = 2: rows in order, blanks around.
+    last = len(table) + 48
+    rows = "0" * size + table + "0" * size
+    image.names["table"] = len(image.cells) - 1
+    for end in range(2 * size, last + size, size):
+        image.emit(int(rows[last - end + size : last - end + 2 * size], 2))
     return image.text()
 
 

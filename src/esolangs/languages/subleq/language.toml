@@ -6,7 +6,7 @@ backlinks = 82
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a digit a row, the load pointed at it, or a literal for 32 rows, doubled until the row's bit is its sign; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, or a state machine looped over the inputs"
+qualification = "a digit a row, the load pointed at it, or 32 rows a literal, the row number read by one loop, divided by 32 for the literal and the rest counting the doublings that bring the row's bit to the sign; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, or a state machine looped over the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 8 }, source_units = 78 }
@@ -45,19 +45,18 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
 
-[ablations.packed_chunks]
+[ablations.packed_rows]
 kind = "replay"
-baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4488, after = 1816, unit = "chars" }
+source = { before = 1816, after = 1570, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.subleq.generator:subleq_request"
-notes = "A literal holds 32 rows; the low inputs count doublings that bring the row to the sign. Replaces a digit a row pair, which no table wins beside it. Three random tables at n=12: 4,488 -> 1,833, 1,825 and 1,817; 12 benchmark tables 0.855 against the pairs. 16 and 64 rows: 1,937 and 1,777. The first packed image, with a table of powers to subtract, took 3,186."
-
+notes = "A literal holds 32 rows, and one loop of six instructions reads the row number whole; taking 32 off until nothing is left steps the load to the literal, and what is left counts the doublings. It replaces the same literals with each input weighed by a cell and three instructions. Three random tables: 0.686 at n = 8, 0.735 at n = 10, 0.865 at n = 12, 0.95 at n = 14; the 12 benchmark tables 0.900, 0.878 and 0.914, four shorter and none longer. A digit a row pair took 4,488."
 
 [audits]
 trick_prototype = 2026-11-03
@@ -78,7 +77,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 734
+size = 544
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.subleq.generator:subleq_request"
@@ -96,7 +95,8 @@ version = 3
 construction = "esolangs.languages.subleq.generator:subleq_request"
 
 [resource_evidence.execution]
-growth = "poly n"
+# A packed lookup steps to its literal, three instructions each: T/32 passes.
+growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
