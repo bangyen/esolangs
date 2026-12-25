@@ -21,14 +21,14 @@ from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime._vm_protocol import VM
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs.deep import deep_arities
-from tests.proofs.deep.linearity import _regime_start
+from tests.proofs.deep.linearity import CEILING, _regime_start
 from tests.support.witness_tables import parity as _parity
 from tests.support.witness_tables import row_bits
 
 #: Cost band; see ``__main__.py``.  It steps every generator's program at
 #: rising arity, which is tens of seconds and so cannot sit in CI.
 BAND = "by-hand"
-COST = 300.0
+COST = 350.0
 
 #: Most per-added-input growth in commands a settled generator may show.
 #: Shared with ``linearity.py``: a single pass over the table doubles.
@@ -64,6 +64,13 @@ WINDOW = 5
 
 #: Rows stepped per arity.  See "Rows are sampled" above.
 ROW_SAMPLE = 6
+
+#: The sample of a ``poly n`` row whose dense series gives no reading: the
+#: worst of 6 rows of one table fell by half every few rungs (IEBEL 2712,
+#: 1239, 2874 at n=8..10), which reads as a route change.  Three tables of 24
+#: rows give 2799, 3036, 2758.
+WIDE_TABLES = 3
+WIDE_ROWS = 24
 
 #: A row still running after this many commands fails the language: dropping it
 #: would understate the maximum.  Also what stops a non-halting row from
@@ -123,14 +130,14 @@ class UnfinishedError(RuntimeError):
     """A sampled row reached ``STEP_CAP`` without answering."""
 
 
-def _rows(table: str, halts: str | None) -> list[int]:
+def _rows(table: str, halts: str | None, sample: int = ROW_SAMPLE) -> list[int]:
     """Which rows of ``table`` to step, the last candidate always included."""
     candidates = [
         row for row in range(len(table)) if halts is None or table[row] == halts
     ]
-    if len(candidates) <= ROW_SAMPLE:
+    if len(candidates) <= sample:
         return candidates
-    step = len(candidates) // ROW_SAMPLE
+    step = len(candidates) // sample
     keep = {*candidates[::step], candidates[-1]}
     return sorted(keep)
 
@@ -175,7 +182,7 @@ def run_to_answer(
     return steps
 
 
-def _commands(name: str, table: str) -> int | None:
+def _commands(name: str, table: str, sample: int = ROW_SAMPLE) -> int | None:
     """Worst sampled row's command count, or ``None`` if no row is sampled."""
     facts = describe(name)
     halts = None
@@ -186,7 +193,7 @@ def _commands(name: str, table: str) -> int | None:
     inputs = len(table).bit_length() - 1
     program = generate(name, table, width=None)
     worst: int | None = None
-    for row in _rows(table, halts):
+    for row in _rows(table, halts, sample):
         bits = row_bits(row, inputs)
         if facts.parameterized:
             source, stdin = instantiate(name, program, bits, width=None), ""
@@ -200,10 +207,10 @@ def _commands(name: str, table: str) -> int | None:
     return worst
 
 
-def _dense(n: int) -> str:
+def _dense(n: int, draw: int = 0) -> str:
     """A seeded random table: parity has n ANF terms, hiding table-sized work."""
     width = 1 << n
-    return f"{random.Random(n).getrandbits(width):0{width}b}"
+    return f"{random.Random(n + 1000 * draw).getrandbits(width):0{width}b}"
 
 
 def _series(
@@ -292,6 +299,11 @@ def measure(
         series = _series(name, top, table)
     except Exception as exc:  # reported per language, the others still measured
         return Growth(name, error=f"{type(exc).__name__}: {exc}")
+    return _reading(name, series)
+
+
+def _reading(name: str, series: list[tuple[int, int]]) -> Growth:
+    """``series`` judged past its last route change."""
     if len(series) < MIN_RUNGS:
         return Growth(name, reason="too few arities produced a halting row")
     start = _regime_start(series)
@@ -302,6 +314,66 @@ def measure(
     return Growth(name, ratio, past[-1][0], start, past[-1][1], step=_step_growth(past))
 
 
+def _climb(name: str, count: Callable[[int, int], int | None], top: int) -> Growth:
+    """A reading from ``count(arity, draw)``, climbing past ``top`` if needed.
+
+    Each rung is the worst of ``WIDE_TABLES`` draws.  Above ``top`` it stops at
+    the first reading, and at ``CEILING``: FRACTRAN's route changes at n=11.
+    """
+    series: list[tuple[int, int]] = []
+    for n in range(1, max(top, CEILING) + 1):
+        try:
+            counts = [count(n, draw) for draw in range(WIDE_TABLES)]
+        except GeneratorCapError:
+            break  # the documented ceiling
+        if worst := max((c for c in counts if c is not None), default=0):
+            series.append((n, worst))
+        if n >= top and _reading(name, series).ratio is not None:
+            break
+    return _reading(name, series)
+
+
+def widen(key: str, name: str) -> Growth:
+    """:func:`measure` on dense tables, with more tables and rows a rung."""
+
+    def count(n: int, draw: int) -> int | None:
+        return _commands(name, _dense(n, draw), WIDE_ROWS)
+
+    try:
+        return _climb(name, count, int(str(ARITY_OVERRIDE.get(key, DENSE_ARITY))))
+    except Exception as exc:  # as measure
+        return Growth(name, error=f"{type(exc).__name__}: {exc}")
+
+
+def _noisy(law: Callable[[int], float], rows: int, seed: int) -> Growth:
+    """``law`` read as :func:`_climb` reads it, each row slowed by up to x8."""
+
+    def count(n: int, draw: int) -> int:
+        rng = random.Random(f"{seed} {n} {draw}")
+        return round(law(n) * max(8 ** rng.random() for _ in range(rows)))
+
+    return _climb("control", count, DENSE_ARITY)
+
+
+def _within_poly(row: Growth) -> bool:
+    """Whether a ``poly n`` row would take ``row``."""
+    return (
+        row.ratio is not None
+        and row.ratio <= POLY_GROWTH
+        and (row.step is None or row.step <= STEP_GROWTH)
+    )
+
+
+def _noise_check() -> None:
+    """A noisy ``T**0.7`` is still rejected and a noisy ``n**2`` passes."""
+    for rows in (ROW_SAMPLE, WIDE_ROWS):
+        power = _noisy(lambda n: 2 ** (0.7 * n), rows, 0)
+        square = _noisy(lambda n: n * n, rows, 0)
+        assert power.ratio is not None
+        assert power.ratio > POLY_GROWTH, f"noisy T**0.7 read x{power.ratio}"
+        assert _within_poly(square), f"noisy n**2 read {square}"
+
+
 def main() -> int:
     """Measure every generator and check the settled ones against the bound."""
     by_display = {lang.name: key for key, lang in BY_BOOLEAN.items()}
@@ -310,6 +382,7 @@ def main() -> int:
     assert not unknown, f"exempt names no such generator: {unknown}"
 
     lin, nlog, quad = _self_check()
+    _noise_check()
     print(
         f"control: linear x{lin:.3f} inside, T log T x{nlog:.3f} inside only "
         f"its own bound, quadratic x{quad:.3f} rejected\n"
@@ -339,10 +412,18 @@ def main() -> int:
     }
     # Parity can miss a generator's worst row (Lorry's n T prefix showed only
     # on a dense table), so every claim must also survive one: keep the worse
-    # reading.  A poly n row must reach one; others keep parity when too short.
+    # reading.  A poly n row must reach one, on a wider sample if the first
+    # gives none; others keep parity when too short.
     for at, row in enumerate(measured):
         key = by_display[row.generator]
         dense = measure(key, row.generator, _dense, DENSE_ARITY)
+        if (
+            dense.ratio is None
+            and not dense.error
+            and row.generator in poly
+            and row.generator not in exempt
+        ):
+            dense = widen(key, row.generator)
         if row.error or dense.error:
             measured[at] = row if row.error else dense
             continue

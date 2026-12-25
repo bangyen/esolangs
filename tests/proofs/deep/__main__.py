@@ -23,7 +23,7 @@ BANDS = ("verify", "ci", "by-hand")
 #: only as honest as the last person to time the band (``ci`` measured ~36s;
 #: ``by-hand`` 431s on 2026-12-21, once execution and workspace measured each
 #: row past its last route change and Markont's to n=13).
-BUDGET = {"verify": 5.0, "ci": 37.0, "by-hand": 630.0}
+BUDGET = {"verify": 5.0, "ci": 37.0, "by-hand": 670.0}
 
 
 #: A leading underscore means a helper, not a proof -- ``_lemmas`` today.  The
