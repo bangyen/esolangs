@@ -148,10 +148,10 @@ def _reads(cells: range, essential: list[int]) -> list[_Operation]:
             operations += [_Operation(_IN_NUMBER), _Operation(_POP)]
             continue
         if started:
-            operations += [_push(2), _Operation(_MULTIPLY)]
+            operations.append(_Operation(_DUPLICATE))
         operations.append(_Operation(_IN_NUMBER))
         if started:
-            operations.append(_Operation(_ADD))
+            operations += [_Operation(_ADD)] * 2
         started = True
     return operations
 
@@ -160,20 +160,39 @@ def _reads(cells: range, essential: list[int]) -> list[_Operation]:
 _PAIRS = {"10": 1, "01": 2, "11": 3, "00": 4}
 
 
+def _pairs(table: str) -> list[int]:
+    """Return the pairs in the order pushed, the last first."""
+    return [_PAIRS[table[i : i + 2]] for i in range(len(table) - 2, -1, -2)]
+
+
 def _lookup(table: str, essential: list[int], inputs: int) -> list[_Operation]:
-    """Push the pairs last first, roll one up by row number, then read its bit.
+    """Push the pairs last first, then read one row's bit."""
+    pairs = _pairs(table)
+    return [*map(_push, pairs), *_select(len(pairs), essential, inputs)]
+
+
+def _count(pairs: int) -> list[_Operation]:
+    """Push a power of two; its doublings are even in number.
+
+    An addition flips the hue's parity, which :mod:`.lanes` keeps.
+    """
+    if pairs <= 4:
+        return [_push(pairs)]
+    double = [_Operation(_DUPLICATE), _Operation(_ADD)]
+    return [*_count(pairs // 4), *double, *double]
+
+
+def _select(pairs: int, essential: list[int], inputs: int) -> list[_Operation]:
+    """Roll one of the pairs up by row number, then print its bit.
 
     ``roll(count, row)`` sinks ``row`` pairs, so pair ``row`` ends on top and
     the number needs neither a sign nor an offset.  The last essential input
     is read only then, so no copy of the row number is kept.
     """
-    pairs = [_PAIRS[table[i : i + 2]] for i in range(0, len(table), 2)]
     last = essential[-1]
-    operations = [_push(pair) for pair in reversed(pairs)]
-    if len(pairs) > 1:
-        operations += _number(len(pairs))
+    operations = _count(pairs) if pairs > 1 else []
     operations += _reads(range(last), essential)
-    if len(pairs) > 1:
+    if pairs > 1:
         operations.append(_Operation(_ROLL))
     operations += [
         _Operation(_IN_NUMBER),

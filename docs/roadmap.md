@@ -55,8 +55,7 @@ words on stage as `I` and `you` 0.86, no part 10% alone.  A loop has nothing to
 repeat: a word costs ten characters and a name, and a second name in it 21 for
 five rows more against 16.  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows.  OwO: laps (87%) telescope; dry
-passes count the index up for nothing.  Piet: pushes are
-90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
+passes count the index up for nothing.  Back: a
 left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
 6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as
 2^(n/2)).  Circuit Diagram:

@@ -138,7 +138,7 @@ def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
             )
             if inputs == 3:
                 total += score(image)[1]
-    assert total == 23_250
+    assert total == 22_926
 
 
 def test_every_sum_answers_every_profile() -> None:
