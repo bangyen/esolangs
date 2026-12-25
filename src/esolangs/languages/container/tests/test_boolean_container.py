@@ -124,14 +124,14 @@ def test_narrow_balance_regime_edge_executes(table) -> None:
 
 def test_balance_admits_blocks_from_four_inputs(monkeypatch) -> None:
     built = []
-    blocks = boolean._container_blocks
+    blocks = boolean._blocks
 
     def observe(table):
         program = blocks(table)
         built.append(program)
         return program
 
-    monkeypatch.setattr(boolean, "_container_blocks", observe)
+    monkeypatch.setattr(boolean, "_blocks", observe)
     for witness in construction_boundaries("Container")["balanced_block_admission"]:
         built.clear()
         table = witness.table()
@@ -149,13 +149,13 @@ def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -
     # The state walk draws smaller still.
     monkeypatch.setattr(boolean, "_walks", lambda *_: [])
     balanced = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(balanced) == (234, 1027, 10)
+    assert balance_score(balanced) == (154, 770, 12)
     assert _evaluate("Container", balanced, inputs=8) == table
     from esolangs.languages.container.interpreter import _Machine
 
     io = ScriptedIO("11111111")
     steps, _ = measure_run(_Machine(balanced.splitlines(), io), limit=64)
-    assert steps == 64  # 46 held ticks, then 2S + 2.
+    assert steps == 42  # 39 held ticks, then one a set bit.
     assert io.getvalue() == table[-1]
 
 
