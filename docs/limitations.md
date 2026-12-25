@@ -340,7 +340,7 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-1,461 (n=14, area over 2 colours, 2026-12-20), SLOW ACV MAMMALIAN 65;
+2,258 (n=14, area over 2 colours, 2026-12-24), SLOW ACV MAMMALIAN 65;
 Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
 1.35, Q-BAL 1.39.
 
@@ -378,8 +378,8 @@ outgrow the table must stop at the size it has to beat.
 A row's time should grow as its steps do, about 4x from 14 to 16 inputs;
 on random tables only Line grows faster:
 
-- Line's time is loading, 5.1x from 14 to 16 inputs. A 16-input drawing is
-  313,668 by 300 pixels, loads and runs a row in 28 s and takes 2.1 GB.
+- Line's time is loading, 5.9x from 14 to 16 inputs. A 16-input drawing is
+  405,924 by 362 pixels, loads and runs a row in 63 s and takes 2.7 GB.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
   Its area per entry tends to at most 0.41 cells, two per five-bit letter.
@@ -393,10 +393,11 @@ on random tables only Line grows faster:
 
 The canonical sharing rule applies unless a measurement or a construction
 exemption covers it.
-Piet strips have no jump to a shared subtable. Line and Circuit Diagram
-compare complete layouts by emitted area. Their standalone proofs describe
-the constructions and witnesses
-([Line](proofs/line-sharing.md), [Circuit Diagram](proofs/circuit-diagram-sharing.md)).
+Piet strips have no jump to a shared subtable. Line's tree draws a repeated
+subtable again: a drawing that joined them was larger than its lookup on each
+of the 12 benchmark tables ([proof](proofs/line-sharing.md#equal-subtables)).
+Circuit Diagram compares complete layouts by emitted area
+([proof](proofs/circuit-diagram-sharing.md)).
 
 Back has a construction exemption supported by its admission tests.
 Boolfuck and ROTfuck use lookups without decision-tree nodes.

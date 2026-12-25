@@ -42,7 +42,6 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 from source_units import source_units  # noqa: E402
 
 import esolangs  # noqa: E402
-from esolangs.compressed import CompressedText  # noqa: E402
 from esolangs.generation.grid import grid_area  # noqa: E402
 from esolangs.registry import LANGUAGES, resolve  # noqa: E402
 from esolangs.vm import make_vm  # noqa: E402
@@ -172,9 +171,9 @@ def without(name: str, routes: Routes) -> Iterator[None]:
         yield
 
 
-def _text(source: object) -> object:
-    """Return ``source`` as text; one compressed may be too long to write out."""
-    return source if isinstance(source, CompressedText) else str(source)
+def _same(source: object, plain: object) -> bool:
+    """Compare text as text, whatever holds it, and a raster by its pixels."""
+    return str(source) == plain if isinstance(plain, str) else source == plain
 
 
 def admitted(name: str, tables: list[str]) -> list[str]:
@@ -195,8 +194,7 @@ def unlisted(name: str, tables: list[str]) -> list[str]:
         return [
             table
             for table in tables
-            if _text(esolangs.generate(name, table).source)
-            != _text(chosen.plain(table))
+            if not _same(esolangs.generate(name, table).source, chosen.plain(table))
         ]
 
 

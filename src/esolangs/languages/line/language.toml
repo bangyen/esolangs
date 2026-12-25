@@ -4,12 +4,11 @@
 [deep_arities]
 # Counting n=14 takes 39 s.
 generation_work = 12
-# Line uses the default twelve for linearity: the six-input cap mixed
-# small-tree and tree layouts.
-# The dense route starts at n=9 (1,195 -> 5,374 commands) and doubles;
-# n=13 is 77,924 in 2.7 s.
 execution = 13
 workspace = 7
+
+[catalogue]
+folding_constant = "a constant table reads its inputs and prints, 38,258 pixels at n=8; a constant half still takes a cell a row in the lookup: 705,510 pixels against 809,718 for random"
 
 [curation]
 backlinks = 2
@@ -17,18 +16,18 @@ admitted = 2026-08-21T23:40:31-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the inputs move the pointer to their row, the first four of nine or more by strides a counter repeats; one strand writes the table and a scan finds the marked cell; small trees and complete ordered residual folds race it by area; a table symmetric in its essential inputs moves one cell an input and draws only its outputs by one-count; a small state machine is drawn once and looped over the inputs, held on the tape in any named order, where that is smaller"
+qualification = "each input moves the pointer by its weight, a place value or one of either sign whose sum decides the table; one strand writes the table, a cell a row or a sum, and a scan finds the marked cell; a decision tree races it by area; a small state machine is drawn once and looped over the inputs, held on the tape, where that is smaller"
 evidence = "docs/proofs/line-sharing.md"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 34, "1" = 38, "2" = 38, "3" = 42, "4" = 38, "5" = 42, "6" = 42, "7" = 43 }, source_units = 84490 }
+"00000001" = { commands_by_row = { "0" = 34, "1" = 38, "2" = 38, "3" = 42, "4" = 38, "5" = 42, "6" = 42, "7" = 43 }, source_units = 85522 }
 "00001100" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 31, "3" = 31, "4" = 31, "5" = 31, "6" = 35, "7" = 35 }, source_units = 76738 }
-"00110110" = { commands_by_row = { "0" = 42, "1" = 46, "2" = 44, "3" = 45, "4" = 46, "5" = 47, "6" = 45, "7" = 49 }, source_units = 92842 }
+"00110110" = { commands_by_row = { "0" = 45, "1" = 49, "2" = 44, "3" = 51, "4" = 49, "5" = 53, "6" = 51, "7" = 58 }, source_units = 95526 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 7, "3" = 7 }, source_units = 36573 }
-"01101001" = { commands_by_row = { "0" = 38, "1" = 39, "2" = 39, "3" = 43, "4" = 39, "5" = 43, "6" = 43, "7" = 44 }, source_units = 86762 }
-"0110100110010110" = { commands_by_row = { "0" = 44, "1" = 45, "2" = 45, "3" = 49, "4" = 45, "5" = 49, "6" = 49, "7" = 50, "8" = 45, "9" = 49, "10" = 49, "11" = 50, "12" = 49, "13" = 50, "14" = 50, "15" = 54 }, source_units = 97980 }
-"1101001101101101" = { commands_by_row = { "0" = 47, "1" = 55, "2" = 54, "3" = 62, "4" = 51, "5" = 59, "6" = 55, "7" = 63, "8" = 54, "9" = 62, "10" = 58, "11" = 69, "12" = 55, "13" = 63, "14" = 62, "15" = 70 }, source_units = 107636 }
-"11111110" = { commands_by_row = { "0" = 36, "1" = 43, "2" = 43, "3" = 50, "4" = 43, "5" = 50, "6" = 50, "7" = 57 }, source_units = 83922 }
+"01101001" = { commands_by_row = { "0" = 36, "1" = 37, "2" = 40, "3" = 44, "4" = 37, "5" = 41, "6" = 44, "7" = 45 }, source_units = 89182 }
+"0110100110010110" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 38, "4" = 39, "5" = 38, "6" = 38, "7" = 38, "8" = 39, "9" = 38, "10" = 38, "11" = 38, "12" = 38, "13" = 38, "14" = 38, "15" = 37 }, source_units = 107696 }
+"1101001101101101" = { commands_by_row = { "0" = 61, "1" = 68, "2" = 63, "3" = 67, "4" = 72, "5" = 76, "6" = 71, "7" = 78, "8" = 63, "9" = 67, "10" = 65, "11" = 72, "12" = 71, "13" = 78, "14" = 73, "15" = 77 }, source_units = 108092 }
+"11111110" = { commands_by_row = { "0" = 39, "1" = 40, "2" = 40, "3" = 41, "4" = 40, "5" = 41, "6" = 41, "7" = 45 }, source_units = 92720 }
 
 [ablations]
 archive_refs = [
@@ -49,47 +48,11 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 135786, after = 107604, unit = "codels" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.line.generator:line_request"
-notes = "The tally strand held the outputs by count of ones on a symmetric table alone. A read now moves its class's weight in cells (generation.projection.counted_lookup) over the outputs by a count a class. Pixels at n=6, 8, 10: the first half's count above the second's 296,946 -> 150,426, 714,900 -> 208,030, 1,720,800 -> 254,180; the even inputs' above the odd ones' 296,622 -> 152,134, 761,100 -> 207,036, 1,814,100 -> 250,062; row divisible by 3 285,120 -> 154,208, 680,100 -> 208,598, 1,485,120 -> 250,772. Of 132 tables over random classes at n=2..7 76 shrank and none grew; 2,128 rows of those and the named ones ran right."
-
-[ablations.longer_sums]
-kind = "measurement"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { value = 107604, unit = "codels" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.line.generator:line_request"
-notes = "A tally stopped at 128 sums, where the table's cells turn to two rows each; the cell size is now the reader's, so a tally or a lookup in turn holds up to T/2 cells of one row. The least positive weights race too: they were tried only beside signs, where inputs weighing 1 to 12 take 3,823 sums, not 79. Pixels at n=8 / 10 / 12 / 14: first half < second 219,600, 324,210, 506,414 as before, 18,676,800 -> 805,576; weights 1 to n past half 723,000 -> 235,720, 1,727,100 -> 298,412, 5,264,100 -> 380,396, 18,945,900 -> 477,404. Past 128 cells the best height is near sqrt(cells) / 5 units over the least (3 at 255, 24 at 6,000), where the first five lose up to 17%. The witness table is one no longer tally reaches (notes/longer-sums/cmp.py)."
-
-[ablations.short_inline_runs]
-kind = "replay"
-baseline_revision = "a084ad9af2a20bda8f3e21e1fc9fb8f248e489ee"
-witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 5896000, after = 297752, unit = "codels" }
-budget = 45
-band = "medium"
-rows = [0, 1, 21, 63]
-scale = 1
-audited = 2026-12-06
-construction = "esolangs.languages.line.generator:line_request"
-notes = "Reuse the inline graph. A layout flag shortens straight leads and tails, preserving read leads, kink legs and fork clearances. Trailing drains turn after the spare-cell move. Race both plans and the complete fold by area. The n=10..12 seed-1847 tables save 38.38%, 38.33%, and 38.31%, with every row checked through pixel extraction."
-
 [ablations.one_cell_readers]
 kind = "replay"
 baseline_revision = "1b5ff8aa1e42227820b5f89b3b6eaca6e70c33c7"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 3608000, after = 297752, unit = "codels" }
+source = { before = 3608000, after = 299478, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -98,24 +61,11 @@ audited = 2026-12-11
 construction = "esolangs.languages.line.generator:line_request"
 notes = "Drop the move before each inline test read: the fork consumes its bit, so every test reuses one cell and ignored reads land there before the kept read. One kink less per fork. n=8 seed 1847: 14,740,800 -> 10,857,600 pixels; every row checked on random, ignored-input, two-input and constant tables at n=6..8. Inline commands fall from 3n+2 to 2n+4; workspace above n=5 becomes an envelope."
 
-[ablations.packed_inline_layout]
-kind = "replay"
-baseline_revision = "1d5eb4d8ea8f7e57869af811e5a2ba967c7fab1f"
-witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 2614400, after = 297752, unit = "codels" }
-budget = 45
-band = "medium"
-rows = [0, 1, 21, 63]
-scale = 1
-audited = 2026-12-11
-construction = "esolangs.languages.line.generator:line_request"
-notes = "Race a pixel-packed layout of the inline tree: each fork child goes straight, down or up, parts 2 blank pixels apart on their boxes (the narrowest gap every probe read: fork arm and bend facing a line; 1 pixel refuses there, never misreads). Trailing-ignore drains move onto the last test stems. n=8 seed 1847: 10,857,600 -> 4,143,714 pixels; n=6..12 random about 2.5x smaller; every row checked on random, constant, parity and ignored-input tables at n=6..12."
-
 [ablations.tape_lookup]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 1031610, after = 297752, unit = "codels" }
+source = { before = 1031610, after = 299478, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -123,19 +73,6 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.line.generator:line_request"
 notes = "The trees drew a fork and a leaf for each row. One strand now writes the table, two rows a cell, as a move and a run of 0 to 3; the inputs move the pointer, and a constant loop scans back to the marked cell. Random tables save 28.5% at n=5, 70.2% at n=7, 79.2% at n=8 and 86% at n=10; balanced sides 39.4% at n=8. Runs take O(T) commands where the trees took O(n)."
-
-[ablations.marked_row_20261220]
-kind = "replay"
-baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
-witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 458964, after = 297752, unit = "codels" }
-budget = 45
-band = "medium"
-rows = [0, 1, 21, 63]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.line.generator:line_request"
-notes = "Through seven inputs a tape cell holds one row: the marked cell prints itself after two decrements, so the scan takes two tests for eight and 110 rows for 286. From nine the first four address bits are counted into one cell, which hops T/32 cells a pass: five strides are drawn for fifteen, for 45T/16 more commands. The margin is 3 pixels for 20. Random 1847, pixels: n=3 136,854 to 82,228, n=5 352,406 to 192,028, n=6 458,964 to 297,752, n=7 576,368 to 465,610, n=8 829,344 to 754,800, n=9 1,411,256 to 1,215,040, n=10 2,376,072 to 1,938,880, n=12 7,954,644 to 6,328,000. Corners face at four columns: at three, 13 of 23,604 drawings were refused. Scripts: notes/line-bit/."
 
 [interpreter_ablations]
 archive_refs = [
@@ -158,7 +95,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 123952
+size = 132334
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -166,7 +103,7 @@ construction = "esolangs.languages.line.generator:line_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 123952
+size = 132334
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -175,7 +112,7 @@ construction = "esolangs.languages.line.generator:line_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 754800
+size = 809718
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -185,14 +122,12 @@ version = 3
 construction = "esolangs.languages.line.generator:line_request"
 
 [resource_evidence.execution]
-# A cell of one row is scanned past in 2v+3 commands, of two rows in 3v+3:
-# O(T) over the table.
+# A cell of value v is scanned past in 2v+3 commands: O(T) over the table.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The peak is the written table: T one-bit cells, or T/2 two-bit ones, each
-# with its address.
+# The peak is the written table: T one-bit cells, each with its address.
 growth = "T log T"
 unit = "bits"
 

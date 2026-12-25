@@ -284,9 +284,8 @@ source length (image-based: pixel area), then width. It excludes `width`.
 Image-based generators accept `scale=1` (CLI: `--scale N`), applied after
 layout. Rendering more than 2^28 pixels raises `ArgumentError`.
 
-- Line compares forward and reverse input-test orders. It builds O(T) pixels
-  for a truth table of length T and detects enlargement. Its committed
-  example occupies 177×341 native pixels.
+- Line builds O(T) pixels for a truth table of length T and detects
+  enlargement. Its committed example occupies 219×167 native pixels.
 - Piet folds its path with stack-neutral turns. It builds O(T) pixels for a
   truth table of length T and detects enlargement by the largest uniform
   codel grid (codels are its blocks of pixels) anchored at the origin.

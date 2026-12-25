@@ -6,11 +6,11 @@ from pathlib import Path
 
 import pytest
 
-from esolangs.languages.line.generator import layout as layout_module
-from esolangs.languages.line.generator.render import render
 from esolangs.languages.line.interpreter.extract import extract
 from esolangs.languages.line.interpreter.simulate import IO, run
+from esolangs.languages.line.tests.formats import drawing as layout_module
 from esolangs.languages.line.tests.formats.bf_to_line import bf_to_line
+from esolangs.languages.line.tests.formats.drawing import render
 
 
 def _run_bf(program: str, path: Path, inputs: list[int] | None = None) -> list[int]:

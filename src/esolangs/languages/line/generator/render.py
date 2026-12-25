@@ -1,38 +1,25 @@
-"""Render Line programs to PNG images.
+"""Draw Line programs as pixels: a canvas, its arrowhead and a plan of both.
 
 Line (https://esolangs.org/wiki/Line) has no text format: the wiki defines
-each instruction as a hand-drawn curve and is tagged "Unimplemented".
-This is a renderer, not an interpreter: it lays an opcode sequence out as
-a path and rasterizes it like the wiki's examples -- straight runs,
-corners, a diagonal kink per instruction, a filled arrowhead cursor.
-The kink shapes (``_OPS``) were measured from ``Lineanim4-11.png`` and
-fall into two families: ``+``/``-`` are one diagonal jog whose repeats
-stretch it (``+++`` is exactly three times in ``Lineanim6.png``); ``>``/``<``/
-``i``/``o`` have a purely sideways connector and never merge.  ``?``
-(``Lineanim9.png``) is a T-branch with two children. Tree layouts keep
-unrelated strokes apart; residual folds also use perpendicular crossings,
-which extraction follows straight through.
+each instruction as a hand-drawn curve and is tagged "Unimplemented".  A
+program is drawn like the wiki's examples -- straight runs, corners, a diagonal
+kink per instruction (:mod:`.layout`), a filled arrowhead cursor.
 """
 
 from __future__ import annotations
 
 import itertools
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 
-from esolangs.raster import png
+from .layout import _turn_left
 
-from .layout import (
-    _BRANCH_SPACING,
-    _STEM_LEN,
-    _TREE_GAP,
-    Node,
-    _Cursor,
-    _layout,
-    _Plan,
-    _turn_left,
-)
+type Point = tuple[int, int]
 
 # One grid unit in pixels; roughly the wiki's own scale per straight run.
 _UNIT = 20
+#: Blank pixels around the ink.
+_MARGIN = 3
 
 
 class Canvas:
@@ -96,29 +83,6 @@ class Canvas:
                     self.pixels[row][start:stop] = bytes([colour]) * (stop - start)
         self.line([*points, points[0]], colour)
 
-    def upscale(self, factor: int) -> Canvas:
-        """Replicate every pixel into a ``factor`` x ``factor`` block.
-
-        Exactly what :func:`extract.normalize_scale` undoes; redrawing at a
-        larger unit would move vertices onto a different lattice.
-        """
-        if factor < 1:
-            raise ValueError(f"scale factor must be at least 1, got {factor}")
-        if factor == 1:
-            return self
-        out = Canvas(self.width * factor, self.height * factor)
-        for y, row in enumerate(self.pixels):
-            wide = bytearray(len(row) * factor)
-            for k in range(factor):
-                wide[k::factor] = row
-            for k in range(factor):
-                out.pixels[y * factor + k] = bytearray(wide)
-        return out
-
-    def save(self, path: str) -> None:
-        """Write the canvas to ``path`` as an 8-bit greyscale PNG."""
-        png.write_grey_file(path, self.pixels)
-
 
 def _tip(unit: int) -> int:
     """Pixels the arrowhead reaches from its centre."""
@@ -143,73 +107,44 @@ def _arrowhead(
     draw.polygon([tip, base_l, base_r], colour=0)
 
 
-def _rasterize(
-    strokes: list[list[tuple[int, int]]], start_heading: tuple[int, int], unit: int
-) -> Canvas:
-    """Draw ``strokes`` (cell coordinates) and the start arrowhead on a canvas."""
-    ys = [p[0] for stroke in strokes for p in stroke]
-    xs = [p[1] for stroke in strokes for p in stroke]
-    if not ys:
-        raise ValueError("program produced an empty path")
-    min_y, max_y = min(ys), max(ys)
-    min_x, max_x = min(xs), max(xs)
+@dataclass(frozen=True, slots=True)
+class CanvasPlan:
+    """A checked layout with its area before pixel allocation."""
 
-    margin = unit
-    width = (max_x - min_x) * unit + margin * 2
-    height = (max_y - min_y) * unit + margin * 2
+    draw: Callable[[], Canvas]
+    width: int
+    height: int
 
-    def to_px(pt: tuple[int, int]) -> tuple[float, float]:
-        y, x = pt
-        return (x - min_x) * unit + margin, (y - min_y) * unit + margin
+    @property
+    def area(self) -> int:
+        """Number of pixels in the planned canvas."""
+        return self.width * self.height
 
-    canvas = Canvas(width, height)
-    for stroke in strokes:
-        canvas.line([to_px(p) for p in stroke])
-
-    start_px, start_py = to_px((0, 0))
-    _arrowhead(canvas, start_py, start_px, start_heading, unit)
-    return canvas
+    def __call__(self) -> Canvas:
+        """Rasterize the checked strokes."""
+        return self.draw()
 
 
-def render(
-    root: Node,
-    start_heading: tuple[int, int] = (-1, 0),
-    scale: int = 1,
-    *,
-    acyclic: bool = False,
-    compact: bool = True,
-    tight: bool = True,
-    unit: int = _UNIT,
-    short_runs: bool = False,
-) -> Canvas:
-    """Lay out and rasterize a Line program, returning a :class:`Canvas`.
+def stroke_plan(
+    box: tuple[int, int, int, int],
+    strokes: Callable[[], Iterable[list[Point]]],
+    unit: int,
+) -> CanvasPlan:
+    """Plan ``strokes`` within ``box``, the arrowhead facing down at (0, 0)."""
+    tip = _tip(unit)
+    top = _MARGIN - min(-tip, box[0])
+    left = _MARGIN - min(-tip, box[2])
+    height = max(tip, box[1]) + top + _MARGIN + 1
+    width = max(tip, box[3]) + left + _MARGIN + 1
 
-    ``start_heading`` defaults to "up", as every wiki example; ``compact=False``
-    keeps the previous acyclic spacing for balancing's no-growth fallback.
-    """
-    _check_unit(unit)
-    plan = _Plan(short_runs=short_runs)
-    if acyclic:
-        from .tree_layout import tree_extents
+    def rasterize() -> Canvas:
+        canvas = Canvas(width, height)
+        for stroke in strokes():
+            canvas.line([(x + left, y + top) for y, x in stroke])
+        _arrowhead(canvas, top, left, (1, 0), unit)
+        return canvas
 
-        plan.stem = _TREE_GAP if compact else _STEM_LEN
-        plan.arm = _TREE_GAP if compact else _BRANCH_SPACING
-        plan.tight = compact and tight
-        plan.extents = tree_extents(
-            root, compact=compact, tight=tight, short_runs=short_runs
-        )
-        plan.tree = set(plan.extents)
-    occupied: set[tuple[int, int]] = set()
-    cursor = _Cursor(0, 0, start_heading, occupied=occupied)
-    entries: dict[int, tuple[tuple[int, int], tuple[int, int]]] = {}
-    _layout(root, cursor, plan, entries)
-
-    canvas = _rasterize(cursor.strokes, start_heading, unit)
-    # scale replicates pixels (extract.normalize_scale divides it out); 1 matches
-    # the wiki.  Against JPEG a 1px drawing extracts exactly down to quality 34
-    # and is destroyed by 28, 2x holds to 15, 4x to 10: redundancy at write time,
-    # not leniency at read time (extract.coverage_gap stays strict).
-    return canvas.upscale(scale)
+    return CanvasPlan(rasterize, width, height)
 
 
 def _check_unit(unit: int) -> None:

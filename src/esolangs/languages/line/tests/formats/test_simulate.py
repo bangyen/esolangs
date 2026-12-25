@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 from esolangs.languages.line.generator.layout import Node, chain
-from esolangs.languages.line.generator.render import render
 from esolangs.languages.line.interpreter import lattice
 from esolangs.languages.line.interpreter.extract import (
     crop_to_content,
@@ -23,6 +22,7 @@ from esolangs.languages.line.interpreter.lattice import _DIRS, Stroke, Vertex
 from esolangs.languages.line.interpreter.mask import Mask, from_grey
 from esolangs.languages.line.interpreter.simulate import IO, run
 from esolangs.languages.line.tests import fixture_image
+from esolangs.languages.line.tests.formats.drawing import render
 from esolangs.raster.png import read_grey
 
 

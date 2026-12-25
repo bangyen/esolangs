@@ -61,15 +61,6 @@
     "arm: if i > run: -> while i < n and i not in kept:",
 ]
 
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"line/generator/tape.py" = [
-    "arm: for half in count(): -> <exit>",
-    "arm: if self.end is None: -> shift = self.place(strokes)",
-    "line: shift = self.place(strokes)",
-]
-
 # project()'s plan domain is exactly the eight cached prepare() results
 # (pinned_slots is 3 wide), and check_cover() calls project() once per
 # physical value: no plan ever yields a None bucket or an empty projection,

@@ -9,8 +9,8 @@ from __future__ import annotations
 import pytest
 
 from esolangs.languages.line.generator.layout import Node
-from esolangs.languages.line.generator.render import render
 from esolangs.languages.line.interpreter import run
+from esolangs.languages.line.tests.formats.drawing import render
 from esolangs.raster import Raster
 from tests.interpreters.runner import native_runner
 

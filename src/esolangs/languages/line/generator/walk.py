@@ -1,23 +1,19 @@
 """A state machine walked by one drawn loop (:mod:`esolangs.generation.machine`).
 
-The inputs are read onto the tape first, each a bit plus 1, so the walk may meet
-them in any order.  Each state is drawn once: move to the next cell, stop on a
-blank with the state's answer, else count down and jump on the bit.  Height
-holds the bodies and a row per jump, width a block per state and the reads,
-folded into strands: no term grows with ``2^n``.
+The inputs are read onto the tape first, each a bit plus 1.  Each state is drawn
+once: move to the next cell, stop on a blank with the state's answer, else count
+down and jump on the bit.  Height holds the bodies and a row per jump, width a
+block per state and the reads, folded into strands: no term grows with ``2^n``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
-from itertools import pairwise
-
 from esolangs.generation.machine import Machine, machine
-from esolangs.generation.projection import essential_inputs, named_orders, read_at
+from esolangs.generation.projection import InputProjection
 
-from .layout import Node, chain
-from .shared import CanvasPlan
-from .tape import _CLEAR, _DOWN, Stroke, Token, _Band, _draw, _last, _straight
+from .layout import Node, chain, follow
+from .render import CanvasPlan
+from .tape import _CLEAR, _DOWN, Band, Stroke, _draw, _straight, reads
 
 #: More states than this never beat the drawn tables (20 states: 0.3 of them).
 _STATES = 48
@@ -38,34 +34,19 @@ def _owners(found: Machine) -> dict[int, tuple[int, int]]:
     return owners
 
 
-def _loads(order: Sequence[int], n: int) -> Iterator[tuple[list[Token], str]]:
-    """Yield the reads for a walk that meets ``order``, and the way it steps.
+def _load(projection: InputProjection) -> str:
+    """Return the reads: each kept input a cell left of the last, and back.
 
-    The reads end a step before the walk's first cell, on which an input
-    ignored after the last kept one is read; any other lands where the next
-    kept one goes.
+    An ignored input lands where the next kept one goes, or, after the last, on
+    the cell the walk starts from.
     """
-    kept = set(order)
-    for step, cells in (">", range(1, n + 1)), ("<", range(-1, -n - 1, -1)):
-        cell = dict(zip(order, cells, strict=False))
-        tokens: list[Token] = []
-        targets = [
-            cell[next(j for j in range(i, n) if j in kept)] if i <= max(kept) else 0
-            for i in range(n)
-        ]
-        # Every other cell is relative, so the first read's needs no move.
-        for i, (to, then) in enumerate(pairwise([*targets, 0])):
-            tokens.append(("i", 1))
-            if i in kept:
-                tokens.append(("+", 1))
-            tokens += [(">" if then > to else "<", 1)] * abs(then - to)
-        yield tokens, step
+    n, kept, _ = projection
+    cells = "<".join("i" * times + "+" for times in reads(kept))
+    return cells + ">" * len(kept) + "i" * (n - 1 - kept[-1])
 
 
-def walk_plan(
-    found: Machine, tokens: list[Token], step: str, unit: int, tall: int = 0
-) -> tuple[Node, CanvasPlan]:
-    """Plan and build ``tokens``, then the walk, a ``step`` an input.
+def _walk(found: Machine, load: str, unit: int, tall: int) -> tuple[CanvasPlan, Node]:
+    """Plan and build ``load``, then the walk, a cell left an input.
 
     ``tall`` units more height can fold the reads into fewer strands.
     """
@@ -84,7 +65,7 @@ def walk_plan(
     # A jump's last column is two readable legs short of the next riser.
     block = lane + 3 * arm + unit + slant + straight + _CLEAR
     riser = {state: at * block for at, state in enumerate(states)}
-    entries = {state: Node(step) for state in states}
+    entries = {state: Node("<") for state in states}
     strokes: list[Stroke] = []
     jumps: dict[tuple[int, int], Stroke] = {}
     bodies: dict[int, Stroke] = {}
@@ -92,7 +73,7 @@ def walk_plan(
     for state in states:
         leaf = riser[state] + lane
         stem = leaf + arm
-        body = _draw([(step, 1)], (0, stem), _DOWN, unit)
+        body = _draw([("<", 1)], (0, stem), _DOWN, unit)
         fork = body[-1][0]
         strokes.append(body)
         bodies[state] = body
@@ -148,40 +129,23 @@ def walk_plan(
 
     row += tall * unit
     # The reads, then the start's riser and the rest right of them.
-    band = _Band(row, unit)
-    band.flow(tokens, down=True, end_down=True)
+    band = Band(row, unit)
+    band.flow([(op, 1) for op in load], down=True, end_down=True)
     column = band.column
     start = [(row, 0), (0, 0), *bodies[found.start]]
     shift = band.place([start, *strokes], column)
     band.ink([(row, column), (row, shift)])
-    head = chain(*(op for op, _ in tokens))
-    _last(head).next = entries[found.start]
-    return head, band.plan()
+    return band.plan(), follow(load, entries[found.start])
 
 
-def walk_plans(
-    table: str, n: int, unit: int, beat: int, talls: Sequence[int] = (0,)
-) -> Iterator[tuple[CanvasPlan, Node]]:
-    """Plan the walk in each named order of the inputs that matter, either way.
+def state_walk(
+    projection: InputProjection, unit: int, beat: int, tall: int = 0
+) -> tuple[CanvasPlan, Node] | None:
+    """Plan the walk through the kept inputs in order, or None past ``beat`` pixels.
 
-    ``beat`` is the area to be under; it caps the states looked for.  Each of
-    ``talls`` is tried, in units past the least height.
+    ``tall`` is in units past the least height.
     """
-    used = essential_inputs(table, n)
     # A state is over 8 units wide and the drawing over 12 tall.
     states = min(_STATES, beat // (96 * unit * unit))
-    if not used or not states:
-        return
-    walks = []
-    for order in dict.fromkeys(map(tuple, named_orders(used))):
-        if found := machine(read_at(table, order, n), states):
-            # A state is wider than any order's reads differ: the fewest win.
-            states = len(found.answers)
-            walks.append((order, found))
-    for order, found in walks:
-        if len(found.answers) > states:
-            continue
-        for tokens, step in _loads(order, n):
-            for tall in talls:
-                node, plan = walk_plan(found, tokens, step, unit, tall)
-                yield plan, node
+    found = projection.kept and machine(projection.table, states)
+    return _walk(found, _load(projection), unit, tall) if found else None

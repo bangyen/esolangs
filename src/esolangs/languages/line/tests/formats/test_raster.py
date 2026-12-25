@@ -6,12 +6,18 @@ import pytest
 
 import esolangs
 from esolangs import run, serialization
-from esolangs.languages.line.generator import line_boolean
-from esolangs.languages.line.generator.render import render
+from esolangs.generation.projection import InputProjection
+from esolangs.languages.line.generator.render import Canvas
+from esolangs.languages.line.generator.tree import tree_graph, tree_plan
 from esolangs.languages.line.interpreter import run as run_line
 from esolangs.languages.line.tests import FIXTURES, SHARED_IMAGES
 from esolangs.raster import Raster
 from esolangs.runtime.io import ScriptedIO
+
+
+def _drawn() -> Canvas:
+    """The tree that prints its input."""
+    return tree_plan(tree_graph(InputProjection(1, (0,), "01")), 20)()
 
 
 def test_png_round_trip_preserves_rgb() -> None:
@@ -51,7 +57,7 @@ def test_greyscale_stays_correct_past_the_row_cache_limit() -> None:
 
 @pytest.mark.medium
 def test_line_consumes_the_public_raster() -> None:
-    canvas = render(line_boolean("01"))
+    canvas = _drawn()
     raster = Raster(
         tuple(tuple((level, level, level) for level in row) for row in canvas.pixels)
     )
@@ -168,8 +174,8 @@ def test_the_graph_walker_steps_over_an_opcode_it_does_not_know() -> None:
 
 def test_line_infers_the_entry_heading_from_the_arrow() -> None:
     """Pins heading inference: rotated a quarter turn clockwise, the
-    ``01`` program still enters along its path (east), not forced north."""
-    pixels = render(line_boolean("01")).pixels
+    ``01`` program still enters along its path (west), not forced south."""
+    pixels = _drawn().pixels
     turned = [list(row) for row in zip(*pixels[::-1], strict=True)]
     raster = Raster(tuple(tuple((v, v, v) for v in row) for row in turned))
     for bit in "01":
@@ -195,8 +201,7 @@ def test_a_jpeg_is_refused_with_a_usable_message(tmp_path: Path) -> None:
 )
 @pytest.mark.medium
 def test_balanced_tree_paints_only_its_selected_canvas(n, unit, scale, monkeypatch):
-    from esolangs.languages.line.generator import _generate, balance, line
-    from esolangs.languages.line.generator.render import Canvas
+    from esolangs.languages.line.generator import line
     from esolangs.raster import Raster
 
     calls = []
@@ -208,20 +213,19 @@ def test_balanced_tree_paints_only_its_selected_canvas(n, unit, scale, monkeypat
 
     monkeypatch.setattr(Canvas, "__init__", count)
     table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
-    _generate.cache_clear()
-    image = balance(table, line(table, unit=unit), unit=unit).upscaled(scale)
+    image = line(table, unit=unit, scale=scale, balance=True)
     width, height = image.dimensions
     assert calls == []
     encoded = image.to_png()
     assert calls == [(width // scale, height // scale)]
     rgb = Raster.from_png(encoded)
-    from esolangs.languages.line.interpreter import _compiled
+    from esolangs.languages.line.interpreter import _compiled, _freeze_program
 
     if unit == 20:
         _compiled.cache_clear()
-        generated = _compiled(image, scale)
+        generated = _freeze_program(_compiled(image, scale))
         _compiled.cache_clear()
-        assert generated == _compiled(rgb, scale)
+        assert generated == _freeze_program(_compiled(rgb, scale))
     assert rgb.dimensions == (width, height)
     assert rgb == image
     assert hash(rgb) == hash(image)
