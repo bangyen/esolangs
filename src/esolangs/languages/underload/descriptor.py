@@ -44,8 +44,7 @@ def _backend() -> BackendDefinition:
                 ("template", "n"),
             )
         ),
-        # Dense tables take the drop list over the essential inputs; the
-        # carried tree only wins on structured ones.
+        # Lists over the essential inputs and a state walk, no tree.
         shape=Shape.REDUCING,
     )
 

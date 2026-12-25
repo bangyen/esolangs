@@ -10,22 +10,16 @@ under a dummy, which leaves entry ``s`` on top of the ones below it::
 Entry ``s`` drops those and runs ``(B)~(!A)``, where ``B`` pushes the next
 state on a 1 and ``A`` on a 0; ``~()~^!^`` then has the selector, above both,
 drop one and runs the other.
-
-Two numbers' bits come in step from two lists, each half's selectors as a string
-that pushes the list's rest and then its first.  A step runs the lower list,
-which leaves its rest on top of the other, the next to be run.
 """
 
 from __future__ import annotations
 
 from esolangs.generation.helpers import copy_chain
 from esolangs.generation.machine import Machine, machine
-from esolangs.generation.projection import named_orders, read_at
+from esolangs.generation.projection import read_at
 
 #: Run the list on top with the string under it appended, and drop the dummy.
 _PICK = "~*^!"
-#: Run the lower of two lists under the state, which swaps them.
-_NEXT = "a(~^)~*^"
 
 
 def walked(table: str, n: int, kept: list[int]) -> str | None:
@@ -49,20 +43,6 @@ def walked(table: str, n: int, kept: list[int]) -> str | None:
     while parts[-1] == "~!":
         parts.pop()
     return "".join(parts) + answers
-
-
-def paired(table: str, n: int) -> str | None:
-    """Return the body for all ``n`` inputs, an even number, their halves in step."""
-    _, order, *_ = named_orders(range(n))
-    if (found := machine(read_at(table, order, n))) is None:
-        return None
-    states, drops, answers = _states(found)
-    # Each half's list from its last selector to its first, the second half's
-    # kept in the code that builds the first's.
-    build = f"()(a~a*){copy_chain(n // 2, '*')}^"
-    lists = f"{build}a({build})~*^"
-    step = f"({_NEXT}{_step(found, states, drops)}){copy_chain(n, '*')}^"
-    return f"{lists}{drops[found.start]}{step}{answers}"
 
 
 def _states(found: Machine) -> tuple[list[int], dict[int, str], str]:

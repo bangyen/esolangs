@@ -1,4 +1,4 @@
-"""Executed tests for the Underload promise-tree generator."""
+"""Executed tests for the Underload Boolean generator."""
 
 from collections.abc import Iterable
 from dataclasses import replace
@@ -9,7 +9,6 @@ import esolangs
 from esolangs import run as execute
 from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, runs
-from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.languages.underload import interpreter
 from esolangs.languages.underload.generator import (
     _BIT_PAIR,
@@ -25,15 +24,10 @@ from esolangs.languages.underload.walk import walked
 from esolangs.registry import Catalog
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
-from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
-    assert_halves_in_step,
-    assert_three_parts,
-    assert_two_halves,
     measure_run,
     run_filled,
-    verify_generated,
 )
 from tests.support.witness_tables import witnesses
 
@@ -96,14 +90,7 @@ def test_first_eight_tables_through_three_inputs(n: int) -> None:
         _check_rows(underload(table), table, range(width))
 
 
-def _tree_source(table: str) -> str:
-    """Return the promise tree, the narrow route, unwrapped."""
-    return underload(table, 1).replace("\n", "")
-
-
 def test_setters_are_equal_width_and_embedded_once() -> None:
-    # The tree is the narrow route; "0011" takes the drop list at default width.
-    assert_analysis_complement("Underload", "SubtreeDiagram", "0" * 31 + "1", width=1)
     assert_analysis_complement("Underload", "input_weights")
     assert len(LIST_PAIR[0]) == len(LIST_PAIR[1]) == 4
     for n in range(1, 8):
@@ -112,30 +99,6 @@ def test_setters_are_equal_width_and_embedded_once() -> None:
             width = len(underload_setters(template, n)[0][0])
             assert template.count(TEMPLATE_CHAR) == width * n
             assert template.startswith(TEMPLATE_CHAR * width * n)
-
-
-@pytest.mark.medium
-def test_repeated_subtrees_are_carried_and_no_table_grows() -> None:
-    """The reduced, carrying tree cuts both totals and lengthens no table."""
-    assert _tree_source("01101001")[33:] == (
-        "((((0))~((1))~^^)~(~(^)~(!((1))~((0))~^^)~^^)~(~(!((1))~((0))~^^)~(^)~^^)~^^)^S"
-    )
-    _check_terminal_drops()
-    three = [format(value, "08b") for value in range(256)]
-    for tables, before, after in (
-        (three, 25318, 21818),
-        (five_input_sample(), 66582, 51559),
-    ):
-        plain = [len(underload_plain(table)) for table in tables]
-        shared = [len(_tree_source(table)) for table in tables]
-        assert (sum(plain), sum(shared)) == (before, after)
-        assert all(s <= p for s, p in zip(shared, plain, strict=True))
-    for table in five_input_sample()[::10]:
-        _check_rows(_tree_source(table), table, range(32))
-    for n in (4, 6):
-        for value in (0x6996, 0x1234ABCD5678EF01):
-            table = format(value % 2**2**n, f"0{2**n}b")
-            assert verify_generated("Underload", table), table
 
 
 def test_short_selectors_keep_public_provenance_and_uniform_width(monkeypatch) -> None:
@@ -239,9 +202,9 @@ def _check_scoped_portable_bindings(monkeypatch) -> None:
 def test_short_selector_floor_and_actual_narrow_corpus() -> None:
     template = underload("0110", 1)
     assert max(map(len, template.splitlines())) == 3
-    assert len(template) == 115
-    # Constants fill the narrow pair (one pair a mode): 40,572 -> 40,592.
-    assert sum(len(underload(format(value, "08b"), 1)) for value in range(256)) == 40592
+    assert len(template) == 67
+    # One body for both pairs: the promise tree took 40,592.
+    assert sum(len(underload(format(value, "08b"), 1)) for value in range(256)) == 24936
 
 
 def test_layout_provenance_does_not_ignore_output_literal_newlines() -> None:
@@ -273,61 +236,10 @@ def test_layout_provenance_does_not_ignore_output_literal_newlines() -> None:
 
 
 @pytest.mark.parametrize("n", [4, 5, 6])
-def test_short_selectors_execute_larger_carried_trees(n: int) -> None:
+def test_short_selectors_execute_larger_tables(n: int) -> None:
     for table in [format(0x6996 % 2 ** (2**n), f"0{2**n}b"), "0110" * 2 ** (n - 2)]:
         for width in [1, 4]:
             _check_rows(underload(table, width), table, (0, 1, 2**n // 3, 2**n - 1))
-
-
-def underload_plain(truth_table: str) -> str:
-    """Return the unshared promise tree, each leaf printing its own bit."""
-    from esolangs._bindings import TEMPLATE_CHAR
-    from esolangs.generation.projection import reflected_table
-    from esolangs.languages.underload.generator import _PREFIX
-
-    n = _validate_truth_table(truth_table)
-    reflected = reflected_table(truth_table, n)
-    constant = constant_span_test(reflected)
-
-    def tree(level: int, lo: int, hi: int) -> str:
-        if constant(lo, hi):
-            return "!" * (n - level) + f"({reflected[lo]})S"
-        mid = (lo + hi) // 2
-        return f"({tree(level + 1, lo, mid)})~({tree(level + 1, mid, hi)})~^^"
-
-    selectors = ("()(~)" + TEMPLATE_CHAR + "(!)*") * n
-    return _PREFIX + selectors + f"({tree(0, 0, len(reflected))})^"
-
-
-def _check_terminal_drops() -> None:
-    from esolangs.languages.underload.generator import _terminal_family
-    from esolangs.languages.underload.tests.ablations import ablate
-
-    totals = [0, 0]
-    for value in range(256):
-        table = f"{value:08b}"
-        assert ablate(table, "default") == _tree_source(table)
-        totals[0] += len(ablate(table, "terminal_drops"))
-        totals[1] += len(_tree_source(table))
-    assert totals == [21838, 21818]
-    for n in (4, 7, 8):
-        for threshold in (1, 2, n - 1, n):
-            table = "".join(
-                str(int(row.bit_count() >= threshold)) for row in range(1 << n)
-            )
-            for candidate in (table, table.translate(str.maketrans("01", "10"))):
-                assert _terminal_family(candidate, n)
-                for width in (None, 1, 4, 7):
-                    template = underload(candidate, width)
-                    pairs = underload_setters(template, n)
-                    assert len(set(pairs)) == 1
-                    for row in (0, 1, (1 << n) - 1):
-                        assert (
-                            run_filled(run, template, pairs, row, n) == candidate[row]
-                        )
-    table = "0" * 127 + "1"
-    mutant = "1" + table[1:]
-    assert not _terminal_family(mutant, 7)
 
 
 def test_each_entry_code_leaves_its_four_answers() -> None:
@@ -341,15 +253,7 @@ def test_each_entry_code_leaves_its_four_answers() -> None:
         assert printed == f"{value:04b}", value
 
 
-def test_parts_are_looked_up_one_after_the_other() -> None:
-    """One table of six inputs xor another: 4,128 chars as one lookup."""
-    assert_two_halves("Underload", 537)
-    # Three tables of four inputs xored: 441 chars as two lookups.
-    assert_three_parts("Underload", 294)
-    _check_walks()
-
-
-def _check_walks() -> None:
+def test_a_state_walk_repeats_its_step() -> None:
     """One step's string is repeated an input; ignored ones split the runs."""
     for rule, sizes in (
         (lambda row: row & row >> 1 > 0, (126, 144)),
@@ -372,7 +276,3 @@ def _check_walks() -> None:
                 slots = "".join(LIST_PAIR[int(bit)] for bit in bits)
                 answer = core[int("".join(bits[i] for i in kept), 2)]
                 assert execute("Underload", slots + body).unwrap().output == answer
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Underload", 247)

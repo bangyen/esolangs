@@ -49,7 +49,6 @@ malbolge
 qrain
 slashes
 unary
-underload
 """.strip().splitlines()
 )
 GENERATORS = [
