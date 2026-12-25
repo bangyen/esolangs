@@ -24,6 +24,7 @@ qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `
 "11111110" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
 
 [catalogue]
+folding_constant = "the sum names one fixed-width slot a row, whatever it holds, so no branch skips a span; at n=8 a constant table is 119 chars and one with a constant half 3,094, against 3,094 for random"
 folding_ignored_read = "an ignored input is popped off array 0: zeros pad the array until its byte is the middle cell, and one more CONSUME, of a zero, clears the accumulator, so no sum changes; after the last essential input the tail reads it, one ACCEPT"
 
 [schemes]
