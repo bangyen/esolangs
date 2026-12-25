@@ -237,11 +237,12 @@ register is a digit too saves 7.4% of that (2026-12-25).  A string that a
 loop writes does not help: the pointers into it would be spelled in the
 same statements, at as many bits.
 Bitwise Cyclic Tag spends two characters a bit of a production, 85% of a
-random n = 12 program.  A table in the data costs one a row, but a 0 there
-appends nothing, so copying rows needs groups with a fixed count of 1s (four
-rows in six bits) and a phase for each place, one set to keep a group and one
-to drop it.  A hand estimate puts that over two a row; nothing was built, and
-other layouts are open (2026-12-25).
+random n = 12 program.  A table in the data costs less, 1.25 a row at best: a
+1 there appends the production of its phase, so where it stands picks two
+answers.  Picking the row then takes a pass an input, and each input's phase is
+one the table cannot use: priced, not built, at 1.11 of the size on random
+n = 12 and 0.92 at n = 14, both too low as they leave some phases out
+(2026-12-25).
 Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
