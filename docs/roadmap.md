@@ -50,6 +50,9 @@ most alone, and 0.889 together (built, 2026-12-25), no part at 10%.  A de Bruijn
 of words is out: a jump names a fixed line, so entering it takes 6,647 characters
 before the run, against 6,195 now.
 Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
+Suffolk: 64% of a random n=12 program is counter writes and 19% the countdown's
+steps; a cell gains at most 1 a write, so no literal holds many rows, and a second
+pass to fill the countdown saves at most 9.7% (2026-12-25).
 Shakespeare: 75% is 820 pushes, ten characters each before
 the value; priced 2026-12-25 on random tables, a character for every word is
 0.91 and a scene that reads every input 0.96; together with the two commonest
