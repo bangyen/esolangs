@@ -44,7 +44,6 @@ PENDING = frozenset(
 b_tapemark
 bfstack
 brainfuck
-bruijndejx
 combientiem
 decleq
 fish

@@ -8,7 +8,7 @@ admitted = 2026-11-17T12:00:00-05:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "decision tree of ? reads through a two-way read combinator Q and an ignoring read I; multi-parent residuals are named once, raced arithmetically against the inline tree; dense tables instead index a [flat list of residual names](bruijndejx-size.md), each level dropping half the entries left on input 1"
+qualification = "decision tree of ? reads through a two-way read combinator Q and an ignoring read I; multi-parent residuals are named once; a table few states answer declares each state once and applies the start to one token an input"
 
 [ablations]
 version = 1
@@ -17,37 +17,13 @@ archive_context = {}
 [ablations.named_sharing_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 744, unit = "chars" }
+source = { value = 1218, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
-notes = "Shipped (multi-parent residuals named, raced against inline): 1,218 chars. The all-inline tree emits 3,875 and naming every residual but the root 2,594 (64 sampled rows correct). Names lengthen with their count, O(T log T) at worst, so both forms are priced arithmetically and the shorter built; the bound stays the inline 5T + 23. packed_list now ships at this size."
-
-[ablations.packed_list]
-kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1218, after = 744, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 341, 682, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
-notes = "The shared tree spends about a character a row. Missing dots are added at the end, so a bare sequence of names applies the last item to every one: the list names each distinct residual of the last one to three inputs and one STEP term, two characters a level, reads a bit and drops half the entries left on 1. Transitions rise from at most 11n+1 to about 5T/2 (about 100 to 2,653 at n=10)."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 744, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
-notes = "A step reads an input of the first half and applies what it holds, at first the start state, to a token that picks one of the next state's two reads. Chars at n=10 / 12 / 14: a < b 445 -> 142 / 792 -> 144 / 1,459 -> 146, a = b 445 -> 117 / 792 -> 119 / 1,459 -> 121, a & b not 0 452 -> 117 / 1,015 -> 119 / 2,175 -> 121. 527 corpus tables: 19 changed, none grew, 68,111 -> 58,010, 76 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+notes = "Multi-parent residuals named: this size. The all-inline tree emits 3,875 and naming every residual but the root 2,594 (64 sampled rows correct). A diagram of O(T/n) nodes with names of O(n) characters is O(T)."
 
 [evidence]
 version = 1
@@ -55,7 +31,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 44
+size = 68
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
@@ -64,7 +40,7 @@ construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 744
+size = 1218
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
@@ -74,14 +50,15 @@ version = 3
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 
 [resource_evidence.execution]
-# A list drops half its remaining entries at each read: O(T) transitions.
-growth = "linear"
+# One path of the tree, or one state a token: a bounded number of transitions
+# an input.
+growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The list route queues T/8 to T/4 argument cells on the Krivine stack, each
-# holding a term index of log T bits; trees and shared routes stay poly n.
-growth = "T log T"
+# The Krivine stack holds a few argument cells an input read or a token left,
+# each a term index of O(n) bits.
+growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
@@ -97,14 +74,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48 }, source_units = 39 }
-"00001100" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 31, "5" = 31, "6" = 31, "7" = 31 }, source_units = 44 }
-"00110110" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 55 }
-"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 30 }
-"01101001" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48 }, source_units = 39 }
-"0110100110010110" = { commands_by_row = { "0" = 57, "1" = 58, "2" = 58, "3" = 59, "4" = 58, "5" = 59, "6" = 59, "7" = 60, "8" = 58, "9" = 59, "10" = 59, "11" = 60, "12" = 59, "13" = 60, "14" = 60, "15" = 61 }, source_units = 44 }
-"1101001101101101" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 45, "3" = 45, "4" = 41, "5" = 41, "6" = 42, "7" = 42, "8" = 44, "9" = 44, "10" = 43, "11" = 43, "12" = 43, "13" = 43, "14" = 45, "15" = 45 }, source_units = 79 }
-"11111110" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48 }, source_units = 39 }
+"00000001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 32, "5" = 32, "6" = 33, "7" = 33 }, source_units = 54 }
+"00001100" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 31, "5" = 31, "6" = 32, "7" = 32 }, source_units = 51 }
+"00110110" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 60 }
+"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 33 }
+"01101001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 51 }
+"0110100110010110" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 69, "5" = 69, "6" = 69, "7" = 69, "8" = 69, "9" = 69, "10" = 69, "11" = 69, "12" = 69, "13" = 69, "14" = 69, "15" = 69 }, source_units = 68 }
+"1101001101101101" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 45, "3" = 45, "4" = 41, "5" = 41, "6" = 42, "7" = 42, "8" = 44, "9" = 44, "10" = 43, "11" = 43, "12" = 43, "13" = 43, "14" = 45, "15" = 45 }, source_units = 87 }
+"11111110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 32, "5" = 32, "6" = 33, "7" = 33 }, source_units = 54 }
 
 [audits]
 trick_prototype = 2026-11-27
