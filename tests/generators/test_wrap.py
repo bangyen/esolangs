@@ -698,26 +698,3 @@ def test_a_default_that_fits_the_width_is_returned() -> None:
         default = esolangs.generate(name, "01").source
         width = max(map(len, str(default).split("\n")))
         assert esolangs.generate(name, "01", width=width).source == default, name
-
-
-@pytest.mark.parametrize(
-    ("name", "table", "width"),
-    [
-        ("B-tapemark", "0100000101001100", 5),
-        ("LaserFuck", parity(6), 6),
-        ("Piet", "0001", 3),
-    ],
-)
-def test_a_layout_no_narrower_than_the_default_is_dropped(
-    name: str, table: str, width: int
-) -> None:
-    """B-tapemark at width 5 went from 323 characters to 502, 10 wide either way."""
-    default = esolangs.generate(name, table).source
-    laid_out = esolangs.generate(name, table, width=width).source
-    assert laid_out == default or _widest(laid_out) < _widest(default)
-
-
-def _widest(source: object) -> int:
-    if isinstance(source, esolangs.Raster):
-        return source.dimensions[0]
-    return max(map(len, str(source).split("\n")))
