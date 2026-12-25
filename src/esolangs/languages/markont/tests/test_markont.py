@@ -197,7 +197,7 @@ def test_packed_rows_answer_every_row(
     """Random, repeating and sparse chunks, whether or not the program ships."""
     monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
     for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        for q in _row_inputs(6):
+        for q in range(1, _row_inputs(6) + 1):
             assert _wrong(_packed(table, 0, 0, q), table) == []
     # An ignored input before and one after.
     padded = "".join(bit * 2 for bit in _random(5)) * 2
@@ -229,9 +229,9 @@ def test_a_count_off_by_one_misses_a_row() -> None:
     assert _wrong(parts, table) == []
     last = parts[-1]
     assert isinstance(last, str)
-    count = re.search(r"BUY (\d+) A", last)
+    count = re.search(r"BUY (\d+) O", last)
     assert count is not None
-    parts[-1] = last.replace(count[0], f"BUY {int(count[1]) + 1} A", 1)
+    parts[-1] = last.replace(count[0], f"BUY {int(count[1]) + 1} O", 1)
     assert _wrong(parts, table)
 
 

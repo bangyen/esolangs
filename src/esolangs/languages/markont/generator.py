@@ -7,16 +7,16 @@ two MARKET orders (:func:`_priced`).
 
 A larger table packs its rows (:func:`_packed`): ``BUY 213 A LIMIT 2`` rests
 213 bids, so a decimal count holds the answers of ``2^q`` rows, bit r for row
-r.  B picks the run, a sale's price one of its eight counts and C the row.  Every
-q up to the most is tried (:func:`_row_inputs`).
+r.  B picks the run and a sale's price one of its eight counts, which one block
+halves r times.  :func:`_row_inputs` sets q.
 
 Inputs a weighted sum answers bid and sell their weights on one symbol
 (:func:`_netted`).  A table few states answer races a walk, a block a state and
 a block an input (:mod:`.walk`): n=12 two adjacent ones 3,036 -> 878 chars.
 
 Size:
-    n=4 parity: 355 chars; n=10 random 1847: 2,591 chars,
-    n=12 random 1847: 7,120 chars.
+    n=4 parity: 355 chars; n=10 random 1847: 1,906 chars,
+    n=12 random 1847: 6,435 chars.
 """
 
 import re
@@ -146,7 +146,7 @@ def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
     found = [_priced(table, first, n - last)]
     if len({*truth_table}) == 1:
         return found
-    found += [_packed(table, first, n - last, q) for q in _row_inputs(last - first)]
+    found.append(_packed(table, first, n - last, _row_inputs(last - first)))
     found += [
         _netted(*sides)
         for signed in signed_lookups(input_weights(truth_table, n))
@@ -190,51 +190,53 @@ def _priced(table: str, before: int, after: int) -> list[str | InputSlot]:
     return _spell(parts)
 
 
-def _row_inputs(digits: int) -> range:
-    """The row inputs q of a packed count: ``2^q <= n + 7``, at least one.
+def _row_inputs(digits: int) -> int:
+    """The row inputs q of a packed count: the most with ``2^q <= n + 7``.
 
-    That keeps a count below ``2^(n+7)`` and the steps linear.  Fewer rows a
-    count take far fewer steps, so where they are shorter they save most: the
-    12 tables run in 0.78 of the steps.
+    That keeps a count below ``2^(n+7)`` and the steps linear.
     """
-    return range(1, min(digits, (digits + 7).bit_length() - 1) + 1)
+    return min(digits, (digits + 7).bit_length() - 1)
 
 
 def _packed(table: str, before: int, after: int, q: int) -> list[str | InputSlot]:
-    """Counts of ``2^q`` rows, picked by B's and a sale's price, unpacked by C's.
+    """Counts of ``2^q`` rows, picked by B's and a sale's price, halved to a bit.
 
-    Init sets A to ``high``, above every later price, and O to 2.  The chosen
-    run's block then bids its slots' counts on A, each slot at a higher price.
-    Init's SELL at the slot's digits absorbs every slot above the selected one,
-    and a SELL at 2 the run's first bid, so A falls below ``high`` whatever the
+    The chosen run's block bids its slots' counts on O, each slot at a higher
+    price.  Init's SELL at the slot's digits absorbs every slot above the
+    selected one, and a SELL at 2 the run's first bid, so O passes 1 whatever the
     table.  Each count is the difference from the slot below mod ``2^2^q``: the
     bids left add up to the selected slot's rows plus a multiple of that, which
     no bit read sees.
 
-    That fall activates C.  Row r's block pops ``2^r`` bids and leaves one on O
-    until A's last bid, at 1, sells: ``floor(v / 2^r) + 1`` passes.  O holds
-    one bid more, so popping two at a time down to its bids at 1 and 0 ends at
-    the passes' parity, bit r.  O below 2 halts.
+    O's block pops two bids a pass down to its bids at 1 and 0, so O ends at the
+    count's parity, and leaves half as many on X.  X's first block copies them
+    back and then pops one of X's bids at 11, which sets O off again.  Init
+    rests as many of those as the row's number, ``2^i`` at a price ending in
+    input i, so O halts at that bit when X comes to its bids at 10.
     """
     digits = len(table).bit_length() - 1
     slot = min(_SLOT_INPUTS, digits - q)
-    high = int("9" * len(str(_level((1 << slot) - 1, slot))))
-    parts: list[str | InputSlot] = ["when(A<1){", order("BUY", "A", 1)]
-    parts += [order("BUY", "A", high), order("SELL", "A", 0), order("SELL", "A", 2)]
-    parts += [order("BUY", "O", 0), order("BUY", "O", 1)]
-    parts += [order("BUY", "O", 2, 2), order("SELL", "O", 0), *unread(before)]
-    parts += ["BUY1B LIMIT1", *[INPUT] * (digits - q - slot), order("SELL", "B", 0)]
+    parts: list[str | InputSlot] = ["when(B<1){", *unread(before), "BUY1B LIMIT1"]
+    parts += [*[INPUT] * (digits - q - slot), order("SELL", "B", 0)]
     if slot:
         most = ((1 << slot) - 1) * ((1 << (1 << q)) - 1)
-        parts += [f"SELL{most}A LIMIT", *[INPUT] * slot, "3"]
-    parts += ["BUY1C LIMIT1", *[INPUT] * q, *unread(after)]
-    parts += [f"}}when(O<2){{{_HALT}}}", f"when(A<2){{{order('SELL', 'O', 0, 2)}}}"]
-    for r in reversed(range(1 << q)):
-        # C is 0 until A falls, then a 1 and the row's digits.
-        above = int(f"1{r - 1:0{q}b}") if r else 0
-        pop = order("SELL", "A", 0, 1 << r) + order("BUY", "O", 2)
-        parts.append(f"when(C>{above}){{{pop}}}")
-    parts.append(f"when(A<{high}){{{order('SELL', 'C', 1)}}}")
+        parts += [f"SELL{most}O LIMIT", *[INPUT] * slot, "3"]
+    parts += [order("SELL", "O", 2), order("BUY", "O", 1)]
+    # A halving takes at most one bid at 0.
+    parts.append(order("BUY", "O", 0, 1 << q))
+    # O's and X's SELL at the price of the bids to come absorbs the first.
+    parts += [order("SELL", "X", 12), order("BUY", "X", 10)]
+    for i in reversed(range(q)):
+        parts += [f"BUY{1 << i}X LIMIT1", INPUT]
+    again = order("SELL", "X", 12) + order("BUY", "O", 1) + order("SELL", "O", 2)
+    parts += [
+        *unread(after),
+        f"}}when(O>1){{{order('SELL', 'O', 0, 2)}{order('BUY', 'X', 12)}}}",
+        f"when(X>11){{{order('SELL', 'X', 0)}{order('BUY', 'O', 2)}}}",
+        f"when(X>10){{{again}}}",
+        # O may have orders left to trade with.
+        "when(X>9){BUY1X MARKET SELL1X MARKET}",
+    ]
     for at, chunk in reversed(_runs(table, 1 << q + slot)):
         header = _selected(at, digits - q - slot)
         parts.append(f"{header}{{{_bids(chunk, slot)}}}")
@@ -260,7 +262,7 @@ def _bids(chunk: str, width: int) -> str:
     ] or [(0, 2)]
     # The SELL at 2 takes the first copy.
     bids[0] = bids[0][0] + 1, bids[0][1]
-    return "".join(order("BUY", "A", price, count) for count, price in bids)
+    return "".join(order("BUY", "O", price, count) for count, price in bids)
 
 
 def _sided(

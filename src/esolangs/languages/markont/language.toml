@@ -6,8 +6,8 @@ folding_constant_local = "_runs"  # a run of equal chunks is one block
 folding_ignored_read = "the inputs are the digits of prices in input order: those before the first essential one or after the last are one price no block looks at, one between is read as an essential one"
 
 [deep_arities]
-# Sixteen rows a count from n=9 (1d7593423): dense commands jump 5,233 ->
-# 1,046,197, then hold near 1.0M through n=16 (~16 s a rung).
+# Sixteen rows a count from n=9 (1d7593423): dense commands jump from about
+# 10^4 to 1-3 million, then hold near 1.5M through n=14.
 execution = 13
 
 [curation]
@@ -21,14 +21,14 @@ archive_context = {}
 [ablations.packed_counts]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1334, unit = "chars" }
+source = { value = 1039, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 127, 255]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. A count holds sixteen rows once 2^q <= n + 7, from n=9: 2,718 to 2,158 at n=10, 9,358 to 5,893 at n=12, at up to about 10^6 steps a run; this replay is pinned at n=8, which keeps eight. These figures jam tokens (BUY1A); since words and numbers are spaced (BUY 1 A), n=8 is 1,334. Was a comparison, 3,087 -> 1,327 chars, against 2ee9e4475: that program jams tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
+notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids, sixteen once 2^q <= n + 7 (n=9). One block halves the count, a second copies the half back, and the row's inputs set how many times, so row r's bit is the last parity: four blocks for any row count. A block a row, popping 2^r bids a pass, was 777 chars at sixteen rows: random 1847 at n=8 1,334 to 1,039, n=10 2,591 to 1,906, n=12 7,120 to 6,435, n=14 25,389 to 24,704; the 12 benchmark tables 0.857. Counts replaced the decision diagram and the split-interval runs, 23,954 to 9,358 at n=12 with jammed tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -50,7 +50,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2591
+size = 1906
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -59,7 +59,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 7120
+size = 6435
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -78,15 +78,15 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the inputs are the digits of B's price, which picks the block of a run of equal rows; a larger table packs 2^q rows in an order's count: B picks the run whose block bids eight slots' counts on A, a SELL's price on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt; a table a weighted sum answers bids and sells the weights on one symbol, whose last trade price picks the run's block; a table few states answer walks them, O's price being the state's code"
+qualification = "the inputs are the digits of B's price, which picks the block of a run of equal rows; a larger table packs 2^q rows in an order's count: B picks the run whose block bids eight slots' counts on O, and a SELL's price on O absorbs every slot above the selected one; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; one block pops O's bids by twos, so O ends at their parity, and leaves half as many on X, which another copies back; X's bids at 11, as many as the row number r, are spent one a halving, so O ends at bit r, and two MARKET orders halt; a table a weighted sum answers bids and sells the weights on one symbol, whose last trade price picks the run's block; a table few states answer walks them, O's price being the state's code"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# The passes over v bids double in length as they halve in number, and v is at
-# most 8 slots of 2^(n+7): O(T).
+# Each halving takes O(v) steps for v bids and leaves v / 2, and v is at most 8
+# slots of 2^(n+7): O(T).
 growth = "linear"
 unit = "steps"
 
