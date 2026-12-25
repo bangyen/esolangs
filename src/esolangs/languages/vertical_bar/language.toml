@@ -26,10 +26,24 @@ folds_without_tree = true
 version = 1
 archive_context = {}
 
+[ablations.cell_a_row]
+kind = "replay"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 19976, after = 16590, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+notes = "Each input weighs its place, so the sum is the row and any table is read. Three random tables at n=12, by area: 0.783; 12 benchmark tables 0.929. The base is the decision tree, 171,720 cells."
+
+
 [ablations.stride_one_table]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1250, unit = "chars" }
+source = { value = 1166, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -41,7 +55,7 @@ notes = "The table one cell an index, read one cell below the pointer, which eve
 kind = "replay"
 baseline_revision = "2770424335e00ebf02bbfe4f1bbbff6011bf54e0"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1674, after = 1250, unit = "chars" }
+source = { before = 1674, after = 1166, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 127, 255]
@@ -94,9 +108,9 @@ tests = [
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 48, "1" = 62, "2" = 62, "3" = 76, "4" = 62, "5" = 76, "6" = 76, "7" = 95 }, source_units = 82 }
-"00001100" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 55, "3" = 55, "4" = 60, "5" = 60, "6" = 69, "7" = 69 }, source_units = 66 }
+"00001100" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 54, "3" = 54, "4" = 59, "5" = 59, "6" = 68, "7" = 68 }, source_units = 64 }
 "00110110" = { commands_by_row = { "0" = 54, "1" = 68, "2" = 73, "3" = 87, "4" = 68, "5" = 87, "6" = 87, "7" = 96 }, source_units = 90 }
-"0110" = { commands_by_row = { "0" = 39, "1" = 58, "2" = 58, "3" = 67 }, source_units = 64 }
+"0110" = { commands_by_row = { "0" = 38, "1" = 57, "2" = 57, "3" = 66 }, source_units = 62 }
 "01101001" = { commands_by_row = { "0" = 49, "1" = 68, "2" = 68, "3" = 77, "4" = 68, "5" = 77, "6" = 77, "7" = 96 }, source_units = 84 }
 "0110100110010110" = { commands_by_row = { "0" = 64, "1" = 83, "2" = 83, "3" = 92, "4" = 83, "5" = 92, "6" = 92, "7" = 111, "8" = 83, "9" = 92, "10" = 92, "11" = 111, "12" = 92, "13" = 111, "14" = 111, "15" = 120 }, source_units = 110 }
 "1101001101101101" = { commands_by_row = { "0" = 75, "1" = 89, "2" = 84, "3" = 103, "4" = 84, "5" = 98, "6" = 103, "7" = 117, "8" = 84, "9" = 103, "10" = 103, "11" = 112, "12" = 103, "13" = 117, "14" = 112, "15" = 131 }, source_units = 118 }

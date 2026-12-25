@@ -15,24 +15,30 @@ enters by writing 1.  Either loop keeps the pointer still, on the answer.
 Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
-The weights are the inputs' in a sum of either sign that decides the table
-(n=12 majority 171,720 -> 284 cells).
+The weights are the inputs' places, so the sum is the row (:func:`_rows`; n=12
+random 171,720 -> 16,592 cells), or those of a sum of either sign that decides
+the table (n=12 majority 16,592 -> 284 cells).
 
 A decision tree folded square (:func:`_tree`) serves any table, and balances the
 rows, whose detours are straight runs of up to T/2 cells.
 
 A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
-17,956 -> 480 cells).
+16,592 -> 480 cells).
 
 Size:
-    O(T) cells: 112 at n=4 parity, 5,624 at n=10 random 1847; n=4 parity: 110 chars.
+    O(T) cells: 112 at n=4 parity, 4,272 at n=10 random 1847; n=4 parity: 110 chars.
 """
 
 from collections.abc import Sequence
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs, read_at, signed_sum
+from esolangs.generation.projection import (
+    SignedSum,
+    essential_inputs,
+    read_at,
+    signed_sum,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -53,15 +59,22 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     drawn = [_tree(truth_table)]
     used = essential_inputs(truth_table, n)
-    summed = signed_sum(read_at(truth_table, used, n), len(used))
-    if summed is not None:
-        weights = [0] * n
-        for i, weight in zip(used, summed.weights, strict=True):
-            weights[i] = weight
-        drawn.append(_drawn(weights, summed.outputs))
+    table = read_at(truth_table, used, n)
+    for summed in (_rows(table), signed_sum(table, len(used))):
+        if summed is not None:
+            weights = [0] * n
+            for i, weight in zip(used, summed.weights, strict=True):
+                weights[i] = weight
+            drawn.append(_drawn(weights, summed.outputs))
     if (walk := grid_walk(truth_table, n, _INPUT)) is not None:
         drawn.append(layout_fragments(walk))
     return min(drawn, key=lambda layout: grid_rank(layout.source))
+
+
+def _rows(table: str) -> SignedSum | None:
+    """Return ``table`` as the sum that is its row."""
+    size = len(table)
+    return SignedSum(tuple(size >> i for i in range(1, size.bit_length())), 0, table)
 
 
 #: Top-row code and, under it, its row-0 columns.
