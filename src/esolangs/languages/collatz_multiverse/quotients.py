@@ -2,9 +2,9 @@
 
 A cell is the number ``N`` whose bits are its rows.  ``t = a x + b`` run on an odd
 ``t`` spells ``a t + b``, so ``N`` is spelled backwards from any constants ``a`` and
-``b`` that leave an odd quotient.  Both names then carry bits.  Factors spread
-over the range let more bits pass a line (:func:`_spread`; n=12 random: 17,548
--> 13,131 chars).
+``b`` that leave an odd quotient.  Both names then carry bits.  Arrays that a
+loop fills, a line each, hold enough of them for a line to pass 14 bits
+(:func:`_arrays`; n=12 random: 13,025 -> 11,336 chars).
 
 An assignment halves an even value and cannot clear it, so each step of the
 reading loop takes fresh cells.  Of ``t`` and ``t - 1`` one is odd: assigning zero
@@ -101,46 +101,84 @@ class _Constants:
 
 
 def _spread(bits: int) -> list[int]:
-    """Return the factors to spell ``bits`` of cells with, in even ratios.
+    """Return the constants to spell ``bits`` of cells with, in even ratios.
 
-    ``k`` of them leave a remainder that is a constant for one factor near
-    ``k^2``, and more cost two lines each, which 256 bits do not repay.  Pairing
-    them with the constants takes ``k^2`` steps, linear in ``bits``.
+    ``k`` of them, or their ``k^2`` entries in as many arrays, leave a remainder
+    that is one for some factor near ``k^2``.  Each costs two lines, which 256
+    bits do not repay.  Counting entries as steps, that is linear.
     """
     if bits < 512:
         return []
-    count = isqrt(bits) // 2
-    return [round(9 * count * 9 ** (at / (count - 1))) | at % 2 for at in range(count)]
+    count = 3 * isqrt(bits) // 8
+    return [round(5 * count * 2 ** (at / (count - 1))) | at % 2 for at in range(count)]
 
 
 class _Speller:
-    """Spell odd numbers from constants, the largest factor that fits first."""
+    """Spell odd numbers from named values, the largest factor that fits first.
 
-    def __init__(self, values: set[int]) -> None:
-        self.values = values
-        self.factors = sorted(values - {1}, reverse=True)
+    Under the largest value only ``constants`` are tried as factors, or the end
+    of each cell might try every entry.
+    """
+
+    def __init__(self, names: dict[int, str], constants: set[int]) -> None:
+        self.names = names
+        self.factors = sorted(names.keys() - {1}, reverse=True)
+        self.constants = sorted(constants - {1}, reverse=True)
+        self.top = self.factors[0]
+
+    def _addend(self, factor: int, number: int) -> int | None:
+        """Return the least value that leaves an odd quotient, if any does."""
         # An odd quotient fixes the number modulo twice the factor.
-        self.addends = {
-            factor: {
-                (value + factor) % (2 * factor): value
-                for value in sorted(values, reverse=True)
-            }
-            for factor in self.factors
-        }
+        first = (number - factor) % (2 * factor)
+        fits = range(first, min(number, self.top + 1), 2 * factor)
+        return next((value for value in fits if value in self.names), None)
 
     def lines(self, target: str, number: int) -> list[str]:
         """Set ``target``, odd or zero, to ``number``; 2 x + 1 or 3 always fits."""
         steps = []
-        while number not in self.values:
+        while number not in self.names:
             factor, addend = next(
                 (factor, addend)
-                for factor in self.factors
-                if (addend := self.addends[factor].get(number % (2 * factor)))
-                and addend < number
+                for factor in (self.factors if number > self.top else self.constants)
+                if (addend := self._addend(factor, number)) is not None
             )
-            steps.append(f"{target}=k{factor} x+k{addend}")
+            steps.append(f"{target}={self.names[factor]} x+{self.names[addend]}")
             number = (number - addend) // factor
-        return [f"{target}=z x+k{number}", *reversed(steps)]
+        return [f"{target}=z x+{self.names[number]}", *reversed(steps)]
+
+
+def _arrays(constants: _Constants, count: int) -> tuple[list[str], dict[int, str]]:
+    """Return the lines filling ``count`` arrays, and each entry by its value.
+
+    The loop meets each odd index ``v`` twice: ``a[v]=c x+v`` sets ``v`` and
+    then ``v (c + 1)``.  ``w1`` tells the visits apart, ``w0`` is ``v`` and the
+    last constant ends the loop.  The registers are left odd or zero.
+    """
+    if not count:
+        return [], {}
+    body = count + 4
+    constants.need(body)
+    *indices, last = sorted(value for value in constants.values if value % 2)
+    pool = sorted(constants.values)
+    factors = [pool[-1 - at * (len(pool) - 6) // count] for at in range(count)]
+    lines = [
+        f"A[k{last}]=z x+k1",
+        "P[k1]=z x+k2",
+        "Q=z x+negativeOne",
+        f"Q=k{body} x+z",
+        "w0=z x+k1",
+        *(f"a{at}[w0]=k{factor} x+w0" for at, factor in enumerate(factors)),
+        "w0=k1 x+P[w1]",
+        "w1=negativeOne x+k1",
+        "t=z x+A[w0]",
+        "lineNumber=k1 x+Q[t]",
+    ]
+    entries = {
+        index * (factor + 1): f"a{at}[k{index}]"
+        for at, factor in enumerate(factors)
+        for index in indices
+    }
+    return lines, entries
 
 
 def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
@@ -165,10 +203,17 @@ def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
     constants = _Constants()
     for value in sorted({48, last, *weights}):
         constants.need(value)
-    for value in _spread(len(uses) * rows):
+    bits = len(uses) * rows
+    spread = _spread(bits)
+    for value in spread:
         constants.near(value)
-    speller = _Speller(constants.values)
+    fill, entries = _arrays(constants, len(spread) if bits >= 1024 else 0)
+    speller = _Speller(
+        entries | {value: f"k{value}" for value in constants.values}, constants.values
+    )
     lines = [*_FRAME, *constants.lines, f"E[k{last}]=z x+k1"]
+    # The loop's jump is an assignment too, so it has to stand on an odd line.
+    lines += [_PAD] * ((len(lines) + len(fill)) % 2 == 0 and bool(fill)) + fill
 
     names: dict[int, str] = {}
     if high:

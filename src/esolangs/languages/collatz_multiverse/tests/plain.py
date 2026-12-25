@@ -40,5 +40,5 @@ ROUTES = {
     "weights": ("signed_sums", ()),
     "state walk": ("machine", None),
     "quotient cells": ("quotient_cells", ...),
-    "spread factors": ("quotients._spread", []),
+    "arrays of constants": ("quotients._spread", []),
 }

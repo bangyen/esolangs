@@ -45,8 +45,8 @@ def _cm_constants(needed: Iterable[int]) -> list[str]:
 
 #: The shortest assignment that does nothing: ``z`` is the zero register.
 _PAD = "z=z x+z"
-#: Constants, repeated cells and input registers.
-RENAMED = r"\b[kuw]\d+\b"
+#: Arrays, constants, repeated cells and input registers.
+RENAMED = r"\b[akuw]\d+\b"
 
 
 def named(program: str, taken: frozenset[str]) -> str:
