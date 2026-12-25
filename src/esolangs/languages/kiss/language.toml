@@ -20,8 +20,8 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
 [catalogue]
-folding_constant = "a stored list keeps an entry a row and no branch skips a span; a constant table reads its inputs and prints a literal (72 chars at n=8), and a constant half costs 505 against 505 for random"
-folding_ignored_read = "a read is itself the branch: S reads on every path, so an ignored input keeps a read node per path below it, and an SK term cannot name the subtree they share"
+folding_constant = "there is no tree to fold; a constant table takes 9n chars for its reads (90 at n=10), and a constant half is one shared entry a chunk like any other: 505 chars at n=8, as for random"
+folding_ignored_read = "a dropped read costs 53 chars at either end and 188 between, at n=8 to 10 on random tables, where it splits a chunk's inputs; its cost stays fixed while a real input doubles the entries"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 46 }
