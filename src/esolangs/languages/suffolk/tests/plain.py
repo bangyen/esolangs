@@ -64,7 +64,7 @@ ROUTES = {
         "input_weights",
         lambda table, n: WeightedLookup(tuple(1 << i for i in range(n))[::-1], table),
     ),
-    "halved sweep": ("halved_sweep", None),
+    "quarter sweep": ("quarter_sweep", None),
     "signed weights": ("signed_lookups", []),
     "state walk": ("walk", None),
 }

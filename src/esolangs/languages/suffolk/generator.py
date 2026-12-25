@@ -3,14 +3,14 @@
 Returns the shortest program over the essential inputs.  One sweep adds the
 inputs up at the weights of a binary row, or of a signed sum the table is a
 function of (:func:`_counted`), and counts the table's steps up and down below
-that index.  One takes both halves of the rows at once (:func:`halved_sweep`).
+that index.  One takes four quarters of the rows at once (:func:`quarter_sweep`).
 Where few states read the inputs one at a time, a pass an input walks them
 (:mod:`.walk`): n=12 two adjacent ones 460 chars.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
     O(T).  n=10 and: 427 chars, n=10 majority: 556 chars, n=10 random
-    1847: 6,122 chars. A counted sweep over m essential inputs is at most
+    1847: 5,066 chars. A counted sweep over m essential inputs is at most
     61m+310 chars, 5 more a step in its outputs past the first and 2 an
     ignored input. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
     15+bl(L-1)+bl(n) written bits, b the answer.
@@ -30,21 +30,21 @@ from esolangs.generation.projection import (
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
 from esolangs.languages.suffolk.walk import walk
 from esolangs.runtime._program import Program
 
 #: The cell plan.  Cost here is a cell's *index* -- every read spends one
 #: ``>`` per cell crossed -- so the countdown, which every sweep op reads,
 #: takes cell 0 and spells that read ``<``.  Cell 1 carries the two the
-#: countdown subtracts, 2-5
-#: count each half-table's falling and rising steps, and 6-7 hold the top
-#: bit that picks between the halves.
+#: countdown subtracts.
 _DOWN, _TWO = 0, 1
-_COUNTS = ((2, 3), (4, 5))
-_RAW, _NEGATED = 6, 7
-#: Cells 1 and 2 hold the row's high and low halves until the sweep needs them,
-#: and cell 8 flags a complete record.
-_HIGH, _LOW, _CHECK = 1, 2, 8
+#: The quarter sweep's further cells: 2 to 6 count (:mod:`._quarters`), 7 and 8
+#: hold the first input and its negation, 9 the second one's negation, and 10
+#: flags a complete record.  Cells 1 and 2 hold the rest of the row in two parts
+#: until the sweep needs them.
+_RAW, _NEGATED, _COLUMN, _CHECK = 7, 8, 9, 10
+_HIGH, _LOW = 1, 2
 
 
 def _write(cell: int) -> str:
@@ -104,7 +104,7 @@ def suffolk(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _constant(n, int(bit))
     projected = input_weights(truth_table, n)
-    others = [halved_sweep(projected), walk(truth_table, n)]
+    others = [quarter_sweep(projected), walk(truth_table, n)]
     built = [code for code in others if code is not None]
     least = min(map(len, built), default=math.inf)
     # A sweep takes four characters a round and four a step, the first round
@@ -196,7 +196,7 @@ def _sweep(outputs: str, sums: dict[int, int]) -> str:
 
 
 def _load_countdown(n: int, used: list[int], rounds: int) -> str:
-    """Read a record: cell 0 <- ``rounds - x``, and the top bit and its negation.
+    """Read a record: cell 0 <- ``rounds - x``, and the two top bits.
 
     Only ``!`` raises a cell, by one, so the countdown costs ``rounds`` writes;
     everything subtracted from it is reads.  Each byte becomes its negated bit
@@ -204,14 +204,15 @@ def _load_countdown(n: int, used: list[int], rounds: int) -> str:
     cell holding the row's high or low half.  Splitting the row makes the
     weights Theta(sqrt(T)) instead of Theta(T) ([ablations.split_row_sums]).
     """
-    lower = len(used) - 1
+    top, _, *rest = used
+    lower = len(rest)
     high = min(lower, lower // 2 + 1)
     out = [_write(_DOWN)]  # Clear the accumulator left by a previous print.
     sums = {}
     offset = 0
     for cell, inputs in (
-        (_HIGH, used[1:][:high]),
-        (_LOW, used[1 + high :]),
+        (_HIGH, rest[:high]),
+        (_LOW, rest[high:]),
     ):
         if not inputs:
             continue
@@ -233,64 +234,58 @@ def _load_countdown(n: int, used: list[int], rounds: int) -> str:
         if i in sums:
             cell, weight = sums[i]
             out.append(_read(_DOWN) * weight + _write(cell))
-        else:
-            # The top bit picks the half instead of moving the countdown.
+        # The top bits steer the columns instead of the countdown.
+        elif i == top:
             out += [_nor(_RAW, _DOWN), _nor(_NEGATED, _RAW)]
+        else:
+            out.append(_nor(_COLUMN, _DOWN))
 
     out.append(_one(_DOWN))
-    if lower:
-        out.append(_write(_DOWN) * (rounds - 2 + offset))
-        out.append(_read(_HIGH) * (rounds >> high))
-        out.append((_read(_LOW) if lower > high else "") + _write(_DOWN))
+    out.append(_write(_DOWN) * (rounds - 2 + offset))
+    out.append(_read(_HIGH) * (rounds >> high))
+    out.append((_read(_LOW) if lower > high else "") + _write(_DOWN))
     out.append(_one(_TWO) + _write(_TWO))  # cell 1 <- 2
     # Stale counters and the low sum cancel against themselves.
     out.extend(_nor(cell, _TWO) for cell in range(_TWO + 1, _RAW))
     return "".join(out)
 
 
-def halved_sweep(projected: WeightedLookup) -> str:
-    """Render one countdown sweep for both halves of the rows.
+def quarter_sweep(projected: WeightedLookup) -> str | None:
+    """Sweep a quarter of the rows, two columns to each of two levels.
 
-    The top input splits the table in half and each half gets its own pair of
-    counters, so the sweep of :func:`_sweep` takes half the rounds.
+    None below four essential inputs.  Cell 0 admits exactly the counts between
+    rows up to the one read, as in :func:`_sweep`, so they give that row's levels.
     """
-    weights, reduced = projected
+    weights, table = projected
     used = [i for i, weight in enumerate(weights) if weight]
-    half = len(reduced) // 2
-    halves = (reduced[:half], reduced[half:])
-    # Each half's (falling, rising) step counters, in table order.
-    (falls0, rises0), (falls1, rises1) = _COUNTS
-
-    out = [_load_countdown(len(weights), used, half)]
-
+    if len(used) < 4:
+        return None
+    both, down, one, two, cross = range(FIRST, _RAW)
+    rounds = len(table) // 4
+    out = [_load_countdown(len(weights), used, rounds)]
     step = _read(_TWO) + _write(_DOWN)
-    for round_ in range(half):
-        if round_:
-            out.append(step)
-        row = half - 1 - round_
-        for table, (falls, rises) in zip(halves, _COUNTS, strict=True):
-            # The row the sweep just left (one higher); past the top it is 0.
-            previous = int(table[row + 1]) if row + 1 < half else 0
-            rise = int(table[row]) - previous
-            if rise:
-                out.append(_read(_DOWN) + _write(rises if rise > 0 else falls))
+    event = [_read(_DOWN) + _write(cell) for cell in range(FIRST, _RAW)]
+    start, *later = moves(table)
+    for counts in reversed(later):
+        out.append(step)
+        out += [text * count for text, count in zip(event, counts, strict=True)]
+    out += [_write(FIRST + i) * count for i, count in enumerate(start)]
 
-    for table, (falls, rises) in zip(halves, _COUNTS, strict=True):
-        if table[0] == "1":
-            out.append(_write(falls))  # f(0) rides on the falling count
-        out.append(_read(rises) + _write(falls))  # falls <- f(x) + 1
-    # Each half answers max(0, 2 - (f + 1) - 2 * bit), which is the other
-    # half's answer or zero, so their sum is the complement of the one the
-    # top bit selects and one more clamp turns it back into f + 1.
-    out.append(_one(rises0) + _read(falls0))
-    out.append(_read(_RAW) * 2 + _write(rises0))
-    out.append(_one(rises1) + _read(falls1))
-    out.append(_read(_NEGATED) * 2 + _write(rises1))
-    out.append(_one(falls0) + _read(rises0) + _read(rises1))
-    out.append(_write(falls0) + _write(_TWO) * (_ASCII_ZERO - 2))
-    return "".join(out) + _checked_output(
-        _CHECK, _DOWN, (_TWO, _ASCII_ZERO), (falls0, 2)
-    )
+    # Cell ``down`` <- TOP + 1 - second level, cell ``both`` <- first level + 1.
+    out.append(_write(down) * TOP + _read(both) + _read(cross) + _write(down))
+    out.append(_read(one) + (_read(two) + _read(cross)) * 2 + _write(both))
+    # Keep TOP + 1 - level for the level the top input picks, else zero.
+    out.append(_set(one, TOP + 1) + _read(both) + _read(_RAW) * (TOP + 1) + _write(one))
+    out.append(_read(_RAW) + _read(_NEGATED) * (TOP + 2) + _write(down))
+    # Cell 0 <- t + 1 for t = level - column, then less four from four up.
+    out.append(_set(_DOWN, TOP + 1) + _read(one) + _read(down) + _read(_COLUMN))
+    out.append(_write(_DOWN))
+    out.append(_set(both, 3) + _read(_DOWN) + _write(both) + _nor(down, both))
+    out.append(_read(down) * 4 + _write(_DOWN))
+    # The answer is whether three or more is left.
+    out.append(_set(both, 2) + _read(_DOWN) + _write(both) + _nor(down, both))
+    out.append(_write(down) + _write(_TWO) * (_ASCII_ZERO - 2))
+    return "".join(out) + _checked_output(_CHECK, _DOWN, (_TWO, _ASCII_ZERO), (down, 2))
 
 
 def _nor(target: int, operand: int) -> str:

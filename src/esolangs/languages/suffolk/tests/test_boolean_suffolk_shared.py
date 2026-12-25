@@ -1,4 +1,4 @@
-"""Negation, the halved sweep and the shipped program over ignored inputs."""
+"""A cell takes a bit's negation whatever it held."""
 
 import pytest
 
