@@ -55,8 +55,8 @@ def bank(table: str, setter: InputSlot) -> list[TemplateToken] | None:
     # even number is a 1 of the word.  The round takes a zero at the far end of the
     # ones and one more past it; where that is a one, no round is left.
     for here, there, pop, push in (
-        ("back", "front", "POP", "INJECT"),
-        ("front", "back", "EJECT", "PUSH"),
+        ("tail", "head", "POP", "INJECT"),
+        ("head", "tail", "EJECT", "PUSH"),
     ):
         mark(here)
         out += [pop, f"GOTO @{here}odd", pop, "GOTO @one", "INVERT", f"GOTO @{there}"]
