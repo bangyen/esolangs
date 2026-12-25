@@ -7,8 +7,8 @@ from itertools import pairwise
 from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS, MammalianModuli
 
 DOUBLE = ("DIGEST", "EXCRETE")
-#: Arrays that may hold more than a head when the table runs.
-_USED = {0, 1, 3, 7, 8, 11, 17}
+#: The arrays whose heads can print at once, 0 and 1, at either cell modulus.
+PRINTS = (15, 10, 2, 18)
 
 
 class Sum:
@@ -23,10 +23,25 @@ class Sum:
         self.seeds = 1
         #: Array 0's sum without its head, and its length.
         self.rest, self.size = 0, 1
+        #: The pointer, and what other arrays hold after their heads.
+        self.at = 0
+        self.pools: dict[int, list[int]] = {}
 
-    def head(self, array: int) -> int:
+    def head(self, array: int, seeds: int | None = None) -> int:
         """Return an array's head."""
-        return head(array, self.seeds, self.cell)
+        return head(array, self.seeds if seeds is None else seeds, self.cell)
+
+    def onto(self, array: int, seeds: int | None = None) -> int:
+        """Return where SPRINT moves the pointer from ``array``."""
+        return (array + self.head(array, seeds)) % ARRAYS
+
+    def go(self, array: int) -> None:
+        """Move the pointer to ``array`` in one hop, or stay there."""
+        if self.at != array:
+            while self.onto(self.at) != array:
+                self.seed()
+            self.out.append("SPRINT")
+            self.at = array
 
     def seed(self, times: int = 1) -> None:
         """Move the heads on."""
@@ -72,12 +87,12 @@ def _tail(seeds: int, cell: int) -> tuple[int, int, int]:
     """Return the SEEDs before each hop and the print, the fewest in all."""
     found = []
     for first in range(1, ARRAYS):
-        one = first
+        one = head(0, seeds + first, cell) % ARRAYS
         for second in range(cell):
             at = seeds + first + second
             to_one = (one + head(one, at, cell)) % ARRAYS
             to_zero = head(0, at, cell) % ARRAYS
-            if to_one != one and not {to_one, to_zero} & _USED:
+            if one and to_one != one:
                 found += [
                     (first, second, (total - at) % cell)
                     for total in _printing(to_one, to_zero, cell)
@@ -100,22 +115,3 @@ def answers(slots: Sequence[str], late: int, st: Sum) -> list[str]:
     out += [*["SEED"] * first, "SPRINT", "EXCRETE", *["ACCEPT"] * late]
     out += [*["SEED"] * second, "SPRINT", *["SEED"] * third]
     return [*out, "DIGEST", "PRONOUNCE"]
-
-
-def meet(st: Sum, one: int, other: int) -> None:
-    """Bring the pointer to array 0 from either array, by two hops.
-
-    From arrays 0 and 1 the first hops land together at 22 SEEDs past a multiple
-    of 23, or at one or two where array 1's head has wrapped.
-    """
-
-    def onto(array: int) -> int:
-        return (array + st.head(array)) % ARRAYS
-
-    while onto(one) != onto(other):
-        st.seed()
-    array = onto(one)
-    st.out.append("SPRINT")
-    while onto(array):
-        st.seed()
-    st.out.append("SPRINT")

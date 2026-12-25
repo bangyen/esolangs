@@ -11,7 +11,7 @@ admitted = 2026-08-14T22:09:07-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for the last eight inputs; an earlier one moves the pointer to another array on a 0, so that a run of cells, 765 for each 512 rows, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input"
+qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for eight inputs; one past those moves the pointer to another array on a 0, so that a pool's sum, over 256 slots for each 256 rows in all, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
@@ -68,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 20229
+size = 14348
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -77,7 +77,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 60888
+size = 41535
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -106,26 +106,26 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
-[ablations.paired_blocks]
+[ablations.pooled_inputs]
 kind = "replay"
-baseline_revision = "aafa51db854f10987143e337bde4bc307c60b7d9"
+baseline_revision = "50a766568d0674b30a70586bfca5e70d4a98f7df"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 73678, after = 60888, unit = "chars" }
+source = { before = 60888, after = 41535, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "An input before the last eight had to add whole I/O moduli, so 256 rows took 510 slots. The last of them now adds one modulus and 1: seven doublings make the 1 half a block, and two blocks fit in three moduli, the second at 383. No row overflows, as array 0 now sums to a whole modulus before the last eight. Random tables: 0.86 at n=10, 0.83 at n=12, 0.79 at n=14; the 12 tables 0.958 in all, none longer. A second input cannot add a part modulus: the cells an input adds are the sum itself, which then differs from row to row. At an I/O modulus of 256 blocks abut and the sum starts lower: n=12 46,947 -> 47,606."
+notes = "An input past the eighth added cells solved from array 0's sum, so it came before the sum differed from row to row and could add whole I/O moduli alone: two blocks of 256 rows took 765 slots. It now comes after the doublings. A pool is another array whose cell at the index of its own sum hops to array 0, so DIGEST SPRINT EXCRETE there appends that sum, known, whatever array 0 holds; SPRINT goes back to it, four tokens a time added. The bit's character picks a hop by cell 48 or 49 of array 0: none, or to array 16, whose head is a multiple of 23 then, where the same tokens stay. Blocks abut but for up to 35 slots each. Random tables: 0.71 at n=10, 0.68 at n=12, 0.63 at n=14; no table longer at n=9, 10 and 12, and none changes below nine inputs. The old read chain it comes from (229be464e) banked every weight that way: 1.30, 1.02 packed, and 0.86 at n=14 only with 128s consumed and the cheaper last cells as well."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [resource_evidence.execution]
-# A high input pads array 0, doubling it: O(T/256) in all, and as many cells
-# are added; each later slot runs once, 1.5 a row: O(T).
+# An input past the eighth turns array 0 over, a cell for each time a pool was
+# added: O(T/256) in all; each later slot runs once, about one a row: O(T).
 growth = "linear"
 unit = "commands"
 

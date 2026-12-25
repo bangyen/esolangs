@@ -17,7 +17,7 @@ change of route between n=12 and n=14 distorts it):
 | --- | --- | --- | --- |
 | Line | 1,114 / 1,018 / 986 | OwO | 8.5 / 7.6 / 7.4 |
 | COD | 149 / 144 / 143 | Malbolge | 8.2 / 7.9 / 7.8 |
-| SLOW ACV MAMMALIAN | 62.0 / 54.9 / 52.5 | Markont | 8.1 / 7.8 / 7.7 |
+| SLOW ACV MAMMALIAN | 42.3 / 34.8 / 32.3 | Markont | 8.1 / 7.8 / 7.7 |
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 4.9 |
 | BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
 | Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
@@ -177,7 +177,7 @@ Gaps against floors that count only useful programs
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
 | Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
-| SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 6.5 / 5.7 |
+| SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 4.4 / 3.6 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.36 / 1.97 |
 | Blindfolded Arithmetic | 3,787 / 15,150 characters | 3.3x | 2.89 / 2.71 |
@@ -241,11 +241,12 @@ its digits alone carry 3.3 bits a character.
   copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py).  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
-- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 60,888 chars for a
-  random table at n=12 and 826,788 at n=16.  Two blocks of 256 rows take three I/O
-  moduli of 255, where each took two (0.83 at n=12, 2026-12-25): the last input
-  before the low eight adds one modulus and 1, which seven doublings make half a
-  block.  A second such input would add cells that differ from row to row.
+- **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 41,535 chars for a
+  random table at n=12 and 497,691 at n=16, 7.6 a row of the seven a slot takes.
+  Blocks of 256 rows have abutted since 2026-12-25 (0.68 at n=12): an input past the
+  eighth adds another array's sum, which does not depend on the row, where it added
+  whole I/O moduli of array 0's own.  So only fewer slots than rows would shrink the
+  table.
   Rows cannot share a slot (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects

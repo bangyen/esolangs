@@ -2,8 +2,8 @@
 
 Array 0's sum names the row's slot.  ``DIGEST EXCRETE`` appends the sum,
 doubling it, and ``ACCEPT`` at accumulator 48 appends the bit itself, so eight
-inputs read most significant first spell their row.  A doubled sum stays under
-the I/O modulus, so an input before those adds a multiple of it (:func:`_add_high`).
+inputs read most significant first spell their row.  Each input past those adds
+another array's sum, 254 at most, as often as it takes (:mod:`._pools`).
 From its slot on, a run turns the accumulator between the sum and 0 at each
 DIGEST; SPRINT does nothing there.  The tail sends 0 to an array whose head is
 the digit 1 and anything else to one whose head is 0.
@@ -14,9 +14,9 @@ Where few states read the inputs one at a time, one loop walks them
 (:mod:`._walk`).
 
 Size:
-    O(T): seven characters a slot, two slots in three past eight inputs.
+    O(T): seven characters a slot, and 1.02 slots a row past eight inputs.
     n=8 zero: 119 chars, n=8 parity: 634 chars, n=8 and: 634 chars, n=10 random
-    1847: 20,229 chars, n=12 random 1847: 60,888 chars.
+    1847: 14,348 chars, n=12 random 1847: 41,535 chars.
 """
 
 from collections.abc import Sequence
@@ -34,8 +34,9 @@ from esolangs.generation.projection import (
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.slow_acv_mammalian._pools import add_pooled, open_pools
 from esolangs.languages.slow_acv_mammalian._ring import ringed
-from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, Sum, answers, meet
+from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, Sum, answers
 from esolangs.languages.slow_acv_mammalian._walk import walk
 from esolangs.languages.slow_acv_mammalian.dialect import (
     ARRAYS,
@@ -80,46 +81,46 @@ def _doubled(lookup: WeightedLookup, moduli: MammalianModuli) -> str:
     reads = [i for i, weight in enumerate(weights) if weight]
     gaps = [i - before - 1 for before, i in pairwise([-1, *reads])]
     count = sum(weights[i] >> _LOW > 0 for i in reads)
-    if count:
-        # The first high input read adds the least but for the last, which adds
-        # under a stride.  An input doubles the zeros the next one pops, a pop a
-        # cell it adds.
-        order = [*reversed(range(count - 1)), *range(count - 1, len(reads))]
-        table = read_at(table, order, len(reads))
     low = [weights[i].bit_length() for i in reads[count:]]
+    if count:
+        # The sum doubles after seven reads, and the last one ends it.
+        last = len(reads) - 1
+        order = [*reversed(range(_LOW - 1, last)), *range(_LOW - 1), last]
+        table = read_at(table, order, len(reads))
     turns = [one - other for one, other in pairwise(low)]
     late = len(weights) - 1 - reads[-1]
     lead = raised = first = 0
     st = Sum(moduli)
     # The table has to start past the code: the sum doubles up to seven times
-    # in all, then takes whole moduli.
+    # in all, then takes whole moduli, or a pool's sum so often.
     while not first or max(len(st.out), st.size) > first:
-        if first and lead < _LOW - low[0]:
+        if first and count:
+            raised += 1 + (len(st.out) - first) // st.io
+        elif first and lead < _LOW - low[0]:
             lead += 1
         elif first:
             raised += -((first - len(st.out)) // st.io)
         st = Sum(moduli)
         if count:
-            _open_high(st)
-        amounts = _amounts(count, st.io)
-        for at, amount in enumerate(amounts):
-            if at == count - 1:
-                # Past it the sum's rest may differ from row to row.
-                _raise(st, raised * st.io)
-            st.discard(gaps[at])
-            _add_high(st, amount)
-        if not count:
+            open_pools(st)
+        else:
             _raise(st, raised * st.io)
-        st.seed((1 - st.seeds) % st.cell)
-        st.double(lead)
-        _add_low(st, turns, gaps[count:])
+            st.seed((1 - st.seeds) % st.cell)
+            st.double(lead)
+        _add_low(st, turns, [*gaps[: len(turns)], 0])
+        adds: list[int] = []
+        for at, gap in enumerate(gaps[len(turns) : -1], 1 - count):
+            span = sum(adds, 1 << _LOW)
+            adds.append(add_pooled(st, gap, span, -at, 0 if at else raised))
+        st.go(0)
+        st.discard(gaps[-1])
         # With array 0's head at 23 SPRINT stays there, so it fills the table.
         st.out.append("ACCEPT")
-        st.seed(ARRAYS - 1)
+        st.seed(st.head(0) // -ARRAYS * -ARRAYS - st.head(0))
         st.out += ["DIGEST", "LEAPFROG"]
         first = st.rest + ord("0") - (moduli.leapfrog_resume == "at")
     st.out += ["SEED"] * (first - len(st.out))
-    return " ".join([*st.out, *answers(_slots(table, amounts, st.io), late, st)])
+    return " ".join([*st.out, *answers(_slots(table, adds), late, st)])
 
 
 def _add_low(st: Sum, turns: Sequence[int], gaps: Sequence[int]) -> None:
@@ -150,58 +151,8 @@ def _raise(st: Sum, amount: int) -> None:
             st.seed()
 
 
-def _open_high(st: Sum) -> None:
-    """Give array 0 a 1 at cell 48 and a 0 at cell 49, and array 1 spare zeros.
-
-    Array 0 then sums to a whole modulus with its head at 1.  At a sum of 1 the
-    seventh doubling would append 255 where the last nine inputs are ones.
-    """
-    st.out += ["SPRINT", "EXCRETE", "EXCRETE", *["SPRINT"] * 10]
-    st.out += ["EXCRETE"] * 47
-    st.size += 47
-    st.double()
-    st.out.append("EXCRETE")
-    st.size += 1
-    _raise(st, st.io - 2)
-
-
-def _add_high(st: Sum, amount: int) -> None:
-    """Read a bit and add ``amount``, a multiple of the I/O modulus, on a 1.
-
-    Zeros make the character the middle cell.  Popped, 48 or 49, it is the
-    cell SPRINT hops by: a 0 raises array 1 in array 0's stead.  As many zeros
-    are popped as cells were added, so array 0's length is the same either way.
-    """
-    st.out += ["ACCEPT", *["EXCRETE"] * (st.size + 1), "CONSUME", "SPRINT"]
-    st.out += ["CONSUME", "EXCRETE"]
-    st.size = 2 * st.size + 1
-    rest, size = st.rest, st.size
-    _raise(st, amount)
-    st.out += [*["CONSUME"] * (st.size - size + 1), "EXCRETE"]
-    st.rest, st.size = rest, size
-    meet(st, 0, 1)
-
-
-def _amounts(count: int, io: int) -> list[int]:
-    """Return what each of the ``count`` inputs before the last eight adds.
-
-    Blocks of 256 rows abut at an I/O modulus of 256.  At 255 two take three
-    moduli: the last input adds one and 1, which seven doublings make half a block.
-    """
-    if not count:
-        return []
-    if io == 1 << _LOW:
-        return [*(io << at for at in range(1, count)), io]
-    return [*(3 * io << at for at in range(count - 1)), io + 1]
-
-
-def _slots(table: str, amounts: Sequence[int], io: int) -> list[str]:
+def _slots(table: str, adds: Sequence[int]) -> list[str]:
     """Return the answers by sum, and any answer in an idle slot."""
-    # The last input's bit is the lowest in a block's number.
-    adds = [
-        amount // io * io + amount % io * (1 << _LOW - 1)
-        for amount in (*amounts[-1:], *amounts[:-1])
-    ]
     slots: list[str] = []
     for start in range(0, len(table), 1 << _LOW):
         begin = sum(add for at, add in enumerate(adds) if start >> _LOW + at & 1)
