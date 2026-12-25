@@ -130,7 +130,7 @@ def _walk(found: Machine, load: str, unit: int, tall: int) -> tuple[CanvasPlan, 
     row += tall * unit
     # The reads, then the start's riser and the rest right of them.
     band = Band(row, unit)
-    band.flow([(op, 1) for op in load], down=True, end_down=True)
+    band.flow(load, down=True, end_down=True)
     column = band.column
     start = [(row, 0), (0, 0), *bodies[found.start]]
     shift = band.place([start, *strokes], column)

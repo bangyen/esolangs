@@ -23,6 +23,20 @@ every table. Let $L$ be the least sum. The drawing is one path.
    zero moves right and starts again, so a cell of 0 or 1 is cleared and passed.
    The marked one is left with its answer after two decrements, and prints it.
 
+From six essential inputs under place values a second drawing holds two rows a
+cell. With $M=2^{m-1}$, the last input $x$ stays in the cell reached and the mark
+is 4. Entries are 0 to 3, so four tests clear any other cell and the marked one
+is left with $x+v_a+1$ after three decrements. One more leaves $x+v_a$, and three
+tests print entry $x+v_a$ of $0,1,1,0,0$. Its four neighbouring pairs are
+distinct, so $v_j$ names the two answers of address $j$. The cell behind, blank or
+scanned to zero, supplies the last 0.
+
+There the first four address inputs are read one cell further left, each loop
+adding its weight of 8 to 1 to cell $-1$. With $W=M/16$, a loop on the count $c$
+subtracts 1, an inner loop carries what is left $W$ cells on, and the pointer
+follows. It ends $c$ strides left on a zero, as the fifteen strides of four plain
+loops would.
+
 An ignored input read before an essential one is overwritten by it. So every
 row reads each input once, in order, and prints its entry. Every loop jumps
 back to a straight leg already walked, at least the extractor's probe from
@@ -56,13 +70,14 @@ it can.
 
 ## Linear area
 
-The lookup is at most 362 rows high plus its margins: 122 at the least, and up
-to 12 units more. Every drawn part starts at most one straight, 16 pixels, right
+The lookup is at most 362 rows high with its margins: 122 at the least, and up
+to 12 units more, or 300 with two rows a cell. Every drawn part starts at most one straight, 16 pixels, right
 of all earlier ink, so the width is at most the sum of the parts' own widths and
-gaps. A cell leans at most 20 pixels and a full strand holds at least one, so the
+gaps. A cell leans at most 60 pixels and a full strand holds at least one, so the
 table's strands take $O(T)$ columns. The moves of a weight take a strand for
 every few cells, and no sum has more cells than the $T$ of place values, whose
-weights add to $T-1$. Each input adds a reading strand, a stem and at most two
+weights add to $T-1$. The counter's hop and its way back take $T/8$ moves.
+Each input adds a reading strand, a stem and at most two
 part-filled strands. So the area is $O(T)$, and the race keeps the least.
 
 The bound on the height is what keeps this linear. At $\sqrt T/5$ units without
@@ -76,7 +91,12 @@ A cell holding $v$ is written in $v+1$ commands and passed in $v+1$ tests, $v$
 decrements, a move and a jump: $2v+3$. All ones make 7 a cell, and the address
 moves, at most one a cell, the eighth: at most $8T+O(n)$ commands.
 
+With two rows a cell an entry is written in at most two commands and passed in
+$v+1$ tests, $v$ decrements, a move and $v+1$ jumps: $3v+3$. With $v=3$
+everywhere that is 14 a cell, $7T$ in all. A count of $c$ hops carries
+$c(c-1)/2$ units, each $2W+5$ commands, at most $105(T/16+5)$: $O(T)$.
+
 At its peak the lookup holds the whole table. Cell $-c$ for $1\le c\le T$ takes
-$\operatorname{bl}(c)$ address bits, a sign and a value bit, so the workspace is
-$O(T\log T)$ bits. The tree takes at most $2n+4$ commands and two cells, and
+$\operatorname{bl}(c)$ address bits, a sign and a value bit, or half as many cells
+two, so the workspace is $O(T\log T)$ bits. The tree takes at most $2n+4$ commands and two cells, and
 the walk $O(n)$ of each.

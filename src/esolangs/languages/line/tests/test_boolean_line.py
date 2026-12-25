@@ -12,7 +12,12 @@ from esolangs.generation.requests import TruthTable, project_inputs
 from esolangs.languages.line.generator import line, tape_lookups
 from esolangs.languages.line.generator.layout import Node, chain
 from esolangs.languages.line.generator.render import CanvasPlan
-from esolangs.languages.line.generator.tape import least_height, tape_graph, tape_plan
+from esolangs.languages.line.generator.tape import (
+    least_height,
+    one_row,
+    tape_graph,
+    tape_plan,
+)
 from esolangs.languages.line.generator.tree import tree_graph, tree_plan
 from esolangs.languages.line.generator.walk import state_walk
 from esolangs.languages.line.interpreter.extract import extract_mask
@@ -125,9 +130,13 @@ def test_a_constant_reads_its_inputs_and_prints() -> None:
 def test_a_dense_lookup_answers_every_row() -> None:
     table = _random(5, 8)
     projection = project_inputs(TruthTable(table))
-    placed = next(iter(tape_lookups(projection)))
-    frames = _read(tape_plan(placed, projection, least_height(8), 8), 8)
-    assert "".join(_answer(frames, f"{row:08b}") for row in range(256)) == table
+    # The rest go by signed sums, a cell each.
+    lookups = list(tape_lookups(projection))[:2]
+    assert [lookup.paired for lookup in lookups] == [False, True]
+    for lookup in lookups:
+        height = least_height(8, paired=lookup.paired)
+        frames = _read(tape_plan(lookup, projection, height, 8), 8)
+        assert "".join(_answer(frames, f"{row:08b}") for row in range(256)) == table
     # Positive control: one more in the table's strand, a wrong row.
     longest = max(range(len(frames)), key=lambda at: len(frames[at].ops))
     ops = list(frames[longest].ops)
@@ -148,7 +157,7 @@ def test_weights_of_either_sign_move_to_their_sum(
     """The cells run from the least sum to the greatest."""
     low = sum(weight for weight in weights if weight < 0)
     cells = "0110100110"[: sum(map(abs, weights)) + 1]
-    lookup, kept = WeightedLookup(weights, cells), (0, 2, 3)
+    lookup, kept = one_row(WeightedLookup(weights, cells)), (0, 2, 3)
     core = "".join(
         cells[sum(w * b for w, b in zip(weights, bits, strict=True)) - low]
         for bits in product((0, 1), repeat=3)

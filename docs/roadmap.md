@@ -8,7 +8,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
-Excluded: Line (2,345 since 2026-12-24; a stroke keeps two blank pixels and
+Excluded: Line (1,585 since 2026-12-24; a stroke keeps two blank pixels and
 20-pixel units).  The unit is a wall: unit 8 would draw the same
 construction 78.9/79.6/78.8% smaller at n=7/8/12 (2026-12-21,
 notes/gap-reattempt/line/), but the wiki's two examples are drawn on the

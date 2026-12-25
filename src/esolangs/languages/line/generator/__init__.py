@@ -2,7 +2,8 @@
 
 The tree (:mod:`.tree`) reads an input on each test's stem.  From three inputs
 the tape lookup (:mod:`.tape`) mostly wins: the inputs move the pointer, one
-strand writes the table and a loop scans back to the marked cell.  Weights whose
+strand writes the table, a cell a row or two, and a loop scans back to the marked
+cell.  Weights whose
 sum decides the table, of either sign, leave a cell a sum.  A state machine drawn
 once and looped over the inputs, held on the tape (:mod:`.walk`), wins where few
 states answer: n=12 "two adjacent ones" 200,070 pixels.
@@ -10,14 +11,13 @@ states answer: n=12 "two adjacent ones" 200,070 pixels.
 ``balance=True`` races the same drawings by side, the lookups folded at growing
 heights and the walk at a few.
 
-Other drawings of the tree, one with equal subtrees joined, two rows a cell, a
-counted address, two tables looked up in turn and other orders of the walk were
-retired 2026-12-24: beside the routes kept, none saved 10% on two of the 12
-benchmark tables.
+Other drawings of the tree, one with equal subtrees joined, two tables looked up
+in turn and other orders of the walk were retired 2026-12-24: beside the routes
+kept, none saved 10% on two of the 12 benchmark tables or on random ones.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    809,718 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
+    772,500 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
 """
 
 from __future__ import annotations
@@ -36,12 +36,21 @@ from esolangs.runtime._program import Program
 
 from .layout import Node
 from .render import _UNIT, CanvasPlan, _check_unit
-from .tape import TooWideError, squarer, tall, tape_graph, tape_plan
+from .tape import (
+    Tape,
+    TooWideError,
+    one_row,
+    paired,
+    squarer,
+    tall,
+    tape_graph,
+    tape_plan,
+)
 from .tree import tree_graph, tree_plan
 from .walk import state_walk
 
 #: A plan, and the nodes it draws or the lookup they come from.
-type _Drawing = tuple[CanvasPlan, Node | WeightedLookup]
+type _Drawing = tuple[CanvasPlan, Node | Tape]
 
 #: Heights a balanced walk is tried at, in units: taller strands are fewer.  A
 #: parity of two inputs behind three is 427, 394 and 414 pixels wide at these,
@@ -49,13 +58,15 @@ type _Drawing = tuple[CanvasPlan, Node | WeightedLookup]
 _TALLS = (0, 5, 6)
 
 
-def tape_lookups(projection: InputProjection) -> Iterator[WeightedLookup]:
-    """Yield the lookup by place value, then those by a sum that decides the table."""
+def tape_lookups(projection: InputProjection) -> Iterator[Tape]:
+    """Yield the lookups by place value, then those by a sum that decides the table."""
     if len(projection.kept) > 1:
         weights = tuple(1 << i for i in reversed(range(len(projection.kept))))
         placed = WeightedLookup(weights, projection.table)
-        yield placed
-        yield from signed_lookups(placed)
+        yield one_row(placed)
+        if two := paired(placed):
+            yield two
+        yield from map(one_row, signed_lookups(placed))
 
 
 def _area(drawing: _Drawing) -> int:
@@ -104,7 +115,7 @@ def line(
     _check_unit(unit)
     projection = project_inputs(TruthTable(truth_table))
     plan, graph = (_squarest if balance else _smallest)(projection, unit)
-    if isinstance(graph, WeightedLookup):
+    if isinstance(graph, Tape):
         graph = tape_graph(graph, projection)
 
     def scanlines() -> GreyRows:

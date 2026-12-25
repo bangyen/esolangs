@@ -6,6 +6,12 @@ to cell 0, the table runs left from it, a cell a row and added to what is there,
 and a scan back right finds the marked cell, the only one too large to run out:
 two decrements leave the answer.
 
+From six inputs a cell can hold two rows (:func:`paired`), as 0 to 3.  The last
+input ``x`` stays in the cell reached, which gains 4, so three decrements leave
+``x`` plus the entry, whose answer is ``_ANSWERS`` there.  The first four address
+inputs are counted into one cell, which hops a sixteenth of the table a pass:
+five strides drawn instead of fifteen.
+
 A place value an input is the plain lookup.  Weights whose sum decides the
 table leave only the outputs by sum (n=12 majority 9,199,868 -> 221,674
 pixels); a start that many cells left makes room for the negative ones.
@@ -20,9 +26,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from functools import cache
-from itertools import count, pairwise
+from itertools import count, groupby, pairwise
 from math import isqrt
 from operator import sub
+from typing import NamedTuple
 
 from esolangs.generation.projection import InputProjection, WeightedLookup
 
@@ -43,10 +50,44 @@ _GAP = 3
 #: band is three pixels wide: a line three from a corner carries the corner's
 #: own ink on and reads as one more branch.
 _CLEAR = 4
-_LEFT, _RIGHT = ("<", 1), (">", 1)
+_RIGHT = (">", 1)
+#: The answer for the last input plus the entry: each pair of answers is two
+#: neighbours here, so both values of the input read one entry.
+_ANSWERS = "01100"
+#: What prints 0, 1 or 2, and more left: the cell behind was scanned to zero.
+_PRINTS = "o", "+o", "<o"
+#: Address inputs counted into one cell: 4 beats 0, 2, 3 and 5 from n=9 to 12.
+COUNTED = 4
 #: Pairs that share a corner: the second kink's first leg bends off the first's
 #: last.  Any other two need a straight between them.
 _JOINED = {"<<", "<+", "+<", ">>"}
+
+
+class Tape(NamedTuple):
+    """A strand of cells, and the cells each input moves left where it is 1."""
+
+    weights: tuple[int, ...]
+    cells: tuple[int, ...]
+    #: Two rows a cell, the last input picking between them.
+    paired: bool = False
+
+
+def one_row(lookup: WeightedLookup) -> Tape:
+    """Write a row or a sum of ``lookup`` a cell."""
+    return Tape(lookup.weights, tuple(map(int, lookup.table)))
+
+
+def paired(lookup: WeightedLookup) -> Tape | None:
+    """Write two rows of a lookup by place value a cell; None for a small table."""
+    weights, table = lookup
+    if len(weights) < COUNTED + 2:
+        return None
+    rows = (table[at : at + 2] for at in range(0, len(table), 2))
+    return Tape(
+        tuple(weight // 2 for weight in weights[:-1]),
+        tuple(map(_ANSWERS.index, rows)),
+        paired=True,
+    )
 
 
 def _gap(unit: int) -> int:
@@ -59,10 +100,19 @@ def _straight(unit: int) -> int:
     return 3 * unit // 4 + 1
 
 
-def least_height(unit: int) -> int:
+def least_height(unit: int, *, paired: bool = False) -> int:
     """Rows between the two lines that the scan needs."""
     straight = _straight(unit)
+    if paired:
+        return 9 * straight + 7 * unit + 2
     return max(3 * straight + 3 * unit, 4 * straight + 2 * unit + 2)
+
+
+def _tokens(text: str) -> Iterator[Token]:
+    """The kinks of ``text``: one a run of ``+``, one any other command."""
+    for op, run in groupby(text):
+        times = len(list(run))
+        yield from [(op, times)] if op == "+" else [(op, 1)] * times
 
 
 def _rows(token: Token, unit: int) -> int:
@@ -237,50 +287,53 @@ class Band:
         self.end = stop, stroke[-1][1] + shift
         return shift
 
-    def flow(self, tokens: Iterable[Token], *, down: bool, end_down: bool) -> None:
-        """Fold ``tokens`` into whole strands; the last heads as ``end_down``."""
-        parts = _cut(tokens, self.height, self.unit)
+    def flow(self, text: str, *, down: bool, end_down: bool) -> None:
+        """Fold ``text`` into whole strands; the last heads as ``end_down``."""
+        parts = _cut(_tokens(text), self.height, self.unit)
         if (down == end_down) != len(parts) % 2:
             parts.append([])
         for part in parts:
             self.strand(part, 0, self.height, down=down)
             down = not down
 
-    def move(self, weight: int) -> None:
-        """Loop ``-`` and ``weight`` moves left while the cell is nonzero.
+    def loop(self, body: str, carry: int, top: int = 0, foot: int = 0) -> None:
+        """Loop ``body``, then move the cell ``carry`` left, while it is nonzero.
 
         The test is at the top of a rising stem.  Its left arm runs back over
         the body, which rejoins the stem near the foot; zero leaves right.
         """
-        step = _LEFT if weight > 0 else _RIGHT
-        foot, column = self.height, self.column
-        low = foot - self.straight - _CLEAR
+        foot, column = foot or self.height, self.column
+        low, high = foot - self.straight - _CLEAR, top + _CLEAR
         self.end = None
-        first = self._fold([("-", 1), *[step] * abs(weight)], _CLEAR, low)
-        stem = self.place([[(foot, 0), (0, 0)]], max(self.column, column))
+        first = self._fold(body, top, high, low)
+        if carry:
+            there, back = "<" * carry, ">" * carry
+            self.loop(f"-{there}+{back}", 0, high, low)
+            self._fold(there, high, high, low)
+        stem = self.place([[(foot, 0), (top, 0)]], max(self.column, column))
         self.ink([(foot, column), (foot, stem)])
         self.ink([(low, self.column), (low, stem)])
-        self.ink([(0, first), (0, stem)])
-        self.end = 0, stem
+        self.ink([(top, first), (top, stem)])
+        self.end = top, stem
 
-    def _fold(self, tokens: list[Token], high: int, low: int) -> int:
-        """Fold ``tokens`` down to ``low``, the first from the top line; its column."""
-        parts = _cut(tokens, low - high, self.unit)
+    def _fold(self, text: str, top: int, high: int, low: int) -> int:
+        """Fold ``text`` down to ``low``, the first from ``top``; its column."""
+        parts = _cut(_tokens(text), low - high, self.unit)
         if not len(parts) % 2:
             parts.append([])
-        first = self.strand(parts[0], 0, low, down=True)
+        first = self.strand(parts[0], top, low, down=True)
         for at, part in enumerate(parts[1:]):
             self.strand(part, high, low, down=bool(at % 2))
         return first
 
-    def mark(self, tokens: list[Token]) -> None:
-        """Draw ``tokens``, the last ``>``, then ``>`` again while on a zero."""
+    def mark(self, text: str) -> None:
+        """Draw ``text``, the last ``>``, then ``>`` again while on a zero."""
         unit, straight, height = self.unit, self.straight, self.height
         join = height - 2 * straight - unit
-        parts = _cut(tokens, join, unit)
+        parts = _cut(_tokens(text), join, unit)
         if len(parts) > 1:
-            before = [token for part in parts[:-1] for token in part]
-            self.flow(before, down=True, end_down=False)
+            before = sum(times for part in parts[:-1] for _, times in part)
+            self.flow(text[:before], down=True, end_down=False)
         stem = _draw(parts[-1], (0, 0), _DOWN, unit)
         foot = height, stem[-1][1]
         stem.append(foot)
@@ -292,8 +345,8 @@ class Band:
         self.ink([(0, column), (0, shift)])
         self.end = height, foot[1] + shift
 
-    def scan(self) -> None:
-        """Draw the scan and what prints: a rising staircase of two tests."""
+    def scan(self, *, paired: bool) -> None:
+        """Draw the scan and what prints: a rising staircase of tests."""
         unit, straight, height = self.unit, self.straight, self.height
         rise = straight + unit
         step = rise + straight
@@ -301,23 +354,52 @@ class Band:
         # A zero moves right and rejoins the approach.
         corner = row + step, column
         back = _draw([_RIGHT], corner, _WEST, unit)
-        # Decrement on the way up to the next test, whose zero shares this arm.
-        turn = row - straight, column + straight
-        test = row - rise, column + step
         strokes: list[Stroke] = [
             [(height, 0), (row, 0), (row, column)],
             [(row, column), corner],
             back,
             [back[-1], (row, back[-1][1])],
-            [(row, column), (turn[0], column), turn, (test[0], turn[1] + unit), test],
-            [test, (row + straight, test[1]), (row + straight, column)],
         ]
-        tokens = [("-", 1), ("o", 1)]
-        rows = sum(_rows(token, unit) + straight for token in tokens) + straight
-        top, side = min(test[0] - straight, height - rows), test[1] + unit
-        side += _GAP + straight
-        strokes.append([test, (top, test[1]), (top, side)])
-        strokes.append(_draw(tokens, (top, side), _DOWN, unit))
+
+        def climb(extra: int = 0) -> tuple[Point, Point]:
+            """Decrement on the way up to the next test; both tests."""
+            nonlocal row, column
+            below = row, column
+            turn = row - straight, column + straight
+            row, column = row - rise, column + step + extra
+            bend = row, turn[1] + unit
+            strokes.append([below, (turn[0], below[1]), turn, bend, (row, column)])
+            return below, (row, column)
+
+        def join() -> None:
+            """Decrement, then test; a zero shares the arm of the test below."""
+            below, test = climb()
+            meet = below[0] + straight
+            strokes.append([test, (meet, test[1]), (meet, below[1])])
+
+        def finish(text: str, top: int) -> None:
+            """Draw what nonzero does after the last test, over ``top`` and down."""
+            side = column + unit + _GAP + straight
+            strokes.append([(row, column), (top, column), (top, side)])
+            strokes.append(_draw(_tokens(text), (top, side), _DOWN, unit))
+
+        join()
+        if paired:
+            join()
+            join()
+            # 0, then 1 or 2, then 3 or 4 is left.
+            zero, one, more = _PRINTS
+            _, test = climb()
+            strokes.append(_draw(_tokens(zero), test, _DOWN, unit))
+            _, test = climb(unit + _GAP)
+            landing = test[0] + straight, test[1]
+            strokes.append([test, landing])
+            strokes.append(_draw(_tokens(one), landing, _DOWN, unit))
+            join()
+            finish(more, row - straight)
+        else:
+            rows = sum(_rows(t, unit) + straight for t in _tokens("-o")) + straight
+            finish("-o", min(row - straight, height - rows))
         column = self.column
         shift = self.place(strokes, column)
         self.ink([(height, column), (height, shift)])
@@ -336,19 +418,40 @@ def reads(kept: tuple[int, ...]) -> Iterator[int]:
         yield at - before
 
 
-def _table(lookup: WeightedLookup) -> list[Token]:
-    """The table's cells, a 0 as a bare move."""
-    ones = [_LEFT, ("+", 1)]
-    return [token for cell in lookup.table for token in ones[: 1 + int(cell)]]
+def _loops(lookup: Tape, kept: tuple[int, ...]) -> Iterator[tuple[str, str, int]]:
+    """What runs before each loop on an address input, its body and its carry."""
+    counted = COUNTED if lookup.paired else 0
+    # Cell 0 is set, and what the negative weights take off is left of it.
+    before = "+<" + "<" * -sum(weight for weight in lookup.weights if weight < 0)
+    if counted:
+        # The counter is the first address cell; its inputs land left of it.
+        before += "<"
+        stride = lookup.weights[counted - 1]
+    for at, (times, weight) in enumerate(
+        zip(reads(kept), lookup.weights, strict=False)
+    ):
+        before += "i" * times
+        if at < counted:
+            yield before, "->" + "+" * (weight // stride) + "<", 0
+        else:
+            yield before, "-" + "<" * weight + ">" * -weight, 0
+        before = ""
+        if at + 1 == counted:
+            yield ">", "-", stride
 
 
-def _start(lookup: WeightedLookup) -> str:
-    """Set cell 0, then move left of it and of all the negative weights take off."""
-    return "+<" + "<" * -sum(weight for weight in lookup.weights if weight < 0)
+def _after(lookup: Tape, projection: InputProjection) -> tuple[str, str]:
+    """What marks the cell reached, and what writes the strand from cell 0."""
+    n, kept, _ = projection
+    last = list(reads(kept))[-1] if lookup.paired else 0
+    mark = "i" * last + "+" * (4 if lookup.paired else 2) + ">"
+    # Cell 0 has done its work, so the trailing ignored inputs land there.
+    cells = "".join("<" + "+" * cell for cell in lookup.cells)
+    return mark, "i" * (n - 1 - kept[-1]) + cells
 
 
 def tape_plan(
-    lookup: WeightedLookup,
+    lookup: Tape,
     projection: InputProjection,
     height: int,
     unit: int,
@@ -359,35 +462,36 @@ def tape_plan(
     One wider than it is tall and than ``limit`` is given up part drawn.
     """
     band = Band(height, unit, limit)
-    tokens = [(op, 1) for op in _start(lookup)]
-    for times, weight in zip(reads(projection.kept), lookup.weights, strict=True):
-        band.flow([*tokens, *[("i", 1)] * times], down=True, end_down=True)
-        band.move(weight)
-        tokens = []
-    band.mark([("+", 2), _RIGHT])
-    # Cell 0 has done its work, so the trailing ignored inputs land there.
-    trailing = [("i", 1)] * (projection.arity - 1 - projection.kept[-1])
-    band.flow([*trailing, *_table(lookup)], down=False, end_down=True)
-    band.scan()
+    for before, body, carry in _loops(lookup, projection.kept):
+        band.flow(before, down=True, end_down=True)
+        band.loop(body, carry)
+    mark, cells = _after(lookup, projection)
+    band.mark(mark)
+    band.flow(cells, down=False, end_down=True)
+    band.scan(paired=lookup.paired)
     return band.plan()
 
 
-def tall(lookup: WeightedLookup, unit: int) -> int:
+def tall(lookup: Tape, unit: int) -> int:
     """The height for the least pixels, near enough.
 
     The best is near ``sqrt(cells) / 5`` units over the least: 3 at 255 cells,
     5 to 8 at 1,000 and 12 at 3,000.  More would not keep the area linear: strands
     of ones and of zeros in turn do not nest, and take 3,571 pixels a row at 15
-    inputs, 2,409 with the bound (docs/proofs/line-sharing.md).
+    inputs, 2,409 with the bound (docs/proofs/line-sharing.md).  Two rows a cell
+    need 302 rows, already within 1% of the best at 12 inputs.
     """
-    return least_height(unit) + min(12, isqrt(len(lookup.table)) // 5) * unit
+    least = least_height(unit, paired=lookup.paired)
+    if lookup.paired:
+        return least
+    return least + min(12, isqrt(len(lookup.cells)) // 5) * unit
 
 
 def squarer(
-    lookup: WeightedLookup, projection: InputProjection, unit: int, square: int
+    lookup: Tape, projection: InputProjection, unit: int, square: int
 ) -> Iterator[CanvasPlan]:
     """Plan at growing heights until one is taller than wide, or than ``square``."""
-    least = least_height(unit)
+    least = least_height(unit, paired=lookup.paired)
     for half in count():
         height = isqrt(least * least << half)
         if height > square:
@@ -402,24 +506,44 @@ def squarer(
             return
 
 
-def _loop(rest: Node, ops: str) -> Node:
-    """Run ``ops`` while nonzero."""
+def _loop(rest: Node, ops: str, carry: int = 0) -> Node:
+    """Run ``ops``, then move the cell ``carry`` left, while it is nonzero."""
     body = chain(*ops)
-    last(body).goto = test = Node("?", zero=rest, nonzero=body)
+    test = Node("?", zero=rest, nonzero=body)
+    end = last(body)
+    if carry:
+        there, back = "<" * carry, ">" * carry
+        moved = chain(*there)
+        end.next = _loop(moved, f"-{there}+{back}")
+        end = last(moved)
+    end.goto = test
     return test
 
 
-def tape_graph(lookup: WeightedLookup, projection: InputProjection) -> Node:
-    """The drawn program's nodes."""
-    n, kept, _ = projection
+def _scan(then: Node, tests: int) -> Node:
+    """Move right past each cell that ``tests`` tests run out."""
     back = Node(">")
-    back.goto = scan = Node("?", zero=back)
-    scan.nonzero = Node("-", next=Node("?", zero=back, nonzero=chain("-", "o")))
-    cells = "".join(op * times for op, times in _table(lookup))
+    for at in range(tests):
+        then = Node("?", zero=back, nonzero=Node("-", next=then) if at else then)
+    back.goto = then
+    return then
+
+
+def tape_graph(lookup: Tape, projection: InputProjection) -> Node:
+    """The drawn program's nodes."""
+    if lookup.paired:
+        zero, one, more = (chain(*ops) for ops in _PRINTS)
+        then = Node("?", zero=one, nonzero=more)
+        then = Node("?", zero=one, nonzero=Node("-", next=then))
+        then = Node("?", zero=zero, nonzero=Node("-", next=then))
+        scan = _scan(Node("-", next=then), 4)
+    else:
+        scan = _scan(chain("-", "o"), 2)
+    mark, cells = _after(lookup, projection)
     # Move right to the first cell that is not zero.
-    home = Node("?", nonzero=follow("i" * (n - 1 - kept[-1]) + cells, scan))
+    home = Node("?", nonzero=follow(cells, scan))
     home.zero = Node(">", goto=home)
-    rest = follow("++>", home)
-    for times, weight in reversed([*zip(reads(kept), lookup.weights, strict=True)]):
-        rest = follow("i" * times, _loop(rest, "-" + "<" * weight + ">" * -weight))
-    return follow(_start(lookup), rest)
+    rest = follow(mark, home)
+    for before, body, carry in reversed([*_loops(lookup, projection.kept)]):
+        rest = follow(before, _loop(rest, body, carry))
+    return rest
