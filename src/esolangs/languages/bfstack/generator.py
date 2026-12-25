@@ -30,9 +30,9 @@ from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -54,15 +54,16 @@ def bfstack(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return "," * n + _answer(bit) + "."
-    lookup = input_weights(truth_table, n)
-    built = [
-        _summed(each.weights, each.table)
-        for each in signed_lookups(lookup)
-        if len(each.table) <= 1 << _BLOCK_INPUTS
-    ]
-    others = _popped(*lookup), _walk(truth_table, n)
-    built += [program for program in others if program]
-    return min([_summed(*lookup), *built], key=len)
+    built: list[str | None] = []
+    for kept in readings(truth_table, n):
+        lookup = input_weights(truth_table, n, essential=kept)
+        built += [
+            _summed(each.weights, each.table)
+            for each in signed_lookups(lookup)
+            if len(each.table) <= 1 << _BLOCK_INPUTS
+        ]
+        built += _summed(*lookup), _popped(*lookup), _walk(truth_table, kept, n)
+    return min(filter(None, built), key=len)
 
 
 def _answer(bit: str) -> str:
@@ -156,7 +157,7 @@ def _popped(weights: Sequence[int], table: str) -> str | None:
     return f">+{pushes}{reads}{'+' * 8}{opens}{levels}<<{'+' * _ASCII_ZERO}."
 
 
-def _walk(table: str, n: int) -> str | None:
+def _walk(table: str, kept: list[int], n: int) -> str | None:
     """Return the loop over the inputs of a machine that answers the table, if any.
 
     With ``S`` states the stack is, bottom first, the other answer less the first
@@ -170,7 +171,6 @@ def _walk(table: str, n: int) -> str | None:
     The ignored inputs around the others are read and dropped.  One between them has
     a cell two states' ranges up, where either bit keeps the state.
     """
-    kept = essential_inputs(table, n)
     first, last = kept[0], kept[-1]
     ignored = last - first >= len(kept)
     if (found := machine(read_at(table, kept, n))) is None:

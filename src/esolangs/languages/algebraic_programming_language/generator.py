@@ -30,10 +30,10 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.projection import (
     SignedSum,
-    WeightedLookup,
     essential_inputs,
     input_weights,
     read_at,
+    readings,
     reflected_table,
     signed_sums,
 )
@@ -95,20 +95,21 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     plain = _apl_tree(truth_table, lean=True)
     program = min(plain, _apl_repeated_expressions(plain), key=len)
     body = program.removeprefix(_NOT_TIGHT + "\n")
-    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
-    programs = [program if "!" in body else body, *map(_counted, summed)]
-    programs += _shifted(truth_table, n)
+    programs = [program if "!" in body else body]
+    for used in readings(truth_table, n):
+        weighed = input_weights(truth_table, n, essential=used)
+        programs += map(_counted, signed_sums(weighed))
+        programs += _shifted(truth_table, used, n)
     return min(programs, key=len)
 
 
-def _shifted(truth_table: str, n: int) -> list[str]:
+def _shifted(truth_table: str, essential: list[int], n: int) -> list[str]:
     """Return the program reading the answer at ``2**row``, unless it is constant.
 
     An operator groups to the right, so ``x~y = y*y*2**x`` takes the inputs last
     first: the first input is the row's lowest bit and the mask is in that order.
     The inputs through the last ignored one are named ahead of it.
     """
-    essential = essential_inputs(truth_table, n)
     if not essential:
         return []
     table, names = read_at(truth_table, essential, n), [_NAMES[i] for i in essential]

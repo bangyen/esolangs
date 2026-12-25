@@ -10,7 +10,7 @@ Cells start at -_BIAS and stay negative, out of the final print.
 
 from itertools import groupby, pairwise
 
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at
 from esolangs.languages.laserfuck._layout import _render_cells
 from esolangs.languages.laserfuck._reader import _LASER_BIAS
 
@@ -100,9 +100,8 @@ def _stops(gaps: list[int]) -> list[bool]:
     return [at > 0 and gap > 0 for at, gap in enumerate(gaps)][::-1]
 
 
-def laserfuck_runs(truth_table: str, n: int) -> str:
-    """Look the row up in one chunk's runs; needs eight essential inputs."""
-    kept = essential_inputs(truth_table, n)
+def laserfuck_runs(truth_table: str, kept: list[int], n: int) -> str:
+    """Look the row up in one chunk's runs; needs eight ``kept`` inputs."""
     gaps = [b - a - 1 for a, b in zip([-1, *kept[:-1]], kept, strict=True)]
     table = read_at(truth_table, kept, n)
     # A chunk of 128 is as wide as the decoder; past n=12, about 2 sqrt(T).

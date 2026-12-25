@@ -39,7 +39,7 @@ from collections.abc import Iterator
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -182,16 +182,15 @@ def _layout(truth_table: str) -> TemplateLayout:
         tail = "]\nset state C\n" + _state("C", erase)
         inputs = [*(_INPUT, ",") * n][:-1]
         return layout_fragments([_HEAD, *inputs, tail], char=TEMPLATE_CHAR)
-    layouts = [_looked_up(truth_table, n)]
+    layouts = [_looked_up(truth_table, used, n) for used in readings(truth_table, n)]
     if (walk := _walk(truth_table)) is not None:
         tokens = [_HEAD, *(_INPUT, ",") * n, walk]
         layouts.append(layout_fragments(tokens, char=TEMPLATE_CHAR))
     return min(layouts, key=lambda layout: len(layout.source))
 
 
-def _looked_up(truth_table: str, n: int) -> TemplateLayout:
-    """Lay out the table of the inputs that count, a skip cell before the others."""
-    used = essential_inputs(truth_table, n)
+def _looked_up(truth_table: str, used: list[int], n: int) -> TemplateLayout:
+    """Lay out the table of the ``used`` inputs, a skip cell before the others."""
     m = len(used)
     tokens: list[str | InputSlot] = [_HEAD]
     for slot in range(n):

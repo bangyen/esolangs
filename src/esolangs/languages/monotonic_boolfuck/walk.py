@@ -11,16 +11,15 @@ from __future__ import annotations
 
 from esolangs.generation.helpers import move_text
 from esolangs.generation.machine import Machine, machine, ranked
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at
 
 
 def _go(at: int, to: int) -> str:
     return move_text(at, to, ">", "<")
 
 
-def walk(table: str, n: int) -> str | None:
+def walk(table: str, used: list[int], n: int) -> str | None:
     """Return the walk, or None past the state cap; the table reads an input."""
-    used = essential_inputs(table, n)
     before, after = used[0], n - 1 - used[-1]
     span = [*range(before, n - after)]
     found = machine(read_at(table, span, n))

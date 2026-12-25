@@ -41,7 +41,7 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.token_balance import rendered_side
@@ -103,9 +103,8 @@ def _tested(units: _Line, names: list[str], default: str) -> _Line:
     return [*units, _HALVE, "*", *offset, *tests]
 
 
-def _lookup(truth_table: str, n: int) -> _Lookup:
+def _lookup(truth_table: str, essential: list[int], n: int) -> _Lookup:
     """Return the lookup with a test a row."""
-    essential = essential_inputs(truth_table, n)
     table = read_at(truth_table, essential, n)
     if not essential:
         # The halt line sets both registers, whatever the inputs left.
@@ -115,10 +114,12 @@ def _lookup(truth_table: str, n: int) -> _Lookup:
     return _Lookup(units, _NAME["0"], [[_HALT["1"]], [_HALT["0"]]])
 
 
-def _held_lookup(truth_table: str, n: int, held: int) -> _Lookup | None:
+def _held_lookup(
+    truth_table: str, used: list[int], n: int, held: int
+) -> _Lookup | None:
     """Return the lookup that reads its last ``held`` inputs after the count.
 
-    None if no input before those is essential.  The commonest cell is the
+    None if no input before those is ``used``.  The commonest cell is the
     default, which no test names.
     """
     lead = n - held
@@ -127,7 +128,7 @@ def _held_lookup(truth_table: str, n: int, held: int) -> _Lookup | None:
     # A cell is a character, so a row of cells is a table of ``lead`` inputs.
     codes = {text: chr(i) for i, text in enumerate(dict.fromkeys(texts))}
     coded = "".join(map(codes.__getitem__, texts))
-    essential = essential_inputs(coded, lead)
+    essential = [i for i in used if i < lead]
     if not essential:
         return None
     tails = string.ascii_letters + string.digits
@@ -222,14 +223,13 @@ class _Ruler:
         return at > 0 and _gap(self.units[at - 1], self.units[at])
 
 
-def _counted(truth_table: str, n: int) -> list[TemplateLayout]:
-    """Return the program testing twice a count of the essential inputs, if any.
+def _counted(truth_table: str, essential: list[int], n: int) -> list[TemplateLayout]:
+    """Return the program testing twice a count of the ``essential`` inputs, if any.
 
     An input is ``!!`` or ``++``, so ``a`` ends at twice the count with no
     doubling; an ignored one lands in ``b`` and is zeroed.  ``!`` then makes
     ``b`` current (middle band at n=12: 1,965 -> 74 chars).
     """
-    essential = essential_inputs(truth_table, n)
     table = read_at(truth_table, essential, n)
     counts = symmetric_outputs(table, len(essential))
     if not essential or counts is None:
@@ -296,9 +296,15 @@ def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
 def _lookups(truth_table: str) -> list[_Lookup]:
     """Return the lookup, and those holding two and three inputs back."""
     n = _validate_truth_table(truth_table)
-    lookups = [_lookup(truth_table, n)]
-    held = [_held_lookup(truth_table, n, k) for k in range(_HELD, _WIDE + 1) if n > k]
-    return lookups + [lookup for lookup in held if lookup is not None]
+    lookups: list[_Lookup | None] = []
+    for used in readings(truth_table, n):
+        lookups.append(_lookup(truth_table, used, n))
+        lookups += [
+            _held_lookup(truth_table, used, n, k)
+            for k in range(_HELD, _WIDE + 1)
+            if n > k
+        ]
+    return [lookup for lookup in lookups if lookup is not None]
 
 
 def emblema_request(request: GenerationRequest) -> TemplateLayout:
@@ -307,10 +313,13 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
     The lookups race the shared route (shared.py), which loses ties.
     """
     layouts = [*map(_broken, _lookups(request.table))]
-    layouts += _counted(request.table, _validate_truth_table(request.table))
+    n = _validate_truth_table(request.table)
+    both = readings(request.table, n)
+    for used in both:
+        layouts += _counted(request.table, used, n)
     lookup = min(layouts, key=lambda layout: len(layout.source))
-    for halves in (False, True):
-        shared = shared_emblema(request.table, len(lookup.source), halves=halves)
+    for used, halves in product(both, (False, True)):
+        shared = shared_emblema(request.table, used, len(lookup.source), halves=halves)
         if shared is not None and len(shared.source) < len(lookup.source):
             lookup = shared
     return lookup

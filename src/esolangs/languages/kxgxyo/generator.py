@@ -27,7 +27,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.kxgxyo.lookup import eight_rows, four_rows, weighted_kxgxyo
 from esolangs.languages.kxgxyo.walk import walked
@@ -41,13 +41,10 @@ def kxgxyo(truth_table: str) -> str:
     """
     n = _validate_truth_table(truth_table)
     tree = _tree(truth_table)
-    weights, table = input_weights(truth_table, n)
-    others = (
-        weighted_kxgxyo(weights, table),
-        four_rows(weights, table),
-        eight_rows(weights, table),
-        walked(truth_table, n),
-    )
+    others = [walked(truth_table, n)]
+    for used in readings(truth_table, n):
+        lookup = input_weights(truth_table, n, essential=used)
+        others += weighted_kxgxyo(*lookup), four_rows(*lookup), eight_rows(*lookup)
     return min([tree, *filter(None, others)], key=len)
 
 

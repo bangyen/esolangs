@@ -51,9 +51,9 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -366,19 +366,19 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         text = "," * n + ">++++++[>++++++++<-]>" + ("+" if bit == "1" else "") + "."
         out.emit(_parse(text))
         return out.text()
-    # Ignored inputs are still read but do not enter the index.
-    used = essential_inputs(truth_table, n)
-    table = truth_table if len(used) == n else read_at(truth_table, used, n)
+    # An input left out is still read but does not enter the index.
     texts = []
-    for select in (_steps, _digits):
-        texts.append(_strip(_units(table)) + select(n, used) + _PRINT)
-        if len(used) >= 2:
-            texts.append(_paired(n, used, table, select))
-    texts += [
-        _strip(_units(summed.outputs)) + _summed(summed) + _PRINT
-        for summed in signed_sums(input_weights(truth_table, n))
-        if len(summed.outputs) <= 256  # The index must fit a byte.
-    ]
+    for used in readings(truth_table, n):
+        table = read_at(truth_table, used, n)
+        for select in (_steps, _digits):
+            texts.append(_strip(_units(table)) + select(n, used) + _PRINT)
+            if len(used) >= 2:
+                texts.append(_paired(n, used, table, select))
+        texts += [
+            _strip(_units(summed.outputs)) + _summed(summed) + _PRINT
+            for summed in signed_sums(input_weights(truth_table, n, essential=used))
+            if len(summed.outputs) <= 256  # The index must fit a byte.
+        ]
     programs = []
     for text in texts:
         out = _Builder(cycle)

@@ -41,7 +41,7 @@ from math import isqrt
 from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at, signed_sum
+from esolangs.generation.projection import read_at, readings, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.languages.laserfuck._layout import (
@@ -85,7 +85,9 @@ def _snake_width(run: int, rows: int, *, square: bool) -> int:
     return 4 + half + isqrt(half * half + CELL_ASPECT * run)
 
 
-def _laserfuck_lookup(truth_table: str, n: int, *, square: bool = False) -> str:
+def _laserfuck_lookup(
+    truth_table: str, used: list[int], n: int, *, square: bool = False
+) -> str:
     """Snake a lookup by a weighted sum into an ``O(sqrt T)``-wide rectangle.
 
     Few sums may decide the table; else the weights are the row number's.  The
@@ -93,7 +95,6 @@ def _laserfuck_lookup(truth_table: str, n: int, *, square: bool = False) -> str:
     leaves its cell negative, a 0 walking its weight right first, so the walks
     end on the row's answer.
     """
-    used = essential_inputs(truth_table, n)
     answers = read_at(truth_table, used, n)
     arms = [len(answers) >> i + 1 for i in range(len(used))]
     if (signed := signed_sum(answers, len(used))) is not None:
@@ -482,9 +483,11 @@ def _laserfuck_default(
         top = " }}" + "," * n + "}-#/)" + ("+" if constant == "1" else "") + "x"
         middle = "|o^" + " " * n + "^  {"
         return top + "\n" + middle + "\n _"
-    lookups = [_laserfuck_lookup(truth_table, n)]
-    if len(essential_inputs(truth_table, n)) >= _RUNS_FROM:
-        lookups.append(laserfuck_runs(truth_table, n))
+    lookups = []
+    for used in readings(truth_table, n):
+        lookups.append(_laserfuck_lookup(truth_table, used, n))
+        if len(used) >= _RUNS_FROM:
+            lookups.append(laserfuck_runs(truth_table, used, n))
     lookup = min(lookups, key=grid_rank)
     # Every tree path ends in a full-depth leaf run of at least 2n+1
     # cells, so the tree's area is at least rows*(2n+1).  Building it
@@ -632,7 +635,10 @@ def balance_laserfuck(table: str) -> str:
 
     return min(
         default,
-        _laserfuck_lookup(table, n, square=True),
+        *(
+            _laserfuck_lookup(table, used, n, square=True)
+            for used in readings(table, n)
+        ),
         *(
             _laserfuck_pool(table, width, tree=tree, primary=measured.pop(width, None))
             for width in sorted(widths)

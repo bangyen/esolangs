@@ -16,7 +16,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "held inputs": ("_held_lookup", lambda *_: None),
     "three held inputs": ("_WIDE", 2),
     "symmetric count": ("_counted", lambda *_: []),

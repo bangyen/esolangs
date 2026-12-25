@@ -34,7 +34,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.machine import Machine, machine
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
@@ -62,13 +62,15 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     inputs (most significant first); the table length implies ``n``.
     """
     n = _validate_truth_table(truth_table)
-    weights, table = input_weights(truth_table, n)
-    programs = [_tree(weights, table)]
-    if width is not None:
-        programs.append(_tree(weights, table, inline=True))
+    programs = []
     suffix = mask_inputs(n)
-    if len(table) >= 1 << suffix:
-        programs.append(_mask_program(weights, table, suffix))
+    for used in readings(truth_table, n):
+        weights, table = input_weights(truth_table, n, essential=used)
+        programs.append(_tree(weights, table))
+        if width is not None:
+            programs.append(_tree(weights, table, inline=True))
+        if len(table) >= 1 << suffix:
+            programs.append(_mask_program(weights, table, suffix))
     if (found := machine(truth_table)) is not None:
         programs.append(_walk(found, n))
     if constant_span_test(truth_table)(0, len(truth_table)):

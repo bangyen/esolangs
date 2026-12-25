@@ -31,9 +31,9 @@ from collections.abc import Callable, Sequence
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.machine import machine, ranked
 from esolangs.generation.projection import (
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -67,16 +67,21 @@ _LEAVES = {"00": "k", "01": "q", "10": "o", "11": "r"}
 def one_866_025_4037(truth_table: str) -> str:
     """Build a program printing the table entry after reading all inputs."""
     n = _validate_truth_table(truth_table)
+    kept = readings(truth_table, n)
     programs = [
         _tree(truth_table),
-        _listed(truth_table),
+        *(_listed(truth_table, used) for used in kept),
         _walked(truth_table, n),
         _constant(truth_table, n),
     ]
     best = min(filter(None, programs), key=len)
     if len(set(truth_table)) == 1:
         return best
-    found = signed_lookups(input_weights(truth_table, n))
+    found = [
+        lookup
+        for used in kept
+        for lookup in signed_lookups(input_weights(truth_table, n, essential=used))
+    ]
     # A cell is six characters, so a longer list is not written out.
     lists = [_profile_list(*one) for one in found if 6 * len(one.table) < len(best)]
     return min([best, *lists], key=len)
@@ -113,7 +118,7 @@ def _tree(truth_table: str) -> str:
     return "".join(parts)
 
 
-def _listed(truth_table: str) -> str:
+def _listed(truth_table: str, used: list[int]) -> str:
     """Return the list of two-row leaves, or nothing under two inputs.
 
     A leaf runs one of the two printing arguments once, which reads the ignored
@@ -121,11 +126,11 @@ def _listed(truth_table: str) -> str:
     """
     if len(truth_table) < 4:
         return ""
-    late = 0
-    while len(truth_table) > 4 and truth_table[::2] == truth_table[1::2]:
-        truth_table, late = truth_table[::2], late + 1
-    n = len(truth_table).bit_length() - 1
-    live = [i for i in essential_inputs(truth_table, n) if i < n - 1]
+    # The list is of two inputs at least.
+    n = max([1, *used]) + 1
+    late = len(truth_table).bit_length() - 1 - n
+    truth_table = truth_table[:: 1 << late]
+    live = [i for i in used if i < n - 1]
     rows = read_at(truth_table, [*live, n - 1], n)
     leaves = [_LEAVES[rows[at : at + 2]] for at in range(0, len(rows), 2)]
     *arguments, one, zero = _ARGUMENTS

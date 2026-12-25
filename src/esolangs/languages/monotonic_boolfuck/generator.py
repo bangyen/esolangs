@@ -33,7 +33,7 @@ from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.generation.projection import essential_inputs, read_at, signed_sum
+from esolangs.generation.projection import read_at, readings, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.monotonic_boolfuck.walk import walk
 from esolangs.runtime._program import Program
@@ -83,14 +83,14 @@ def monotonic_boolfuck(truth_table: str) -> str:
     """Build a Monotonic Boolfuck program printing ``truth_table[row]``."""
     n = _validate_truth_table(truth_table)
     built = [_tree(truth_table, n)]
-    if used := essential_inputs(truth_table, n):
+    for used in filter(None, readings(truth_table, n)):
         table = read_at(truth_table, used, n)
         built.append(_words(table, used, n))
         if (summed := signed_sum(table, len(used))) is not None:
             weights = dict(zip(used, summed.weights, strict=True))
             jumps = [weights.get(i, 0) for i in range(n)]
             built.append(_flat_tape(jumps, summed.outputs))
-        if (walked := walk(truth_table, n)) is not None:
+        if (walked := walk(truth_table, used, n)) is not None:
             built.append(walked)
     return min(built, key=len)
 

@@ -33,7 +33,7 @@ from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.machine import STATES, machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -289,7 +289,7 @@ def _limits(ids: _Levels) -> list[int]:
 
 def very_logical_esolang(truth_table: str) -> str:
     """Return a program printing ``truth_table[row]`` for each input row."""
-    _validate_truth_table(truth_table)
+    n = _validate_truth_table(truth_table)
     ids = subtree_ids(truth_table)
     best = _build(ids, truth_table, ("I",), 0, 2 * len(truth_table) + 2)
     assert best is not None
@@ -299,7 +299,8 @@ def very_logical_esolang(truth_table: str) -> str:
             if built is not None and len(built) < len(best):
                 best = built
     if len(set(truth_table)) > 1:
-        best = min(best, lookup(truth_table), key=len)
+        lookups = (lookup(truth_table, kept, n) for kept in readings(truth_table, n))
+        best = min(best, *lookups, key=len)
         best = min(best, walk(truth_table, len(best)) or best, key=len)
     return best
 
@@ -351,7 +352,7 @@ def _erase() -> str:
     return _close(lambda app, _: app(0, app("?", 1, 1)), 2)
 
 
-def lookup(truth_table: str) -> str:
+def lookup(truth_table: str, kept: list[int], n: int) -> str:
     """Pack the stored entries into closures a level at a time, reading each.
 
     CC syntax ``CHAIN STEP B I``, then an entry for every two rows of the inputs
@@ -363,8 +364,6 @@ def lookup(truth_table: str) -> str:
     input before the first that counts is read by a ``?II`` prefix, one after it is
     a level of :func:`_ignore`.  Input 0 is the innermost level.
     """
-    n = _validate_truth_table(truth_table)
-    kept = essential_inputs(truth_table, n)
     rows = read_at(truth_table, kept, n)
     if kept[-1] == n - 1:
         levels, end = kept[:-1], n - 1

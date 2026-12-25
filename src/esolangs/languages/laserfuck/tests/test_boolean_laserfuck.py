@@ -8,6 +8,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_area
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.laserfuck import generator as boolean
 from esolangs.languages.laserfuck.tests.runners import run_laserfuck
@@ -49,7 +50,7 @@ class TestLaserFuck:
         for witness in construction_boundaries("LaserFuck")["tree_to_weighted_lookup"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            snaked = module._laserfuck_lookup(table, n)
+            snaked = module._laserfuck_lookup(table, essential_inputs(table, n), n)
             assert artifact.source == snaked
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
@@ -65,7 +66,7 @@ class TestLaserFuck:
                 "".join(str((i * 73 + i // 3) & 1) for i in range(size)),
             )
             for table in tables:
-                program = module._laserfuck_lookup(table, n)
+                program = module._laserfuck_lookup(table, essential_inputs(table, n), n)
                 for combo in range(size):
                     bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
                     for heading in range(4):
@@ -82,7 +83,7 @@ class TestLaserFuck:
         inner = f"{rng.getrandbits(256):0256b}"
         rows = [f"{row:0{n}b}" for row in range(1 << n)]
         table = "".join(inner[int("".join(row[i] for i in used), 2)] for row in rows)
-        program = laserfuck_runs(table, n)
+        program = laserfuck_runs(table, used, n)
         for heading, row in enumerate(rng.sample(range(1 << n), 4)):
             assert run_laserfuck(program, list(rows[row]), heading) == table[row]
 

@@ -43,13 +43,9 @@ def plain(table: str) -> str:
     )
 
 
-def _every_input(_: str, n: int) -> list[int]:
-    return list(range(n))
-
-
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("essential_inputs", _every_input),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "in-place lookup": ("placed", None),
     "four rows a cell": ("in_place._quads", None),
     "stack in two columns": ("in_place._COLUMNS", 1),

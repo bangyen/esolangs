@@ -54,7 +54,7 @@ def test_three_input_sizes_and_steps_are_pinned() -> None:
             if n == 3:
                 size += len(code)
                 steps += total
-    assert (size, steps) == (193_284, 66_034)
+    assert (size, steps) == (193_079, 66_106)
 
 
 @pytest.mark.medium

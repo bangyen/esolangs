@@ -33,7 +33,7 @@ from itertools import count, product
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import _validate_truth_table, subtable_levels
-from esolangs.generation.projection import essential_inputs, named_orders, read_at
+from esolangs.generation.projection import named_orders, read_at
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -137,14 +137,17 @@ def number(value: int) -> str:
 
 
 def shared_emblema(
-    truth_table: str, beat: int | None = None, *, halves: bool = False
+    truth_table: str,
+    essential: list[int],
+    beat: int | None = None,
+    *,
+    halves: bool = False,
 ) -> TemplateLayout | None:
     """The shared-route template; None for a constant or from ``beat`` chars.
 
     ``halves`` takes the inputs' halves in step, None unless all count.
     """
     n = _validate_truth_table(truth_table)
-    essential = essential_inputs(truth_table, n)
     if not essential or (halves and (n % 2 or len(essential) < n)):
         return None
     if halves:

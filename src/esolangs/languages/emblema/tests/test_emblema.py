@@ -102,7 +102,7 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
             "sparse": "0" * 37 + "1" + "0" * 26,
         }.items(),
     ):
-        lookup = _held_lookup(table, 6, held)
+        lookup = _held_lookup(table, [*range(6)], 6, held)
         assert lookup is not None, kind
         layout = _broken(lookup)
         for row in range(64):
@@ -154,7 +154,7 @@ def test_every_cell_of_held_answers_is_reached(held: int) -> None:
     word = 1 << held
     table = "".join(f"{cell:0{word}b}" for cell in range(1 << word))
     n = word + held
-    lookup = _held_lookup(table, n, held)
+    lookup = _held_lookup(table, [*range(n)], n, held)
     assert lookup is not None
     layout = _broken(lookup)
     for row in range(0, 1 << n, 1 if held == 2 else 37):

@@ -28,7 +28,7 @@ from __future__ import annotations
 from esolangs.generation.grid import grid_area, grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, input_weights
+from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark.builder import Builder
@@ -100,10 +100,11 @@ def b_tapemark(
         return _constant(answer, n, width)
     candidates = []
     old = swap_marker == "old"
-    lookup = input_weights(truth_table, n, essential=essential_inputs(truth_table, n))
     # The tree is smaller at one input, and under ``old`` over all at two.
-    if n > 1 + old and (layout := placed(lookup, width, balance=balance, old=old)):
-        candidates.append(layout)
+    for used in readings(truth_table, n) if n > 1 + old else ():
+        lookup = input_weights(truth_table, n, essential=used)
+        if layout := placed(lookup, width, balance=balance, old=old):
+            candidates.append(layout)
     if not old:
         best = min(map(grid_area, candidates), default=1 << 30)
         candidates += walks(truth_table, n, best, balance=balance)

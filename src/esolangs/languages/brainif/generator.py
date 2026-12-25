@@ -9,13 +9,14 @@ Cells only count up, so a '0' after a '1' read climbs 48 lines in a fresh cell.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:
-    7,562 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
-    28n+11 for one;
+    7,562 chars; n=8 or: 425 chars. Constants: the tree's 28n+770 chars
+    for zero and 28n+11 for one, or the walk's 15n+916 and 15n+175;
     n=8 zero: 994 chars.
 """
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth_table
+from esolangs.generation.projection import readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import align_fields
 from esolangs.languages.brainif._assembly import _climb, _resolve
@@ -27,7 +28,8 @@ from esolangs.runtime._program import Program
 def brainif(truth_table: str) -> str:
     """Build BrainIf, reading each input in order."""
     n = _validate_truth_table(truth_table)
-    routes = [_shared_tree(truth_table), walk(truth_table, n), word_bank(truth_table)]
+    routes = [_shared_tree(truth_table), word_bank(truth_table)]
+    routes += [walk(truth_table, used, n) for used in readings(truth_table, n)]
     return min((text for text in routes if text is not None), key=len)
 
 

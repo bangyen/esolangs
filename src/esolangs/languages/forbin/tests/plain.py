@@ -26,10 +26,7 @@ def _inline(registers, junk, _reader):
 ROUTES = {
     "called reads": ("_reads", _inline),
     "constants": ("constant_span_test", lambda _: lambda row, end: end - row == 1),
-    "ignored inputs": (
-        "input_weights",
-        lambda table, n: ([1 << at for at in reversed(range(n))], table),
-    ),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": (
         "subtree_ids",
         lambda table: [

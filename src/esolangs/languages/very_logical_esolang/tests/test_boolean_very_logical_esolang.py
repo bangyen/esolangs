@@ -4,6 +4,7 @@ import dataclasses
 import random
 
 import esolangs
+from esolangs.generation.projection import readings
 from esolangs.languages.very_logical_esolang.generator import (
     _times,
     lookup,
@@ -53,7 +54,8 @@ def test_an_answer_prints_after_the_last_input() -> None:
     padded = "".join(answer * 4 for answer in table)
     for rows in (table, padded):
         n = len(rows).bit_length() - 1
-        for source in (lookup(rows), very_logical_esolang(rows)):
+        lookups = [lookup(rows, kept, n) for kept in readings(rows, n)]
+        for source in (*lookups, very_logical_esolang(rows)):
             for row, answer in enumerate(rows):
                 io = _LateIO(f"{row:0{n}b}")
                 interpret(source, io)

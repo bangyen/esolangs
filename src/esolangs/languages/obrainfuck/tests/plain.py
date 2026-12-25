@@ -9,13 +9,9 @@ def plain(table: str) -> str:
     return (code + "++++++[<++++++++>-]<.").lstrip(">")
 
 
-def _every_input(_table: str, n: int) -> list[int]:
-    return list(range(n))
-
-
 ROUTES = {
     "constants": ("_constant", None),
-    "ignored inputs": ("essential_inputs", _every_input),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "groups of two-row cells": ("_grouped", ...),
     "weighted sums": ("signed_sums", []),
     "state walk": ("machine", None),

@@ -3,6 +3,7 @@
 import pytest
 
 from esolangs.generation.grid import grid_area
+from esolangs.generation.projection import essential_inputs
 from esolangs.languages.laserfuck._runs import laserfuck_runs
 from esolangs.languages.laserfuck.generator import (
     _laserfuck_default,
@@ -35,9 +36,12 @@ def test_crossing_witnesses(n: int) -> None:
     first = _crossing(n)
     for ones in (first - 1, first):
         table = spread_table(n, ones)
-        grids = [_laserfuck_pool(table, None), _laserfuck_lookup(table, n)]
+        grids = [
+            _laserfuck_pool(table, None),
+            _laserfuck_lookup(table, essential_inputs(table, n), n),
+        ]
         if n >= 8:
-            grids.append(laserfuck_runs(table, n))
+            grids.append(laserfuck_runs(table, essential_inputs(table, n), n))
         source = _laserfuck_default(table, len(table).bit_length() - 1)
         assert source in grids
         assert grid_area(source) == min(map(grid_area, grids))
@@ -53,7 +57,7 @@ def test_crossing_witnesses(n: int) -> None:
 @pytest.mark.parametrize("heading", range(4))
 def test_lookup_retires_its_inputs(heading: int) -> None:
     table = spread_table(7, _crossing(7))
-    source = _laserfuck_lookup(table, 7)
+    source = _laserfuck_lookup(table, essential_inputs(table, 7), 7)
     for row in ("0000000", "1010101", "1111111"):
         stream = ScriptedIO(row + "Q")
         machine = _Machine(source.splitlines(), stream, FirstDraw(heading))

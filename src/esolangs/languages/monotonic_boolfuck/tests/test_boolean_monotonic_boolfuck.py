@@ -3,6 +3,7 @@
 import pytest
 
 import esolangs
+from esolangs.generation.projection import essential_inputs
 from esolangs.languages.monotonic_boolfuck.walk import walk
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
@@ -47,4 +48,8 @@ def _check_constants() -> None:
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Monotonic Boolfuck") == 21439
-    check_walks("Monotonic Boolfuck", lambda table, n: [walk(table, n) or ""], 1)
+    check_walks(
+        "Monotonic Boolfuck",
+        lambda table, n: [walk(table, essential_inputs(table, n), n) or ""],
+        1,
+    )

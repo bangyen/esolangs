@@ -69,7 +69,7 @@ def test_a_jump_line_the_next_group_repeats_is_left_out() -> None:
 def test_constants_read_first_and_leave_the_next_record(
     subtests: pytest.Subtests,
 ) -> None:
-    for n in [1, 3, 4, 5, 6, 8, 12]:
+    for n in [1, 3, 4, 5, 6, 8, 12, 13]:
         with subtests.test(n=n):
             from esolangs.languages.brainif.interpreter import run
 
@@ -79,7 +79,8 @@ def test_constants_read_first_and_leave_the_next_record(
                         "BrainIf", bit * (1 << n), **options
                     ).source
                     if not options:
-                        assert len(program) == 28 * n + (770 if bit == "0" else 11)
+                        tree, walk = (770, 916) if bit == "0" else (11, 175)
+                        assert len(program) == min(28 * n + tree, 15 * n + walk)
                     rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
                     for row in rows:
                         io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)

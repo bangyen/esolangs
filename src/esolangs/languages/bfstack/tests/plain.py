@@ -1,7 +1,5 @@
 """The simplest BFStack generator: a tree that adds the row's answer to a digit."""
 
-from esolangs.generation.projection import WeightedLookup
-
 
 def plain(table: str) -> str:
     def tree(rows: str) -> str:
@@ -17,12 +15,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": (
-        "input_weights",
-        lambda table, n: WeightedLookup(
-            tuple(1 << k for k in reversed(range(n))), table
-        ),
-    ),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "byte index": ("_BLOCK_INPUTS", 0),
     "popped codes": ("_popped", None),
     "groups of codes": ("_group_inputs", 0),

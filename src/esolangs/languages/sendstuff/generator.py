@@ -26,7 +26,7 @@ from collections import Counter
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, _tokens, balance_score
@@ -60,12 +60,13 @@ def sendstuff(truth_table: str) -> str:
     # A short program reads its inputs one at a time.
     if n < 7:
         return tree
-    used = essential_inputs(truth_table, n)
-    inner = read_at(truth_table, used, n)
-    programs = [tree, remainder_test(inner, n, used), count_test(inner, n, used)]
-    # The constant's first four inputs have factors of their own.
-    if len(used) >= 5:
-        programs.append(constant_table(inner, n, used))
+    programs: list[str | None] = [tree]
+    for used in readings(truth_table, n):
+        inner = read_at(truth_table, used, n)
+        programs += remainder_test(inner, n, used), count_test(inner, n, used)
+        # The constant's first four inputs have factors of their own.
+        if len(used) >= 5:
+            programs.append(constant_table(inner, n, used))
     return min(filter(None, programs), key=len)
 
 

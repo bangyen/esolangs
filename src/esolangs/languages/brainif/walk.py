@@ -11,15 +11,14 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping
 
 from esolangs.generation.machine import Machine, machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at
 from esolangs.languages.brainif._assembly import _climb, _resolve
 
 type _Moves = Mapping[int, tuple[int | None, int | None]]
 
 
-def walk(table: str, n: int) -> str | None:
+def walk(table: str, used: list[int], n: int) -> str | None:
     """Return the walk, or None for a constant or past the state cap."""
-    used = essential_inputs(table, n)
     if not used:
         return None
     # Leading ignored inputs are moves like any: a cell for them would sit

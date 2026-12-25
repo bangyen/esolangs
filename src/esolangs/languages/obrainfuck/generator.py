@@ -24,9 +24,9 @@ from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.raw_index import PRINT, add, chain_inputs, place_lookup, read
@@ -149,17 +149,18 @@ def _units(amount: int) -> str:
 def obrainfuck(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` after consuming all inputs."""
     n = _validate_truth_table(truth_table)
-    used = essential_inputs(truth_table, n)
-    rows = read_at(truth_table, used, n)
-    programs = [place_lookup(rows, used, n)]
-    programs += [
-        _weighted(summed)
-        for summed in signed_sums(input_weights(truth_table, n))
-        # The index and its start fit a byte.
-        if len(summed.outputs) < 256
-    ]
-    if len(used) > 1:
-        programs.append(_grouped(rows, used, n))
+    programs = []
+    for used in readings(truth_table, n):
+        rows = read_at(truth_table, used, n)
+        programs.append(place_lookup(rows, used, n))
+        programs += [
+            _weighted(summed)
+            for summed in signed_sums(input_weights(truth_table, n, essential=used))
+            # The index and its start fit a byte.
+            if len(summed.outputs) < 256
+        ]
+        if len(used) > 1:
+            programs.append(_grouped(rows, used, n))
     if (constant := _constant(truth_table, n)) is not None:
         programs.append(constant)
     if found := machine(truth_table):
