@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from functools import cache, reduce
 from itertools import product
+from operator import itemgetter
 from typing import NamedTuple
 
 from esolangs.generation.projection import InputProjection
@@ -153,11 +154,11 @@ def _laid(root: Node, unit: int) -> _Lay:
         entry, y, x = node, 0, 0
         stroke = [(0, 0)]
         while node.op != "?":
-            segments = _op_segments(node.op, 1, short_runs=True)
-            if node.op == "i" and (tip is None or len(stroke) > 1):
-                # Only the first read needs two units, off the start arrow.
-                segments[0] = segments[0][0], 1
-            for (dy, dx), run in segments:
+            # One unit clears the extractor's three-quarter-unit probe.  Only the
+            # first read needs two, off the start arrow.
+            first = node.op == "i" and tip is not None and len(stroke) == 1
+            kink = _op_segments(node.op, 1)[1:-1]
+            for (dy, dx), run in [(_DOWN, 1 + first), *kink, (_DOWN, 1)]:
                 y, x = y + dy * run * unit, x + dx * run * unit
                 stroke.append((y, x))
             if node.next is None:
@@ -173,18 +174,14 @@ def _laid(root: Node, unit: int) -> _Lay:
                 for child, side in zip((node.zero, node.nonzero), _SIDES, strict=True)
             )
 
-            def size(pair: tuple[_Placed, _Placed]) -> int:
-                """Half the perimeter with ``pair`` on the stem."""
+            hung = []
+            for pair in product(zero, nonzero):
                 parts = [part for child in pair for part in child.parts]
                 drop = _drop(parts, tip)
                 under = [(a + drop, b + drop, c, d) for a, b, c, d in parts]
                 top, bottom, left, right = reduce(_union, under, box)
-                return bottom - top + right - left
-
-            pair = min(product(zero, nonzero), key=size)
-            parts = [part for child in pair for part in child.parts]
-            drop = _drop(parts, tip)
-            under = [(a + drop, b + drop, c, d) for a, b, c, d in parts]
+                hung.append((bottom - top + right - left, drop, under, pair))
+            _, drop, under, pair = min(hung, key=itemgetter(0))
             box, core = reduce(_union, under, box), reduce(_union, under, core)
             children = [
                 child._replace(at=(child.at[0] + drop, child.at[1])) for child in pair

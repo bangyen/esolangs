@@ -8,6 +8,7 @@ from dataclasses import dataclass
 # sideways at once -- the true 45-degree kink measured from the wiki (the
 # `+` opcode's middle run was `(-1, 1)` per step), not two orthogonal legs.
 _FORWARD = (1, 0)
+_DIAG_RIGHT, _DIAG_LEFT = (1, -1), (1, 1)
 
 
 def _turn_right(d: tuple[int, int]) -> tuple[int, int]:
@@ -18,20 +19,6 @@ def _turn_right(d: tuple[int, int]) -> tuple[int, int]:
 def _turn_left(d: tuple[int, int]) -> tuple[int, int]:
     dy, dx = d
     return -dx, dy
-
-
-def _diag_right(d: tuple[int, int]) -> tuple[int, int]:
-    """Forward-and-right diagonal: one step in ``d``, one step turned right."""
-    dy, dx = d
-    ry, rx = _turn_right(d)
-    return dy + ry, dx + rx
-
-
-def _diag_left(d: tuple[int, int]) -> tuple[int, int]:
-    """Forward-and-left diagonal: one step in ``d``, one step turned left."""
-    dy, dx = d
-    ly, lx = _turn_left(d)
-    return dy + ly, dx + lx
 
 
 def _rotate(d: tuple[int, int], heading: tuple[int, int]) -> tuple[int, int]:
@@ -58,48 +45,40 @@ def _rotate(d: tuple[int, int], heading: tuple[int, int]) -> tuple[int, int]:
 _OPS: dict[str, list[tuple[tuple[int, int], int]]] = {
     ">": [
         (_FORWARD, 2),
-        (_diag_right(_FORWARD), 1),
+        (_DIAG_RIGHT, 1),
         (_turn_left(_FORWARD), 1),
         (_FORWARD, 2),
     ],
     "<": [
         (_FORWARD, 2),
-        (_diag_left(_FORWARD), 1),
+        (_DIAG_LEFT, 1),
         (_turn_right(_FORWARD), 1),
         (_FORWARD, 2),
     ],
     "i": [
         (_FORWARD, 2),
-        (_diag_right(_FORWARD), 1),
+        (_DIAG_RIGHT, 1),
         (_turn_left(_FORWARD), 2),
-        (_diag_right(_FORWARD), 1),
+        (_DIAG_RIGHT, 1),
         (_FORWARD, 2),
     ],
     "o": [
         (_FORWARD, 2),
         (_turn_left(_FORWARD), 1),
-        (_diag_right(_FORWARD), 2),
+        (_DIAG_RIGHT, 2),
         (_turn_left(_FORWARD), 1),
         (_FORWARD, 2),
     ],
 }
 
 
-def _op_segments(
-    op: str, count: int, *, short_runs: bool = False
-) -> list[tuple[tuple[int, int], int]]:
-    """Look up one kink, preserving its non-straight legs."""
+def _op_segments(op: str, count: int) -> list[tuple[tuple[int, int], int]]:
+    """Look up one kink."""
     if op == "+":
-        segments = [(_FORWARD, 2), (_diag_right(_FORWARD), count), (_FORWARD, 2)]
-    elif op == "-":
-        segments = [(_FORWARD, 2), (_diag_left(_FORWARD), count), (_FORWARD, 2)]
-    else:
-        segments = _OPS[op]
-    if short_runs:
-        # One unit clears the extractor's three-quarter-unit probe. Reads
-        # keep their lead-in so the start arrow stays clear of the first kink.
-        return [(_FORWARD, 2 if op == "i" else 1), *segments[1:-1], (_FORWARD, 1)]
-    return segments
+        return [(_FORWARD, 2), (_DIAG_RIGHT, count), (_FORWARD, 2)]
+    if op == "-":
+        return [(_FORWARD, 2), (_DIAG_LEFT, count), (_FORWARD, 2)]
+    return _OPS[op]
 
 
 @dataclass
