@@ -9,6 +9,7 @@ essential inputs, last to first, through two interleaved combs. Each leaf pushes
 the table bits its row leaves open, and one shared mux picks among them by the
 other inputs, read as they are needed. The walk (:mod:`.walk`) loops over the
 inputs for a table few states answer. The smaller grid ships.
+A constant table is one row: the reads, its digit and the tail.
 
 Size:
     O(T) characters, n=4 parity: 515 chars (walk),
@@ -17,6 +18,7 @@ Size:
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
@@ -27,6 +29,8 @@ from esolangs.runtime._program import Program
 _BYTE = (Command.INPUT,) * 8
 _READ = _BYTE + (Command.XOR,) * 7
 _DISCARD = _BYTE + (Command.AND,) * 7 + (Command.OR,)
+#: No previous bit exists: keep the explicit zero.
+_FIRST_DISCARD = (*_DISCARD[:-1], Command.NOP)
 _DIGITS = (Command.ZERO, Command.ONE)
 _TAIL = (
     (
@@ -64,6 +68,9 @@ type _Cells = dict[tuple[int, int], int]
 def bifunge(truth_table: str) -> str:
     """Emit a playfield: the lookup, or the walk where that is smaller."""
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        reads = _FIRST_DISCARD + _DISCARD * (n - 1)
+        return _render([bytearray((*reads, _DIGITS[int(bit)], *_TAIL))])
     best = _render(rows(_lookup(truth_table)))
     if (found := machine(truth_table)) is not None:
         best = min(best, _render(walk(found, n, _READ, _TAIL)), key=grid_rank)
@@ -71,21 +78,13 @@ def bifunge(truth_table: str) -> str:
 
 
 def _lookup(truth_table: str) -> _Cells:
-    """Push the chunk the first inputs pick; the rest select its bit.
-
-    A constant table has no inputs to route by: its digit follows the reads.
-    """
+    """Push the chunk the first inputs pick; the rest select its bit."""
     weights, table = input_weights(truth_table, _validate_truth_table(truth_table))
     reads = [bytes(_READ if weight else _DISCARD) for weight in weights]
     if not weights[0]:
-        # No previous bit exists: keep the explicit zero.
-        reads[0] = bytes((*_DISCARD[:-1], Command.NOP))
+        reads[0] = bytes(_FIRST_DISCARD)
     live = [at for at, weight in enumerate(weights) if weight]
     cells: _Cells = {}
-    if not live:
-        answer = bytes((_DIGITS[int(table)], *_TAIL))
-        _snake(cells, b"".join(reads) + answer, 0, 1, _LANE)
-        return cells
     m = len(live) // 2
     front = len(live) - m
     split = live[front - 1] + 1

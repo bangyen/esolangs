@@ -8,7 +8,7 @@ plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-16
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table only discards its inputs and prints a digit, and a constant half pushes as many bits as any: a constant table is 589 chars at n=8, a constant half 3,217, random 3,217"
+folding_constant = "there is no tree to fold; a constant table only discards its inputs and prints a digit, and a constant half pushes as many bits as any: a constant table is 581 chars at n=8, a constant half 3,217, random 3,217"
 
 [proof_status]
 labels = ["linear lookup"]
