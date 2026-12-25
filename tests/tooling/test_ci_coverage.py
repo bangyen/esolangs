@@ -11,6 +11,8 @@ import coverage
 import pytest
 import yaml
 
+from tests.proofs.deep.__main__ import selected
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -218,3 +220,20 @@ def test_failure_log_uploads_are_unconditional_and_unique() -> None:
                 if "notes/benchmarks" in upload["with"]["path"]:
                     assert upload["if"] == "always()"
                     assert "notes/verification" in upload["with"]["path"]
+
+
+def test_the_weekly_legs_split_the_by_hand_band_exactly() -> None:
+    jobs = yaml.safe_load((ROOT / ".github/workflows/weekly.yml").read_text())["jobs"]
+    deep = jobs["deep-proofs"]
+    command = deep["steps"][-1]["run"]
+    assert command.endswith("tests.proofs.deep by-hand ${{ matrix.proofs }}")
+    names = [proof.name for proof in selected("by-hand")]
+    ran: list[str] = []
+    for flags in deep["strategy"]["matrix"]["proofs"]:
+        words = shlex.split(flags)
+        given = list(zip(words[::2], words[1::2], strict=True))
+        only = [name for flag, name in given if flag == "--only"]
+        skip = [name for flag, name in given if flag == "--skip"]
+        assert {*only, *skip} <= set(names)
+        ran += [n for n in names if n not in skip and n in (only or [n])]
+    assert sorted(ran) == sorted(names)

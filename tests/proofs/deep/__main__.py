@@ -97,9 +97,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--list", action="store_true", help="print the registry and run nothing"
     )
+    parser.add_argument("--only", action="append", default=[], metavar="PROOF")
+    parser.add_argument("--skip", action="append", default=[], metavar="PROOF")
     args = parser.parse_args(argv)
 
     proofs = selected(args.band)
+    if unknown := {*args.only, *args.skip} - {p.name for p in proofs}:
+        parser.error(f"no such proof in band {args.band!r}: {sorted(unknown)}")
+    proofs = [
+        p
+        for p in proofs
+        if p.name not in args.skip and p.name in (args.only or [p.name])
+    ]
     if args.list:
         for proof in discover():
             print(f"{proof.band:8s} {proof.cost:6.1f}s  {proof.name}")
