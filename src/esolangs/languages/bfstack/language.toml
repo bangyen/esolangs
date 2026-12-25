@@ -14,7 +14,7 @@ admitted = 2020-07-08T17:23:03-04:00
 bf_derivative = true
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table is its reads and one digit (58 chars at n=8), and a constant half only repeats a code: 1,036 or 1,066 chars at n=8 against 1,268 for random"
+folding_constant = "there is no tree to fold; a constant table is its reads and one digit (58 chars at n=8), and a constant half only repeats a code: 1,020 chars at n=8 for zeros and 1,178 for ones, against 1,129 for random"
 
 [proof_status]
 labels = ["minterms"]

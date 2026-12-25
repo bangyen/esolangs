@@ -231,7 +231,9 @@ divisor in one, a square a place of its weight and a division.  A divisor
 benchmark tables.  Its table registers are already the searched best of
 12,936 sets.  Of a random n = 12 program 92% spells the table's integer, 6
 characters a statement and 2.15 bits; the best of 693 sets whose second shift
-register is a digit too saves 7.4% of that (2026-12-25).
+register is a digit too saves 7.4% of that (2026-12-25).  A string that a
+loop writes does not help: the pointers into it would be spelled in the
+same statements, at as many bits.
 Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted

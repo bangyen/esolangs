@@ -9,9 +9,12 @@ bf_derivative = true
 # Counting n=14 takes 28 s.
 generation_work = 12
 
+[catalogue]
+folding_constant = "a walk goes past every answer, so no span is skipped; a constant table is its slots and one digit (at most 11 chars at n=8), and a constant half only changes the marks: 410 chars at n=8 for zeros and 540 for ones, against 472 for random"
+
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a pointer walk, whose flags step the pointer to the row's index, the inputs weighing as the row's bits or as a sum a few values of which decide the table; a packed word lookup, a tree of the leading inputs over words walked back once, whose suffix inputs fold the selected word down to one answer; and one loop walking a small state machine over the inputs"
+qualification = "a pointer walk, whose flags step the pointer to the row's index, the inputs weighing as the row's bits or as a sum a few values of which decide the table; the last inputs may branch instead, each arm walking past its own answers and off the tape; and one loop walking a small state machine over the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 16, "2" = 16, "3" = 18, "4" = 16, "5" = 18, "6" = 18, "7" = 20 }, source_units = 20 }
@@ -73,7 +76,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2588
+size = 1716
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -99,15 +102,13 @@ version = 3
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 
 [resource_evidence.execution]
-# The word route folds its 2^k-cell word in each of k ~ n/2 suffix stages:
-# Theta(2^k k) = sqrt T log T, in sqrt T's poly n allowance.
-# The pointer walk's T commands win random tables only through n=11.
+# The last inputs that branch leave steps and walks of O(sqrt T) commands:
+# 111, 200, 349 and 683 at most on random tables at n=8, 10, 12 and 14.
 growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The word route parks its suffix bits past the inputs and the word, so the
-# pointer passes the input walk's 3n (n=8: cell 32, a bit more than 24).
+# The tape has a cell a character of the program.
 growth = "linear"
 unit = "bits"
 
@@ -124,59 +125,35 @@ tests = [
     "src/esolangs/languages/smallfuck/tests/test_smallfuck.py::test_oracle_controls",
 ]
 
-[ablations.answer_words]
+[ablations.branches]
 kind = "measurement"
-audited = 2026-12-03
+audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2588 }
+source = { unit = "chars", value = 1716 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "One flag per answer lies in the gap before the suffix inputs, so a run costs sqrt T commands where the pointer walk costs T. On the 12 benchmark tables at n=8, 10 and 12 it saves 4.7% in size and shortens 5, and cuts commands to halt by 18.5% on the same 5; no program is longer with it. Flags for the zeros of a word whose zeros end sooner saved nothing there."
-
-[ablations.one_way_words]
-kind = "measurement"
-audited = 2026-12-19
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2588 }
-scale = 1
-rows = [0, 341, 682, 1023]
-budget = 10
-band = "fast"
-construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "Both arms of a prefix fork finish past the word's last mark, beside the moved suffix bits, so no word is walked back; the narrow word before the suffix inputs is gone. Random tables, old to new: 1.2 percent at n=6, 13.6%, 11.8% at n=7 and 8 (200 each), 21.7% at n=10, 28.7% at n=12, 33.8% at n=14; 60 of 200 grew at n=6, none above (notes/five-20261219/walks_measure.py). The existing width rule stays the best of every k at n=6..16."
-
-[ablations.far_suffix_20261217]
-kind = "measurement"
-audited = 2026-12-17
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2588 }
-scale = 1
-rows = [0, 341, 682, 1023]
-budget = 10
-band = "fast"
-construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "A wide word takes max(bl(r), (r-1)//2) suffix bits (bl(r) alone until 2026-12-18; (r-1)//2 saves 18.1% at n=15) and moves them past the inputs and the word (cell max(3n, 2h + 2^k)), racing the narrow word. Seed 1847 at ten inputs fell from 6362 to 4139 characters. Random tables (200 at n=6..8, 20 at n=9/10, 4 at n=11): 0% n=6, 5.3% n=7, 17.7% n=8, 28.7% n=9, 35.3% n=10, 16.2% n=11; one suffix bit fewer saves 2.2% at n=8 and one more 0%. Without the move the wide word overruns the suffix cells and loses 19.9% at n=6. Every row correct on 15 tables at n=6..10, one with an ignored input; reading the suffix bits one cell off gets 109/256 rows wrong. The narrow word it raced went with [ablations.one_way_words]."
+notes = "The pointer walk spent T of its 2.5T chars stepping to the row. The last inputs now stand side by side where the pointer stops, and each picks an arm that walks past its own answers and off the left end, which halts. An arm costs about 8 chars and each input halves the steps, so 1 to 6 inputs branch at n=4 to 14. Switched off alone: 0.861 over the 12 benchmark tables and 0.632 on three random tables at n=12. Mean chars on three random tables before and after: n=8 660 / 479, n=10 2571 / 1712, n=12 9490 / 6492, n=14 31259 / 25209. It replaces a lookup of a word of about sqrt T answers, 0.971 beside it with one table shorter (select at n=12, 2279 against 6488) and no fewer steps: the most a row takes, about 6 sqrt T, is 111, 200, 349 and 683 at n=8, 10, 12 and 14."
 
 [ablations.pointer_walk]
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2588 }
+source = { unit = "chars", value = 1716 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "Each one-character slot flags the cell under the pointer and `[>]`, with as many `>` as the input's row weight, steps on when it is set, so the pointer stops at cell 3 plus the row's index; a leftward walk paints each answer and the index's lands on cell 2. A table symmetric in its essential inputs weighs each 1: at n=12 majority fell from 4674 to 70 characters, mod-3 8803 to 69, AND 447 to 65 and parity 204 to 69. Binary weights cost 2.5T + 3n: random tables (three a size, seeds 7000+n+s) fell 78.4/72.3/74.2/66.5/56.7/47.6/31.7/19.1/4.4% at n=3..11 and tie at n=12, where the word lookup stays; seed 1847 at ten inputs fell from 3231 to 2591. The 256 three-input tables total 7054 characters against 30627 and the four-input maximum is 61 against 239. Every row right on 1776 tables through four inputs at five widths and 276 more at n=5..11, with and without ignored inputs; a dropped mark gets 35 of 128 rows wrong and a dropped step 131 of 256 (notes/smallfuck-count/verify.py, measure.py). The pair is the same for every table (tests/proofs/test_conventions.py): `>` slots, 28 characters for that majority, would give each route its own."
+notes = "Each one-character slot flags the cell under the pointer and `[>]`, with as many `>` as the input's row weight, steps on when it is set, so the pointer stops at cell 3 plus the row's index; a leftward walk paints each answer and the index's lands on cell 2. A table symmetric in its essential inputs weighs each 1: at n=12 majority fell from 4674 to 70 characters, mod-3 8803 to 69, AND 447 to 65 and parity 204 to 69. Binary weights cost 2.5T + 3n: random tables (three a size, seeds 7000+n+s) fell 78.4/72.3/74.2/66.5/56.7/47.6/31.7/19.1/4.4% at n=3..11 against the word lookup of the time; seed 1847 at ten inputs fell from 3231 to 2591. The 256 three-input tables total 7054 characters against 30627 and the four-input maximum is 61 against 239. Every row right on 1776 tables through four inputs at five widths and 276 more at n=5..11, with and without ignored inputs; a dropped mark gets 35 of 128 rows wrong and a dropped step 131 of 256 (notes/smallfuck-count/verify.py, measure.py). The pair is the same for every table (tests/proofs/test_conventions.py): `>` slots, 28 characters for that majority, would give each route its own."
 
 [ablations.class_weights]
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2588 }
+source = { unit = "chars", value = 1716 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10

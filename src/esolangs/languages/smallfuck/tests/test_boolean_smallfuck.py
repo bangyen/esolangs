@@ -1,4 +1,4 @@
-"""Executed tests for the Smallfuck pointer walk, word lookup and state walk."""
+"""Executed tests for the Smallfuck pointer walk, its branches and the state walk."""
 
 import random
 from itertools import pairwise
@@ -8,14 +8,12 @@ import pytest
 import esolangs
 from esolangs import run as execute
 from esolangs._bindings import TEMPLATE_CHAR
-from esolangs.languages.smallfuck.generator import smallfuck
+from esolangs.generation.projection import input_weights
+from esolangs.languages.smallfuck.generator import _branching, smallfuck
 from esolangs.languages.smallfuck.interpreter import run
-from esolangs.languages.smallfuck.lookup import word_lookup
-from esolangs.languages.smallfuck.tests.witnesses import resource_tables
 from esolangs.languages.smallfuck.walk import walk
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import run_filled
-from tests.support.witness_tables import dense
 
 
 @pytest.mark.parametrize("n", range(1, 4))
@@ -131,7 +129,6 @@ def test_dense_tables_index_rows_with_the_pointer(dropped: tuple[int, ...]) -> N
         for row in range(1 << n)
     )
     template = smallfuck(table)
-    assert template.count("[") == len(kept)
     for row in range(1 << n):
         assert _filled(template, row, n) == table[row]
     # One step fewer in the walk reads the neighbouring row.
@@ -164,46 +161,23 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     maximum = max(
         len(smallfuck(f"{word:016b}")) for word in range(start, start + 32768)
     )
-    assert maximum <= 59
-    if prefix == 1:  # The attaining table starts with 1.
-        assert maximum == 57
+    assert maximum == 53
 
 
-@pytest.mark.parametrize(
-    ("n", "table", "size"),
-    [(8, dense(8), 1278), (10, dense(10), 3239)],
-    ids=["n8", "n10"],
-)
-def test_the_word_lookup_answers_dense_tables(n: int, table: str, size: int) -> None:
-    layout = word_lookup(table, n, [*range(n)])
-    assert layout is not None
-    assert len(layout.source) == size
-    for row in range(0, 1 << n, 5):
-        assert _filled(layout.source, row, n) == table[row]
-
-
-def test_unmarked_word_ends_keep_the_suffix_bits_clear() -> None:
-    """The fold reads all w cells, so the bits stay past them, marked or not."""
-    n = 11  # Words of 32 rows, the last 28 zero, after six prefix bits.
-    words = [f"{1 + (i * 7 + i // 15) % 15:04b}" + "0" * 28 for i in range(64)]
-    table = "".join(words)
-    layout = word_lookup(table, n, [*range(n)])
-    assert layout is not None
-    rows = range(0, 1 << n, 5)
-    assert [_filled(layout.source, r, n) for r in rows] == [table[r] for r in rows]
-
-
-@pytest.mark.parametrize("dropped", [(0, 6), (3, 7), (4, 5)])
-def test_word_lookup_clears_discarded_input_cells(dropped: tuple[int, int]) -> None:
-    (word,) = resource_tables(6)
-    kept = [i for i in range(8) if i not in dropped]
+@pytest.mark.parametrize("dropped", [(), (0, 6), (3, 7), (6, 7)])
+def test_last_inputs_branch_around_ignored_ones(dropped: tuple[int, ...]) -> None:
+    """Flags of ignored inputs stand among the steps, the branches and after them."""
+    n = 8
+    kept = [i for i in range(n) if i not in dropped]
+    rows = f"{random.Random(5).getrandbits(1 << len(kept)):0{1 << len(kept)}b}"
     table = "".join(
-        word[int("".join(f"{row:08b}"[i] for i in kept), 2)] for row in range(256)
+        rows[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)] for row in range(1 << n)
     )
-    layout = word_lookup(table, 8, kept)
+    layout = _branching(input_weights(table, n))
     assert layout is not None
-    for row in range(len(table)):
-        assert _filled(layout.source, row, 8) == table[row]
+    assert layout.source.count("[") > len(kept)  # Two inputs or more branch.
+    for row in range(1 << n):
+        assert _filled(layout.source, row, n) == table[row]
 
 
 @pytest.mark.medium
