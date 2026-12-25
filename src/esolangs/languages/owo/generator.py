@@ -187,7 +187,7 @@ def owo(truth_table: str) -> str:
     stops = [-1, *used]
     reads = ["," * (at - before - 1) + _READ for before, at in pairwise(stops)]
     programs = [_chunked(table, reads)]
-    if (summed := signed_sum(table, len(used))) is not None:
+    if used and (summed := signed_sum(table, len(used))) is not None:
         programs.append(_summed(summed, reads))
     # Trailing inputs the table ignores are read into the index cell or a spent one.
     ended = "," * (n - 1 - stops[-1]) + ">.!"
