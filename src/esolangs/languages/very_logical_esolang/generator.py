@@ -305,9 +305,8 @@ def very_logical_esolang(truth_table: str) -> str:
 
 
 #: CC spellings of λI terms (each variable used, as the basis has no K),
-#: by the bracket abstraction above with ``B`` and ``W`` written out.
+#: by the bracket abstraction above with ``B`` written out.
 _CC_B = "C(G(CC)(GI))"
-_CC_W = "C(G(C(LI))(CC))"
 #: ``FINAL p s = p I s``: the last absorber takes every entry and hands them
 #: to the selector, so nothing is dropped.
 _FINAL = "CII"
