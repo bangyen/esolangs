@@ -54,11 +54,21 @@ def _chunked(value: int, digits: int) -> str:
     return f">{first}>{bits}{{{steps}$"
 
 
+def _places(weights: Sequence[int]) -> bool:
+    """Whether the inputs with a weight have the row's own."""
+    used = [weight for weight in weights if weight]
+    return used == [1 << at for at in reversed(range(len(used)))]
+
+
 def _line(weights: Sequence[int], low: int, table: str, digits: int = 0) -> str:
     """Print the entry at the sum less ``low``; 48 and 2 wait on the stack."""
     parts = [str(-low)]
+    places = _places(weights)
     for weight in weights:
-        if weight:
+        if weight and places:
+            # The 2 on the stack doubles the row.
+            parts.append("*>,%{<+$")
+        elif weight:
             scaled = f"{abs(weight)}*${{" if abs(weight) > 1 else ""
             parts.append(f">,%{{{scaled}<{'-' if weight < 0 else '+'}$")
         else:

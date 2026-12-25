@@ -183,7 +183,7 @@ def test_stacked_operands_survive_every_layout() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 10835
+    assert three_input_corpus_size("Super SNUSP") == 10530
 
 
 def test_walks_run_the_loop_once_an_input() -> None:
