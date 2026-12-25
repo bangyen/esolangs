@@ -2,8 +2,8 @@
 
 Tape a holds the answers and each set input steps the pointer by its weight
 (:func:`_summed`): the row's, or a sum's a few of which decide the table.  From
-five inputs a banked layout keeps the input bits on tape b, and a one-hot
-selector on tape a dispatches to a shared suffix word by even label
+five inputs a banked layout keeps the input bits on tape b, and a row of ones
+on tape a dispatches to a shared suffix word by even label
 (:func:`esolangs.languages.nandypants._banks.bank_lookup`).  A table that few
 states answer (:mod:`esolangs.generation.machine`) loops a block a state under
 a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 127 chars.  A
@@ -11,7 +11,7 @@ constant table may just read its inputs and print.
 
 Size:
     About 5.5T characters as a row, Theta(T) in banks; n=4 parity: 80
-    chars. n=10 random 1847: 1,414 chars, n=12 random: 4,280 chars.
+    chars. n=10 random 1847: 1,150 chars, n=12 random: 3,392 chars.
 
 Decisions:
     A space separates adjacent labels, since any digit run is one number.
