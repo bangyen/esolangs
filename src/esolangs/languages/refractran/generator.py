@@ -200,8 +200,8 @@ def _layouts(table: str) -> list[TemplateLayout]:
     """The diagram, the bank and the sum, or a constant table's one product."""
     n = _validate_truth_table(table)
     if (bit := constant_output(table)) is not None:
-        # No fraction: every input is on 3, so the 2 or the 1 says the answer.
-        return [fraction_template([3] * n, [], root="21"[int(bit)])]
+        # No fraction: every input is on 3, so a 2 or none says the answer.
+        return [fraction_template([3] * n, [], root="2" * (bit == "0"))]
     layouts = [_diagram(table, n)]
     kept = len(essential_inputs(table, n))
     layouts += [_bank(table, n, inside) for inside in _INSIDE if inside <= kept]
