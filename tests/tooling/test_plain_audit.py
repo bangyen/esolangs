@@ -72,7 +72,6 @@ obrainfuck
 one_866_025_4037
 owo
 qrain
-refractran
 rotfuck
 s_bleq
 shakespeare

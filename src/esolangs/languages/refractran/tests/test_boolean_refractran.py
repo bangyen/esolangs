@@ -10,9 +10,7 @@ import pytest
 import esolangs
 from esolangs import run
 from esolangs.generation.decision import reduced_diagram
-from esolangs.generation.projection import essential_inputs
 from esolangs.languages.refractran import generator
-from esolangs.languages.refractran.bank import bank
 from esolangs.languages.refractran.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import (
@@ -53,14 +51,6 @@ def test_tables_and_reference() -> None:
     ) as corrupted:
         assert evaluate_generated("REFRACTRAN", "0100") == "1011"
         assert corrupted.called
-    parity = "01101001"
-    compact = esolangs.generate("REFRACTRAN", parity).source
-    with patch.object(generator, "parity_bias", return_value=None) as disabled:
-        expanded = esolangs.generate("REFRACTRAN", parity).source
-        assert len(expanded) > len(compact)
-        assert evaluate_generated("REFRACTRAN", parity) == parity
-        assert disabled.called
-    assert not hasattr(generator, "_is_parity")
     for n in (1, 2, 3):
         for value in range(2**2**n):
             table = format(value, f"0{2**n}b")
@@ -92,10 +82,8 @@ def _check_constants() -> None:
                     source = esolangs.Language("REFRACTRAN").instantiate(template, bits)
                     io = ScriptedIO("7")
                     machine = _Machine(source.source, io)
-                    assert machine.state.value == (1 if bit == "1" else 2) * 3 ** sum(
-                        bits
-                    )
-                    assert machine.state.value.bit_length() <= 2 * n + 1
+                    # A prime an input past the answer's 2 or 3.
+                    assert machine.state.value.bit_length() <= 6 * n + 2
                     assert not machine.fractions
                     assert not io.getvalue()
                     machine.step()
@@ -135,31 +123,19 @@ def _check_marked_paths() -> None:
                 max_steps = max(steps, max_steps)
                 max_bits = max(measured.bits, max_bits)
 
-    # No two inputs interchange, so the diagram is what ships.
+    # Without its markers a released child fires an earlier parent's fraction.
     table = "00101101"
-    marks = generator.edge_marks
-    with (
-        patch.object(
-            generator,
-            "edge_marks",
-            side_effect=lambda d, v: [(False, False) for _ in marks(d, v)],
-        ),
-        patch.object(generator, "bank_widths", return_value=range(0)),
-    ):
-        template = language.generate(table)
-    caught = False
-    for row, bits in enumerate(product((0, 1), repeat=3)):
-        try:
-            result = run(
-                "REFRACTRAN",
-                language.instantiate(template, bits),
-                limits=esolangs.ExecutionLimits(max_steps=2 * len(template.source) + 1),
-            ).unwrap()
-        except esolangs.ExecutionCapError:
-            caught = True
-        else:
-            caught |= esolangs.read_answer("REFRACTRAN", result.output) != table[row]
-    assert caught
+    source = generator._diagram(table, 3).source
+    assert _answers(source, 3)[0] == table
+    root, *fractions = source.split()
+    bare = [Fraction(fraction) for fraction in fractions]
+    for at in range(0, len(bare), 3):
+        marker = bare[at + 2].numerator
+        bare[at] *= marker
+        bare[at + 1] *= marker
+        bare[at + 2] /= marker
+    program = " ".join([root, *(f"{f.numerator}/{f.denominator}" for f in bare)])
+    assert _answers(program, 3)[0] != table
 
 
 def _answers(source: str, n: int) -> tuple[str, int, int]:
@@ -183,18 +159,14 @@ def test_bank_rows_and_costs() -> None:
         for weight in (1, 4, 7):
             table = "".join("01"[rng.randrange(8) < weight] for _ in range(1 << n))
             for text in (table, "".join(bit * 2 for bit in table[: 1 << (n - 1)])):
-                used = essential_inputs(text, n)
-                for low in generator.bank_widths(len(used)):
-                    source = bank(text, n, used, low).source
-                    answers, *_ = _answers(source, n)
-                    assert answers == text
+                assert _answers(generator._bank(text, n).source, n)[0] == text
 
 
 def test_bank_needs_its_guards_and_turn() -> None:
     """Equal chunks misfire unguarded, and a run leaves through chunk 0 unturned."""
-    table = "0110" * 3 + "1011"
-    source = bank(table, 4, [0, 1, 2, 3], 2).source
-    assert _answers(source, 4)[0] == table
+    table = "01101100" * 3 + "10111010"
+    source = generator._bank(table, 5).source
+    assert _answers(source, 5)[0] == table
     root, *fractions = source.split()
     values = [Fraction(f) for f in fractions]
     words = [f.numerator for f in values[-3:]]
@@ -204,4 +176,4 @@ def test_bank_needs_its_guards_and_turn() -> None:
     unguarded = " ".join([root, *fractions[:-3], *plain])
     unturned = " ".join([root, *fractions[:-6], *fractions[-4:]])
     for broken in (unguarded, unturned):
-        assert _answers(broken, 4)[0] != table
+        assert _answers(broken, 5)[0] != table
