@@ -8,24 +8,24 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 Worst of three random tables' size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; 2D languages and images count area.  Measured 2026-12-25 with
-`notes/counting/gap_area.py` on 106 generators, median 4.8 at n=12.  The top 26,
+`notes/counting/gap_area.py` on 106 generators, median 4.1 at n=12.  The top 26,
 n=12 / n=14:
 
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
-| Line | 1,354 / 1,236 | Blindfolded Arithmetic | 10.9 / 10.3 |
-| COD | 177 / 174 | OwO | 10.5 / 9.9 |
-| SLOW ACV MAMMALIAN | 75.0 / 69.4 | BFStack | 10.2 / 9.9 |
-| Clockwise | 28.9 / 28.7 | Jumpless Language | 9.7 / 9.1 |
-| Shakespeare | 23.0 / 18.7 | Vines | 9.6 / 7.7 |
-| BrainIf | 21.1 / 16.7 | Suffolk | 9.5 / 8.9 |
-| Collatz Multiverse | 19.4 / 14.1 | Bifunge | 9.3 / 7.7 |
-| Malbolge | 18.7 / 8.1 | 1 + i | 9.3 / 9.2 |
-| 2D-Reverse | 17.9 / 16.0 | Markont | 9.0 / 8.0 |
-| Bitdeque | 17.5 / 15.8 | Lorry | 8.9 / 7.4 |
-| Chicken | 15.2 / 14.0 | StackFlow | 8.8 / 6.4 |
-| Back | 13.3 / 10.9 | Caballo | 8.8 / 8.7 |
-| Backstroke | 12.1 / 10.7 | cheeseburger | 8.8 / 6.0 |
+| Line | 1,354 / 1,236 | Bifunge | 9.3 / 7.7 |
+| COD | 177 / 174 | OwO | 8.5 / 7.6 |
+| SLOW ACV MAMMALIAN | 75.0 / 69.4 | Markont | 8.1 / 7.8 |
+| Clockwise | 30.5 / 30.4 | cheeseburger | 8.0 / 5.7 |
+| Shakespeare | 23.0 / 18.7 | StackFlow | 7.9 / 6.2 |
+| BrainIf | 21.1 / 16.7 | Backstroke | 7.8 / 7.0 |
+| Malbolge | 18.7 / 8.1 | artppeice | 7.8 / 4.3 |
+| Collatz Multiverse | 17.1 / 11.7 | Circuit Diagram | 7.2 / 4.3 |
+| Chicken | 15.2 / 14.0 | 2D-Reverse | 7.2 / 6.3 |
+| Blindfolded Arithmetic | 10.9 / 10.3 | Tubes | 6.5 / 5.7 |
+| Bitdeque | 10.1 / 8.3 | Monotonic Boolfuck | 5.9 / 5.3 |
+| Vines | 9.6 / 7.7 | Lorry | 5.7 / 4.2 |
+| Suffolk | 9.5 / 8.9 | IEBEL | 5.6 / 5.2 |
 
 Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
@@ -35,16 +35,8 @@ high needs about 510 pixels a bit, on `+` and `<` 650, and the table takes some
 1,100 a row now (2026-12-25, notes/line-strands/).  A step a row, `+` for a 1
 and `<` for a 0, is 962, but its reader has to count the ones before a row.  Against grammar
 floors StackFlow is 2.4 (2026-12-20) and BrainIf 5.8.
-Rows under 20 were reattempted 2026-12-21 (notes/gap-reattempt/round2/):
-only Markont's held lever clears 10%, now shipped.  Refreshed 2026-12-22
-(notes/counting/n8_12_r1222.jsonl): the one new row, Jumpless Language
-21.1, fell to about 10 by de Bruijn windows (a line answers 2^b rows).
-That lever needs an indexed read and positional literals; every other
-row over 1.5 characters a row lacks one (unary moves or counts: Vertical
-bar, Vines, Chicken, Back, Bifunge, OwO, Lorry; constant gotos only:
-BrainIf, Bitdeque, Suffolk, Caballo, Qrain, Monotonic Boolfuck) or already
-packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
-Blindfolded Arithmetic, Markont).
+Of 24 languages closed as "nothing clears", 14 had a saving when looked at again on
+2026-12-25, so a price below holds for the constructions it names, not for the language.
 Caballo: 85% of a random n=12 program is the table, a character a row, and text
 without brackets approaches one bit a character (`notes/caballo-data/price.py`).  The
 swaps, the forks or all the rest for free would save 5.5%, 3.6% or 5.5% (2026-12-25).
@@ -140,7 +132,7 @@ rows, counts against brute force).
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
   for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
   of Fibonacci numbers, so this holds for every t.
-- **Clockwise 28.9 by area**: 9 rows, 9.6T cells for a random table, since the
+- **Clockwise 30.5 by area**: 9 rows, 9.6T cells for a random table, since the
   last gadget stands under the table's countdown and both constant pairs share a
   lane, told by its accumulator's parity (0.87 at n=12, 2026-12-25; 14 rows to
   11 on 2026-12-20).  A lane's count mod 16 would name a four-row word at 6.4T,
