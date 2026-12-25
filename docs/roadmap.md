@@ -147,6 +147,14 @@ as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a c
 are two characters at least, 2,048 of 2,879 at n=12, and 490 are equations; lists of 16
 atoms, whose fours a frame drops, are 0.958 at n=12 and 0.895 at n=14
 (`notes/stisp-lists/price.py`, 2026-12-25).
+INTERCAL: a word of 32 rows is 18 characters, two numbers and a select, the least that
+fits its 16-bit operands; without the marks round each right operand, which C-INTERCAL
+groups anyway, the program is 0.921 at n=12.  A Painter Ant: 4,096 of 5,297 cells at
+n=12 are the scan, a step for two rows and a letter for a one, as only `N` and `S`
+single out one ant; scanning toward the start would save two of the five letters a
+column, about 0.95.  ROTfuck: two rows a cell with four cells to a carrier are 4,587 of
+5,874 at n=12; eight to a carrier and strides walked in thirds come to 0.971
+(`notes/gap/batch-41-75/`, 2026-12-25).
 Smallfuck: `<` a row and `*` a 1 are 6,139 of 6,482 at n=12, and the best code of those
 two symbols, with nothing else in the program, is 0.91.  6-5: a move and two
 characters a value hold four rows, 3,075 of 3,476 at n=12.  Eight rows over two cells, on
