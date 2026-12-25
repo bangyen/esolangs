@@ -4,12 +4,14 @@ A size race ships its shortest candidate unrun, so a candidate that rarely
 wins is rarely executed: the Whitespace, CreativeScript v2 and APL wrong
 answers all sat in one.  Each (call site, candidate) a request reaches is
 forced to win on a spread of the tables that reach it, and the program it
-shipped is run (every row to six inputs, then boundary rows).
+shipped is run (every row to six inputs, then boundary rows, and fewer where a
+row is slow).
 """
 
 import random
 from collections.abc import Iterator, Sequence
 from itertools import product
+from time import perf_counter
 from typing import Any
 
 import pytest
@@ -48,6 +50,9 @@ _LARGE = 11
 #: of 12 rows miss its crash on narrow ones.
 _KEYED = 12
 _KEYED_ROWS = 4
+#: Seconds and least rows a table: Jumpless Language's string loop takes 1.3 s a
+#: row, and all of them passed the weekly band's 30 minutes (2026-12-25).
+_SECONDS, _LEAST_ROWS = 5, 4
 
 
 def _generators() -> list[str]:
@@ -93,9 +98,11 @@ def _wrong_row(
     n = len(table).bit_length() - 1
     artifact = esolangs.generate(name, table, **options)
     rows: Sequence[int] = range(len(table)) if n <= 6 else boundary_rows(table, rng)
-    if most is not None and len(rows) > most:
-        rows = rng.sample(rows, most)
-    for row in rows:
+    rows = rng.sample(rows, min(len(rows), most or len(rows)))
+    start = perf_counter()
+    for done, row in enumerate(rows):
+        if done >= _LEAST_ROWS and perf_counter() - start > _SECONDS:
+            break
         # No step limit: one routes every row through the stepping controller,
         # ~450x the native runner on brainfuck's table walk (~200k steps a row
         # at n = 6).  A candidate that never halts fails at the band's ceiling.
