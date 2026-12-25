@@ -47,8 +47,8 @@ Blindfolded Arithmetic, Markont).
 Shakespeare: 83% is 820 `Remember` pushes at 4.98 of 5 bits; six-row words
 save 6.6% at best.  Lorry: unary depot steps (34%) and travel with fuel
 (36%) are at their floor; width and top level are optimal.  Dragon eater: the cell pass is 90%, at its level
-cap's optimum (top 15 saves 0.1%).  OwO: laps (61%) telescope and the
-counter's pad (32%) costs 7 a unit on the cyclic tape.  Piet: pushes are
+cap's optimum (top 15 saves 0.1%).  OwO: laps (87%) telescope; dry
+passes count the index up for nothing.  Piet: pushes are
 90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
 left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
 6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as

@@ -6,8 +6,8 @@ backlinks = 0
 admitted = 2026-12-13T19:15:00-05:00
 
 [deep_arities]
-# Every cell is raised by T/4 + 48 from n=10 (66 -> 84 bits), then gains
-# 8 bits an input (116 at 14).
+# Dry passes count two cells up to T/4 or more from n=8 or 9; the cells then gain
+# 3 to 5 bits an input (43 at 8, 57 at 12, 66 at 14).
 workspace = 14
 
 [audits]
@@ -15,7 +15,7 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "four cells hold one chunk's answers and c0 the chunk index; laps joined by / each take one off c0 and add V[j+1] - V[j-1], and once c0 is 0 a / skips one lap and lands inside the next, so index i runs laps 1..i, i+2, i+4, ... and leaves V[i] plus a constant; the last two inputs then walk to the answer; a signed sum of the inputs indexes one answer a lap, or two cells walk a small state machine"
+qualification = "four cells hold one chunk's answers and c0 the chunk index; laps joined by / each take one off c0 and add V[j+1] - V[j-1], and once c0 is 0 a / skips one lap and lands inside the next, so index i runs laps 1..i, i+2, i+4, ... and leaves V[i] plus a constant; long tables first run the source twice without reading, which counts the laps into the cell the index is then taken off; the last two inputs then walk to the answer; a signed sum of the inputs indexes one answer a lap, or two cells walk a small state machine"
 
 [catalogue]
 folding_constant = "linear index lookup counts every essential index input into one cell before the laps rather than branching on partial prefixes"
@@ -35,7 +35,7 @@ construction = "esolangs.languages.owo.generator:owo_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 91360
+size = 62820
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.owo.generator:owo_request"
@@ -44,25 +44,24 @@ construction = "esolangs.languages.owo.generator:owo_request"
 version = 1
 archive_context = {}
 
-[ablations.raised_index]
+[ablations.dry_passes]
 kind = "replay"
-baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 27086, after = 23650, unit = "chars" }
+source = { before = 23650, after = 16610, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.owo.generator:owo_request"
-notes = "With every cell raised past the chunk count, all index inputs take their weight off c0, and no lap only counts. Three random tables at n=12: 0.873; 12 benchmark tables 0.978. The digit index is still 0.890 over the 12 beside it."
-
+notes = "A run of seven > a unit raised c0 past the chunk count, 32% of the text. The laps add one each to c5 and c6 anyway, so two passes of the source before the one that reads count up a cell each, starting a cell apart, and the cell both reach holds the count. Three random tables at n=12: 0.700, at n=14 0.687; 12 benchmark tables 0.922. About three times the steps."
 
 [ablations.chunk_laps_20261220]
 kind = "replay"
 baseline_revision = "b8f2f9802cb7dade0aabe6bbf7ecb651c527f584"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 64504, after = 23650, unit = "chars" }
+source = { before = 64504, after = 16610, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 2730, 4095]
@@ -90,7 +89,8 @@ growth = "linear"
 unit = "characters"
 
 [resource_evidence.execution]
-# The worst row stops one or two laps short of the lap it lands in.
+# At most three passes, the last of which stops one or two laps short of the lap
+# it lands in.
 growth = "linear"
 unit = "steps"
 

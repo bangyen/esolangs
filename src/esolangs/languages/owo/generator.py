@@ -9,23 +9,22 @@ inside the one after, which leaves ``c0`` at 0 since ``-`` keeps a 0.  So index
 ``i`` runs laps ``1..i, i+2, i+4, ...``, and a cell holds ``V[i]`` plus a
 constant when lap ``j`` adds ``V[j+1] - V[j-1]``: at most 1, which the arrival
 gives.  A last lap that keeps the answers brings both parities together.
+Long tables count the index up in dry passes of the source (:func:`_rows`).
 
 ``-`` on 0 must keep it: the page's own ``INCA`` counts right only then.
 
 The first index input is read into ``c0``, 48 of the index already, and more is
-added by laps that keep the answers.  Each other one skips a run of ``-``.  On
-long tables every cell is raised past ``M`` instead (n=12 random 27,085 ->
-23,650 chars).
+added by laps that keep the answers.  Each other one skips a run of ``-``.
 
 A weighted sum of the inputs, of either sign, that decides the table is the
-index instead, and a chunk one answer (majority at n=12: 23,665 -> 1,340 chars).
+index instead, and a chunk one answer (majority at n=12: 16,637 -> 1,340 chars).
 
 A table few states answer also races a walk on three cells (:func:`_walk`):
-n=12 two adjacent ones 23,664 -> 2,605 chars.
+n=12 two adjacent ones 16,636 -> 2,605 chars.
 
 Size:
     Linear in ``T = 2^n``: n=4 parity: 614 chars;
-    n=14 random 1847: 91,360 chars.
+    n=14 random 1847: 62,820 chars.
 """
 
 from __future__ import annotations
@@ -50,6 +49,12 @@ _DIGIT = 48
 #: From c0 to c0, or c6 to c6, less the cells named: the answers kept.
 _KEEP = ">-" * _CELLS
 _READ = "," + "-" * _DIGIT
+#: Back one cell, six on.
+_BACK = ">-" * 6
+#: Empties a cell a dry pass left at most 3 in.
+_CLEAR = "---"
+#: Inputs from which a dry pass counts higher than ``_CLEAR`` lowers.
+_LEAST = 6
 
 
 def _chain(chunks: list[str]) -> tuple[str, list[int]]:
@@ -138,26 +143,44 @@ def _chunked(table: str, reads: list[str]) -> str:
     return "".join(out) + _chosen(select)
 
 
-def _raised(chunks: list[str], reads: list[str], weights: Sequence[int]) -> str:
-    """Return the program up to its answer, ``c0`` the last chunk's before a read."""
-    most = len(chunks) - 1
-    laps, added = _chain(chunks[::-1])
-    cells, height = _cells(added, indexed=True, least=most)
-    return cells + "-" * (height - most) + _index(reads, weights) + laps
-
-
 def _summed(summed: SignedSum, reads: list[str]) -> str:
     """Return the program up to its answer, the sum its index, an answer a chunk."""
-    return _raised([bit * _CELLS for bit in summed.outputs], reads, summed.weights)
+    most = len(summed.outputs) - 1
+    laps, added = _chain([bit * _CELLS for bit in reversed(summed.outputs)])
+    cells, height = _cells(added, indexed=True, least=most)
+    # c0 is the last chunk's before a read.
+    return cells + "-" * (height - most) + _index(reads, summed.weights) + laps
 
 
-def _rows(table: str, reads: list[str]) -> str | None:
-    """Return the program up to its answer, its chunk's number the sum."""
-    if len(reads) < 3:
+def _rows(table: str, reads: list[str], ended: str) -> str | None:
+    """Return the program whose laps count its cells up before it reads.
+
+    Every lap adds one to ``c5`` and ``c6``.  The source is a loop, so two dry
+    passes, starting a cell apart, leave the chunk count in the cell both reach.
+    The third pass counts on that one.  A dry pass meets each ``/`` before a read
+    on a 0, which skips to the next: it runs only the steps a 1 would take.
+    """
+    if len(reads) < _LEAST:
         return None
     index, select = reads[:-2], reads[-2:]
-    weights = [1 << j for j in reversed(range(len(index)))]
-    return _raised(_split(table), index, weights) + _chosen(select)
+    # The first choice steps back one cell, the second on two, the end two more.
+    chunks = [c[2] + c[0] + c[3] + c[1] for c in reversed(_split(table))]
+    laps, added = _chain(chunks)
+    goal = [_DIGIT - 1 - extra for extra in added]
+    goal[0] += len(_CLEAR) - 1
+    most = max(goal)
+    # The last cell a dry pass reached and this one answers in holds half a count.
+    lowered = [(len(chunks) // 2 + most - goal[0]) % 256, *(most - g for g in goal[1:])]
+    out = ["/>->-", (">-" + _CLEAR) * 3, ">->-", ">" * (7 * most)]
+    out += [">-" + "-" * less for less in (most + 1, *lowered)] + [">->-"]
+    for at, read in enumerate(index, 1):
+        weight = 1 << (len(index) - at)
+        out += [read, "/>", "-" * (weight + 1), _KEEP, ">->-/"]
+    out += [">-", laps, ">", _CLEAR, "/", _BACK, select[0], "/", _BACK, "/", select[1]]
+    out += ["/>->", _CLEAR, "/>-", ended, "/>->", _CLEAR]
+    # From one cell to the next, then from there back to the one below them.
+    out += ["/>->->/>->->->", _CLEAR]
+    return "".join(out)
 
 
 def _add(amount: int, away: int = 0) -> str:
@@ -213,13 +236,13 @@ def owo(truth_table: str) -> str:
     stops = [-1, *used]
     reads = ["," * (at - before - 1) + _READ for before, at in pairwise(stops)]
     programs = [_chunked(table, reads)]
-    if (raised := _rows(table, reads)) is not None:
-        programs.append(raised)
     if used and (summed := signed_sum(table, len(used))) is not None:
         programs.append(_summed(summed, reads))
     # Trailing inputs the table ignores are read into the index cell or a spent one.
     ended = "," * (n - 1 - stops[-1]) + ">.!"
     programs = [program + ended for program in programs]
+    if (dry := _rows(table, reads, ended)) is not None:
+        programs.append(dry)
     if (found := machine(truth_table)) is not None:
         programs.append(_walk(found, n))
     return min(programs, key=len)
