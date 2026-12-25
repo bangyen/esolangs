@@ -25,9 +25,9 @@ from math import isqrt
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.reflow import wrap_program
@@ -213,17 +213,18 @@ def _counted(counted: SignedSum, n: int) -> str:
 def _programs(table: str) -> list[str]:
     """Return each construction's program, the base first."""
     n = _validate_truth_table(table)
-    used = essential_inputs(table, n)
-    programs = [_halved(table, used, n)]
-    if not used:
-        return programs
-    if _LEAF_INPUTS:
-        programs.append(_packed(table, used, n))
-    programs += [
-        _counted(counted, n)
-        for counted in signed_sums(input_weights(table, n))
-        if len(counted.outputs) <= 16 and min(counted.weights) >= 0
-    ]
+    programs = []
+    for used in readings(table, n):
+        programs.append(_halved(table, used, n))
+        if not used:
+            return programs
+        if _LEAF_INPUTS:
+            programs.append(_packed(table, used, n))
+        programs += [
+            _counted(counted, n)
+            for counted in signed_sums(input_weights(table, n, essential=used))
+            if len(counted.outputs) <= 16 and min(counted.weights) >= 0
+        ]
     if (walked := walked_taglate(table)) is not None:
         programs.append(walked)
     return programs

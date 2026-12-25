@@ -27,7 +27,11 @@ from itertools import count
 from esolangs.generation.helpers import SubtreeDiagram, _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine, ranked
-from esolangs.generation.projection import essential_inputs, named_orders, read_at
+from esolangs.generation.projection import (
+    named_orders,
+    read_at,
+    readings,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -51,18 +55,15 @@ def iebel(truth_table: str) -> str:
         loaded = [*[f"0 {digit} -3"] * n, "0 1 -2"]
         last = [*["0 0 -3"] * n, f"1 {digit} 0", "1 2 -2"]
         return min("\n".join(loaded), "\n".join(last), key=len)
-    inputs = essential_inputs(truth_table, n)
-    programs = [
-        _branched(SubtreeDiagram(read_at(truth_table, order, n)), order, n)
-        for order in named_orders(inputs)
-    ]
-    others = [
-        _marked(truth_table, inputs, n),
-        _run_on(truth_table, inputs, n),
-        _walked(truth_table, n),
-    ]
-    programs += [program for program in others if program is not None]
-    return min(programs, key=len)
+    programs: list[str | None] = []
+    for inputs in readings(truth_table, n):
+        programs += [
+            _branched(SubtreeDiagram(read_at(truth_table, order, n)), order, n)
+            for order in named_orders(inputs)
+        ]
+        programs += _marked(truth_table, inputs, n), _run_on(truth_table, inputs, n)
+        programs.append(_walked(truth_table, inputs[0], n))
+    return min(filter(None, programs), key=len)
 
 
 def _branched(diagram: SubtreeDiagram, order: Sequence[int], n: int) -> str:
@@ -208,15 +209,14 @@ def _moved(source: int, target: int, spare: int, at: int) -> list[str]:
     return [f"{spare} {source} -4", f"{spare} {target} -5", f"{source} 0 {at}"]
 
 
-def _walked(truth_table: str, n: int) -> str | None:
+def _walked(truth_table: str, skip: int, n: int) -> str | None:
     """Run a state machine over the inputs, a block of lines a state, or None.
 
     The state is the block that runs, so only the count of inputs left is
     held: in register ``left``, down to register 4's 4.  A block prints its
     answer at that value and else reads, counts and branches on the bit.
-    Leading ignored inputs are read first.
+    The first ``skip`` inputs, all ignored, are read first.
     """
-    skip = essential_inputs(truth_table, n)[0]
     found = machine(read_at(truth_table, list(range(skip, n)), n), states=64)
     if found is None:
         return None
