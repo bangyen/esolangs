@@ -30,7 +30,12 @@ from string import ascii_lowercase
 from esolangs.generation import anf
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
-from esolangs.generation.projection import SignedSum, input_weights, signed_sums
+from esolangs.generation.projection import (
+    SignedSum,
+    WeightedLookup,
+    input_weights,
+    signed_sums,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.runtime._program import Program
@@ -155,11 +160,11 @@ def fargo(truth_table: str, width: int | None = None) -> str:
         # The output starts as 0.
         return "$"
     expression = _Expression(truth_table)
-    lookups = signed_sums(input_weights(truth_table, n))
+    projected = input_weights(truth_table, n)
     programs = [
         _packed_program(expression),
-        *filter(None, map(_counted_program, lookups)),
-        *_lookup_program(truth_table, n),
+        *filter(None, map(_counted_program, signed_sums(projected))),
+        *_lookup_program(projected),
     ]
     if width is not None:
         narrow = _packed_program(expression, width)
@@ -201,8 +206,6 @@ def _counted_program(counted: SignedSum) -> str | None:
 #: the selectors' part.  The two constants are their digits.
 _MASKS = "0ABCDEFGHIJKLMN1"
 _MASK_LINES = """\
-C @ 1
-E @ 0
 J ^ 1 E
 L ^ 1 C
 A & C E
@@ -217,15 +220,19 @@ M | L E
 N | L J"""
 
 
-def _lookup_program(table: str, n: int) -> list[str]:
+def _lookup_program(projected: WeightedLookup) -> list[str]:
     """Name four rows by a letter and select among them, 16 arguments a call.
 
-    Nothing under three inputs.
+    The rows are of the inputs that count.  Nothing under three of those.
     """
+    weights, table = projected
+    # The bit of the number read that holds each, the last input first.
+    bits = [f"{at:b}" for at, weight in enumerate(reversed(weights)) if weight]
+    n = len(bits)
     if n < 3:
         return []
-    lines = [_MASK_LINES]
-    lines += [f"S{i} p q ^ p & @ {i:b} ^ p q" for i in range(2, n)]
+    lines = [f"C @ {bits[1]}", f"E @ {bits[0]}", _MASK_LINES]
+    lines += [f"S{i} p q ^ p & @ {bits[i]} ^ p q" for i in range(2, n)]
     words = [_MASKS[int(table[at : at + 4], 2)] for at in range(0, len(table), 4)]
     for low in range(2, n, 4):
         names = body = [*ascii_lowercase[: 1 << min(n - low, 4)]]
