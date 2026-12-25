@@ -2,20 +2,20 @@ r"""B-tapemark Boolean program generator: a decision tree, a lookup or a walk.
 
 The tree has a halt a leaf.  The lookup leaves the table in the program and
 moves the program grid's marker over it from a program the stages write on the
-second grid (:mod:`.in_place`); in the default dialect a cell may hold two rows,
-the first input's both answers.  Under ``swap_marker='old'`` the tree serves one
+second grid (:mod:`.in_place`); in the default dialect a cell may hold four rows,
+as a letter.  Under ``swap_marker='old'`` the tree serves one
 and two inputs, where it is smaller, and the lookup the rest.  The default
 dialect takes the least area of the lookup from two inputs and a walk, else the
 tree: a table few states answer loops over a block of cells a state
-(:mod:`.walk`): n=12 two adjacent ones 368 cells against 4,860.  Constants read
+(:mod:`.walk`): n=12 two adjacent ones 368 cells against 3,836.  Constants read
 every input and print a literal.
 
 Size:
     The default dialect (swap_marker='new'), in cells unless noted:
     O(T) for the lookup, O(n) for a fixed machine's walk, O(T log T) for the tree.
     Constants: 2n + 2 cells in one row.
-    n=8 and: 242 chars; n=10 parity: 297 chars; n=10 random 1847: 2,203 chars;
-    n=14 random 1847: 13,595 chars; n=16 random 1847: 39,327 chars
+    n=8 and: 242 chars; n=10 parity: 297 chars; n=10 random 1847: 2,093 chars;
+    n=14 random 1847: 7,248 chars; n=16 random 1847: 21,784 chars
     Under ``old`` too the lookup is O(T): 1.33 cells a row at n=14, the tree 154.
 
 Decisions:

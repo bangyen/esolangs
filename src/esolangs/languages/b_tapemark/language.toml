@@ -14,7 +14,7 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell a row or, folded over the first input, a cell for two; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the old swap_marker dialect runs the same lookup, its stages a row and a column out, and a decision tree to two inputs; verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
+qualification = "the table stays on the program grid, a cell a row or, folded over the first two inputs, a letter for four, which a ring of compares on the second grid finds; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the old swap_marker dialect runs the same lookup, its stages a row and a column out, and a decision tree to two inputs; verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 152, "1" = 151, "2" = 151, "3" = 150, "4" = 149, "5" = 148, "6" = 146, "7" = 138 }, source_units = 162 }
@@ -94,7 +94,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2203
+size = 2093
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -103,7 +103,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 13595
+size = 7248
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -112,7 +112,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 39327
+size = 21784
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -152,7 +152,7 @@ tests = [
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14410, after = 4860, unit = "cells" }
+source = { before = 14410, after = 3836, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -161,15 +161,28 @@ audited = 2026-12-20
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 notes = "After a swap the second grid's | moves the program grid's marker, so the table stays put at one cell an entry and the stages write about sqrt T pipes. Over the 12 benchmark tables 0.281 of the state walk and decision tree alone, six of them smaller. Random tables, seed 1847, cells: 1,392 at n=8, 2,324 at 10, 4,860 at 12, 13,676 at 14, 42,772 at 16. The baseline copied the table to the second grid, three cells an entry."
 
-[ablations.fold_and_cut_20261224]
+[ablations.cut_20261224]
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7975, after = 4860, unit = "cells" }
+source = { before = 7975, after = 3836, unit = "cells" }
 budget = 30
 band = "fast"
-rows = [0, 193, 604, 1949, 3383, 4095]
+rows = [0, 193, 604, 1949]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "Folding the table over its first input puts two rows in a cell, and the stack stands in two columns. Each switched off alone on three random tables at n=12: 0.740 and 0.743, 0.905 and 0.918 over the 12 benchmark tables. Folding over a second input adds 0.981, a third and fourth column nothing."
+notes = "The stack stands in two columns: switched off alone 0.863 on three random tables at n=12, 0.943 over the 12 benchmark tables. A third and more add 0.978 at n=12. The baseline held a row a cell too."
+
+[ablations.four_rows_a_cell_20261225]
+kind = "replay"
+baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 4860, after = 3836, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 193, 604, 1949]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "A cell held the first input's both answers, and a compare for each complement a column could hold stood on the second grid, 132 cells of a stack of 216 rows by 9. A cell now holds four rows as a letter, which a ring of sixteen compares finds however often its column repeats it; the letter's place in the ring is its answers' in a string of every four bits. Random tables at n=12 are 0.781 by area, at n=14 0.578, the 12 benchmark tables 0.966. Two rows a cell saved 1.7% beside it and went, so random tables at n=7 and 8 are 16 and 9% larger. Switched off alone against a row a cell: 0.579 and 0.867."
