@@ -95,7 +95,7 @@ def test_constant_scratch_reuse_reads_first_and_preserves_the_next_line() -> Non
             assert steps == n + 7
             assert stream.getvalue() == bit + "\n"
             assert stream.input_str() == "Q"
-    assert three_input_corpus_size("Inject") == 25578
+    assert three_input_corpus_size("Inject") == 25494
 
 
 @pytest.mark.parametrize("size", boolean._SIZES)

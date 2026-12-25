@@ -28,7 +28,7 @@ from itertools import groupby
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -440,16 +440,15 @@ def yayimhere_like_esolang_ii(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _constant(int(bit), n)
-    essential = tuple(essential_inputs(truth_table, n))
-    # Skipping an ignored input costs more than its pairs in a small table.
-    programs = [
-        _pairs(truth_table, n, kept, held)
-        for kept in (tuple(range(n)), essential)
-        for held in _HELD
-        if held == 0 or held < len(kept)
-    ]
-    walk = _walked(read_at(truth_table, essential, n), essential, n)
-    return min([*programs, *([walk] if walk else [])], key=len)
+    programs: list[str | None] = []
+    for kept in map(tuple, readings(truth_table, n)):
+        programs += [
+            _pairs(truth_table, n, kept, held)
+            for held in _HELD
+            if held == 0 or held < len(kept)
+        ]
+        programs.append(_walked(read_at(truth_table, kept, n), kept, n))
+    return min(filter(None, programs), key=len)
 
 
 def yayimhere_like_esolang_ii_request(request: GenerationRequest) -> Program:

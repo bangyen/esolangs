@@ -24,9 +24,9 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -75,13 +75,10 @@ def circlefuck(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         # Reads rewrite cell zero; the final < wraps to the literal after @.
         return "," * n + "<.@" + bit
-    used = essential_inputs(truth_table, n)
-    others = (
-        _summed(truth_table, n, used),
-        _packed(truth_table, n, used),
-        _walk(truth_table, n),
-    )
-    return min([_rows(truth_table, n), *(each for each in others if each)], key=len)
+    programs = [_rows(truth_table, n), _walk(truth_table, n)]
+    for used in readings(truth_table, n):
+        programs += _summed(truth_table, n, used), _packed(truth_table, n, used)
+    return min(filter(None, programs), key=len)
 
 
 def _rows(table: str, n: int) -> str:

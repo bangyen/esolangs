@@ -23,7 +23,7 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
 from esolangs.generation.packed_decoder import _sbleq_constant
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.summed_reads import subleq_summed
 from esolangs.generation.tape_walk import unbroken_walks
@@ -35,11 +35,12 @@ def subleq(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit, direct=True)
-    weights, kept = input_weights(truth_table, n)
-    routes = [bit_lookup(weights, kept, direct=True)]
-    routes += [_walked(*walk, n) for walk in unbroken_walks(truth_table, n)]
-    if len(kept) > 1 << _LOW:
-        routes.append(_packed(weights, kept))
+    routes = [_walked(*walk, n) for walk in unbroken_walks(truth_table, n)]
+    for used in readings(truth_table, n):
+        weights, kept = input_weights(truth_table, n, essential=used)
+        routes.append(bit_lookup(weights, kept, direct=True))
+        if len(kept) > 1 << _LOW:
+            routes.append(_packed(weights, kept))
     best = min(routes, key=len)
     summed = subleq_summed(truth_table, n, len(best))
     return best if summed is None else min(best, summed, key=len)

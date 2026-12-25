@@ -9,7 +9,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": ("_alike", lambda _zero, _one: False),
     "lookup": ("lookup", None),
     "eight rows in three atoms": ("_BLOCKS", (2,)),

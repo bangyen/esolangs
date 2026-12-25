@@ -29,8 +29,8 @@ from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
-    essential_inputs,
     input_weights,
+    readings,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -98,24 +98,35 @@ def inject(truth_table: str, width: int | None = None) -> str:
     if fitting := [text for text in programs if grid_width(text) <= width]:
         return min(fitting, key=len)
     n = len(truth_table).bit_length() - 1
-    return min(*programs, _inject_banded(input_weights(truth_table, n)), key=grid_width)
+    banded = map(_inject_banded, _projected(truth_table, n))
+    return min(*programs, *banded, key=grid_width)
+
+
+def _projected(truth_table: str, n: int) -> list[WeightedLookup]:
+    return [
+        input_weights(truth_table, n, essential=kept)
+        for kept in readings(truth_table, n)
+    ]
 
 
 def _programs(truth_table: str) -> list[str]:
     """Return each construction's program, behind the reads it can drop."""
     n = _validate_truth_table(truth_table)
     # The loops run to the end of input, so only leading reads can be dropped.
-    first = next(iter(essential_inputs(truth_table, n)), n)
-    reads = "readto c\n" * first
-    if first == n:
+    dropped = {next(iter(kept), n) for kept in readings(truth_table, n)}
+    if n in dropped:
+        reads = "readto c\n" * n
         return [f"{reads}send t\nt;\n{truth_table[0]}\nt;\nc;\nc;"]
-    table = truth_table[: 1 << n - first]
-    rows = _bit_reversed(table)
-    programs = [_loop([], rows)]
-    programs += [_loop(*_packed(rows, size)) for size in _SIZES]
-    if (found := machine(table)) is not None:
-        programs.append(_walk(found))
-    return [reads + program for program in programs]
+    programs = []
+    for first in sorted(dropped):
+        table = truth_table[: 1 << n - first]
+        rows = _bit_reversed(table)
+        found = [_loop([], rows)]
+        found += [_loop(*_packed(rows, size)) for size in _SIZES]
+        if (walk := machine(table)) is not None:
+            found.append(_walk(walk))
+        programs += ["readto c\n" * first + program for program in found]
+    return programs
 
 
 def _loop(expand: list[str], text: str) -> str:
@@ -271,6 +282,9 @@ def inject_request(request: GenerationRequest) -> Program:
     table = request.table
     if not request.balance:
         return inject(table, request.width)
-    lookup = input_weights(table, len(table).bit_length() - 1)
-    chunked = (_inject_banded(lookup), _inject_banded(lookup, square=True))
+    chunked = [
+        _inject_banded(lookup, square=square)
+        for lookup in _projected(table, len(table).bit_length() - 1)
+        for square in (False, True)
+    ]
     return min(*_programs(table), *chunked, key=balance_score)

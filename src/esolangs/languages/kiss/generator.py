@@ -21,7 +21,7 @@ from itertools import groupby
 from esolangs.generation.church import numeral
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -38,9 +38,10 @@ _PASS = f"S(K({_SKIP}))"
 
 def kiss(truth_table: str) -> str:
     """Build a Kiss program printing ``truth_table[row]`` for the inputs."""
-    _validate_truth_table(truth_table)
-    walk = _walk(truth_table)
-    programs = [_tree(truth_table), lookup(truth_table), *([walk] if walk else [])]
+    n = _validate_truth_table(truth_table)
+    programs = [_tree(truth_table)]
+    for kept in readings(truth_table, n):
+        programs += filter(None, (lookup(truth_table, kept), _walk(truth_table, kept)))
     return min(programs, key=len)
 
 
@@ -71,10 +72,10 @@ _STEP = (
 _IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(S(SKK)(K(SS(SKK)))))"
 
 
-def lookup(truth_table: str) -> str:
+def lookup(truth_table: str, kept: list[int]) -> str:
     """Absorb the stored entries into closures a level at a time, reading each.
 
-    ``N STEP 0 B (λx. x K)`` then the entries over the essential inputs,
+    ``N STEP 0 B (λx. x K)`` then the entries over the ``kept`` inputs,
     ``S`` for 1 and ``K`` for 0: the numeral N iterates :data:`_STEP` from
     the absorber ``P_1 = B`` and the leaf selector, so the result takes all
     T entries, packs each half into a closure and reads with ``S u v`` (a
@@ -83,7 +84,6 @@ def lookup(truth_table: str) -> str:
     level is innermost, and an ignored input's is :data:`_IGNORE`.
     """
     n = _validate_truth_table(truth_table)
-    kept = essential_inputs(truth_table, n)
     levels = "K(SKK)"
     for wanted, run in groupby(range(n), kept.__contains__):
         count = len(list(run))
@@ -95,7 +95,7 @@ def lookup(truth_table: str) -> str:
     return f"{levels}(S(KS)K)(S(SKK)(KK)){entries}"
 
 
-def _walk(table: str) -> str | None:
+def _walk(table: str, kept: list[int]) -> str | None:
     """Repeat one reading term over a state machine's states, or None past its cap.
 
     The state is a selector, ``λa_0 .. a_w-1. a_j``.  With the vectors
@@ -104,7 +104,6 @@ def _walk(table: str) -> str | None:
     ``N_m R`` over the answers' vector.
     """
     n = len(table).bit_length() - 1
-    kept = essential_inputs(table, n)
     found = machine(read_at(table, kept, n))
     if found is None:
         return None

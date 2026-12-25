@@ -35,7 +35,7 @@ Size:
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -66,14 +66,10 @@ def chicken(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         # Explicit exit prints the pad zero; add the final data cell 1 for one.
         return _line(_ADD) + "\nchicken" if bit == "1" else "\n"
-    used = essential_inputs(truth_table, n)
-    rows = read_at(truth_table, used, n)
-    programs = (
-        _lookup(rows, used),
-        _loop(rows, used),
-        _scan(rows, used),
-        _walk(truth_table, n),
-    )
+    programs = [_walk(truth_table, n)]
+    for used in readings(truth_table, n):
+        rows = read_at(truth_table, used, n)
+        programs += _lookup(rows, used), _loop(rows, used), _scan(rows, used)
     # The loader pads the code with one EXIT, so a closing empty line (an
     # explicit EXIT) is the same cell: drop it.
     return min((each for each in programs if each), key=len).removesuffix("\n")

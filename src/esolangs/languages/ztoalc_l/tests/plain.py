@@ -21,10 +21,6 @@ def plain(table: str) -> str:
     return "\n".join([str(lines[0][0]), *body]) + "\n"
 
 
-def _every_input(_table: str, n: int) -> list[int]:
-    return list(range(n))
-
-
 def _codes(table: str, _n: int) -> list[tuple[list[str], list[str]]]:
     return [([str(48 + int(bit)) for bit in table], [])]
 
@@ -35,7 +31,7 @@ def _slotted(commands: int) -> walk.Walk:
 
 ROUTES = {
     "constants": ("_constant", None),
-    "ignored inputs": ("essential_inputs", _every_input),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": ("_subfunctions", _codes),
     "packed words": ("_packed", None),
     "state walk": ("machine", None),

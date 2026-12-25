@@ -7,8 +7,6 @@ counter becomes the row, and ``OUT`` adds up the table's steps to it.
 
 from string import ascii_letters
 
-from esolangs.generation.projection import WeightedLookup
-
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
@@ -34,13 +32,9 @@ def plain(table: str) -> str:
     return "\n".join(lines)
 
 
-def _every_input(table: str, n: int) -> WeightedLookup:
-    return WeightedLookup(tuple(1 << n - 1 - i for i in range(n)), table)
-
-
 ROUTES = {
     "constants": ("_constant", None),
-    "ignored inputs": ("input_weights", _every_input),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "packed lookup": ("_packed_program", None),
     "state walk": ("_walks", ()),
 }

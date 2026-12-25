@@ -56,7 +56,7 @@ def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(_text, "POOL", ["!"])
     table = cyclic(10)
-    layout = generator._layout(table)
+    layout = generator._layout(table, list(range(10)))
     assert "`" + "!" * 64 + "`" in layout.source
     for bit in "01":
         row = table.index(bit)

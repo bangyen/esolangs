@@ -1,7 +1,5 @@
 """The least /// program, and the optimizations over it."""
 
-from esolangs.generation.projection import WeightedLookup
-
 
 def plain(table: str) -> str:
     """Rewrite each row that answers 1, its bits as a and b, from 0 to 1."""
@@ -12,10 +10,6 @@ def plain(table: str) -> str:
             letters = "".join("ab"[row >> k & 1] for k in reversed(range(n)))
             rules += f"/{letters}0/1/"
     return rules + "/a///b//" + "$" * n + "0"
-
-
-def _every_input(table: str, n: int) -> WeightedLookup:
-    return WeightedLookup(tuple(1 << (n - 1 - i) for i in range(n)), table)
 
 
 def _literal(bits: str) -> tuple[str, str]:
@@ -30,7 +24,7 @@ def _repeated(count: int) -> tuple[str, str]:
 
 ROUTES: dict[str, tuple[str, object]] = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("input_weights", _every_input),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "unary row": ("_rows", None),
     "needed sweeps": ("_sweeps", lambda bits: len(bits) - 1),
     "sweep macro": ("_macro", _repeated),

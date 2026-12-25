@@ -34,8 +34,8 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -86,13 +86,14 @@ def qrain(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         low = "+" if bit == "1" else "++-"
         return ",>" + "," * (n - 1) + ">" + low + ".<<-."
-    kept = essential_inputs(truth_table, n)
-    weights, table = projected = input_weights(truth_table, n, essential=kept)
-    sums = [SignedSum(weights, 0, table), *signed_sums(projected)]
-    programs = [*map(_counted, sums)]
-    if len(kept) > 1:
-        programs.append(word_lookup(table, kept, n))
-    return min([*programs, *filter(None, [walked(truth_table)])], key=len)
+    programs = [walked(truth_table)]
+    for kept in readings(truth_table, n):
+        weights, table = projected = input_weights(truth_table, n, essential=kept)
+        sums = [SignedSum(weights, 0, table), *signed_sums(projected)]
+        programs += map(_counted, sums)
+        if len(kept) > 1:
+            programs.append(word_lookup(table, kept, n))
+    return min(filter(None, programs), key=len)
 
 
 def qrain_request(request: GenerationRequest) -> Program:

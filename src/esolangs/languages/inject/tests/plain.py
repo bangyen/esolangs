@@ -26,7 +26,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     # A constant ignores every input.
-    "ignored inputs": ("essential_inputs", (0,)),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "packed rows": ("_SIZES", ()),
     "state walk": ("machine", None),
 }

@@ -25,8 +25,8 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.projection import (
-    essential_inputs,
     read_at,
+    readings,
     signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -161,7 +161,12 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         narrow = _diagram(truth_table, n, small_root=True)
         if _widest(narrow.source) < floor:
             layout = narrow
-    for other in (_summed(truth_table, n), _addressed(truth_table, n)):
+    others = [
+        build(truth_table, used, n)
+        for used in readings(truth_table, n)
+        for build in (_summed, _addressed)
+    ]
+    for other in others:
         if (
             other is not None
             and len(other.source) < len(layout.source)
@@ -174,16 +179,15 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     return wrap_fractions(layout, width)
 
 
-def _addressed(truth_table: str, n: int) -> TemplateLayout | None:
+def _addressed(truth_table: str, used: list[int], n: int) -> TemplateLayout | None:
     """Return the table packed into exponents, from five inputs it reads."""
-    if len(essential_inputs(truth_table, n)) < 5:
+    if len(used) < 5:
         return None
-    return packed(truth_table, n, _primes(2 * n + 2)[3:])
+    return packed(truth_table, used, n, _primes(2 * n + 2)[3:])
 
 
-def _summed(truth_table: str, n: int) -> TemplateLayout | None:
+def _summed(truth_table: str, used: list[int], n: int) -> TemplateLayout | None:
     """Return the table counted by a weighted sum of its inputs, where one serves."""
-    used = essential_inputs(truth_table, n)
     if (signed := signed_sum(read_at(truth_table, used, n), len(used))) is None:
         return None
     weight = dict(zip(used, signed.weights, strict=True))

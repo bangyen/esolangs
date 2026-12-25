@@ -25,8 +25,8 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    essential_inputs,
     input_weights,
+    readings,
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -63,11 +63,12 @@ def painfuck(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _constant(n, int(bit))
-    kept = essential_inputs(truth_table, n)
-    candidates = [_tree(truth_table, n - 1 - kept[-1]), *walk_programs(truth_table, n)]
-    candidates += word_lookup(truth_table, n, kept)
-    signed = signed_lookups(input_weights(truth_table, n))
-    candidates += (_counted(found.table, found.weights) for found in signed)
+    candidates = [*walk_programs(truth_table, n)]
+    for kept in readings(truth_table, n):
+        candidates.append(_tree(truth_table, n - 1 - kept[-1]))
+        candidates += word_lookup(truth_table, n, kept)
+        signed = signed_lookups(input_weights(truth_table, n, essential=kept))
+        candidates += (_counted(found.table, found.weights) for found in signed)
     return _encode(min(candidates, key=len))
 
 

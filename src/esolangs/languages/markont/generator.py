@@ -25,8 +25,8 @@ from math import isqrt
 
 from esolangs.generation.projection import (
     WeightedLookup,
-    essential_inputs,
     input_weights,
+    readings,
     signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -139,21 +139,22 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
 def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
     """Return each construction's program."""
     n = len(truth_table).bit_length() - 1
-    # An ignored input among the others is one more digit.
-    used = essential_inputs(truth_table, n) or range(n)
-    first, last = used[0], used[-1] + 1
-    table = truth_table[: 1 << n - first : 1 << n - last]
-    found = [_priced(table, first, n - last)]
     if len({*truth_table}) == 1:
-        return found
-    found.append(_packed(table, first, n - last, _row_inputs(last - first)))
-    found += [
-        _netted(*sides)
-        for signed in signed_lookups(input_weights(truth_table, n))
-        if (sides := _sided(signed)) is not None
-    ]
-    if (walked := walk(truth_table, n, used)) is not None:
-        found.append(_spell(walked))
+        return [_priced(truth_table, 0, 0)]
+    found = []
+    for used in readings(truth_table, n):
+        # An ignored input among the others is one more digit.
+        first, last = used[0], used[-1] + 1
+        table = truth_table[: 1 << n - first : 1 << n - last]
+        found.append(_priced(table, first, n - last))
+        found.append(_packed(table, first, n - last, _row_inputs(last - first)))
+        found += [
+            _netted(*sides)
+            for signed in signed_lookups(input_weights(truth_table, n, essential=used))
+            if (sides := _sided(signed)) is not None
+        ]
+        if (walked := walk(truth_table, n, used)) is not None:
+            found.append(_spell(walked))
     return found
 
 

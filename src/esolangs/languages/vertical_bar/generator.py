@@ -38,9 +38,9 @@ from itertools import count, pairwise
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -61,18 +61,19 @@ _COMPLEMENT = str.maketrans("01", "10")
 def _layout(truth_table: str) -> TemplateLayout:
     """Return the tree, a read or the walk, whichever covers the least area."""
     n = _validate_truth_table(truth_table)
-    drawn = [_tree(truth_table), _whole(truth_table, n)]
-    used = essential_inputs(truth_table, n)
-    table = read_at(truth_table, used, n)
-    if (summed := signed_sum(table, len(used))) is not None:
-        weights = [0] * n
-        for i, weight in zip(used, summed.weights, strict=True):
-            weights[i] = weight
-        drawn.append(_drawn(weights, summed.outputs))
-    if (paged := _paged(table, used, n)) is not None:
-        drawn.append(paged)
-    if (walk := grid_walk(truth_table, n, _INPUT)) is not None:
-        drawn.append(layout_fragments(walk))
+    drawn = [_tree(truth_table)]
+    for used in readings(truth_table, n):
+        drawn.append(_whole(truth_table, n, used))
+        table = read_at(truth_table, used, n)
+        if (summed := signed_sum(table, len(used))) is not None:
+            weights = [0] * n
+            for i, weight in zip(used, summed.weights, strict=True):
+                weights[i] = weight
+            drawn.append(_drawn(weights, summed.outputs))
+        if (paged := _paged(table, used, n)) is not None:
+            drawn.append(paged)
+        if (walk := grid_walk(table, used, n, _INPUT)) is not None:
+            drawn.append(layout_fragments(walk))
     return min(drawn, key=lambda layout: grid_rank(layout.source))
 
 
@@ -136,9 +137,9 @@ def _drawn(weights: Sequence[int], table: str) -> TemplateLayout:
     return layout_fragments((row0.rstrip(), "\n", folded, *rotated))
 
 
-def _whole(truth_table: str, n: int) -> TemplateLayout:
-    """Read the whole table, each input weighing as in the row number."""
-    return _drawn(*input_weights(truth_table, n))
+def _whole(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
+    """Read the whole table, each ``used`` input weighing as in the row number."""
+    return _drawn(*input_weights(truth_table, n, essential=used))
 
 
 def _text(part: _Part) -> tuple[str, str]:

@@ -227,12 +227,13 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.parametrize("repeat", [1, 2])
 def test_packed_words_answer_every_row(repeat: int) -> None:
     """Doubling each answer adds an ignored last input."""
+    from esolangs.generation.projection import essential_inputs
     from scripts.docs.evidence import TableWitness
 
     table = TableWitness(8, "random", 1847).table()
     table = "".join(answer * repeat for answer in table)
     n = len(table).bit_length() - 1
-    layout = boolean._addressed(table, n)
+    layout = boolean._addressed(table, essential_inputs(table, n), n)
     assert layout is not None
     assert fractran(table) == layout.source
     for row, answer in enumerate(table):

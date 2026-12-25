@@ -8,8 +8,9 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "paged rows": ("_paged", None),
-    "whole rows": ("_whole", lambda table, _: _tree(table)),
+    "whole rows": ("_whole", lambda table, *_: _tree(table)),
     "signed weights": ("signed_sum", None),
     "state walk": ("grid_walk", None),
 }

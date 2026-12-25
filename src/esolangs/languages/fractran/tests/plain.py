@@ -44,6 +44,7 @@ def _full(table: str, n: int) -> tuple[tuple[DecisionNode, ...], int]:
 
 
 ROUTES = {
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": ("reduced_diagram", _full),
     "signed sum": ("signed_sum", None),
     "packed exponents": ("packed", None),

@@ -18,7 +18,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "input loop": ("_loop", None),
     "rows after the code": ("_added", None),
     "scanned pairs": ("_scan", None),

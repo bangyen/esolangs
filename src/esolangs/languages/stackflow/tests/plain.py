@@ -53,7 +53,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("collapse", lambda table: table),
-    "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": ("_place", lambda at: at),
     "signed weights": ("signed_sums", ()),
     "stored table": ("stored_table", ...),

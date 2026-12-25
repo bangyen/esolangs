@@ -25,7 +25,7 @@ from collections.abc import Sequence
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import input_weights, signed_sums
+from esolangs.generation.projection import input_weights, readings, signed_sums
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -85,11 +85,11 @@ def _constant(table: str, n: int) -> str | None:
 
 def _lookup(table: str, n: int) -> tuple[Sequence[int], int, str]:
     """Return the weights, least sum and answers of the shortest line."""
-    row = input_weights(table, n)
-    return min(
-        ((row.weights, 0, row.table), *signed_sums(row)),
-        key=lambda lookup: len(_line(*lookup)),
-    )
+    lookups: list[tuple[Sequence[int], int, str]] = []
+    for used in readings(table, n):
+        row = input_weights(table, n, essential=used)
+        lookups += (row.weights, 0, row.table), *signed_sums(row)
+    return min(lookups, key=lambda lookup: len(_line(*lookup)))
 
 
 def _tokens(program: str) -> list[str]:

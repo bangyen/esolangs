@@ -28,8 +28,8 @@ from esolangs.generation.machine import machine
 from esolangs.generation.named_runs import named_runs
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -147,14 +147,16 @@ def _walk(table: str) -> str | None:
 def bruijndejx(truth_table: str) -> str:
     """Return the shortest program that prints ``truth_table[row]``."""
     n = _validate_truth_table(truth_table)
-    kept = essential_inputs(truth_table, n)
-    weights, table = weighed = input_weights(truth_table, n, essential=kept)
-    reads = [weight > 0 for weight in weights]
-    head = _BRANCH * any(reads) + _IGNORE * (not all(reads))
-    texts = [head + _tree(table, reads)]
-    if kept:
-        texts += [_list(table, reads, run) for run in _RUNS]
-        texts += map(_counted, signed_sums(weighed))
+    texts = []
+    for kept in readings(truth_table, n):
+        weights, table = weighed = input_weights(truth_table, n, essential=kept)
+        reads = [weight > 0 for weight in weights]
+        head = _BRANCH * any(reads) + _IGNORE * (not all(reads))
+        texts.append(head + _tree(table, reads))
+        if kept:
+            texts += [_list(table, reads, run) for run in _RUNS]
+            texts += map(_counted, signed_sums(weighed))
+    if n:
         texts += filter(None, [_walk(truth_table)])
     return min(map(_implicit_dots, texts), key=len)
 

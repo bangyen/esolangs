@@ -31,8 +31,8 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
-    essential_inputs,
     input_weights,
+    readings,
     signed_sum,
     weighted_sum,
 )
@@ -96,20 +96,31 @@ def befunge(truth_table: str, width: int | None = None) -> str:
     _check_cap(n)
     if (bit := constant_output(truth_table)) is not None:
         return _constant(n, bit, width)
-    weights, table = _projected(truth_table, n)
-    lookup = _lookup(table, _row_number(weights), width)
+    projected = _projected(truth_table, n)
     if width is not None:
-        return lookup
-    # Fewer columns may leave less of the last rows empty.
-    lookup = min([lookup, *_narrowed(table, _row_number(weights))], key=_area)
-    others = (_summed(weights, table), _walked(weights, table))
-    return min([lookup, *(grid for grid in others if grid is not None)], key=_area)
+        # A grid no wider than asked for comes before a smaller one that is.
+        return min(
+            (
+                _lookup(table, _row_number(weights), width)
+                for weights, table in projected
+            ),
+            key=lambda grid: (max(width, _area(grid)[1]), _area(grid)),
+        )
+    grids: list[str | None] = []
+    for weights, table in projected:
+        reads = _row_number(weights)
+        # Fewer columns may leave less of the last rows empty.
+        grids += _lookup(table, reads, None), *_narrowed(table, reads)
+        grids += _summed(weights, table), _walked(weights, table)
+    return min(filter(None, grids), key=_area)
 
 
-def _projected(truth_table: str, n: int) -> WeightedLookup:
-    """Return each input's weight in the row number, 0 for an ignored one."""
-    used = essential_inputs(truth_table, n)
-    return input_weights(truth_table, n, essential=used)
+def _projected(truth_table: str, n: int) -> list[WeightedLookup]:
+    """Return each input's weight in the row number, 0 for one left out."""
+    return [
+        input_weights(truth_table, n, essential=used)
+        for used in readings(truth_table, n)
+    ]
 
 
 def _lookup(table: str, reads: str, width: int | None) -> str:
@@ -362,8 +373,9 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
             for width in range(side - 1, side + CELL_ASPECT + 2)
         )
         return min(candidates, key=balance_score)
-    weights, table = _projected(truth_table, n)
-    reads = _row_number(weights)
+    lookups = [
+        (table, _row_number(weights)) for weights, table in _projected(truth_table, n)
+    ]
     candidates = [befunge(truth_table) if default is None else default]
     bound = 5 * n + _BOUND_WIDE
     if n > 10:
@@ -375,7 +387,8 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
     # H >= (B+T)/W and H <= (B+T)/(W-2)+2. Over 192 layouts (n=1..13),
     # offsets -1..2 from the crossing won every one (test oracle).
     candidates.extend(
-        _lookup(table, reads, width)
+        _lookup(*lookup, width)
+        for lookup in lookups
         for width in dict.fromkeys(
             min(80, max(floor, width)) for width in (side - 1, side, side + 1, side + 2)
         )
@@ -386,7 +399,8 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
         # the packed table's crossing is narrower (random n=9: 34 to 22); one
         # row stays, though ``&$&$&$&$&$&.@`` has the longer side.
         for width in range(8, min(80, balance_score(best)[0]) + 1):
-            best = min(best, _lookup(table, reads, width), key=balance_score)
+            folds = (_lookup(*lookup, width) for lookup in lookups)
+            best = min(best, *folds, key=balance_score)
     return best
 
 

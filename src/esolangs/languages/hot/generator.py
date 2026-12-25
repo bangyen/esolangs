@@ -24,9 +24,9 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -38,12 +38,13 @@ _LEAVES = {"0": "DCC", "1": "DDC"}
 def hot(truth_table: str) -> str:
     """Build a Hot program printing the table entry after reading all inputs."""
     n = _validate_truth_table(truth_table)
-    used = essential_inputs(truth_table, n)
-    weighted = input_weights(truth_table, n, essential=used)
-    lookups = [lookup(truth_table, rows) for rows in _BLOCKS]
-    others = *lookups, _walk(truth_table, used)
-    programs = [_tree(truth_table), *map(_counted, signed_sums(weighted))]
-    return min([*programs, *(each for each in others if each)], key=len)
+    programs: list[str | None] = [_tree(truth_table)]
+    for used in readings(truth_table, n):
+        weighted = input_weights(truth_table, n, essential=used)
+        programs += map(_counted, signed_sums(weighted))
+        programs += [lookup(truth_table, used, rows) for rows in _BLOCKS]
+        programs.append(_walk(truth_table, used))
+    return min(filter(None, programs), key=len)
 
 
 def _tree(table: str) -> str:
@@ -160,10 +161,10 @@ def _triple_reader(skips: Sequence[str]) -> str:
     return f"AA0{ones}{zeros}"
 
 
-def lookup(truth_table: str, rows: int = 2) -> str | None:
+def lookup(truth_table: str, kept: list[int], rows: int = 2) -> str | None:
     """Print the frame, then select the indexed entry from a stored list, if any.
 
-    ``D N STEP (K c) d`` then every block over the essential inputs: the numeral
+    ``D N STEP (K c) d`` then every block over the ``kept`` inputs: the numeral
     N iterates :data:`_STEP` onto the continuation ``c``, and the first dropper
     ``d`` takes a block.  That is a :data:`_PAIRS` code for two rows or three
     entries for eight (:func:`_triple`), and ``c`` reads the last inputs to pick a
@@ -172,7 +173,6 @@ def lookup(truth_table: str, rows: int = 2) -> str | None:
     :data:`_IGNORE`.
     """
     n = _validate_truth_table(truth_table)
-    kept = essential_inputs(truth_table, n)
     if 1 << len(kept) < rows:
         return None
     entries = read_at(truth_table, kept, n)

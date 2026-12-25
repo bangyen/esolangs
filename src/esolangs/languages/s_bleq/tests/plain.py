@@ -22,13 +22,9 @@ def plain(table: str) -> str:
     return " ".join(map(str, cells))
 
 
-def _unprojected(table: str, n: int) -> tuple[tuple[int, ...], str]:
-    return tuple(1 << i for i in reversed(range(n))), table
-
-
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("input_weights", _unprojected),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "packed rows": ("_packed", ...),
     "state walk": ("unbroken_walks", ()),
     "summed reads": ("sbleq_summed", None),

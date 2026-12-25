@@ -35,7 +35,7 @@ def test_eight_rows_in_three_entries() -> None:
     tables = [f"{block:08b}" for block in range(256)]
     tables += ["01101001" * 2, "0011010111001010" * 4, "0110" * 4 + "1101" * 4]
     for table in tables:
-        program = lookup(table, 8)
+        program = lookup(table, list(range(len(table).bit_length() - 1)), 8)
         if program is None:
             continue
         n = len(table).bit_length() - 1

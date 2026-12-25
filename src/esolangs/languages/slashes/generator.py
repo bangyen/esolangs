@@ -51,6 +51,7 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
+    readings,
     signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -169,12 +170,17 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         # The a/b pattern is parsed but cannot match the literal digit.
         return layout_fragments(("/", *(_INPUT,) * n, "//" + bit))
-    layouts = [_row_rules(truth_table, n), _rows(truth_table, n)]
+    lookups = [
+        input_weights(truth_table, n, essential=kept)
+        for kept in readings(truth_table, n)
+    ]
+    layouts = [_row_rules(truth_table, n), *map(_rows, lookups)]
     best = min(filter(None, layouts), key=lambda layout: len(layout.source))
     # An entry is two characters, so a longer table is not written out.
     counts = [
         _counted(weighed)
-        for weighed in signed_lookups(input_weights(truth_table, n))
+        for lookup in lookups
+        for weighed in signed_lookups(lookup)
         if 2 * len(weighed.table) < len(best.source)
     ]
     return min([best, *counts], key=lambda layout: len(layout.source))
@@ -278,8 +284,8 @@ def _sixes(bits: str) -> tuple[str, str]:
     return rules, "".join(map(names.__getitem__, runs))
 
 
-def _rows(truth_table: str, n: int) -> TemplateLayout:
-    weights, bits = input_weights(truth_table, n)
+def _rows(lookup: WeightedLookup) -> TemplateLayout:
+    weights, bits = lookup
     expand, table = _shared(bits)
     prefix = _IGNORE if 0 in weights else ""
     rules, sweeps = _sweep_rules(bits)

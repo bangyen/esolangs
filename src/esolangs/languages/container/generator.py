@@ -30,7 +30,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import change_points
 from esolangs.generation.machine import Machine
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import walks
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -275,10 +275,23 @@ def _program(
     n = _validate_truth_table(truth_table)
     if constant := _constant(truth_table, n):
         return constant if width is None else _narrow_rules(constant, width)
-    weights, projected = input_weights(truth_table, n)
-    program = _threshold_program(n, weights, projected)
+    lookups = [
+        input_weights(truth_table, n, essential=kept)
+        for kept in readings(truth_table, n)
+    ]
     if balance:
-        return balance_container(truth_table, program)
+        thresholds = [_threshold_program(n, *lookup) for lookup in lookups]
+        return balance_container(truth_table, min(thresholds, key=len))
+    programs = [_shorter(n, *lookup, width) for lookup in lookups]
+    if width is None:
+        return min(programs, key=len)
+    # One that fits the width comes before a shorter one that does not.
+    return min(programs, key=lambda text: (max(width, grid_width(text)), len(text)))
+
+
+def _shorter(n: int, weights: Sequence[int], projected: str, width: int | None) -> str:
+    """Return the threshold rules or the packed lookup, at ``width`` if given."""
+    program = _threshold_program(n, weights, projected)
     lookup = _packed_program(n, weights, projected)
     # A narrow delta can expand into exponentially many single-unit rules.
     if (

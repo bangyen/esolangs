@@ -166,11 +166,12 @@ def test_mixed_input_reaches_peak_workspace(monkeypatch: pytest.MonkeyPatch) -> 
 def _check_column_grid(table: str) -> None:
     """The grid answers every row, whether or not it is the squarer layout."""
     from esolangs._bindings import TEMPLATE_CHAR
+    from esolangs.generation.projection import essential_inputs
     from esolangs.languages.stackflow.generator import _columns
 
-    layout = _columns(table)
-    assert layout is not None
     n = len(table).bit_length() - 1
+    layout = _columns(table, essential_inputs(table, n))
+    assert layout is not None
     for row, answer in enumerate(table):
         source = layout.source
         for bit in f"{row:0{n}b}":

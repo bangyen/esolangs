@@ -26,7 +26,7 @@ def _each(table: str, size: int) -> list[tuple[int, str]]:
 
 
 ROUTES = {
-    "ignored inputs": ("essential_inputs", []),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": ("_runs", _each),
     "packed rows": ("_packed", ...),
     "eight counts a run": ("_SLOT_INPUTS", 0),

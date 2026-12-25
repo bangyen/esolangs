@@ -28,7 +28,7 @@ from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import Machine, machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.ztoalc_l.walk import Walk, looped_walk, shortest_walk
 from esolangs.runtime._program import Program
@@ -241,21 +241,22 @@ def _drawn(walk: Walk, commands: list[str]) -> str:
 def ztoalc_l(truth_table: str) -> str:
     """Build a ZTOALC L program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
-    used = essential_inputs(truth_table, n)
+    kept = readings(truth_table, n)
     lookups = (
         _lookup(values, arrays, used, n)
+        for used in kept
         for values, arrays in _subfunctions(truth_table, n)
     )
     routes = [
         min(lookups, key=lambda held: sum(map(len, held)) + _PER_COMMAND * len(held))
     ]
-    # Stepping on an ignored input can be shorter than reading it aside.
-    for kept in dict.fromkeys((tuple(range(n)), tuple(used))):
-        if found := machine(read_at(truth_table, kept, n)):
-            inputs = ["input" if i in kept else "" for i in range(n)]
+    for used in kept:
+        if found := machine(read_at(truth_table, used, n)):
+            inputs = ["input" if i in used else "" for i in range(n)]
             routes.append(_walk(found, inputs))
     routes += _in_step(truth_table, n)
-    others = [_constant(truth_table, n), _packed(truth_table, used, n)]
+    others = [_constant(truth_table, n)]
+    others += [_packed(truth_table, used, n) for used in kept]
     programs = [*map(_program, routes), *filter(None, others)]
     return min(programs, key=len)
 

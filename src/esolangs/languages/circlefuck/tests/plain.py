@@ -12,7 +12,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "signed weights": ("signed_sums", ()),
     "packed rows": ("_packed", None),
     "eight-bit low digit": ("_LOW", 7),

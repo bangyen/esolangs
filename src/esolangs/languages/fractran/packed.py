@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 from esolangs.generation.fraction_templates import fraction_template
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at
 from esolangs.generation.template import TemplateLayout
 from esolangs.runtime.memory import format_integer
 
@@ -65,13 +65,12 @@ def mover(banks: list[int], swap: int, width: int, chunk: int) -> Iterator[str]:
             yield f"1/{digit}"
 
 
-def packed(table: str, n: int, primes: list[int]) -> TemplateLayout:
+def packed(table: str, kept: list[int], n: int, primes: list[int]) -> TemplateLayout:
     """Select a fraction of several words, then one chunk, then its bit.
 
     ``primes`` start at 7; the words take the shortest.  A marker raises the
     address by a chunk once selection ends, so the lowest has a guard too.
     """
-    kept = essential_inputs(table, n)
     table = read_at(table, kept, n)
     # About sqrt(T)/n words would be shortest, but not poly n steps.
     size, (width, chunk) = max(2, len(kept) - 7), bank_shape(len(kept))
