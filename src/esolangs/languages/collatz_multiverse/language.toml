@@ -173,4 +173,4 @@ rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
-notes = "A walk took three lines an input. A loop takes them once: an unset cell of T sends the pointer to line 0, line 1 jumps past the setup, and the one cell of T set lets the jump fall through. Lines go to the numbers they name. Without it the 12 benchmark tables are 1.49 times as long, 6 of them shorter with it."
+notes = "A walk took three lines an input. A loop takes them once: an unset cell of T sends the pointer to line 0, line 1 jumps past the setup, and the one cell of T set lets the jump fall through. Lines go to the numbers they name, and any other constant is twice an odd one plus at most 3. Without it the 12 benchmark tables are 1.48 times as long, 6 of them shorter with it."

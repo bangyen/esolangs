@@ -311,11 +311,13 @@ one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
 generator and the route still clears its bar.
 
 - **Once, for fixed pieces:** Malbolge's 17-input decoder glyphs (8 a cell).
-- **A constant or offset a table:** Collatz Multiverse's constants (354 to
-  58,738 at n=12), SendStuff's modulus (9), Blindfolded Arithmetic's first code
-  (5), SLOW ACV MAMMALIAN's `SEED` counts (8 to 256), Taglate's ASCII seed.
+- **A constant or offset a table:** Collatz Multiverse's quotient cells (354 to
+  58,738 at n=12; digits in one base try nothing, but random tables are 8% longer
+  at n=8 and 10 and 18% at 12), SendStuff's modulus (9), Blindfolded Arithmetic's
+  first code (5), SLOW ACV MAMMALIAN's `SEED` counts (8 to 256), Taglate's ASCII
+  seed (one pass over the characters makes it 25% longer, 2.4 times at worst).
 - **Walks and padding:** ZTOALC L's walks and loop pairs (90,928 at n=12) and
-  its coprime step (73), ROTfuck's pads (4), Malbolge's lookup phase, Line's
+  its coprime step (73), ROTfuck's pads (4 fixed pairs), Malbolge's lookup phase, Line's
   strand cuts (three kept a cut).
 
 ## Scaling-removed languages

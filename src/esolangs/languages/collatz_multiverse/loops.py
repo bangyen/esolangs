@@ -53,45 +53,34 @@ class _Setup:
         """Name a line's own number."""
         self.pins[value] = _Line(f"k{value}=z x+lineNumber", f"k{value}")
 
-    def constant(self, value: int) -> None:
-        """Set ``value = b c + d``: ``b`` an odd line, ``c`` and ``d`` named.
+    def has(self, value: int) -> bool:
+        """Whether some line only names ``value``, its own number."""
+        line = self.pins.get(value)
+        return value == 1 or (line is not None and line.gives == f"k{value}")
 
-        A line more names one of the two where none fit.
+    def constant(self, value: int) -> None:
+        """Set ``value`` to ``2 b + d``, with ``b`` odd and ``d`` under 4.
+
+        ``b`` is its own line's number, or named where that line is taken.  "0" is
+        ``3 * 15 + 3`` where 15 is free or named: few states end before line 23.
         """
-        have = {at for at, line in self.pins.items() if line.gives == f"k{at}"}
-        if value in have:
+        if self.has(value):
             return
-        have |= {0, 1}
-        free = [at for at in range(3, value) if at not in self.pins]
-        # The last line, padded or not: this constant takes two.
-        lines = max(*self.pins, len(self.pins) + len(self.rest) + 3)
-        spelled = [
-            (max(b, c, d, lines + len({c, d} - have)), b, c, d)
-            for b in free
-            if b % 2
-            for c in have.union(free) - {0, b}
-            if (d := value - b * c) in have or (d in free and d != b)
-            if len({c, d} - have) < 2
-        ]
+        rest = (value - 2) % 4
+        base, factor = (value - rest) // 2, 2
+        if value == _ASCII_ZERO and (15 not in self.pins or self.has(15)):
+            base, factor, rest = 15, 3, 3
+        for extra in {factor, rest} - {0}:
+            if not self.has(extra):
+                self.capture(extra)
         name = f"k{value}"
-        if not spelled:
-            # Each further write halves an even line's number.
-            at = value
-            while at in self.pins:
-                at *= 2
-            halvings = (at // value).bit_length() - 1
-            gives = [f"{name} odd"] * halvings + [name]
-            self.pins[at] = _Line(f"{name}=z x+lineNumber", gives[0])
-            for gave in range(halvings):
-                last = _Line(f"{name}=z x+z", gives[gave + 1], (gives[gave],))
-                self.rest.append(last)
-            return
-        *_, b, c, d = min(spelled)
-        for extra in {c, d} - have:
-            self.capture(extra)
-        self.pins[b] = _Line(f"{name}=z x+lineNumber", f"{name} odd")
-        addend = f"k{d}" if d else "z"
-        self.rest.append(_Line(f"{name}=k{c} x+{addend}", name, (f"{name} odd",)))
+        if base in self.pins or base == 1:
+            self.constant(base)
+            self.rest.append(_Line(f"{name}=z x+k{base}", f"{name} odd"))
+        else:
+            self.pins[base] = _Line(f"{name}=z x+lineNumber", f"{name} odd")
+        addend = f"k{rest}" if rest else "z"
+        self.rest.append(_Line(f"{name}=k{factor} x+{addend}", name, (f"{name} odd",)))
 
     def lines(self) -> list[str]:
         """Return the lines from line 2."""
