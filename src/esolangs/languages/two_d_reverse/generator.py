@@ -483,4 +483,6 @@ def two_d_reverse_request(request: GenerationRequest) -> TemplateLayout:
 
 def two_d_reverse_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest drawing: a paired lookup is smaller but 46 x 407 at n=12."""
-    return _layout(request.table, balance_score)
+    default = request.template_source()
+    squarest = _layout(request.table, balance_score)
+    return min(default, squarest, key=lambda layout: balance_score(layout.source))
