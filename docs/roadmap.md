@@ -46,8 +46,8 @@ packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
 Blindfolded Arithmetic, Markont).
 Shakespeare: 75% is 820 pushes, ten characters each before
 the value; priced 2026-12-25 on random tables, a character for every word is
-0.91 and a scene that reads every input 0.96.  Lorry: unary depot steps (34%) and travel with fuel
-(36%) are at their floor; width and top level are optimal.  Dragon eater: the cell pass is 90%, at its level
+0.91 and a scene that reads every input 0.96.  Lorry:
+trips write both ways since 2026-12-25, on digits of two rows.  Dragon eater: the cell pass is 90%, at its level
 cap's optimum (top 15 saves 0.1%).  OwO: laps (87%) telescope; dry
 passes count the index up for nothing.  Piet: pushes are
 90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a

@@ -15,7 +15,7 @@ archive_context = {}
 [ablations.change_rides_guard_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 2453, unit = "chars" }
+source = { value = 1795, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -26,7 +26,7 @@ notes = "each answer change rides the first guard past its row: the guard carrie
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 5035, unit = "chars" }
+source = { value = 4203, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -38,7 +38,7 @@ notes = "the 16-row chunked lookup races the unary chain from e = 9 (it was alon
 [ablations.gray_levels_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 17362, after = 14130, unit = "chars" }
+source = { before = 17362, after = 10972, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -60,6 +60,19 @@ audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "Every table paid its full row index, 2^e values. Inputs the table cannot tell apart (swapping them leaves it unchanged) now share one unary weight: a group of g is a digit of g + 1 values in a mixed-radix index, raced against the other routes; a symmetric table's index is its count of ones, e + 1 rows. Parity 251 -> 134, 2770 -> 322, 10746 -> 574 at n=4, 8, 12; majority 204 -> 109, 1744 -> 253, 8153 -> 461; AND 165 -> 103, 731 -> 251, 2947 -> 463. Corpus (notes/lorry-counted/sym_check.py, step 7): 10,749 tables, 245,320 rows right, 3,999 shorter (best 91.5%), none longer; random tables have no interchangeable pair and are unchanged. Controls: two-group tables at n=3..7 (7,440 rows, notes/lorry-counted/control.py); depositing every input at weight 1 reads 10101000 row 2 wrong. First recorded at 2,770 -> 322 chars (2026-12-22, 5a877dad0); later changes took the rest."
 
+[ablations.one_way_trips]
+kind = "replay"
+baseline_revision = "718276fb163830995973fb6aedd859903672976e"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 14130, after = 10972, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.lorry.generator:lorry_request"
+notes = "Each chunk was written on a round trip whose way back did nothing, two characters a depot. The index is now split over both ends, and a depot past the digits holds the fuel the far end burns, so a trip writes on its way across and the next one on its way back. With travel halved, digits of two rows beat four: a change averages 1.25 units, not 5.3, and the decoder needs no Gray table. The old digits with one-way trips read 0.91 to 0.92, two-row digits on round trips 0.97 to 0.99."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -80,7 +93,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 5035
+size = 4203
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -89,7 +102,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 14130
+size = 10972
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -111,7 +124,7 @@ execution = 12
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; each input adds its unary weight to the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1; from nine inputs a chunk of rows may be stored as Gray levels, one depot a four-row digit; a table few states answer is walked by one loop, whose pass looks the next state up and moves the inputs left down a depot in one round trip"
+qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; each input adds its unary weight to the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1; from eight inputs a chunk of rows may be stored as digits of two rows, a depot each, which trips from end to end turn into the next chunk's while the index at the end they start from lasts; a table few states answer is walked by one loop, whose pass looks the next state up and moves the inputs left down a depot in one round trip"
 
 [resource_evidence]
 version = 3
@@ -124,8 +137,8 @@ growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Depots hold n one-bit inputs and an O(n)-bit index; each guard holds at most
-# the tank's K units.
+# Depots hold n one-bit inputs, at most 32 digits and an O(n)-bit index and
+# fuel; each guard holds at most the tank's K units.
 growth = "poly n"
 unit = "bits"
 

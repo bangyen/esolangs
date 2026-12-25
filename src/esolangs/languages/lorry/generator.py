@@ -12,15 +12,15 @@ Where a weighted count of the inputs decides the answer, the index is that
 count (:func:`_counted`).
 
 Small machines run as one loop over the input depots (:func:`_walk`), and
-from nine essential inputs the table may be stored by chunks
+from eight essential inputs the table may be stored by chunks
 (:func:`_chunked`).
 
 Size:
-    2^(n+1) characters of weights and at most 12 a row, or chunks of 16 to
-    64 rows from e = 9, at most 4 a row: a chunk is digits of four rows,
-    each a depot's Gray level; n=4 parity: 132 chars; n=10 random 1847:
-    5,035 chars; n=12 random 1847: 14,130 chars.
-    Steps: O(T); the chunks' decoder takes up to 200,000.
+    2^(n+1) characters of weights and at most 12 a row, or from e = 8 chunks of 16
+    to 64 rows: a chunk is digits of two rows, and each trip writes the next one
+    on its way across; n=4 parity: 132 chars;
+    n=10 random 1847: 4,203 chars; n=12 random 1847: 10,972 chars.
+    Steps: O(T).
 
 Decisions:
     A decision tree refuelling at a staged hub was about 20 times larger.
@@ -28,6 +28,7 @@ Decisions:
 
 from collections.abc import Sequence
 from itertools import pairwise
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine, ranked
@@ -49,15 +50,7 @@ _LAST = "[-->+]"
 #: A loop at home emptying depot 1 one unit per pass.
 _DRAIN = "-[-->-<]"
 #: Fewest essential inputs whose table is also stored by chunks.
-_CHUNKED = 9
-
-
-def _gray(level: int) -> int:
-    """Return the digit a level stands for: neighbours differ in one bit."""
-    return level ^ level >> 1
-
-
-_LEVEL = {_gray(level): level for level in range(16)}
+_CHUNKED = 8
 
 
 def _test(k: int) -> str:
@@ -121,54 +114,48 @@ def _walk(truth_table: str, n: int) -> str | None:
     first = [moves[b][moves[a][start]] for a in (0, 1) for b in (0, 1)]
     marks = "-" * (3 * stop - 2) + ">>" + ">+" * (stop - 2) + "<" * stop
     body = _add(3, len(answers)) + _looked_up(moves[0] + moves[1], n)
-    body += _moved_down(stop)
+    body += _moved_down(4, stop)
     return (
         f"{marks}{_add(1, 2)}{_add(2, 1)}{_looked_up(first, n)}"
         f"{_test(3)}[{body}{_test(3)}]{_looked_up([int(bit) for bit in answers], n)}"
     )
 
 
-def _moved_down(stop: int) -> str:
-    """Move depots 4 to ``stop``, 0 to 2 units each, down one in a round trip.
+def _moved_down(first: int, stop: int, most: int = 2) -> str:
+    """Move depots ``first`` to ``stop``, 0 to ``most`` units each, down one.
 
     The way out leaves each a base of 3 and the last the way home more.  From the
     first on, an empty tank takes base and value, drops both a depot lower and
     takes the base's rest back, which is the fuel to the next.
     """
-    if stop < 4:
+    if stop < first:
         return ""
-    bases = [3] * (stop - 4) + [stop]
-    load = "-" * (sum(bases) + 2 * stop - 4)
-    out = ">>>" + "".join(">" + "+" * base for base in bases) + "<" * (stop - 4)
+    bases = [3] * (stop - first) + [stop]
+    load = "-" * (sum(bases) + 2 * stop - first)
+    out = ">" * (first - 1) + "".join(">" + "+" * base for base in bases)
     moved = ">>".join(
-        "-" * (base + 2) + "<" + "+" * (base + 1) + "-" * (base - 1) for base in bases
+        "-" * (base + most) + "<" + "+" * (base + most - 1) + "-" * (base - 1)
+        for base in bases
     )
-    return load + out + moved + "<" * (stop - 1)
+    return load + out + "<" * (stop - first) + moved + "<" * (stop - 1)
 
 
 def _looked_up(values: Sequence[int], n: int) -> str:
     """Replace the index in depot 1 by ``values[index]``, depot 2 left empty."""
-    moved = f"{_test(2)}[{_INC1}{_test(2)}]"
-    return _spread([(value,) for value in values], n) + moved
-
-
-def _spread(values: Sequence[tuple[int, ...]], n: int) -> str:
-    """Drain depot 1's index, leaving ``values[index]`` in depots 2 on."""
     limit = 2 * n + 3
-    out = [_trip_deltas(values[0])]
+    out = [_trip_deltas([values[0]])]
     previous = 0
     for index in _changes(values):
         groups, tail = divmod(index - previous, limit)
         out.append(_guard_run(limit) * groups)
         if tail:
             out.append(_guard_run(tail))
-        moved = zip(values[previous], values[index], strict=True)
-        out.append(_trip_deltas([new - old for old, new in moved]))
+        out.append(_trip_deltas([values[index] - values[previous]]))
         previous = index
     out.append("]" * previous)
     if previous != len(values) - 1:
         out.append(_DRAIN)
-    return "".join(out)
+    return "".join(out) + f"{_test(2)}[{_INC1}{_test(2)}]"
 
 
 def lorry(truth_table: str) -> str:
@@ -222,17 +209,6 @@ def _guard_run(count: int) -> str:
     return "-->" + "-" * count + "<" + "[" * count
 
 
-def _inc(d: int) -> str:
-    """Add one to depot ``d`` from home with an empty tank."""
-    return "-" * (2 * d + 1) + ">" * d + "+" + "<" * d
-
-
-def _drain_all(d: int) -> str:
-    """Empty depot ``d`` completely from home with an empty tank."""
-    t = _test(d)
-    return t + "[" + t + "]"
-
-
 def _trip_deltas(deltas: Sequence[int], base_depot: int = 2) -> str:
     """Apply ``deltas[m]`` to ``base_depot + m`` in one round trip from home."""
     last = max((m for m, d in enumerate(deltas) if d != 0), default=-1)
@@ -263,70 +239,83 @@ def _trip_deltas(deltas: Sequence[int], base_depot: int = 2) -> str:
     return "-" * fuel + "".join(ops) + burn
 
 
-def _widths(inputs: int) -> tuple[int, int]:
-    """Return a chunk's index bits and its four-row digits.
+def _one_way(moves: Sequence[int]) -> tuple[str, int]:
+    """Step right once a move, adding it there, then once more; also the fuel.
 
-    The cap keeps the depots, and so the workspace, polynomial in n.
+    The tank starts and ends empty.  Called for the way left, too, mirrored.
     """
-    bits = min(6, (inputs + 5) // 3)
-    return bits, 1 << (bits - 2)
+    tank = low = 0
+    out = []
+    for move in (*moves, 0):
+        out.append(">" + ("+" if move > 0 else "-") * abs(move))
+        # A withdrawal comes after the step there, a deposit needs both.
+        low = min(low, tank - 1, tank - 1 - move)
+        tank -= 1 + move
+    burn = "[]" if tank > low else ""
+    return "-" * -low + "".join(out) + burn, -low
 
 
-def _load(k: int, d: int, w: int) -> str:
-    """Add ``w`` times input ``k`` to depot ``d``."""
-    inner = "-" * (2 * d + w) + ">" * d + "+" * w + "<" * d
-    return _test(k) + "[" + inner + "]"
-
-
-def _shift(count: int, first: int, last: int) -> str:
-    """Drop the first of the depots ``count`` times, moving the others down."""
-    moves = "".join(
-        _test(k) + "[" + _inc(k - 1) + _test(k) + "]"
-        for k in range(first + 1, last + 1)
-    )
-    return _test(count) + "[" + _drain_all(first) + moves + _test(count) + "]"
+_MIRROR = str.maketrans("<>", "><")
 
 
 def _chunked(table: str, n: int, essential: list[int]) -> str:
-    """Keep the row's chunk as four-row digits in depots, then pick the bit."""
-    b, digits = _widths(len(essential))
-    h = len(essential) - b
-    # Digits take depots 2 on, which hold inputs tested by then or ignored.
-    last = digits + 1
-    which = max(n + 1, last + 1)
-    offset = which + 1
+    """Keep the row's chunk as two-row digits in depots, then pick the bit.
 
-    code = [_rows(n, essential[:h])]
-    for i, k in enumerate(essential[h:]):
-        code.append(
-            _load(k, which, 1 << (b - 3 - i))
-            if i < b - 2
-            else _load(k, offset, 1 << (b - 1 - i))
-        )
-    # An ignored input's depot keeps its 0/1 unless drained: inside the
-    # digit depots it would add to a digit.  The decoder's bits reach 6.
-    ignored = set(range(2, max(last, 6) + 1)) - set(essential)
-    code.extend(_drain_all(k) for k in sorted(ignored) if k <= n)
+    Each trip turns the digits into the next chunk's and ends at the other end,
+    where an index and fuel wait too: an index of ``i`` is ``i`` trips, the
+    first, third, ... tested at home and the others at the far end.
+    """
+    # The cap keeps the depots, and so the workspace, polynomial in n.
+    b = min(6, (len(essential) + 5) // 3)
+    digits = 1 << (b - 1)
+    high, low = essential[:-b], essential[-b:]
+    # No depot past the digits may still hold an input.
+    far = max(n, digits + 1) + 1
+    fuel, which, offset = far + 1, far + 2, far + 3
 
+    code = [_test(k) + "[]" for k in range(1, n + 1) if k not in essential]
+    for at, k in enumerate(high, 1):
+        half = 1 << (len(high) - at) >> 1
+        ends = [half, *[0] * (far - 2), half] if half else [1]
+        code.append(f"{_test(k)}[{_trip_deltas(ends, 1)}]")
+    for at, k in enumerate(low, 1):
+        place = _trip_deltas([1 << (b - 1 - at)], which) if at < b else ""
+        code.append(f"{_test(k)}[{place or _trip_deltas([1], offset)}]")
+
+    # Two rows' level, 0 to 3: the first answers 1 at 1 and 2, the second at 2 and 3.
     levels = [
-        _LEVEL[int(table[at : at + 4][::-1], 2)] for at in range(0, len(table), 4)
+        ("00", "10", "11", "01").index(table[at : at + 2])
+        for at in range(0, len(table), 2)
     ]
-    chunks = [tuple(levels[at : at + digits]) for at in range(0, len(levels), digits)]
-    code.append(_spread(chunks, n))
+    chunks = [levels[at : at + digits] for at in range(0, len(levels), digits)]
+    blank = [0] * (far - digits - 2)
+    trips = []
+    spent = fuel
+    for at, (old, new) in enumerate(pairwise(chunks)):
+        moves = [0, *(b - a for a, b in zip(old, new, strict=True)), *blank]
+        # Take one off the end's index and enter if there was one.
+        trip, burned = _one_way([*moves, 0] if at % 2 == 0 else [0, *reversed(moves)])
+        trip = "-->-<[" + trip
+        if at % 2:
+            trip = trip.translate(_MIRROR)
+            spent += burned + 2
+        trips.append(trip)
+    # The fuel the far end burns, a square's side a pass.
+    side = isqrt(spent) + 1
+    code.append(_trip_deltas([side], 2))
+    code.append(f"{_test(2)}[{_trip_deltas([side], fuel)}{_test(2)}]")
+    code.append(_trip_deltas(chunks[0]))
+    code += [*trips, "]" * len(trips)]
+    # Home from the far end; at home already, ``<`` burns nothing.
+    code.append("-" * fuel + "<" * fuel + "[]")
 
-    # The wanted digit's level moves to depot 2; counting it off flips one bit
-    # of depots 3..6 at a time, and the wanted bit moves to depot 3.
-    code.append(_shift(which, 2, last))
-    code.extend(_drain_all(k) for k in range(3, min(last, 6) + 1))
-    top = max(levels)
-    for level in range(1, top + 1):
-        flipped = _gray(level) ^ _gray(level - 1)
-        sign = 1 if _gray(level) & flipped else -1
-        code.append(_test(2) + "[")
-        code.append(_trip_deltas([sign * (flipped >> bit & 1) for bit in range(4)], 3))
-    code.append("]" * top)
-    code.append(_shift(offset, 3, 6))
-    code.append(_test(3) + _LAST)
+    # The wanted digit moves to depot 2, a depot a pass.
+    drop = "---->>---<<[]" + _moved_down(3, digits + 1, 3)
+    code.append(f"{_test(which)}[{drop}{_test(which)}]")
+    # A level less the second row's 1 answers 1 at 1 and 2.
+    code.append(f"{_test(offset)}[---->>-<<[]]")
+    unit, back = "--->+<", "-->-<[]"
+    code.append(f"{_test(2)}[{unit}{_test(2)}[{_test(2)}[{back}]]]")
     return "".join(code)
 
 

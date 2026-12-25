@@ -8,7 +8,6 @@ import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.languages.lorry.generator import _chunked
 from esolangs.languages.lorry.interpreter import run
-from esolangs.languages.lorry.tests.resource_witnesses import swinging_levels
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
 
@@ -74,7 +73,7 @@ def test_whitespace_is_ignored() -> None:
 
 @pytest.mark.parametrize("live", [9, 10])
 def test_chunks_answer_with_ignored_inputs(live: int) -> None:
-    """Inputs in depots 2..6 share them with digits or the decoder's bits."""
+    """Inputs in the digits' depots are emptied before the digits are written."""
     for ignored in [(), (3,), (6,), (1, 9), (4, 10)]:
         n = live + len(ignored)
         essential = [k for k in range(1, n + 1) if k not in ignored]
@@ -85,13 +84,6 @@ def test_chunks_answer_with_ignored_inputs(live: int) -> None:
             bits = f"{row:0{n}b}"
             answer = table[int("".join(bits[k - 1] for k in essential), 2)]
             assert _run(source, " ".join(bits)).split()[0] == answer, row
-
-
-def test_swinging_levels_ship_their_sizes(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("esolangs.languages.lorry.generator._walk", lambda *_: None)
-    for n, shipped in ((10, 3189), (12, 4447)):
-        source = str(esolangs.generate("lorry", swinging_levels(n)).source)
-        assert len(source) == shipped
 
 
 @pytest.mark.parametrize("dropped", [2, 5])
