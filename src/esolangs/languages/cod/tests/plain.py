@@ -39,6 +39,8 @@ def plain(table: str) -> str:
         """
         guard = label + 2 * rest(label)
         text += steps(offset, guard) + "<" + steps(guard, rest(label))
+        # The first join has nothing west of it but the end.
+        text = text if column else "-"
         ops = label + rest(label)
         join = max(top + max(4, ops - 3), column + len(text) + 1)
         lay([(3, top), (4, top)], "<")
@@ -54,7 +56,7 @@ def plain(table: str) -> str:
         half = len(rows) // 2
         height = half.bit_length()
         south = height + 1 if height > 1 else 1 + int(rows[1])
-        offset, text, split = rest(code) if code else south + 2 * rest(south), "", 3
+        offset, text, split = rest(code), "", 3
         if tapped:
             # Kill the answers and lower codes, then bring this one to 1.
             lift = "<(<" + steps(-2, 1 - code)
@@ -105,4 +107,5 @@ ROUTES = {
     "shared blocks": ("_cuts", ()),
     "reused codes": ("_Tree.windowed", None),
     "renumbered codes": ("_Tree.renumbered", None),
+    "free west copies": ("_freed", lambda drawn, *_: drawn),
 }

@@ -49,7 +49,7 @@ notes = "The pre-order one-wire tree is the only COD tree found that avoids ever
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 71748, after = 58548, unit = "cells" }
+source = { before = 71748, after = 50268, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -62,7 +62,7 @@ notes = "Labels are unary and the 16 shared codes, two an eight-entry subtable, 
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 31620, after = 18648, unit = "cells" }
+source = { before = 31620, after = 18156, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
@@ -70,6 +70,19 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.cod.generator:cod_request"
 notes = "The tree drew every subtable where it stood. Each distinct one of up to `cut` inputs now stands once, east of the tree, and arms send its code: at most 16 blocks at cut 2. Alone that saves 18.8% at n=8, 37.0% at n=10 and 37.7% at n=12. The labels it lengthens go to rows put under the traps, where the wire folds: 25.4%, 43.8% and 45.7%. One such row is drawn: 10.4% off random tables at n=12; racing up to four takes 2% more. Cut 3 has up to 256 blocks and still loses at n=16 (10.2M cells to 4.8M). First recorded at 31,620 -> 22,297 cells (2026-12-20, 6af0f5fea); later changes took the rest."
+
+[ablations.free_west_copies]
+kind = "replay"
+baseline_revision = "42865ef508cced99f6327f3444e02c5486b8eec5"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 58548, after = 50268, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.cod.generator:cod_request"
+notes = "A join sends a copy west, and the wire went down and up again before each one to kill it. Every tap of the tree already kills a shared block's label, so its copy now runs to a - at the wire's west end, and the wire stays level, half the shared labels' count below 0. Random tables: 0.97 at n=8, 0.86 at n=10, 0.83 at n=12 and 14; the 12 tables 0.976 in all, 1.4% larger the most. An arm keeps its kill where the copy could enter a trap that still holds one. Control: with the wire as shallow as before, 24 of 2,140 rows at n=7 to 9 are wrong without that rule and none with it."
 
 [audits]
 blind_reimplementation = 2026-12-19
@@ -90,7 +103,7 @@ unit = "commands"
 
 [resource_evidence.workspace]
 # One wire cod travels at a time and spawns at most one intruder a junction;
-# each dies within O(n) ticks, so O(n) cods of O(n) bits live at once.
+# each dies within O(n) ticks, a west copy at the wire's end, so O(n) cods of O(n) bits live at once.
 growth = "poly n"
 unit = "bits"
 
@@ -105,5 +118,5 @@ unit = "cells"
 "0110" = { commands_by_row = { "0" = 73, "1" = 75, "2" = 83, "3" = 103 }, source_units = 469 }
 "01101001" = { commands_by_row = { "0" = 139, "1" = 141, "2" = 119, "3" = 139, "4" = 147, "5" = 167, "6" = 167, "7" = 169 }, source_units = 901 }
 "0110100110010110" = { commands_by_row = { "0" = 191, "1" = 193, "2" = 171, "3" = 191, "4" = 201, "5" = 221, "6" = 221, "7" = 223, "8" = 199, "9" = 219, "10" = 221, "11" = 223, "12" = 247, "13" = 249, "14" = 229, "15" = 249 }, source_units = 1477 }
-"1101001101101101" = { commands_by_row = { "0" = 231, "1" = 231, "2" = 231, "3" = 233, "4" = 255, "5" = 255, "6" = 261, "7" = 261, "8" = 257, "9" = 259, "10" = 239, "11" = 259, "12" = 287, "13" = 287, "14" = 289, "15" = 291 }, source_units = 1811 }
+"1101001101101101" = { commands_by_row = { "0" = 221, "1" = 221, "2" = 221, "3" = 223, "4" = 245, "5" = 245, "6" = 249, "7" = 249, "8" = 249, "9" = 251, "10" = 229, "11" = 249, "12" = 277, "13" = 277, "14" = 277, "15" = 279 }, source_units = 1787 }
 "11111110" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 93, "3" = 93, "4" = 117, "5" = 117, "6" = 125, "7" = 145 }, source_units = 613 }

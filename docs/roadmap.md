@@ -114,7 +114,7 @@ Gaps against floors that count only useful programs
 
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
-| COD | 1,412 / 5,652 cells | 1.15x | 155 / 152 |
+| COD | 1,412 / 5,652 cells | 1.15x | 129 / 126 |
 | Clockwise | 1,292 / 5,169 cells | 1x | 30.5 / 30.4 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 6.5 / 5.7 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 227 |
@@ -168,7 +168,8 @@ its digits alone carry 3.3 bits a character.
   about 0% (2026-12-20, notes/cod-construction/): the wire already holds
   0.85 ops a column at n=7, 8 and 1.15 at n=12, so halving the columns
   adds a fold row (ceiling 12.5%/15%), and a bottom trap hangs away from
-  the wire, so its arm's 3-10 ops run sideways (~30% wider lane).  Traps
+  the wire, so its arm's 3-10 ops run sideways (~30% wider lane).  That was priced
+  with a kill at each join.  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
 - **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 60,888 chars for a
