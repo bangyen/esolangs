@@ -5,6 +5,42 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.10.0
+
+- Add `cheeseburger`, `im a queue`, `Jumpless Language` and `Vertical bar`, and
+  readmit `ZTOALC L`, each with a Boolean generator.
+- **Interpreter changes.** `Markont` needs whitespace between two words or
+  numbers in a row, so `BUY1A` is no longer read as `BUY 1 A`. Generated
+  `kxgxyo` programs read their inputs as the characters `0` and `1`, not as
+  bytes 0 and 1.
+- **Layout fixes.** A balanced program or one with a `width` that comes out no
+  narrower than the default is no longer returned in its place. Every program at
+  one width takes the same pair of inputs, so `Minsky Swap` with a `width` puts
+  one instruction on a line, which is longer.
+- Shrink generated programs on a random 12-input table at least 2x in 14
+  languages: `OwO` 4.9x, `Vines` 4.2x, `Markont` 3.7x, `REFRACTRAN` 3.5x,
+  `Bitwise Cyclic Tag` 2.8x, `Emblema` 2.5x, `Back` 2.5x, `2D-Reverse` 2.4x,
+  `1 + i` 2.2x, `Bleh` 2.2x, `Caballo` 2.2x, `Collatz Multiverse` 2.1x,
+  `Shakespeare` 2.1x, and `Minsky Swap` 2.1x.
+- Shrink 45 more by 1.1x to 2x: `moar cheese :3`, `Backstroke`, `Circlefuck`,
+  `BFStack`, `Yayimhere-like esolang II`,
+  `!dragon!eater!67!loves!eating!children!`, `Subleq`, `Bitdeque`, `_@/"`,
+  `Stisp`, `Piet`, `Smallfuck`, `Clockwise`, `Line`, `Lorry`, `BrainIf`,
+  `1-866-025-4037`, `LaserFuck`, `A Painter Ant`, `Container`, `Qrain`,
+  `FRACTRAN`, `StackFlow`, `Forbin`, `Monotonic Boolfuck`, `Trml`, `COD`,
+  `ROTfuck`, `kxgxyo`, `B-tapemark`, `Eval`, `INTERCAL`, `CreativeScript v2`,
+  `Chicken`, `Tubes`, `bit~`, `SLOW ACV MAMMALIAN`, `Blindfolded Arithmetic`,
+  `Quassaunt`, `6-5`, `Bifunge`, `Dimensional`, `brainfuck`,
+  `Algebraic Programming Language`, and `EGL`.
+- **Some programs are longer.** Generators lost the optimizations that saved
+  under 10%, so random 12-input tables grow in `IEBEL` (18%), `Combientièm`
+  (9%), `Inject` and `Nandypants` (7%), `S*bleq` (6%), and `Bruijndejx` and
+  `Suffolk` (5%). Small or sparse tables can grow in languages that shrank.
+- **Slower programs.** Some smaller programs run more commands, among them
+  `LaserFuck`, `Markont` and `Line`.
+- Faster `Markont`, `COD`, `Container`, `Fargo`, `Thue`, `Underload` and `Trml`
+  interpreters.
+
 ## 2.9.1
 
 - **Generator fix.** `LaserFuck` programs for some tables of ten or more
