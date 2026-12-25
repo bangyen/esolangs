@@ -96,6 +96,14 @@ And three (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck
 unescaped, so perfect packing saves about 6%.  Taglate: 512 of 919 are eight-row
 leaves and 171 the nine level passes, which cannot loop, as the queue cannot copy a
 digit beside the leaves.  Unary: it stops at nine inputs, so it has no n=12 program.
+Four more at random n=12 (2026-12-25, notes/six-recheck/).  SendStuff: 57% is the
+constant; doubling an argument in place of a run, and tables for the last four
+factors, make it 0.92, run on 120 rows.  Hot: all eight combinators that differ hold
+three answers an atom at 0.85, but one of them, A, reads past the inputs when it runs,
+and seven do not hold three (notes/hot-triples/).  Kiss: 93% is an atom a row, and
+the 256 shortest terms that would hold eight rows average 7.6 characters before
+anything tells them apart.  Whitespace: 97% is one binary number, and pushes of either
+sign and any length would hold 1.08 bits a character, 0.93 before anything joins them.
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
