@@ -13,7 +13,7 @@ import esolangs
 from esolangs.generation.examples import BooleanExample
 from tests.proofs.conventions import _embedding, _tables
 
-# language-owners: ["Bitdeque", "Minsky Swap"]
+# language-owners: ["Bitdeque"]
 #: The arities every convention is read at.  Five is in the list because it
 #: is where Bitdeque switches to its linear route, which the suite's own
 #: equal-width test (n=1..2) never reaches.
@@ -146,11 +146,11 @@ def _mixed_widths(name: str) -> list[tuple[int, int]]:
 
 @pytest.mark.medium
 def test_one_pair_a_width_where_only_some_defaults_fit() -> None:
-    """Minsky Swap set a constant's inputs by ``**``/``++`` beside ``decnz(2);``."""
+    """One language set a constant's inputs by ``**``/``++`` beside ``decnz(2);``."""
     for name in _embedding():
         assert not _mixed_widths(name), name
     with patch("esolangs.operations.generation._template_bindings", return_value=None):
-        assert _mixed_widths("Minsky Swap")
+        assert any(map(_mixed_widths, _embedding()))
 
 
 @pytest.mark.slow  # builds and fills every embedding generator at n=2, 3 and 5
