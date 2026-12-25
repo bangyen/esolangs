@@ -121,7 +121,13 @@ def _weighed(weights: tuple[int, ...]) -> str:
 def _literal(value: int) -> str:
     """Return the shortest of :func:`_small` and a quoted printable character."""
     small = _small(value)
-    if len(small) > 3 and value < 0x110000 and chr(value).isprintable():
+    # A quoted quote would close itself.
+    if (
+        len(small) > 3
+        and value != ord("'")
+        and value < 0x110000
+        and chr(value).isprintable()
+    ):
         return f"'{chr(value)}'"
     return small
 
