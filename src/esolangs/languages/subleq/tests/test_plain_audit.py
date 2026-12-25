@@ -14,7 +14,7 @@ def test_a_route_is_priced_with_it_switched_off() -> None:
         patch.setattr(plain_audit, "ARITIES", (8,))
         patch.setattr(generator, "NOTHING", 0, raising=False)
         on = plain_audit.measure("Subleq", {})
-        assert len(on) == 12
+        assert len(on) == 12 + len(plain_audit.random_tables())
         walk = plain_audit.measure("Subleq", {"walk": plain.ROUTES["state walk"]})
         assert plain_audit.compare(on, walk)[1] >= 2
         idle = plain_audit.measure("Subleq", {"nothing": ("NOTHING", 1)})
@@ -29,6 +29,13 @@ def test_the_bar_needs_the_saving_and_two_tables() -> None:
     assert plain_audit.clears({**one, ("b", 8): 99}, off)
     assert not plain_audit.clears({**off, ("a", 8): 90, ("b", 8): 90}, off)
     assert plain_audit.clears(off, {("a", 8): 100})
+
+
+def test_the_random_tables_pass_a_route_alone() -> None:
+    n = plain_audit.ARITIES[-1]
+    off = {(family, n): 100 for family in ("parity", *plain_audit.RANDOM)}
+    assert plain_audit.clears(off | {(f, n): 90 for f in plain_audit.RANDOM}, off)
+    assert not plain_audit.clears(off | {("random", n): 80}, off)
 
 
 def test_steps_save_a_route_only_when_no_program_is_longer() -> None:

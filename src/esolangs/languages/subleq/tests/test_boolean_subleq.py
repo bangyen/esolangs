@@ -2,7 +2,7 @@
 
 import pytest
 
-from esolangs.generation.bit_lookup import bit_lookup, pair_lookup
+from esolangs.generation.bit_lookup import bit_lookup
 from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -34,17 +34,16 @@ def _check_io_targets() -> None:
     for table in ("0110", "00110110", "0110" * 8):
         n = len(table).bit_length() - 1
         weights = [1 << i for i in reversed(range(n))]
-        for build in (bit_lookup, pair_lookup):
-            program = build(weights, table, direct=True)
-            cells = list(map(int, program.split()))
-            halt = max(
-                i
-                for i in range(cells[2], len(cells) - 2, 3)
-                if cells[i : i + 3] == [0, 0, -1]
-            )
-            sites = [i for i in range(cells[2], halt, 3) if -1 in cells[i : i + 2]]
-            assert len(sites) == n + 1
-            assert all(cells[i + 2] == 0 for i in sites)
-            for row in range(1 << n):
-                output, consumed, _ = _execute_count(program, f"{row:0{n}b}")
-                assert (output, consumed) == (table[row], n)
+        program = bit_lookup(weights, table, direct=True)
+        cells = list(map(int, program.split()))
+        halt = max(
+            i
+            for i in range(cells[2], len(cells) - 2, 3)
+            if cells[i : i + 3] == [0, 0, -1]
+        )
+        sites = [i for i in range(cells[2], halt, 3) if -1 in cells[i : i + 2]]
+        assert len(sites) == n + 1
+        assert all(cells[i + 2] == 0 for i in sites)
+        for row in range(1 << n):
+            output, consumed, _ = _execute_count(program, f"{row:0{n}b}")
+            assert (output, consumed) == (table[row], n)

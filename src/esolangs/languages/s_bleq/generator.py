@@ -38,7 +38,7 @@ def s_bleq(truth_table: str) -> str:
     weights, kept = input_weights(truth_table, n)
     routes = [bit_lookup(weights, kept, direct=False), *_walks(truth_table, n)]
     if len(kept) > 2:
-        routes.append(pair_lookup(weights, kept, direct=False))
+        routes.append(pair_lookup(weights, kept))
     limit = min(map(len, routes))
     counted = sbleq_summed(truth_table, n, limit), sbleq_classed(truth_table, n)
     return min([*routes, *filter(None, counted)], key=len)
