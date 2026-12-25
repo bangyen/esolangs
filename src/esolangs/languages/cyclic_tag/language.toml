@@ -125,8 +125,9 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
 [resource_evidence.execution]
 # From n=8 the blocks walk n+3+D+2B, D = 2^a, B = 2^(n-a), a = floor((n+2)/3):
-# O(T^(2/3)).
-growth = "T**(2/3)"
+# O(T^(2/3)).  A sum passes one production an answer and ships up to about T/3 of
+# them: 5T/16 answers take 327, 1,291 and 5,127 steps at n=10, 12 and 14.
+growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]

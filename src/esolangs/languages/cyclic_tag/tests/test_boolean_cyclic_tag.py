@@ -1,5 +1,6 @@
 """Cyclic tag constant roots consume the input queue without indexed productions."""
 
+import random
 from math import sqrt
 
 import pytest
@@ -8,7 +9,7 @@ import esolangs
 from esolangs.languages.cyclic_tag import generator
 from esolangs.languages.cyclic_tag.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
-from tests.proofs._locality import worst_commands
+from tests.proofs._locality import measure, worst_commands
 from tests.support.evaluation import _evaluate
 from tests.support.generator_support import constant_artifacts
 
@@ -121,3 +122,15 @@ def test_weights_share_and_take_signs(weights, answer, size) -> None:
     program = esolangs.generate("Cyclic tag", table)
     assert len(program.source) == size
     assert _evaluate("Cyclic tag", program, inputs=len(weights)) == table
+
+
+def test_a_sum_passes_a_production_an_answer() -> None:
+    """Linear steps: four alike inputs leave 5T/16 random answers by sum."""
+    n = 10
+    bits = f"{random.Random(n).getrandbits(5 << n - 4):0{5 << n - 4}b}"
+    table = "".join(
+        bits[5 * (row >> 4) + (row & 15).bit_count()] for row in range(1 << n)
+    )
+    program = esolangs.generate("Cyclic tag", table)
+    steps, _ = measure("Cyclic tag", table, program=program)
+    assert len(bits) <= steps < len(bits) + 20

@@ -369,7 +369,7 @@ alone.
 | Combientièm | parameterized tree | each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects, and a leaf binds both to its bit, printed at exit; a stored table holds one symbol a block, each ticking a counter the first inputs set until the count runs out and the next symbol binds the last inputs; every N and L has a character after it, so no run removes from an empty continuation | linear in characters | proved | linear in steps | linear in bits |
 | Container | finite lookup | a threshold sum races packed word differences: a one-tick prefix selects the word and the low inputs select its answer. A table few states answer holds the state in one container, moved an input at a time | linear in characters | proved | sqrt T in commands | linear in bits |
 | CreativeScript v2 | linear lookup | the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. Where a weighted count of the set inputs decides the answer, an input of weight w multiplies by 1 + (2^w - 1)x instead, under the answers by count. | linear in characters | proved | linear in commands | linear in bits |
-| Cyclic tag | parameterized lookup | the high essential inputs pick a block of the table and the low ones shift its read phase, so one payload bit meets the only appending production; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it, and weights of either sign that take fewer sums than rows do the same | linear in characters | proved | T**(2/3) in steps | linear in bits |
+| Cyclic tag | parameterized lookup | the high essential inputs pick a block of the table and the low ones shift its read phase, so one payload bit meets the only appending production; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it, and weights of either sign that take fewer sums than rows do the same | linear in characters | proved | linear in steps | linear in bits |
 | Decleq | tree | shared decision trees race packed four-row words in a binary de Bruijn cycle; a signed sum of the inputs, or the state of a small machine, is counted down in one cell | linear in characters | proved | poly n in commands | linear in bits |
 | Dimensional | linear lookup | a tree branches on the coordinate a read moves along; where shorter, the reads double an index over bytes of eight entries, the tree over the first inputs selecting the block painted from eleven, or step along the answers by a sum of the inputs | linear in characters | proved | linear in commands | linear in bits |
 | EGL | finite lookup | one row of cells, two table rows a cell or a cell a weighted sum of the inputs; each input that is 1 walks right by its weight and the last may add 1 to its cell instead; a small state machine is one loop over the inputs if shorter | linear in cells | proved | linear in commands | linear in bits |
@@ -577,9 +577,10 @@ Each language's own tests check its generator against its floor.
   deleted within it. A `K`-command run appends only productions `0..K-1` of
   length at most `K`, and its queue holds at most `K` bits: `(K+1)**2 >= T`.
 
-Their ledger bounds match these up to a constant factor, except cyclic tag's
-`T**(2/3)` blocks, which keep the smaller size: a split near `n/2` reaches
-`sqrt T` at linear size ([limitations](../limitations.md)). Clockwise and Tubes
+Their ledger bounds match these up to a constant factor, except cyclic tag's,
+which is linear: a table of about `T/3` weighted sums passes one production an
+answer. Its blocks take `T**(2/3)`, and a split near `n/2` reaches `sqrt T` at
+linear size ([limitations](../limitations.md)). Clockwise and Tubes
 move one cell a command from one start, a ball of `2K(K+1)+1` cells of at
 most `2**21` symbols: `K >= sqrt(T/42) - 1`. Back's beam wraps and `+` moves
 two cells, halving that. These floors are `sqrt T`; their generators are
