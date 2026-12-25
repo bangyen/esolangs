@@ -478,16 +478,14 @@ def _layout(truth_table: str) -> TemplateLayout:
 def _drawn(grid: _Grid, inputs: list[int]) -> TemplateLayout:
     height = max(r for r, _ in grid) + 1
     width = max(c for _, c in grid) + 1
-    slots = set(inputs)
-    parts: list[str | InputSlot] = []
-    for r in range(height - 1, 0, -1):
-        line = "".join(grid.get((r, c), " ") for c in range(width)).rstrip()
-        parts.append(line + "\n")
-    ground = "".join(grid.get((0, c), " ") for c in range(width)).rstrip()
+    *above, ground = (
+        "".join(grid.get((r, c), " ") for c in range(width)).rstrip()
+        for r in reversed(range(height))
+    )
+    parts: list[str | InputSlot] = [f"{line}\n" for line in above]
     start = 0
-    for c in sorted(slots):
-        parts.append(ground[start:c])
-        parts.append(_INPUT)
+    for c in sorted(inputs):
+        parts += [ground[start:c], _INPUT]
         start = c + 1
     parts.append(ground[start:])
     return layout_fragments(tuple(part for part in parts if part != ""))
