@@ -226,7 +226,9 @@ Blindfolded Arithmetic takes an input's bit in three instructions, its
 divisor in one, a square a place of its weight and a division.  A divisor
 `1 + bit * (Q - 1)` with Q squared an input saves under 3% over the 12
 benchmark tables.  Its table registers are already the searched best of
-12,936 sets.
+12,936 sets.  Of a random n = 12 program 92% spells the table's integer, 6
+characters a statement and 2.15 bits; the best of 693 sets whose second shift
+register is a digit too saves 7.4% of that (2026-12-25).
 Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
