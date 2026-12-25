@@ -15,9 +15,9 @@ whose halves are equal is consumed untested; both read the 1 on the entry
 cell's left, ``<`` then eight ``,`` a byte then ``>``.
 A constant table from two inputs loops over a 1 an input instead.
 
-A tree over the first inputs can instead write one word of rows, which one
-shared reader indexes (:func:`_words`), up to four rows a blank cell: n=12
-random 11,166 -> 8,553 chars.
+The first inputs can instead shift the pointer, from where a tree over the last
+writes one word of rows; the row's cell is then the same for every shift
+(:func:`_words`): n=12 random 11,166 -> 7,391 chars.
 A sum of the inputs, of either sign, that decides the table jumps over a flat
 tape of the outputs (n=12 majority 8,096 -> 224 chars).  A negative weight
 jumps on a 0, each such input ``_SHIFT`` entries further on both.
@@ -25,8 +25,8 @@ Where few states read the inputs one at a time, a loop walks them
 (:mod:`.walk`): n=12 two adjacent ones 10,229 -> 413 chars.
 
 Size:
-    at most 9T/4 + O(sqrt T) chars in T = 2^n (words); n=4 parity: 124 chars,
-    n=12 random 1847: 8,538 chars, n=16 parity: 276 chars.
+    at most 2T + O(sqrt T) chars in T = 2^n (words); n=4 parity: 124 chars,
+    n=12 random 1847: 7,377 chars, n=16 parity: 276 chars.
 """
 
 from collections.abc import Sequence
@@ -43,8 +43,8 @@ _READ = ",>1,,,,,,,<"
 _LEAF = {"0": ";;;;<;;>;;", "1": "<;>;;;<;;>;;"}
 #: From flat block j's offset 0 (0) with t[j] at offset 1: print t[j] + 0001100.
 _FLAT_PRINT = ">;<;;;<1;;>;;"
-#: Its mirror: from a word row's 0 with the row's bit on the left.
-_WORD_PRINT = "<;>;;;>1;;<;;"
+#: From a row's cell: the first 0 at it or left of it gives the other bits.
+_WORD_PRINT = ";[<];;;>1;;<;;"
 #: Blocks a negative weight's read moves at a 1.
 _SHIFT = 3
 
@@ -85,7 +85,7 @@ def monotonic_boolfuck(truth_table: str) -> str:
     built = [_tree(truth_table, n)]
     if used := essential_inputs(truth_table, n):
         table = read_at(truth_table, used, n)
-        built += [_words(table, used, n, low) for low in range(3) if low <= len(used)]
+        built.append(_words(table, used, n))
         if (summed := signed_sum(table, len(used))) is not None:
             weights = dict(zip(used, summed.weights, strict=True))
             jumps = [weights.get(i, 0) for i in range(n)]
@@ -127,78 +127,36 @@ def _flat_tape(weights: Sequence[int], indexed: str) -> str:
     return "".join(parts)
 
 
-def _go(start: int, end: int) -> str:
-    """Move the pointer from cell ``start`` to cell ``end``."""
-    return ">" * (end - start) + "<" * (start - end)
+def _words(table: str, used: Sequence[int], total: int) -> str:
+    """Shift a word of rows by the first inputs, and read it where it is fixed.
 
-
-def _words(table: str, used: Sequence[int], total: int, low: int) -> str:
-    """Let a tree over the first inputs write one word of rows, read once.
-
-    ``table`` is over the ``used`` of ``total`` inputs.  A word runs left to
-    right, its last row first, a block of ``2**low`` rows and a zero at a time;
-    the pointer stops on the last zero, ``(0)``, and blank zeros precede the
-    word.  Either arm of a node stops one cell right of its child, so h levels
-    on every path is h past ``(0)`` and one reader, jumping left by powers of
-    two, reaches the block in every word.  :func:`pick` reads the rest there.
+    ``table`` is over the ``used`` of ``total`` inputs.  An input 1 of the first
+    ``k`` moves right over as many cells as it weighs and sets them, so 1s lead
+    back to the start.  From there a tree over the others writes the ``2**k`` rows
+    they leave open, the last first, on blank cells.  Its arms stop as far right of
+    their words, so one path goes back to those 1s, along them to the 0 before the
+    start, and to the cell every shift leaves the row on.
     """
     n = len(used)
-    # Balance the tree's nodes and blanks a word against the jumps.
-    k = min(n, n // 2 + 2 + low // 2)
-    high = n - k
-    size = 1 << low
-    gaps = ["," * (8 * (b - a - 1)) for a, b in pairwise([-1, *used, total])]
+    # Balance the tree's 20 or so characters a node against five a shifted cell.
+    k = min(n, (n + 3) // 2)
+    size, high = 1 << k, n - k
+    ignored = ["," * (8 * (b - a - 1)) for a, b in pairwise([-1, *used, total])]
+    # The cell left of each read is a 1, which swallows bits.
+    gaps = [f"<{commas}>" if commas else "" for commas in ignored]
 
-    def arm(depth: int, index: int) -> str:
+    def arm(depth: int, low: int) -> str:
         if depth == high:
-            rows = table[index << k : (index + 1) << k][::-1]
-            blocks = (rows[at : at + size] for at in range(0, len(rows), size))
-            return ">" * (3 * low * (size + 1)) + "".join(
-                ">" + block.replace("0", ">").replace("1", "1>") for block in blocks
-            )
-        zero, one = arm(depth + 1, 2 * index), arm(depth + 1, 2 * index + 1)
-        ignored = f"<{gaps[depth]}>" if gaps[depth] else ""
-        return f"{ignored}{_READ}[>>{one}]>[>{zero}>]"
+            rows = table[low :: 1 << high]
+            return rows[::-1].replace("0", ">").replace("1", "1>")
+        zero, one = arm(depth + 1, 2 * low), arm(depth + 1, 2 * low + 1)
+        return f"{gaps[k + depth]}{_READ}[>>{one}]>[>{zero}>]"
 
-    def passed(gap: str) -> str:
-        """Drop ignored inputs at a zero, whose right cell is no longer read."""
-        return f">1{gap}<" if gap else ""
-
-    def zero(j: int) -> int:
-        """Return the cell of the zero ``j`` blocks to the left."""
-        return -j * (size + 1)
-
-    def pick(depth: int, row: int, j: int) -> str:
-        """Read an input on zero ``j``, then more or print, and stop on a zero.
-
-        Zero ``j + 1`` is set, so a 1 runs the first loop and a 0 the second:
-        the zeros after them are blank, and the first loop leaves two.
-        """
-        read = f"{passed(gaps[depth])},{_go(zero(j), zero(j + 1))}1,,,,,,,"
-        arms = []
-        for one in (1, 0):
-            # The arm starts on a 1, whichever input ran it.
-            start, to = zero(j + 1 - one), 2 * row + one
-            if depth < n - 1:
-                child = _go(start, zero(j + 2)) + pick(depth + 1, to, j + 2)
-            else:
-                turn, back = (
-                    _go(zero(j + 2), zero(j + 1)),
-                    _go(zero(j + 1), zero(j + 2)),
-                )
-                child = f"{gaps[-1]}{_go(start, -1 - to)};{_go(-1 - to, zero(j + 2))}"
-                child += f";;;{turn};;{back};;"
-            arms.append(f"[{child}]")
-        step = _go(zero(j), zero(j + 1))
-        return f"{read}{_go(zero(j + 1), zero(j))}{arms[0]}{step}{arms[1]}"
-
-    reader = "<" * high
-    for i in range(high, n - low):
-        jump = "<" * ((size + 1) << (n - low - 1 - i))
-        reader += f"{passed(gaps[i])}{_READ}[{jump}]"
-    last = pick(n - low, 0, 0) if low else passed(gaps[-1]) + _WORD_PRINT
-    # Only an input dropped at the root reads left of its entry cell.
-    text = "1>" * bool(gaps[0] and high) + arm(0, 0) + reader + last
+    shift = "".join(
+        f"{gaps[i]},<,,,,,,,>[>{'1>' * ((size >> i + 1) - 1)}]" for i in range(k)
+    )
+    back = "<" * (size + 3 * high + 1) + "[<]>" + ignored[-1]
+    text = f"1>{shift}{arm(0, 0)}{back}{'>' * (size + 2 * high)}{_WORD_PRINT}"
     while "><" in text:
         text = text.replace("><", "")
     return text

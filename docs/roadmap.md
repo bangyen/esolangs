@@ -25,7 +25,7 @@ change of route between n=12 and n=14 distorts it):
 | Collatz Multiverse | 15.3 / 10.9 / 9.4 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
 | Chicken | 13.6 / 11.6 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.8 | Tubes | 6.5 / 5.7 / 5.4 |
-| Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.9 / 5.3 / 5.2 |
+| Bitdeque | 10.1 / 8.3 / 7.7 | Monotonic Boolfuck | 5.1 / 4.6 / 4.5 |
 | Vines | 9.6 / 7.7 / 7.1 | Lorry | 5.7 / 4.2 / 3.8 |
 | Suffolk | 9.5 / 8.9 / 8.7 | IEBEL | 4.5 / 3.8 / 3.6 |
 
@@ -55,6 +55,10 @@ IEBEL: a load holds
 twelve rows since 2026-12-25, eight in its value and four in the jump it takes when
 its register was marked (notes/iebel-jumps/).  Eight in the jump would take 256
 lines to land on, 1,792 characters of some 5,000 at n=12.
+Monotonic Boolfuck: a
+word has had no blank cells since 2026-12-25, 1.5 characters a row, and no word
+at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/); the rest at n=12 is 1,250
+characters, five a shifted cell and 20 a node.
 Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
 Suffolk: 64% of a random n=12 program is counter writes and 19% the countdown's
 steps; a cell gains at most 1 a write, so no literal holds many rows, and a second

@@ -46,5 +46,5 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 20488
+    assert three_input_corpus_size("Monotonic Boolfuck") == 21439
     check_walks("Monotonic Boolfuck", lambda table, n: [walk(table, n) or ""], 1)

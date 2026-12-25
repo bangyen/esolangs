@@ -8,17 +8,17 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "a decision tree over the inputs, a constant span a leaf; or a tree over the first inputs writes one word of rows and one reader jumps to a block of up to four rows inside it; or a signed sum of the inputs jumps over a flat tape of the outputs; or one loop walks a small state machine over the inputs"
+qualification = "a decision tree over the inputs, a constant span a leaf; or the first inputs shift where a tree over the last writes one word of rows, whose fixed cell is then the row's; or a signed sum of the inputs jumps over a flat tape of the outputs; or one loop walks a small state machine over the inputs"
 
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 61, "3" = 65, "4" = 61, "5" = 65, "6" = 65, "7" = 69 }, source_units = 66 }
-"00001100" = { commands_by_row = { "0" = 57, "1" = 57, "2" = 61, "3" = 61, "4" = 63, "5" = 63, "6" = 67, "7" = 67 }, source_units = 65 }
-"00110110" = { commands_by_row = { "0" = 69, "1" = 73, "2" = 75, "3" = 79, "4" = 79, "5" = 83, "6" = 85, "7" = 89 }, source_units = 86 }
-"0110" = { commands_by_row = { "0" = 47, "1" = 51, "2" = 53, "3" = 57 }, source_units = 55 }
-"01101001" = { commands_by_row = { "0" = 69, "1" = 73, "2" = 75, "3" = 79, "4" = 79, "5" = 83, "6" = 85, "7" = 89 }, source_units = 86 }
+"00001100" = { commands_by_row = { "0" = 57, "1" = 57, "2" = 63, "3" = 63, "4" = 71, "5" = 71, "6" = 74, "7" = 74 }, source_units = 64 }
+"00110110" = { commands_by_row = { "0" = 75, "1" = 81, "2" = 92, "3" = 95, "4" = 96, "5" = 108, "6" = 110, "7" = 113 }, source_units = 90 }
+"0110" = { commands_by_row = { "0" = 52, "1" = 64, "2" = 66, "3" = 69 }, source_units = 59 }
+"01101001" = { commands_by_row = { "0" = 78, "1" = 82, "2" = 78, "3" = 82, "4" = 82, "5" = 86, "6" = 82, "7" = 86 }, source_units = 86 }
 "0110100110010110" = { commands_by_row = { "0" = 114, "1" = 118, "2" = 114, "3" = 118, "4" = 118, "5" = 122, "6" = 118, "7" = 122, "8" = 114, "9" = 118, "10" = 114, "11" = 118, "12" = 118, "13" = 122, "14" = 118, "15" = 122 }, source_units = 124 }
-"1101001101101101" = { commands_by_row = { "0" = 124, "1" = 128, "2" = 122, "3" = 126, "4" = 130, "5" = 134, "6" = 128, "7" = 132, "8" = 122, "9" = 126, "10" = 120, "11" = 124, "12" = 128, "13" = 132, "14" = 126, "15" = 130 }, source_units = 136 }
+"1101001101101101" = { commands_by_row = { "0" = 107, "1" = 112, "2" = 110, "3" = 115, "4" = 115, "5" = 117, "6" = 124, "7" = 129, "8" = 125, "9" = 130, "10" = 137, "11" = 133, "12" = 139, "13" = 171, "14" = 142, "15" = 177 }, source_units = 135 }
 "11111110" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 61, "3" = 65, "4" = 61, "5" = 65, "6" = 65, "7" = 69 }, source_units = 66 }
 
 [ablations]
@@ -46,18 +46,18 @@ audited = 2026-12-24
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 notes = "The flat tape was jumped by binary places. It is now jumped by the weights of one signed sum (generation.projection.signed_sum), over an output a sum: 0.646 over the 12 benchmark tables against the tree, words and walk alone."
 
-[ablations.row_blocks]
+[ablations.shifted_words]
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 11151, after = 8538, unit = "chars" }
+source = { before = 11151, after = 7377, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
-notes = "Up to four rows share one blank cell, 1.75 chars a row against 2.5, and a tree over the last two inputs, written once, reads the bit out of its block. The word is still one of 2^k rows, written by a tree over the first inputs and read by one reader; a row a block is the old word. Three random tables at n=12: 11,166, 11,199, 11,197 -> 8,553, 8,586, 8,584; n=14: 0.73; 12 benchmark tables 0.938, none longer. Two rows a block alone: 0.82 at n=12, best at n=8 to 10; eight rows: 9,340, first ahead at n=14."
+notes = "The first inputs shift the pointer over as many cells as they weigh, setting them, and a tree over the last writes one word of rows from there; the 1s lead back to the start, so one fixed cell holds the row whatever the shift. No blank cells stand in the word, 1.5 chars a row on random tables, and what is left is five chars a shifted cell and 20 a node. Three random tables at n=12: 8,553, 8,586 and 8,584 with up to four rows a blank cell -> 7,392, 7,425 and 7,423; 11,166, 11,199 and 11,197 with one. n=14 0.867 of four rows a cell, n=10 0.848, the 12 benchmark tables 0.949; 3-input tables 4.6% longer in all. Steps at n=12 1,364 -> 886. 6,810 rows at n=1 to 14 right, ignored inputs among them; a shift one cell short is wrong on 22 rows of 80. Script: notes/mono-shift/."
 
 [audits]
 trick_prototype = 2026-11-01
@@ -96,7 +96,7 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 arity = 12
 rule = "random"
 seed = 1847
-size = 8538
+size = 7377
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
