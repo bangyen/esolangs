@@ -291,7 +291,7 @@ generator and the route still clears its bar.
   (8,378), REFRACTRAN's guard (554), Collatz Multiverse's constants (354 to
   58,738 at n=12), SendStuff's modulus (9), Blindfolded Arithmetic's first code (5),
   SLOW ACV MAMMALIAN's `SEED` counts (8 to 256),
-  kxgxyo's next move (193), Fish's start code, Taglate's ASCII seed.
+  kxgxyo's next move (193), Taglate's ASCII seed.
 - **Walks and padding:** ZTOALC L's walks and loop pairs (90,928 at n=12) and its
   coprime step (73), ROTfuck's pads (4), Malbolge's lookup phase.
 

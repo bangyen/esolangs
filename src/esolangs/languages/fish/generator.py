@@ -13,7 +13,7 @@ usually packs six entries a cell while coordinates are exact: the code, six
 powers of two, and the cells ([ablations.packed_row]).
 A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
-92 cells against 654).
+91 cells against 654).
 
 Narrow widths fold the table into a block of columns, which the fish reaches
 by snaking down.
@@ -74,11 +74,13 @@ def _walked(weights: tuple[int, ...], table: str) -> str:
     if (found := machine(table)) is None:
         return ""
     code = "".join("i+0g" if weight else "i~" for weight in weights) + "'2'+0go;"
-    first = max(48 + 35, len(code) + 3)
-    while chr(first - 48) == "'" or not all(
-        chr(first - 48 + 3 * state).isprintable() for state in range(len(found.answers))
-    ):
-        first += 1
+    # Codes one over a multiple of 3 miss the quote, 39, and the soft hyphen, 173.
+    # They start past the space, or past the controls that end at 160.
+    code_point = max(34, len(code) - 45)
+    code_point += (1 - code_point) % 3
+    if code_point + 3 * len(found.answers) > 129:
+        code_point = max(163, code_point)
+    first = code_point + 48
     return f"'{chr(first - 48)}'{code}".ljust(first) + state_cells(found, first, 48)
 
 

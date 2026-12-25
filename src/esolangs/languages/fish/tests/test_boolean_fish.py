@@ -179,8 +179,8 @@ def _check_precision_guards(monkeypatch) -> None:
 def _check_walks() -> None:
     """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
     for rule, size in (
-        (lambda row: row & row >> 1 > 0, 92),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 101),
+        (lambda row: row & row >> 1 > 0, 91),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 100),
     ):
         table = "".join(str(int(rule(row))) for row in range(256))
         assert len(esolangs.generate("Fish", table).source) == size
