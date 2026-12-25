@@ -51,7 +51,6 @@ malbolge
 obrainfuck
 one_866_025_4037
 qrain
-rotfuck
 slashes
 unary
 underload

@@ -1,40 +1,30 @@
 """The simplest ROTfuck generator: the pointer walks a strip of the table.
 
-Entries stand on every other cell.  Each input is read on the cell between them
-that the ones before it lead to, and a 1 moves on by twice its place value.
+Entries stand on every other cell, the first highest.  Each input is read on
+the cell between them that the ones before it lead to, and a 1 moves on by
+twice its place value.
 """
 
-CYCLE = "+-><,.[]"
+from esolangs.languages.rotfuck.generator import _Builder, _parse
 
 
 def plain(table: str) -> str:
-    code = "".join(">" + "+" * int(entry) + ">" for entry in table)
-    code += "<" * (2 * len(table))
+    code = ">>".join("+" * int(entry) for entry in reversed(table)) + ">"
     place = len(table) // 2
     while place:
-        code += "," + "-" * 48 + "[-"
-        # A trip has to turn the cycle fully, and nothing inside may look like a
-        # bracket from the "[", which rules moves out at the fifth command.
-        moves, at = place, 2
-        while moves or at % 8:
-            if at % 8 != 4 and moves:
-                code += ">>"
-                moves -= 1
-            else:
-                code += "><" if at % 8 == 6 else "-+"
-            at += 2
-        code += "]"
+        code += "," + "-" * 48 + "[-" + "<<" * place + "]"
         place //= 2
-    code += ">" + "+" * 48 + "."
-    # A command is written as many steps on as were run before it.
-    return "".join(CYCLE[(CYCLE.index(c) + k) % 8] for k, c in enumerate(code))
+    # The builder spells each command as many steps on as were run before it.
+    out = _Builder()
+    out.emit(_parse(code + "++++++[<++++++++>-]<."))
+    return out.text()
 
 
 ROUTES = {
-    "signed weights": ("signed_sums", ()),
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "digits": ("_digits", "+" * 30000),
     "paired rows": ("_paired", "+" * 30000),
-    "folded halves": ("_folded", None),
-    "split": ("_split", ()),
-    "state walk": ("walks", ()),
+    "signed weights": ("signed_sums", ()),
     "held walk": ("held_walks", ()),
 }

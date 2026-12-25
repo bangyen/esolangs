@@ -12,16 +12,12 @@ from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.languages.rotfuck import generator as boolean
 from esolangs.languages.rotfuck.generator import (
     _Builder,
-    _constant,
-    _groups,
     _parse,
     _rotfuck_rot,
     _shows,
 )
 from esolangs.languages.rotfuck.interpreter import run as run_native
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
-from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.interpreters.runner import run_program
 from tests.support.analysis_support import assert_analysis_complement
@@ -38,10 +34,7 @@ class TestRotfuck:
     def test_program_round_trips_every_table_at_n_2(self) -> None:
         """Every two-input table produces the right result."""
         # These pin the lookup routes; parity's two states would walk instead.
-        with (
-            patch.object(boolean, "walks", return_value=[]),
-            patch.object(boolean, "held_walks", return_value=[]),
-        ):
+        with patch.object(boolean, "held_walks", return_value=[]):
             with patch.object(boolean, "signed_sums", return_value=[]):
                 assert_analysis_complement("ROTfuck", "read_at", "00100010")
             assert_analysis_complement(
@@ -217,25 +210,13 @@ class TestRotfuck:
             assert run_rotfuck_forward(program, [str(b) for b in bits]) == table[combo]
 
     @pytest.mark.medium
-    def test_raw_digits_shed_the_bias_once_per_digit_from_n_7(self) -> None:
-        """Raw parity and zero-carrier multipliers keep native input/output."""
-        language = esolangs.Language("ROTfuck")
-        for witness in construction_boundaries("ROTfuck")["biased_to_raw_index_digits"]:
-            n, table = witness.arity, witness.table()
-            with patch.object(boolean, "_select", wraps=boolean._select) as select:
-                artifact = language.generate(table)
-            assert select.call_args.kwargs["raw"] == (n == 7)
-            restored = language.from_json(language.to_json(artifact))
-            prepared = language.prepare(restored)
-            for row in (0, 1, len(table) // 2, len(table) - 1):
-                result = prepared.evaluate(row_bits(row, n))
-                assert result.answer == table[row]
-                assert result.observation.input_position == n
-        _check_symmetric_multipliers()
-        _check_raw_five_digits()
+    def test_digits_shed_the_bias_once_each(self) -> None:
+        """Raw reads and biases counted off in sixteens keep native input/output."""
+        _check_unbias()
+        _check_digits()
         table = "".join(str((row).bit_count() & 1) for row in range(128))
         program = boolean.rotfuck(table)
-        assert len(program) == 227
+        assert len(program) == 251
         for combo in range(0, 128, 5):
             got = run_rotfuck(program, [str(b) for b in row_bits(combo, 7)])
             assert got == table[combo], combo
@@ -243,12 +224,12 @@ class TestRotfuck:
     @pytest.mark.parametrize(
         ("table", "length"),
         [
-            ("01", 103),
-            ("10", 103),
-            ("0001", 173),
-            ("0110", 173),
-            ("11110000", 109),
-            ("01101001", 244),
+            ("01", 87),
+            ("10", 87),
+            ("0001", 134),
+            ("0110", 98),
+            ("11110000", 93),
+            ("01101001", 163),
         ],
     )
     def test_the_emitted_length_is_exact(self, table: str, length: int) -> None:
@@ -258,27 +239,26 @@ class TestRotfuck:
     @pytest.mark.parametrize(
         ("table", "length"),
         [
-            ("01", 119),
-            ("10", 119),
-            ("0001", 189),
-            ("0110", 189),
-            ("11110000", 125),
-            ("01101001", 221),
+            ("01", 87),
+            ("10", 87),
+            ("0001", 149),
+            ("0110", 114),
+            ("11110000", 93),
+            ("01101001", 179),
         ],
     )
     def test_the_forward_length_is_exact(self, table: str, length: int) -> None:
         """The forward layout is deterministic down to the character."""
         assert len(boolean.rotfuck(table, rotation="forward")) == length
 
-    def test_a_lone_late_one_in_a_64_table_is_exactly_376_long(self) -> None:
+    def test_a_lone_late_one_in_a_64_table_is_exactly_187_long(self) -> None:
         """The loop-phase set (0, 3, 4, 5) mod 8 fixes the pads, so the length.
 
-        The held inputs are walked (475 by a count a class, 577 by the zero
-        first half's fold).
+        The held inputs are walked.
         """
         table = "0" * 52 + "1" + "0" * 11
         program = boolean.rotfuck(table)
-        assert len(program) == 376
+        assert len(program) == 187
         for row in range(64):
             assert run_rotfuck(program, list(f"{row:06b}")) == table[row]
 
@@ -291,7 +271,6 @@ class TestRotfuck:
         for combo in (0, 1, 127, 128, 200, 255):
             bits = [(combo >> (7 - i)) & 1 for i in range(8)]
             assert run_rotfuck(program, [str(b) for b in bits]) == table[combo]
-        _check_zero_quarters()
 
 
 @pytest.mark.medium
@@ -307,11 +286,10 @@ def test_rotation_is_checked() -> None:
         ("backward", run_rotfuck),
         ("forward", run_rotfuck_forward),
     ):
-        for amount in (3, 64):
+        for weight, low in ((1, 45), (1, 0), (3, 1)):
             builder = _Builder(boolean.ROTFUCK_CYCLES[rotation])
-            _constant(builder, "+" * amount)
-            builder.emit(_parse("."))
-            assert runner("".join(builder.src), []) == chr(amount)
+            builder.emit(_parse(boolean._unbias(weight, low) + "."))
+            assert runner("".join(builder.src), []) == chr((-48 * weight - low) % 256)
     builder = _Builder()
     with (
         patch.object(builder, "_unit", return_value=None),
@@ -424,99 +402,51 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 59989
+        == 37119
     )
 
 
-def _check_symmetric_multipliers() -> None:
+def _check_unbias() -> None:
     from esolangs.languages.rotfuck import generator as g
     from esolangs.languages.rotfuck.interpreter import _Machine
 
     for rotation, cycle in g.ROTFUCK_CYCLES.items():
-        for delta in (-80, 128):
+        for weight, low, delta in ((1, 32, -80), (8, 0, 128)):
             for value in (0, 1, 127, 255):
                 out = _Builder(cycle)
                 out.emit(_parse("+" * value + ">+++++++<"))
-                _constant(out, ("+" if delta > 0 else "-") * abs(delta))
-                out.emit(_parse("."))
+                out.emit(_parse(g._unbias(weight, low) + "."))
                 io = ScriptedIO("Q")
                 machine = _Machine(out.text(), io, rotation=rotation)
-                for _ in range(5000):
-                    if machine.halted:
-                        break
-                    machine.step()
-                assert machine.halted
+                count_steps(machine, 5000)
                 assert io.getvalue() == chr((value + delta) % 256)
                 cells = (*machine.tape, 0, 0, 0)
                 assert cells[machine.ptr + 1] == 7
                 assert cells[machine.ptr + 2] == 0
                 assert io.input_char() == ord("Q")
-        for n in (1, 7, 8):
-            table = "".join(
-                str((row.bit_count() + (n == 8)) & 1) for row in range(1 << n)
-            )
-            program = g.rotfuck(table, rotation=rotation)
-            for row in (0, (1 << n) - 1):
-                io = ScriptedIO(f"{row:0{n}b}" + "Q")
-                machine = _Machine(program, io, rotation=rotation)
-                written = WrittenState(machine.workspace_snapshot())
-                for _ in range(2080 * len(program)):
-                    if machine.halted:
-                        break
-                    machine.step()
-                    written.sample(machine.workspace_snapshot())
-                    if io.getvalue():
-                        assert io.progress() == n
-                assert machine.halted
-                if rotation == "backward" and n == 1 and row == 1:
-                    assert machine.prog.rotation() == 183
-                assert io.getvalue() == table[row]
-                assert io.input_char() == ord("Q")
 
 
-def _check_raw_five_digits() -> None:
+def _check_digits() -> None:
+    """One digit, a short low one and a full pair, held by a random table."""
+    from random import Random
+
     from esolangs.languages.rotfuck import generator as g
     from esolangs.languages.rotfuck.interpreter import _Machine
 
-    from .resource_witnesses import balanced_pairs
-
-    assert _groups(8) == [2, 6]
-    assert _groups(8, raw=True) == [3, 5]
-    for n in (7, 8):
-        table = balanced_pairs(n)
-        for rotation in g.ROTFUCK_CYCLES:
-            program = g.rotfuck(table, rotation=rotation)
-            io = ScriptedIO("1" * n + "Q")
-            machine = _Machine(program, io, rotation=rotation)
-            count_steps(machine, 10_000_000)
-            assert io.reads == n
-            assert io.getvalue() == "0"
-            assert io.past_end == 0
-            assert io.input_char() == ord("Q")
-
-
-def _check_zero_quarters() -> None:
-    """Every zero quarter's fold runs every row in both rotations."""
-    import random
-
-    from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES
-    from tests.support.evaluation import _evaluate
-
-    for bits, index, rotation in product((3, 5), range(4), ("backward", "forward")):
-        rng = random.Random(bits * 8 + index)
-        quarter = 1 << (bits - 2)
-        cells = [rng.choice("01") for _ in range(4 * quarter)]
-        cells[index * quarter : (index + 1) * quarter] = "0" * quarter
-        table = "".join(cells)
-        program = boolean._folded(table, ROTFUCK_CYCLES[rotation], quarter=True)
-        settings = esolangs.Language("ROTfuck").settings(rotation=rotation)
-        if program is not None:
-            assert (
-                _evaluate("ROTfuck", program, inputs=bits, settings=settings) == table
-            )
-    rng = random.Random(16)
-    table = "0" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
-    assert len(boolean.rotfuck(table)) == 85865
+    for n in (5, 7, 10, 11):
+        table = f"{Random(n).getrandbits(1 << n):0{1 << n}b}"
+        text = g._strip(g._units(table)) + g._digits(n, list(range(n))) + g._PRINT
+        for rotation, cycle in g.ROTFUCK_CYCLES.items():
+            out = _Builder(cycle)
+            out.emit(_parse(text))
+            for row in (0, 1, len(table) // 3, len(table) - 1):
+                io = ScriptedIO(f"{row:0{n}b}Q")
+                machine = _Machine(out.text(), io, rotation=rotation)
+                count_steps(machine, 10_000_000)
+                assert io.reads == n
+                assert io.getvalue() == table[row]
+                assert io.past_end == 0
+                assert io.input_char() == ord("Q")
 
 
 @pytest.mark.medium
