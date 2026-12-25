@@ -276,13 +276,15 @@ def _selector_rows() -> tuple[tuple[int, ...], ...]:
 
 def _selection(table: str) -> tuple[bytes, int]:
     """Derive the lookup and shared polarity from the navigation answers."""
-    from .lookup_request import select  # The constructor shares decoder geometry.
+    # These share the decoder's geometry.
+    from .lookup_projection import select
+    from .lookup_request import unpack_request
 
     request = tuple(
         sum(int(table[row]) << bit for bit, row in enumerate(rows))
         for rows in _selector_rows()
     )
-    return select(request)
+    return select(unpack_request(request))
 
 
 def _pattern(
