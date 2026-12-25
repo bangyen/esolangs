@@ -335,7 +335,10 @@ generator and the route still clears its bar.
   every table; the pools it picks show no pattern, and the rules tried are 34% longer
   at n=9 for one pool filled by arithmetic, 3% at n=12 for one stop a lap).
 - **Walks and padding:** ZTOALC L's loops at
-  line 379 (a constant picked offline from a list of starts and bands).
+  line 379 (a constant picked offline from a list of starts and bands; the two loops
+  of fewest lines that can be left, 23 from line 65 and led into with the fewest
+  jumps, are 6% shorter at n=8 and 0.1% at n=12, but the walk after them is walled in
+  at n=18 and at 12 inputs and an ignored one, notes/search-rules/).
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
