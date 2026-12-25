@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, copied, machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import InputSlot, TemplateToken
 
@@ -26,11 +26,7 @@ def grid_walk(table: str, n: int, slot: InputSlot) -> tuple[TemplateToken, ...] 
 
 def _moves(found: Machine) -> list[tuple[int, int]]:
     """Return each state's next on a 0 and on a 1."""
-    pairs = zip(*found.moves, strict=True)
-    return [
-        (one or 0 if zero is None else zero, zero or 0 if one is None else one)
-        for zero, one in pairs
-    ]
+    return [(zero or 0, one or 0) for zero, one in copied(found)]
 
 
 def _columns(found: Machine) -> list[int]:

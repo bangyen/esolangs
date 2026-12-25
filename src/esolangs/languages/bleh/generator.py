@@ -26,7 +26,7 @@ from collections.abc import Sequence
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, copied, machine
 from esolangs.generation.projection import essential_inputs
 from esolangs.generation.reflow import balance_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -61,14 +61,12 @@ def _walk(found: Machine, n: int) -> str:
     """
     codes = _codes(found.answers)
     branches = []
-    for state, (zero, one) in enumerate(zip(*found.moves, strict=True)):
-        if zero == one or None in (zero, one):
-            to = zero if one is None else one
-            if to is not None:
-                branches.append(f":{codes[state]},[..]={codes[to]}")
+    for state, (zero, one) in enumerate(copied(found)):
+        if zero is None or one is None:
+            continue
+        if zero == one:
+            branches.append(f":{codes[state]},[..]={codes[one]}")
         else:
-            assert zero is not None
-            assert one is not None
             branches.append(f':{codes[state]},"0"={codes[zero]}')
             branches.append(f':{codes[state]},"1"={codes[one]}')
     call = codes[found.start]

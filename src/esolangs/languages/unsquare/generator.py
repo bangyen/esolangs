@@ -32,6 +32,7 @@ from esolangs.generation.projection import (
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tape_walk import _filled
 from esolangs.runtime._program import Program
 
 
@@ -96,12 +97,8 @@ def _walked(truth_table: str, n: int) -> str | None:
     if (found := machine(truth_table)) is None:
         return None
     states = len(found.answers)
-    last = 0
     # A move no row makes repeats the one before, which costs no steps.
-    moves = [
-        2 * (last := last if to is None else to) + 2
-        for to in (*found.moves[0], *found.moves[1])
-    ]
+    moves = [2 * to + 2 for to in _filled([*found.moves[0], *found.moves[1]])]
     # A read 1 moves the state to the second row of moves.
     read = "iA>-<x>A" + "+" * states + "PIA<"
     step = _looked_up(moves, read) + "SA-PS"

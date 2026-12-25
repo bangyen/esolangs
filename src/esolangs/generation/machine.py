@@ -270,6 +270,14 @@ def stays(found: Machine) -> list[list[int]]:
     ]
 
 
+def copied(found: Machine) -> list[tuple[int | None, int | None]]:
+    """Return each state's next on 0 and on 1, one no row makes copying the other."""
+    return [
+        (one if zero is None else zero, zero if one is None else one)
+        for zero, one in zip(*found.moves, strict=True)
+    ]
+
+
 def ranked(
     found: Machine, cost: Callable[[int], int]
 ) -> tuple[list[list[int]], list[bool], int]:

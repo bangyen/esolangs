@@ -14,7 +14,7 @@ from collections.abc import Iterator, Sequence
 from itertools import product
 from math import isqrt
 
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, copied, machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import InputSlot, TemplateToken
 
@@ -53,29 +53,16 @@ def _numbered(found: Machine) -> Machine:
 
     A move never made is filled in.
     """
-    zeros, ones = found.moves
-    uses = Counter((*zeros, *ones))
+    uses = Counter(to for half in found.moves for to in half)
     rest = sorted(
         (s for s in range(len(found.answers)) if s != found.start),
         key=lambda s: (not found.answers[s], -uses[s]),
     )
     order = [found.start, *rest]
     code = {state: at for at, state in enumerate(order)}
-    moves = [
-        (
-            zeros[s] if zeros[s] is not None else ones[s],
-            ones[s] if ones[s] is not None else zeros[s],
-        )
-        for s in order
-    ]
-    return Machine(
-        (
-            tuple(code[zero or 0] for zero, _ in moves),
-            tuple(code[one or 0] for _, one in moves),
-        ),
-        tuple(found.answers[s] for s in order),
-        0,
-    )
+    moves = copied(found)
+    zero, one = (tuple(code[moves[s][bit] or 0] for s in order) for bit in (0, 1))
+    return Machine((zero, one), tuple(found.answers[s] for s in order), 0)
 
 
 def _load(order: Sequence[int], n: int, slot: InputSlot) -> list[TemplateToken]:
