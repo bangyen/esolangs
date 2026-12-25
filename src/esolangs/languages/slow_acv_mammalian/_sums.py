@@ -58,6 +58,16 @@ def head(array: int, seeds: int, cell: int) -> int:
 
 
 @cache
+def _printing(one: int, zero: int, cell: int) -> tuple[int, ...]:
+    """Return the SEED counts at which two arrays' heads are ``1`` and ``0``."""
+    return tuple(
+        seeds
+        for seeds in range(cell)
+        if head(one, seeds, cell) == ord("1") and head(zero, seeds, cell) == ord("0")
+    )
+
+
+@cache
 def _tail(seeds: int, cell: int) -> tuple[int, int, int]:
     """Return the SEEDs before each hop and the print, the fewest in all."""
     found = []
@@ -69,10 +79,8 @@ def _tail(seeds: int, cell: int) -> tuple[int, int, int]:
             to_zero = head(0, at, cell) % ARRAYS
             if to_one != one and not {to_one, to_zero} & _USED:
                 found += [
-                    (first, second, third)
-                    for third in range(cell)
-                    if head(to_one, at + third, cell) == ord("1")
-                    and head(to_zero, at + third, cell) == ord("0")
+                    (first, second, (total - at) % cell)
+                    for total in _printing(to_one, to_zero, cell)
                 ]
     return min(found, key=sum)
 
