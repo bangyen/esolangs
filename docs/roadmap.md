@@ -106,10 +106,11 @@ random tables at n=8 and 1 from n=10, but 0.921 on 100 tables at n=8; four colum
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
-characters to bring on, so seven rows take 17% more at n=12 and as much at n=14.
-Names for part of the words and `twice` for the rest save nothing, a second name in
-a push costs 21 characters against 16 for a push of its own, and a loop that reads
-the inputs saves some 4% at n=12.  Bifunge: 68% of a
+characters to bring on, so seven rows take 17% more at n=12 and as much at n=14.  Words of
+four rows race them below n=12 (0.758 at n=8), and the inputs are read in a loop
+(0.859 at n=8).
+Names for part of the words and `twice` for the rest save nothing, and a second name in
+a push costs 21 characters against 16 for a push of its own.  Bifunge: 68% of a
 random n=12 grid is the table at a cell a row, and no command pushes more than one
 bit, so only the other 32% can shrink.  A chute that pops the row's first half in
 unary, two columns for a comb of five, is 0.956; forks two rows high, not three,
@@ -123,7 +124,10 @@ changes, 27% steps, 10% tests and 28% the rest.  Piet: 97% of a random n=12 imag
 table, 1.75 codels a push of two rows; three, four or five rows an entry take 1.01,
 1.07 and 1.10 times that at least (2026-12-25).  OwO: a cell holds two
 rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.  A lap costs 10 fixed
-characters of its 16; a fifth cell saves 9.1% at most at n=12 (2026-12-25).
+characters of its 16; a fifth cell saves 9.1% at most at n=12 and
+some 13% at n=14, but an input read before the laps would have to pick it, and all seven
+cells are in use: holding it in the seventh takes a character a lap and the count of the
+dry pass, about 1.02 in all (2026-12-25).
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
 the windows, a cell each since 2026-12-25.  The best savings left are 732
 characters of the 832 it takes.  StackFlow: 70% is the stored table, four characters a
@@ -134,26 +138,28 @@ random n=12 program is the table, two rows a cell at 2.5 characters since
 that read it as a queue since 2026-12-25 and 6% the inputs.  Markont: half of a random n=12
 program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  bit~: 88% of a
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
-longer fold.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
-REFRACTRAN: four rows a prime save 1,024 digits of 5,206 and add 64 fractions to the
-decoder, some 900 characters (`notes/gap/remeasure-20261225/`, 2026-12-25).  Best table
+longer fold, and 0.990 with it at n=14.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
+REFRACTRAN: four rows a prime race two since 2026-12-25 (0.887 at n=14); eight are longer.
+The removed bank of a prime a row is 0.894 at n=8 only with its three widths, ranked primes
+and rarer answers together, and unmarked edges are 0.933 over the 36 benchmark tables.  Best table
 texts at n=12, decoder free (`notes/gap/five-20261225/price.py`, 2026-12-25): 3x 0.941 with four
-rows an entry and 0.925 with eight over four; Vertical bar 1.09 cells a row for eight
+rows an entry and 0.925 with eight over four, 0.922 at n=14, and 0.883 there with
+16 over eight, which leaves 360 characters to tell 65,536 words apart; Vertical bar 1.09 cells a row for eight
 rows, 1.17 now.  Turing Code: 79% of a
 random n=12 program is the tape, four rows a cell at 2.5 characters, and the rest its
 rules, two of eleven characters a symbol.  Sixteen rows in three, four or five cells of
 as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
 2.4 (priced 2026-12-25).  Stisp: an atom of four rows and the space or bracket after it
-are two characters at least, 2,048 of 2,879 at n=12, and 490 are equations; lists of 16
-atoms, whose fours a frame drops, are 0.958 at n=12 and 0.895 at n=14
-(`notes/stisp-lists/price.py`, 2026-12-25).
+are two characters at least, 2,048 of 2,759 at n=12, since lists of 16 race those
+of four (0.895 at n=14, 2026-12-25).
 INTERCAL: a word of 32 rows is 18 characters, two numbers and a select, the least that
 fits its 16-bit operands; without the marks round each right operand, which C-INTERCAL
-groups anyway, the program is 0.921 at n=12.  A Painter Ant: 4,096 of 5,297 cells at
+groups anyway, the program is 0.921 at n=12, its best of n=8 to 14.  A Painter Ant: 4,096 of 5,297 cells at
 n=12 are the scan, a step for two rows and a letter for a one, as only `N` and `S`
-single out one ant; scanning toward the start would save two of the five letters a
-column, about 0.95.  ROTfuck: two rows a cell with four cells to a carrier are 4,587 of
-5,874 at n=12; eight to a carrier and strides walked in thirds come to 0.971
+single out one ant; scanning toward the start would save one of the five letters a
+column, 0.947 at n=8 and 0.986 at n=14.  ROTfuck: two rows a cell with four cells to a carrier are 4,587 of
+5,874 at n=12; eight to a carrier and strides walked in thirds come to 0.971,
+and no size is better
 (`notes/gap/batch-41-75/`, 2026-12-25).
 Smallfuck: `<` a row and `*` a 1 are 6,139 of 6,482 at n=12, and the best code of those
 two symbols, with nothing else in the program, is 0.91.  6-5: a move and two
