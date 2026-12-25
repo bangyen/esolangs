@@ -10,7 +10,7 @@ admitted = 2026-11-17T19:00:00-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one attachment shifts the table integer by the row, or a shorter one by the sum of the inputs' signed weights, then returns the remainder modulo two; a table few states answer walks them instead, one step's line queued an input in the program counter"
+qualification = "one attachment shifts the table integer by the row, or a shorter one by the sum of the inputs' signed weights, then returns the remainder modulo two; a longer table is a string, six rows a character, and a loop drops one for every six of the row; a table few states answer walks them instead, one step's line queued an input in the program counter"
 
 [semantic_evidence]
 version = 1
@@ -36,24 +36,38 @@ construction = "esolangs.languages.q_bal.generator:q_bal_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 376
+size = 287
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
+
+[ablations.string_table]
+kind = "replay"
+baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 1314, after = 813, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.q_bal.generator:q_bal_request"
+notes = "The table was one decimal number, 0.3 characters a row. It is now a string, whose characters' codes hold six rows each, and a loop of two lines drops one for every six of the row, which leaves the shift. Three random tables are 0.908 at n=9, 0.762 at n=10, 0.619 at n=12 and 0.572 at n=14; the number stays shorter to n=8. No program is longer."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
 
 [resource_evidence.execution]
-# One attachment, run once; a walk runs a line an input.
-growth = "poly n"
+# The string's loop is two lines a character dropped, T/6 at most; the integer's
+# one attachment runs once and a walk runs a line an input.
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The program counter, a number an input at most, and the input cursor; the table
-# integer lives only inside the statement.
-growth = "poly n"
+# The string is a queue of T/6 character codes; the table integer lives only
+# inside the statement, and a walk's program counter is a number an input.
+growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
@@ -67,7 +81,7 @@ archive_context = {}
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 376, unit = "chars" }
+source = { value = 287, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -78,13 +92,13 @@ notes = "A table at most 127 states answer walks them: ; is assigned one line nu
 [ablations.integer_lookup_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 376, unit = "chars" }
+source = { value = 287, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-17
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
-notes = "Shipped (table integer shifted by the row): 376 chars; the screening probe's relative-branch tree emits 38,136 (32 sampled rows correct each; notes/worktrees/qbal/ablations/qbal_probe_compare.py)."
+notes = "The table integer shifted by the row took 376 chars (the string takes 287); the screening probe's relative-branch tree emits 38,136 (32 sampled rows correct each; notes/worktrees/qbal/ablations/qbal_probe_compare.py)."
 
 [catalogue]
 folding_constant = "the table is one number shifted by the row, so no branch skips a span; the number loses its leading zeros by itself: at n=8 a constant table is 32 or 34 chars and one with a constant half 92 to 132, against 129 for random"

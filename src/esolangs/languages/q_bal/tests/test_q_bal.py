@@ -7,6 +7,7 @@ import pytest
 import esolangs
 from esolangs import Language
 from esolangs.exceptions import HaltError, ProgramError
+from esolangs.languages.q_bal.generator import _packed
 from esolangs.languages.q_bal.interpreter import _Machine, run
 from esolangs.languages.q_bal.walk import walked
 from esolangs.runtime.io import ScriptedIO
@@ -258,3 +259,13 @@ def test_walks_grow_by_a_line_number_an_input() -> None:
         for n, size in zip((8, 12), sizes, strict=True):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
             assert len(esolangs.generate("Q-BAL", table).source) == size
+
+
+def test_the_string_table_answers_every_row() -> None:
+    """All 64 values of a character, and the last one short of six rows."""
+    table = "".join(f"{value:06b}" for value in range(64)).ljust(512, "1")
+    code = _packed([1 << k for k in reversed(range(9))], table)
+    assert "`" not in code
+    assert "\x7f" not in code
+    for row in range(512):
+        assert _out(code, "\n".join(f"{row:09b}") + "\n").strip() == table[row]

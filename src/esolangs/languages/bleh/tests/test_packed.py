@@ -18,12 +18,29 @@ def test_packed_rows(n: int) -> None:
     assert source == packed(table, n)
     image = _prepare_source(source)
     k = block_bits(n)
+    joined = 16 * -(-(1 << k) // 6) + 6
     for row in range(1 << n) if n <= 6 else (0, 1, len(table) // 3, len(table) - 1):
         io = ReadFirstIO(f"{row:0{n}b}!", expected=n)
-        steps, _written = measure_run(_Machine(image, io), limit=16 * n + (2 << k))
+        steps, _written = measure_run(
+            _Machine(image, io), limit=16 * n + (2 << k) + joined
+        )
         assert io.getvalue() == table[row]
         assert io.input_char() == ord("!")
-    assert steps == 12 * n + (2 << k) - 1
+    assert steps == 12 * n + (2 << k) + joined
+
+
+def test_every_byte_of_a_literal_is_read_back() -> None:
+    """The 64 values include the backslash, escaped, and DEL, written ``?``."""
+    table = "".join(f"{value:06b}" for value in range(64)).ljust(512, "0")
+    source = packed(table, 9)
+    assert source is not None
+    assert "\\\\" in source
+    assert "\x7f" not in source
+    image = _prepare_source(source)
+    for row in range(512):
+        io = ReadFirstIO(f"{row:09b}", expected=9)
+        measure_run(_Machine(image, io), limit=9999)
+        assert io.getvalue() == table[row]
 
 
 def test_packed_validates_every_input() -> None:
@@ -33,7 +50,7 @@ def test_packed_validates_every_input() -> None:
         for bad in ("", "x"):
             io = ReadFirstIO("1" * d + bad, expected=n)
             with pytest.raises(HaltError, match="no branch of Bleh function u matches"):
-                count_steps(_Machine(image, io), 400)
+                count_steps(_Machine(image, io), 999)
             assert io.getvalue() == ""
 
 

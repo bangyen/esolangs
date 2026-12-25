@@ -10,14 +10,14 @@ Every input is read once and in order, and a character other than ``0`` or
     ^:std::io=z;s:x,y=u(z::next(),x,y);u:"0",x,_=x:"1",_,x=x;
     main:=z::debug s(s(0,0),s(0,1));
 
-From four essential inputs literals of four answers a byte, nested in the same
+From four essential inputs literals of six answers a byte, nested in the same
 selectors, race the tree (:func:`packed`).  A table that few states answer
 (:mod:`esolangs.generation.machine`) passes a state through one transition an
 input (:func:`_walk`; n=12 two adjacent ones: 144 chars against 356).
 
 Size:
     O(T) text: the packed lookup caps the tree;
-    n=8 constant zero: 97 chars; n=4 parity: 108 chars, n=10 random 1847: 576 chars.
+    n=8 constant zero: 97 chars; n=4 parity: 108 chars, n=10 random 1847: 530 chars.
 """
 
 from collections import Counter
