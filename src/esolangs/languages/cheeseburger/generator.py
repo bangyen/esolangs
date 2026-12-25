@@ -28,7 +28,7 @@ Size:
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import de_bruijn
+from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -47,6 +47,10 @@ _BITS = 2
 def cheeseburger(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
+    if (bit := constant_output(truth_table)) is not None:
+        # Cell 1 is 0 for the reads, so they land in cell 0.
+        lines = ["~-1 1"] * n + ["+1"] * (48 + int(bit))
+        return "\n".join([*lines, "+2", "~2 -1", "~-1 -1"])
     kept = essential_inputs(truth_table, n)
     k = len(kept)
     entries = read_at(truth_table, kept, n)
