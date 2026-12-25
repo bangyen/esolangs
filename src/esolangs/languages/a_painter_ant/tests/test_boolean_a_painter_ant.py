@@ -1,6 +1,7 @@
 """Covers :mod:`esolangs.languages.a_painter_ant.generator` and the trace it
 reads."""
 
+from contextlib import AbstractContextManager
 from itertools import product
 from math import log2
 from random import Random
@@ -19,12 +20,8 @@ from esolangs.languages.a_painter_ant.interpreter import _Machine
 from esolangs.languages.a_painter_ant.interpreter import run as run_a_painter_ant
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from scripts.docs.evidence import construction_boundaries
 from tests.proofs._locality import worst_commands
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import (
-    assert_saved_rows,
-)
 from tests.support.witness_tables import parity as _parity
 
 
@@ -62,6 +59,13 @@ def _landing_after(program: str, cycles: int = 6) -> int:
     return grid.get((x, y), 0)
 
 
+def _binary() -> AbstractContextManager[object]:
+    """The row number is the only index."""
+    return patch.multiple(
+        boolean, _signed=lambda _lookup: None, _positive=lambda _lookup: None
+    )
+
+
 def _check(table: str, bits: list[int]) -> int:
     return _landing_after(_instantiate_apa(a_painter_ant(table), bits))
 
@@ -73,19 +77,6 @@ class TestAPainterAnt:
 
     def test_tables_are_exact(self) -> None:
         """Every table at arity 1-3, and wide tables at 4-6, are exact."""
-        language = esolangs.Language("A Painter Ant")
-        cases = construction_boundaries(language.name)[
-            "near_unanimity_mirror_admission"
-        ]
-        for witness in cases:
-            table = witness.table()
-            with patch.object(
-                boolean, "_westward_flipped", wraps=boolean._westward_flipped
-            ) as mirror:
-                artifact = language.generate(table)
-            assert mirror.call_count == (2 if witness.rule == "majority" else 0)
-            assert_saved_rows(language, artifact, table, range(len(table)))
-
         _check_near_unanimity()
         for n in (1, 2):
             for value in range(1 << (1 << n)):
@@ -123,16 +114,14 @@ class TestAPainterAnt:
         mixed = template.replace(TEMPLATE_CHAR, "n", 1).replace(TEMPLATE_CHAR, "N")
         assert _instantiate_apa(template, [0, 1]) == mixed
         assert "p" not in _instantiate_apa(template, [1, 1])
-        # Input i's run is followed by 2**(n-1-i) E's and SN; the corridor
-        # is binary once interchangeable inputs may not share a weight.
-        with patch.object(boolean, "signed_sums", return_value=[]):
+        # Input i's run is followed by 2**(n-1-i) E's and SN.
+        with _binary():
             binary = a_painter_ant(_parity(3))
         assert binary.split(TEMPLATE_CHAR)[1:] == [
             "E" * 4 + "SN",
             "E" * 2 + "SN",
             "E" * 1 + "SNs",
         ]
-        assert a_painter_ant("0111").split(TEMPLATE_CHAR)[0].startswith("NEP")
 
 
 @pytest.mark.medium
@@ -229,9 +218,9 @@ def _check_coordinate_witness() -> None:
 
     n = 6
     table = resource_tables(n)[-1]
-    assert len(a_painter_ant(table)) == 146
-    # Its inputs interchange; the rest pins the coordinate route.
-    with patch.object(boolean, "signed_sums", return_value=[]):
+    assert len(a_painter_ant(table)) == 161
+    # Its inputs interchange; the rest pins the scan by row number.
+    with _binary():
         template = a_painter_ant(table)
     assert len(template) == 295
     for row in (0, 1, 31, 32, 62, 63):
@@ -252,9 +241,6 @@ def _check_coordinate_witness() -> None:
 
 
 def _check_near_unanimity() -> None:
-    from esolangs.languages.a_painter_ant import generator
-
-    assert not hasattr(generator, "_near_unanimity")
     for n in (4, 5, 7, 8):
         plain = "".join(str(int(row.bit_count() >= n - 1)) for row in range(1 << n))
         for table in (plain, plain.translate(str.maketrans("01", "10"))):
@@ -297,8 +283,7 @@ def _check_near_unanimity() -> None:
                     assert io.input_char() == ord("Q")
 
 
-@pytest.mark.parametrize("marked", ["0", "1"])
-def test_folded_scan_rests_on_every_answer(marked: str) -> None:
+def test_folded_scan_rests_on_every_answer() -> None:
     """Every row lands in one pass and stays; flipped tables must fail."""
     rng = Random(1847)
     for n in (3, 4, 5, 6):
@@ -307,7 +292,8 @@ def test_folded_scan_rests_on_every_answer(marked: str) -> None:
             weights = [1 << i for i in reversed(range(n))]
             if idle is not None:
                 weights.insert(idle, 0)
-            parts = folded(table, weights, boolean._INPUT, marked=marked)
+            parts = folded(weights, table, boolean._INPUT)
+            assert parts is not None
             source = layout_fragments(parts).source
             assert source.count(TEMPLATE_CHAR) == len(weights)
             for row in range(1 << n):

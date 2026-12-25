@@ -10,17 +10,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
 from esolangs._bindings import TEMPLATE_CHAR
-from esolangs.generation.lookup import near_unanimity
-from esolangs.generation.projection import input_weights
-from esolangs.generation.template import TemplateToken, layout_fragments
-from esolangs.languages.a_painter_ant.generator import (
-    _corridors,
-    _east,
-    _flipped,
-    _size,
-    _westward_flipped,
-    a_painter_ant,
-)
+from esolangs.generation.projection import SignedSum, input_weights
+from esolangs.generation.template import layout_fragments
+from esolangs.languages.a_painter_ant.generator import _corridor, a_painter_ant
 from esolangs.languages.a_painter_ant.tests.a_painter_ant_trace import run
 from esolangs.languages.a_painter_ant.tests.test_boolean_a_painter_ant import (
     _instantiate_apa,
@@ -32,71 +24,31 @@ BAND = "by-hand"
 COST = 15.0
 
 
-def _head(parts: list[TemplateToken]) -> str:
-    """Render a corridor builder's tokens up to its first input slot."""
-    source = layout_fragments(parts).source
-    return source[: source.index(TEMPLATE_CHAR)]
-
-
 def bits_of(idx: int, n: int) -> list[int]:
     """Input vector for table index ``idx``, most-significant bit first."""
     return row_bits(idx, n)
 
 
-def corridor_end(table: str) -> int:
-    """``c``: the first entry of the table's trailing run of equal answers."""
-    return len(table.rstrip(table[-1]))
-
-
-def variant(table: str) -> tuple[bool, bool]:
-    """``(flipped, invert)`` of the corridor the generator ships, ties as ``min``.
-
-    A near-unanimous table builds the mirror from its wall westward; it paints
-    the cells the mirror does, so either counts as flipped here.  Candidates
-    compete on characters, not tokens: by tokens, ``0001`` read as flipped
-    while the generator shipped the east corridor.
-    """
-    n = len(table).bit_length() - 1
-    weights, kept = input_weights(table, n)
-    mirror = _westward_flipped if near_unanimity(table, n) else _flipped
-    return min(
-        ((f is mirror, inv) for f in (_east, mirror) for inv in (False, True)),
-        key=lambda c: sum(
-            map(len, (mirror if c[0] else _east)(kept, weights, invert=c[1]))
-        ),
-    )
-
-
 def corridor_source(table: str) -> str:
-    """Keep the motif checks on the painted corridors."""
+    """The binary-weighted corridor, whose cap on paints starts at six inputs."""
     n = len(table).bit_length() - 1
     weights, kept = input_weights(table, n)
     if len(kept) == 1:
         return a_painter_ant(table)
-    parts = min(_corridors(kept, weights, westward=near_unanimity(table, n)), key=_size)
+    parts = _corridor(SignedSum(weights, 0, kept), 1)
+    assert parts is not None
     return layout_fragments(parts).source
 
 
 def expected_grid(table: str) -> dict[tuple[int, int], int]:
     """The white cells the head is meant to paint: corridor and one-answers."""
     table = input_weights(table, len(table).bit_length() - 1)[1]
-    if len(set(table)) == 1:
+    if len(table) == 1:
         return {(0, 0): 1}
-    flipped, invert = variant(table)
-    # An inverted corridor paints its answer cells on the zeros.
-    answer = "0" if invert else "1"
-    if flipped:
-        run = len(table) - len(table.lstrip(table[0]))
-        cells = table[run - 1 :][::-1]
-        grid = {(x, 0): 1 for x in range(len(cells) + 1)}
-        grid.update({(x, 1): 1 for x, bit in enumerate(cells) if bit == answer})
-        # The lane stopper above the wall cell.
-        grid[len(cells), -1] = 1
-        return grid
-    # The east corridor is built westward from the start: cell i sits at i - end.
-    end = corridor_end(table)
+    # Built westward from the start: cell i sits at i - end.
+    end = len(table) - 1
     grid = {(x - end, 0): 1 for x in range(end + 1)}
-    grid.update({(x - end, 1): 1 for x in range(end + 1) if table[x] == answer})
+    grid.update({(x - end, 1): 1 for x in range(end + 1) if table[x] == "1"})
     return grid
 
 
@@ -116,8 +68,8 @@ def ladder(n: int, rng: random.Random, extra: int = 6) -> list[str]:
     return tables
 
 
-def check_l1(max_n: int = 64, max_saturated: int = 8) -> list[str]:
-    """Partial indices stay in the table; the saturated walk lands on ``min``."""
+def check_l1(max_n: int = 64) -> list[str]:
+    """Partial indices stay in the table."""
     for n in range(1, max_n + 1):
         top = (1 << n) - 1
         partial = 0
@@ -125,17 +77,7 @@ def check_l1(max_n: int = 64, max_saturated: int = 8) -> list[str]:
             partial += 1 << (n - 1 - i)
             assert 0 <= partial <= top, (n, i)
         assert partial == top, n
-    for n in range(1, max_saturated + 1):
-        for end in range(1 << n):
-            for idx in range(1 << n):
-                column = 0
-                for bit, i in zip(bits_of(idx, n), range(n), strict=True):
-                    column = min(column + bit * (1 << (n - 1 - i)), end)
-                assert column == min(idx, end), (n, end, idx)
-    return [
-        f"  n=1..{max_n}: every partial index stays within the table",
-        f"  n=1..{max_saturated}: the saturated walk ends at min(index, c)",
-    ]
+    return [f"  n=1..{max_n}: every partial index stays within the table"]
 
 
 def check_l2(max_n: int = 10) -> list[str]:
@@ -154,17 +96,8 @@ def check_l2(max_n: int = 10) -> list[str]:
             outcome = run(head, 1)
             white = {cell for cell, colour in outcome.grid.items() if colour == 1}
             assert white == set(expected_grid(table)), (n, table)
-            origin = (
-                (0, 0)
-                if variant(table)[0]
-                else (-corridor_end(input_weights(table, n)[1]), 0)
-            )
+            origin = (1 - len(input_weights(table, n)[1]), 0)
             assert outcome.position == origin, (n, table)
-            kept = input_weights(table, n)[1]
-            end = corridor_end(kept)
-            if not variant(table)[0]:
-                assert len(set(kept[end:])) == 1, (n, table)
-                assert end == 0 or kept[end - 1] != kept[end], (n, table)
         lines.append(f"  n={n}: {len(tables)} tables, head exact")
     return lines
 
@@ -172,49 +105,15 @@ def check_l2(max_n: int = 10) -> list[str]:
 def check_l3(max_w: int = 10) -> list[str]:
     """A zero's walk collapses to nothing; a one's is its exact length."""
     size = 1 << max_w
-    # A last answer unlike the one before it keeps the whole corridor.
-    table = "1" * (size - 1) + "0"
-    # The walks are the corridor's; inverting changes only answers and tail.
-    build = _east(table, input_weights(table, max_w)[0], invert=False)
-    head = _head(build)
-    powers = [1 << k for k in range(max_w)]
+    template = corridor_source("1" * (size - 1) + "0")
+    head = template[: template.index(TEMPLATE_CHAR)]
     # The build ends at the corridor's west end, the origin of every walk.
     base = run(head, 1).position[0]
-    for w in powers:
+    for w in (1 << k for k in range(max_w)):
         for bit, spelled in ((0, "n"), (1, "N")):
             outcome = run(head + spelled + "E" * w + "SN", 1)
             assert outcome.position == (base + (w if bit else 0), 0), (w, bit)
-            if bit == 0:
-                assert run(head + "nESN", 1).position == outcome.position
-    for end in powers:
-        table = "1" * end + "0" * (size - end)
-        if end > 1:
-            # An odd number of one rows makes every input essential, so
-            # projection cannot shorten the corridor this lemma measures.
-            table = "0" + table[1:]
-        short = _east(table, input_weights(table, max_w)[0], invert=False)
-        head = _head(short)
-        base = run(head, 1).position[0]
-        for w in powers:
-            outcome = run(head + "N" + "E" * w + "SN", 1)
-            assert outcome.position == (base + min(w, end), 0), (end, w)
-    # The mirror: a zero walks the lane east and stops under the stopper.
-    for lead in powers:
-        table = "0" * lead + "1" + "0" * (size - lead - 1)
-        table = table[:-1] + "1"
-        weights = input_weights(table, max_w)[0]
-        flipped = _flipped(input_weights(table, max_w)[1], weights, invert=False)
-        head = _head(flipped)
-        cells = len(table.lstrip("0")) + 1
-        for w in powers:
-            zero = run(head + "n" + "e" * w + "SN", 1).position
-            assert zero == (min(w, cells - 1), 0), (lead, w)
-            assert run(head + "N" + "e" * w + "SN", 1).position == (0, 0), (lead, w)
-    return [
-        f"  w=1..{size // 2}: zero walks collapse, one walks measure exactly",
-        f"  c, w=1..{size // 2}: a one's walk stops at the corridor's end c",
-        f"  mirror, w=1..{size // 2}: a zero's lane walk stops at the stopper",
-    ]
+    return [f"  w=1..{size // 2}: zero walks collapse, one walks measure exactly"]
 
 
 def phases(template: str) -> list[str]:
@@ -238,15 +137,14 @@ def phases(template: str) -> list[str]:
         if rest[i] == TEMPLATE_CHAR:
             out.append("run")
             i += 1
-        elif rest[i] in "Ee":
+        elif rest[i] == "E":
             out.append("walk")
             i += 1
         elif rest[i : i + 2] == "SN":
             out.extend(["ret", "ret"])
             i += 2
         else:
-            # ``s``, then ``nN`` when the corridor is inverted.
-            assert rest[i:] in ("s", "snN"), rest[i:]
+            assert rest[i:] == "s", rest[i:]
             out.extend(["read"] * len(rest[i:]))
             i = len(rest)
     assert len(out) == len(template)

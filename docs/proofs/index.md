@@ -202,7 +202,6 @@ may take the tree at any arity.
 These generators keep no unconstrained tree route and have no subtree to fold:
 
 - A Painter Ant: Its answer strip is smaller than a tree at every arity.
-  Its corridor stops at the trailing run of equal answers (36.4% saving).
   An ignored input costs a bare `SN` through `input_weights`.
 - B-tapemark: Copies one mark per row onto the blank grid and walks the pointer
   to it.
@@ -226,11 +225,6 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   n=3 probe.
   An ignored input costs an `X`-deleted bit through `input_weights`.
 - Subleq: A packed decoder selects the indexed table bit.
-- Dimensional: Paints eight entries a `:` byte along dimension 1 (one a cell
-  for sparse tables), or chains them, and halves the indexed byte to its bit; a bare `>`
-  displaces the pointer by the bit it stands on. Painting only as far as the last
-  essential input makes a constant-zero tail cheaper (6.9% on the best
-  one-dependency table), without a subtree.
 - EGL: Paints one cell per entry and walks a pointer to it.
 - Emblema: Counts one test a row, or a cell of rows, up to the index its
   inputs build. A table symmetric in its essential inputs is tested by count,
@@ -338,7 +332,7 @@ alone.
 | 3x | finite lookup | Set inputs pop their weights, the row's or a sum's a few of which decide the table, from the reversed answers; a table few states answer stores their moves as variables and walks them. | linear in characters | proved | linear in commands | linear in bits |
 | 6-5 | finite lookup | a walk over packed pairs whose first inputs run to a block's mark races a state machine's loop and a walk along the answers by weighted sum; past its labels, the same walk along the table, by conditional steps that need none | linear in characters | proved | linear in commands | linear in bits |
 | _@/" | finite lookup | each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; past five inputs the last three pick one of eight cells in two rows; a steered constant half walks a lane where no read test fires; where the leading inputs leave two tables, one walk finds which, the pointer circles back to a backquote and a second walk starts there; a table few states answer is walked by one block a state over the inputs, read into a column in any named order | linear in cells | proved | linear in commands | poly n in bits |
-| A Painter Ant | parameterized lookup | embedded inputs walk by weight; long lookups scan answers in source, folded over rows and columns, and short corridors clamp constant runs | linear in cells | proved | linear in commands | sqrt T in bits |
+| A Painter Ant | parameterized lookup | embedded inputs walk by weight; lookups scan the answers in source, one row or folded over rows and columns, or paint them beside a corridor | linear in cells | proved | linear in commands | sqrt T in bits |
 | Algebraic Programming Language | tree | repeated expressions are named once, in base-26 names, which are unbounded; or one mask of the answers is read at the bit a weighted sum of the inputs names | linear in characters | proved | linear in commands | linear in bits |
 | artppeice | linear lookup | the first pass routes w counter words per set input of weight w into a counter queue closed by P, beside a queue holding the essential inputs' table, a word an entry; each pass dequeues both in step, and only the closing P puts a word ahead of the entry's digit in the printed queue, whose first word is then dropped; an ignored input is a bare read | linear in characters | proved | linear in commands | linear in bits |
 | B-tapemark | finite lookup | the table stays on the program grid, a cell for two rows or, from ten inputs, four; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived | linear in cells | proved | sqrt T in steps | T log T in bits |

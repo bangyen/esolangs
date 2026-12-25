@@ -1,16 +1,13 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-near_unanimity_mirror_admission = { tables = [{ arity = 3, rule = "majority" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_a_painter_ant.py::TestAPainterAnt::test_tables_are_exact" }
-
 [curation]
 backlinks = 4
 admitted = 2026-08-13T22:20:56-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "embedded inputs walk by weight; long lookups scan answers in source, folded over rows and columns, and short corridors clamp constant runs"
+qualification = "embedded inputs walk by weight; lookups scan the answers in source, one row or folded over rows and columns, or paint them beside a corridor"
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 30 }
@@ -19,8 +16,8 @@ qualification = "embedded inputs walk by weight; long lookups scan answers in so
 "0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 22 }
 "01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 33 }
 "0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 41 }
-"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 79 }
-"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 30 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 86 }
+"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 36 }
 
 [catalogue]
 folding_constant_local = "_program"  # restore inputs and leave one answer cell
@@ -58,12 +55,12 @@ notes = "the scan at one column per row instead of two: the input marks move off
 [ablations.folded_scan_20261220]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3219, after = 2195, unit = "chars" }
+source = { before = 3219, after = 2196, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "the index over 2^k levels and 2^(n-k) columns, read back and forth past one cell, against one column a row: the index runs fall from T characters to about 17 sqrt T and only one answer's rows need a letter.  Random tables: 7.7% n=7, 16.9% n=8, 32.3% n=10, 41.3% n=12, 45.4% n=14; nothing at n<=6, where it ships only sparse or dense tables."
@@ -96,7 +93,7 @@ construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 58
+size = 86
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"

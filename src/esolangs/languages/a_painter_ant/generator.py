@@ -1,63 +1,29 @@
-"""A Painter Ant Boolean generator: weighted corridor or source scan.
+"""A Painter Ant Boolean generator: a scan of the answers in the source.
 
-For indexed tables, row -1 is the never-painted lane, row 0 the white
-corridor, row +1 the answers. Each input is ``n`` (into the lane) or ``N``
-(blocked), then
-``E`` x ``2**(n-1-i)`` which only the corridor allows, then ``SN``; a pass
-ends on the answer, or for a one on the white corridor above it.  The
-corridor ends where the trailing run of equal answers starts: a walk halts
-there, and every index past it shares its answer.  Constant roots restore
-each input to one white origin, then leave it black or white.
-
-The mirror (:func:`_flipped`) trims the leading run instead: the corridor
-holds the top index first, a zero input
-walks the black lane east, and a white wall cell with its lane stopper
-clamps the walk.  Either corridor may paint its answers on the zeros
-instead of the ones, which reads complemented; a start ``S`` for ``N`` and a
-tail ``nN`` (a zero rests on the lane, a one a cell up) undo it.
-
-The east corridor is built westward from its far end, so the ant ends the
-build at the origin and the program needs one ``E`` run (to the far end, for
-later passes) instead of two ``W`` runs.
-All-but-one thresholds build the mirror westward from its wall too
-([ablations.eastward_flipped_build]).
-
-The source scan holds the index in the ant's coordinate, one column per
-row, and reads it in one ``w`` and one letter a row.  From five inputs
-it races the corridors (from six, those with at most 2T/n paint commands).
-From six it also races the folded scan (folded.py), which spreads the index
-over rows and columns and spends a letter only on one answer's rows.  That
-ships balanced tables from seven, and no corridor over about 6 sqrt T cells
-beats it.  Interchangeable inputs share a weight in a second set of
-corridors, so a symmetric table walks its answers by count.  Where the leading
-inputs leave only two tables, one corridor finds which and a second takes that
-bit for its first input, and so on down a chain
-(:func:`~esolangs.languages.a_painter_ant.halls.halls`; three random 5-input
-tables xored: 17,407 -> 2,073 chars).  A table a small state machine
-answers is walked with the state as the ant's row
-(:func:`~esolangs.languages.a_painter_ant.lanes.lanes`).
+The scan holds the index in the ant's coordinate, one column per row, and
+reads it in one ``w`` and one letter a row.  Where shorter, the folded scan
+(folded.py) spreads the index over rows and columns and spends a letter only on
+the rows of ones; or a corridor holds a white cell an index (:func:`_corridor`).
+Scan and corridor also take the inputs' sums that decide the table, by weights of
+either sign or above 0, for the row.  Constant tables restore each input to one
+white origin, then leave it black or white.
 
 Size:
-    O(T) characters. n=10 parity: 98 chars. n=10 and: 58 chars.  The lane
-    walk is O(n S^2) for S states: two adjacent ones at n=12, 2,895 chars
-    against 5,707.
+    O(T) characters. n=10 parity: 98 chars. n=10 and: 86 chars.
 
 Decisions:
-    Interior runs stay: the ant counts through every row, so no subtree
-    folds or is shared.
+    The ant counts through every row, so no subtree folds or is shared.
 """
 
 from collections.abc import Iterator, Sequence
-from itertools import chain
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, near_unanimity
-from esolangs.generation.machine import machine
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SignedSum,
     WeightedLookup,
     input_weights,
-    signed_sums,
-    split_chains,
+    signed_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -68,8 +34,6 @@ from esolangs.generation.template import (
 )
 from esolangs.languages.a_painter_ant.descriptor import PAIR
 from esolangs.languages.a_painter_ant.folded import folded
-from esolangs.languages.a_painter_ant.halls import halls
-from esolangs.languages.a_painter_ant.lanes import lanes
 
 __all__ = ["a_painter_ant"]
 
@@ -77,68 +41,57 @@ _INPUT = InputSlot(1, PAIR)
 
 
 def a_painter_ant(truth_table: str) -> str:
-    """Build an A Painter Ant template: one run per input, weight in the ``E`` walk."""
+    """Build an A Painter Ant template: one run per input, its weight a walk."""
     return _program(truth_table).source
 
 
-#: The most states walked: drawing is quadratic in them, and no more has won.
-_STATES = 15
-
-
 def _program(truth_table: str) -> TemplateLayout:
-    """Build the indexed corridor or a constant origin with input resets."""
+    """Build the shortest scan or corridor, or a constant origin with input resets."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         # n enters black north; N stays put. S returns to the white origin
         # in both cases, so the next setter sees the same two neighbours.
         end = "p" if bit == "0" else ""
         return layout_fragments(("P", *((_INPUT, "S") * n), end))
-    # An ignored input walks no ``E``: the corridor is the essential inputs'.
-    weights, table = input_weights(truth_table, n)
-    candidates = _corridors(table, weights, westward=near_unanimity(truth_table, n))
-    if n == 5:
-        candidates = chain(candidates, (_coordinate(table, weights),))
-    if n >= 6:
-        paint_limit = 2 * len(truth_table) // n
-        candidates = (
-            parts
-            for parts in candidates
-            if sum(part.count("P") for part in parts if isinstance(part, str))
-            <= paint_limit
-        )
-        candidates = chain(candidates, (_coordinate(table, weights),))
-        if sum(map(bool, weights)) >= 3:
-            scans = (folded(table, weights, _INPUT, marked=bit) for bit in "01")
-            candidates = chain(candidates, scans)
-    # Interchangeable inputs share a weight, a class of g a digit of g + 1
-    # values: majority at n=12 6,917 -> 82 chars.
-    for shared, low, answers in signed_sums(WeightedLookup(weights, table)):
-        if not low:
-            candidates = chain(candidates, _corridors(answers, shared, westward=False))
-        candidates = chain(candidates, (_coordinate(answers, shared),))
-    in_turn = (halls(tables, _INPUT) for tables in split_chains(truth_table, n))
-    candidates = chain(candidates, filter(None, in_turn))
-    if (found := machine(truth_table, _STATES)) is not None:
-        candidates = chain(candidates, (lanes(found, n, _INPUT),))
-    parts = min(candidates, key=_size)
-    return layout_fragments(parts)
+    lookup = input_weights(truth_table, n)
+    programs = [folded(*lookup, _INPUT)]
+    for index in _indexes(lookup):
+        programs += [_scan(index.outputs, index.weights), _corridor(index, n)]
+    return layout_fragments(min((p for p in programs if p is not None), key=_size))
 
 
-def _size(parts: list[TemplateToken]) -> int:
+def _size(parts: Sequence[TemplateToken]) -> int:
     return sum(map(len, parts))
 
 
-def _corridors(
-    table: str, weights: Sequence[int], *, westward: bool
-) -> Iterator[list[TemplateToken]]:
-    """Yield the east and mirror corridors in source-size tie order."""
-    mirror = _westward_flipped if westward else _flipped
-    for build in (_east, mirror):
-        for invert in (False, True):
-            yield build(table, weights, invert=invert)
+def _indexes(lookup: WeightedLookup) -> Iterator[SignedSum]:
+    """Yield the row number and each sum of the inputs that decides the table."""
+    yield SignedSum(lookup.weights, 0, lookup.table)
+    for found in (_signed(lookup), _positive(lookup)):
+        if found is not None:
+            yield found
 
 
-def _coordinate(table: str, weights: Sequence[int]) -> list[TemplateToken]:
+def _signed(lookup: WeightedLookup) -> SignedSum | None:
+    return _summed(lookup, negative=True)
+
+
+def _positive(lookup: WeightedLookup) -> SignedSum | None:
+    return _summed(lookup, negative=False)
+
+
+def _summed(lookup: WeightedLookup, *, negative: bool) -> SignedSum | None:
+    """Weigh the live inputs, an ignored one 0, or None without fewer sums than rows."""
+    live = [at for at, weight in enumerate(lookup.weights) if weight]
+    if (found := signed_sum(lookup.table, len(live), negative=negative)) is None:
+        return None
+    weights = [0] * len(lookup.weights)
+    for at, weight in zip(live, found.weights, strict=True):
+        weights[at] = weight
+    return SignedSum(tuple(weights), found.low, found.outputs)
+
+
+def _scan(table: str, weights: Sequence[int]) -> list[TemplateToken]:
     """Keep the row index in the ant's position and the answers in source.
 
     One column per index: the scan parks at (-1,0) between whites at
@@ -174,74 +127,31 @@ def _coordinate(table: str, weights: Sequence[int]) -> list[TemplateToken]:
     return out
 
 
-def _answers(out: list[TemplateToken], bit: str, *, invert: bool) -> None:
-    """Paint the answer cell under the ant on pass 1; harmless later."""
-    if (bit == "1") != invert:
-        out.append("sPN")
+def _corridor(index: SignedSum, n: int) -> list[TemplateToken] | None:
+    """Walk a white corridor over the answers, or None with a weight below 0.
 
+    Row -1 is the never-painted lane, row 0 the corridor and row 1 the answers.
+    Each input is ``n`` (into the lane) or ``N`` (blocked), then ``E`` by its
+    weight, which only the corridor allows, then ``SN``; a pass ends on the
+    answer, or for a one on the corridor above it.  The corridor is built
+    westward from its far end, so the build ends at the origin.
 
-def _east(table: str, weights: Sequence[int], *, invert: bool) -> list[TemplateToken]:
-    """Corridor from index 0 east to the trailing run's first answer."""
-    size = len(table.rstrip(table[-1])) + 1
-    # Later passes start on the answer: ``E`` runs to the east end, and the
-    # build walks west back to the origin, so no return walk is needed.
-    cells = table[:size][::-1]
-    out: list[TemplateToken] = ["SN"[not invert], "E" * (size - 1), "P"]
-    _answers(out, cells[0], invert=invert)
-    for bit in cells[1:]:
-        out.append("wPW")
-        _answers(out, bit, invert=invert)
-    for weight in weights:
-        out.append(_INPUT)
-        out.append("E" * weight + "SN")
-    # ``s`` steps onto a black answer; a white one leaves the ant on white.
-    out.append("s" + "nN" * invert)
-    return out
-
-
-def _flipped(
-    table: str, weights: Sequence[int], *, invert: bool
-) -> list[TemplateToken]:
-    """Corridor from the top index, a zero input walking the lane east.
-
-    Complemented inputs make AND-like tables (a long leading run) as cheap as
-    OR-like ones.  The lane stays black, so ``e`` walks it; a white wall cell
-    past the last answer and its lane stopper clamp that walk, and the wall
-    refuses ``e`` for a one input, which stays in the corridor.
+    None too past ``2T/n`` painted cells from six inputs: the scans leave
+    O(sqrt T) bits, and a corridor's cells take more.
     """
-    run = len(table) - len(table.lstrip(table[0]))
-    cells = table[run - 1 :][::-1]
-    out: list[TemplateToken] = ["SN"[not invert], "W" * (len(cells) - 1), "P"]
-    _answers(out, cells[0], invert=invert)
-    for bit in cells[1:]:
-        out.append("ePE")
-        _answers(out, bit, invert=invert)
-    # Wall cell, then its lane stopper; ``S`` returns on pass 1 only.
-    out.append("ePEnPS" + "W" * len(cells))
+    weights, _, answers = index
+    if min(weights) < 0:
+        return None
+    paints = len(answers) + answers.count("1")
+    if n >= 6 and paints > 2 * (1 << n) // n:
+        return None
+    # ``sPN`` paints an answer on pass 1 and is harmless later.
+    cells = "wPW".join("sPN" * (bit == "1") for bit in reversed(answers))
+    out: list[TemplateToken] = ["N" + "E" * (len(answers) - 1) + "P" + cells]
     for weight in weights:
-        out.append(_INPUT)
-        out.append("e" * weight + "SN")
-    out.append("s" + "nN" * invert)
-    return out
-
-
-def _westward_flipped(
-    table: str, weights: Sequence[int], *, invert: bool
-) -> list[TemplateToken]:
-    """Build from the wall westward, ending at the selector's origin."""
-    run = len(table) - len(table.lstrip(table[0]))
-    cells = table[run - 1 :]
-    # Each later pass reaches the wall, then takes exactly len(cells) west
-    # steps. PnPS plants the wall and lane stopper only on the first pass.
-    out: list[TemplateToken] = ["SN"[not invert], "E" * len(cells), "PnPS"]
-    for bit in cells:
-        out.append("wPW")
-        _answers(out, bit, invert=invert)
-    for weight in weights:
-        out.append(_INPUT)
-        out.append("e" * weight + "SN")
-    out.append("s" + "nN" * invert)
-    return out
+        out += [_INPUT, "E" * weight + "SN"]
+    # ``s`` steps onto a black answer; a white one leaves the ant on white.
+    return [*out, "s"]
 
 
 def a_painter_ant_request(request: GenerationRequest) -> TemplateLayout:
