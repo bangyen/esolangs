@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from functools import cache
-from itertools import islice, pairwise
+from itertools import pairwise
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -111,9 +111,8 @@ def read_at(truth_table: str, inputs: tuple[int, ...] | list[int], n: int) -> st
     """Return the ``len(inputs)``-input table read at the given input positions.
 
     Slot ``k`` varies with original input ``inputs[k]``; every input not
-    named is held at 0.  :func:`permute_truth_table` passes all ``n`` (a
-    renaming); projecting generators pass the
-    essential inputs (holding an ignored one at 0 cannot change the answer).
+    named is held at 0.  All ``n`` rename the inputs; projecting generators pass
+    the essential ones (holding an ignored one at 0 cannot change the answer).
     ``n`` is passed because the projected result is narrower than its input.
     """
     if (
@@ -520,96 +519,6 @@ def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
     if len(swayed) == 2 and len(swayed[1].outputs) >= len(swayed[0].outputs):
         swayed.pop()
     return [lookup for summed in found + swayed for lookup in _both_ways(summed)]
-
-
-class SplitLookup(NamedTuple):
-    """Two indexes: ``first`` finds a bit, ``second`` weighs it with the later inputs.
-
-    ``first`` weighs only leading inputs and ``second.weights`` only later
-    ones, after ``state``, the bit's own weight.  Its signs read as
-    :func:`signed_lookups`'.
-    """
-
-    first: WeightedLookup
-    state: int
-    second: WeightedLookup
-
-    def blocks(self) -> tuple[str, str]:
-        """Return the entries the later inputs index at the bit's 0 and its 1."""
-        reach = sum(map(abs, self.second.weights)) + 1
-        clear, held = max(0, -self.state), max(0, self.state)
-        table = self.second.table
-        return table[clear : clear + reach], table[held : held + reach]
-
-
-def split_tables(table: str, n: int) -> Iterator[tuple[int, str, str]]:
-    """Yield ``m``, a bit's table over the first ``m`` inputs, and the rest's.
-
-    The second table reads the bit, then the inputs after ``m``.  Only an
-    ``m`` that leaves two tables, reads its last input and one more counts.
-    """
-    for m in range(2, n):
-        size = 1 << (n - m)
-        names: dict[str, str] = {}
-        outputs = []
-        for at in range(0, len(table), size):
-            outputs.append(names.setdefault(table[at : at + size], str(len(names))))
-            if len(names) > 2:
-                break
-        else:
-            bits = "".join(outputs)
-            alone = bits[::2] == bits[1::2] or bits == bits[:2] * (len(bits) // 2)
-            if len(names) == 2 and not alone:
-                yield m, bits, "".join(names)
-
-
-def split_lookups(
-    projected: WeightedLookup,
-    price: Callable[[WeightedLookup], int],
-    *,
-    signed: bool = True,
-) -> Iterator[SplitLookup]:
-    """Yield a split after each two or more leading inputs that leave two tables.
-
-    ``g(x) ^ h(y)`` or ``g(x) and h(y)`` over halves is 2^(n/2) entries and
-    twice that, not 2^n.  A stage takes the cheapest by ``price`` of its row
-    index, its class counts and, if ``signed``, its signed sums.
-    """
-    u = sum(map(bool, projected.weights))
-    for _, *tables in split_tables(projected.table, u):
-        yield from _staged(projected, tables, price, signed=signed)
-
-
-def _staged(
-    projected: WeightedLookup,
-    tables: Sequence[str],
-    price: Callable[[WeightedLookup], int],
-    *,
-    signed: bool,
-) -> list[SplitLookup]:
-    """Index each table by the inputs that are its own, the cheapest way."""
-
-    def cheapest(outputs: str) -> WeightedLookup:
-        plain = input_weights(outputs, len(outputs).bit_length() - 1)
-        found = (plain, *counted_lookups(plain))
-        # A reader that only steps forward cannot use a negative weight.  The
-        # positive sums are not turned: a price of the table alone would miss
-        # what negating costs, 14 characters of Suffolk's.
-        turned = _both_ways(_projected_sum(plain)) if signed else ()
-        return min((*found, *turned), key=price)
-
-    kept = (i for i, weight in enumerate(projected.weights) if weight)
-    states, stages = [], []
-    for at, found in enumerate(map(cheapest, tables)):
-        own = found.weights[at > 0 :]
-        placed = dict(zip(islice(kept, len(own)), own, strict=True))
-        weights = tuple(placed.get(i, 0) for i in range(len(projected.weights)))
-        states.append(found.weights[0])
-        stages.append(WeightedLookup(weights, found.table))
-    return [
-        SplitLookup(first, state, second)
-        for (first, second), state in zip(pairwise(stages), states[1:], strict=True)
-    ]
 
 
 def signed_sums(projected: WeightedLookup) -> list[SignedSum]:

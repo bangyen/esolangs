@@ -14,7 +14,7 @@ from types import MappingProxyType
 from esolangs.exceptions import TruthTableError
 from esolangs.generation.lookup import prefix_counts as _prefix_counts
 from esolangs.generation.lookup import prefix_totals as _prefix_totals
-from esolangs.generation.projection import _LEAF_BITS, read_at
+from esolangs.generation.projection import _LEAF_BITS
 from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime.source_hints import with_hint
 
@@ -255,18 +255,6 @@ def _validate_shape(truth_table: str) -> int:
             ),
         )
     return n
-
-
-def permute_truth_table(truth_table: str, perm: tuple[int, ...]) -> str:
-    """Rewrite ``truth_table`` so level ``k`` splits on original input ``perm[k]``.
-
-    The same function with its inputs renamed.  A subtree folds only when
-    its rows agree, and the split order decides which rows a subtree
-    covers: ``11110000`` folds after one split, ``10101010`` only at the
-    bottom, and reordering lets the second be emitted as the first.
-    """
-    _validate_truth_table(truth_table)
-    return read_at(truth_table, perm, len(perm))
 
 
 def move_text(start: int, target: int, right: str, left: str) -> str:
