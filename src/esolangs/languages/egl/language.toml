@@ -10,7 +10,7 @@ folding_constant = "there is no tree to fold; a constant table reads its inputs 
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "cells in blocks of three rows, two table rows a cell or a cell a weighted sum of the inputs; each input that is 1 walks right or down by its weight and the last may add 1 to its cell instead; a small state machine is one loop over the inputs if shorter"
+qualification = "cells in blocks of three rows, a cell a weighted sum of the inputs, or of four rows, two cells one above the other for four table rows; each input that is 1 walks right or down by its weight, and the last two may add to the cells instead, which nested guards count down; a small state machine is one loop over the inputs if shorter"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 261, "1" = 264, "2" = 264, "3" = 267, "4" = 264, "5" = 267, "6" = 267, "7" = 270 }, source_units = 94 }
@@ -51,23 +51,23 @@ audited = 2026-12-23
 construction = "esolangs.languages.egl.generator:egl_request"
 notes = "The one-block count walked one cell a 1, on a symmetric table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a guard walks its class's weight right over the answers by a count a class, in one block alike. Chars at n=6, 8, 10, 12: the first half's count above the second's 263 -> 199, 507 -> 271, 1,286 -> 348, 4,177 -> 430; the even inputs' above the odd ones' 260 -> 199, 504 -> 271, 1,283 -> 348, 4,174 -> 430; row divisible by 3 263 -> 199, 500 -> 270, 1,242 -> 345, 3,957 -> 426; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,388 programs changed, their 78,048 rows right, every one shorter (best 51.9%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 3 wrong."
 
-[ablations.paired_cells_20261220]
+[ablations.four_rows_a_column_20261225]
 kind = "replay"
+baseline_revision = "35c12b5f870fba65bef7a2fa79f7b97dad01457a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 6719, after = 4619, unit = "chars" }
+source = { before = 4619, after = 4141, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-25
 construction = "esolangs.languages.egl.generator:egl_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "two rows a cell, as 0, 1, -1 or 2, against one: a step and one change on average for two rows, where one row took a step and half a change.  The last input adds 1 to the cell, whose two answers are neighbours in a de Bruijn word that four guards walk, 23 or 26 chars.  Random tables at n=8, 10, 12 cost 543, 1,412 and 4,619 for 663, 1,936 and 6,719 a cell a row."
+notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change on average. Two cells one above the other now hold four: the pointer steps to a column once and into its other cell only where that one is not 0, 3.44 chars a column against 4. The pair is a place, a + 5 b, in a string that has every four rows as a window, and 23 nested guards count it down. 0.891 on three random tables at n=12, 0.876 at n=14, 0.978 over the 12 benchmark tables. Two rows a cell saved 1% beside it and went, so random tables at n=6, 7 and 8 are 5, 14 and 9% longer."
 
 [ablations.folded_rows]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1826, after = 1412, unit = "chars" }
+source = { before = 1826, after = 1370, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -116,7 +116,7 @@ construction = "esolangs.languages.egl.generator:egl_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1412
+size = 1370
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"
@@ -126,13 +126,13 @@ version = 3
 construction = "esolangs.languages.egl.generator:egl_request"
 
 [resource_evidence.execution]
-# Two rows a cell: T/2 cells, a step and at most two commands each to paint,
-# T/2 steps of walking and a decoder of constant length.
+# Four rows a column: T/4 columns of at most seven commands each to paint,
+# O(sqrt(T)) steps of walking and a decoder of constant length.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A cell takes at most two bits, 2 or -1, and the decoder nests four guards.
+# A cell takes at most three bits, and the decoder nests 23 guards.
 growth = "linear"
 unit = "bits"
 

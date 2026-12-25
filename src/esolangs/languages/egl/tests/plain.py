@@ -22,7 +22,7 @@ ROUTES = {
         "input_weights",
         lambda table, n: WeightedLookup(tuple(1 << k for k in range(n))[::-1], table),
     ),
-    "two rows a cell": ("_paired", None),
+    "four rows a column": ("_stacked", None),
     "folded rows": ("_columns", lambda size: size),
     "signed sums": ("_summed", None),
     "state walk": ("_walked", None),
