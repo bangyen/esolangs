@@ -43,7 +43,6 @@ PENDING = frozenset(
     """
 b_tapemark
 bfstack
-brainfuck
 line
 unary
 """.strip().splitlines()

@@ -35,11 +35,10 @@ _GUARDS = {
 }
 
 #: Races whose every candidate a cheaper test runs exhaustively, each named.
-#: Forcing ``add``'s up to 126 forms and the reader's 4 through whole programs
+#: Forcing ``add``'s up to 126 forms through whole programs
 #: took brainfuck and oBrainfuck past the 30-minute ceiling (2026-12-20).
 _EXHAUSTED = {
     ("generation/raw_index.py", "add"): "tests/generators/test_raw_index.py",
-    ("languages/brainfuck/generator.py", "_bits"): "tests/generators/test_raw_index.py",
 }
 
 #: Past the corpus: the sites it misses are forced at this arity.

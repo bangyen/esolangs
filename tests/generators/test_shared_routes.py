@@ -29,13 +29,13 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    brainfuck: 191; ROTfuck: 387
+    ROTfuck: 387
     """,
     "halves": """
-    brainfuck: 862; Emblema: 1033; Subleq: 704
+    Emblema: 1033; Subleq: 704
     """,
     "thirds": """
-    brainfuck: 1038
+
     """,
     "machine": """
     1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back: 156; Bifunge:

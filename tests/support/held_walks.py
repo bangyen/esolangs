@@ -3,7 +3,6 @@
 from collections.abc import Callable, Iterable, Iterator
 
 import esolangs
-from esolangs.generation.held_walk import held_walks
 from tests.support.witness_tables import row_bits
 
 
@@ -47,13 +46,3 @@ def check_walks(
                 output = esolangs.run(language, program, stdin=stdin).unwrap().output
                 answer = esolangs.read_answer(language, output)
                 assert answer == table[row], (table, row)
-
-
-def check_held_walks(language: str) -> None:
-    """Check brainfuck's three orders."""
-
-    def programs(table: str, n: int) -> Iterator[str]:
-        for walks in held_walks(table, n):
-            yield min(walks, key=len) + ">++++++[<++++++++>-]<."
-
-    check_walks(language, programs, 3)

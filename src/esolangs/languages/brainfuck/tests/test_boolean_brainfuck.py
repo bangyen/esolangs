@@ -1,11 +1,18 @@
 """brainfuck generator tests."""
 
 import random
+from collections.abc import Iterable
+from itertools import product
 
 import pytest
 
 import esolangs
 from esolangs.debugger import make_vm
+from esolangs.generation.machine import machine
+from esolangs.generation.projection import SignedSum, read_at
+from esolangs.generation.tape_walk import cancelled
+from esolangs.languages.brainfuck import generator
+from esolangs.languages.brainfuck.generator import brainfuck
 from esolangs.languages.brainfuck.interpreter import run
 from scripts.benchmark import WrittenState
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -13,7 +20,6 @@ from tests.support.generator_support import (
     constant_programs,
     three_input_corpus_size,
 )
-from tests.support.held_walks import check_held_walks
 from tests.support.reference import REFERENCE
 
 
@@ -25,79 +31,60 @@ def test_deferred_flags_require_ordered_distinct_levels(blocks) -> None:
         flag_tree_body("01101001", (0, 1, 2), 4, 6, shared_blocks=blocks)
 
 
-def _tables(n: int) -> list[str]:
-    """Return tables for each route: dense, blank at an end, counted, affine."""
-    rows = range(1 << n)
-    rng = random.Random(n)
-    dense = f"{rng.getrandbits(1 << n):0{1 << n}b}"
-    odd = rng.randrange(1 << n)
-    mask = rng.randrange(1, 1 << n)
-    return [
-        dense,
-        "0" * (3 << n - 2) + dense[: 1 << n - 2],
-        dense[: 1 << n - 2] + "1" * (3 << n - 2),
-        "".join(dense[row & ~mask] for row in rows),
-        "".join("01"[row == odd] for row in rows),
-        "".join("01"[row != odd] for row in rows),
-        "".join(dense[row.bit_count()] for row in rows),
-        "".join(str((row & mask).bit_count() & 1) for row in rows),
-        "".join(str(1 - (row & mask).bit_count() % 2) for row in rows),
-    ]
+def _answers(program: str, table: str, rows: Iterable[int]) -> None:
+    """Check rows of ``table``, and that the byte after the inputs is left."""
+    n = len(table).bit_length() - 1
+    for row in rows:
+        io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
+        run(cancelled(program), io)
+        assert io.getvalue() == table[row]
+        assert io.input_char() == ord("Q")
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [2, 3, 4, 5, 6, 8, 10])
-def test_every_lookup_answers(n: int) -> None:
-    from esolangs.generation.algebraic import affine_form
-    from esolangs.generation.projection import essential_inputs, read_at
-    from esolangs.generation.raw_index import filled_gaps
-    from esolangs.languages.brainfuck.lookup import counted as spell
-    from esolangs.languages.brainfuck.lookup import (
-        counted_lookup,
-        lookups,
-        parity_lookup,
-    )
-
-    used = set()
-    for table in _tables(n):
-        kept = essential_inputs(table, n)
-        if not kept:
-            continue
-        programs = [("shipped", esolangs.generate(REFERENCE, table).source)]
-        if (form := affine_form(table, n)) is not None:
-            programs.append(("parity", parity_lookup(kept, n, form.bias)))
-        counted = counted_lookup(read_at(table, kept, n), kept, n, spell)
-        if counted is not None:
-            programs.append(("counted", counted))
-        for places in filled_gaps(kept):
-            programs += [
-                ("walk", code) for code in lookups(read_at(table, places, n), places, n)
-            ]
-        used.update(name for name, _ in programs)
-        size = 1 << n
-        rows = range(size) if n < 6 else (0, 1, size // 3, size - 2, size - 1)
-        for _, program in programs:
-            for row in rows:
-                io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
-                run(program, io)
-                assert io.getvalue() == table[row]
-                assert io.input_char() == ord("Q")
-    assert used == {"shipped", "parity", "counted", "walk"}
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6, 8, 10, 11])
+def test_every_program_answers(n: int) -> None:
+    """A dense table, all its inputs read and then every third of more ignored."""
+    rng = random.Random(n)
+    size = 1 << n
+    table = f"{rng.getrandbits(size) | 1:0{size}b}"
+    rows = range(size) if n < 6 else (0, 1, size // 3, size - 2, size - 1)
+    wide = [at for at in range(n + n // 2 + 1) if at % 3 != 1][:n]
+    for group in (1, 2, 4, 8):
+        if size > 2 * group:
+            _answers(generator._lookup(table, range(n), n, group), table, rows)
+    if n < 7:
+        inputs = wide[-1] + 2
+        spread = "".join(
+            table[int("".join(f"{row:0{inputs}b}"[at] for at in wide), 2)]
+            for row in range(1 << inputs)
+        )
+        picked = rng.sample(range(1 << inputs), min(1 << inputs, 40))
+        for group in (1, 2, 4, 8):
+            if size > 2 * group:
+                code = generator._lookup(table, wide, inputs, group)
+                _answers(code, spread, picked)
+        _answers(brainfuck(spread), spread, picked)
 
 
-@pytest.mark.slow
-def test_a_wrapped_walk_answers() -> None:
-    """Leaving leading rows out walks 255 strides for the row before them."""
-    from esolangs.languages.brainfuck.lookup import gapped_lookup
+@pytest.mark.parametrize("weights", [(1, 1, 1), (1, 2, 4), (3, 0, 1), (2, -1, 1)])
+def test_weighted_sums_answer(weights: tuple[int, ...]) -> None:
+    """A negative weight counts its input's zero, and 0 ignores it."""
+    sums = [
+        sum(abs(w) * (bit == (w > 0)) for w, bit in zip(weights, bits, strict=True))
+        for bits in product((0, 1), repeat=3)
+    ]
+    outputs = f"{random.Random(3).getrandbits(8) | 1:08b}"[: max(sums) + 1]
+    table = "".join(outputs[at] for at in sums)
+    _answers(generator._weighted(SignedSum(weights, 0, outputs)), table, range(8))
 
-    table = "00" * 8 + "1000" * 11 + "0111"
-    for halvings in (0, 2):
-        program = gapped_lookup(table, list(range(6)), 6, 1 << halvings, wrap=True)
-        for row in (0, 16):
-            vm = make_vm(REFERENCE, program, stdin=f"{row:06b}")
-            count_steps(vm, 10_000_000)
-            assert vm.output == table[row]
-    check_held_walks(REFERENCE)
+
+def test_the_walk_drops_ignored_inputs() -> None:
+    """Two adjacent ones among inputs 1 to 5 of seven."""
+    table = "".join(str(int("11" in f"{row >> 1 & 31:05b}")) for row in range(128))
+    found = machine(read_at(table, range(1, 6), 7))
+    assert found is not None
+    _answers(generator._walk(found, set(range(1, 6)), 7), table, range(128))
 
 
 def test_constants() -> None:
@@ -120,7 +107,7 @@ def test_constants() -> None:
             assert io.getvalue() == bit
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("brainfuck") == 20865
+    assert three_input_corpus_size("brainfuck") == 21379
 
 
 def test_level_moves_stay_under_their_price() -> None:
@@ -149,38 +136,11 @@ def test_level_moves_stay_under_their_price() -> None:
     assert max(excess.values()) == 1
 
 
-def _swinging_table(n: int) -> str:
-    """Every pair swings two levels a chunk; one change keeps inputs essential."""
-    from esolangs.generation.two_counters import chunk_inputs
-
-    cells = 1 << (n - 1 - chunk_inputs(n))
-    chunks = (1 << n) // (2 * cells)
-    pairs = ("00", "10", "11", "01")
-    return "".join(
-        pairs[(2 * chunk + cell + (chunk == chunks - 1 and cell == 0)) % 4]
-        for chunk in range(chunks)
-        for cell in range(cells)
-    )
-
-
-@pytest.mark.parametrize("n", [8, 9, 10])
-def test_two_counters_answer(n: int) -> None:
-    from esolangs.generation.two_counters import two_counter_lookup
-
-    table = _swinging_table(n)
-    program = two_counter_lookup(table, n)
-    size = 1 << n
-    for row in (0, 1, size // 3, size - 2, size - 1):
-        vm = make_vm(REFERENCE, program, stdin=f"{row:0{n}b}")
-        count_steps(vm, 10_000_000)
-        assert vm.output == table[row]
-
-
 @pytest.mark.medium
 def test_later_inputs_move_the_walk_from_fourteen_inputs() -> None:
     table = f"{random.Random(1847).getrandbits(1 << 14):0{1 << 14}b}"
     program = esolangs.generate(REFERENCE, table).source
-    assert len(program) == 17868
+    assert len(program) == 18425
     for row in (0, 8191, 8192, 16383):
         vm = make_vm(REFERENCE, program, stdin=f"{row:014b}")
         count_steps(vm, 10_000_000)
