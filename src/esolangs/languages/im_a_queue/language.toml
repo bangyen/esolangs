@@ -9,10 +9,10 @@ admitted = 2026-12-20T16:00:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the table is the program, one cell of conditional enqueues per word of the table; the high inputs put their row in zeros before a marker 1, which is in front in that row's cell alone and so enqueues its word whole; zeros in the cell, or a run of ones ahead of the marker, cancel the row's shift; the low inputs' zeros, enqueued before the word, pick its entry; 0s that start a word are left out, as the queue then runs dry on a 0; the smallest split ships, and symmetric tables enqueue one entry per count outright; a table few states answer is a walk whose program loops: each pass a marker 11 finds the next input's cell and the state's marker its row, whose word puts it on the next state's, the zeros and removals of a pass keeping both in step"
+qualification = "the table is the program, one cell of conditional enqueues per word of the table; the first half of the inputs put their row in zeros before a marker 1, which is in front in that row's cell alone and so enqueues its word whole; zeros in the cell cancel the row's shift; the other inputs' zeros, enqueued before the word, pick its entry; where a sum of the inputs with positive weights decides the table, one word holds an entry a sum; a table few states answer is a walk whose program loops: each pass a marker 11 finds the next input's cell and the state's marker its row, whose word puts it on the next state's, the zeros and removals of a pass keeping both in step"
 
 [catalogue]
-folding_constant = "a word leaves out the 0s it starts with, so a constant 0 half or quarter costs its cells only; a run of 1s is written out, since the low inputs' zeros index the entries"
+folding_constant = "a word is enqueued whole, since the low inputs' zeros index its entries: a constant half of a random n=8 table leaves 748 chars"
 
 [schemes]
 folds_without_tree = true
@@ -25,50 +25,38 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "6e700b88b48cba136ba68a2d247145e1097ca7b9"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 84, after = 61, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
-notes = "The outright route already enqueues a weight in zeros an input; only a fully symmetric table passed it shared weights. Interchangeable inputs now share one (generation.projection.counted_lookup) and the word is an entry per count a class, raced against the split by characters, the split kept on a tie. chars at n=6 / 8 / 10 / 12: first half's count above the second's 225 -> 109, 719 -> 166, 2445 -> 235, 8963 -> 316; even inputs' count above the odd ones' 213 -> 115, 673 -> 175, 2163 -> 247, 7949 -> 331; row divisible by 3 234 -> 118, 737 -> 178, 2479 -> 250, 9029 -> 334; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/iaq-classes/changed_check.py, step 7): 10,749 tables, 1,477 programs changed, their 47,040 rows right, 1,477 shorter (best 94.9%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; the weights handed out in reverse read 00010101 row 3 wrong."
-
-[ablations.state_machine]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 727, unit = "chars" }
+source = { before = 84, after = 64, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
-notes = "The program loops, one pass an input over one copy of a small machine (walk.py), raced; the witness keeps its program. It replaces a walk with a copy an input, which it beat on every one of 240 tables at n=4 to 11 that either would have shipped. Chars at n=10 / 12 / 14: two adjacent ones 1,390 -> 756 / 1,672 -> 855 / 1,954 -> 954, contains 101 and runs of 1s by threes 1,750 -> 820 / 2,104 -> 919 / 2,458 -> 1,018, contains 0110 2,305 -> 868 / 4,324 -> 967 / 5,058 -> 1,066, a < b interleaved 1,645 -> 868 / 4,324 -> 967 / 5,058 -> 1,066; n=8 and divisible by 7 keep their programs. 667 corpus tables: 50 changed, none grew, 261,028 -> 185,427, 600 of their rows right; walks of random machines of up to 9 states, 1,124 rows right, none running 0x on an empty queue. Two markers, one a half of the inputs, bring two numbers' bits in step where n is even: chars at n=10 / 12 / 14, a < b 1,500 -> 1,500 / 5,026 -> 1,708 / 18,216 -> 1,868, a = b 1,341 -> 1,341 / 3,683 -> 1,632 / 10,025 -> 1,792; carries and counts keep their weighted lookups. 521 corpus tables: 4 changed, none grew, 222,972 -> 193,022, 40 of their rows right, generated in 2.7 s from 7.7 as the size to beat caps the states; 208 random machines of up to 16 states, 2,800 rows right. With groups of five in both rows two 1s in a row lost the second marker, 1 to 3 of 12 rows wrong at n=5 to 7; with the second row's groups a cell earlier the last 1 slid onto one, and some machines had no ending that answered. A state's word two items short, where the start needs a cell of its own, read 17 of 372 rows wrong or never halted."
+notes = "An input enqueues its weight in zeros, so the least positive weights whose sum decides the table (generation.projection.signed_sum) take one word of an entry a sum: 0.400 over the 12 benchmark tables against the rows of words alone."
+
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 748, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+notes = "The program loops, one pass an input over one copy of a small machine (walk.py), raced; the witness keeps its program. 0.880 over the 12 benchmark tables against the rows and the sum; n=12 two adjacent ones 9,832 -> 855. Two numbers' halves in step (0.939) are not kept."
 
 [ablations.marker_words]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 727, unit = "chars" }
+source = { value = 748, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
-notes = "Enqueueing the whole table behind the row's zeros is 6T+3n+4 characters: 1,564 at n=8 and 24,616 at n=12. Words behind a marker, written out in full, take 748 and 9,088, and without the 0s they start with 727 and 9,041. Racing the splits takes x=y on 10 inputs from 2,506 to about 1,340 (notes/wiki-intake-20261220/trim_probe.py)."
+notes = "Enqueueing the whole table behind the inputs' zeros is 6T+3n+4 characters: 1,564 at n=8 and 24,616 at n=12. Words behind a marker take 748 and 9,832, 0.652 over the 12 benchmark tables. Leaving out the 0s a word starts with (0.915), the best split (0.956) and a run of ones that cancels the shift (0.977) are not kept."
 
 [audits]
 blind_reimplementation = 2026-12-20
-
-[ablations.negated_pick]
-kind = "replay"
-baseline_revision = "2c53c4e51e8388461903fda1daa3ba2f6f9e53ec"
-witness = { arity = 4, rule = "random", seed = 124 }
-source = { before = 38, after = 37, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
-notes = "Witness rules name no NAND, the target; random 124 at n=4 shrinks too. The complement's outright program races, its pick ending 10 1100: a 1, then a 0 if the front is 1, so the last bit removed is the entry's NOT. It pads nothing, so a queue run dry halts on the word's first kept entry, always 1, which is entry 0 negated. A row split fails (44 of 256 n=3 tables: its marker bits reach the front). NAND 73 -> 55 (24.7%) at n=7, 82 -> 61 (25.6%) at n=8, 100 -> 73 at n=10; AND, OR, NOR, parity, majority unchanged; random -0.48% at n=3, 0 from n=5. 884 complemented programs, every table to n=3 and 300 random at n=4, 5, correct on every row (notes/research-scan/queue_not.py). Corpus: 116 of 4,012 changed, none longer, 1,824 rows correct."
 
 [evidence]
 version = 1
@@ -76,7 +64,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 43
+size = 46
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
@@ -85,7 +73,7 @@ construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 727
+size = 748
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
@@ -94,7 +82,7 @@ construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 9041
+size = 9832
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
@@ -113,7 +101,7 @@ unit = "commands"
 [resource_evidence.workspace]
 # Eight bits a queued bit and the answer, one for the halt, and the position.
 # A split of G rows queues the marker, its G-1 zeros, up to W-1 more and the W
-# entries, or the run of ones, 3G+W-2 in all.
+# entries.
 growth = "linear"
 unit = "bits"
 
@@ -130,11 +118,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 18, "2" = 18, "3" = 19, "4" = 18, "5" = 19, "6" = 19, "7" = 21 }, source_units = 31 }
-"00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 20, "3" = 20, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 34 }
-"00110110" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 25, "3" = 26, "4" = 23, "5" = 25, "6" = 26, "7" = 26 }, source_units = 40 }
-"0110" = { commands_by_row = { "0" = 14, "1" = 16, "2" = 16, "3" = 16 }, source_units = 25 }
-"01101001" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 23 }, source_units = 34 }
-"0110100110010110" = { commands_by_row = { "0" = 24, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 28, "8" = 26, "9" = 26, "10" = 26, "11" = 28, "12" = 26, "13" = 28, "14" = 28, "15" = 28 }, source_units = 43 }
-"1101001101101101" = { commands_by_row = { "0" = 37, "1" = 43, "2" = 45, "3" = 45, "4" = 48, "5" = 49, "6" = 49, "7" = 50, "8" = 45, "9" = 45, "10" = 46, "11" = 48, "12" = 49, "13" = 50, "14" = 52, "15" = 52 }, source_units = 79 }
-"11111110" = { commands_by_row = { "0" = 12, "1" = 13, "2" = 13, "3" = 19, "4" = 13, "5" = 19, "6" = 19, "7" = 21 }, source_units = 31 }
+"00000001" = { commands_by_row = { "0" = 21, "1" = 22, "2" = 22, "3" = 23, "4" = 22, "5" = 23, "6" = 23, "7" = 25 }, source_units = 37 }
+"00001100" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 22, "3" = 22, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 37 }
+"00110110" = { commands_by_row = { "0" = 24, "1" = 25, "2" = 27, "3" = 28, "4" = 25, "5" = 27, "6" = 28, "7" = 28 }, source_units = 43 }
+"0110" = { commands_by_row = { "0" = 16, "1" = 18, "2" = 18, "3" = 18 }, source_units = 28 }
+"01101001" = { commands_by_row = { "0" = 21, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 25 }, source_units = 37 }
+"0110100110010110" = { commands_by_row = { "0" = 26, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 30, "8" = 28, "9" = 28, "10" = 28, "11" = 30, "12" = 28, "13" = 30, "14" = 30, "15" = 30 }, source_units = 46 }
+"1101001101101101" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 48, "4" = 49, "5" = 50, "6" = 52, "7" = 53, "8" = 46, "9" = 48, "10" = 49, "11" = 49, "12" = 52, "13" = 53, "14" = 53, "15" = 55 }, source_units = 82 }
+"11111110" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 23, "5" = 24, "6" = 24, "7" = 24 }, source_units = 37 }

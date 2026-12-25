@@ -47,7 +47,6 @@ brainfuck
 combientiem
 decleq
 fish
-im_a_queue
 intercal
 line
 malbolge

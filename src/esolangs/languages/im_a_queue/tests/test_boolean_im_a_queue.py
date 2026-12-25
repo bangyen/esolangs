@@ -7,7 +7,6 @@ import pytest
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.generation.machine import machine as machine_of
-from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot
 from esolangs.languages.im_a_queue import generator
 from esolangs.languages.im_a_queue.descriptor import PAIR
@@ -63,28 +62,6 @@ def test_dense_and_sparse_tables_are_right_within_the_bounds(n: int) -> None:
         _bounded(("1" + "0" * (width - 1)) * (size // width - 1) + "1" * width, rows)
 
 
-@pytest.mark.parametrize("n", [3, 4, 6])
-def test_every_split_is_right(n: int) -> None:
-    """Both ways of realigning, with words cut by none, one or more."""
-    rng = random.Random(n)
-    used = tuple(range(n))
-    for zeros in (1, 2, 12):
-        table = "".join(rng.choices("01", [zeros, 1], k=(1 << n) - 1)) + "1"
-        sizes = {}
-        for high in range(n):
-            for ones in (False, True):
-                body = generator._body(table, used, n, high, ones=ones)
-                cost = generator._cost(table, high, ones=ones)
-                sizes[high, ones] = cost[0] - len(body)
-                machine_table = "".join(
-                    _answer("".join(f"1{b}" for b in row_bits(row, n)) + body)
-                    for row in range(1 << n)
-                )
-                assert machine_table == table, (high, ones)
-        # The cost leaves out what every split has.
-        assert len(set(sizes.values())) == 1, sizes
-
-
 def _answer(source: str) -> str:
     io = ScriptedIO()
     run(source, io)
@@ -93,8 +70,8 @@ def _answer(source: str) -> str:
 
 def test_the_zeros_bring_the_word_into_place() -> None:
     """The control: with none in the cells, later rows read the wrong entry."""
-    table, used = "10110100" * 2, (0, 1, 2, 3)
-    body = generator._body(table, used, 4, 2, ones=False)
+    table = "10110100" * 2
+    body = generator._split(table, [8, 4, 2, 1], 2)
     source = "10" * 4
     assert _answer(source + body) == table[0] == "1"
     assert _answer(source + body.replace("000000", "", 1)) == "0"
@@ -106,7 +83,7 @@ def test_symmetric_tables_count() -> None:
             table = "".join(profile[row.bit_count()] for row in range(1 << n))
             for row in {0, 1, (1 << n) - 1, (1 << n) // 3}:
                 assert _run(table, row)[0] == table[row]
-            assert len(generator.im_a_queue(table)) <= 9 * n + 10
+            assert len(generator.im_a_queue(table)) <= 10 * n + 8
 
 
 @pytest.mark.parametrize("used", [(0, 2), (1, 3, 4), (0, 2, 3, 5)])
@@ -123,10 +100,10 @@ def test_an_ignored_input_costs_three_characters(used: tuple[int, ...]) -> None:
 
 
 @pytest.mark.parametrize("bit", "01")
-def test_constants_enqueue_their_answer_last(bit: str) -> None:
+def test_constants_are_a_word_of_one_entry(bit: str) -> None:
     table = bit * 8
     template = esolangs.generate("im a queue", table)
-    assert template.source == "1$1$1$1" + bit + ";" * 5
+    assert template.source == "1$1$1$;;;1" + bit + "1001;;;;"
     for options in ({}, {"width": 4}, {"balance": True}):
         program = esolangs.generate("im a queue", table, **options)
         assert _evaluate("im a queue", program, inputs=3) == table
@@ -169,46 +146,6 @@ def test_walks_answer_and_halt() -> None:
         for row in rng.sample(range(1 << n), 4):
             assert _walks(source, n, row) == table[row], (table, row)
     assert own >= 2
-
-
-@pytest.mark.medium
-def test_two_halves_are_walked_in_step() -> None:
-    """Random machines over the halves in step; the control swaps the halves."""
-    rng = random.Random(11)
-    own = most = caught = 0
-    for _ in range(40):
-        n, states = rng.choice((2, 4, 6, 8)), rng.randint(2, 6)
-        moves = [[rng.randrange(states) for _ in "01"] for _ in range(states)]
-        answers = rng.choices("01", k=states)
-        table = ""
-        for row in range(1 << n):
-            state, bits = 0, row_bits(row, n)
-            for pair in zip(bits[: n // 2], bits[n // 2 :], strict=True):
-                for bit in pair:
-                    state = moves[state][bit]
-            table += answers[state]
-        order = [at for pair in range(n // 2) for at in (pair, n // 2 + pair)]
-        found = machine_of(read_at(table, order, n))
-        if len(set(table)) < 2 or found is None:
-            continue
-        own += found.start not in found.moves[0]
-        most = max(most, len(found.answers))
-        source = looped(found, n, InputSlot(1, PAIR), halves=True).source
-        low = (1 << n // 2) - 1
-        for row in rng.sample(range(1 << n), 4):
-            assert _walks(source, n, row) == table[row], (table, row)
-            caught += table[row] != table[(row & low) << n // 2 | row >> n // 2]
-    assert own >= 2
-    assert most > 9
-    assert caught > 10
-
-
-def test_two_numbers_race_the_walk() -> None:
-    below = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
-    program = generator.im_a_queue(below)
-    assert len(program) == 1708
-    for row in (0, 1, 64, 65, 2047, 2048, 4032, 4095):
-        assert _walks(program, 12, row) == below[row]
 
 
 def test_a_walk_with_a_state_moved_answers_wrong() -> None:
