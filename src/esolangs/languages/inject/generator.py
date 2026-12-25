@@ -25,6 +25,7 @@ import string
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
+from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
@@ -152,29 +153,16 @@ def _bit_reversed(table: str) -> str:
     return "".join(table[int(format(p, f"0{n}b")[::-1], 2)] for p in range(1 << n))
 
 
-def _windows(size: int) -> str:
-    """Return bits in which every run of ``size`` occurs once, a one preferred."""
-    bits = "0" * size
-    seen = {bits}
-    while True:
-        last = bits[len(bits) - size + 1 :]
-        fresh = [bit for bit in "10" if last + bit not in seen]
-        if not fresh:
-            return bits
-        seen.add(last + fresh[0])
-        bits += fresh[0]
-
-
 def _packed(rows: str, size: int) -> tuple[list[str], str]:
     """Return the lines that expand block ``t``, and its text: ``size`` rows a symbol.
 
     Behind the table stand every symbol, by where its rows start in
-    :func:`_windows`, and those bits, so a symbol's rows are as far past its place
+    :func:`.de_bruijn`, and those bits, so a symbol's rows are as far past its place
     there for all.  One line puts them in, and one drops what is behind the table.
     Rows past the last whole symbol stay.
     """
     count = 1 << size
-    bits = _windows(size)
+    bits = de_bruijn(size)
     # The last characters of ASCII: no digits, and no line break.
     symbols = [chr(ord("~") + 1 - count + at) for at in range(count)]
     names = {bits[at : at + size]: symbol for at, symbol in enumerate(symbols)}
