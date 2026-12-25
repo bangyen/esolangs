@@ -5,26 +5,37 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Counting-gap size work
 
-Worst of three random tables' size over `T / log2(A)` at n=12
+Worst of three random tables' size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
-generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
-Excluded: Line (1,585 since 2026-12-24; a stroke keeps two blank pixels and
-20-pixel units).  The unit is a wall: unit 8 would draw the same
-construction 78.9/79.6/78.8% smaller at n=7/8/12 (2026-12-21,
-notes/gap-reattempt/line/), but the wiki's two examples are drawn on the
-20-pixel grid and read no ops at unit 8, and a diagonal's units are
-`+`/`-`'s count.  Margins and blank pixels are under 13%. Rows under 20 left the list: kxgxyo 4.2 against its
-grammar floor (2026-12-20), LaserFuck 11.6,
-Malbolge 18.7 (2026-12-24), Back 12.8, Piet 12.1,
-!dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
-OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 8.9 (2026-12-22, words and numbers now spaced),
-Shakespeare 20.3 (2026-12-20),
-and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
-2026-12-20, after its Horner counter; the table is a character a row) and
-BrainIf 8.2 (30.0).
-The 20 cut-off was a triage line, not a bar; the rows under it were
-reattempted 2026-12-21 (notes/gap-reattempt/round2/): only Markont's
-held lever clears 10%, now shipped.  Refreshed 2026-12-22
+generator emits; grids and images count area.  Measured 2026-12-25 with
+`notes/counting/gap_area.py` on 106 generators, median 4.8 at n=12.  The top 26,
+n=12 / n=14:
+
+| Language | Gap | Language | Gap |
+| --- | --- | --- | --- |
+| Line | 1,548 / 1,471 | Back | 13.3 / 10.9 |
+| COD | 177 / 174 | Vertical bar | 12.2 / 12.0 |
+| SLOW ACV MAMMALIAN | 75.0 / 69.4 | Blindfolded Arithmetic | 10.9 / 10.3 |
+| ZTOALC L | 34.1 / 24.1 | Bifunge | 10.5 / 8.6 |
+| Clockwise | 33.1 / 33.0 | BFStack | 10.2 / 9.9 |
+| BrainIf | 30.0 / 26.6 | cheeseburger | 10.0 / 9.2 |
+| Shakespeare | 23.0 / 18.7 | Vines | 9.8 / 8.0 |
+| Collatz Multiverse | 19.4 / 14.1 | Jumpless Language | 9.7 / 9.1 |
+| Malbolge | 18.7 / 8.1 | Suffolk | 9.5 / 8.9 |
+| Chicken | 17.9 / 16.1 | 1 + i | 9.3 / 9.2 |
+| Bitdeque | 17.5 / 15.8 | Markont | 9.0 / 8.0 |
+| OwO | 14.9 / 14.4 | Lorry | 8.9 / 7.4 |
+| Backstroke | 14.4 / 13.0 | StackFlow | 8.9 / 6.4 |
+
+Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: a
+stroke keeps two blank pixels and 20-pixel units.  The unit is a wall: unit 8
+would draw the same construction 78.9/79.6/78.8% smaller at n=7/8/12
+(2026-12-21, notes/gap-reattempt/line/), but the wiki's two examples are drawn
+on the 20-pixel grid and read no ops at unit 8, and a diagonal's units are
+`+`/`-`'s count.  Margins and blank pixels are under 13%.  Against grammar
+floors StackFlow is 2.4 (2026-12-20) and BrainIf 8.2.
+Rows under 20 were reattempted 2026-12-21 (notes/gap-reattempt/round2/):
+only Markont's held lever clears 10%, now shipped.  Refreshed 2026-12-22
 (notes/counting/n8_12_r1222.jsonl): the one new row, Jumpless Language
 21.1, fell to about 10 by de Bruijn windows (a line answers 2^b rows).
 That lever needs an indexed read and positional literals; every other
@@ -60,7 +71,8 @@ Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
 
-- **COD 180:** 60 cells an entry at n=12 (from 68) since the shared blocks'
+- **COD 177:** 53 cells an entry at n=12 since the wire folds again
+  (2026-12-25), from 60, and from 68 when the shared blocks'
   codes fell from 12..27 to 6..21 (2026-12-20), and from
   127 since subtables of two inputs stand once, at most 16 blocks
   (2026-12-19).  Each three-input node is a tap, a read, two arms and two
@@ -93,7 +105,7 @@ rows, counts against brute force).
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
   for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
   of Fibonacci numbers, so this holds for every t.
-- **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
+- **Clockwise 33.1 by area** (33.5 in characters, 2026-12-20): cut from 42.1 by
   letting alternate lanes climb a second column, so no lane needs a spacer
   row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,
   the countdown and four lanes.  Two inputs a lane needs 16 lanes over half
