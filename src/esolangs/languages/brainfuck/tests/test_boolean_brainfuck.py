@@ -23,14 +23,6 @@ from tests.support.generator_support import (
 from tests.support.reference import REFERENCE
 
 
-@pytest.mark.parametrize("blocks", [((1, 0), (1, 4)), ((2, 0), (1, 0)), ((3, 0),)])
-def test_deferred_flags_require_ordered_distinct_levels(blocks) -> None:
-    from esolangs.generation.shared_flag import flag_tree_body
-
-    with pytest.raises(ValueError, match="deferred levels"):
-        flag_tree_body("01101001", (0, 1, 2), 4, 6, shared_blocks=blocks)
-
-
 def _answers(program: str, table: str, rows: Iterable[int]) -> None:
     """Check rows of ``table``, and that the byte after the inputs is left."""
     n = len(table).bit_length() - 1
@@ -108,32 +100,6 @@ def test_constants() -> None:
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
     assert three_input_corpus_size("brainfuck") == 21379
-
-
-def test_level_moves_stay_under_their_price() -> None:
-    """Writing k chunks moves a cell's level at most 2k + 1 in all, for every k.
-
-    The future depends only on each level's cost less the least of them, and
-    finitely many such vectors occur, so relaxing the excess over 2k to a
-    fixed point covers every length.
-    """
-    from esolangs.generation.two_counters import TOP_LEVEL
-
-    targets = [range(low, TOP_LEVEL + 1, 4) for low in range(4)]
-    excess = {((0, 0),): 0}
-    changed = set(excess)
-    while changed:
-        pending, changed = changed, set()
-        for vector in pending:
-            for target in targets:
-                costs = [min(c + abs(h - g) for g, c in vector) for h in target]
-                low = min(costs)
-                key = tuple(zip(target, (c - low for c in costs), strict=True))
-                value = excess[vector] + low - 2
-                if value > excess.get(key, value - 1):
-                    excess[key] = value
-                    changed.add(key)
-    assert max(excess.values()) == 1
 
 
 @pytest.mark.medium

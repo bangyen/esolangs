@@ -204,7 +204,7 @@ def test_shared_proof_dependencies_keep_their_checks(monkeypatch):
     scope = load_script()
     monkeypatch.delenv("VERIFY_FULL", raising=False)
     for path in (
-        "src/esolangs/generation/shared_flag.py",
+        "src/esolangs/generation/raw_index.py",
         "src/esolangs/vm.py",
         "tests/proofs/formulas.py",
     ):

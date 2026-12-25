@@ -269,15 +269,6 @@ def permute_truth_table(truth_table: str, perm: tuple[int, ...]) -> str:
     return read_at(truth_table, perm, len(perm))
 
 
-def in_input_order[T](
-    truth_table: str,
-    build: Callable[[str, tuple[int, ...]], T],
-) -> T:
-    """Build a validated table in input order."""
-    n = _validate_truth_table(truth_table)
-    return build(truth_table, tuple(range(n)))
-
-
 def move_text(start: int, target: int, right: str, left: str) -> str:
     """Return the moves taking a one-dimensional pointer to ``target``.
 

@@ -21,7 +21,6 @@ _PRIMITIVES = frozenset(
         "reduced_diagram",
         "_residual_ids",
         "SubtreeDiagram",
-        "in_input_order",
         "permute_truth_table",
         "_validate_truth_table",
         "_validate_shape",

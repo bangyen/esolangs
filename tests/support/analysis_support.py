@@ -13,7 +13,6 @@ from esolangs.generation.decision import (
 from esolangs.generation.helpers import SubtreeDiagram, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import input_weights, read_at, symmetric_lookup
-from esolangs.generation.shared_flag import flag_tree_body
 from esolangs.registry import LANGUAGES
 from esolangs.registry._operations import OperationRef
 from tests.support.generator_support import evaluate_generated
@@ -46,7 +45,6 @@ def assert_analysis_complement(
         "input_weights": input_weights,
         "symmetric_outputs": symmetric_outputs,
         "symmetric_lookup": symmetric_lookup,
-        "flag_tree_body": flag_tree_body,
     }[attribute]
     assert getattr(module, attribute) is query
 
