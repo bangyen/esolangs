@@ -133,16 +133,16 @@ def _area(program: str) -> int:
 
 
 @pytest.mark.medium
-def test_four_lane_cutoff() -> None:
+def test_nested_cutoff() -> None:
     language = esolangs.Language("Clockwise")
-    for witness in construction_boundaries(language.name)["four_lane_cutoff"]:
+    for witness in construction_boundaries(language.name)["nested_cutoff"]:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
         assert isinstance(artifact.source, str)
-        assert len(artifact.source.splitlines()) == (5 if n == 3 else 11)
-        assert _area(artifact.source) == (340 if n == 3 else 484)
+        assert len(artifact.source.splitlines()) == (5 if n == 3 else 9)
+        assert _area(artifact.source) == (340 if n == 3 else 333)
         assert_saved_rows(language, artifact, table, range(len(table)))
-    # Four-lane layout skips ignored middle (input 3) and trailing (input 6) inputs.
+    # The nested layout skips ignored middle (input 3) and trailing (input 6) inputs.
     base = format(random.Random(1847).getrandbits(32), "032b")
     projected = "".join(
         base[
@@ -155,7 +155,7 @@ def test_four_lane_cutoff() -> None:
         for r in range(128)
     )
     program = boolean.clockwise(projected)
-    assert len(program.splitlines()) == 11
+    assert len(program.splitlines()) == 9
     for row, expected in enumerate(projected):
         assert run_clockwise(program, row_bits(row, 7)) == expected
 

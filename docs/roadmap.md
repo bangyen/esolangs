@@ -16,7 +16,7 @@ n=12 / n=14:
 | Line | 1,548 / 1,471 | Blindfolded Arithmetic | 10.9 / 10.3 |
 | COD | 177 / 174 | OwO | 10.5 / 9.9 |
 | SLOW ACV MAMMALIAN | 75.0 / 69.4 | BFStack | 10.2 / 9.9 |
-| Clockwise | 33.1 / 33.0 | Jumpless Language | 9.7 / 9.1 |
+| Clockwise | 28.9 / 28.7 | Jumpless Language | 9.7 / 9.1 |
 | Shakespeare | 23.0 / 18.7 | Vines | 9.6 / 7.7 |
 | BrainIf | 21.1 / 16.7 | Suffolk | 9.5 / 8.9 |
 | Collatz Multiverse | 19.4 / 14.1 | Bifunge | 9.3 / 7.7 |
@@ -126,14 +126,15 @@ rows, counts against brute force).
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
   for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
   of Fibonacci numbers, so this holds for every t.
-- **Clockwise 33.1 by area** (33.5 in characters, 2026-12-20): cut from 42.1 by
-  letting alternate lanes climb a second column, so no lane needs a spacer
-  row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,
-  the countdown and four lanes.  Two inputs a lane needs 16 lanes over half
-  the columns, 22 rows or 11T again.  Merging `00` and `11` into one lane
-  whose accumulator's parity is the answer saves a row but pads one step in
-  eight: 3%, by price.  Strips chosen by the first inputs need the gadget
-  bands shared across strips.  Packed freely, two strips would save 12.0%
+- **Clockwise 28.9 by area**: 9 rows, 9.6T cells for a random table, since the
+  last gadget stands under the table's countdown and both constant pairs share a
+  lane, told by its accumulator's parity (0.87 at n=12, 2026-12-25; 14 rows to
+  11 on 2026-12-20).  A lane's count mod 16 would name a four-row word at 6.4T,
+  but two pointers that are both nonzero never merge, so no loop can take the
+  count down and only its parity can be read.  Left: five gadget rows, the
+  countdown and three lanes.  Two inputs a lane needs 16 lanes over half
+  the columns, 22 rows or 11T again.  Priced on the 11-row layout: strips chosen by
+  the first inputs need the gadget bands shared across strips.  Packed freely, two strips would save 12.0%
   at n=12 and 13.1% at n=14, and each wiring row costs 5%, but with none
   each run of gadgets starts in the column where the last ended: the best
   such layout of up to four runs a strip saves 2.5%/2.8% at n=12/14, the
@@ -183,8 +184,7 @@ Quassaunt's low-input loop leaves ~11% (no Dup; ~35-40 characters a global
 access); Bitdeque's address-digit layout <=1.7%; Chicken's loop costs ~260
 chickens, alignment plus sub-reads ~13-15%; artppeice's rename block and
 free refill 21.7%/18.2% at n=7/8, a ceiling, not a construction; Backstroke's
-best rebuild 5.3%/16.3% at n=7/8 (peak at 8); Clockwise one free row 9.1% at
-every n, two need a construction none gives; COD dense label codes 0.3-1.2%;
+best rebuild 5.3%/16.3% at n=7/8 (peak at 8); COD dense label codes 0.3-1.2%;
 StackFlow stack renumbering 0.2%, flag drop <=6.4%; a stored symbol that
 puts the next one back is 1.000 on random tables at n=12, 0.968 on the 12 and
 0.763 at n=16 (2026-12-25).
