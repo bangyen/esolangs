@@ -10,7 +10,7 @@ folding_constant = "there is no tree to fold; a constant table reads its inputs 
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "cells in blocks of three rows, a cell a weighted sum of the inputs, or of four rows, two cells one above the other for four table rows; each input that is 1 walks right or down by its weight, and the last two may add to the cells instead, which nested guards count down; a small state machine is one loop over the inputs if shorter"
+qualification = "cells in blocks of three rows, a cell a weighted sum of the inputs or two table rows, or of four rows, two cells one above the other for four table rows; each input that is 1 walks right or down by its weight, and the last two may add to the cells instead, which nested guards count down; a small state machine is one loop over the inputs if shorter"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 261, "1" = 264, "2" = 264, "3" = 267, "4" = 264, "5" = 267, "6" = 267, "7" = 270 }, source_units = 94 }
@@ -62,7 +62,20 @@ rows = [0, 1, 1365, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.egl.generator:egl_request"
-notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change on average. Two cells one above the other now hold four: the pointer steps to a column once and into its other cell only where that one is not 0, 3.44 chars a column against 4. The pair is a place, a + 5 b, in a string that has every four rows as a window, and 23 nested guards count it down. The string is the de Bruijn cycle, cut so that the last two words stand at its ends. 0.895 on three random tables at n=12, 0.87 at n=14, 0.985 over the 12 benchmark tables. Two rows a cell saved 1% beside it and went, so random tables at n=6, 7 and 8 are 5, 14 and 12% longer."
+notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change on average. Two cells one above the other now hold four: the pointer steps to a column once and into its other cell only where that one is not 0, 3.44 chars a column against 4. The pair is a place, a + 5 b, in a string that has every four rows as a window, and 23 nested guards count it down. The string is the de Bruijn cycle, cut so that the last two words stand at its ends. 0.895 on three random tables at n=12, 0.87 at n=14, 0.985 over the 12 benchmark tables. Two rows a cell are still shorter through n=9 (two_rows_a_cell_20261225)."
+
+[ablations.two_rows_a_cell_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 599, after = 543, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.egl.generator:egl_request"
+notes = "A cell of two rows, as 0, 1, 2 or -1, races the two cells that hold four again: its decoder is 26 characters against 129. Random tables: 0.897 at n=8 (48 tables), the same programs from n=10; random 1847 at n=6, 7 and 9: 285 -> 270, 427 -> 375, 861 -> 842 beside today's other routes."
 
 [ablations.folded_rows]
 kind = "replay"

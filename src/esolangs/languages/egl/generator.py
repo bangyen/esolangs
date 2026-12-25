@@ -10,6 +10,8 @@ Two cells one above the other can instead hold four rows (:func:`_stacked`): the
 last two live inputs add to them rather than walk, and a nest of guards counts
 them down, writing the answer under the read cell.  An empty cell costs nothing,
 as the painting passes it by (n=12 random 1847: 4,619 -> 4,088 chars).
+Up to nine inputs a cell of two rows, as 0, 1, 2 or -1, is shorter
+(:func:`_paired`): the last live input adds 1 to it, and four guards count it down.
 A table that few states answer is one loop over the inputs (:func:`_walked`;
 two adjacent ones at n=12: 8,156 -> 115 chars).
 
@@ -77,6 +79,12 @@ def _countdown() -> str:
     return nest + ")" * (len(_WINDOWS) - 1)
 
 
+#: A pair is the window at its cell's value of 0011, and the window at -1 is 10.
+_PAIRS = {"00": "", "01": "+", "11": "++", "10": "-"}
+#: From a cell of v in -1..3, write entry v + 1 of 10011 above it and print it.
+_UNPAIR = "vv+^+v(-^-v(-(-^+v(-))))^="
+
+
 def egl(truth_table: str, width: int | None = None) -> str:
     """Build an EGL program computing ``truth_table``; ``width`` wraps it."""
     n = _validate_truth_table(truth_table)
@@ -85,6 +93,7 @@ def egl(truth_table: str, width: int | None = None) -> str:
     lookup = input_weights(truth_table, n)
     programs = [
         _looked_up(lookup),
+        _paired(lookup),
         _stacked(lookup),
         _summed(lookup),
         _walked(truth_table, n),
@@ -144,6 +153,22 @@ def _looked_up(lookup: WeightedLookup) -> str:
     columns = _columns(len(table))
     moves = [_move(weight, columns) for weight in weights]
     return _grid(_units(table), columns, moves)
+
+
+def _paired(lookup: WeightedLookup) -> str | None:
+    """Paint a cell two rows; the last live input adds 1 to pick between them.
+
+    None for one live input: the way home needs a second column.
+    """
+    weights, table = lookup
+    if len(table) < 4:
+        return None
+    cells = [_PAIRS[table[at : at + 2]] for at in range(0, len(table), 2)]
+    columns = _columns(len(cells))
+    moves = [
+        "vv+^^" if weight == 1 else _move(weight // 2, columns) for weight in weights
+    ]
+    return _grid(cells, columns, moves, _UNPAIR)
 
 
 def _stacked(lookup: WeightedLookup) -> str | None:
