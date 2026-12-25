@@ -325,10 +325,10 @@ as 6-5's sixteen values did (a de Bruijn torus, 2026-12-25). Tries are the most 
 one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
 generator and the route still clears its bar.
 
-- **Once, for fixed pieces:** Collatz Multiverse's step of 98 between array values (best of eleven).
-- **A constant or offset a table:** Collatz Multiverse's quotient cells (25 to
-  60,042 at n=12; digits in one base try nothing, but random tables at n=12 were 18%
-  longer, before the setup shrank), SendStuff's modulus (9), Blindfolded Arithmetic's
+- **Once, for fixed pieces:** Very logical esolang's ending `(?C)C10?C` (found
+  offline, the shortest whose four atoms give the four functions of a bit and print
+  after the last read).
+- **A constant or offset a table:** Blindfolded Arithmetic's
   first code (12 at most over 502 starts, 3 the commonest: the least number that
   shares no factor with a modulus; one spare state code in its place is up to 24%
   longer), SLOW ACV MAMMALIAN's `SEED` counts (8 to 256).
@@ -349,6 +349,11 @@ Looked at and staying (2026-12-25, notes/search-rules/):
   taken, 21 to 104 times in 534.
 - Underload's first marker pair, a constant; the second has a rule. The rule's mirror
   for the first fails a row under each of 96 labellings.
+- Collatz Multiverse's quotient cells, 25 to 60,042 tries at n=12: the factor that fits
+  is spread evenly over some 500, and digits in one base, each named by its residue,
+  are 19% longer at n=10 and 36% at n=12 (notes/gap/rules-8d8c/).
+- SendStuff's modulus, 2 to 10: 2, 3, 5 and 10 alone are still a list, and take four of
+  1,947 count and remainder tables from 97 characters to 359 or 395.
 
 ## Scaling-removed languages
 
