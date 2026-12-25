@@ -16,6 +16,7 @@ from esolangs.languages.piet.generator.operations import (
     _POINTER,
     _POP,
     Pixel,
+    _length,
     _next_colour,
     _Operation,
     _pairs,
@@ -40,10 +41,6 @@ def _turn(quarters: int) -> list[_Operation]:
     """Turn twice by ``quarters``: at the corner, and once past it."""
     pointer = _Operation(_POINTER)
     return [_push(quarters), _Operation(_DUPLICATE), pointer, pointer]
-
-
-def _length(operations: Sequence[_Operation]) -> int:
-    return sum(operation.size for operation in operations)
 
 
 def _entries(pairs: list[int]) -> list[_Operation]:

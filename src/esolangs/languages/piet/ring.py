@@ -103,11 +103,9 @@ def _draw(pushes: Sequence[_Operation], size: int) -> Raster | None:
     """Return the pushes and the ring, widened until no two blocks merge."""
     blocks, colour = _blocks(pushes)
     strip = _numbered(blocks, pushes)
-    if strip[1][-1] != _BLACK:
-        # The pushes end over black, where the pointer turns the lane up.
-        strip[0].append(strip[0][-1])
-        strip[1].append(_BLACK)
-    start = max(len(strip[0]) - 1, 0)
+    # The start's turn for a 0 is a multiple of three, so the last block is odd and
+    # ends over black, where the pointer turns the lane up.
+    start = len(strip[0]) - 1
     upper = [*_number(size), *_TEST]
     #: Only a push counts its block's codels.
     wide = [at for at, command in enumerate(upper) if command.change != _PUSH]
@@ -168,15 +166,12 @@ def _ring(
         block -= 1
         lane += [(colour, block)] * command.size
         colour = _next_colour(colour, command.change)
+    filler = lane[-1]
     if colour != first:
         # The last command needs a block, and white parts it from the ring's first.
         lane.append((colour, block - 1))
         filler = WHITE, -2
-        if len(lane) >= room:
-            return None
-    else:
-        filler = lane[-1]
-    if len(lane) > room:
+    if len(lane) + (filler[0] == WHITE) > room:
         return None
     lane += [filler] * (room - len(lane))
     return [top, [*lane[::-1], _BLACK, _BLACK, halt, halt]]

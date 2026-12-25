@@ -44,6 +44,10 @@ def _push(value: int) -> _Operation:
     return _Operation(_PUSH, value)
 
 
+def _length(operations: Sequence[_Operation]) -> int:
+    return sum(operation.size for operation in operations)
+
+
 @cache
 def _number(value: int) -> tuple[_Operation, ...]:
     """Push ``value`` by doubling, in blocks of four codels at most."""
