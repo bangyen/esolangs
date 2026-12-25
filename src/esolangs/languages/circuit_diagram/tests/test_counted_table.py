@@ -27,6 +27,7 @@ def _area(code: str) -> int:
     return (code.count("\n") + 1) * grid_width(code)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [2, 3, 4, 5])
 def test_every_symmetric_table_counts_right(n: int) -> None:
     """One and two count bits, and four with the top bit used or not."""

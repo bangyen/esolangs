@@ -78,6 +78,7 @@ def test_inputs_past_eight_add_whole_moduli(moduli) -> None:
         _check(source, table, rows, moduli)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("n", "io"), [(14, 255), (15, 256)])
 def test_no_input_pops_more_cells_than_the_zeros_before_it(n: int, io: int) -> None:
     """The least arities where the pops ran past the zeros into the sum."""
