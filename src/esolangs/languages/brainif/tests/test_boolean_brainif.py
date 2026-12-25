@@ -1,10 +1,13 @@
 """brainif generator tests."""
 
+import random
+
 import pytest
 
 import esolangs
 from esolangs import run as execute
 from esolangs.languages.brainif import generator as boolean
+from esolangs.languages.brainif.bank import word_bank
 from esolangs.runtime.io import ScriptedIO
 from tests.generators.boolean_runners import _runner, assert_runner_rows
 from tests.support.event_io import ReadFirstIO
@@ -46,6 +49,21 @@ def test_public_and_larger_samples() -> None:
                 execute("BrainIf", str(program), stdin=stdin).unwrap().output
                 == table[row]
             )
+
+
+def test_a_jump_line_the_next_group_repeats_is_left_out() -> None:
+    """Every row of a bank whose groups share most of their words."""
+    rng = random.Random(8)
+    words = [rng.choice(["0110", "0110", "1000", "0111"]) for _ in range(64)]
+    table = "".join(words)
+    program = word_bank(table)
+    assert program is not None
+    jumps = sum(
+        f"if {i} goto " in line for i in range(8) for line in program.split("\n")
+    )
+    assert jumps < len(words)
+    for row, expected in enumerate(table):
+        assert run_brainif(program, list(f"{row:08b}")) == expected
 
 
 def test_constants_read_first_and_leave_the_next_record(

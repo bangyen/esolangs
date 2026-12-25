@@ -1,17 +1,19 @@
 """BrainIf lookup: two kept values and a tree, into a dictionary of four-row words.
 
-The first three inputs are kept as one cell's value and up to three more as
+The first three inputs are kept as one cell's value and up to five more as
 another's; a tree reads the rest but two.  Each leaf tries the second value, a
 line a group, and the group's lines jump by the first to the word its four rows
-hold, whose code reads the last two.
+hold, whose code reads the last two.  A value with no line in its group falls to
+the next group that has one, so a line that would repeat it is left out, and
+each group stands above the one it agrees with most.
 """
 
 from collections import Counter
 
 from esolangs.languages.brainif._assembly import _climb, _resolve
 
-#: The most inputs a value keeps, and the inputs a word holds.
-_KEPT, _WORD = 3, 2
+#: The inputs the first value keeps, the most the second does, and a word's.
+_KEPT, _SECOND, _WORD = 3, 5, 2
 #: Read over either digit.
 _READ = ["if 48 increment", "if 49 input"]
 
@@ -32,10 +34,15 @@ def _keep(bits: int, base: int) -> list[str]:
     return out
 
 
-def bank(table: str) -> str | None:
+def _repeats(group: list[str], below: list[str]) -> list[int]:
+    """Return the first values whose lines ``group`` leaves out above ``below``."""
+    return [i for i, word in enumerate(group) if word == below[i]]
+
+
+def word_bank(table: str) -> str | None:
     """Return the bank of ``table``, or None below six inputs."""
     n = len(table).bit_length() - 1
-    second = min(_KEPT, n - _KEPT - _WORD)
+    second = min(_SECOND, n // 2 - _WORD)
     if second < 1:
         return None
     height = n - _KEPT - _WORD - second
@@ -71,10 +78,20 @@ def bank(table: str) -> str | None:
             return
         # A 49 may be the second value too, so it goes first.
         out.extend(f"if {digit} move right" for digit in digits)
-        for value in range(1 << second):
-            out.append(f"if {49 + value} move right")
-            group = words[(value << height) + at :: 1 << (height + second)]
-            out.extend(f"if {i} goto @{word}" for i, word in enumerate(group))
+        left = {
+            value: words[(value << height) + at :: 1 << (height + second)]
+            for value in range(1 << second)
+        }
+        below = [""] * (1 << _KEPT)
+        leaf: list[str] = []
+        while left:
+            value = max(left, key=lambda value: len(_repeats(left[value], below)))
+            group = left.pop(value)
+            gone = _repeats(group, below)
+            lines = (f"if {i} goto @{w}" for i, w in enumerate(group) if i not in gone)
+            leaf = [f"if {49 + value} move right", *lines, *leaf]
+            below = group
+        out.extend(leaf)
 
     tree(height, 0, [49, 48])
     return _resolve([*out, "@end"])

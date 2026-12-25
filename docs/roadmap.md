@@ -17,8 +17,8 @@ n=12 / n=14:
 | COD | 177 / 174 | OwO | 10.5 / 9.9 |
 | SLOW ACV MAMMALIAN | 75.0 / 69.4 | Bifunge | 10.5 / 8.6 |
 | Clockwise | 33.1 / 33.0 | BFStack | 10.2 / 9.9 |
-| BrainIf | 23.6 / 20.3 | Jumpless Language | 9.7 / 9.1 |
-| Shakespeare | 23.0 / 18.7 | Vines | 9.6 / 7.7 |
+| Shakespeare | 23.0 / 18.7 | Jumpless Language | 9.7 / 9.1 |
+| BrainIf | 21.1 / 16.7 | Vines | 9.6 / 7.7 |
 | Collatz Multiverse | 19.4 / 14.1 | Suffolk | 9.5 / 8.9 |
 | Malbolge | 18.7 / 8.1 | 1 + i | 9.3 / 9.2 |
 | 2D-Reverse | 17.9 / 16.0 | Markont | 9.0 / 8.0 |
@@ -33,7 +33,7 @@ would draw the same construction 78.9/79.6/78.8% smaller at n=7/8/12
 (2026-12-21, notes/gap-reattempt/line/), but the wiki's two examples are drawn
 on the 20-pixel grid and read no ops at unit 8, and a diagonal's units are
 `+`/`-`'s count.  Margins and blank pixels are under 13%.  Against grammar
-floors StackFlow is 2.4 (2026-12-20) and BrainIf 6.5.
+floors StackFlow is 2.4 (2026-12-20) and BrainIf 5.8.
 Rows under 20 were reattempted 2026-12-21 (notes/gap-reattempt/round2/):
 only Markont's held lever clears 10%, now shipped.  Refreshed 2026-12-22
 (notes/counting/n8_12_r1222.jsonl): the one new row, Jumpless Language

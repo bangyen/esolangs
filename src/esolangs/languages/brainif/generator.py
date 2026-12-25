@@ -4,12 +4,12 @@ A shared decision tree reads every input into one cell, whose last digit
 guards each read and jump.  Where few states read the inputs one at a time, a
 block of lines a state walks them (:mod:`.walk`): n=12 two adjacent ones
 2,380 -> 557 chars.  From six inputs two kept values and a tree, into a dictionary
-of four-row words, races both (:mod:`.bank`): n=12 random 38,657 -> 20,326 chars.
+of four-row words, races both (:mod:`.bank`): n=12 random 38,657 -> 18,150 chars.
 Cells only count up, so a '0' after a '1' read climbs 48 lines in a fresh cell.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:
-    7,954 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
+    7,562 chars; n=8 or: 425 chars. Constants: 28n+770 chars for zero,
     28n+11 for one;
     n=8 zero: 994 chars.
 """
@@ -19,7 +19,7 @@ from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import align_fields
 from esolangs.languages.brainif._assembly import _climb, _resolve
-from esolangs.languages.brainif.bank import bank
+from esolangs.languages.brainif.bank import word_bank
 from esolangs.languages.brainif.walk import walk
 from esolangs.runtime._program import Program
 
@@ -27,7 +27,7 @@ from esolangs.runtime._program import Program
 def brainif(truth_table: str) -> str:
     """Build BrainIf, reading each input in order."""
     n = _validate_truth_table(truth_table)
-    routes = [_shared_tree(truth_table), walk(truth_table, n), bank(truth_table)]
+    routes = [_shared_tree(truth_table), walk(truth_table, n), word_bank(truth_table)]
     return min((text for text in routes if text is not None), key=len)
 
 
