@@ -16,9 +16,9 @@ Size:
     bits + 4 + bl(3n+3) + bl(n).
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 
-from esolangs.generation.bit_lookup import _Image, bit_lookup
+from esolangs.generation.bit_lookup import _Image, bit_lookup, read_runs
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
@@ -26,7 +26,7 @@ from esolangs.generation.packed_decoder import _sbleq_constant
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.summed_reads import subleq_summed
-from esolangs.generation.tape_walk import walks
+from esolangs.generation.tape_walk import unbroken_walks
 from esolangs.runtime._program import Program
 
 
@@ -36,7 +36,8 @@ def subleq(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit, direct=True)
     weights, kept = input_weights(truth_table, n)
-    routes = [bit_lookup(weights, kept, direct=True), *_walks(truth_table, n)]
+    routes = [bit_lookup(weights, kept, direct=True)]
+    routes += [_walked(*walk, n) for walk in unbroken_walks(truth_table, n)]
     if len(kept) > 1 << _LOW:
         routes.append(_packed(weights, kept))
     best = min(routes, key=len)
@@ -62,21 +63,7 @@ def _packed(weights: Sequence[int], table: str) -> str:
     the loop, whose exit then goes to a block that drops it and starts the loop
     again for the next run.
     """
-    m = len(table).bit_length() - 1
-    # The reads before, between and after the runs of essential inputs, and the runs.
-    gaps, runs = [0], [0]
-    for weight in weights:
-        if weight:
-            runs[-1] += 1
-        elif runs[-1]:
-            gaps.append(1)
-            runs.append(0)
-        else:
-            gaps[-1] += 1
-    if runs[-1]:
-        gaps.append(0)
-    else:
-        runs.pop()
+    gaps, runs = read_runs(weights)
     size = 1 << _LOW
     half = 1 << (size - 1)
     image = _Image()
@@ -128,13 +115,7 @@ def _packed(weights: Sequence[int], table: str) -> str:
     put("zero", none, spare, "add")
     put("add", spare, value, "again")
     put("again", spare, spare, "decode")
-
-    # Literal k serves the values up to 32k, from k = 2: rows in order, blanks around.
-    last = (1 << m) + 48
-    rows = "0" * size + table + "0" * size
-    image.names["table"] = len(image.cells) - 1
-    for end in range(2 * size, last + size, size):
-        image.emit(int(rows[last - end + size : last - end + 2 * size], 2))
+    image.store(table, size)
     return image.text()
 
 
@@ -178,13 +159,6 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
         code += [0 if to is None else base + 3 * to - 48 for to in moves]
         code.append(48 + bool(answer))
     return " ".join(map(str, code))
-
-
-def _walks(table: str, n: int) -> Iterator[str]:
-    """Yield :func:`_walked` where the ignored inputs are all outside it."""
-    for found, used in walks(table, n):
-        if len(used) == max(used) - min(used) + 1:
-            yield _walked(found, used, n)
 
 
 def subleq_request(request: GenerationRequest) -> Program:

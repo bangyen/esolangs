@@ -41,6 +41,27 @@ def bit_lookup(weights: Sequence[int], table: str, *, direct: bool) -> str:
     return " ".join((" ".join(map(str, prefix)), payload, " ".join(map(str, reads))))
 
 
+def read_runs(weights: Sequence[int]) -> tuple[list[int], list[int]]:
+    """Return the ignored reads before, between and after the runs, and the runs.
+
+    A run is of essential inputs.
+    """
+    gaps, runs = [0], [0]
+    for weight in weights:
+        if weight:
+            runs[-1] += 1
+        elif runs[-1]:
+            gaps.append(1)
+            runs.append(0)
+        else:
+            gaps[-1] += 1
+    if runs[-1]:
+        gaps.append(0)
+    else:
+        runs.pop()
+    return gaps, runs
+
+
 class _Image:
     """Cells with named addresses, patched once every name is placed."""
 
@@ -57,6 +78,17 @@ class _Image:
 
     def mark(self, name: str) -> None:
         self.names[name] = len(self.cells)
+
+    def store(self, table: str, size: int) -> None:
+        """Store ``size`` rows a literal, in order, blanks around.
+
+        Literal ``k`` serves the values up to ``size * k``, from ``k`` = 2.
+        """
+        last = len(table) + 48
+        rows = "0" * size + table + "0" * size
+        self.names["table"] = len(self.cells) - 1
+        for end in range(2 * size, last + size, size):
+            self.emit(int(rows[last - end + size : last - end + 2 * size], 2))
 
     def text(self) -> str:
         for at, name in self.uses:

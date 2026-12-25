@@ -30,7 +30,7 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("input_weights", _unprojected),
     "packed rows": ("_packed", ...),
-    "state walk": ("walks", ()),
+    "state walk": ("unbroken_walks", ()),
     "summed reads": ("sbleq_summed", None),
     "class counts": ("sbleq_classed", None),
 }

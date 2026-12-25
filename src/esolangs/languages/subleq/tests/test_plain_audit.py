@@ -79,12 +79,14 @@ def test_steps_are_counted_to_the_halt() -> None:
 
 
 def test_switching_a_route_off_is_undone() -> None:
-    before = generator.walks
-    with plain_audit.switched_off(generator, "walks", ()):
-        assert generator.walks("0110", 2) == ()
-    with plain_audit.switched_off(generator, "walks", lambda table, n: [table, n]):
-        assert generator.walks("0110", 2) == ["0110", 2]
-    assert generator.walks is before
+    before = generator.unbroken_walks
+    with plain_audit.switched_off(generator, "unbroken_walks", ()):
+        assert generator.unbroken_walks("0110", 2) == ()
+    with plain_audit.switched_off(
+        generator, "unbroken_walks", lambda table, n: [table, n]
+    ):
+        assert generator.unbroken_walks("0110", 2) == ["0110", 2]
+    assert generator.unbroken_walks is before
 
 
 def test_an_unlisted_optimization_shows(monkeypatch) -> None:
