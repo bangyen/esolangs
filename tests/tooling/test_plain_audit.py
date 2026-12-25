@@ -9,19 +9,12 @@ import pytest
 from esolangs.registry import LANGUAGES
 from scripts import plain_audit
 
-PLAIN = [
-    name
-    for name, declaration in LANGUAGES.items()
-    if (
-        plain_audit.ROOT
-        / "src/esolangs/languages"
-        / declaration.runtime.interpreter
-        / "tests/plain.py"
-    ).exists()
+GENERATORS = [
+    name for name, declaration in LANGUAGES.items() if declaration.backend is not None
 ]
 
 
-@pytest.mark.parametrize("name", PLAIN)
+@pytest.mark.parametrize("name", GENERATORS)
 def test_plain_generators_answer_every_row(name) -> None:
     chosen = importlib.import_module(
         f"esolangs.languages.{LANGUAGES[name].runtime.interpreter}.tests.plain"
@@ -39,33 +32,7 @@ def test_plain_generators_answer_every_row(name) -> None:
             assert got == right, (table, row)
 
 
-#: Packages with an optimization still unlisted or under the bar.  Only take
-#: names out: an entry whose tests would pass fails as a stale one.
-PENDING = frozenset(
-    """
-""".strip().splitlines()
-)
-GENERATORS = [
-    name for name, declaration in LANGUAGES.items() if declaration.backend is not None
-]
-
-
-def _package(name: str) -> str:
-    return LANGUAGES[name].runtime.interpreter
-
-
-def _pending(name: str) -> list[pytest.MarkDecorator]:
-    reason = "an optimization is unlisted"
-    return (
-        [pytest.mark.xfail(strict=True, reason=reason)]
-        if _package(name) in PENDING
-        else []
-    )
-
-
-@pytest.mark.parametrize(
-    "name", [pytest.param(name, marks=_pending(name)) for name in GENERATORS]
-)
+@pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_is_listed(name) -> None:
     """With each route in ``ROUTES`` off, the generator writes the plain program."""
     rng = random.Random(name)
@@ -80,8 +47,6 @@ def test_every_optimization_is_listed(name) -> None:
 @pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_clears_the_bar(name) -> None:
     """Each route alone saves 10% on two tables or more: size, or steps for free."""
-    if _package(name) in PENDING:
-        pytest.skip("not listed yet")
     found = plain_audit.price([name], 2)[name]
     assert [label for label, sizes in found.items() if isinstance(sizes, str)] == []
     assert plain_audit.failing(found) == []
