@@ -25,7 +25,6 @@ from esolangs.vm import make_vm
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import assert_halves_in_step
 
 
 def test_run_macros_answer_every_row() -> None:
@@ -95,8 +94,8 @@ def test_more_ignored_slots_than_slots_is_a_program_not_a_template() -> None:
 
 
 def test_ignored_input_template_is_recognized_only_while_canonical() -> None:
-    # Five inputs, the third ignored: row rules stop at four.  No two
-    # inputs interchange, so none are counted.
+    # Five inputs, the third ignored, and too many ones for a rule each.  No
+    # two inputs interchange, so none are counted.
     table = "11011101100010000010001011001100"
     assert_analysis_complement("///", "input_weights", table)
     template = esolangs.generate("///", table)
@@ -390,7 +389,3 @@ def test_symbols_outlast_ascii() -> None:
         bits = [int(c) for c in f"{row:0{n}b}"]
         program = esolangs.Language("///").instantiate(template, bits)
         assert esolangs.run("///", program).unwrap().output == table[row]
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("///", 170)

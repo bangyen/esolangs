@@ -1,10 +1,13 @@
-"""/// Boolean program generator: rewrite rules turn the inputs into a row number.
+"""/// Boolean program generator: rewrite rules turn the inputs into an answer.
 
 A ``/pattern/replacement/`` rule rewrites the rest of the program until the
-pattern is gone, so the program is a list of rules followed by its data:
-the inputs as ``a`` (0) and ``b`` (1), a cursor ``>``, and the table as
-``qA`` (0) and ``qB`` (1).  For ``0110`` on inputs 1, 0 the rules take the
-data from ``ba>qAqBqBqA`` through
+pattern is gone, so the program is a list of rules followed by its data, the
+inputs as ``a`` (0) and ``b`` (1).  Few ones take a rule each, which turns
+that row's letters into a 1 (:func:`_row_rules`).
+
+Otherwise the rules make a row number: the data are the inputs, a cursor
+``>``, and the table as ``qA`` (0) and ``qB`` (1).  For ``0110`` on inputs 1,
+0 they take the data from ``ba>qAqBqBqA`` through
 
     a*a>qAqBqBqA     /b/a*/      a 1 becomes a and a star
     aa**>qAqBqBqA    /*a/a**/    a star doubles as it passes an a
@@ -16,29 +19,22 @@ A subtable spelled in two parents gets a one-character symbol and a
 ``/s/halves/`` rule ahead of the rest (:func:`_shared`); those rules grow
 the literal table before the unary rules run.  Constants parse
 the input letters as a rule pattern that cannot match their literal answer.
-A symmetric table races a count instead: ``/b/*//a//`` leaves one star per
-set input, and the same sweeps index its n+1 outputs by set count
-(:func:`_counted`); it ships for every symmetric table from n=5, and counts
-only the essential inputs of one symmetric on those alone.  Inputs the table
-cannot tell apart otherwise share a weight, the stars a set one leaves, over
-the outputs by a count a class.  A negative weight's stars are a clear one's.
 
-A state machine races too (:func:`_walk`): the inputs stay data, and a
-macro of its moves runs once an input: two adjacent ones at n=12, 236 -> 106
-chars.  Two numbers' bits go in step, the first one's by name: a < b on six
-bits each, 537 -> 170 chars.
+Where few weighted sums of the inputs decide the table, the number of ones
+if it is symmetric, each set input leaves its weight in stars, and the same
+sweeps index the answers by the sum (:func:`_counted`; the first half's count
+above the second's, twelve inputs: 324 -> 117 chars).  A negative weight's
+stars are a clear input's.
 
 Size:
-    Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
-    Beyond, O(T) chars: run sweeps expand from one fixed macro
+    (n + 5)k + n + 9 chars for k ones, where they are few.
+    Otherwise O(T) chars: run sweeps expand from one fixed macro
     ([ablations.sweep_macro_runs_20261102]), nested rules spell the run
     ([ablations.nested_runs]) and shared subtables shrink the table
     ([ablations.shared_subtables]); n=10 random
     1847: 509 chars, n=12 random 1847: 1,281 chars, n=14 random 1847:
-    3,773 chars.  Counted: n=10
-    parity, 111 chars.
+    3,773 chars.  Ten-input parity takes 128.
     Constants: n + 4 chars and three commands.
-    First half's count above the second's, twelve inputs: 324 -> 117 chars.
 
 Decisions:
     ``balance=True`` prefixes a rule deleting every later newline, and
@@ -47,17 +43,13 @@ Decisions:
     undecoded (116 of 126 wrong).
 """
 
-from itertools import chain, islice, pairwise
+from itertools import chain, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     input_weights,
-    named_orders,
-    read_at,
     signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -88,28 +80,23 @@ _IGNORE = "/Xa///Xb//"
 
 _INPUT = InputSlot(1, PAIR)
 
-#: Row rules beat the sweeps on every table through four inputs, none
-#: losing of 65,534; at five they lose on 17 of 64 random tables.
-_ROW_RULES_TO = 4
 #: Delete the input letters a default row leaves before its answer digit.
 _DROP_INPUTS = "/a///b//"
 
 
-def _row_rules(truth_table: str, n: int) -> list[TemplateToken]:
-    """One ``/row c/m/`` rule per minority-answer row, ``c`` the other answer.
+def _row_rules(truth_table: str, n: int) -> TemplateLayout:
+    """One ``/row 0/1/`` rule a row that answers 1.
 
     Rules after the first see only distinct n-letter patterns and digits, so
     a rule can rewrite nothing but the input, which it turns into a digit.
     """
-    minority = "1" if 2 * truth_table.count("1") <= len(truth_table) else "0"
-    default = "10"[minority == "1"]
     letters = str.maketrans("01", "ab")
     rules = "".join(
-        f"/{f'{row:0{n}b}'.translate(letters)}{default}/{minority}/"
+        f"/{f'{row:0{n}b}'.translate(letters)}0/1/"
         for row, bit in enumerate(truth_table)
-        if bit == minority
+        if bit == "1"
     )
-    return [rules + _DROP_INPUTS, *(_INPUT,) * n, default]
+    return layout_fragments((rules + _DROP_INPUTS, *(_INPUT,) * n, "0"))
 
 
 def _sweeps(bits: str) -> int:
@@ -121,12 +108,16 @@ def _sweeps(bits: str) -> int:
     return 1 + bits.count("10", 0, len(bits) - 1) if len(bits) > 1 else 0
 
 
-def _sweep_rules(bits: str) -> str:
-    """Spell repeated sweeps directly until their fixed macro is shorter."""
+def _sweep_rules(bits: str) -> tuple[str, str]:
+    """Return the rules to lead with and the sweeps, repeated or by a macro."""
     count = _sweeps(bits)
-    if len(_SWEEP_DEF) + count < len(_SWEEP) * count:
-        return _SWEEP_DEF + "S" * count
-    return _SWEEP * count
+    repeated = "", _SWEEP * count
+    return min(repeated, _macro(count), key=lambda pair: len(pair[0] + pair[1]))
+
+
+def _macro(count: int) -> tuple[str, str]:
+    rules, run = _run(count)
+    return rules, _SWEEP_DEF + run
 
 
 #: Symbols for a run's rules: characters no other rule, slot or entry uses.
@@ -161,78 +152,6 @@ def _run(count: int) -> tuple[str, str]:
     return min(spelled, key=lambda pair: len(pair[0]) + len(pair[1]))
 
 
-#: State names past the two that are their answer: letters and ideographs no
-#: other rule or slot spells.
-_STATES = "ABCDEFGHIJKLNOPQRSTUVWXYZcdefghijklmnopqrstuvwxyz23456789"
-
-
-def _walk(
-    truth_table: str, n: int, *, back: bool = False, halves: bool = False
-) -> TemplateLayout | None:
-    """A state beside the inputs, one rule a move in a macro used once an input.
-
-    The rules of a state take it and the input beside it to the next state.
-    Where that state's rules are still to come, or are these ones, ``__``
-    keeps them off until the macro's last rule drops it.  ``!`` in a pattern
-    keeps a rule off later copies of itself.  ``back`` reads the last input
-    first, the state behind the inputs.  Contains 01011 at n=12: 294 -> 172
-    chars.  ``halves`` names the first half's inputs by a rule each and writes
-    the names between the second half's.
-    """
-    order = list(range(n))[::-1] if back else list(range(n))
-    if halves:
-        _, order, *_ = named_orders(order)
-    found = machine(read_at(truth_table, order, n), len(_STATES))
-    if found is None:
-        return None
-    states = range(len(found.answers))
-    names: dict[int, str] = {}
-    for digit in "01":
-        state = next((s for s in states if found.answers[s] == (digit == "1")), None)
-        if state is not None:
-            names[state] = digit
-    spare = iter(_STATES)
-    for state in states:
-        names[state] = names.get(state) or next(spare)
-    body = ""
-    marked = False
-    # Most moves lead onward, so the later states' rules go first.
-    for state in reversed(states):
-        for letter, half in zip("ab", found.moves, strict=True):
-            if (to := half[state]) is None:
-                continue
-            mark = "_!_" if to <= state else ""
-            marked = marked or bool(mark)
-            if back:
-                body += f"|{letter}!{names[state]}|{mark}{names[to]}|"
-            else:
-                body += f"|{names[state]}!{letter}|{names[to]}{mark}|"
-    if marked:
-        body += "|_!_||"
-    # ``|`` and ``!`` become the delimiter and the escape once the copies exist.
-    plain = body.replace("!", "\\\\")
-    escapes = "/!/\\\\/"
-    if len(escapes) + len(body) < len(plain):
-        rules = f"/M/{body}//|/\\///!/\\\\/" + "M" * n
-    else:
-        rules = f"/M/{plain}//|/\\//" + "M" * n
-    rules += "".join(
-        f"/{names[s]}/{int(answer)}/"
-        for s, answer in enumerate(found.answers)
-        if answer is not None and names[s] not in "01"
-    )
-    slots: tuple[TemplateToken, ...] = (_INPUT,) * n
-    start = names[found.start]
-    if halves:
-        held = "".join(islice(spare, n // 2))
-        if len(held) < n // 2:
-            return None
-        named = [part for name in held for part in (f"/{name}/", _INPUT, "/")]
-        slots = tuple(part for name in held for part in (name, _INPUT))
-        return layout_fragments((*named, rules + start, *slots))
-    return layout_fragments((rules, *slots, start) if back else (rules + start, *slots))
-
-
 def slashes(truth_table: str) -> str:
     """Return the rules, then the input slots, the cursor and the table.
 
@@ -249,22 +168,15 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         # The a/b pattern is parsed but cannot match the literal digit.
         return layout_fragments(("/", *(_INPUT,) * n, "//" + bit))
-    projected = input_weights(truth_table, n)
-    # A lone essential input is its own count.
-    lone = len(projected.table) == 2
-    classed = projected if lone else counted_lookup(projected)
-    counted = _counted(classed) if classed else None
-    if n <= _ROW_RULES_TO:
-        tree = layout_fragments(_row_rules(truth_table, n))
-    else:
-        tree = _rows(truth_table, n)
-    layouts = [tree] if counted is None else [tree, counted]
-    layouts += map(_counted, signed_lookups(projected))
-    walks = (_walk(truth_table, n, back=back) for back in (False, True))
-    layouts += filter(None, walks)
-    if n % 2 == 0:
-        layouts += filter(None, [_walk(truth_table, n, halves=True)])
-    return min(layouts, key=lambda layout: len(layout.source))
+    layouts = [_row_rules(truth_table, n), _rows(truth_table, n)]
+    best = min(filter(None, layouts), key=lambda layout: len(layout.source))
+    # An entry is two characters, so a longer table is not written out.
+    counts = [
+        _counted(weighed)
+        for weighed in signed_lookups(input_weights(truth_table, n))
+        if 2 * len(weighed.table) < len(best.source)
+    ]
+    return min([best, *counts], key=lambda layout: len(layout.source))
 
 
 def _stars(mark: str, weight: int) -> str:
@@ -273,20 +185,21 @@ def _stars(mark: str, weight: int) -> str:
     return f"/{mark}{kept}/{'*' * abs(weight)}//{mark}{gone}//"
 
 
-def _counted(classed: WeightedLookup) -> TemplateLayout:
+def _counted(weighed: WeightedLookup) -> TemplateLayout:
     """Turn each set input into its weight in stars and sweep to that entry.
 
     An ignored input is ``X``-marked and deleted before the count, and one of
     any weight but the commonest is marked and rewritten before it too.
     """
-    weights, outputs = classed
+    weights, outputs = weighed
     table = "".join("qA" if bit == "0" else "qB" for bit in outputs)
     ignore = _IGNORE if 0 in weights else ""
     plain, *marked = sorted({*weights} - {0}, key=weights.count, reverse=True)
     marks = {0: "X", plain: "", **dict(zip(marked, _SYMBOLS, strict=False))}
-    classes = "".join(_stars(marks[weight], weight) for weight in marked)
+    marked_rules = "".join(_stars(marks[weight], weight) for weight in marked)
     count = _stars("", plain)
-    rules = ignore + classes + count + _sweep_rules(outputs) + _DECODE
+    lead, sweeps = _sweep_rules(outputs)
+    rules = lead + ignore + marked_rules + count + sweeps + _DECODE
     slots: list[TemplateToken] = []
     for weight in weights:
         slots += [marks[weight], _INPUT] if marks[weight] else [_INPUT]
@@ -344,11 +257,8 @@ def _rows(truth_table: str, n: int) -> TemplateLayout:
     weights, bits = input_weights(truth_table, n)
     expand, table = _shared(bits)
     prefix = _IGNORE if 0 in weights else ""
-    sweeps = _sweep_rules(bits)
-    if sweeps.startswith(_SWEEP_DEF):
-        rules, run = _run(_sweeps(bits))
-        expand, sweeps = rules + expand, _SWEEP_DEF + run
-    parts: list[TemplateToken] = [expand + prefix + _UNARY + sweeps + _DECODE]
+    rules, sweeps = _sweep_rules(bits)
+    parts: list[TemplateToken] = [rules + expand + prefix + _UNARY + sweeps + _DECODE]
     for weight in weights:
         if not weight:
             parts.append("X")

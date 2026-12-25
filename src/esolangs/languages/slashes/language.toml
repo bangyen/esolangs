@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [deep_arities]
-# Row rules end at n=4 (parity 728 bits, then 2,800 at n=5); rungs to
+# Parity takes row rules through n=4 (728 bits, then 2,800 at n=5); rungs to
 # n=10 keep the workspace window inside the sweep regime.
 workspace = 10
 
@@ -11,7 +11,7 @@ backlinks = 86
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; nested rules and a fixed macro expand run sweeps before decoding one answer; a symmetric table counts its set inputs and sweeps the profile instead"
+qualification = "one rule a row that answers 1 rewrites the inputs to its answer where they are few; elsewhere binary-to-unary substitutions form the row index; nested rules and a fixed macro expand run sweeps before decoding one answer; where few weighted sums of the inputs decide the table, set inputs leave their weights and the sweeps index the answers by the sum"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8 }, source_units = 20 }
@@ -19,9 +19,9 @@ qualification = "one rule a minority row rewrites the inputs to its answer throu
 "00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 14, "3" = 14, "4" = 16, "5" = 14, "6" = 14, "7" = 16 }, source_units = 44 }
 "0110" = { commands_by_row = { "0" = 11, "1" = 10, "2" = 10, "3" = 11 }, source_units = 25 }
 "01101001" = { commands_by_row = { "0" = 16, "1" = 14, "2" = 14, "3" = 16, "4" = 14, "5" = 16, "6" = 16, "7" = 14 }, source_units = 44 }
-"0110100110010110" = { commands_by_row = { "0" = 151, "1" = 150, "2" = 150, "3" = 150, "4" = 150, "5" = 150, "6" = 150, "7" = 149, "8" = 150, "9" = 150, "10" = 150, "11" = 149, "12" = 150, "13" = 149, "14" = 149, "15" = 149 }, source_units = 68 }
-"1101001101101101" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 18, "3" = 21, "4" = 18, "5" = 18, "6" = 21, "7" = 21, "8" = 18, "9" = 21, "10" = 21, "11" = 18, "12" = 21, "13" = 21, "14" = 18, "15" = 21 }, source_units = 67 }
-"11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8 }, source_units = 20 }
+"0110100110010110" = { commands_by_row = { "0" = 25, "1" = 22, "2" = 22, "3" = 25, "4" = 22, "5" = 25, "6" = 25, "7" = 22, "8" = 22, "9" = 25, "10" = 25, "11" = 22, "12" = 25, "13" = 22, "14" = 22, "15" = 25 }, source_units = 85 }
+"1101001101101101" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 29, "3" = 26, "4" = 29, "5" = 29, "6" = 26, "7" = 26, "8" = 29, "9" = 26, "10" = 26, "11" = 29, "12" = 26, "13" = 26, "14" = 29, "15" = 26 }, source_units = 103 }
+"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 22 }, source_units = 68 }
 
 [ablations]
 archive_refs = [
@@ -144,15 +144,3 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.slashes.generator:slashes_request"
 notes = "The sweeps were one S a run of the table, a third of the program. Rules that each spell a few of the symbol below now grow the run from its digits, in the cheapest radix, and leave the same literal program. Shared subtables also continue past the ASCII symbols. Full random tables save 7.4% at n=7, 13.6% at n=8, 30.8% at n=10, 43.3% at n=12 and 54.8% at n=14."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 509, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.slashes.generator:slashes_request"
-notes = "Rules name the first half's inputs apart from the second's, so the walk's macro picks one of each in turn. Chars at n=10 / 12 / 14: a < b 327 -> 161 / 537 -> 170 / 979 -> 179, a = b 372 -> 136 / 515 -> 145 / 847 -> 154, a & b not 0 333 -> 139 / 587 -> 148 / 1,017 -> 157. 527 corpus tables: 19 changed, none grew, 57,693 -> 52,156, 76 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
