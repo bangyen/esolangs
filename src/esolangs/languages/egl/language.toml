@@ -55,19 +55,19 @@ notes = "The one-block count walked one cell a 1, on a symmetric table only. Inp
 kind = "replay"
 baseline_revision = "35c12b5f870fba65bef7a2fa79f7b97dad01457a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4619, after = 4141, unit = "chars" }
+source = { before = 4619, after = 4088, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.egl.generator:egl_request"
-notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change on average. Two cells one above the other now hold four: the pointer steps to a column once and into its other cell only where that one is not 0, 3.44 chars a column against 4. The pair is a place, a + 5 b, in a string that has every four rows as a window, and 23 nested guards count it down. 0.891 on three random tables at n=12, 0.876 at n=14, 0.978 over the 12 benchmark tables. Two rows a cell saved 1% beside it and went, so random tables at n=6, 7 and 8 are 5, 14 and 9% longer."
+notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change on average. Two cells one above the other now hold four: the pointer steps to a column once and into its other cell only where that one is not 0, 3.44 chars a column against 4. The pair is a place, a + 5 b, in a string that has every four rows as a window, and 23 nested guards count it down. The string is the de Bruijn cycle, cut so that the last two words stand at its ends. 0.895 on three random tables at n=12, 0.87 at n=14, 0.985 over the 12 benchmark tables. Two rows a cell saved 1% beside it and went, so random tables at n=6, 7 and 8 are 5, 14 and 12% longer."
 
 [ablations.folded_rows]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1826, after = 1370, unit = "chars" }
+source = { before = 1826, after = 1362, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -116,7 +116,7 @@ construction = "esolangs.languages.egl.generator:egl_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1370
+size = 1362
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"

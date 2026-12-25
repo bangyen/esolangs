@@ -9,13 +9,13 @@ answers by sum (:func:`_summed`).
 Two cells one above the other can instead hold four rows (:func:`_stacked`): the
 last two live inputs add to them rather than walk, and a nest of guards counts
 them down, writing the answer under the read cell.  An empty cell costs nothing,
-as the painting passes it by (n=12 random 1847: 4,619 -> 4,141 chars).
+as the painting passes it by (n=12 random 1847: 4,619 -> 4,088 chars).
 A table that few states answer is one loop over the inputs (:func:`_walked`;
 two adjacent ones at n=12: 8,156 -> 115 chars).
 
 Size:
     O(T) chars: at most one a row, the walks' T/2 and the decoder's, from n=6.
-    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,370 chars.
+    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,362 chars.
 
 Decisions:
     An indexed row is a cell or half of one, with no subtrees to fold or share.
@@ -30,7 +30,7 @@ from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import WeightedLookup, input_weights, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -41,20 +41,33 @@ from esolangs.runtime._program import Program
 #: Read a bit into the cell, leaving the counter below it at 0.
 _SUB = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
 
-#: Two cells of a and b hold the four rows from entry ``a + 5 b + 10`` here on:
-#: every four rows stand at one, and those at the 16 cheapest pairs.
-_WINDOWS = "011111100100001101011111"
+
+def _windows() -> str:
+    """Return a string with every four rows at one of the places 0, 4 to 17 and 20.
+
+    The de Bruijn cycle has 0000 first.  Counting from 0, its 14 words from
+    word 10 on stand at 4 to 17, 0000 at 10; word 8 starts with the digit that
+    run ends in, so it follows at 20, and word 9 goes ahead.
+    """
+    cycle = de_bruijn(4)[:16] * 2
+    return cycle[9:13] + cycle[10:27] + cycle[9:12]
+
+
+_WINDOWS = _windows()
 
 
 def _pairs() -> dict[str, tuple[int, int]]:
-    """Return the cheapest two cells for each four rows."""
-    cells = sorted(
-        ((a, b) for a in range(-3, 4) for b in range(-2, 3)),
-        key=lambda pair: abs(pair[0]) + abs(pair[1]),
-        reverse=True,
-    )
-    entries = {a + 5 * b + 10: (a, b) for a, b in cells}
-    return {_WINDOWS[at : at + 4]: entries[at] for at in (0, *range(4, 18), 20)}
+    """Return the two cells for each four rows, whose place is ``a + 5 b + 10``.
+
+    ``b`` is a fifth of the place less 10, rounded, but 0 at 3: the places used
+    are those of the 16 cheapest pairs.
+    """
+    pairs = {}
+    for at in (0, *range(4, 18), 20):
+        place = at - 10
+        b = (abs(place) + 1) // 5 * (1 if place > 0 else -1)
+        pairs[_WINDOWS[at : at + 4]] = place - 5 * b, b
+    return pairs
 
 
 def _countdown() -> str:
