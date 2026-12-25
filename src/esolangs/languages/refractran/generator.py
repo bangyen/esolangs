@@ -107,8 +107,9 @@ def _bank(table: str, n: int) -> TemplateLayout:
     """
     used = essential_inputs(table, n)
     table = read_at(table, used, n)
-    # Near log2(n) low inputs the columns cost as much as the chunks.
-    low = min(len(used), len(used).bit_length())
+    # Half the inputs is within 7% of the best split of random tables at n=3..14;
+    # the log bounds a chunk's digits.
+    low = min((len(used) - 1) // 2, len(used).bit_length() + 1)
     width = 1 << low
     primes = _primes(5 + len(used) + 3 * width)
     t, z, y, q = primes[1:5]

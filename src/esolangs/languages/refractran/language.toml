@@ -39,6 +39,20 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-11-02", n3_source_units = 74510, n3_commands = 87920, executed_rows = 9332, historical_balanced_executed_rows_20261101 = 68 }
 
+[ablations.bank_split_20261224]
+kind = "replay"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 7588, after = 6541, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.refractran.generator:refractran_request"
+notes = "The bank splits the inputs in half up to one above their bit length, not at their bit length. Three random tables at n=12: 0.867; 12 benchmark tables 0.961, none longer. Naming the columns by the least primes saves another 6%, least guards 2%, a column's rarer answer 3%: not kept."
+
+
 [audits]
 plain_rewrite = 2026-11-27
 trick_prototype = 2026-11-02
