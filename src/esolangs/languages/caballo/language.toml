@@ -5,6 +5,11 @@
 backlinks = 1
 admitted = 2026-10-15T02:01:50-04:00
 
+[deep_arities]
+# A run's stacks grow until one segment of 256 rows is full, at n=9; the bits
+# are flat after it (66,026 at n=9, 70,436 at n=13).
+workspace = 13
+
 [proof_status]
 labels = ["tree"]
 qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it) and `(p+dp-)` (keeps a 0 and pops it) build a tree whose leaves are the empty stack or a 1; where shorter, a lookup folds the inputs into a segment and a row r by Horner's rule, pushes that segment of the table as runs of ones and passes r rows in a loop, or sums the inputs at weights of either sign and walks the runs of the answers by that sum, `(i+-)` beside n pops making the weight an answer; a table few states answer is walked instead, one loop round an input mapping the state on top"
