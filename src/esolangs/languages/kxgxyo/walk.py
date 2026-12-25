@@ -10,8 +10,13 @@ from __future__ import annotations
 
 from collections import Counter
 
-from esolangs.generation.machine import Machine, machine, numberings
-from esolangs.languages.kxgxyo.shared import merge
+from esolangs.generation.machine import machine
+
+
+def merge(c: int, w: int) -> str:
+    """Return the code adding ``w`` to a top that is not ``c``."""
+    return f"g k {-c} x z o k {w} x k 0 r x"
+
 
 #: Leave on a 48 or 49 a 0 above it, on others another number.
 _TEST = f"g k -48 x {merge(1, 1)} k -1 x"
@@ -20,18 +25,9 @@ _MOST = 31
 
 
 def walked(table: str, n: int) -> str | None:
-    """Return the shortest walk, if a machine is found."""
+    """Return the walk with the states valued from 0 on, if a machine is found."""
     if (found := machine(table, _MOST)) is None:
         return None
-    walks = (_walk(each, n) for each in numberings(found))
-    return min(filter(None, walks), key=len, default=None)
-
-
-def _walk(found: Machine, n: int) -> str | None:
-    """Return the walk with the states valued from 0 on.
-
-    Three lower starts too saved 0.06% (notes/machine-walk3/fewer.py).
-    """
     values = range(len(found.answers))
     read = _moved(
         {
@@ -46,20 +42,16 @@ def _walk(found: Machine, n: int) -> str | None:
         for value, answer in zip(values, found.answers, strict=True)
         if answer is not None
     }
-    if read is None:
+    # The first state's sum with ``end`` is its answer already.
+    first = min(answers)
+    end = answers[first] - first
+    ends = {value + end: answer for value, answer in answers.items()}
+    last = _moved({value: value for value in values} | ends)
+    if read is None or last is None:
         return None
-    walks = []
-    # One state's sum with ``end`` is its answer already.
-    for end in sorted({answer - value for value, answer in answers.items()}):
-        ends = {value + end: answer for value, answer in answers.items()}
-        if not ends.keys().isdisjoint(values):
-            continue
-        if (last := _moved({value: value for value in values} | ends)) is None:
-            continue
-        items = [f"k {end}", *["k 0"][: n - 1], *["g"] * (n - 2)]
-        start = f"k {found.start} k 1 z o g x a x"
-        walks.append(" ".join([*items, start, *read, "x", *last, _TEST, "r o y"]))
-    return min(walks, key=len, default=None)
+    items = [f"k {end}", *["k 0"][: n - 1], *["g"] * (n - 2)]
+    start = f"k {found.start} k 1 z o g x a x"
+    return " ".join([*items, start, *read, "x", *last, _TEST, "r o y"])
 
 
 def _moved(targets: dict[int, int]) -> list[str] | None:

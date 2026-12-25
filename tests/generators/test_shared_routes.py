@@ -33,9 +33,9 @@ _SIZES = {
     """,
     "halves": """
     Backstroke: 3587; bit~: 1650; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
-    Decleq: 1082; Emblema: 1033; Fish: 254; im a queue: 1460; INTERCAL: 564; kxgxyo:
-    1714; oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; S*bleq: 892; Shakespeare:
-    3744; Subleq: 704; Tubes: 1674; Whitespace: 358; ZTOALC L: 2563
+    Decleq: 1082; Emblema: 1033; Fish: 254; im a queue: 1460; INTERCAL: 564;
+    oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744;
+    Subleq: 704; Tubes: 1674; Whitespace: 358; ZTOALC L: 2563
     """,
     "thirds": """
     bit~: 1169; brainfuck: 1038; cheeseburger: 1641; Chicken: 7730; im a queue:

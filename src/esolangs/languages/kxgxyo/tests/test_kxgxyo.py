@@ -1,7 +1,6 @@
 """Tests for the kxgxyo interpreter."""
 
 import random
-from typing import Any
 
 import pytest
 
@@ -9,18 +8,14 @@ import esolangs
 from esolangs.debugger import make_debugger
 from esolangs.exceptions import HaltError
 from esolangs.generation.lookup import de_bruijn
+from esolangs.generation.projection import input_weights
 from esolangs.languages.kxgxyo.generator import kxgxyo
-from esolangs.languages.kxgxyo.interpreter import _advance, _execute, _Machine, _parse
-from esolangs.languages.kxgxyo.lookup import (
-    _entries,
-    _program,
-    lookup_kxgxyo,
-)
-from esolangs.languages.kxgxyo.shared import shared_kxgxyo
+from esolangs.languages.kxgxyo.interpreter import _execute, _Machine
+from esolangs.languages.kxgxyo.lookup import lookup_kxgxyo, weighted_kxgxyo
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import assert_two_classes_of_six
-from tests.support.witness_tables import mod3_narrow, row_bits
+from tests.support.witness_tables import row_bits
 
 
 def _run(code: str, stdin: str = "") -> tuple[str, Completion]:
@@ -50,46 +45,8 @@ def test_page_loop_example_keeps_adding_to_the_peeked_top() -> None:
     assert machine.stack == [13]
 
 
-@pytest.mark.medium
-def test_zero_test_peeks_and_shared_programs_answer_either_way() -> None:
+def test_zero_test_peeks() -> None:
     assert _stack_after("k 0 z k 1 r k 2", 3) == [0, 2]
-    _check_shared_route()
-
-
-def _run_popping(program: str, bits: list[int]) -> str:
-    """Run to the closing spin under the other reading: a zero test pops."""
-    image = _parse(program)
-    core: Any = (0, None, 0)
-    out, inputs = [], (48 + bit for bit in bits)
-    while core[0] < len(image.ops) - 2:
-        op = image.ops[core[0]]
-        if op in "xz" and core[2] < (2 if op == "x" else 1):
-            return "short stack"
-        nxt: Any
-        nxt, char = _advance(core, image, next(inputs, 0) if op == "a" else None)
-        if op == "z" and core[1][0] == 0:
-            nxt = (nxt[0], nxt[1][1], nxt[2] - 1)
-        out += [char] if char else []
-        core = nxt
-    return "".join(out)
-
-
-def _check_shared_route() -> None:
-    """A narrow table takes the shared route; its terms are its exact worst."""
-    n, table = 16, mod3_narrow(16)
-    program = shared_kxgxyo(table)
-    assert program.startswith("k 0 ")
-    assert len(program) <= 1509, len(program)
-    for row in random.Random(16).sample(range(1 << n), 24):
-        bits = row_bits(row, n)
-        stdin = esolangs.encode_inputs("kxgxyo", bits, truth_table=table)
-        result = esolangs.run("kxgxyo", program, stdin=stdin).unwrap()
-        assert esolangs.read_answer("kxgxyo", result.output) == table[row]
-        assert _run_popping(program, bits) == "01"[int(table[row])]
-    # Positive control: one reservoir zero short, the popping reading fails.
-    short = shared_kxgxyo(mod3_narrow(5)).replace("k 0 g ", "k 0 ", 1)
-    answers = "".join(_run_popping(short, row_bits(row, 5)) for row in range(32))
-    assert answers != mod3_narrow(5)
 
 
 def test_print_and_halt() -> None:
@@ -193,24 +150,43 @@ def test_a_printing_loop_stops_at_its_first_repeat_with_or_without_a_limit() -> 
     assert whole.completion == bounded.completion
 
 
-@pytest.mark.parametrize("n", [5, 6])
-def test_lookup_answers_every_row_at_each_width(n: int) -> None:
-    """Every entry and group width, an ignored input, and the exact bounds."""
-    core = "".join(random.Random(n).choices("01", k=1 << n))
+def _answers(program: str, n: int, rows: list[int]) -> str:
+    """Return the digits printed on ``rows``; every run ends at a repeat."""
+    out = ""
+    for row in rows:
+        stdin = esolangs.encode_inputs("kxgxyo", row_bits(row, n))
+        result = esolangs.run("kxgxyo", program, stdin=stdin).unwrap()
+        assert result.completion.kind is Completion.PERIODIC
+        out += result.output
+    return out
+
+
+@pytest.mark.parametrize("n", [4, 5, 6, 7])
+def test_lookup_answers_every_row(n: int) -> None:
+    """Every group width, alone and with an ignored input."""
+    rng = random.Random(n)
+    core = "".join(rng.choices("01", k=1 << n))
     ignored = "".join(core[(row >> 3 << 2) | row & 3] for row in range(2 << n))
-    for table, weights in ((core, (1,) * n), (ignored, (1,) * (n - 2) + (0, 1, 1))):
-        for m in range(4):
-            entries, answer = _entries(core, m)
-            for q in range(n - m + 1):
-                program = _program(entries, answer, weights, q, m)
-                for row in random.Random(q).sample(range(len(table)), 8):
-                    bits = row_bits(row, len(weights))
-                    stdin = esolangs.encode_inputs("kxgxyo", bits, truth_table=table)
-                    result = esolangs.run("kxgxyo", program, stdin=stdin).unwrap()
-                    assert result.output == table[row], (m, q, row)
-                    assert result.completion.kind is Completion.PERIODIC
-    program = kxgxyo(core)
-    assert program == lookup_kxgxyo(core)
+    for table in (core, ignored):
+        arity = len(table).bit_length() - 1
+        program = lookup_kxgxyo(*input_weights(table, arity))
+        assert program is not None
+        rows = rng.sample(range(len(table)), min(len(table), 48))
+        assert _answers(program, arity, rows) == "".join(table[row] for row in rows)
+    assert (kxgxyo(core) == lookup_kxgxyo((1,) * n, core)) == (n > 4)
+
+
+def test_weighted_sums_answer_every_row() -> None:
+    """a < b takes b's bits off a's, an ignored input before and between."""
+    table = "".join(str(int((row >> 3 & 3) < (row & 3))) for row in range(64))
+    program = weighted_kxgxyo(*input_weights(table, 6))
+    assert program is not None
+    assert " k -2 x k 0 r o" in program
+    assert _answers(program, 6, [*range(64)]) == table
+    # Positive control: the sum started one off.
+    head, start, rest = program.split(" ", 2)
+    off = f"{head} {int(start) + 1} {rest}"
+    assert _answers(off, 6, [*range(64)]) != table
 
 
 @pytest.mark.parametrize("order", [1, 2, 4, 8])
@@ -222,7 +198,7 @@ def test_de_bruijn_string_holds_every_word_once(order: int) -> None:
 
 @pytest.mark.medium
 def test_two_classes_of_six_are_counted() -> None:
-    assert_two_classes_of_six("kxgxyo", 819)
+    assert_two_classes_of_six("kxgxyo", 970)
     _check_walks()
 
 
@@ -231,7 +207,7 @@ def _check_walks() -> None:
     from esolangs.languages.kxgxyo.walk import walked
 
     for rule, size in (
-        (lambda row: row & row >> 1 > 0, 255),
+        (lambda row: row & row >> 1 > 0, 283),
         (lambda row: row & 5 == 5, None),
         (lambda row: (row & 0b110110).bit_count() % 3 == 1, None),
     ):
