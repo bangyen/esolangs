@@ -11,7 +11,7 @@ state in a loop (:func:`_walk`).  The shortest program wins.
 
 Size:
     O(T) characters;
-    n=8 constant zero: 104 chars; n=10 random 1847: 1,364 chars,
+    n=8 constant zero: 80 chars; n=10 random 1847: 1,364 chars,
     n=12 random 1847: 3,445 chars.
 
 Decisions:
@@ -68,12 +68,25 @@ def forbin(truth_table: str, width: int | None = None) -> str:
         programs.append(_mask_program(weights, table, suffix))
     if (found := machine(truth_table)) is not None:
         programs.append(_walk(found, n))
+    if constant_span_test(truth_table)(0, len(truth_table)):
+        programs.append(_constant(truth_table[0], n))
     if width is not None:
         programs = [
             p if grid_width(p) <= width else _wrapped(p, width) for p in programs
         ]
         programs = [p for p in programs if grid_width(p) <= max(width, 4)]
     return min(programs, key=len)
+
+
+def _constant(bit: str, n: int) -> str:
+    """Return the program that reads every input and prints ``bit``.
+
+    The targets of ``a,a=(r 0)`` each call ``r``, which reads a byte.
+    """
+    byte = _reads("a", "a").removesuffix(";")
+    many = f"r{{{byte}}}{','.join('a' * n)}=(r 0)"
+    reads = min(_reads("a" * n, "a").removesuffix(";"), many, key=len)
+    return f"main{{{reads};return(out 0,0,1,1,0,0,0,{bit})}}"
 
 
 def _registers(weights: Sequence[int], junk: str, bits: Sequence[str]) -> list[str]:
