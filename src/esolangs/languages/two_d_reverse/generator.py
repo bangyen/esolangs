@@ -25,7 +25,8 @@ input row and its bit.
 Paired: a cell of memory 1 holds two rows, as a horizontal 0, 1 or 2 or a vertical
 1, so a one needs no swap, and the inputs wait in memory 2.  The first input read is
 reached last on the line and picks one of two lanes, each testing its own answer out
-of the pair (:func:`_paired`).
+of the pair (:func:`_paired`).  Eight or nine rows hold the index line and the
+decoder: a walk of many rows is cut into short ones, its input tested for each.
 
 Diagram: the quasi-reduced diagram (:func:`subtree_ids`) flows east, level d
 testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
@@ -43,14 +44,14 @@ Size:
     The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, no line of
     it spare, its rows as wide as the longest; paired, a ``1`` and at most two
     commands for two rows; a diagram a few columns a level and three rows a node.
-    n=4 parity: 47 chars; n=10 random 1847: 1,668 chars, 2,816 cells.
-    n=14 random 1847: 20,083 chars, 26,883 cells.
+    n=4 parity: 47 chars; n=10 random 1847: 1,676 chars, 2,352 cells.
+    n=14 random 1847: 19,812 chars, 22,248 cells.
 
 Decisions:
     All race on cells, then characters.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
@@ -75,25 +76,20 @@ _PITCH = 3
 #: and (+-1, 0), the sign being the row's heading.
 _CODES = {"00": "", "01": "+C", "10": "++", "11": "+"}
 #: The paired decoder, from the row above the index line, left of its blocks.
-#: The first input's ``X`` sends 0 down column 3 and 1 down column 1; each lane
-#: swaps the input back out and tests its own answer in the pair.  The second tells
-#: +-1 from +-2 by adding 1 eastward, then 2 westward.  A lane ends on ``+`` or a
-#: blank, east: the cell there is (0, 0).
+#: The first input's ``X``, in column 10 of the line, sends 0 down and 1 up and
+#: west to column 1; each lane swaps the input back out and tests its own answer in
+#: the pair.  The second tells +-1 from +-2 by adding 1 eastward, then 2 westward.
+#: A lane ends on ``+`` or a blank, east: the cell there is (0, 0).
 _DECODER = (
-    " /+\\",
-    "/s Xs2",
-    "   s",
-    "  /xs@",
-    "  s",
-    "  \\+@",
-    "   /+@",
-    "   x++\\",
-    "  /  +x",
-    "/Xxs  \\+@",
-    "  s\\@",
-    "  \\+@",
-    "\\@",
+    " /+       \\",
+    " s /+@    Xs2",
+    "   x++\\   s",
+    "  /  +x  /xs@",
+    "@Xx\\s@\\+@s",
+    "  \\s+@   \\+@",
 )
+#: Rows a vertical block may run down: its own two, and one over the decoder's.
+_DEPTHS = (2, 3)
 
 
 def _put(canvas: _Canvas, x: int, y: int, text: str) -> None:
@@ -111,7 +107,7 @@ def _layout(
     raced = (
         _constant(truth_table, n),
         lookup,
-        _paired(truth_table, n, used),
+        *_pairings(truth_table, n, used),
         _diagram(truth_table, n, area),
         _summed(truth_table, n, used),
     )
@@ -193,19 +189,25 @@ def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
     return canvas
 
 
-def _paired(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
+def _pairings(truth_table: str, n: int, used: list[int]) -> Iterator[_Canvas]:
+    """The paired tables whose index line may be the narrowest under its memory."""
+    square = (len(used) - 3) // 2
+    for high in range(max(square - 1, 1), square + 1):
+        for depth in _DEPTHS:
+            yield _paired(truth_table, n, used, high, depth)
+
+
+def _paired(truth_table: str, n: int, used: list[int], high: int, deep: int) -> _Canvas:
     """The table in memory 1, two rows a cell, which the first input read picks from.
 
     The inputs go to memory 2 before the table is written.  An ``s`` swaps one in
     for its ``X``, back out for pointer 1 to walk, and in again for the ``x``.  The
     last input read has no block on the index line: its ``X`` ends the table, and a
-    0 walks the row of ``1`` between the two halves of the memory.
+    0 walks the row of ``1`` between the two halves of the memory.  The paths join
+    past the line's east end and turn onto it.  A vertical block runs down ``deep``
+    cells at most: a longer one tests its input again.
     """
     first, *rest = used
-    # Two rows of memory fewer than square: the index line's blocks are as wide.
-    high = (len(used) - 3) // 2
-    if high < 1:
-        return None
     table = read_at(truth_table, used, n)
     half = len(table) // 2
     codes = [_CODES[table[at] + table[at + half]] for at in range(half)]
@@ -222,11 +224,10 @@ def _paired(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
     for i in range(n):
         canvas[(3 + 3 * i, rows)] = _INPUT
         _put(canvas, 4 + 3 * i, rows, "s2")
-    _put(canvas, 1, rows + 1, "Xs" + "1" * wide + "sX")
-    _put(canvas, 0, rows + 2, "\\")
-    _put(canvas, wide + 4, rows + 2, "\\s")
-    line = rows + 4
-    x = 6
+    line = rows + 3
+    for y, text in enumerate(_DECODER, line - 1):
+        canvas.update({(x, y): ch for x, ch in enumerate(text) if ch != " "})
+    x = len(_DECODER[1])
     for i in range(first + 1, used[-1]):
         if i in horiz:
             span = 1 << horiz.index(i)
@@ -235,19 +236,26 @@ def _paired(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
             _put(canvas, x + 1, line + 1, "\\" + "." * (span + 2) + "/")
             x += span + 6
         elif i in vert:
-            depth = 1 << vert.index(i)
-            _put(canvas, x, line, "sxXs")
-            _put(canvas, x + 1, line - 1, "/\\")
-            _put(canvas, x + 1, line + 1, "ss")
-            for m in range(2, depth + 2):
-                _put(canvas, x + 1, line + m, "1.")
-            _put(canvas, x + 1, line + depth + 2, "\\/")
-            x += 4
+            left = 1 << vert.index(i)
+            canvas[(x, line)] = "s"
+            while left:
+                x, depth = x + 2, min(left, deep)
+                left -= depth
+                _put(canvas, x - 1, line, "xX")
+                _put(canvas, x - 1, line - 1, "/\\")
+                _put(canvas, x - 1, line + 1, "ss")
+                for m in range(2, depth + 2):
+                    _put(canvas, x - 1, line + m, "1.")
+                _put(canvas, x - 1, line + depth + 2, "\\/")
+            canvas[(x + 1, line)] = "s"
+            x += 2
         _put(canvas, x, line, "2")
         x += 1
     _put(canvas, x, line, "1")
-    for y, text in enumerate(_DECODER, line - 1):
-        canvas.update({(x, y): ch for x, ch in enumerate(text) if ch != " "})
+    end = max(x + 1, wide + 4)
+    _put(canvas, 1, rows + 1, "Xs" + "1" * wide + "s")
+    for y, ch in enumerate("Xs/", rows + 1):
+        canvas[(end, y)] = ch
     return canvas
 
 
