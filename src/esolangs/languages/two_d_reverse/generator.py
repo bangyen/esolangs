@@ -145,10 +145,12 @@ def _index(
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     used = essential_inputs(truth_table, n)
+    lookup = _lookup(truth_table, n, used)
+    area = (max(x for x, _ in lookup) + 1) * (max(y for _, y in lookup) + 1)
     raced = (
         _constant(truth_table, n),
-        _lookup(truth_table, n, used),
-        _diagram(truth_table, n),
+        lookup,
+        _diagram(truth_table, n, area),
         _summed(truth_table, n, used),
     )
     layouts = (_render(canvas) for canvas in raced if canvas is not None)
@@ -206,12 +208,13 @@ def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
     return canvas
 
 
-def _diagram(truth_table: str, n: int) -> _Canvas | None:
+def _diagram(truth_table: str, n: int, most: int) -> _Canvas | None:
     """The quasi-reduced diagram flowing east.
 
     Level d's nodes sit on rows ``_PITCH`` or more apart, pointer 1 on input
     d: ``X`` turns 0 north and 1 south onto the edge rows beside the node.
-    None if a join lacks a row, or for a constant, which has no test.
+    None if a join lacks a row, for a constant, which has no test, or past ``most``
+    cells: drawn in full, random tables took 7.4 times the work for two inputs more.
     """
     ids = subtree_ids(truth_table)
     if ids[0][0] < 2:
@@ -248,6 +251,8 @@ def _diagram(truth_table: str, n: int) -> _Canvas | None:
             canvas[(x, row)] = "1"
         d += 1
         x, rows = _spread(canvas, final, levels[d], x + 1)
+        if x * (max(rows.values()) + 1) > most:
+            return None
 
 
 def _branch(

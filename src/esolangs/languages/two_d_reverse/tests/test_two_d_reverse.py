@@ -126,7 +126,7 @@ def test_every_route_answers_every_row() -> None:
                 continue
             used = essential_inputs(table, n)
             routes = (_lookup(table, n, used), _summed(table, n, used))
-            for canvas in filter(None, (*routes, _diagram(table, n))):
+            for canvas in filter(None, (*routes, _diagram(table, n, 1 << 30))):
                 _answers(str(_render(canvas).source).split("\n"), table)
 
 
