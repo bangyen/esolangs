@@ -49,13 +49,16 @@ def shakespeare(truth_table: str) -> str:
     if (answer := constant_output(truth_table)) is not None:
         noun = "joy" if answer == "1" else "zero"
         return f"{_HEAD}Ajax:{LISTEN * n}You are {noun}.Open your heart."
-    essential = essential_inputs(truth_table, n)
-    table = read_at(truth_table, essential, n)
-    used = [position in essential for position in range(n)]
-    plays = [_recalled(table, used)]
-    plays += [stored_play(table, used, _cast_pool(), size) for size in PRIMES]
-    if (found := machine(table)) is not None:
-        plays.append(walk_play(found, n, essential, _HEAD))
+    plays = []
+    # With every input read, equal rows can make fewer words or a smaller machine.
+    # A random table of seven inputs, one ignored: 1,493 chars, or 1,336 reading it.
+    for kept in (essential_inputs(truth_table, n), list(range(n))):
+        table = read_at(truth_table, kept, n)
+        used = [position in kept for position in range(n)]
+        plays.append(_recalled(table, used))
+        plays += [stored_play(table, used, _cast_pool(), size) for size in PRIMES]
+        if (found := machine(table)) is not None:
+            plays.append(walk_play(found, n, kept, _HEAD))
     if (found := paired(truth_table, n)) is not None:
         plays.append(halves_play(found, n, _HEAD))
     return min(plays, key=len)
