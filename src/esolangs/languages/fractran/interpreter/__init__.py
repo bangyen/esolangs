@@ -270,7 +270,7 @@ class _Machine:
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture the register as the integer it is, whichever evaluator runs.
 
-        Exponent pairs charged ~61 bits where the packed routes hold ~6T.
+        Exponent pairs charged ~61 bits where the packed routes hold up to ~300T.
         """
         register = WorkspaceVariant("integer", (self.value,))
         accepted = self._writer.accepted

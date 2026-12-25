@@ -5,12 +5,12 @@ Where few weighted sums of the inputs decide the table, they add up on the
 prime 3, and a fraction a run of equal answers tests the sum
 (:func:`_counted`; majority at n=12: 57 chars).  From five inputs the answers
 may be exponents, several words a fraction, and the row the exponent of 5 that
-picks one (:mod:`~esolangs.languages.fractran.packed`; random at n=12: 3,786
+picks one (:mod:`~esolangs.languages.fractran.packed`; random at n=12: 3,256
 chars).
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 120 chars,
-    n=10 random 1847: 1,491 chars. Constants at n=8 take 71/75 chars.
+    n=10 random 1847: 1,274 chars. Constants at n=8 take 71/75 chars.
 """
 
 from __future__ import annotations

@@ -1,23 +1,20 @@
 """Prime exponents hold words of answers, several a fraction, another the row."""
 
 from collections.abc import Iterator
-from decimal import Decimal
 
 from esolangs.generation.fraction_templates import fraction_template
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import TemplateLayout
 from esolangs.runtime.memory import format_integer
 
-#: Answers one chunk rule moves: up to fifteen firings for a digit.
-CHUNK = 4
 
+def bank_shape(n: int) -> tuple[int, int]:
+    """Return the answers in a word and in a chunk, which one rule moves.
 
-def bank_width(n: int) -> int:
-    """Cap literal integers at O(2**n) bits and trim a decimal-width crossing."""
-    width = min(n, 4) if n < 7 else n
-    return width - (
-        Decimal((1 << width) - 1).adjusted() > Decimal(1 << (width - 1)).adjusted()
-    )
+    A word is an exponent under ``2**(n + 4)``, so the integers stay O(2**n)
+    bits; a chunk's digit takes up to ``2**chunk - 1`` firings.
+    """
+    return (n + 4, 8) if n > 8 else (n if n > 6 else 4, 4)
 
 
 def power(base: int, exponent: int) -> str:
@@ -35,9 +32,9 @@ def conversions(primes: list[int]) -> Iterator[str]:
         yield f"{power(5, 2 << rank)}/{prime}"
 
 
-def decoder() -> Iterator[str]:
+def decoder(chunk: int) -> Iterator[str]:
     """Test the addressed bit before clearing each remaining set bit."""
-    for offset in reversed(range(CHUNK)):
+    for offset in reversed(range(chunk)):
         digit = power(3, 1 << offset)
         address = power(5, 2 * offset + 1)
         yield f"2/{digit}*{address}"
@@ -50,7 +47,7 @@ def word(answers: str) -> int:
     return int(answers[::-1] or "0", 2)
 
 
-def mover(banks: list[int], swap: int, width: int) -> Iterator[str]:
+def mover(banks: list[int], swap: int, width: int, chunk: int) -> Iterator[str]:
     """Move the addressed chunk to prime 3 and clear every other one.
 
     Chunks run down from the highest address.  Those above the addressed one
@@ -59,9 +56,9 @@ def mover(banks: list[int], swap: int, width: int) -> Iterator[str]:
     drops below every guard and the rest clear.
     """
     for rank in reversed(range(len(banks))):
-        for offset in reversed(range(0, width, CHUNK)):
+        for offset in reversed(range(0, width, chunk)):
             digit = power(banks[rank], 1 << offset)
-            address = 2 * (rank * width + offset + CHUNK)
+            address = 2 * (rank * width + offset + chunk)
             guard = power(5, address)
             yield f"3*{power(swap, address)}/{guard}*{digit}"
             yield f"1/{guard}"
@@ -77,21 +74,21 @@ def packed(table: str, n: int, primes: list[int]) -> TemplateLayout:
     kept = essential_inputs(table, n)
     table = read_at(table, kept, n)
     # About sqrt(T)/n words would be shortest, but not poly n steps.
-    size, width = max(2, len(kept) - 7), bank_width(len(kept))
+    size, (width, chunk) = max(2, len(kept) - 7), bank_shape(len(kept))
     banks, (swap, marker, *rest) = primes[:size], primes[size:]
     rest = rest[: len(kept) - 1]
     inputs = [1] * n
     for depth, base in zip(kept, (*rest, 25), strict=True):
         inputs[depth] = base
     span = size * width
-    floor = 2 * (span + CHUNK)
+    floor = 2 * (span + chunk)
     fractions = [f"5/{swap}", *conversions(rest)]
     for lo in reversed(range(0, len(table), span)):
         words = (word(table[at : at + width]) for at in range(lo, lo + span, width))
         held = [power(b, w) for b, w in zip(banks, words, strict=True) if w]
         fractions.append(f"{'*'.join(held) or 1}/{power(5, floor + 2 * lo)}")
-    fractions.append(f"{power(5, 2 * CHUNK)}/{marker}")
-    fractions.extend(mover(banks, swap, width))
-    fractions.extend(decoder())
+    fractions.append(f"{power(5, 2 * chunk)}/{marker}")
+    fractions.extend(mover(banks, swap, width, chunk))
+    fractions.extend(decoder(chunk))
     root = f"{power(5, floor + 1)}*{marker}"
     return fraction_template(inputs, fractions, root=root)

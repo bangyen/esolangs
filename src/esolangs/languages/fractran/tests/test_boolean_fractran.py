@@ -215,7 +215,7 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
     template = fractran(table)
     assert template.split()[0].split("*").count("1^$") == 3
     # The first two words are zeros, so their fraction only takes the address.
-    assert " 1/5^20 " in template
+    assert " 1/5^24 " in template
     for row, answer in enumerate(table):
         code = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * 9, _bits(row, 9))
         io = ScriptedIO()
