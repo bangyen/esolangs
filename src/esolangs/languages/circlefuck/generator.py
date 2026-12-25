@@ -87,15 +87,18 @@ def _summed(table: str, n: int, used: list[int]) -> str | None:
 
     One loop reads every input: its weight is a cell of the tail, and its byte's
     low bit moves the weight over a cell and adds it to the digit.  Where an input
-    is ignored every cell holds one more, for a zero would end the loop.
+    is ignored every cell is offset, for a zero would end the loop.
     """
     programs = []
     for weights, low, entries in signed_sums(input_weights(table, n, essential=used)):
         if len(entries) > 256:
             continue
-        spare = next(k for k in range(256) if all((w + k) % 256 for w in weights))
+        spare = 0
+        if not all(weights):
+            # One past the nearer end of the weights, so no cell comes to zero.
+            spare = min(1 - min(0, *weights), -1 - max(0, *weights), key=abs)
         cells = "".join(_byte((w + spare) % 256) for w in reversed(weights))
-        add = f"{_PARITY}<[->>{'-' * spare}[->+<]<<]}}"
+        add = f"{_PARITY}<[->>{('-' if spare > 0 else '+') * abs(spare)}[->+<]<<]}}"
         code = f"<<[{add}}}}}<]}}[-<}}]<.@"
         programs.append(f"{code}{entries[::-1]}\\0{cells}{_byte(-low % 256)}")
     return min(programs, key=len, default=None)
