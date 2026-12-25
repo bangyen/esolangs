@@ -54,7 +54,8 @@ eight rows would take 2,048.  A second value at its least cost saves 6.5% (2026-
 IEBEL: a load holds
 twelve rows since 2026-12-25, eight in its value and four in the jump it takes when
 its register was marked (notes/iebel-jumps/).  Eight in the jump would take 256
-lines to land on, 1,792 characters of some 5,000 at n=12.
+lines to land on, 1,792 characters of some 5,000 at n=12.  Through n=10 eight rows a
+load with no jump after a bank are shorter (0.85 at n=8).
 Monotonic Boolfuck: a
 word has had no blank cells since 2026-12-25, 1.5 characters a row, and no word
 at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/); the rest at n=12 is 1,250
