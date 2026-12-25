@@ -1,10 +1,10 @@
 """Inject Boolean program generator: a loop that halves the table by each input.
 
 ``t`` holds the table, and each pass reads an input and keeps one half of it
-(:func:`_loop`), until the read past the last input ends the loop.  From eight
-inputs a symbol stands for five rows, expanded first (:func:`_packed`).  A
+(:func:`_loop`), until the read past the last input ends the loop.  From seven
+inputs a symbol stands for up to six rows, expanded first (:func:`_packed`).  A
 table that few states answer races a loop that moves a state letter
-(:func:`_walk`): two adjacent ones at n=12, 1,092 -> 141 chars.  Ignored
+(:func:`_walk`): two adjacent ones at n=12, 962 -> 141 chars.  Ignored
 inputs before the first essential one are read ahead of the loop, all of them
 for a constant.
 
@@ -14,7 +14,7 @@ Size:
     At most T + 92 characters from n=2 (the loop);
     n=8 constant zero: 92 chars; n=8 parity: 135 chars, n=8 and: 132 chars;
     n=4 random 1847: 108 chars,
-    n=10 random 1847: 480 chars, n=12 random 1847: 1,092 chars.
+    n=10 random 1847: 419 chars, n=12 random 1847: 962 chars.
 
 Decisions:
     Counted regex repetition uses the spec-permitted optional Python feature
@@ -40,6 +40,9 @@ __all__ = ["inject"]
 
 _ALPHABET = string.ascii_letters
 _CONSTANTS = {"o", "t", "z"}
+
+#: Rows a symbol may stand for: the letters and signs after ``>`` cover six.
+_SIZES = range(2, 7)
 
 
 class _Names:
@@ -108,8 +111,7 @@ def _programs(truth_table: str) -> list[str]:
     table = truth_table[: 1 << n - first]
     rows = _bit_reversed(table)
     programs = [_loop([], rows)]
-    if len(rows) >= _PACKS_FROM:
-        programs.append(_loop(*_packed(rows)))
+    programs += [_loop(*_packed(rows, size)) for size in _SIZES]
     if (found := machine(table)) is not None:
         programs.append(_walk(found))
     return [reads + program for program in programs]
@@ -150,52 +152,39 @@ def _bit_reversed(table: str) -> str:
     return "".join(table[int(format(p, f"0{n}b")[::-1], 2)] for p in range(1 << n))
 
 
-#: Rows a symbol stands for: the characters from ``_`` to ``~`` cover five.
-_ROWS = 5
+def _windows(size: int) -> str:
+    """Return bits in which every run of ``size`` occurs once, a one preferred."""
+    bits = "0" * size
+    seen = {bits}
+    while True:
+        last = bits[len(bits) - size + 1 :]
+        fresh = [bit for bit in "10" if last + bit not in seen]
+        if not fresh:
+            return bits
+        seen.add(last + fresh[0])
+        bits += fresh[0]
 
-#: The first of them.
-_FIRST = ord("_")
 
-#: The least table the expansion's 180 characters pay for.
-_PACKS_FROM = 256
+def _packed(rows: str, size: int) -> tuple[list[str], str]:
+    """Return the lines that expand block ``t``, and its text: ``size`` rows a symbol.
 
-
-def _gray_class(at: int) -> str:
-    """Return the symbols whose Gray code has bit ``at``, as a regex class body.
-
-    Symbol v stands for ``v ^ v >> 1``, whose bit ``at`` is set on one run of
-    ``2**(at + 1)`` in each ``2**(at + 2)``: half the runs of a binary code.
+    Behind the table stand every symbol, by where its rows start in
+    :func:`_windows`, and those bits, so a symbol's rows are as far past its place
+    there for all.  One line puts them in, and one drops what is behind the table.
+    Rows past the last whole symbol stay.
     """
-    run, size = 2 << at, 1 << _ROWS
-    parts = []
-    for start in range(run // 2, size, 2 * run):
-        stop = min(start + run, size) - 1
-        low, high = chr(_FIRST + start), chr(_FIRST + stop)
-        parts.append(low + "-" * (stop - start > 1) + high * (stop > start))
-    return "".join(parts)
-
-
-def _packed(bits: str) -> tuple[list[str], str]:
-    """Return the lines that expand block ``t``, and its text.
-
-    Every symbol, a non-digit, gets a zero a row in front, then one line a row
-    turns its zero into a one.  Bits past the last whole symbol stay.
-    """
-    lines = [rf"inject t=(\D)/{'0' * _ROWS}\1"]
-    lines += [
-        rf"inject t=0({'.' * at}[{_gray_class(at)}])/1\1"
-        for at in reversed(range(_ROWS))
+    count = 1 << size
+    bits = _windows(size)
+    # The last characters of ASCII: no digits, and no line break.
+    symbols = [chr(ord("~") + 1 - count + at) for at in range(count)]
+    names = {bits[at : at + size]: symbol for at, symbol in enumerate(symbols)}
+    whole = len(rows) - len(rows) % size
+    text = [names[rows[at : at + size]] for at in range(0, whole, size)]
+    lines = [
+        rf"inject t=(\D)(?=.*\1.{{{count - 1}}}(.{{{size}}}))/\2",
+        r"inject t=\D.*/",
     ]
-    lines.append(r"inject t=\D/")
-    whole = len(bits) - len(bits) % _ROWS
-    text = []
-    for start in range(0, whole, _ROWS):
-        # Undo ``v ^ v >> 1`` from the top bit down.
-        value = 0
-        for bit in bits[start : start + _ROWS]:
-            value = 2 * value + (int(bit) ^ value & 1)
-        text.append(chr(_FIRST + value))
-    return lines, "".join(text) + bits[whole:]
+    return lines, "".join([*text, rows[whole:], *symbols, bits])
 
 
 def _walk(found: Machine) -> str:

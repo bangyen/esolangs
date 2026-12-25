@@ -11,7 +11,7 @@ admitted = 2026-09-01T10:54:08-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds five rows, expanded first; a table few states answer moves a state letter an input at a time"
+qualification = "one table block halved by `O(n)` conditional substitutions; from seven inputs a symbol holds up to six rows, expanded first; a table few states answer moves a state letter an input at a time"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
@@ -99,7 +99,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 480
+size = 419
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -108,7 +108,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 1092
+size = 962
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -124,7 +124,7 @@ unit = "commands"
 
 [resource_evidence.workspace]
 # The loop holds the T-character table and its fixed text; the packed loop
-# adds its symbols.
+# adds at most 133 characters behind it.
 growth = "linear"
 unit = "bits"
 
@@ -148,10 +148,23 @@ tests = [
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1116, after = 480, unit = "chars" }
+source = { before = 1116, after = 419, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.inject.generator:inject_request"
 notes = "The loop's table was one 0 or 1 a row. A symbol now stands for five rows: one inject puts five zeros before every symbol, one a row turns its zero into a one when the symbol is in a class, and one drops the symbols. Gray-code numbering halves the ranges a class needs. The 180 characters of expansion pay from n=8. Choosing one to eight rows a symbol by the table's size saves 2.9% more over the benchmark tables, under the bar."
+
+[ablations.windows_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 1092, after = 962, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.inject.generator:inject_request"
+notes = "A symbol of five rows took a line a row, each with a class of up to sixteen ranges, 180 characters. One line now copies a symbol's rows from behind the table, where every symbol stands in the order of its rows in a string that holds each run of k bits once: 186 characters at six rows. Three random tables at n=12: 1,092 -> 962 (0.881 on each), n=8 0.747, n=10 0.873, n=14 0.847, n=16 0.837; the 12 benchmark tables 0.950, five shorter, none longer. Script: notes/six-second/."
