@@ -5,16 +5,13 @@ A bare ``>`` takes its dimension from the byte it stands on (the interpreter's
 pointer by the bit read: dimension 1 for a one, 0 for a zero.  ``{d`` loops on
 a *coordinate* (its ``{`` arm), so a node runs the child whose coordinate is 1.
 
-Where shorter, a byte holds eight entries (:func:`_packed`) and the reads double
-a coordinate to index it, or the inputs each step it by 1 or -1 along the answers
-by their sum (:func:`_summed`).
-
-A painted slot's key costs about n workspace bits, so from eleven live inputs
-the tree over the first ones selects the block of bytes painted.
+Where shorter, a byte holds eight entries (:func:`_packed`) and one loop of reads
+doubles a coordinate to index it, or the inputs each step it by 1 or -1 along the
+answers by their sum (:func:`_summed`).
 
 Size:
-    O(T): four characters a byte; n=10 random 1847: 745 chars,
-    n=10 and: 93 chars, n=10 majority: 93 chars, n=11 random 1847: 1,435 chars.
+    O(T): four characters a byte; n=10 random 1847: 660 chars,
+    n=10 and: 93 chars, n=10 majority: 93 chars, n=11 random 1847: 1,172 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
 
@@ -24,8 +21,8 @@ Decisions:
 """
 
 import re
-from collections.abc import Callable, Sequence
-from itertools import pairwise
+from collections.abc import Sequence
+from itertools import groupby, pairwise
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import constant_output
@@ -85,28 +82,15 @@ def _program(truth_table: str, width: int | None) -> str:
 
 
 def _tree(table: str, skips: Sequence[str]) -> str:
-    """Branch on each input and print at the leaf."""
-
-    def leaf(depth: int, rows: str) -> str | None:
-        if (bit := constant_output(rows)) is None:
-            return None
-        return "".join(f"d{skip}" for skip in skips[depth + 1 :]) + f":{bit}."
-
-    return _branched(table, skips, leaf)
-
-
-def _branched(
-    table: str, skips: Sequence[str], leaf: Callable[[int, str], str | None]
-) -> str:
-    """Branch on the inputs until ``leaf(depth, rows)`` has code for the rows.
+    """Branch on each input and print at the leaf.
 
     A leaf stands at the origin with coordinates 0 and 1 clear.  The inputs
     ignored before a node are read ahead of it.
     """
 
     def node(depth: int, rows: str) -> str:
-        if (code := leaf(depth, rows)) is not None:
-            return skips[depth] + code
+        if (bit := constant_output(rows)) is not None:
+            return "d".join(skips[depth:]) + f":{bit}."
         half = len(rows) // 2
         zero, one = rows[:half], rows[half:]
         if _agree(zero, one):
@@ -131,23 +115,29 @@ def _cells(characters: Sequence[str]) -> str:
 def _packed(table: str, skips: Sequence[str]) -> str | None:
     """Store eight entries a byte; the last three inputs pick the bit.
 
-    None below three inputs.  From eleven, all but the last ``n - log n`` select
-    the block that is painted, as a program may write O(T) bits only.
+    None below three inputs.
     """
     n = len(skips) - 1
     if n < 3:
         return None
-    guards = (n - 1).bit_length() if n >= 11 else 0
+    paint = _cells([chr(_BYTE_BASE + v) if v else "" for v in _bytes(table)])
+    decode = _decode(skips[n - 2 :])
+    return f"{paint}{_index(skips[: n - 3])}{skips[n - 3]}>{_PLANE}{decode}."
 
-    def leaf(depth: int, rows: str) -> str | None:
-        if depth < guards:
-            return None
-        return _cells([chr(_BYTE_BASE + v) if v else "" for v in _bytes(rows)])
 
-    # The leaf follows the reads ignored before it.
-    paint = _branched(table, [*skips[:guards], ""], leaf)
-    index = _DOUBLE.join(skip + _READ for skip in skips[guards : n - 3])
-    return f"{paint}{index}{skips[n - 3]}>{_PLANE}{_decode(skips[n - 2 :])}."
+def _index(skips: Sequence[str]) -> str:
+    """Double the index and add an input for each of ``skips``.
+
+    Inputs alike in what is ignored before them share a loop, counted along a
+    dimension of its own.
+    """
+    code = ""
+    for skip, run in groupby(skips):
+        times, step = len(list(run)), _DOUBLE + skip + _READ
+        # The first index is 0, with nothing to double.
+        steps = step * times if code else (step * times).removeprefix(_DOUBLE)
+        code += min(steps, f"{'>5' * times}{{5<5{step}}}", key=len)
+    return code
 
 
 def _bytes(table: str) -> list[int]:

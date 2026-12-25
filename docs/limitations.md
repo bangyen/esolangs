@@ -464,8 +464,8 @@ the sparse suite executes packed programs.
 
 Of the 81 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
-`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Line`, `SendStuff` and `Tubes`
-`T log T`, `A Painter Ant` `sqrt T`, 73 `linear`), 43 are forced by mutable
+`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Dimensional`, `Line`, `SendStuff`
+and `Tubes` `T log T`, `A Painter Ant` `sqrt T`, 72 `linear`), 43 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,

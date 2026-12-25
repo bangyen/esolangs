@@ -14,7 +14,7 @@ admitted = 2022-05-09T19:20:51-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a tree branches on the coordinate a read moves along; where shorter, the reads double an index over bytes of eight entries, the tree over the first inputs selecting the block painted from eleven, or step along the answers by a sum of the inputs"
+qualification = "a tree branches on the coordinate a read moves along; where shorter, one loop of reads doubles an index over bytes of eight entries, or they step along the answers by a sum of the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 37 }
@@ -47,6 +47,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.read_loop_20261225]
+kind = "replay"
+baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2475, after = 2194, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 193, 604, 1949]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.dimensional.generator:dimensional_request"
+notes = "Each index input's read and doubling stood in the text, 20 chars, and from eleven inputs a tree over the first ones, 247 chars at n=12, chose the block painted. One loop counted along a coordinate now reads them all, 43 chars for nine, and every byte is painted. 0.887 on three random tables at n=12, 0.963 at n=14, 0.915 over the 12 benchmark tables. The tree had held the workspace to O(T) bits; without it each of T/8 bytes is keyed by its address, T log T. brackets at n=12 is 1,356 for 1,001, its equal blocks no longer shared."
+
 [audits]
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-28
@@ -68,7 +81,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 745
+size = 660
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -93,7 +106,7 @@ construction = "esolangs.languages.dimensional.generator:dimensional_request"
 arity = 11
 rule = "random"
 seed = 1847
-size = 1435
+size = 1172
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -109,9 +122,8 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The byte lookup paints T/8 bytes of about n+12 bits each, and from eleven inputs
-# a block of T/n entries.
-growth = "linear"
+# The byte lookup paints T/8 bytes, each keyed by its address: about n+12 bits.
+growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
