@@ -8,7 +8,11 @@ import pytest
 from esolangs.exceptions import InputExhaustedError
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import read_at
-from esolangs.languages.at_slash_quote.generator import _lettered, at_slash_quote
+from esolangs.languages.at_slash_quote.generator import (
+    _climbed,
+    _lettered,
+    at_slash_quote,
+)
 from esolangs.languages.at_slash_quote.interpreter import (
     _Machine,
     _prepare_tile,
@@ -143,11 +147,11 @@ def test_answers_do_not_depend_on_where_a_write_shows() -> None:
 
 
 @pytest.mark.parametrize("n", [5, 6, 7])
-def test_the_letters_answer_every_row(n: int) -> None:
-    """Every letter reaches the decoder, with inputs ignored around the reads."""
+def test_four_rows_answer_as_digits_or_letters(n: int) -> None:
+    """Every row is read, and every letter carried, with inputs ignored around."""
     table = "".join(random.Random(n).choices("01", k=1 << n))
     used = [1, *range(3, n + 2)]
-    code = _lettered(table, used, n + 3)
+    code, digit_code = (f(table, used, n + 3) for f in (_lettered, _climbed))
     # Letters the other way round answer other rows.
     letters = "ABCDEFGHIJKLMNOP"
     broken = code.replace(letters, letters[::-1])
@@ -157,6 +161,7 @@ def test_the_letters_answer_every_row(n: int) -> None:
         for stream, digit in zip(used, f"{row:0{n}b}", strict=True):
             digits[stream] = digit
         assert _out(code, "".join(digits)) == table[row]
+        assert _out(digit_code, "".join(digits)) == table[row]
         wrong += _out(broken, "".join(digits)) != table[row]
     assert wrong
 

@@ -22,7 +22,7 @@ folding_constant_local = "constant_output"  # a constant half still takes a cell
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; from about six inputs the cell is a letter for four rows, carried to a decoder where the last two inputs pick one; a table few states answer is walked by a block a state"
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; from six inputs the last two pick one of four table rows, and from about nine the cell is a letter for four rows, carried to a decoder where they pick one; a table few states answer is walked by a block a state"
 
 [evidence]
 version = 1
@@ -60,7 +60,21 @@ band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
-notes = "A cell held one answer, on 16 of 20 rows at n=12. It now holds a letter for four rows. The pointer swaps the letter ahead of itself down to a row of quotes, where the three headings it may have join, and one loop carries it along that row to its like among sixteen, which turns it up into the wall that ends the loop. The last two inputs pick there. Random tables: 0.489 of the cells at n=12, 0.474 at n=13, 0.462 at n=14, 0.660 at n=10; the 12 benchmark tables 0.537 at n=12, none longer. The table folded in 4, 8 or 16 rows saved nothing at n=12 beside it and is gone: full random tables take 7 to 21% more cells at n=6 to 8. A row at n=12 takes some 2,400 steps. Script: notes/at-slash-letters/."
+notes = "A cell held one answer, on 16 of 20 rows at n=12. It now holds a letter for four rows. The pointer swaps the letter ahead of itself down to a row of quotes, where the three headings it may have join, and one loop carries it along that row to its like among sixteen, which turns it up into the wall that ends the loop. The last two inputs pick there. Random tables: 0.489 of the cells at n=12, 0.474 at n=13, 0.462 at n=14, 0.660 at n=10; the 12 benchmark tables 0.537 at n=12, none longer. The table folded in 4, 8 or 16 rows saved nothing at n=12 beside it and went; four rows came back for n=6 to 8 ([ablations.four_rows_20261225]). A row at n=12 takes some 2,400 steps. Script: notes/at-slash-letters/."
+
+[ablations.four_rows_20261225]
+kind = "replay"
+baseline_revision = "86ec05771220862246c066e3b11fb6b5ca6aa800"
+witness = { arity = 8, rule = "random", seed = 1847 }
+rows = [0, 85, 170, 255]
+source = { before = 828, after = 720, unit = "cells" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+notes = "The letters' walk without its decoder, a cell an answer. A layout's size depends on its inputs alone: 0.933, 0.830 and 0.870 of the cells at n=6, 7 and 8 on random tables, and 1.048 at n=9, where the letters win. Eight and sixteen rows are never the least beside both."
 
 [resource_evidence]
 version = 3
