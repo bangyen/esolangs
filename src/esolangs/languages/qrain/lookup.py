@@ -16,12 +16,18 @@ _ONE_ARM = ",>+<[->->"
 _ZERO_ARM = "]>[->"
 #: The digit of the two rows' answers.
 _DIGIT = {"00": 0, "01": 1, "10": 2, "11": 3}
-#: Empty a digit's queue: the shortest string that does, by length up.
-_CLEAR = "[-+-]+-[-]"
+#: Turn a queue one place, its front bit going behind inverted; an empty one stays.
+#: Digit ``d`` is a 1 and 0s, ``d`` bits in all.
+_TURN = "+-"
+#: Empty a digit's queue.  The loop drops each 1 and turns the rest, which leaves
+#: nothing or, of a 3, ``01``; one more turn makes that ``11``.
+_CLEAR = f"[-{_TURN}]{_TURN}[-]"
 #: A digit to its first row's answer, complemented; after ``_SECOND``, to its second
-#: row's.  The shortest such pair, by length up.
-_FIRST = "+-+-[-]+"
-_SECOND = "+-"
+#: row's.  Turned twice, 0 to 3 are empty, ``1``, ``01`` and ``001``, and three times
+#: empty, ``0``, ``11`` and ``011``: ``[-]`` empties the queues of 1s alone, and the
+#: ``+`` puts a 1 at the front of those.
+_FIRST = f"{2 * _TURN}[-]+"
+_SECOND = _TURN
 #: At a digit, its clear neighbour and the last input's clear cell: a flag on
 #: the neighbour says the input was 0, and either way ends with the byte's low
 #: bit gone.  The neighbour then takes the answer, ahead of the byte's tail.
