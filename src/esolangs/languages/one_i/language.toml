@@ -10,17 +10,17 @@ folding_constant_local = "constant_output"  # a node reads the rest and pushes t
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node pushes its two child functions and B? invokes one; a leaf reads the last input, takes the last two by arithmetic, or pushes many rows as the digits of one Gaussian integer under one loop that finds the row's, and constants drain the remaining inputs; where shorter, inputs are summed at weights of either sign and the sum is compared with each change of its outputs, or one function steps a state machine once an input"
+qualification = "a node pushes its two child functions and B? invokes one; a leaf reads the last input, and constants drain the remaining inputs; where shorter, a stack holds a number for every two rows, under one loop that drops as many as the index of the other inputs, or inputs are summed at weights of either sign and the sum is compared with each change of its outputs, or one function steps a state machine once an input"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
-"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 10 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 19 }
-"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 10 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 25 }
+"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 18 }
+"00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 19 }
+"00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 10, "5" = 10, "6" = 14, "7" = 14 }, source_units = 35 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 10, "3" = 10 }, source_units = 13 }
+"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 10, "7" = 10 }, source_units = 31 }
 "0110100110010110" = { commands_by_row = { "0" = 144, "1" = 144, "2" = 144, "3" = 144, "4" = 144, "5" = 144, "6" = 144, "7" = 144, "8" = 144, "9" = 144, "10" = 144, "11" = 144, "12" = 144, "13" = 144, "14" = 144, "15" = 144 }, source_units = 52 }
-"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 37 }
-"11111110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 20 }
+"1101001101101101" = { commands_by_row = { "0" = 51, "1" = 51, "2" = 61, "3" = 61, "4" = 71, "5" = 71, "6" = 81, "7" = 81, "8" = 91, "9" = 91, "10" = 101, "11" = 101, "12" = 111, "13" = 111, "14" = 121, "15" = 121 }, source_units = 63 }
+"11111110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 27 }
 
 [ablations]
 archive_refs = [
@@ -41,18 +41,18 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
 
-[ablations.gaussian_words]
+[ablations.stacked_pairs_20261225]
 kind = "replay"
-baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2886, after = 2546, unit = "chars" }
+baseline_revision = "718276fb163830995973fb6aedd859903672976e"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 9757, after = 4174, unit = "chars" }
 budget = 30
 band = "fast"
-rows = [0, 1, 341, 1023]
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.one_i.generator:one_i_request"
-notes = "A leaf held two or four rows. It can now be a word of 128, whose number holds two rows a binary digit, as its real and imaginary parts, under one loop that drops the top digit and doubles until the row's leads. Digits are signed, and the number is turned by i or reflected so that i+ adds each. Three random tables at n=12 are 0.820 of the characters. Leaves of four rows by arithmetic stay beside it for their steps, 0.756 on two benchmark tables with no program longer."
+notes = "128 rows were one number, 2.4 characters a row. A stack holds a number for every two rows, a copy of the one before with c, / or both for the answers that change, a character a row, and one loop drops as many as the index says. 0.43 on three random tables at n=12 and at n=14, 0.835 over the 12 benchmark tables, five of them shorter; select is longer, 280 to 293 at n=12, as leaves of four rows by arithmetic fell under the bar beside the stack and went with the words. A random row runs about 11,300 steps at n=12."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -82,7 +82,7 @@ construction = "esolangs.languages.one_i.generator:one_i_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2546
+size = 1114
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_i.generator:one_i_request"
@@ -92,13 +92,13 @@ version = 3
 construction = "esolangs.languages.one_i.generator:one_i_request"
 
 [resource_evidence.execution]
-# Linear for a sum, whose L is O(T); a tree, over words of a fixed size or not,
-# and a walk are O(n).
+# The stack's loop drops up to T/2 numbers, and a sum's L is O(T); a tree and a
+# walk are O(n).
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Two retained functions a level, a leaf and one frame; a sum's or a walk's stack
+# T/2 numbers of two bits; two retained functions a level, a leaf and one frame; a sum's or a walk's stack
 # holds the numbers its own text builds.
 growth = "linear"
 unit = "bits"
