@@ -115,12 +115,14 @@ def _coded(pairs: _Pairs, wanted: dict[int, int]) -> dict[int, int]:
         zero, one = pairs[node]
         for key in product((zero, None), (one, None)):
             waiting[key].append(node)
+    left = set(range(len(pairs))) - codes.keys()
     code = 0
-    while len(codes) < len(pairs):
+    while left:
         nodes = waiting[_sent(points, code)]
         while nodes and nodes[-1] in codes:
             nodes.pop()
         if nodes:
+            left.remove(nodes[-1])
             place(nodes.pop(), code)
         code += 1
     return codes
