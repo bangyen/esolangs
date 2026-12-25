@@ -7,15 +7,14 @@ just the zero rows.  A tree of these selectors leaves the empty stack, printed
 pops what is left (``p`` per level); a node whose halves agree pops its input
 untested.
 
-Where shorter, :func:`paired_lookup` stores the table's runs of two rows a
-step, :func:`summed_lookup` the runs by a sum of the inputs at weights of
-either sign (``a < b`` on six bits each 3,070 -> 407 chars), and :func:`walk`
-walks a table few states answer.
+Where shorter, :func:`segment_lookup` stores the table a character a row (n=12
+random 10,452 -> 4,815 chars), :func:`summed_lookup` the runs by a sum of the
+inputs at weights of either sign (``a < b`` on six bits each 4,822 -> 407 chars),
+and :func:`walk` walks a table few states answer.
 
 Size:
-    32, 62 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
-    paired lookup); n=10 and: 70 chars, n=10 random 1847: 2,774 chars,
-    n=10 parity walked: 81 chars.
+    O(T), about 1.1 chars a row (the segments); n=10 and: 70 chars,
+    n=10 random 1847: 1,370 chars, n=10 parity walked: 81 chars.
 """
 
 from collections.abc import Sequence
@@ -52,24 +51,6 @@ def _finish(selected: str, n: int) -> str:
     return f"({selected}(i+-)+{'p' * n})"
 
 
-#: ``[a, b, ...] -> [2a + b, ...]``: the wiki's Addition, adding twice.
-_HORNER = "[d2ii2](1+di-)p"
-
-#: By the change in a pair of rows, the branch making it.  It leaves the kept
-#: input b on ``p``, b + 1 on ``pi``, b - 1 where b = 1 on ``pd`` and 0 on
-#: ``pp``; 0 counts +1, 1 counts -1 and 2 nothing.
-_PAIR = {
-    (1, -1): "p",
-    (-1, 1): "p-",
-    (-1, 0): "pi",
-    (1, 0): "pi-",
-    (0, 1): "pd",
-    (0, -1): "pd-",
-    (1, 1): "pp",
-    (-1, -1): "pp-",
-}
-
-
 def _forks(steps: Sequence[tuple[int, str]]) -> str:
     """Return forks taking each ``(j, branch)`` where the top is at least ``j``.
 
@@ -84,35 +65,63 @@ def _forks(steps: Sequence[tuple[int, str]]) -> str:
     return walk + "d" * (j - at) + branch + ")" * (len(steps) - 1)
 
 
-def paired_lookup(truth_table: str) -> str | None:
-    """Fold the essential inputs but the last into r and walk pairs of rows.
+#: Keep the stacks with a 0 on top, and pop it.
+_ZERO = "(p+dp-)"
 
-    Each input after the first adds by :data:`_HORNER`; an ignored one is
-    popped.  The last stays under r, and a step's branch comes from
-    :data:`_PAIR`; ``(1+d-)(1+di-)`` then sums the counts on ``[]``.  The table
-    needs two essential inputs.
+#: Inputs picking a row of a segment, whose stacks a run holds at once.
+_LOW = 8
+
+
+def _segment(rows: str) -> str:
+    """Push the runs of ones between the zeros of ``rows`` under the top.
+
+    The first run ends up highest.  A swap brings the top back over at most
+    eight pushes, the last of them going deepest.
+    """
+    runs = [len(run) for run in rows.split("0")]
+    text = ""
+    for end in range(len(runs), 0, -8):
+        *rest, deepest = runs[max(0, end - 8) : end]
+        text += "".join("q" + "i" * run for run in (*rest[::-1], deepest))
+        text += str(len(rest) + 2)
+    return text
+
+
+def segment_lookup(truth_table: str) -> str | None:
+    """Push the table's segment of the row, a character a row, and count down it.
+
+    The inputs fold into the segment's number ``h`` and the row in it, ``r``,
+    each new one adding to twice the last.  A walk over ``h`` pushes one segment
+    under ``r``.  A round of the loop takes 1 off ``r`` and passes one row: a 1
+    takes 1 off the run on top, a 0 pops it.  Row ``r`` is then a 1 where the run
+    left is positive.  The table needs two essential inputs.
     """
     n = _validate_truth_table(truth_table)
     kept = essential_inputs(truth_table, n)
     if len(kept) < 2:
         return None
-    entries = read_at(truth_table, kept, n)
+    table = read_at(truth_table, kept, n)
+    low = min(_LOW, len(kept) - 1)
+    size = 1 << low
     fold = ""
     for i in range(n):
         if i < kept[0]:
             fold += "p"
-        elif i not in kept:
-            fold += "2p" if i < kept[-1] else "3p2"
-        elif i not in {kept[0], kept[-1]}:
-            fold += _HORNER
-    pairs = [(0, 0), *zip(*[map(int, entries)] * 2, strict=True)]
-    steps = [
-        (j, _PAIR[new[0] - old[0], new[1] - old[1]])
-        for j, (old, new) in enumerate(pairwise(pairs))
-        if old != new
-    ]
-    # ``pp`` leaves a zero of its own at the bottom of the stack.
-    return _finish(f"{fold}{_forks(steps)}(1+d-)(1+di-)", n)
+        elif i < kept[-low]:
+            fold += (f"[d2ii2]{_ZERO}" if i in kept else "2p") * (i > kept[0])
+        elif i == kept[-low]:
+            fold += "2"
+        else:
+            fold += f"[d3ii3]{_ZERO}2" if i in kept else "3p2"
+    *segments, last = (
+        _ZERO + _segment(table[at : at + size]) for at in range(0, len(table), size)
+    )
+    walk = "".join(f"({segment}+d" for segment in segments) + last
+    # At most ``size`` runs are left under the one on top.
+    pops = 1 << low // 2
+    clear = f"q{'i' * (2 * size // pops)}[d{'2p' * pops}]{_ZERO}"
+    row = f"{fold}2{walk}{')' * len(segments)}[d2(d2+p+dp-)]{_ZERO}"
+    return _finish(f"{row}d{clear}", n)
 
 
 def _add(k: int) -> str:
@@ -180,5 +189,5 @@ def caballo_request(request: GenerationRequest) -> Program:
     table = request.table
     if len(set(table)) == 1:
         return caballo(table)
-    others = paired_lookup(table), summed_lookup(table), walk(table)
+    others = segment_lookup(table), summed_lookup(table), walk(table)
     return min([caballo(table), *filter(None, others)], key=len)

@@ -7,14 +7,14 @@ admitted = 2026-10-15T02:01:50-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it) and `(p+dp-)` (keeps a 0 and pops it) build a tree whose leaves are the empty stack or a 1; where shorter, a lookup folds all inputs but the last into the row r by Horner's rule and forks a +1 or -1 empty stack at each change of a pair of rows, d-stepping between them, or sums the inputs at weights of either sign and walks the runs of the answers by that sum, `(i+-)` beside n pops making the weight an answer; a table few states answer is walked instead, one loop round an input mapping the state on top"
+qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it) and `(p+dp-)` (keeps a 0 and pops it) build a tree whose leaves are the empty stack or a 1; where shorter, a lookup folds the inputs into a segment and a row r by Horner's rule, pushes that segment of the table as runs of ones and passes r rows in a loop, or sums the inputs at weights of either sign and walks the runs of the answers by that sum, `(i+-)` beside n pops making the weight an answer; a table few states answer is walked instead, one loop round an input mapping the state on top"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 29, "5" = 29, "6" = 41, "7" = 41 }, source_units = 40 }
 "00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 29 }
-"00110110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 48, "3" = 48, "4" = 56, "5" = 60, "6" = 60, "7" = 56 }, source_units = 53 }
-"0110" = { commands_by_row = { "0" = 16, "1" = 31, "2" = 31, "3" = 27 }, source_units = 30 }
-"01101001" = { commands_by_row = { "0" = 32, "1" = 47, "2" = 54, "3" = 50, "4" = 60, "5" = 56, "6" = 45, "7" = 60 }, source_units = 53 }
+"00110110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 40, "5" = 40, "6" = 40, "7" = 40 }, source_units = 65 }
+"0110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27 }, source_units = 38 }
+"01101001" = { commands_by_row = { "0" = 46, "1" = 60, "2" = 48, "3" = 54, "4" = 60, "5" = 60, "6" = 54, "7" = 68 }, source_units = 67 }
 "0110100110010110" = { commands_by_row = { "0" = 171, "1" = 171, "2" = 171, "3" = 171, "4" = 171, "5" = 171, "6" = 171, "7" = 171, "8" = 171, "9" = 171, "10" = 171, "11" = 171, "12" = 171, "13" = 171, "14" = 171, "15" = 171 }, source_units = 75 }
 "1101001101101101" = { commands_by_row = { "0" = 71, "1" = 75, "2" = 64, "3" = 80, "4" = 72, "5" = 76, "6" = 81, "7" = 85, "8" = 64, "9" = 80, "10" = 66, "11" = 73, "12" = 81, "13" = 85, "14" = 74, "15" = 90 }, source_units = 89 }
 "11111110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 31, "5" = 31, "6" = 43, "7" = 43 }, source_units = 42 }
@@ -41,19 +41,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-30" }
 
-[ablations.paired_rows]
+[ablations.table_segments]
 kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3540, after = 2774, unit = "chars" }
+baseline_revision = "718276fb163830995973fb6aedd859903672976e"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 10466, after = 4817, unit = "chars" }
 budget = 60
 band = "fast"
-rows = [0, 341, 682, 1023]
+rows = [0, 1365, 2730, 4095]
 seed = 1
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-25
 construction = "esolangs.languages.caballo.generator:caballo_request"
-notes = "The lookup folded every input into r and forked at each row whose answer changed. A paired lookup leaves the last essential input b under r, so one d steps two rows, and each of the eight changes to a pair is one branch of 1 to 3 chars: p leaves b, pi b+1, pd b-1 at b=1 alone, pp 0; (1+d-)(1+di-) counts 0 as +1, 1 as -1 and 2 as nothing. A row costs 2.5 chars against 3.25, and the fold one Horner step less. Random tables save 7.0, 11.8, 16.5, 19.2, 24.0, 22.3, 23.8, 21.8% at n=5..12; over the 12 benchmark tables the plain lookup in its place is 9.5% longer and slower."
+notes = "A segment of 256 rows is pushed as its runs of ones, q a zero and i a one, and r rounds of one loop pass r rows; a swap a run of eight brings r back over them, 1.06 chars a row. It replaces runs of row pairs forked at each change, 2.5 a row, which wins no table beside it. Three random tables at n=12: 10,452, 10,525, 10,490 -> 4,815, 4,811, 4,810; n=14: 0.45; 12 benchmark tables 0.891. Segments of 128 and 512 rows: 4,981 and 4,717; a run holds a segment of stacks at once."
 
 [interpreter_ablations]
 archive_refs = [
@@ -79,7 +79,7 @@ construction = "esolangs.languages.caballo.generator:caballo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2774
+size = 1370
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.caballo.generator:caballo_request"
@@ -90,13 +90,13 @@ construction = "esolangs.languages.caballo.generator:caballo_request"
 
 [resource_evidence.execution]
 # The tree's chain is O(n^2) steps; a lookup's sums step through its r
-# entries, or r/2 for pairs.
+# entries, a segment's loop at most 256 rounds.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
 # The deepest path retains n+1 sums and n+2 sequences; a lookup's sums hold up
-# to r stacks.
+# to r stacks, a segment's loop at most 257.
 growth = "linear"
 unit = "bits"
 
