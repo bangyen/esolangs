@@ -8,16 +8,17 @@ are written once and still read their bit, as ``SS(SKK)X``: that reduces to
 
 A dense table stores its entries once (:func:`lookup`).  One that few states
 answer (:mod:`esolangs.generation.machine`) repeats one reading term by a
-numeral (:func:`_walk`): n=12 two adjacent ones, 4,403 -> 317 chars.
+numeral (:func:`_walk`): n=12 two adjacent ones, 4,322 -> 267 chars.
 
 Size:
-    7T-5 chars at most as a tree, T+11n+161 stored; n=4 parity: 107
-    chars, n=10 parity: 231 chars, n=10 majority: 570 chars.
+    7T-5 chars at most as a tree, at most T+11n+138 stored; n=4 parity:
+    107 chars, n=10 parity: 181 chars, n=10 majority: 520 chars.
 """
 
 from collections.abc import Sequence
 from itertools import groupby
 
+from esolangs.generation.church import numeral
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at
@@ -57,24 +58,17 @@ def _alike(zero: str, one: str) -> bool:
     return zero == one
 
 
-#: ``STEP k p s = k (DBL p) (p (λu. p (λv. S u v) s) s)``: from the absorber
+#: ``STEP k p s = k (S B I p) (p (S p (K s)) (p S s))``: from the absorber
 #: ``p = P_m`` (``P_m k f x_1..x_m = k (f x_1..x_m)``) and the selector s it
-#: builds ``P_2m = DBL P_m`` and the next selector, which absorbs each half
-#: of its entries into a closure and reads with ``S u v``.
+#: builds ``P_2m`` and the next selector, which absorbs each half of its entries
+#: into a closure, ``u`` then ``v``, and reads with ``S u v``.
 _STEP = (
     "S(S(KS)(S(K(S(KS)))(S(K(S(KK)))(S(S(KS)K)(K(S(S(KS)K)(SKK)))))))"
-    "(K(S(S(KS)(S(S(KS)K)(S(S(KS)(S(KK)(S(KS)(S(S(KS)K)(KS)))))(KK))))(K(SKK))))"
+    "(K(S(S(KS)(S(S(KS)K)(S(S(KS)(S(KK)S))(KK))))(S(SKK)(KS))))"
 )
 #: ``IGN k p s = k p (p (λu. S u u) s)``: an ignored input reads its bit
 #: and continues the same way on both.
 _IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(S(SKK)(K(SS(SKK)))))"
-#: The Church numerals' successor ``S B``.
-_SUCC = "S(S(KS)K)"
-
-
-def _numeral(count: int) -> str:
-    """The Church numeral ``count`` >= 1, up from ``I``."""
-    return f"{_SUCC}(" * (count - 1) + "SKK" + ")" * (count - 1)
 
 
 def lookup(truth_table: str) -> str:
@@ -94,7 +88,7 @@ def lookup(truth_table: str) -> str:
     for wanted, run in groupby(range(n), kept.__contains__):
         count = len(list(run))
         if wanted:
-            levels = f"{_numeral(count)}({_STEP})({levels})"
+            levels = f"{numeral(count, 'SKK')}({_STEP})({levels})"
         else:
             levels = f"{_IGNORE}(" * count + levels + ")" * count
     entries = read_at(truth_table, kept, n).translate(str.maketrans("01", "KS"))
@@ -125,7 +119,7 @@ def _walk(table: str) -> str | None:
     for wanted, run in groupby(reversed(range(n)), kept.__contains__):
         count = len(list(run))
         if wanted:
-            term = (_numeral(count), step), term
+            term = (numeral(count, "SKK"), step), term
         for _ in range(0 if wanted else count):
             term = _PASS, term
     return _render((term, _select(width, found.start)))

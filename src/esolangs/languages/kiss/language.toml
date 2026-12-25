@@ -24,8 +24,8 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table takes 9n chars for its reads (90 at n=10), and a constant half is one shared entry a chunk like any other: 505 chars at n=8, as for random"
-folding_ignored_read = "a dropped read costs 53 chars at either end and 188 between, at n=8 to 10 on random tables, where it splits a chunk's inputs; its cost stays fixed while a real input doubles the entries"
+folding_constant = "there is no tree to fold; a constant table takes 9n chars for its reads (90 at n=10), and a constant half is one shared entry a chunk like any other: 449 chars at n=8, as for random"
+folding_ignored_read = "a dropped read costs 53 chars at either end and 171 to 215 between, at n=8 to 10 on random tables, where it splits a chunk's inputs; its cost stays fixed while a real input doubles the entries"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 46 }
@@ -66,7 +66,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 231
+size = 181
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
@@ -74,7 +74,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 [[evidence.anchors]]
 arity = 10
 rule = "majority"
-size = 570
+size = 520
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
@@ -83,7 +83,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 kind = "replay"
 baseline_revision = "ea95fd7455bd827df6d93e0a39164513b7d3da2f"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6699, after = 1295, unit = "chars" }
+source = { before = 6699, after = 1228, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -92,12 +92,25 @@ audited = 2026-12-24
 construction = "esolangs.languages.kiss.generator:kiss_request"
 notes = "The Church numeral n iterates STEP from the absorber B and the leaf selector \\x. x K, so each level absorbs each half of its entries into a closure and reads with S u v (a Kiss read needs the whole expression to be S and two arguments); the entries are S for 1, K for 0, one char each. An ignored input's level is IGN. T+11n+161 chars on every table. 200 seeded random tables (notes/kiss/bar.py): 166,591 -> 76,000 chars at n=7 (54.4%), 333,500 -> 103,800 at n=8 (68.9%). Executed through the public API: every table through n=4 and 40 sampled tables an arity to n=8 on every row, n=9..11 on 64 rows, ignored inputs front, middle and back: 1,072,680 runs, 0 wrong; storing the entries reversed fails 44/100 rows. Rewrites rise to 6,436 and workspace to 172,097 bits at n=8."
 
+[ablations.shorter_step_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 505, after = 449, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.kiss.generator:kiss_request"
+notes = "The next selector is p (S p (K s)) (p S s) for \\u. p (\\v. S u v) s, 122 chars a step for 139. A Church numeral that is a power is spelled as one: 9 is 2 3, 41 chars for 91. Random tables n=8, 10, 12, 14: 0.889, 0.948, 0.985, 0.996; rewrites go from 24T to 36T. 2,928 rows at n=1 to 10, sparse tables and ignored inputs among them, 0 wrong."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.kiss.generator:kiss_request"
 
 [resource_evidence.execution]
-# A lookup absorbs every entry left a level: 24.4T rewrites at n=10.  The
+# A lookup absorbs every entry left a level: 36.2T rewrites at n=10.  The
 # tree and the walk take O(n).
 growth = "linear"
 unit = "rewrites"

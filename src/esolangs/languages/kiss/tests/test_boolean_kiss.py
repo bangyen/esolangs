@@ -43,8 +43,8 @@ def _check_constants() -> None:
 def test_each_construction_ships() -> None:
     """Adjacent ones walk at n=12, a dense table is stored and a small one a tree."""
     adjacent = "".join(str(int("11" in f"{row:012b}")) for row in range(1 << 12))
-    assert len(esolangs.generate("Kiss", adjacent).source) == 317
-    assert len(esolangs.generate("Kiss", dense(10)).source) == 1295
+    assert len(esolangs.generate("Kiss", adjacent).source) == 267
+    assert len(esolangs.generate("Kiss", dense(10)).source) == 1228
     assert esolangs.generate("Kiss", "0111").source.replace("\n", "") == (
         "S(S(KK)(SK))(S(SK)(SK))"
     )
