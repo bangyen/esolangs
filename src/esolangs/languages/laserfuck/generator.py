@@ -8,15 +8,15 @@ subtrees are never shared.  Input order stays the identity (see
 area of it, a lookup by a weighted sum of the inputs (:func:`_laserfuck_lookup`;
 majority at n=12: 302,016 cells to 1,404), and from eight inputs one that
 rewrites a chunk of cells a grid row (:mod:`._chunks`; random at n=12: 17,732
-to 8,823).  The tree is built only when its rows times 2n + 1 undercut the
+to 7,500).  The tree is built only when its rows times 2n + 1 undercut the
 lookups, which keeps generation O(T) and never skips a winner.  Constants
 without a width read into one cell, zero it with a ring, then add their
 answer bit.
 
 Size:
-    1.5T chars at n=14 random 1847;
+    1.35T chars at n=14 random 1847;
     n=4 random 1847: 472 chars, n=5 random 1847: 649 chars, n=6 random 1847: 926 chars,
-    n=10 random 1847: 2,805 chars. Few
+    n=10 random 1847: 2,749 chars. Few
     sums decide symmetric tables: n=8 and: 888 chars,
     n=16 and: 1,764 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;

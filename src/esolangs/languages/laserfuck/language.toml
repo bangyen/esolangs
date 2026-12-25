@@ -77,14 +77,14 @@ notes = "The tree races the lookups by area and is built only when rows*(2n+1) i
 [ablations.chunk_rows_20261220]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3204, unit = "cells" }
+source = { value = 3040, unit = "cells" }
 seed = 2
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "The tape holds one chunk of the answers, two a cell, and each grid row crosses it once, turning it into the next; the beam goes on to the next row only while the counter at that edge lasts. It saves 22.2% of the area over the 12 benchmark tables and shortens five; the random one at n=12 falls from 17732 to 8568 cells."
+notes = "The tape holds one chunk of the answers, two a cell, and each grid row crosses it once, turning it into the next; the beam goes on to the next row only while the counter at that edge lasts. A cell takes whichever of its two depths changes it least, where few others change: 12.6% of the area of three random tables at n=12. It saves 23.2% of the area over the 12 benchmark tables and shortens five; the random one at n=12 falls from 17732 to 7500 cells."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -134,7 +134,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2805
+size = 2749
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
