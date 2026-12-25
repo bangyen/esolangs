@@ -46,5 +46,6 @@ ROUTES = {
     ),
     "weighted sums": ("_summed", None),
     "groups of entries": ("_offsets", 0),
+    "words of four entries": ("_packed", None),
     "walk": ("machine", None),
 }

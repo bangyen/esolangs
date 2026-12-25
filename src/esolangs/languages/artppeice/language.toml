@@ -21,7 +21,7 @@ tests = [
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the first pass routes w counter words per set input of weight w into a counter queue closed by P, beside a queue holding the essential inputs' table, a word an entry; each pass dequeues both in step, and only the closing P puts a word ahead of the entry's digit in the printed queue, whose first word is then dropped; an ignored input is a bare read"
+qualification = "the first pass routes w counter words per set input of weight w into a counter queue closed by P, beside a queue holding the essential inputs' table, a word an entry, or a word four, which names the queue that expands it; each pass dequeues both in step, and only the closing P puts a word ahead of the entry's digit in the printed queue, whose first word is then dropped; an ignored input is a bare read"
 
 [evidence]
 version = 1
@@ -39,6 +39,15 @@ arity = 10
 rule = "random"
 seed = 1847
 size = 3593
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.artppeice.generator:artppeice_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 5521
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -71,7 +80,7 @@ rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 10.2% over the 12 benchmark tables and shortens five; the random one at n=12 falls from 17,481 to 10,223."
+notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 20.9% of the steps over the 12 benchmark tables, five of them faster, and 1.1% of their size; no program is longer."
 
 [resource_evidence]
 version = 3
@@ -79,7 +88,8 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 
 [resource_evidence.execution]
 # The grouped lookup runs 2^(n-k) passes of 3n+22+2^k lines, k =
-# floor((n-2)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
+# floor((n-2)/2): O(T); with four entries a word, 2^(n-2-k) passes of O(n+2^k)
+# lines, k = floor((n-4)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
 growth = "linear"
 unit = "commands"
 
