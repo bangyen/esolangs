@@ -20,5 +20,6 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "input loop": ("_loop", None),
+    "rows after the code": ("_added", None),
     "state walk": ("_walk", None),
 }

@@ -6,7 +6,8 @@ cell holding 1 or 0.  The program reads each essential input as ``input[p] == tr
 (``"1"`` loosely equals true; ``"0"`` and a missing character do not), folds the bits
 into a row number by Horner's rule starting from a pushed base, and loads that cell.
 The base is the first multiple of ``2**(m-1)`` past the program, with blank lines
-filling the gap, so no address constant grows with the program (:func:`_lookup`).
+filling the gap; where that takes over some 420 of them it is 0, and the code adds its
+own length to the row number (:func:`_placed`).
 
 Consecutive inputs may instead be read by one loop (:func:`_loop`), its counter stored
 in the program's spent first line.  It costs a fixed 1,933+8n characters against about
@@ -18,8 +19,8 @@ over (:func:`_walk`; n=12 two adjacent ones: 2,809 chars).
 
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per stored
-    one-line, one per blank, plus fewer than T/2 alignment lines unrolled or T looped.
-    n=4 parity: 1,677 chars; n=8 parity: 2,567 chars; n=10 random 1847: 7,607 chars.
+    one-line, one per blank, and at most some 420 to line the rows up.
+    n=4 parity: 1,677 chars; n=8 parity: 2,567 chars; n=10 random 1847: 7,020 chars.
     Constants: 1/24 chars, 1/2 commands and
     8n+5/8n+9 written bits for zero/one, including the halt latch.
 """
@@ -100,13 +101,27 @@ def _back(size: int) -> list[str]:
 
 
 def _placed(setup: list[str], body: list[str], grown: int, rows: str) -> str:
-    """Put the rows where the base, multiplied by ``grown`` in the body, leads."""
-    tail = [*_CELL, "\n"]
-    # Two registers, the program and the pushed base come before them.
-    used = 3 + len(setup) + len(body) + len(tail)
+    """Write the code, then the rows, the shorter way to have them line up."""
+    lines = "".join(_line(1) if row == "1" else "\n" for row in rows)
+    programs = (_aligned(setup, body, grown), _added(setup, body))
+    return min(filter(None, programs), key=len) + lines
+
+
+def _aligned(setup: list[str], body: list[str], grown: int) -> str:
+    """Start from a base that the body multiplies by ``grown``, and fill up to it."""
+    # Two registers, the program and the pushed base come before the rows.
+    used = 3 + len(setup) + len(body) + 3
     base = -(-used // grown)
-    program = [*setup, _push(base), *body, *tail, "\n" * (base * grown - used)]
-    return "".join(program + [_line(1) if row == "1" else "\n" for row in rows])
+    return "".join([*setup, _push(base), *body, *_CELL, "\n"]) + "\n" * (
+        base * grown - used
+    )
+
+
+def _added(setup: list[str], body: list[str]) -> str:
+    """Start from 0, and add the line right after the code to the row number."""
+    start = 3 + len(setup) + len(body) + 5
+    code = [*setup, _push(0), *body, _push(start), _line(_ADD), *_CELL, "\n"]
+    return "".join(code)
 
 
 #: The first line after the jump over a state machine's table.

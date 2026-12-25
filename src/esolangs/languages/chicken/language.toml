@@ -76,7 +76,7 @@ construction = "esolangs.languages.chicken.generator:chicken_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7607
+size = 7020
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.chicken.generator:chicken_request"
@@ -95,7 +95,7 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Loaded code and data are charged in full; the loop's peak adds T rows and
+# Loaded code and data are charged in full; the loop's peak adds the rows and
 # the counter: O(T).
 growth = "linear"
 unit = "bits"
@@ -111,3 +111,16 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/chicken/tests/oracle_checks.py::check_raw_chicken",
 ]
+
+[ablations.rows_after_code]
+kind = "replay"
+baseline_revision = "547629ddd183f43c9a61b119d7381d9662bd5fb2"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 24379, after = 20720, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.chicken.generator:chicken_request"
+notes = "The rows began at the first multiple of 2^m past 33 lines of code, so nearly T blank lines came before them, 4,061 of the 24,379 characters. Now the row number starts at 0 and the code adds its own length to it, 50 chickens and an addition. It is raced with the blank lines, which are shorter through n = 8. On three random tables it saves 14.9% at n = 12 and 13.2% at n = 14."
