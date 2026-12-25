@@ -8,20 +8,20 @@ is one row, the table past its ``;``.  For table 0001 at n=2:
 
 Inputs that interchange add their bytes, times a weight a class where there
 are more classes than one, over an entry a sum; a weight may be negative
-([ablations.symmetric_count]; n=12: middle band 44 cells).  From n=6 a table
-usually packs six entries a cell while coordinates are exact: the code, six
-powers of two, and the cells ([ablations.packed_row]).
+([ablations.symmetric_count]; n=12: middle band 44 cells).  From n=7 a table
+usually packs eight entries a cell while coordinates are exact: the code, eight
+powers of two, and the cells ([ablations.packed_cells]).
 A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
-91 cells against 654).
+91 cells against 610).
 
 Narrow widths fold the table into a block of columns, which the fish reaches
 by snaking down.
 
 Size:
-    O(T) generic default: about T/6 cells while packed coordinates are exact,
+    O(T) generic default: about T/8 cells while packed coordinates are exact,
     then T cells with integer addressing; n=16 parity: 56 chars,
-    n=10 random 1847: 267 chars.
+    n=10 random 1847: 226 chars.
     Constants use 2n+3 cells/commands in one row, with
     7+bl(2n+3)+bl(n) written bits; narrow requests snake or use one column.
 
@@ -163,13 +163,14 @@ def _constant(inputs: int, bit: str, width: int | None) -> str:
     return "\n".join(rows)
 
 
-#: Table entries a packed cell carries, and the code of its all-ones word:
-#: 64 printable codes from 35 skip DEL ([ablations.packed_row]).
-_WORD = 6
-_BASE = 35
+#: Table entries a packed cell carries, a byte of them.  Its code is 256 over the
+#: byte, past every control and line break, and 256 is even over each power.
+_WORD = 8
+_BASE = 256
 #: Every integer up to this magnitude is exact in the division result.
 _EXACT = 1 << 53
-_POWERS = "".join(chr(64 + (1 << bit)) for bit in range(_WORD))
+#: Printable at this offset, a product of two digits.
+_POWERS = "".join(chr(40 + (1 << bit)) for bit in range(_WORD))
 
 
 def _column(least: int) -> tuple[int, str]:
@@ -190,25 +191,26 @@ def _packed_reads(reads: str) -> str:
 
 
 def _lookup_cells(table: str) -> str:
-    return packed_cells(table, _WORD, offset=_BASE, complement=True)
+    cells = packed_cells(table, _WORD, complement=True)
+    return cells.translate({byte: byte + _BASE for byte in range(256)})
 
 
 def _packed(reads: str, cells: str) -> str:
-    """Return one row: the code, then six powers of two, then the packed table.
+    """Return one row: the code, then eight powers of two, then the packed table.
 
-    Cell ``q`` holds entries ``6q`` to ``6q + 5`` complemented, so the row
+    Cell ``q`` holds entries ``8q`` to ``8q + 7`` complemented, so the row
     splits into the cell and a bit ``b``; the cell over ``2**b``, mod 2, is
     under 1 exactly when the entry is 1.  The cells sit past ``;``, unrun.
     Nothing once a coordinate stops being exact.
     """
-    # The raw index is r-48: mod6 is unchanged, quotient is q-8.
+    # The raw index is r-48: its remainder is unchanged, its quotient is q-6.
     head = f"{_packed_reads(reads)}:{_WORD}%:@-{_WORD},"
-    # ``57*`` is _BASE, ``88*`` the powers' 64.
-    # 14 = the six power cells plus the eight-word coordinate offset.
-    middle, tail = "e++0g57*-$", "+0g88*-,2%1(n;"
+    # ``85*`` is the powers' 40.
+    # 14 = the eight power cells plus the six-word coordinate offset.
+    middle, tail = "e++0g$", "+0g85*-,2%1(n;"
     bare = len(head) + len(middle) + len(tail)
     # The literal appears twice, and its length can move the column.
-    start, literal = _column(bare + 6)
+    start, literal = _column(bare + _WORD)
     if bare + 2 * len(literal) > start:
         start, literal = _column(bare + 2 * len(literal))
     # Both the converted offset and every float coordinate must stay exact.
@@ -297,7 +299,7 @@ def _number(value: int) -> str:
 def _packed_folded(reads: str, truth_table: str, columns: int) -> str:
     """Return the packed table folded: a snake of code over a ``columns`` block.
 
-    The six powers of two sit in the row below the code, the packed cells in
+    The eight powers of two sit in the row below the code, the packed cells in
     ``columns``-wide rows under them; an index ``i`` of a cell is at
     ``(i % c, rows + 1 + i // c)``.  Rows of code alternate as in :func:`_folded`.
     """
@@ -306,10 +308,10 @@ def _packed_folded(reads: str, truth_table: str, columns: int) -> str:
     while True:
         # Cell i -> (i % c, rows + 1 + i // c); a power b -> (b, rows).
         coordinates = f":{width}%:@-{width},{_number(rows + 1)}+g"
-        # Undo the eight-word offset before splitting the cell coordinates.
+        # Undo the six-word offset before splitting the cell coordinates.
         body = (
-            f"{_packed_reads(reads)}:{_WORD}%:@-{_WORD},8+{coordinates}"
-            f"57*-${_number(rows)}g88*-,2%1(n;"
+            f"{_packed_reads(reads)}:{_WORD}%:@-{_WORD},6+{coordinates}"
+            f"${_number(rows)}g85*-,2%1(n;"
         )
         if -(-len(body) // columns) <= rows:
             break

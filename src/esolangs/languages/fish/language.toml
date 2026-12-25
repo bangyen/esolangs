@@ -12,7 +12,7 @@ backlinks = 91
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the inputs' weighted sum, a count where they interchange, is an index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column"
+qualification = "the inputs' weighted sum, a count where they interchange, is an index and g fetches its table bit; eight-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 18 }
@@ -43,17 +43,31 @@ archive_context = { audited = "2026-10-19" }
 [schemes]
 folds_without_tree = true
 
+[ablations.packed_cells]
+kind = "replay"
+baseline_revision = "d104528299efc58a4416d5cf2f4d40a460ff75c9"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 794, after = 610, unit = "cells" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+seed = 0
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.fish.generator:fish_request"
+notes = "A cell held six entries at printable ASCII. It now holds eight, a byte spelled at U+0100 to U+01FF, past every control and line break. 256 is even over each power up to 128, so the cell needs no offset taken off before it is halved, four commands fewer. Random n=8 / 10 / 12 / 14: 124 -> 115, 267 -> 226, 794 -> 610, 2,842 -> 2,161."
+
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 124, unit = "cells" }
+source = { value = 115, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.fish.generator:fish_request"
-notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  cells at n=8 / 10 / 12: two adjacent ones 124 -> 91, 255 -> 91, 654 -> 91; contains 101 124 -> 94, 267 -> 94, 794 -> 94; runs of ones by threes 124 -> 100, 267 -> 100, 794 -> 100; parity of paired ANDs 114 -> 99, 267 -> 99, 770 -> 99.  Counts and thresholds keep the summed routes.  Random tables from n=4 are unchanged and none of 933 tables grew; the 77 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
+notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  cells at n=8 / 10 / 12: two adjacent ones 124 -> 91, 255 -> 91, 654 -> 91; contains 101 124 -> 94, 267 -> 94, 794 -> 94; runs of ones by threes 124 -> 100, 267 -> 100, 794 -> 100; parity of paired ANDs 114 -> 99, 267 -> 99, 770 -> 99.  Counts and thresholds keep the summed routes.  Those sizes had six entries a packed cell; with eight the lookup takes 115, 226 and 610.  Random tables from n=4 are unchanged and none of 933 tables grew; the 77 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -82,7 +96,7 @@ construction = "esolangs.languages.fish.generator:fish_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 267
+size = 226
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fish.generator:fish_request"
