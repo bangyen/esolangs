@@ -79,7 +79,9 @@ reserve is the fuel.  OwO: a cell holds two
 rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.  A lap costs 10 fixed
 characters of its 16; a fifth cell saves 9.1% at most at n=12 (2026-12-25).
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
-the windows, a cell each since 2026-12-25.  Back: 76% of a
+the windows, a cell each since 2026-12-25.  The best savings left are 732
+characters of the 832 it takes.  StackFlow: 70% is the stored table, four characters a
+symbol; five rows a symbol save 452 of 583 at most, decoder free (2026-12-25).  Back: 76% of a
 random n=12 program is the table, two rows a cell at 2.5 characters since
 2026-12-25; a cell shows one input only, so it holds no more.  Circuit Diagram:
 half of a random n=12 lookup's 286 rows spell the table, 27% are a selector a width,
