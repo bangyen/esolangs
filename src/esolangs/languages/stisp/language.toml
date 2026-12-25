@@ -14,7 +14,7 @@ folding_constant_local = "essential_inputs"  # a constant table reads none: the 
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "an equation per row that answers 1 matches the input list once; where shorter, frames of two inputs select in nested lists of four-answer atoms, or a state machine rewrites a state atom, one equation a move and one frame an input"
+qualification = "an equation per row that answers 1 matches the input list once; where shorter, frames of two inputs select in nested lists of four-answer atoms, four or sixteen a list, or a state machine rewrites a state atom, one equation a move and one frame an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
@@ -116,3 +116,16 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.stisp.generator:stisp_request"
 notes = "Nested lists of atoms for four answers, selected two inputs a frame. The first form keyed a list a prefix and widened its atoms and selectors from n=12: 2,859 chars against 2,879 at n=12."
+
+[ablations.lists_of_sixteen]
+kind = "replay"
+baseline_revision = "99a05e240db41b3b27ef02a89cb1d4d85164dd75"
+audited = 2026-12-25
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 10311, after = 9231, unit = "chars" }
+scale = 1
+rows = [0, 5461, 10922, 16383]
+budget = 60
+band = "fast"
+construction = "esolangs.languages.stisp.generator:stisp_request"
+notes = "Sixteen atoms a list, whose fours a frame drops, leave no bracket behind three atoms in four of the four-lists. Three random tables at n=8 / 10 / 12 / 14: 1.000 / 1.000 / 0.958 / 0.895; 36 benchmark tables 0.994, none longer. An odd input selects at the top, not among the atoms: random 1847 at n=13 6,241 -> 5,389 chars before the wider lists, 4,949 with them."

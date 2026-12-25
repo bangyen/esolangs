@@ -5,7 +5,8 @@ answers 1, an ignored input a variable, then a variable default.  For AND:
 
     (1 1)->s[]=1;x->s[]=0;($ $)->s[]
 
-:func:`_lookup` stores the table as nested lists of four-answer atoms, and
+:func:`_lookup` stores the table as nested lists of four-answer atoms, four or
+sixteen a list (n=14 random 1847: 10,311 -> 9,231 chars), and
 :func:`_walk` gives a state machine an equation a move: contains 01011 at n=12
 2,879 -> 252 chars.
 
@@ -64,24 +65,41 @@ def _rows(table: str, n: int) -> TemplateLayout:
     return layout_fragments((f"{equations}x->s[]={default};", *slots, "->s[]"))
 
 
-def _select(bits: int) -> str:
-    """Equations picking one of ``2**bits`` list elements by a frame's bits."""
+def _select(bits: int, rest: str = "") -> str:
+    """Equations picking a list's element by a frame's bits; ``rest`` ends the list."""
     names = "abcd"[: 1 << bits]
+    head = _dotted(rest) if rest else f"({' '.join(names)})"
     return "".join(
-        f"({' '.join(names)})->s[{','.join(f'{i:0{bits}b}')}]={name};"
+        f"{head}->s[{','.join(f'{i:0{bits}b}')}]={name};"
         for i, name in enumerate(names)
     )
 
 
-def _lookup(table: str, n: int) -> TemplateLayout:
+def _dotted(rest: str) -> str:
+    """Return the pattern of four elements before ``rest``."""
+    return f"(a . (b . (c . (d . {rest}))))"
+
+
+#: The fewest inputs that address a list of sixteen atoms.
+_WIDE = 6
+#: Drop four elements for each unit of a frame's two bits.
+_DROP = "x->h[0,0]=x;" + "".join(
+    f"{_dotted('x')}->h[{at}]=x{then};"
+    for at, then in (("0,1", ""), ("1,0", "->h[0,1]"), ("1,1", "->h[1,0]"))
+)
+
+
+def _lookup(table: str, n: int, *, wide: bool) -> TemplateLayout:
     """Nest lists of atoms of four answers: a frame selects by two inputs.
 
-    An odd input goes last of the atom's address; the atom spells its answers
-    as a list and the last two inputs select one.
+    An odd input goes first; the atom spells its answers as a list and the last
+    two inputs select one.  ``wide`` puts sixteen atoms in a list, whose fours a
+    frame drops.
     """
-    levels = [2] * (n // 2 - 1) + [1] * (n % 2)
+    levels = [1] * (n % 2) + [2] * (n // 2 - 1)
+    lists = [*levels[:-2], 4] if wide else levels
     heads = [f"{int(table[at : at + 4], 2):X}" for at in range(0, len(table), 4)]
-    for bits in levels[::-1]:
+    for bits in reversed(lists):
         # Only atoms need spaces.
         space = "" if heads[0][0] == "(" else " "
         step = 1 << bits
@@ -89,10 +107,12 @@ def _lookup(table: str, n: int) -> TemplateLayout:
             f"({space.join(heads[at : at + step])})"
             for at in range(0, len(heads), step)
         ]
+    select = _select(2, "e") + _DROP if wide else _select(2)
     masks = "".join(f"{v:X}->m[]=({' '.join(f'{v:04b}')});" for v in range(16))
-    tokens: list[TemplateToken] = [_select(2) + _select(1) * (n % 2) + masks + heads[0]]
-    for bits in levels:
-        tokens += ["->s[", *_inputs(bits, ","), "]"]
+    tokens: list[TemplateToken] = [select + _select(1) * (n % 2) + masks + heads[0]]
+    for at, bits in enumerate(levels):
+        drops = wide and at == len(levels) - 2
+        tokens += ["->h[" if drops else "->s[", *_inputs(bits, ","), "]"]
     return layout_fragments((*tokens, "->m[]->s[", *_inputs(2, ","), "]"))
 
 
@@ -125,7 +145,9 @@ def _layout(table: str) -> TemplateLayout:
     layouts = [_rows(table, n)]
     if len(set(table)) > 1:
         if n > 1:
-            layouts.append(_lookup(table, n))
+            layouts.append(_lookup(table, n, wide=False))
+        if n >= _WIDE:
+            layouts.append(_lookup(table, n, wide=True))
         if (walk := _walk(table, n)) is not None:
             layouts.append(walk)
     return min(layouts, key=lambda layout: len(layout.source))
