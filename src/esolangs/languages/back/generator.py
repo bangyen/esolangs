@@ -8,15 +8,15 @@ preserve, complement, clear or set the held bit. The last cell
 of the halt's dump is the answer; earlier cells are input storage or scratch,
 not a preserved input copy.
 Width requests retain the descending layout or one-column full parity reader.
-A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits
-into fresh cells, and the last ``m`` inputs, read only then, slide the pointer to
-the row's bit (:func:`_packed_back`).
+A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits,
+two a cell, and the inputs left, read only then, slide the pointer to the row's
+bit (:func:`_packed_back`).
 A table that at most 40 states answer races a walk whose state is a row
 of the grid (:mod:`.walk`; two adjacent ones at n=12: 144 cells).
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 810 chars,
-    n=10 random 1847: 2,264 chars; n=12 random 1847: 7,636 chars.
+    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 639 chars,
+    n=10 random 1847: 1,877 chars; n=12 random 1847: 6,374 chars.
     Area, rows x longest row: the comb is at most (T/2+1)(4n+1).
 
 Decisions:
@@ -65,6 +65,12 @@ _SubtreeIds = tuple[tuple[int, ...], ...]
 #: Both are one grid cell, so a run is the exact width of its program.
 #: Pair leaves act on the input bit already held in the answer cell.
 _PAIR_FINISHERS = {"01": "*", "10": "-*", "00": "+-*", "11": "+--*"}
+#: What makes a cell a pair of answers, by the input's bit, and steps past it: the
+#: cell holds that bit in an even place and its inverse in an odd one.
+_PAIRS = (
+    {"01": ">", "10": "->", "00": "+->", "11": "+-->"},
+    {"10": ">", "01": "->", "00": "+->", "11": "+-->"},
+)
 _BACK_INPUT = InputSlot(1, PAIR)
 _MIRROR: dict[TemplateToken, TemplateToken] = {"/": "\\", "\\": "/"}
 
@@ -150,10 +156,14 @@ def _packed_back(
     *,
     ids: _SubtreeIds | None = None,
 ) -> TemplateLayout | None:
-    """Write a ``2^m``-bit chunk per top leaf, then slide the pointer along it.
+    """Write a chunk of ``2^m`` answers per top leaf, then slide along it.
 
-    The tape is the tree's inputs, the chunk and as many fresh cells.  Every leaf
-    leaves the pointer on the first fresh cell; there each of the last ``m`` inputs
+    The tape is the tree's inputs, the first of the last ``m`` and 1s in every
+    other cell.  A leaf moves the pointer on by that input, so each cell it then
+    passes holds the input or its inverse, by turns, and becomes the answers for
+    both its bits: ``2^(m-1)`` cells a chunk (:data:`_PAIRS`).
+
+    Every leaf leaves the pointer past them on a 0; there each of the other inputs
     is read, and a 1 moves the pointer on by its place in the chunk.  A chunk's
     length back is the row's bit.  A 0 halts at once, on a tape that ends in the 0
     the pointer slid to; a 1 returns there and sets it.
@@ -164,11 +174,12 @@ def _packed_back(
     top = u - m
     if top < 1:
         return None
-    size = 1 << m
-    first = essential[top]
+    size = 1 << m - 1
+    first = essential[top] + 1
     # An ignored input borrows the next cell loaded, or the chunk's first.
     cells = [essential.index(i) if weights[i] else top for i in range(first)]
-    units = _back_load(list(range(first)), cells, weights, top, 0)
+    units: list[TemplateToken] = [*"-<<" * (size // 2), *"<" * (top - 1)]
+    units += _back_load(list(range(first)), cells, weights, top, 0)
 
     tree = subtree_ids(table) if ids is None else ids
     grid: _Grid = {}
@@ -182,8 +193,10 @@ def _packed_back(
         nonlocal next_row
         if level == top or tree[level][lo >> (u - level)] < 2:
             # A leaf or a constant subtree spans at least 2^m entries.
-            chunk = table[lo : lo + size].replace("0", ">").replace("1", "->")
-            code = ">" * (top - level) + chunk
+            zeros, ones = table[lo : lo + size], table[lo + size : lo + 2 * size]
+            pairs = zip(zeros, ones, strict=True)
+            chunk = (_PAIRS[k % 2][a + b] for k, (a, b) in enumerate(pairs))
+            code = ">" * (top - level) + "+>" + "".join(chunk)
             put(row, col, code)
             ends.append((row, col + len(code)))
             return
@@ -210,11 +223,11 @@ def _packed_back(
             slide += [_BACK_INPUT, "-"]
             lower += "  "
             continue
-        step = size >> (essential.index(i) - top + 1)
+        step = size >> (essential.index(i) - top)
         slide += ["-", _BACK_INPUT, "+", "\\", *" " * (step - 1), "+", "/"]
         lower += "   \\" + ">" * step + "/"
 
-    bus = max(len(units) - 2, len(slide), size + 2, *(col for _, col in ends))
+    bus = max(len(units) - 2, *(col for _, col in ends))
     for row, _ in ends:
         col = bus + 2 * (~row & 1)
         if row:
@@ -225,12 +238,8 @@ def _packed_back(
     grid[0, 0] = grid.get((0, 0), "+")
     # Both exits turn east, the outer one skipping the inner's mirror.
     row = next_row + 1
-    last = 3 + max(len(slide), size)
-    put(row, 0, ["\\", "+", "\\", *slide])
-    grid[row, last] = "\\"
-    put(row + 1, 3, lower)
-    put(row + 2, last - size - 3, "*/+" + "<" * size + "/")
-    put(row + 3, last - size - 2, "\\" + ">" * size + "-*")
+    put(row, 0, ["\\", "+", "\\", *slide, " ", *"<" * size, "+", "\\", "*"])
+    put(row + 1, 3, lower + "*-" + ">" * size + "/")
     return _render(_rows({at: char for at, char in grid.items() if char != " "}))
 
 
@@ -272,9 +281,8 @@ def _layout(
         return comb
 
     candidates = [comb]
-    # [ablations.sliding_reader]: within 1% of the best width on a random table at
-    # n = 5..16.
-    packed = _packed_back(table, weights, levels // 2 + 1, ids=ids)
+    # Within 3% of the best width on a random table at n = 6..14, 10% at n = 5.
+    packed = _packed_back(table, weights, (levels + 3) // 2, ids=ids)
     if packed is not None:
         candidates.append(packed)
     if balance:

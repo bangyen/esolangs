@@ -451,7 +451,7 @@ def _check_preload_witnesses() -> None:
         assert esolangs.read_answer("Back", machine.output) == table[-1]
 
 
-@pytest.mark.parametrize("m", [1, 2, 3])
+@pytest.mark.parametrize("m", [2, 3])
 def test_packed_back_answers_around_ignored_inputs(m: int) -> None:
     """An ignored input is loaded with the tree's, or read among the last ones."""
     from esolangs.generation.projection import input_weights

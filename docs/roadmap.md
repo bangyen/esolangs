@@ -67,10 +67,9 @@ hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry
 since 2026-12-25, on digits of two rows.  OwO: a cell holds two
 rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
-the windows, a cell each since 2026-12-25.  Back: a
-left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
-6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as
-2^(n/2)).  Circuit Diagram:
+the windows, a cell each since 2026-12-25.  Back: 76% of a
+random n=12 program is the table, two rows a cell at 2.5 characters since
+2026-12-25; a cell shows one input only, so it holds no more.  Circuit Diagram:
 half of a random n=12 lookup's 286 rows spell the table, 27% are a selector a width,
 19% letters.  No selector serves two widths, as AND leaves one wire and a function may
 not call itself; folding the wire as a queue is estimated at 0.89 at n=12 and 0.93 at
@@ -238,11 +237,6 @@ A random n=12 program is 37% table, two characters for four rows, and 28% the
 16 queues' lines; two rows a word save 14% at n=10, 0.992 over the 12 tables,
 and the queues' feeds or quits for free would save 5.5% or 8.1% (2026-12-25).
 
-Back's chunk route now draws its tree reflected, the indent trailing, and
-folds each mux leaf under itself (2026-12-20): 14.9% of area at n=8, 18.6% at
-n=12.  A mux leaf still takes two rows, since the dump reads its last cell, so
-each chunk bit is copied there through a branch; chunk widths are raced
-([ablations.fresh_chunks]).
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
 further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
 a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)

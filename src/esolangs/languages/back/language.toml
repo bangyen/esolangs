@@ -7,7 +7,7 @@ admitted = 2020-07-10T04:13:12-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; or each top leaf writes a chunk of the table in fresh cells right of the tree's inputs and leaves the pointer past it, each of the last inputs, read there, moves the pointer on by its place for a 1, and a chunk's length back is the row's bit; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape from the last"
+qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; or each top leaf writes a chunk of the table, two rows a cell, on cells right of the tree's inputs that hold one more input or its inverse, by turns, and leaves the pointer past it, each of the last inputs, read there, moves the pointer on by its place for a 1, and a chunk's length back is the row's bit; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape from the last"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 20, "1" = 21, "2" = 20, "3" = 21, "4" = 23, "5" = 24, "6" = 24, "7" = 24 }, source_units = 48 }
@@ -16,7 +16,7 @@ qualification = "the last cell is the answer; the tree holds the last tested bit
 "0110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 17, "3" = 17 }, source_units = 27 }
 "01101001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 24, "7" = 24 }, source_units = 48 }
 "0110100110010110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 30, "7" = 30, "8" = 29, "9" = 29, "10" = 30, "11" = 30, "12" = 30, "13" = 30, "14" = 33, "15" = 33 }, source_units = 74 }
-"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 29, "2" = 28, "3" = 28, "4" = 30, "5" = 31, "6" = 33, "7" = 34, "8" = 31, "9" = 31, "10" = 34, "11" = 34, "12" = 36, "13" = 37, "14" = 36, "15" = 36 }, source_units = 117 }
+"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 63, "2" = 56, "3" = 67, "4" = 52, "5" = 56, "6" = 63, "7" = 67, "8" = 51, "9" = 62, "10" = 62, "11" = 59, "12" = 58, "13" = 62, "14" = 55, "15" = 66 }, source_units = 103 }
 "11111110" = { commands_by_row = { "0" = 21, "1" = 22, "2" = 21, "3" = 22, "4" = 24, "5" = 25, "6" = 25, "7" = 25 }, source_units = 48 }
 
 [ablations]
@@ -43,7 +43,7 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "239d001733fb693560db3e4035acf86671d5a8ea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 31270, after = 8177, unit = "cells" }
+source = { before = 31270, after = 6755, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -56,7 +56,7 @@ notes = "The chunk route writes each top leaf's 2^m bits into fresh cells, which
 kind = "replay"
 baseline_revision = "70f86a06d3d9be405a3864ccdac8237535455a45"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 16965, after = 8177, unit = "cells" }
+source = { before = 16965, after = 6755, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -64,6 +64,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.back.generator:back_request"
 notes = "The reader was a decision tree of two rows a chunk bit, a third of the area, which kept chunks at 2^5 bits at n=12. Now the last inputs are read after the chunk is written, on the fresh cell past it, and a 1 moves the pointer on by the input's place: four rows at any width, so a chunk takes 2^7. It also lies next to the tree's inputs, so no leaf walks to it. Random tables: area 0.42, 0.42, 0.48, 0.52 and 0.57 of before at n=8, 10, 12, 14 and 16."
+
+[ablations.paired_rows]
+kind = "replay"
+baseline_revision = "8304dfb41987b13d22dc7cc1329fe9a326ebe0b0"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 8177, after = 6755, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.back.generator:back_request"
+notes = "A chunk cost 1.5 characters a row, a move and half a flip. The load now leaves a 1 in every other cell, and one input moves the pointer on by a cell, so each cell shows it or its inverse: nothing, `-`, `+-` or `+--` makes it any two rows, 1.25 a row. The reader has an input less and fits beside the walk back, two grid rows fewer. Three random tables at n=12: 0.838 of the area; random 1847 at n=14 29,049 -> 25,460. Two rows of 0 take 3 characters for 2, so tables of few 1s grow: sparse 6,142 -> 7,420 and palindrome 6,142 -> 7,350 at n=12, and the 12 benchmark tables are 0.960."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -87,7 +100,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 810
+size = 639
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -96,7 +109,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2264
+size = 1877
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -105,7 +118,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 7636
+size = 6374
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -122,7 +135,7 @@ unit = "commands"
 
 [resource_evidence.workspace]
 # Tape, pointer and flags take O(n) bits and coordinates O(n); the chunk route
-# adds 2^(m+1) fresh cells, about sqrt T bits.
+# adds 2^m cells, about sqrt T bits.
 growth = "linear"
 unit = "bits"
 
