@@ -93,12 +93,21 @@ def chained(step: Term) -> Term:
     return [("x", ["x", "x"]), ("y", ["y", longer])]
 
 
-def _free(term: Term) -> frozenset[str]:
-    if isinstance(term, str):
-        return frozenset((term,))
-    if isinstance(term, tuple):
-        return _free(term[1]) - {term[0]}
-    return _free(term[0]) | _free(term[1])
+#: A term without binders and its free names, kept so none is counted twice.
+type _Node = tuple[str | tuple[_Node, _Node], frozenset[str]]
+
+
+def _name(name: str) -> _Node:
+    return name, frozenset((name,))
+
+
+def _joined(function: _Node, argument: _Node) -> _Node:
+    return (function, argument), function[1] | argument[1]
+
+
+def _plain(node: _Node) -> Term:
+    body = node[0]
+    return body if isinstance(body, str) else [_plain(part) for part in body]
 
 
 def combinators(term: Term, *, strict: bool = False) -> Term:
@@ -108,28 +117,31 @@ def combinators(term: Term, *, strict: bool = False) -> Term:
     as an endless state or a print, then runs before it comes.
     """
 
-    def names(term: Term) -> bool:
-        """Return whether a part uses a variable, which are in lower case."""
-        return any(name[0].islower() for name in _free(term))
-
-    def abstract(name: str, body: Term) -> Term:
+    def abstract(name: str, node: _Node) -> _Node:
+        body, free = node
         if body == name:
-            return "I"
-        if name not in _free(body) and not (
-            strict and isinstance(body, list) and names(body)
+            return _name("I")
+        # Variables are in lower case.
+        if name not in free and not (
+            strict and isinstance(body, tuple) and any(n[0].islower() for n in free)
         ):
-            return ["K", body]
-        assert isinstance(body, list)
+            return _joined(_name("K"), node)
+        assert isinstance(body, tuple)
         function, argument = body
-        if not strict and argument == name and name not in _free(function):
+        if not strict and argument[0] == name and name not in function[1]:
             return function
-        return apply("S", abstract(name, function), abstract(name, argument))
+        left = _joined(_name("S"), abstract(name, function))
+        return _joined(left, abstract(name, argument))
 
-    if isinstance(term, str):
-        return term
-    if isinstance(term, list):
-        return [combinators(part, strict=strict) for part in term]
-    return abstract(term[0], combinators(term[1], strict=strict))
+    def without(term: Term) -> _Node:
+        if isinstance(term, str):
+            return _name(term)
+        if isinstance(term, list):
+            function, argument = term
+            return _joined(without(function), without(argument))
+        return abstract(term[0], without(term[1]))
+
+    return _plain(without(term))
 
 
 def spell(term: Term, names: dict[str, str], join: Callable[[str, str], str]) -> str:

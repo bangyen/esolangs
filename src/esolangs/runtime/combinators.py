@@ -60,7 +60,8 @@ def _applied(items: list[Term]) -> Term:
 def unwind(term: Term, args: Args) -> State:
     """Return ``term`` applied to ``args`` as a head and its arguments."""
     while not isinstance(term, str):
-        term, args = term[0], (term[1], args)
+        term, argument = term
+        args = argument, args
     return term, args
 
 
