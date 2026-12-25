@@ -91,8 +91,10 @@ at n=7..8 across these generators:
 - brainfuck was included in the trailing-input measurement.
 
 Input reordering counts toward generation cost: at most four named candidates,
-with the generic greedy scorer stopping at n=10. Generators may not use BFS or
-DFS; test-only oracles may.
+with the generic greedy scorer stopping at n=10. Generators may not search with
+no fixed end or over programs, by BFS, DFS or otherwise; walking a fixed
+structure is not a search ([Code shape](CONTRIBUTING.md#code-shape)). Test-only
+oracles may search.
 
 The removed screen script recorded permuted tables, not admissible reorders
 under a fixed template and fill mapping.
