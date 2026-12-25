@@ -8,7 +8,6 @@ from esolangs.generation.projection import input_weights
 from esolangs.languages.forbin.generator import _mask_program, mask_inputs
 from esolangs.languages.forbin.interpreter import _Machine, _prepare_source
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import measure_run
 
 
 @pytest.mark.medium
@@ -21,7 +20,9 @@ def test_random_rows_answer(n: int) -> None:
     for row in rows:
         io = ReadFirstIO(f"{row:0{n}b}!", expected=n)
         machine = _Machine(image, io)
-        measure_run(machine, limit=(1 << n) + 10)
+        for _ in range((1 << n) + 10):
+            if not machine.halted:
+                machine.step()
         assert machine.halted
         assert io.getvalue() == table[row]
         assert io.input_char() == ord("!")
