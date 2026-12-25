@@ -68,6 +68,11 @@ def _line(weights: Sequence[int], low: int, table: str, digits: int = 0) -> str:
     return f'"48{{2{{{"".join(parts)}{literal}<{{>]$%$+.'
 
 
+def _constant(table: str, n: int) -> str | None:
+    """Read every input and print the one answer, if there is one."""
+    return None if len(set(table)) > 1 else f'"{"," * n}4{8 + int(table[0])}.'
+
+
 def _lookup(table: str, n: int) -> tuple[Sequence[int], int, str]:
     """Return the weights, least sum and answers of the shortest line."""
     row = input_weights(table, n)
@@ -160,7 +165,7 @@ def super_snusp(truth_table: str, width: int | None = None) -> str:
     narrowest fold.
     """
     n = _validate_truth_table(truth_table)
-    flat = _line(*_lookup(truth_table, n))
+    flat = _constant(truth_table, n) or _line(*_lookup(truth_table, n))
     walk = walked(truth_table, n)
     if (
         walk is not None
@@ -175,11 +180,12 @@ def _balanced(table: str) -> str:
     """Return the squarest layout of the line, its literal whole or in chunks."""
     n = _validate_truth_table(table)
     lookup = _lookup(table, n)
-    flat = _line(*lookup)
+    fixed = _constant(table, n)
+    flat = fixed or _line(*lookup)
     side = isqrt(CELL_ASPECT * len(flat) - 1) + 1
     found = [flat]
     for digits in (0, *(max(2, side // part) for part in (2, 4, 8))):
-        line = _line(*lookup, digits)
+        line = fixed or _line(*lookup, digits)
         side = isqrt(CELL_ASPECT * len(line) - 1) + 1
         # Every row but the last fills its width less three, so the squarest is here.
         near = range(side - 1, side + (4 + CELL_ASPECT) // 2 + 1)

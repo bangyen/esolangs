@@ -179,8 +179,8 @@ class TestSuperSNUSP:
         ("table", "length"),
         [
             ("1010", 28),  # one dependency at two inputs
-            ("1111", 24),  # constant at two
-            ("00000000", 27),  # constant at three
+            ("1111", 6),  # constant at two
+            ("00000000", 7),  # constant at three
             ("00000011", 35),  # AND of the last two of three
         ],
     )
@@ -233,7 +233,7 @@ class TestSuperSNUSPSweepPins:
 
     @pytest.mark.parametrize(
         ("table", "shape"),
-        [("1100", (39, 4, 9)), ("1111", (35, 4, 8))],
+        [("1100", (39, 4, 9)), ("1111", (11, 2, 5))],
     )
     def test_balanced_shapes_are_pinned(self, table: str, shape: tuple) -> None:
         program = str(esolangs.generate("Super SNUSP", table, balance=True).source)
@@ -272,7 +272,7 @@ def test_stacked_operands_survive_every_layout() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 10875
+    assert three_input_corpus_size("Super SNUSP") == 10835
 
 
 def test_walks_run_the_loop_once_an_input() -> None:

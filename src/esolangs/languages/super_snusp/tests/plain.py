@@ -14,6 +14,7 @@ def _every_input(table: str, n: int) -> WeightedLookup:
 
 
 ROUTES = {
+    "constants": ("_constant", None),
     "ignored inputs": ("input_weights", _every_input),
     "weighted sums": ("signed_sums", []),
     "state walk": ("walked", None),

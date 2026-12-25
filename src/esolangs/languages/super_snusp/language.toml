@@ -13,7 +13,7 @@ labels = ["linear lookup"]
 qualification = "all reads precede a finite literal/shift lookup, the shift the sum of the inputs' weights; persistent stack operands survive the read and chunk phases; a table few states answer walks them in a loop, one remainder a step"
 
 [catalogue]
-folding_constant = "the table is one number divided down by the row, so no branch skips a span; leading zeros drop by themselves: at n=8 a constant table takes 42 cells and one with a constant half 142 to 180, against 181 for random"
+folding_constant = "the table is one number divided down by the row, so no branch skips a span; leading zeros drop by themselves: at n=8 a constant table takes 12 cells and one with a constant half 142 to 180, against 181 for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39 }, source_units = 39 }
