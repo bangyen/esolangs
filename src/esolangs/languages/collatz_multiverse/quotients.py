@@ -1,10 +1,10 @@
 """Collatz Multiverse cells spelled by quotients and halved whatever their parity.
 
 A cell is the number ``N`` whose bits are its rows.  ``t = a x + b`` run on an odd
-``t`` spells ``a t + b``, so ``N`` is spelled backwards from any constants ``a`` and
-``b`` that leave an odd quotient.  Both names then carry bits.  Arrays that a
-loop fills, a line each, hold enough of them for a line to pass 14 bits
-(:func:`_arrays`; n=12 random: 13,025 -> 11,336 chars).
+``t`` spells ``a t + b``, so ``N`` is spelled backwards from any ``a`` and ``b`` that
+leave an odd quotient.  Both names then carry bits.  A constant is the number of its
+own line, and a loop fills an array a line, named as the constant it multiplies by
+(:func:`_fill`; n=12 random 1847: 11,266 -> 10,133 chars).
 
 An assignment halves an even value and cannot clear it, so each step of the
 reading loop takes fresh cells.  Of ``t`` and ``t - 1`` one is odd: assigning zero
@@ -14,15 +14,25 @@ clears that one and halves the other, and their sum is ``t // 2``.
 from collections import Counter
 from math import isqrt
 
+from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.languages.collatz_multiverse._constants import _PAD, named
 
 #: Names the program spells itself.
-_TAKEN = frozenset("AEPQijpstxz")
+_TAKEN = frozenset("ABDEPQUVegijprstxz")
 
 #: Over a cell's rows: 6, so that no prefix is 3 or the loop's last index.
 _TOP = "110"
 
-#: The loop's lines, and where it starts: its jump adds the line before.
+#: How far apart the arrays' indices stand in value.  It may not grow with the table:
+#: the values would outgrow their number, and a digit try ever more factors.
+_STEP = 98
+
+#: What the loop reads.
+_FIRST = ("E[k3]=z x+k1", "i=z x+k1", "j=z x+k3", "E=z x+k1")
+
+#: The loop's lines.  Control falls through them once, with ``r`` still zero and
+#: ``E[3]`` one, and leaves ``i`` at 3.  From then on they jump back until ``E[i]`` is
+#: one, which adds its own number and lands on the last four lines.
 _LOOP = (
     "P[j]=z x+k1",
     "P[j]=P[i] x+Q[i]",
@@ -32,85 +42,91 @@ _LOOP = (
     "Q[j]=z x+z",
     "i=k1 x+k2",
     "j=k1 x+k2",
-    "lineNumber=E[i] x+k6",
+    "lineNumber=E[i] x+r",
 )
 
-#: Control falls through the loop once, with k6 still zero and ``E[3]`` one.
-#: From then on it jumps back until ``E[i]`` is one, which adds its own number and
-#: lands on the last four lines.  ``E[p]`` is one at 0 alone, an odd last ``t``.
-_FRAME = (
-    "k1=z x+lineNumber",
-    "k2=z x+lineNumber",
-    "k3=z x+lineNumber",
-    "E[k3]=z x+k1",
-    "i=z x+k1",
-    "j=z x+k3",
-    *_LOOP,
-    "E=z x+k1",
-    "k4=z x+k1",
-    "k4=k2 x+k2",
-    "k6=z x+k3",
-    "k6=k2 x+z",
-    "lineNumber=k1 x+k4",
+#: ``E[p]`` is one at 0 alone, an odd last ``t``.
+_LAST = (
     "p=z x+P[i]",
-    "k1=E[p] x+k48,DO PRINT.",
+    f"k1=E[p] x+k{_ASCII_ZERO},DO PRINT.",
     "z=z x+z",
     "lineNumber=z x+negativeOne",
 )
 
+#: ``i = 2 i + D[input]`` keeps ``i`` at 3 plus twice the row read so far.
+_DIGITS = ("D[k1]=z x+negativeOne", "D=z x+negativeOne", "D=k3 x+z")
+
 
 def cell_bits(n: int) -> int:
     """Inputs that pick a row within a cell; spelling stays linear in the table."""
-    return min(n, max(9, (n + 6) // 2))
+    return min(n, max(9, (n + 8) // 2))
 
 
-class _Constants:
-    """Constants and the lines that build them, two each."""
+class _Lines:
+    """The program's lines, some of them at numbers of their own."""
 
-    def __init__(self) -> None:
-        self.lines: list[str] = []
-        self.values = {1, 2, 3, 4, 6}
+    def __init__(self, start: int, spare: list[str]) -> None:
+        """Name the numbers up to the loop, which follows line ``start``, an even one.
 
-    def _add(self, value: int, factor: int, base: int, rest: int) -> None:
-        addend = f"k{rest}" if rest else "z"
-        self.lines += [f"k{value}=z x+k{base}", f"k{value}=k{factor} x+{addend}"]
-        self.values.add(value)
+        Its exit lands ``start`` lines past its jump, and the lines between end in a
+        jump over the last four.
+        """
+        self.found: list[str] = []
+        self.known: set[int] = set()
+        self.own: dict[int, str] = {}
+        #: Lines to come at any place, before pads.
+        self.spare = spare
+        leave = 2 * start + 9
+        rest = ["lineNumber=k1 x+k4", *_LAST]
+        for first, lines in (
+            (start - len(_FIRST) + 1, (*_FIRST, *_LOOP)),
+            (leave, rest),
+        ):
+            self.own |= dict(enumerate(lines, first))
+        self.end = leave + len(_LAST)
+        for value in range(1, start - len(_FIRST) + 1):
+            self.capture(value)
 
-    def _from_two(self, value: int) -> bool:
-        """Build ``value`` from an odd constant and two others, if any do."""
-        for factor in sorted(self.values - {1}, reverse=True):
-            base, rest = divmod(value, factor)
-            if base % 2 and base in self.values and rest in self.values | {0}:
-                self._add(value, factor, base, rest)
-                return True
-        return False
+    def capture(self, value: int) -> None:
+        """Name a number by the line of that number."""
+        self.own[value] = f"k{value}=z x+lineNumber"
+        self.known.add(value)
 
-    def need(self, value: int) -> None:
-        """Build ``value``, by halving where no two constants give it."""
-        if value in self.values or self._from_two(value):
+    def add(self, *lines: str) -> None:
+        """Append lines, and those whose own numbers come up between them."""
+        for line in lines:
+            self._settle()
+            self.found.append(line)
+        self._settle()
+
+    def _settle(self) -> None:
+        while line := self.own.get(len(self.found) + 1):
+            self.found.append(line)
+
+    def jumping(self, lines: list[str]) -> None:
+        """Append lines that stay together and end in a jump, on an odd line."""
+        while (len(self.found) + len(lines)) % 2 == 0 or any(
+            len(self.found) < at <= len(self.found) + len(lines) for at in self.own
+        ):
+            self.add(self.spare.pop() if self.spare else _PAD)
+        self.found += lines
+        self._settle()
+
+    def constant(self, value: int) -> None:
+        """Name ``value`` if nothing does yet."""
+        if value in self.known or not value:
             return
+        self.name(f"k{value}", value)
+        self.known.add(value)
+
+    def name(self, target: str, value: int) -> None:
+        """Set a zero ``target`` to ``2 b + c``, with ``b`` odd and ``c`` under 4."""
         rest = (value - 2) % 4
-        base = (value - rest) // 2
-        self.need(base)
-        self._add(value, 2, base, rest)
-
-    def near(self, value: int) -> None:
-        """Build the first constant from ``value`` up that two others give."""
-        while value not in self.values and not self._from_two(value):
-            value += 1
-
-
-def _spread(bits: int) -> list[int]:
-    """Return the constants to spell ``bits`` of cells with, in even ratios.
-
-    ``k`` of them, or their ``k^2`` entries in as many arrays, leave a remainder
-    that is one for some factor near ``k^2``.  Each costs two lines, which 256
-    bits do not repay.  Counting entries as steps, that is linear.
-    """
-    if bits < 512:
-        return []
-    count = 3 * isqrt(bits) // 8
-    return [round(5 * count * 2 ** (at / (count - 1))) | at % 2 for at in range(count)]
+        half = (value - rest) // 2
+        self.constant(half)
+        self.constant(rest)
+        addend = f"k{rest}" if rest else "z"
+        self.add(f"{target}=z x+k{half}", f"{target}=k2 x+{addend}")
 
 
 class _Speller:
@@ -147,38 +163,42 @@ class _Speller:
         return [f"{target}=z x+{self.names[number]}", *reversed(steps)]
 
 
-def _arrays(constants: _Constants, count: int) -> tuple[list[str], dict[int, str]]:
-    """Return the lines filling ``count`` arrays, and each entry by its value.
+def _arrays(bits: int) -> int:
+    """Return how many arrays spell ``bits`` of cells; under 512 repay none.
 
-    The loop meets each odd index ``v`` twice: ``a[v]=c x+v`` sets ``v`` and
-    then ``v (c + 1)``.  ``w1`` tells the visits apart, ``w0`` is ``v`` and the
-    last constant ends the loop.  The registers are left odd or zero.
+    About as many constants index them, so they fill in O(bits) steps.
     """
-    if not count:
-        return [], {}
-    body = count + 4
-    constants.need(body)
-    *indices, last = sorted(value for value in constants.values if value % 2)
-    pool = sorted(constants.values)
-    factors = [pool[-1 - at * (len(pool) - 6) // count] for at in range(count)]
+    return isqrt(bits) // 2 if bits >= 512 else 0
+
+
+def _fill(out: _Lines, count: int) -> dict[int, str]:
+    """Add the loop filling ``count`` arrays, and return each entry by its value.
+
+    It meets each odd index ``U`` twice, first with ``g`` one.  ``c[U]=c x+V`` sets
+    ``V`` and then ``V (c + 1)``, and ``V`` goes up by :data:`_STEP` an index.  The last
+    constant ends the loop.  The registers are left odd or zero.
+    """
+    out.constant(_STEP)
+    pool = sorted(out.known - {2, _STEP})
+    *indices, last = (value for value in pool if value % 2)
+    factors = pool[-count:]
     lines = [
-        f"A[k{last}]=z x+k1",
-        "P[k1]=z x+k2",
-        "Q=z x+negativeOne",
-        f"Q=k{body} x+z",
-        "w0=z x+k1",
-        *(f"a{at}[w0]=k{factor} x+w0" for at, factor in enumerate(factors)),
-        "w0=k1 x+P[w1]",
-        "w1=negativeOne x+k1",
-        "t=z x+A[w0]",
+        *(f"k{factor}[U]=k{factor} x+V" for factor in factors),
+        "U=k1 x+k2[g]",
+        f"V=k1 x+k{_STEP}[g]",
+        "g=negativeOne x+k1",
+        "t=z x+A[U]",
         "lineNumber=k1 x+Q[t]",
     ]
-    entries = {
-        index * (factor + 1): f"a{at}[k{index}]"
-        for at, factor in enumerate(factors)
+    out.constant(len(lines))
+    out.add(f"A[k{last}]=z x+k1", "Q=z x+negativeOne", f"Q=k{len(lines)} x+z")
+    out.add(*(f"{name}=z x+k1" for name in "UVg"))
+    out.jumping(lines)
+    return {
+        (1 + index // 2 * _STEP) * (factor + 1): f"k{factor}[k{index}]"
         for index in indices
+        for factor in factors
     }
-    return lines, entries
 
 
 def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
@@ -193,53 +213,53 @@ def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
         int(_TOP + table[at : at + rows] + "1", 2) for at in range(0, len(table), rows)
     ]
     uses = Counter(cells)
-    # Row r shifts its cell by rows - r: i starts at 3 + 2r and ends here.
-    last = 2 * rows + 5
-    weights = [
-        *(2 << at for at in reversed(range(high))),
-        *(2 << at for at in reversed(range(low))),
-    ]
-
-    constants = _Constants()
-    for value in sorted({48, last, *weights}):
-        constants.need(value)
     bits = len(uses) * rows
-    spread = _spread(bits)
-    for value in spread:
-        constants.near(value)
-    fill, entries = _arrays(constants, len(spread) if bits >= 1024 else 0)
+
+    # Cell k of the table is at index 2 k + 3, a constant from before the loop.
+    start = max(20, (2 << high) + 6)
+    out = _Lines(start, [*_DIGITS, *["s=z x+k3"] * bool(high)][::-1])
+    entries: dict[int, str] = {}
+    if count := _arrays(bits):
+        free = (at for at in range(start, 4 * count + 2 * start) if at not in out.own)
+        for _ in range(count + 3 - len(out.known)):
+            out.capture(next(free))
+        out.add()
+        entries = _fill(out, count)
+    out.name("r", start)
     speller = _Speller(
-        entries | {value: f"k{value}" for value in constants.values}, constants.values
+        entries | {value: f"k{value}" for value in out.known}, set(out.known)
     )
-    lines = [*_FRAME, *constants.lines, f"E[k{last}]=z x+k1"]
-    # The loop's jump is an assignment too, so it has to stand on an odd line.
-    lines += [_PAD] * ((len(lines) + len(fill)) % 2 == 0 and bool(fill)) + fill
 
     names: dict[int, str] = {}
-    if high:
-        lines.append("s=z x+k1")
+    lines: list[str] = []
     for at, cell in enumerate(cells):
         if cell not in names:
             names[cell] = f"u{len(names)}" if uses[cell] > 1 else "t"
             lines += speller.lines(names[cell], cell)
         if high:
-            lines += ["s=k1 x+k2"] * (at > 0) + [f"A[s]=z x+{names[cell]}"]
-
+            lines.append(f"B[k{2 * at + 3}]=z x+{names[cell]}")
+    # The loop ends at 2 rows + 5, eight times an odd number and 13.
+    mark = rows // 4 - 1
+    ahead = range(len(out.found) + 1, len(out.found) + len(lines) + 1)
+    for value in {_ASCII_ZERO, mark} - out.known - out.own.keys():
+        if value in ahead:
+            out.capture(value)
+    out.add(*lines, *reversed(out.spare))
+    for value in (mark, 8, 13, _ASCII_ZERO):
+        out.constant(value)
+    out.add(f"e=z x+k{mark}")
+    out.add("e=k8 x+k13", "E[e]=z x+k1")
     rank = {position: at for at, position in enumerate(inputs)}
-    lines += [
-        f"w{rank[at]}=z x+input" if at in rank else "p=z x+input" for at in range(total)
-    ]
-    if high:
-        lines.append("s=z x+k1")
-    for at, weight in enumerate(weights):
-        target = "s" if at < high else "i"
-        lines += [f"w{at}=k{weight} x+z", f"{target}=k1 x+w{at}"]
-    lines += ["j=z x+i", "j=k1 x+k2", f"P[i]=z x+{'A[s]' if high else 't'}"]
-    # A jump is an assignment too, so it has to stand on an odd line.
-    lines += [_PAD] * (len(lines) % 2) + ["lineNumber=z x+k6"]
+    for at in range(total):
+        target = "s" if rank.get(at, high) < high else "i"
+        out.add(f"{target}=k2 x+D[input]" if at in rank else "p=z x+input")
+    out.add("j=z x+i", "j=k1 x+k2", f"P[i]=z x+{'B[s]' if high else 't'}")
+    out.jumping(["lineNumber=z x+r"])
+    out.add(*[_PAD] * (out.end - len(out.found)))
     return named(
         "\n".join(
-            line if line.endswith("PRINT.") else f"{line},NOT PRINT." for line in lines
+            line if line.endswith("PRINT.") else f"{line},NOT PRINT."
+            for line in out.found
         ),
         _TAKEN,
     )

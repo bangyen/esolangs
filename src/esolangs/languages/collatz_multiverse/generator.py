@@ -19,8 +19,8 @@ spell ``lineNumber`` (:func:`_cm_narrow_table`).
 Size:
     O(T).
     n=10 parity: 631 chars, n=10 and: 631 chars,
-    n=10 random 1847: 5,143 chars. Constants use 23n+228+20bit chars;
-    n=8 zero: 412 chars. n=16 random 1847: 100,493 chars.
+    n=10 random 1847: 4,664 chars. Constants use 23n+228+20bit chars;
+    n=8 zero: 412 chars. n=16 random 1847: 96,988 chars.
 """
 
 import re

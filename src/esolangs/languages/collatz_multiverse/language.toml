@@ -101,7 +101,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 10
 rule = "random"
 seed = 1847
-size = 5143
+size = 4664
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -118,7 +118,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 16
 rule = "random"
 seed = 1847
-size = 100493
+size = 96988
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -126,7 +126,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [ablations.quotient_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 23611, after = 11266, unit = "chars" }
+source = { before = 23611, after = 10133, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -134,7 +134,20 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
-notes = "A cell is a plain binary number spelled backwards as a q + b with both names free, and read by a loop of nine lines a row. Without it the 12 benchmark tables are 1.41 times as long, 4 of them shorter with it. The loop's fresh cells hold O(T) bits."
+notes = "A cell is a plain binary number spelled backwards as a q + b with both names free, and read by a loop of nine lines a row. Without it the 12 benchmark tables are 1.54 times as long, 4 of them shorter with it. The loop's fresh cells hold O(T) bits."
+
+[ablations.numbered_constants_20261225]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 11266, after = 10133, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+baseline_revision = "a05738e61b5dc9f459bdb2549b5a583a3abdd9a8"
+notes = "Beside its cells' digits a program spent 4,000 of its characters on constants, two lines each, and on two lines an input besides its weight. Nearly every constant is now the number of its own line, one line, before and between the jumps; an array bears the name of the constant it multiplies by, so most names are a letter; and an input is one line, i = 2 i + D[input] with D -3 and -1, which keeps i odd and needs no weight. 0.905 on three random tables at n=10, 0.894 at n=12, 0.928 at n=14, 0.965 on one at n=16 and 0.977 over the 12 benchmark tables, none longer; an n=12 run takes 11,373 steps, 33,856 before. A step between the arrays' indices that grew as sqrt(T) saved 10% at n=14 and 16 too, but tried ever more factors a digit."
 
 [resource_evidence]
 version = 3
@@ -142,7 +155,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 
 [resource_evidence.execution]
 # Every line of a table runs once; a quotient loop runs over one cell, and
-# k arrays fill in O(k) laps with k^2 in O(T): O(T).
+# sqrt(T) / 2 arrays fill in about as many laps: O(T).
 growth = "linear"
 unit = "lines"
 
