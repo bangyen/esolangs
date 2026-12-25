@@ -2,9 +2,9 @@
 
 The base is a shared tree of gates (:mod:`.tree`). Tables it draws larger
 ship as a lookup built from functions (:mod:`.folded_table`), one wire
-carrying the table and each input halving it, or, where few weighted sums of
-the inputs decide them, add those up (:mod:`.summed`), or, where few states
-do, walk a machine (:mod:`.walked`).
+carrying the table and each pair of inputs leaving a quarter of it, or, where
+few weighted sums of the inputs decide them, add those up (:mod:`.summed`),
+or, where few states do, walk a machine (:mod:`.walked`).
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -17,7 +17,7 @@ balanced layout also tries wider lookups.
 Size:
     One pass over the table. A lookup approaches 0.41 cells per entry beside
     O(n) rows of definitions; n=8 and: 209 chars, n=10 parity: 240 chars,
-    n=10 random 1847: 1,708 chars, n=12 random 1847: 3,729 chars.
+    n=10 random 1847: 1,583 chars, n=12 random 1847: 3,612 chars.
     Constants use 3(n+1) cells and 2n+3 chars, 4n below three inputs; n=8
     zero: 19 chars.
 

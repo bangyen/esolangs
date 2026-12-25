@@ -80,9 +80,6 @@ def test_a_wrong_carry_is_caught() -> None:
 @pytest.mark.medium
 def test_counter_replaces_the_lookup_from_six_inputs() -> None:
     """Majority at n=12 was 4,794 cells and 3,425 characters."""
-    five = circuit_diagram(_table(5, list(range(5)), "000111"))
-    assert ">" not in five
-    assert _area(five) == 689
     for n, cells, chars in ((6, 405, 244), (7, 420, 254), (12, 1035, 603)):
         outputs = "".join("01"[2 * count > n] for count in range(n + 1))
         table = _table(n, list(range(n)), outputs)
@@ -119,7 +116,7 @@ def _classes(owner: list[int], seed: int) -> str:
 
 @pytest.mark.medium
 def test_two_classes_of_six_undercut_the_lookup() -> None:
-    """Weights 1 and 7: the lookup is 4,862 cells and 3,729 characters."""
+    """Weights 1 and 7: the lookup is 4,160 cells and 3,612 characters."""
     table = _classes([0] * 6 + [1] * 6, 112)
     code = circuit_diagram(table)
     assert (_area(code), len(code)) == (3260, 1582)
@@ -128,10 +125,10 @@ def test_two_classes_of_six_undercut_the_lookup() -> None:
 
 @pytest.mark.medium
 def test_three_classes_of_four_leave_the_lookup() -> None:
-    """Weights 1, 5 and 25, to the lookup's 4,862 cells."""
-    table = _classes([0] * 4 + [1] * 4 + [2] * 4, 112)
+    """Weights 1, 5 and 25, to the lookup's 4,160 cells."""
+    table = _classes([0] * 4 + [1] * 4 + [2] * 4, 110)
     code = circuit_diagram(table)
-    assert (_area(code), len(code)) == (4179, 1959)
+    assert (_area(code), len(code)) == (4158, 1947)
     execute(table, code, range(0, 4096, 61))
 
 

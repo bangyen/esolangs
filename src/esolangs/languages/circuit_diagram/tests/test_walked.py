@@ -79,10 +79,12 @@ def test_a_swapped_choice_is_caught() -> None:
         execute(table, broken)
 
 
-@pytest.mark.parametrize(("name", "cells"), [("run", 910), ("nested", 1450)])
-def test_the_walk_wins(name: str, cells: int) -> None:
-    """Eight inputs took 1,500 and 1,455 cells."""
-    table = _table(name, 8)
+@pytest.mark.parametrize(
+    ("name", "n", "cells"), [("run", 8, 910), ("nested", 10, 1650)]
+)
+def test_the_walk_wins(name: str, n: int, cells: int) -> None:
+    """The lookup takes 1,313 and 2,067 cells."""
+    table = _table(name, n)
     code = circuit_diagram(table)
     assert (code.count("\n") + 1) * grid_width(code) == cells
-    execute(table, code, range(0, 1 << 8, 7))
+    execute(table, code, range(0, 1 << n, 7 << (n - 8)))

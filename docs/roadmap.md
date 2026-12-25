@@ -21,7 +21,7 @@ change of route between n=12 and n=14 distorts it):
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 4.9 |
 | BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
 | Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Collatz Multiverse | 14.6 / 10.5 / 9.2 | Circuit Diagram | 7.3 / 4.3 / 3.3 |
+| Collatz Multiverse | 14.6 / 10.5 / 9.2 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
 | Chicken | 13.6 / 11.7 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
 | Bitdeque | 10.1 / 8.3 / 7.7 | artppeice | 6.5 / 3.8 / 2.9 |
 | Vines | 9.6 / 7.7 / 7.1 | Tubes | 6.4 / 5.7 / 5.4 |
@@ -129,10 +129,8 @@ characters of the 832 it takes.  StackFlow: 70% is the stored table, four charac
 symbol; five rows a symbol save 452 of 583 at most, decoder free (2026-12-25).  Back: 76% of a
 random n=12 program is the table, two rows a cell at 2.5 characters since
 2026-12-25; a cell shows one input only, so it holds no more.  Circuit Diagram:
-half of a random n=12 lookup's 286 rows spell the table, 27% are a selector a width,
-19% letters.  No selector serves two widths, as AND leaves one wire and a function may
-not call itself; folding the wire as a queue is estimated at 0.89 at n=12 and 0.93 at
-n=14, in T^2 work (2026-12-25).  Markont: half of a random n=12
+62% of a random n=12 program's 320 rows spell the table, 18% letters, 14% the steps
+that read it as a queue since 2026-12-25 and 6% the inputs.  Markont: half of a random n=12
 program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  bit~: 88% of a
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
 longer fold.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.

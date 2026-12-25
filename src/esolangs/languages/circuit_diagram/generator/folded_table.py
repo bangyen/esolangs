@@ -1,11 +1,12 @@
-"""A lookup drawn with functions: one wide wire, halved once per input.
+"""A lookup drawn with functions: one wide wire the inputs read down to a bit.
 
 One-letter functions append a block of table bits to a wire, so a table row is
-a run of letters; a body's ``:`` rows join into one wire.  Each input then
-halves that wire through a function that splits it and calls the next smaller
-one on both halves, so a level costs six rows whatever its width.
+a run of letters; a body's ``:`` rows join into one wire.  A whole table is
+then read as a queue (:mod:`.queued_table`).  The few entries an adder leaves
+(:mod:`.summed`) are halved instead, 6 rows an input: each input splits the wire
+and calls the next smaller function on both halves.
 
-The table holds XOR-transform (algebraic normal form) coefficients: the last
+Halving reads XOR-transform (algebraic normal form) coefficients: the last
 halving is ``a XOR (b AND s)``, one NOT and one NAND driving one wire, where a
 plain selector needs a third gate and a merge.  The first input read selects
 between adjacent wires, so the table's address bits are reversed.
@@ -21,6 +22,13 @@ from functools import cache
 from itertools import accumulate, islice, pairwise
 from math import prod
 from typing import TYPE_CHECKING
+
+from esolangs.languages.circuit_diagram.generator.queued_table import (
+    QUEUE_INPUTS,
+    queue_frame,
+    queue_names,
+    queue_wires,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Iterator, Sequence
@@ -139,10 +147,12 @@ class FoldedTable:
         ports: int,
         block: int,
         room: int | None = None,
+        *,
+        queued: bool = False,
     ) -> None:
-        """Cut the coefficients into rows of ``block``-bit letters."""
-        bits = _coefficients(table, len(used))
-        best = best_room(len(used), ports, block)
+        """Cut the coefficients, or a queue's wires, into ``block``-bit letters."""
+        bits = (queue_wires if queued else _coefficients)(table, len(used))
+        best = best_room(len(used), ports, block, queued=queued)
         room = best if room is None else max(best, room)
         letters = (room - 3) // 2
         rows, singles, first = _row_lengths(len(bits), block, letters)
@@ -161,7 +171,7 @@ class FoldedTable:
         self.blocks = sorted(
             {cut for _, row in self.rows for cut in row if len(cut) > 1}
         )
-        self.frame = _frame(tuple(used), ports, len(self.blocks), room)
+        self.frame = _frame(tuple(used), ports, len(self.blocks), room, queued=queued)
 
     def bounds(self) -> tuple[int, int]:
         """Return the drawing's height and width."""
@@ -212,8 +222,14 @@ class FoldedTable:
 type _Frame = tuple[tuple[str, ...], tuple[str, ...]]
 
 
-def _frame(used: tuple[int, ...], ports: int, blocks: int, room: int) -> _Frame:
-    """Return the halving functions, and the selection less its source."""
+def _frame(
+    used: tuple[int, ...], ports: int, blocks: int, room: int, *, queued: bool
+) -> _Frame:
+    """Return the reading functions, and the selection less its source."""
+    if queued:
+        first = 2 + blocks
+        chosen = islice(_names(), first, first + queue_names(len(used)))
+        return queue_frame(tuple(chosen), used, ports, room)
     names = list(islice(_names(), 2 + blocks, 3 + blocks + len(used)))
     lookup, *halvings = names
     functions = _define(halvings[0], "    .~.-:", "-2-<  |", "    \\ .", "-----A")
@@ -241,15 +257,18 @@ def _bounds(
 
 
 @cache
-def worst_bounds(inputs: int, ports: int, block: int, room: int) -> tuple[int, int]:
+def worst_bounds(
+    inputs: int, ports: int, block: int, room: int, *, queued: bool = False
+) -> tuple[int, int]:
     """Bounds for a table over the last ``inputs`` ports that uses every block."""
     letters = (room - 3) // 2
-    rows, singles, first = _row_lengths(1 << inputs, block, letters)
+    size = (1 << inputs) + 4 * queued
+    rows, singles, first = _row_lengths(size, block, letters)
     cuts = first + (rows - 1) * letters - singles if block > 1 else 0
     blocks = min(cuts, 1 << block)
     used = tuple(range(ports - inputs, ports))
     return _bounds(
-        _frame(used, ports, blocks, room),
+        _frame(used, ports, blocks, room, queued=queued),
         rows,
         letters if rows > 1 else first,
         blocks,
@@ -258,19 +277,25 @@ def worst_bounds(inputs: int, ports: int, block: int, room: int) -> tuple[int, i
 
 
 @cache
-def best_room(inputs: int, ports: int, block: int) -> int:
+def best_room(inputs: int, ports: int, block: int, *, queued: bool = False) -> int:
     """Return the width whose worst table has the least area."""
-    functions, _ = _frame(tuple(range(inputs)), inputs, 1 << block, 1 << 30)
+    functions, _ = _frame(
+        tuple(range(inputs)), inputs, 1 << block, 1 << 30, queued=queued
+    )
     least = max(*map(len, functions), 2 * block + 4)
     return min(
         range(least, least + 2 * inputs + 8),
-        key=lambda room: prod(worst_bounds(inputs, ports, block, room)),
+        key=lambda room: prod(worst_bounds(inputs, ports, block, room, queued=queued)),
     )
 
 
 def folded_tables(
     table: str, used: Sequence[int], ports: int, *, room: int | None = None
 ) -> list[FoldedTable]:
-    """Return the lookup at each block length, ``room`` columns wide or cheapest."""
-    blocks = range(1, min(MAX_BLOCK, len(used)) + 1)
-    return [FoldedTable(table, used, ports, block, room) for block in blocks]
+    """Return the queue at each block length, ``room`` columns wide or cheapest."""
+    if len(used) < QUEUE_INPUTS:
+        return []
+    return [
+        FoldedTable(table, used, ports, block, room, queued=True)
+        for block in range(1, min(MAX_BLOCK, len(used)) + 1)
+    ]

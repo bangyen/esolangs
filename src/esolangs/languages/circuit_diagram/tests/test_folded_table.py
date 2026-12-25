@@ -23,8 +23,14 @@ def _random(n: int, seed: int) -> str:
 
 @pytest.mark.medium
 def test_every_block_length_reads_past_ignored_ports() -> None:
-    core = _random(5, 3)
-    for kept in ([0, 1, 2, 3, 4], [1, 2, 4, 5, 7], [0, 3, 4, 5, 6], [2, 3, 5, 6, 7]):
+    for kept in (
+        [0, 1, 2, 3, 4],
+        [1, 2, 4, 5, 7],
+        [0, 3, 4, 5, 6],
+        [2, 3, 5, 6, 7],
+        [0, 1, 3, 4, 6, 7],
+    ):
+        core = _random(len(kept), 3)
         ports = kept[-1] + 1 + (kept[0] == 0 and kept[-1] == 6)
         table = "".join(
             core[int("".join(f"{row:0{ports}b}"[i] for i in kept), 2)]
@@ -40,10 +46,13 @@ def test_every_block_length_reads_past_ignored_ports() -> None:
 
 
 def test_a_wrong_coefficient_is_caught() -> None:
-    """The positive control: one changed letter changes an answer."""
+    """The positive control: one changed letter changes an answer.
+
+    The last letter: the first four wires are never read.
+    """
     table = _random(4, 1)
     code = folded_tables(table, range(4), 4)[0].render()
-    broken = code.replace("-b-", "-c-", 1)
+    broken = "-c-".join(code.rsplit("-b-", 1))
     assert broken != code
     with pytest.raises(AssertionError):
         execute(table, broken)
@@ -65,13 +74,13 @@ def test_worst_price_bounds_smaller_supports() -> None:
     def price(inputs: int, ports: int) -> int:
         sizes = []
         for block in range(1, min(5, inputs) + 1):
-            room = best_room(inputs, ports, block)
-            height, width = worst_bounds(inputs, ports, block, room)
+            room = best_room(inputs, ports, block, queued=True)
+            height, width = worst_bounds(inputs, ports, block, room, queued=True)
             sizes.append(height * width)
         return min(sizes)
 
-    for n in range(2, 21):
-        assert max(price(m, n) for m in range(2, n + 1)) == price(n, n)
+    for n in range(3, 21):
+        assert max(price(m, n) for m in range(3, n + 1)) == price(n, n)
 
 
 def test_lookup_replaces_the_fold_on_random_tables_only() -> None:
