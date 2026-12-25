@@ -268,11 +268,13 @@ def _behaviour(name: str, program: str, stdin: str) -> str:
             if terminates(name, program, stdin, _RUN_TIMEOUT)
             else "diverges (cycle proven)"
         )
-    if diverges(name, program, stdin):
-        return "diverges (cycle proven)"
+    # Run first: the proof searches every order of a nondeterministic program's
+    # steps, 27 million rewrites on Thue's, and a run that halts needs none.
     try:
         return run_observed(name, program, stdin=stdin, timeout=_RUN_TIMEOUT).output
     except Exception as exc:
+        if diverges(name, program, stdin):
+            return "diverges (cycle proven)"
         return f"{type(exc).__name__}: {exc}"
 
 

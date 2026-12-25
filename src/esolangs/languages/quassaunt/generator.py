@@ -134,7 +134,7 @@ def _chunked(truth_table: str, n: int, essential: list[int], within: int) -> str
     """Name 2^b-row chunks by their high inputs and index one by %%Tail steps.
 
     A character holds ``2^within`` rows: a hex digit names its four bits, and one
-    of 256 symbols stands ahead of each bit of a string holding every byte, whose
+    of the byte symbols stands ahead of each bit of a string holding every byte, whose
     eight bits are then two characters apart from it on.
 
     An input besides the ``essential`` ones is a dead local among the high ones
