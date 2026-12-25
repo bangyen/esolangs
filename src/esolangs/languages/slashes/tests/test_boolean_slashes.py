@@ -84,12 +84,17 @@ def test_a_run_spells_exactly_its_sweeps() -> None:
         assert len(rules) + len(run) <= count
 
 
-def test_symbols_outlast_ascii() -> None:
-    """Past the ASCII symbols a subtable takes an ideograph, and still answers."""
+@pytest.mark.parametrize("sixes", [True, False])
+def test_symbols_outlast_ascii(monkeypatch, *, sixes: bool) -> None:
+    """Past the ASCII symbols a name is a Latin-1 letter, a subtable's an ideograph."""
+    if not sixes:
+        monkeypatch.setattr(boolean, "_sixes", lambda bits: ("", "qA" * len(bits)))
     n = 14
     table = format(random.Random(1847).getrandbits(1 << n), f"0{1 << n}b")
     template = esolangs.generate("///", table)
-    assert any(ord(char) in boolean._IDEOGRAPHS for char in template.source)
+    past = [ord(char) for char in template.source if not char.isascii()]
+    assert past
+    assert max(past) < 0x100 if sixes else min(past) in boolean._IDEOGRAPHS
     for row in (0, 9321, (1 << n) - 1):
         bits = [int(c) for c in f"{row:0{n}b}"]
         program = esolangs.Language("///").instantiate(template, bits)

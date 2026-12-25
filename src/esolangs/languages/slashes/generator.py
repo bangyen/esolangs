@@ -17,7 +17,8 @@ Otherwise the rules make a row number: the data are the inputs, a cursor
 
 A subtable spelled in two parents gets a one-character symbol and a
 ``/s/halves/`` rule ahead of the rest (:func:`_shared`); those rules grow
-the literal table before the unary rules run.  Constants parse
+the literal table before the unary rules run.  From fourteen inputs or so a name
+for every six entries is shorter (:func:`_sixes`).  Constants parse
 the input letters as a rule pattern that cannot match their literal answer.
 
 Where few weighted sums of the inputs decide the table, the number of ones
@@ -33,7 +34,7 @@ Size:
     ([ablations.nested_runs]) and shared subtables shrink the table
     ([ablations.shared_subtables]); n=10 random
     1847: 509 chars, n=12 random 1847: 1,281 chars, n=14 random 1847:
-    3,773 chars.  Ten-input parity takes 128.
+    3,349 chars.  Ten-input parity takes 128.
     Constants: n + 4 chars and three commands.
 
 Decisions:
@@ -250,7 +251,31 @@ def _shared(bits: str) -> tuple[str, str]:
         text[key] = spelled
     shared = "".join(reversed(rules)), text[(0, ids[0][0])]
     literal = "", "".join(("qA", "qB")[int(bit)] for bit in bits)
-    return min(shared, literal, key=lambda pair: len(pair[0]) + len(pair[1]))
+    return min(
+        shared, literal, _sixes(bits), key=lambda pair: len(pair[0]) + len(pair[1])
+    )
+
+
+def _sixes(bits: str) -> tuple[str, str]:
+    """Return the table as a name for every six entries, and the names' rules.
+
+    A name grows into two of three entries, one of those into one of two and an
+    entry, and that into its entries: 76 rules at most.  Entries past the last
+    are never reached, so the table is filled up to a multiple of six.
+    """
+    runs = [bits[at : at + 6].ljust(6, "0") for at in range(0, len(bits), 6)]
+    threes = [run[at : at + 3] for run in dict.fromkeys(runs) for at in (0, 3)]
+    twos = [run[:2] for run in dict.fromkeys(threes)]
+    # Latin-1 letters follow, so every name fits in eight bits.
+    symbols = chain(_SYMBOLS, map(chr, range(0xC0, 0x100)))
+    names = {"0": "qA", "1": "qB"}
+    names |= zip(dict.fromkeys(runs + threes + twos), symbols, strict=False)
+    rules = ""
+    for run, name in names.items():
+        if len(run) > 1:
+            half = (len(run) + 1) // 2
+            rules += f"/{name}/{names[run[:half]]}{names[run[half:]]}/"
+    return rules, "".join(map(names.__getitem__, runs))
 
 
 def _rows(truth_table: str, n: int) -> TemplateLayout:

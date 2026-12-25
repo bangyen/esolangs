@@ -94,18 +94,24 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
                 bit = int(table[row])
                 assert _final(source, swap_values=False) == (bit, bit)
                 assert _final(source, swap_values=True) == (bit, bit)
-    # Two inputs held until after the count, at a size where no such lookup ships.
-    table = f"{random.Random(2).getrandbits(64):064b}"
-    lookup = _held_lookup(table, 6)
-    assert lookup is not None
-    layout = _broken(lookup)
-    for row in range(64):
-        source = layout.source
-        for k in reversed(range(6)):
-            source = source.replace("$$", PAIR[row >> k & 1], 1)
-        for swap_values in (False, True):
-            bit = int(table[row])
-            assert _final(source, swap_values=swap_values) == (bit, bit)
+    # Two and three inputs held until after the count, where no such lookup ships.
+    for held, (kind, table) in itertools.product(
+        (2, 3),
+        {
+            "dense": f"{random.Random(2).getrandbits(64):064b}",
+            "sparse": "0" * 37 + "1" + "0" * 26,
+        }.items(),
+    ):
+        lookup = _held_lookup(table, 6, held)
+        assert lookup is not None, kind
+        layout = _broken(lookup)
+        for row in range(64):
+            source = layout.source
+            for k in reversed(range(6)):
+                source = source.replace("$$", PAIR[row >> k & 1], 1)
+            for swap_values in (False, True):
+                bit = int(table[row])
+                assert _final(source, swap_values=swap_values) == (bit, bit)
     # The readings differ on a program that leaves a and b apart.
     assert _final("st + ! hh\nhh hh", swap_values=True) == (0, 1)
     assert _final("st + ! hh\nhh hh", swap_values=False) == (1, 0)
@@ -140,3 +146,19 @@ def test_the_ruler_measures_what_is_laid_out() -> None:
             for width in (1, 9, 10, 11, 23, 60, 5000):
                 laid = balance_score(_broken(lookup, width).source)
                 assert ruler.score(width) == laid
+
+
+@pytest.mark.parametrize("held", [2, 3])
+def test_every_cell_of_held_answers_is_reached(held: int) -> None:
+    """Each of the 16 or 256 cells once: a place in the sequence for all."""
+    word = 1 << held
+    table = "".join(f"{cell:0{word}b}" for cell in range(1 << word))
+    n = word + held
+    lookup = _held_lookup(table, n, held)
+    assert lookup is not None
+    layout = _broken(lookup)
+    for row in range(0, 1 << n, 1 if held == 2 else 37):
+        source = layout.source
+        for k in reversed(range(n)):
+            source = source.replace("$$", PAIR[row >> k & 1], 1)
+        assert _final(source, swap_values=False) == (int(table[row]),) * 2

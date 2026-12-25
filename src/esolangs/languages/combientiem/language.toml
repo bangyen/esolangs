@@ -12,7 +12,7 @@ archive_context = {}
 [ablations.comp_bindings_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 544, unit = "chars" }
+source = { value = 430, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -20,10 +20,23 @@ audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 notes = "Measured with the opener and the macros since removed: bindings in the inputs' Comp entries (Mb, opener Ma) with R's Comp entry 0, so inputs fire in Comp mode and a node needs no closer: 555 chars against 639 (n=8 random 1847); 1677 against 1921 at n=10.  Leaves bind both inputs to their bit (the pointer rests on a's entry), and a constant table is R<bit>D.  Never larger over all 66,706 tables at n=1..4 and 200 random tables at n=5..8 (40 at n=9, 10): 13.6% n=7, 13.1% n=8, 12.7% n=10, toward 1/8.  Every row checked at n<=8 one-line and at width 17 (notes/cb/check.py).  Leaving R's Interp entry no-op instead let a's binding gain one R per level, quadratic steps; with the Comp entry each level is 14 steps."
 
+[ablations.named_parts]
+kind = "replay"
+baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 544, after = 430, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+notes = "The text LDMa in every definition and NRLDMb in every symbol of the stored table are each one name, whose Comp entry appends them to the definition being written. The two rules take 26 characters. Three random tables are 0.79 at n=8, 0.853 at n=10 and 0.928 at n=12; no program is longer, and the 12 benchmark tables are 0.92 over n=8, 10 and 12, nine of them shorter."
+
 [ablations.stored_table_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 5165, after = 1580, unit = "chars" }
+source = { before = 5165, after = 1466, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -53,7 +66,7 @@ construction = "esolangs.languages.combientiem.generator:combientiem_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 774
+size = 660
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
@@ -101,5 +114,5 @@ unit = "characters"
 "0110" = { commands_by_row = { "0" = 65, "1" = 65, "2" = 65, "3" = 65 }, source_units = 39 }
 "01101001" = { commands_by_row = { "0" = 78, "1" = 78, "2" = 78, "3" = 78, "4" = 78, "5" = 78, "6" = 78, "7" = 78 }, source_units = 40 }
 "0110100110010110" = { commands_by_row = { "0" = 91, "1" = 91, "2" = 91, "3" = 91, "4" = 91, "5" = 91, "6" = 91, "7" = 91, "8" = 91, "9" = 91, "10" = 91, "11" = 91, "12" = 91, "13" = 91, "14" = 91, "15" = 91 }, source_units = 41 }
-"1101001101101101" = { commands_by_row = { "0" = 130, "1" = 130, "2" = 130, "3" = 130, "4" = 130, "5" = 130, "6" = 130, "7" = 130, "8" = 130, "9" = 130, "10" = 130, "11" = 130, "12" = 130, "13" = 130, "14" = 130, "15" = 130 }, source_units = 89 }
+"1101001101101101" = { commands_by_row = { "0" = 158, "1" = 158, "2" = 158, "3" = 158, "4" = 158, "5" = 158, "6" = 158, "7" = 158, "8" = 158, "9" = 158, "10" = 158, "11" = 158, "12" = 158, "13" = 158, "14" = 158, "15" = 158 }, source_units = 86 }
 "11111110" = { commands_by_row = { "0" = 78, "1" = 78, "2" = 78, "3" = 78, "4" = 78, "5" = 78, "6" = 78, "7" = 78 }, source_units = 40 }

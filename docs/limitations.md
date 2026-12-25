@@ -178,17 +178,12 @@ lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
 1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). Unlambda's last-input echo saved 8.3% and
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
-Emblema spells four rows in three characters, two of them a label's letters;
-a label for eight rows needs up to 256 lines of eight characters or more, and
-at n = 12 the entries and shortest lines come to 0.94 of the 3,308 (2026-12-25).
 Cyclic tag's table is 4,096 of its 5,077 characters at n = 12, so 10% needs half
 the rest gone: with no pads at all it is 0.96 (2026-12-25).
-Priced at random n = 12, none reaching 10% (2026-12-25, on paper): Algebraic
-Programming Language and CreativeScript v2 take a number only in decimal, 1,233
-digits, which alone is 0.93 of the first; the second would be 0.91 with two
-operations an input, where three are the fewest known.  Names for five rows
-bring `///` to about 0.96, as 32 more rules eat what the table saves, and macros
-for the parts its sixteen definitions share bring Combientièm to about 0.93.
+CreativeScript v2 takes a number only in decimal and has no operator that both
+squares and doubles.  One-letter names and `2 - x` for `1 + x`, which needs no 1,
+come to 0.93 of the size on random tables at n = 8, 0.95 at n = 10, 0.98 at
+n = 12 and 0.99 at n = 14; an input takes three operations (2026-12-25).
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist

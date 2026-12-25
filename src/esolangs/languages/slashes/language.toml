@@ -75,7 +75,7 @@ construction = "esolangs.languages.slashes.generator:slashes_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 3773
+size = 3349
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slashes.generator:slashes_request"
@@ -108,6 +108,19 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/slashes/tests/oracle_checks.py::check_raw_slashes",
 ]
+
+[ablations.six_entry_names]
+kind = "replay"
+baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 3773, after = 3349, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 5461, 16383]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.slashes.generator:slashes_request"
+notes = "The table is a name for every six entries, each grown through names of three and two, 76 rules at most, where shared subtables name blocks of eight and four. Three random tables are 0.887 at n=14; to n=13 the rules cost more than they save, and the other tables are unchanged."
 
 [ablations.shared_subtables]
 kind = "replay"

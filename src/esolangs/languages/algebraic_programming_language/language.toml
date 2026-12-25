@@ -10,7 +10,7 @@ admitted = 2026-09-02T10:34:05-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "repeated expressions are named once, in base-26 names, which are unbounded; or one mask of the answers is read at the bit a weighted sum of the inputs names"
+qualification = "repeated expressions are named once, in base-26 names, which are unbounded; or one mask of the answers is read at the bit a weighted sum of the inputs names, or at the row, whose power of two one operator an input builds"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 15, "5" = 15, "6" = 17, "7" = 17 }, source_units = 11 }
@@ -19,7 +19,7 @@ qualification = "repeated expressions are named once, in base-26 names, which ar
 "0110" = { commands_by_row = { "0" = 37, "1" = 39, "2" = 39, "3" = 37 }, source_units = 27 }
 "01101001" = { commands_by_row = { "0" = 45, "1" = 47, "2" = 47, "3" = 45, "4" = 47, "5" = 45, "6" = 45, "7" = 47 }, source_units = 33 }
 "0110100110010110" = { commands_by_row = { "0" = 53, "1" = 55, "2" = 55, "3" = 53, "4" = 55, "5" = 53, "6" = 53, "7" = 55, "8" = 55, "9" = 53, "10" = 53, "11" = 55, "12" = 53, "13" = 55, "14" = 55, "15" = 53 }, source_units = 37 }
-"1101001101101101" = { commands_by_row = { "0" = 60, "1" = 60, "2" = 58, "3" = 60, "4" = 58, "5" = 58, "6" = 60, "7" = 60, "8" = 58, "9" = 60, "10" = 60, "11" = 58, "12" = 60, "13" = 60, "14" = 58, "15" = 60 }, source_units = 51 }
+"1101001101101101" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 101, "3" = 103, "4" = 101, "5" = 101, "6" = 103, "7" = 103, "8" = 101, "9" = 103, "10" = 103, "11" = 101, "12" = 103, "13" = 103, "14" = 101, "15" = 103 }, source_units = 46 }
 "11111110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 35, "5" = 35, "6" = 46, "7" = 45 }, source_units = 29 }
 
 [ablations]
@@ -77,7 +77,7 @@ construction = "esolangs.languages.algebraic_programming_language.generator:alge
 arity = 10
 rule = "random"
 seed = 1847
-size = 386
+size = 361
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
@@ -112,3 +112,16 @@ tests = [
     "src/esolangs/languages/algebraic_programming_language/tests/test_algebraic_programming_language.py::TestFrameBookkeeping::test_only_executed_lines_read_input",
     "src/esolangs/languages/algebraic_programming_language/tests/test_algebraic_programming_language.py::TestCoveragePaths::test_memory_reports_the_bound_variables",
 ]
+
+[ablations.shift_operators]
+kind = "replay"
+baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 142, after = 126, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
+notes = "The mask was read by a function at 2**(a+2*b+...), whose weights take five characters an input past the first three. One operator that squares and doubles takes two an input, and one more reads the bit. Three random tables are 0.866 at n=6, 0.886 at n=8, 0.937 at n=10 and 0.975 at n=12, where the decimal mask is 1,233 characters; no program is longer."

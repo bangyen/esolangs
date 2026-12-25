@@ -12,13 +12,13 @@ constant table is ``R<bit>D`` and the inputs.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) takes a node a
 state, which the inputs revisit (:func:`_walked`): divisibility by 5 at n=12 is
-97 chars.  Others race a symbol a block of four answers, counted past by the first
-inputs (:func:`_stored`).
+94 chars.  Others race a symbol a block of four answers, counted past by the first
+inputs (:func:`_stored`).  What definitions repeat gets a name (:func:`_named`).
 
 Size:
-    Diagram: 11 chars a node or leaf bit used, plus n + 5.
+    Diagram: 8 chars a node or leaf bit used, plus n + 17.
     Table: T/4 + 19n + 328 at most.
-    n=4 parity: 41 chars; n=10 random 1847: 774 chars.
+    n=4 parity: 41 chars; n=10 random 1847: 660 chars.
 """
 
 import unicodedata
@@ -38,7 +38,9 @@ type Unit = list[str | InputSlot]
 _INPUT = InputSlot(1, PAIR)
 #: Characters with a meaning of their own here: commands, the inputs, the
 #: answer values, the template character and the initial pointer.
-_RESERVED = frozenset("NMRDLab01$猫")
+_RESERVED = frozenset("NMRDLab01$猫^~")
+#: Names for what definitions repeat: each adds its text to the one being written.
+_PARTS = {"~": "NRLDMb", "^": "LDMa"}
 
 #: Node names found so far, in code-point order, and the next code point.
 _POOL: list[str] = []
@@ -70,6 +72,20 @@ def _node(name: str, zero: str, one: str, *, first: str = "", last: str = "") ->
     return [f"N{name}{first}Mb{one}LDMa{zero}{last}D"]
 
 
+def _named(units: list[Unit]) -> list[Unit]:
+    """Return the units with each of :data:`_PARTS` named where that is shorter."""
+    for name, text in _PARTS.items():
+        # It fires in Interp mode, so ``R`` and ``D`` go around the text, whose
+        # ``L`` and ``D`` an ``L`` quotes.
+        rule = f"M{name}R{text.replace('LD', 'LLLD')}LDD"
+        found = [
+            [p.replace(text, name) if isinstance(p, str) else p for p in unit]
+            for unit in units
+        ]
+        units = min(units, [[rule], *found], key=_size)
+    return units
+
+
 def _units(truth_table: str) -> tuple[list[Unit], bool]:
     """Return the shortest program, and whether it holds a stored table."""
     n = len(truth_table).bit_length() - 1
@@ -79,7 +95,7 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
         inputs: list[Unit] = [[_INPUT] for _ in range(n)]
         return [[f"R{bit}D"], *inputs], False
     stored, walked = _stored(truth_table, n), _walked(truth_table, n)
-    built = [units for units in (walked, stored) if units is not None]
+    built = [_named(units) for units in (walked, stored) if units is not None]
     ids = subtree_ids(truth_table)
     nodes = {
         (depth, node): (ids[depth + 1][2 * k], ids[depth + 1][2 * k + 1])
@@ -88,10 +104,10 @@ def _units(truth_table: str) -> tuple[list[Unit], bool]:
         if node > 1
     }
     # A diagram that lost may run out of names.
-    if not built or 11 * len(nodes) < min(map(_size, built)):
-        built.insert(0, _diagram(nodes, ids[0][0], n))
+    if not built or 8 * len(nodes) < min(map(_size, built)):
+        built.insert(0, _named(_diagram(nodes, ids[0][0], n)))
     best = min(built, key=_size)
-    return best, best is stored
+    return best, stored is not None and best is built[-1]
 
 
 def _diagram(

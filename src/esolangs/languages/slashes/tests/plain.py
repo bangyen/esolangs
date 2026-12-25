@@ -36,5 +36,6 @@ ROUTES: dict[str, tuple[str, object]] = {
     "sweep macro": ("_macro", _repeated),
     "nested runs": ("_run", lambda count: ("", "S" * count)),
     "shared subtrees": ("_shared", _literal),
+    "six-entry names": ("_sixes", _literal),
     "signed weights": ("signed_lookups", []),
 }

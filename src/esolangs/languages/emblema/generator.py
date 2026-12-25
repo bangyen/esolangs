@@ -14,10 +14,11 @@ the next row.  An index that no jump catches ends on the halt line of 0.  A
 halt line leaves both registers at its bit, ``on*+!*+on`` or ``zr*!*zr``, so
 the answer does not depend on which register ``!`` makes current.
 
-The last two inputs can be held back until after the count, so that a test
-names 4 answers ([ablations.held_inputs]).  Each distinct cell of answers has
-a line that puts its place in a de Bruijn sequence in ``a``.  One shared line
-adds the held inputs' row to it in the same way and counts along the sequence.
+The last two or three inputs can be held back until after the count, so that a
+test names 4 or 8 answers ([ablations.held_inputs]).  Each distinct cell of
+answers has a line that puts ``a`` ahead of ``b`` by its place in a de Bruijn
+sequence, one step and then the line of the place before.  One shared line adds
+the held inputs' row and counts ``b`` up along the sequence.
 
 The template races a shared route (shared.py), one line a level, taken where
 strictly shorter.  It may test two numbers' bits in step.
@@ -27,15 +28,15 @@ themselves leave twice their count in ``a``, and ``b`` climbs by ``++``
 past a test a count (:func:`_counted`).
 
 Size:
-    Theta(T): 3 chars a test, of 4 rows with two inputs held; n=4 parity:
-    42 chars, n=10 parity: 72 chars by the count.  The shared route is poly n
-    on narrow tables.
+    Theta(T): 3 chars a test, of 4 rows with two inputs held or 8 with three;
+    n=4 parity: 42 chars, n=10 parity: 72 chars by the count.  The shared route
+    is poly n on narrow tables.
 """
 
 import re
 import string
 from bisect import bisect_right
-from itertools import accumulate, pairwise
+from itertools import accumulate, pairwise, product
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -57,6 +58,8 @@ _NAME = {"0": "zr", "1": "on"}
 _HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
 #: The inputs a held lookup reads after its count.
 _HELD = 2
+#: The most held back: four would need labels for 65,536 cells.
+_WIDE = 3
 
 type _Line = list[str | InputSlot]
 
@@ -111,13 +114,14 @@ def _lookup(truth_table: str, n: int) -> _Lookup:
     return _Lookup(units, _NAME["0"], [[_HALT["1"]], [_HALT["0"]]])
 
 
-def _held_lookup(truth_table: str, n: int) -> _Lookup | None:
-    """Return the lookup that reads its last two inputs after the count.
+def _held_lookup(truth_table: str, n: int, held: int) -> _Lookup | None:
+    """Return the lookup that reads its last ``held`` inputs after the count.
 
-    None if no input before those is essential.
+    None if no input before those is essential.  The commonest cell is the
+    default, which no test names.
     """
-    lead = n - _HELD
-    size = 1 << _HELD
+    lead = n - held
+    size = 1 << held
     texts = [truth_table[at : at + size] for at in range(0, 1 << n, size)]
     # A cell is a character, so a row of cells is a table of ``lead`` inputs.
     codes = {text: chr(i) for i, text in enumerate(dict.fromkeys(texts))}
@@ -125,13 +129,14 @@ def _held_lookup(truth_table: str, n: int) -> _Lookup | None:
     essential = essential_inputs(coded, lead)
     if not essential:
         return None
-    names = {
-        code: "A" + string.ascii_letters[i] for i, code in enumerate(codes.values())
-    }
+    tails = string.ascii_letters + string.digits
+    labels = map("".join, product(string.ascii_uppercase, tails))
+    names = dict(zip(codes.values(), labels, strict=False))
     order = [names[code] for code in read_at(coded, essential, lead)]
-    units = _tested(_indexed(essential, lead), order, order[-1])
-    more = _held_lines({names[code]: text for text, code in codes.items()})
-    return _Lookup(units, order[-1], more)
+    default = max(names.values(), key=order.count)
+    units = _tested(_indexed(essential, lead), order, default)
+    cells = {names[code]: text for text, code in codes.items()}
+    return _Lookup(units, default, _held_lines(cells, default, held))
 
 
 def _joined(lines: list[_Line]) -> TemplateLayout:
@@ -237,21 +242,41 @@ def _counted(truth_table: str, n: int) -> list[TemplateLayout]:
     return [_joined([[*line, _NAME["0"]], [_HALT["1"]], [_HALT["0"]]])]
 
 
-def _held_lines(cells: dict[str, str]) -> list[_Line]:
+def _held_lines(cells: dict[str, str], default: str, held: int) -> list[_Line]:
     """Return each cell's line, the shared one and the halt lines.
 
-    A cell's line zeroes ``a``, which the count left at the index, and raises
-    it to the cell's place in a de Bruijn sequence.  The shared line adds the
-    held inputs' row and counts ``b`` along the sequence.
+    A cell is met where ``a = b``, and its line puts ``a`` ahead by the cell's
+    place in a sequence of answers: it adds the steps down to the next cell met
+    and goes on there.  The default is met anywhere, so its line first sets both
+    registers to 1.  The shared line doubles both as it adds the held inputs to
+    ``a``, so ``b`` then meets it after two steps an answer.
     """
-    sequence = de_bruijn(1 << _HELD)
-    places = {name: sequence.index(cell) for name, cell in cells.items()}
-    lines: list[_Line] = [[name, "*", number(at), "zz"] for name, at in places.items()]
-    answers = sequence[: max(places.values()) + (1 << _HELD)]
+    word = 1 << held
+    # With three inputs held a place is two answers, and the second copy, an
+    # odd number of answers on, puts each word at an even one.
+    cycle = de_bruijn(word)[: 1 << word]
+    step = 1 << (held - _HELD)
+    sequence = cycle * 2 if step == 1 else cycle + "0" + cycle * 2
+    starts = range(0, len(sequence), step)
+    found = {sequence[at : at + word]: at // step for at in reversed(starts)}
+    places = {name: found[cell] for name, cell in cells.items()}
+    lines: list[_Line] = []
+    below, floor = "zz", 0
+    for name in sorted(places, key=places.__getitem__):
+        rise = "+" * (places[name] - floor)
+        if name == default:
+            lines.append([name, "*+!*+!" + rise, below])
+        else:
+            lines.append([name, rise, below])
+            below, floor = name, places[name]
+    answers = sequence[: max(places.values()) * step + word]
     end = _NAME[answers[-1]]
     tests = _count([_NAME[bit] for bit in answers], end)
-    shared: _Line = ["zz", "!*+", _INPUT, _DOUBLE, _INPUT, _HALVE, "*+"]
-    lines.append([*shared, *tests, end])
+    shared: _Line = ["zz", _INPUT]
+    for _ in range(held - 1):
+        shared += [_DOUBLE, _INPUT]
+    shared += ["!", _DOUBLE * (held - 1)]
+    lines.append([*shared, *("++" if unit == "+" else unit for unit in tests), end])
     return lines + [[_HALT[bit]] for bit in "10" if bit in answers]
 
 
@@ -268,12 +293,11 @@ def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
 
 
 def _lookups(truth_table: str) -> list[_Lookup]:
-    """Return the lookup, and the one holding two inputs back."""
+    """Return the lookup, and those holding two and three inputs back."""
     n = _validate_truth_table(truth_table)
     lookups = [_lookup(truth_table, n)]
-    if n > _HELD and (held := _held_lookup(truth_table, n)) is not None:
-        lookups.append(held)
-    return lookups
+    held = [_held_lookup(truth_table, n, k) for k in range(_HELD, _WIDE + 1) if n > k]
+    return lookups + [lookup for lookup in held if lookup is not None]
 
 
 def emblema_request(request: GenerationRequest) -> TemplateLayout:

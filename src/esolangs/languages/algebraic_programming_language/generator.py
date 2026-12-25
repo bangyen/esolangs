@@ -7,12 +7,14 @@ spaceless, parenthesizes only where ``&`` (tighter than ``|``) needs it and
 names repeated expressions once.
 Inputs of one weight race one mask of the answers by weighted sum: the bit
 ``a+b+..`` is read by a function or inline (:func:`_counted`).
+A dense table reads the mask at ``2**row``, built by one operator an input
+(:func:`_shifted`).
 With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
     O(T) chars.  n=10 parity: 54 chars, n=10 and: 32 chars, n=10 random
-    1847: 386 chars. Constants: n + 2 chars.
+    1847: 361 chars. Constants: n + 2 chars.
 """
 
 from functools import cached_property, lru_cache
@@ -31,6 +33,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    reflected_table,
     signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -51,6 +54,9 @@ _NOT_TIGHT = _NOT.replace(" ", "")
 
 #: Whether ``x`` has the bit that is worth ``y``.
 _EXTRACT = "F(x,y)=(x%(2*y)-x%y)&1\n"
+
+#: That as an operator, and one that squares ``y`` and doubles it by ``x``.
+_SHIFTS = "x@y=x%(2*y)-x%y&1\nx~y=y*y*2**x\n"
 
 
 def _reads(n: int, sep: str) -> str:
@@ -80,7 +86,25 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     body = program.removeprefix(_NOT_TIGHT + "\n")
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
     programs = [program if "!" in body else body, *map(_counted, summed)]
+    programs += _shifted(truth_table, n)
     return min(programs, key=len)
+
+
+def _shifted(truth_table: str, n: int) -> list[str]:
+    """Return the program reading the answer at ``2**row``, unless it is constant.
+
+    An operator groups to the right, so ``x~y = y*y*2**x`` takes the inputs last
+    first: the first input is the row's lowest bit and the mask is in that order.
+    The inputs through the last ignored one are named ahead of it.
+    """
+    essential = essential_inputs(truth_table, n)
+    if not essential:
+        return []
+    table = reflected_table(read_at(truth_table, essential, n), len(essential))
+    named = max({*range(n)}.difference(essential), default=-1) + 1
+    prefix = _reads(named, "&") + "|" if named else ""
+    row = "~".join(_NAMES[i] for i in essential)
+    return [f"{_SHIFTS}{prefix}{format_integer(int(table[::-1], 2))}@{row}~1"]
 
 
 def _counted(counted: SignedSum) -> str:

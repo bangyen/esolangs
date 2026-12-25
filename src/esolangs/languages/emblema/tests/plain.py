@@ -18,6 +18,7 @@ def plain(table: str) -> str:
 ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "held inputs": ("_held_lookup", lambda *_: None),
+    "three held inputs": ("_WIDE", 2),
     "symmetric count": ("_counted", lambda *_: []),
     "shared walk": ("shared_emblema", lambda *_, **__: None),
     "halves in step": ("shared.named_orders", lambda order: (order, list(order))),
