@@ -58,10 +58,10 @@ _SIZES = {
     662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306; Nandypants: 132;
     oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294;
     S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu: 169; Sonata: 130;
-    StackFlow: 758; Stisp: 136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48;
-    Tubes: 119; Unsquare: 160; Vertical bar: 167; Very logical esolang: 554; Would
-    you rather read IRC logs while dying in a trench or die in a trench while
-    reading IRC logs?: 99; ZTOALC L: 289
+    StackFlow: 758; Stisp: 136; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes: 119;
+    Unsquare: 160; Vertical bar: 167; Very logical esolang: 554; Would you rather
+    read IRC logs while dying in a trench or die in a trench while reading IRC
+    logs?: 99; ZTOALC L: 289
     """,
     "weights": """
     ///: 430; 1-866-025-4037: 985; artppeice: 1729; Backstroke: 1763; BFStack: 903;

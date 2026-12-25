@@ -79,7 +79,6 @@ slashes
 smu
 stisp
 super_snusp
-trml
 tubes
 unary
 underload
