@@ -4,13 +4,13 @@ No instruction branches, so the program is straight-line.  Cell 48 holds 0 and
 cell 49 an input's weight, both relative, so ``Set 1 ||0`` adds the one that the
 digit read into cell 0 names, and cell 1 ends at the row's entry.
 Inputs may weigh by a signed sum that decides the table (:func:`_summed`).
-A line past ``Halt`` can instead answer four rows (:func:`_windowed`).
+A line past ``Halt`` can instead answer 16 rows (:func:`_windowed`).
 A table that few states answer walks them (:func:`_walked`).
 
 Size:
-    O(T): up to 5n lines for the reads, then about 9 chars a block of 4 entries;
+    O(T): up to 5n lines for the reads, then about 11 chars a block of 16 entries;
     a walk is about 30 chars a state and O(log^2 n) copying ones;
-    n=4 parity: 134 chars, n=12 random 1847: 7,727 chars.
+    n=4 parity: 134 chars, n=12 random 1847: 3,385 chars.
 
 Decisions:
     There is no branch to skip a subtree.  Retired for the 12 benchmark tables'
@@ -21,9 +21,10 @@ Decisions:
 """
 
 from collections.abc import Iterable
+from functools import lru_cache
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, de_bruijn
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import WeightedLookup, input_weights, signed_sum
 from esolangs.generation.requests import GenerationRequest
@@ -31,6 +32,8 @@ from esolangs.runtime._program import Program
 
 #: The first cell past the two that a digit names.
 _BASE = 50
+#: The string's recurrence: a bit is the xor of those this many places before it.
+_LAG, _NEAR = 17, 14
 
 
 def jumpless_language(truth_table: str) -> str:
@@ -87,27 +90,62 @@ def _summed(lookup: WeightedLookup) -> str | None:
     return _looked_up(WeightedLookup(tuple(weights), found.outputs), found.low)
 
 
-def _windowed(lookup: WeightedLookup) -> str | None:
-    """Store a line a block of 4 rows, or None for a single block.
+@lru_cache(maxsize=1)
+def _string() -> str:
+    """Return bits with every block of 16 among them, each the xor of two before.
 
-    Every block is a window of a de Bruijn string held in cells.  Cell 1 is the
-    number of the block's line, ``Move`` to its window (none for the first), which
-    ``Copy`` lays after itself; cell 2 is the row within the block.
+    Every 17 of them in a row but 17 zeros come once, x^17 + x^14 + 1 being
+    primitive (the test looks for each block).
+    """
+    bits = [1] * _LAG
+    for _ in range(1 << _LAG):
+        bits.append(bits[-_LAG] ^ bits[-_NEAR])
+    return "".join(map(str, bits))
+
+
+def _windowed(lookup: WeightedLookup) -> str | None:
+    """Store a line a block of 16 rows, or None for a single block.
+
+    Every block is a window of a string that a loop writes into the cells below 0,
+    one digit a pass, right to left (:func:`_string`).  Cell 1 is the number of
+    the block's line, a ``Move`` to its window, and cell 2 the row within it.
     """
     weights, table = lookup
-    if len(table) <= 4:
+    if len(table) <= 16:
         return None
-    string = de_bruijn(4)
-    cells = [f"Set {_BASE + at} *{48 + int(bit)}" for at, bit in enumerate(string)]
-    reads = _reads((2, w) if w < 4 else (1, w // 4) for w in weights)
-    tail = ["Toggle 2", f"Set 2 {_BASE}", "Copy +1 |1 1", "", "Output |*2", "Halt"]
-    # The lines so far, the one that sets cell 1, and one on.
-    first = len(cells) + len(reads) + len(tail) + 2
-    windows = [string.find(table[at : at + 4]) for at in range(0, len(table), 4)]
-    while not windows[-1]:
-        windows.pop()
-    blocks = [f"Move {window}" if window else "" for window in windows]
-    return "\n".join([*cells, f"Set 1 {first}", *reads, *tail, *blocks])
+    string = _string()
+    blocks = [table[at : at + 16] for at in range(0, len(table), 16)]
+    passes = max(string.index(block[::-1]) for block in blocks) + 16
+    # As the cells hold it, from the last pass's digit rightwards.
+    written = string[:passes][::-1]
+    setup = _reads((2, w) if w < 16 else (1, w // 16) for w in weights)
+    setup += ["Toggle 2", "Set 48 2", "Set 49 2"]
+    setup += ["Set 50 *48", "Set 51 *49", "Set 52 *48"]
+    # Digits u and v lead by cell 48 or 49, now a relative 2 or 3, to the cell
+    # u + 2 + v - 48, from 50 to 52: their xor.  An unwritten digit is 0 and leads
+    # by cell 0 to the loop's line number, whose cell holds the first digits, 1.
+    # The last line copies the loop after itself, from the line that cell 0 names,
+    # until the cell past the string says 3 and cell 3 names the lines in ``tail``.
+    loop = [
+        "Move -1",
+        f"Set -{_LAG} |{_NEAR - _LAG}",
+        f"Set -{_LAG} ||0",
+        f"Set -{_LAG} ||-{_LAG}",
+        f"Copy 1 ||-{_LAG + 1} 5",
+    ]
+    tail = ["Copy 1 |*1 1", "", "Output |*2", "Halt"]
+    tail += [f"Move {written.index(block) - _LAG}" for block in blocks]
+    # Six lines more; the loop's cell must not be one of 48 to 52.
+    start = len(setup) + 7
+    if 48 <= start <= 52:
+        setup += [""] * (53 - start)
+        start = 53
+    # The loop writes over what follows it, so the tail moves past it first.
+    far = start + 5 * passes + 5
+    setup += [f"Set 1 {far + 4}", f"Set 0 *{start}", f"Set {start} *49"]
+    setup += [f"Set 3 *{far}", f"Set -{passes + _LAG + 1} *3"]
+    setup.append(f"Copy *{far} 6 {len(tail)}")
+    return "\n".join([*setup, *loop, *tail])
 
 
 def _walked(table: str, n: int) -> str | None:

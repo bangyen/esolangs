@@ -25,7 +25,7 @@ ROUTES = {
         "input_weights",
         lambda table, n: WeightedLookup(tuple(1 << k for k in range(n))[::-1], table),
     ),
-    "four rows a line": ("_windowed", None),
+    "sixteen rows a line": ("_windowed", None),
     "signed sums": ("_summed", None),
     "state walk": ("_walked", None),
     "copied steps": ("_repeated", lambda step, times, rest: step * times + rest),
