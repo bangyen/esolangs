@@ -1,42 +1,28 @@
-"""Bitdeque lookup: a tree over most inputs, into one run of pushes.
+"""Bitdeque lookup: a tree over some inputs, into one run of pushes.
 
-The run pushes every word of eight rows somewhere (:func:`_run`).  The
-first three inputs become a run of flags, one of them raised.  Each leaf of the
-tree over the next inputs tests the flags in turn, a jump a flag, to the place
-in the run where its word starts, and the last inputs drop the bits before the
-answer.
+The first inputs become two counts, each a run of pushed zeros of which an input may
+skip a part.  Each leaf of the tree over the other inputs tests the second count a
+bit at a time, a jump a bit, to a place in the run.  The ones pushed from there on
+are eight rows as a number, which the first count halves down to the answer's bit.
 """
-
-from collections.abc import Callable
 
 from esolangs.generation.template import InputSlot, TemplateToken
 
-#: Inputs that pick a flag, and inputs that a word holds.
-_FLAGS, _WORD = 3, 3
+#: Inputs that a word holds, and at most how many pick a jump of a leaf.
+_WORD, _JUMPS = 3, 5
 
-
-def _run(size: int) -> str:
-    """Return a de Bruijn sequence of order ``size``, its start repeated.
-
-    Every string of ``size`` bits stands in it once: a one is put wherever the
-    string it ends is new.
-    """
-    run = "0" * size
-    seen = {run}
-    while len(seen) < 1 << size:
-        bit = "0" if run[1 - size :] + "1" in seen else "1"
-        run += bit
-        seen.add(run[-size:])
-    return run
+#: The first push, counted from 1.
+_ENTRY = 3
 
 
 def bank(table: str, setter: InputSlot) -> list[TemplateToken] | None:
-    """Return the bank of a table read in load order, or None below seven inputs."""
+    """Return the bank of a table read in load order, or None below five inputs."""
     n = len(table).bit_length() - 1
-    height = n - _FLAGS - _WORD
-    if height < 1:
+    jumps = min(_JUMPS, n - _WORD - 1)
+    if jumps < 1:
         return None
-    size = 1 << _WORD
+    height = n - _WORD - jumps
+    most = (1 << (1 << _WORD)) - 1
     out: list[TemplateToken] = []
     marks: dict[str, int] = {}
 
@@ -44,54 +30,52 @@ def bank(table: str, setter: InputSlot) -> list[TemplateToken] | None:
         # Commands count from 1, and each slot of the load is two.
         marks[name] = 1 + len(out) + n * ("load" in marks)
 
-    def tree(name: str, bits: int, leaf: Callable[[int], list[str]], at: int) -> None:
-        """Eject ``bits`` more inputs, then write the leaf they pick."""
-        if not bits:
-            out.extend(leaf(at))
+    def count(name: str, bits: int, each: int) -> None:
+        """Push ``each`` zeros a row of ``bits`` inputs after the one they pick."""
+        for bit in reversed(range(bits)):
+            out.extend(["EJECT", f"GOTO @{name}{bit}", *["PUSH"] * (each << bit)])
+            mark(f"{name}{bit}")
+
+    def tree(bits: int, at: int) -> None:
+        """Eject ``bits`` more inputs, then test the count for the words they leave."""
+        if bits:
+            out.extend(["EJECT", f"GOTO @tree{bits}_{2 * at + 1}"])
+            tree(bits - 1, 2 * at)
+            mark(f"tree{bits}_{2 * at + 1}")
+            tree(bits - 1, 2 * at + 1)
             return
-        out.extend(["EJECT", f"GOTO @{name}{bits}_{2 * at + 1}"])
-        tree(name, bits - 1, leaf, 2 * at)
-        mark(f"{name}{bits}_{2 * at + 1}")
-        tree(name, bits - 1, leaf, 2 * at + 1)
-
-    def raised(rank: int) -> list[str]:
-        """Push the raised flag under ``rank`` others."""
-        lead = ["PUSH"] if rank % 2 else ["INVERT", "PUSH"]
-        flags = ["INVERT", *["PUSH"] * rank, "INVERT"] if rank else []
-        return [*lead, *flags, "GOTO @prefix"]
-
-    def tested(group: int) -> list[str]:
-        """Drop a flag, and jump if it is raised."""
-        code = []
-        for at in range(group * size, len(table), size << height):
-            word = table[at : at + size]
-            # The jump leaves a 1 in the register, which each change flips.
-            changes = (str(int(a != b)) for a, b in zip("1" + word, word, strict=False))
-            code += ["POP", f"GOTO @{''.join(changes)}"]
-        return code
-
-    def dropped(row: int) -> list[str]:
-        return ["INVERT"] * (1 - row % 2) + [f"GOTO @drop{row}"]
+        for pick in reversed(range(1 << jumps)):
+            first = pick << height | at
+            word = table[first :: 1 << n - _WORD]
+            out.extend(["POP", f"GOTO {_ENTRY + (~int(word, 2) & most)}"])
 
     out += ["INVERT", "GOTO @load"]
-    run = _run(size)
-    for at, change in enumerate(run):
-        mark(run[at : at + size])
-        out += ["INVERT", "PUSH"] if change == "1" else ["PUSH"]
-    tree("row", _WORD, dropped, 0)
-    for row in reversed(range(size)):
-        mark(f"drop{row}")
-        out.append("EJECT")
-    out.append("GOTO @one")
+    out += ["PUSH"] * (most + 1)
+    # A round halves the ones, rounded up, from one end of the deque to the other.  An
+    # even number is a 1 of the word.  The round takes a zero at the far end of the
+    # ones and one more past it; where that is a one, no round is left.
+    for here, there, pop, push in (
+        ("back", "front", "POP", "INJECT"),
+        ("front", "back", "EJECT", "PUSH"),
+    ):
+        mark(here)
+        out += [pop, f"GOTO @{here}odd", pop, "GOTO @one", "INVERT", f"GOTO @{there}"]
+        mark(f"{here}odd")
+        out += [push, pop, f"GOTO @{here}", pop, "GOTO @zero"]
+        out += ["INVERT", f"GOTO @{there}"]
     for name, answer in (("zero", ["PUSH", "INVERT"]), ("one", ["INVERT", "PUSH"])):
-        # No more than size + 1 zeros stand together in what the run pushed.
         mark(name)
-        out += ["EJECT", f"GOTO @{name}"] * (size + 2) + [*answer, "GOTO @end"]
+        out += ["POP", f"GOTO @{name}", *answer, "GOTO @end"]
     mark("load")
-    out += ["INVERT", *[setter] * n]
-    tree("flag", _FLAGS, raised, 0)
-    mark("prefix")
-    tree("group", height, tested, 0)
+    # An odd number of slots leaves a 1, which will end the second count.
+    slots = [setter] * n
+    out += ["INVERT", *slots[:_WORD], "PUSH", *slots[_WORD:]]
+    # One zero more ends the first round; the load leaves its length's parity.
+    out += [*["INVERT"] * (n % 2), "PUSH"]
+    count("row", _WORD, 2)
+    out += ["EJECT", "PUSH"]
+    count("jump", jumps, 1)
+    tree(height, 0)
     mark("end")
     return [
         f"GOTO {marks[token[6:]]}"

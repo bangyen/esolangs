@@ -48,6 +48,9 @@ Blindfolded Arithmetic, Markont).
 Caballo: 85% of a random n=12 program is the table, a character a row, and text
 without brackets approaches one bit a character (`notes/caballo-data/price.py`).  The
 swaps, the forks or all the rest for free would save 5.5%, 3.6% or 5.5% (2026-12-25).
+Bitdeque: 75% of a random n=12 program is the jumps of the eight-row words, 13
+characters each, and 15% the 256 pushes they enter (2026-12-25); nine rows a word
+would double the pushes to save a ninth of the jumps.
 IEBEL: 72% of a random n=12 program is 512 loads.  Ordering a bank's loads,
 one-digit registers and banks that run on into the next save 6.5%, 5.2% and 7.2% at
 most alone, and 0.889 together (built, 2026-12-25), no part at 10%.  A de Bruijn run
