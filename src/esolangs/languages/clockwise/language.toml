@@ -4,7 +4,7 @@
 [construction_boundaries]
 two_column_fallback_arity_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_clockwise.py::test_entry_digit_prefix_executes_every_small_table" }
 
-four_lane_cutoff = { tables = [{ arity = 3, rule = "random", seed = 1848 }, { arity = 4, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_clockwise.py::test_four_lane_cutoff" }
+four_lane_cutoff = { tables = [{ arity = 3, rule = "random", seed = 1848 }, { arity = 4, rule = "random", seed = 1848 }], benchmark = true, test = "test_boolean_clockwise.py::test_four_lane_cutoff" }
 
 [curation]
 backlinks = 4
@@ -15,16 +15,16 @@ labels = ["linear lookup"]
 qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 158, "3" = 162, "4" = 166, "5" = 170, "6" = 186, "7" = 190 }, source_units = 284 }
-"00001100" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 94, "3" = 94, "4" = 102, "5" = 102, "6" = 106, "7" = 106 }, source_units = 182 }
-"0000110000000111" = { commands_by_row = { "0" = 128, "1" = 128, "8" = 162, "15" = 182 }, source_units = 342 }
-"00110110" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 152, "3" = 156, "4" = 172, "5" = 176, "6" = 184, "7" = 188 }, source_units = 309 }
-"0110" = { commands_by_row = { "0" = 90, "1" = 94, "2" = 102, "3" = 106 }, source_units = 182 }
-"01101001" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 174, "3" = 178, "4" = 182, "5" = 186, "6" = 170, "7" = 174 }, source_units = 282 }
+"00000001" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 144, "3" = 148, "4" = 162, "5" = 166, "6" = 176, "7" = 180 }, source_units = 295 }
+"00001100" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 106, "5" = 106, "6" = 110, "7" = 110 }, source_units = 187 }
+"00110110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
+"0110" = { commands_by_row = { "0" = 92, "1" = 96, "2" = 106, "3" = 110 }, source_units = 187 }
+"01101001" = { commands_by_row = { "0" = 142, "1" = 146, "2" = 156, "3" = 160, "4" = 166, "5" = 170, "6" = 164, "7" = 168 }, source_units = 282 }
 "0110100110010110" = { commands_by_row = { "0" = 192, "1" = 196, "2" = 206, "3" = 210, "4" = 216, "5" = 220, "6" = 214, "7" = 218, "8" = 226, "9" = 230, "10" = 224, "11" = 228, "12" = 214, "13" = 218, "14" = 228, "15" = 232 }, source_units = 377 }
-"1101001101101101" = { commands_by_row = { "0" = 230, "1" = 234, "2" = 242, "3" = 246, "4" = 222, "5" = 226, "6" = 234, "7" = 238, "8" = 270, "9" = 274, "10" = 282, "11" = 286, "12" = 262, "13" = 266, "14" = 274, "15" = 278 }, source_units = 454 }
-"11100001" = { commands_by_row = { "0" = 140, "1" = 144, "4" = 172, "7" = 188 }, source_units = 311 }
-"11111110" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 158, "3" = 162, "4" = 166, "5" = 170, "6" = 186, "7" = 190 }, source_units = 282 }
+"1101001101101101" = { commands_by_row = { "0" = 130, "1" = 130, "2" = 130, "3" = 130, "4" = 142, "5" = 142, "6" = 148, "7" = 148, "8" = 160, "9" = 160, "10" = 170, "11" = 170, "12" = 178, "13" = 178, "14" = 178, "15" = 178 }, source_units = 348 }
+"11100001" = { commands_by_row = { "0" = 144, "1" = 148, "4" = 178, "7" = 196 }, source_units = 321 }
+"1110000111111000" = { commands_by_row = { "0" = 130, "1" = 130, "8" = 164, "15" = 180 }, source_units = 350 }
+"11111110" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 144, "3" = 148, "4" = 162, "5" = 166, "6" = 176, "7" = 180 }, source_units = 293 }
 
 [ablations]
 archive_refs = [
@@ -42,30 +42,6 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-27" }
-
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 484, after = 425, unit = "cells" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-23
-construction = "esolangs.languages.clockwise.generator:clockwise_request"
-notes = "A gadget doubled its index, or added one on a symmetric table with a blank column an entry. Its rail now steps between any distinct values, so an entry leaves its next state doubled, low bit free for the other arrival, and the counts of several classes merge; symmetric n=12 area 2,750 -> 2,145. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Two classes of six over a random table by count, n=12: 28,700 -> 9,595. Of 10,749 corpus tables 749 programs changed, none larger, the best 20.2% smaller; with 182 tables over random classes at n=2..9 and 20 named ones, 70,584 rows ran right."
-
-[ablations.shared_subtables]
-kind = "replay"
-baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
-witness = { arity = 8, rule = "and" }
-source = { before = 1370, after = 805, unit = "cells" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-04
-construction = "esolangs.languages.clockwise.generator:clockwise_request"
-notes = "Canonical repeated-subtree rule: one block per level of the quasi-reduced diagram (subtree_ids) holds 2c in the accumulator for subtable rank c, reads the input into the low bit and counts down two entries per subtable; each entry drops to its child's westbound lane, and every lane zeroes with S and climbs to a row where rank c joins 2c increments west of the block's loop. A join needs a zero/nonzero difference, so merging resets rather than tags. Races the flat, count and stacked builds on area then characters, ties to them. Area vs the baseline: narrow n=8 6740 -> 1134..1218 (-82..-83%), n=10 26020 -> 1458..1542 (-94%) (notes/narrow-scan-20261203 samples); parity/and n=8 1370 -> 805, n=10 2000 -> 1005; majority and random keep their builds. Steps exceed 16T + 22n + 2 at n=3 (214) and n=4 (352), so the bound starts at n=5. Added state: none. Scripts: notes/clockwise-shared-20261204/{size,sym,exhaust,formula}.py."
 
 [ablations.adjacent_lanes]
 kind = "replay"
@@ -148,7 +124,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 795
+size = 1125
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -158,8 +134,7 @@ version = 3
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 
 [resource_evidence.execution]
-# The four-lane lookup's worst row takes O(T) steps; a diagram that beats it
-# takes O(sqrt(nT)), a count route O(n^2).
+# The four-lane lookup's worst row takes O(T) steps.
 growth = "linear"
 unit = "steps"
 
@@ -190,4 +165,15 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
-notes = "Equal subtables merge in twos on the way to a shorter lookup. Chars at n=10 / 12: a & b not 0 9,880 -> 8,705 / 39,000 -> 20,788, a < b 9,876 -> 7,766 / 38,996 -> 17,901; cells at n=12 45,232 -> 21,135 and 18,220. Raced where smaller in cells and no longer in characters; by cells alone 240 of 4,416 tables grew in characters. 4,756 tables: 598 changed, none grew by either, 6,820 of their rows right, 74 of 74 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
+notes = "Equal subtables merge in twos on the way to a shorter lookup. Chars at n=10 / 12: a & b not 0 9,880 -> 8,705 / 39,000 -> 20,788, a < b 9,876 -> 7,766 / 38,996 -> 17,901; cells at n=12 45,232 -> 21,135 and 18,220. 4,756 tables: 598 changed, none grew by either, 6,820 of their rows right, 74 of 74 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 45232, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "On the 12 benchmark tables at n=8, 10 and 12, by area, the flat lookup is the base and two routes stay: merged rails 0.341, 8 tables smaller; four lanes 0.782, 6 tables. Gone, each priced beside those: class counts, signed weights, the split of a table and the projection's ring 1.000, the diagram 0.996. The 36 programs grow 0.6% in all, run111 at n=12 11.3% the most."

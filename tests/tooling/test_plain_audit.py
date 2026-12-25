@@ -54,7 +54,6 @@ caballo
 cheeseburger
 chicken
 circlefuck
-clockwise
 cod
 combientiem
 decleq
