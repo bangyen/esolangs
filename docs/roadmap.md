@@ -286,8 +286,7 @@ as 6-5's sixteen values did (a de Bruijn torus, 2026-12-25). Tries are the most 
 one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
 generator and the route still clears its bar.
 
-- **Once, for fixed pieces:** EGL's cell pairs (35),
-  Malbolge's 17-input decoder glyphs (8 a cell).
+- **Once, for fixed pieces:** Malbolge's 17-input decoder glyphs (8 a cell).
 - **A constant or offset a table:** Emblema's subtable codes
   (8,378), REFRACTRAN's guard (554), Collatz Multiverse's constants (354 to
   58,738 at n=12), SendStuff's modulus (9), Blindfolded Arithmetic's first code (5),
