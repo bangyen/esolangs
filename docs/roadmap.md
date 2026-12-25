@@ -68,6 +68,15 @@ of levels save 9.8% over three random tables at n=12, two of them under 10%, but
 an offline search has found such a set, no rule.  A count next to another in its cell
 can skip its read of the countdown, about 400 characters.  Both together were 12%
 (8731def96, not shipped; notes/suffolk-counters).
+Priced together at random n=12 (2026-12-25, notes/ranks-16-25/).  bit~: blocks of
+sixteen rows are 1.03 of the eight shipped, as folding one outgrows the sentinel it
+saves.  cheeseburger: 83% is table entries, each two bare lines for eight rows;
+sixteen would need 65,536 windows.  Tubes: a junction is left by one side, single or
+double, so two rows are all it can tell.  Back: 76% is cells of two rows, and lines
+all as long as their mean would save 7%.  Backstroke: 78% is blocks, 64 rows in two
+orders of 16 indices; an index of 256 for eight times the rows makes its routers'
+lists longer than the program.  StackFlow: a symbol is four rows in four characters,
+its shortest; one of eight needs up to 256 rules of 27 to 42 characters.
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
