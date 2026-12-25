@@ -79,6 +79,9 @@ _ANSWER_WORDS = {
 _BOOTSTRAP = (80, 40, 37, 78)
 #: The rotations of the run before each ``p`` over all-2.
 _RUNS = (4, 3)
+#: The ways to finish a readout, each a permutation of its trits: ``p`` over all-1
+#: (``K1``) and ``p`` from all-2 (``K2``).
+_FINISHES = (("K1",), ("K1", "K2"), ("K2", "K1"))
 #: Walked cells past the last working one, for a way back from it.
 _TAIL = 15
 #: The start walk leaves every word once in 94 cells: room for each three times.
@@ -256,17 +259,25 @@ def _negates(value: int) -> bool:
     ] == [_ZERO, _ONE]
 
 
+def _jumped(cell: int) -> int:
+    """Return the word a ``j`` leaves in ``cell`` once it has run."""
+    return ord(_XLAT2[_char_for("j", cell) - _SOURCE_BYTES.start])
+
+
 def _allocate(groups: int) -> Iterator[_Cells]:
     """Yield the working cells for each address the last group can give the table.
 
     Each is the first free cell that can hold its word: a pointer cell set aside
     holds any instruction character, and past the landing the start walk leaves one
-    word a cell.  Of the constants that keep ``S`` alive a group takes those whose
-    three cells lie lowest.
+    of two words a cell, as it runs ``o`` or ``j`` there.  Of the constants that
+    keep ``S`` alive a group takes those whose three cells lie lowest.
     """
     free = {
         **{cell: {_char_for(op, cell) for op in _ACTIVE} for cell in _SPARED},
-        **{cell: {_g(cell)} for cell in range(_LANDING + 1, _WALKED_STOP)},
+        **{
+            cell: {_g(cell), _jumped(cell)}
+            for cell in range(_LANDING + 1, _WALKED_STOP)
+        },
     }
     known = {cell: target - 1 for cell, target in _pointers()[0].items()}
     known |= {_SINKS[label] + _PAST: word for label, word in _ANSWER_WORDS.items()}
@@ -326,7 +337,8 @@ def _allocate(groups: int) -> Iterator[_Cells]:
         held = known | dict(zip(cells, words, strict=True))
         two = take(held, (_BOOTSTRAP[2] + 1).__eq__) if groups == _D_GROUPS else 0
         copy, negate = take(held, _copies), take(held, _negates)
-        held |= {c: _g(c) for c in range(_LANDING + 1, max(held) + 1 + _TAIL)}
+        walked = range(_LANDING + 1, max(held) + 1 + _TAIL)
+        held = {c: _g(c) for c in walked} | held
         yield _Cells(constants, accumulator, (*gadget, cells), two, copy, negate, held)
 
 
@@ -345,18 +357,18 @@ def _digits(n: int) -> _Digits:
     layouts = []
     for cells in _allocate(groups):
         words = [_known_words(cells, group) for group in range(groups)]
-        for turned, held in product((False, True), _held_reads(n, groups)):
+        for finish, held in product(_FINISHES, _held_reads(n, groups)):
             digits = [
                 [
-                    _finish(word, turned=turned) // _DIGIT_RADIX**group % _DIGIT_RADIX
+                    _finish(word, finish) // _DIGIT_RADIX**group % _DIGIT_RADIX
                     for reads, word in at.items()
                     if all(h in (None, r) for h, r in zip(hold, reads, strict=True))
                 ]
                 for group, (at, hold) in enumerate(zip(words, held, strict=True))
             ]
-            top = _finish(next(iter(words[0].values())), turned=turned)
+            top = _finish(next(iter(words[0].values())), finish)
             top -= top % _DIGIT_RADIX**groups
-            layouts.append((top, digits, cells, turned, held))
+            layouts.append((top, digits, cells, finish, held))
 
     def bound(pick: Callable[[list[int]], int], layout: tuple[Any, ...]) -> int:
         return int(layout[0]) + sum(
@@ -364,11 +376,11 @@ def _digits(n: int) -> _Digits:
         )
 
     for layout in sorted(layouts, key=lambda layout: bound(max, layout)):
-        top, digits, cells, turned, held = layout
+        top, digits, cells, finish, held = layout
         highest = bound(max, layout) + 1
         if highest >= _WORDS:
             break
-        code, end = _emit(cells, held, turned=turned)
+        code, end = _emit(cells, held, finish)
         if end <= bound(min, layout) + 1:
             tables = [top + 1]
             for group, digit in enumerate(digits):
@@ -388,45 +400,42 @@ def _known_words(cells: _Cells, group: int) -> dict[tuple[int, ...], int]:
     }
 
 
-def _finish(word: int, *, turned: bool) -> int:
-    """Return the table address a readout ends as: ``p`` over all-1, then from all-2."""
-    word = _crazy(word, _ALL1)
-    return _crazy(_ALL2, word) if turned else word
+def _finish(word: int, finish: tuple[str, ...]) -> int:
+    """Return the table address a readout ends as after ``finish``'s steps."""
+    for step in finish:
+        word = _crazy(word, _ALL1) if step == "K1" else _crazy(_ALL2, word)
+    return word
 
 
 def _start(cells: _Cells) -> tuple[dict[int, int], _Planner]:
     """Return the start's characters and the planner past it.
 
     ``j`` sends the data pointer to 127, three steps on it reads a ``o``'s 126,
-    and ``i`` lands there: the pointer cells are never run.  On the walk past them
-    one more ``j`` turns the data pointer back to the first cell the code needs.
+    and ``i`` lands there: the pointer cells are never run.  The walk past them runs
+    ``j`` where a working cell needs the word that leaves, and those send the data
+    pointer back among the pointer cells, which it only reads.
     """
     seek, walk = 8, 3
     start = max(cells.known) + 1
-    turned = {}
-    for cell in range(_LANDING + 1, start):
-        source = cell + walk + 1
-        if cell in cells.known and source < start:
-            turned[cell] = _f(source) + start - cell
-    taken = {*cells.constants, cells.s, *sum(cells.gadget, ()), cells.two}
-    taken |= {cells.copy, cells.negate}
-    cell, d = max(
-        (
-            (c, d)
-            for c, d in turned.items()
-            if c not in taken and d <= cells.constants[1]
-        ),
-        key=lambda at: at[1],
-    )
-    first = {seek: "j", seek + walk + 1: "i", cell: "j"}
+    walked = range(_LANDING + 1, start)
+    jumps = [cell for cell in walked if cells.known[cell] != _g(cell)]
     known: list[int | None] = [cells.known.get(c) for c in range(start)]
-    known[cell] = ord(_XLAT2[_char_for("j", cell) - _SOURCE_BYTES.start])
+    d = _LANDING + 1 + walk + 1
+    for cell in walked:
+        if cell in jumps:
+            # Ahead of the walk a cell still holds the character it runs.
+            unrun = _char_for("j", d) if d in jumps else _f(d)
+            word = unrun if d >= cell else known[d]
+            assert word is not None
+            d = word
+        d += 1
+    first = {seek: "j", seek + walk + 1: "i"} | dict.fromkeys(jumps, "j")
     source_words = {c: w for c, w in cells.known.items() if c < _LANDING}
     return source_words | _program(first), _Planner(start, d, known)
 
 
 def _emit(
-    cells: _Cells, held: tuple[_Reads, ...], *, turned: bool
+    cells: _Cells, held: tuple[_Reads, ...], finish: tuple[str, ...]
 ) -> tuple[dict[int, int], int]:
     """Return the program below the table, and the cell after its last."""
     program, main = _start(cells)
@@ -481,10 +490,12 @@ def _emit(
         s = trio[1]
     for _ in range(_WORD_TRITS - _TRITS_PER_DIGIT * len(held)):
         main.op("*", s)
-    readout = ones
-    main.op("p", readout)
-    if turned:
-        main.op("*", twos)
+    readout = s
+    for step in finish:
+        if step == "K2":
+            main.op("*", twos)
+        else:
+            readout = ones
         main.op("p", readout)
     main.raw("/")
     main.op("p", cells.copy)

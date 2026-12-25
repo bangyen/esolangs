@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .isa import _SOURCE_BYTES, _known_write
+from .isa import _known_write
 
 
 class _Planner:
@@ -24,27 +24,22 @@ class _Planner:
         elif op in "p*":
             self.a = self.mem[cell] = _known_write(op, self.a, self.mem[cell])
 
-    def _hop(self, start: int, target: int) -> str | None:
-        """Return the shortest walk to target with at most one jump."""
-        routes = ["o" * (target - start)] if start <= target else []
-        for source in range(start, len(self.mem)):
-            value = self.mem[source]
-            if value is not None and _SOURCE_BYTES.start <= value < target:
-                routes.append("o" * (source - start) + "j" + "o" * (target - value - 1))
-        return min(routes, key=len, default=None)
-
     def _route(self, target: int) -> str:
-        """Return the walk to target, by way of a lower cell if no jump reaches it."""
-        if (direct := self._hop(self.d, target)) is not None:
-            return direct
-        routes = []
-        for source in range(self.d, len(self.mem)):
-            value = self.mem[source]
-            if value is not None and _SOURCE_BYTES.start <= value < self.d:
-                rest = self._hop(value + 1, target)
-                if rest is not None:
-                    routes.append("o" * (source - self.d) + "j" + rest)
-        return min(routes, key=len)
+        """Return the shortest walk to target, jumping where a word is known."""
+        routes = {self.d: ""}
+        # The cells grow as they are read: a breadth-first pass.
+        for cell in (cells := [self.d]):
+            if cell == target:
+                break
+            word = self.mem[cell] if cell < len(self.mem) else None
+            steps = {cell + 1: "o"}
+            if word is not None:
+                steps.setdefault(word + 1, "j")
+            for after, op in steps.items():
+                if after not in routes and after <= len(self.mem):
+                    routes[after] = routes[cell] + op
+                    cells.append(after)
+        return routes[target]
 
     def goto(self, target: int) -> None:
         """Move D to target."""

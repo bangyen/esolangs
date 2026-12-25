@@ -280,8 +280,8 @@ See the archived measurements for the other trials.
 
 ### Searches
 
-Malbolge moves the data pointer by the shortest walk with at most one jump
-through a cell whose word is known. A few moves need two jumps.
+Malbolge moves the data pointer by the shortest walk, jumping through cells
+whose word is known.
 The earlier routers and their fixed-probe lower bounds are
 recorded in the history of this section.
 

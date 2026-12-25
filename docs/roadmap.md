@@ -260,8 +260,8 @@ keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
 is sharing and packing that grow with n (notes/counting/small-n/curve.py).
 Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
-Malbolge's n=8 is setup: 1,702 characters (1,540 at n=5), of which
-1,174 are code and 86% of that walks the data pointer (2026-12-25).
+Malbolge's n=8 is setup: 1,297 characters, as from n=5, of which
+942 are code and 90% of that walks the data pointer (2026-12-25).
 Collatz Multiverse's n=8 has no lever over the bar either (2026-12-20,
 notes/cm-price-*.py): every line pays 11 characters of `,NOT PRINT.`
 (54% of n=8), and its 2,723 characters are a 23-line frame (25%), a

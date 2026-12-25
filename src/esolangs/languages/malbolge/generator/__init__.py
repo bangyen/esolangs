@@ -13,9 +13,9 @@ the table's last cell.  Seventeen inputs use the packed decoder: a shared
 spill word supplies the fourth answer for each triple.
 
 Size:
-    n=8 random 1847: 1,702 chars, shared by every nonconstant table of the arity.
+    n=8 random 1847: 1,297 chars, shared by every nonconstant table of the arity.
     n=10 random 1847: 2,188 chars, shared too.
-    Nonconstants use 3,646 at n=11, 5,104 at n=12, 13,123 at n=13, 19,675 at n=14,
+    Nonconstants use 2,917 at n=11, 4,375 at n=12, 13,123 at n=13, 19,675 at n=14,
     39,367 at n=15 and 59,041 at n=16. Constants use 88/86 chars for zero/one.
     n=17 random 68002: 59,049 chars. Packed programs take at most 9,075 commands.
 

@@ -30,10 +30,6 @@ from tests.support.witness_tables import (
 #: Length comparisons that are not a choice between two right programs.
 _GUARDS = {
     ("languages/clockwise/generator.py", "_command_ring"),
-    # The shortest walk between cells of one fixed layout: a longer one runs the
-    # code past its page, and the build aborts.
-    ("languages/malbolge/generator/emitter.py", "_Planner._hop"),
-    ("languages/malbolge/generator/emitter.py", "_Planner._route"),
     # Where work cells lie: a farther one runs the code into the table.
     ("languages/malbolge/generator/digits.py", "_allocate"),
     ("languages/malbolge/generator/digits.py", "_allocate.<locals>.lowest"),
