@@ -5,16 +5,17 @@ window 3 cells a unit of its weight, so the pointer ends on the answer of the
 sum (:func:`_counted`).  Few weighted sums may decide the table, else the sum is
 the row number.
 
-From three essential inputs the marked blocks race it (:func:`_blocks`): an entry
-pair takes three cells, a zero sentinel and ``e0`` and ``e0 ^ e1``, half the first
-inputs run to planted marks, one a group of pairs, the later ones step, and the
-last clears the cell it does not select (n=12 random 1847: 30,960 -> 9,064 chars).  A
-table that at most 127 states answer races one loop that moves a one-hot state
-(:func:`_walked`; two adjacent ones at n=12: 32,651 -> 309 chars).  Constants drain
-the read window and print from the untouched next one.
+From three essential inputs the marked blocks race it (:func:`_blocks`): two,
+four or eight rows stand beside one zero sentinel, half the first inputs run to
+planted marks, one a group of blocks, the later ones step, and the last fold
+the block onto one cell (n=12 random 9,089 -> 7,808 chars).
+
+A table that at most 127 states answer races one loop that moves a one-hot state
+(:func:`_walked`; two adjacent ones at n=12: 32,651 -> 309 chars).  Constants
+drain the read window and print from the untouched next one.
 
 Size:
-    O(T) cells, three per entry pair; n=10 random 1847: 2,624 chars, n=10 and:
+    O(T) cells, nine per eight rows; n=10 random 1847: 2,405 chars, n=10 and:
     233 chars. A counted walk over m interchangeable essential inputs is
     24m+63 characters and 1 a one output; an ignored input is 3, or 16 and
     1 each after the last essential one. Constants: n+17+9b characters and commands,
@@ -44,8 +45,10 @@ def bit_tilde(truth_table: str) -> str:
         return ")" * n + ">" * 8 + _plant(flips) + "<" * max(flips) + "("
     weights, table = input_weights(truth_table, n)
     programs = [_summed(weights, table)]
-    if len(table) >= 8:
-        programs.append(_blocks(weights, table))
+    # Eight rows a block from n=10 random, two or four below.
+    programs += [
+        _blocks(weights, table, low) for low in (1, 2, 3) if 2 << low < len(table)
+    ]
     if (found := machine(truth_table, STATES)) is not None:
         programs.append(_walked(found, n))
     return min(programs, key=len)
@@ -98,62 +101,81 @@ def _counted(weights: Sequence[int], outputs: str) -> str:
     return "".join(parts) + _move(at, 0) + _COUNTED_FINISH
 
 
-#: Cells the prologue plants below the blocks: the ``0`` window at 10..17,
-#: the ``1`` window at 1..8, and the two walk terminators at 18 and 27.
-_WINDOWS = (3, 4, 8, 12, 13, 18, 27)
 #: Read into the seven cells left of the sentinel, undo the digit's two ones
 #: there and leave the bit on the sentinel.
 _READ = "<<<<<<<)>>~>~>>>>"
-#: Clear the unselected difference, XOR both pair cells onto the sentinel.
-_SELECT = "~" + _READ + "{~<<{~}>>}<{~>~<}<{~>>~<<}>>"
-#: From a 1, step three cells left and flip, which runs on over a zero lane
-#: and stops on the planted 1 it clears.
-_RUN = "{<<<~}"
-#: The same past marks, whose flag two cells left sends the run on.
-_PAST_MARKS = _RUN + "<<{>>~" + _RUN + "<<}>>"
-#: A 1 runs to the first terminator, then both run one terminator on, each to
-#: its print window.
-_BLOCKS_FINISH = "{" + _PAST_MARKS + "}~" + _PAST_MARKS + "<" * 17 + "("
 
 
-def _blocks(weights: Sequence[int], table: str) -> str:
-    """Pick a block of cells by running to marks, then stepping.
+def _planted_block(rows: str) -> list[int]:
+    """Return the cells left of a sentinel, nearest first, that hold a one.
 
-    Entry pairs occupy blocks ``[e0 ^ e1, e0, sentinel]`` on a lane of stride
-    3; the sentinels stay zero, so a conditional jump runs once.  A mark on the
-    lane and its flag head every group but the first, which starts on a zero.
-    The first half of the inputs before the last run past as many marks as their
-    place is worth, the others step over the pairs, and the last selects within
-    one; its sentinel then holds the entry.
+    The half a set input picks is kept as its difference from the other.
     """
-    steps = sum(map(bool, weights)) - 1
+    if len(rows) == 1:
+        return [1] * int(rows)
+    half = len(rows) // 2
+    low, high = rows[:half], rows[half:]
+    changed = "".join(str(int(a != b)) for a, b in zip(low, high, strict=True))
+    return _planted_block(low) + [half + at for at in _planted_block(changed)]
+
+
+def _select(half: int) -> str:
+    """At a set sentinel, clear it and add a block's upper half to its lower."""
+    code, at = "~", 0
+    for cell in range(half + 1, 2 * half + 1):
+        code += f"{'<' * (cell - at)}{{~{'>' * half}~{'<' * half}}}"
+        at = cell
+    return code + ">" * at
+
+
+def _blocks(weights: Sequence[int], table: str, low: int) -> str:
+    """Pick a block of ``2**low`` rows by running to marks, then stepping.
+
+    A block is its rows left of a sentinel, on a lane of zeros, so a conditional
+    jump runs once.  A mark on the lane and its flag two cells left head every
+    group but the first, which starts on a zero.  Half the inputs before the last
+    ``low`` run past as many marks as their place is worth, the others step over
+    the blocks, and the last fold the block onto its first cell
+    (:func:`_select`).  A 1 there runs to the first terminator, then both run one
+    terminator on, each to its print window.
+    """
+    kept = sum(map(bool, weights))
+    steps = kept - low
     groups = 1 << steps // 2
     size = (1 << steps) // groups
-    cells = [*_WINDOWS]
-    head = 30
+    stride = (1 << low) + 1
+    # The windows of "1" and "0" end a cell short of their terminators.
+    apart = stride * -(-9 // stride)
+    head = 2 * apart + 9
+    cells = [3, 4, 8, apart + 3, apart + 4, apart + 9, head]
     for group in reversed(range(groups)):
         for index in reversed(range(size)):
-            head += 3
-            at = 2 * (group * size + index)
-            if table[at] != table[at + 1]:
-                cells.append(head - 2)
-            if table[at] == "1":
-                cells.append(head - 1)
-        head += 3
+            head += stride
+            at = (group * size + index) << low
+            planted = _planted_block(table[at : at + stride - 1])
+            cells += [head - cell for cell in reversed(planted)]
+        head += stride
         if group:
             cells += [head - 2, head]
-    parts = [_plant(cells).lstrip(">"), ">" * (head - cells[-1])]
-    rows = 1 << steps
+    # From a 1, step a block left and flip, which runs on over a zero lane and
+    # stops on the planted 1 it clears; a mark's flag sends the run on.
+    run = f"{{{'<' * stride}~}}"
+    past = f"{run}<<{{>>~{run}<<}}>>"
+    parts = [_plant(cells), ">" * (head - cells[-1])]
+    rows = 1 << kept
     for weight in weights:
         if not weight:
             parts.append(">)<")
-        elif rows == 1:
-            parts.append(_SELECT)
-        else:
-            rows //= 2
-            jump = "~".join([_RUN] * (rows // size)) or "<<<" * rows
-            parts.append(f"{_READ}{{{jump}}}" + "<<<" * (rows == size))
-    return "".join([*parts, _BLOCKS_FINISH])
+            continue
+        rows //= 2
+        blocks = rows >> low
+        if not blocks:
+            parts.append(f"{_READ}{{{_select(rows)}}}")
+            continue
+        jump = "~".join([run] * (blocks // size)) or "<" * (stride * blocks)
+        parts.append(f"{_READ}{{{jump}}}" + "<" * (stride * (blocks == size)))
+    finish = f"<{{~>~<}}>{{{past}}}~{past}" + "<" * (apart + 8) + "("
+    return "".join([*parts, finish])
 
 
 def _walked(found: Machine, n: int) -> str:
