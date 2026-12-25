@@ -1,8 +1,10 @@
 """ROTfuck Boolean program generator: a tape lookup spelled against the rotation.
 
 The strip holds one row a cell, or two (:func:`_paired`), which balanced tables
-ship from n = 4.  An input steps past half the strip left (:func:`_steps`), or
-five at a time add up to a digit that walks (:func:`_digits`).
+ship from n = 4; from ten inputs several cells share the zero one beside them
+(:func:`_shared`; n=12 random: 7,364 -> 5,858 chars).  An input steps past half
+the strip left (:func:`_steps`), or five at a time add up to a digit that walks
+(:func:`_digits`).
 
 ROTfuck turns every command one step around its cycle after each executed
 command, so a character's meaning depends on how many commands have run.
@@ -26,8 +28,8 @@ inputs already read, their halves in step (:mod:`~esolangs.generation.held_walk`
 two 6-bit numbers sharing a bit: 6,072 -> 387 chars).
 
 Size:
-    O(T): two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
-    rest O(n) plus walk strides; n=10 random 1847: 2,132 chars, n=10 and:
+    O(T): one or two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
+    rest O(n) plus walk strides; n=10 random 1847: 1,960 chars, n=10 and:
     291 chars.
     Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
 
@@ -82,9 +84,10 @@ _PRINT = "++++++[<++++++++>-]<."
 _STATES = 63
 
 #: Reads all ``n`` inputs and moves from the carrier of entry 0 to that of the
-#: entry the ``used`` ones select, two cells left each, passing only zeros left
-#: of it.  An ignored input lands on the entry just above, passed for good.
-type _Select = Callable[[int, list[int]], str]
+#: entry the ``used`` ones select, ``stride`` cells left each, passing only zeros
+#: on carriers left of it.  An ignored input lands on the entry just above, passed
+#: for good.
+type _Select = Callable[[int, list[int], int], str]
 
 #: A tree of brainfuck: commands, and nested lists for loop bodies.
 type _Tree = list[str | _Tree]
@@ -265,26 +268,33 @@ def _walk(stride: int) -> str:
     return f"[[-{left}+{right}]{left}-]"
 
 
-def _strip(cells: Sequence[str]) -> str:
-    """Brainfuck writing the cells two apart, ending past the last slot.
+def _strip(cells: Sequence[str], shared: int = 1) -> str:
+    """Brainfuck writing the cells from the last down, ending past cell 0.
 
-    Cell ``e`` sits at ``2 * (size - 1 - e)`` with a zero carrier above it;
-    the pointer starts on cell 0's carrier.
+    Each ``shared`` of them have a zero carrier above, and the pointer ends on
+    that of cell 0.
     """
-    size = len(cells)
-    out = []
-    at = 0  # the cell the pointer stands on
-    for slot in range(size):
-        if run := cells[size - 1 - slot]:
-            out.append(">" * (2 * slot - at) + run)
-            at = 2 * slot
-    out.append(">" * (2 * size - 1 - at))
-    return "".join(out)
+    text = "".join(
+        cells[at] + (">" if at % shared else ">>") for at in reversed(range(len(cells)))
+    )
+    return text[:-1].lstrip(">")
 
 
 def _units(table: str) -> list[str]:
     """One cell a row: an increment for a one."""
     return ["+" if bit == "1" else "" for bit in table]
+
+
+def _shared(n: int, used: list[int]) -> str:
+    """Read ``used`` of ``n`` inputs, each picking half the cells below a carrier.
+
+    A 1 clears the lower half and leaves on its last cell, now a carrier for the
+    other half.  The cell above is cleared first and stays zero.
+    """
+    out = [",[-]"] * n
+    for rank, at in enumerate(reversed(used)):
+        out[at] = "," + _unbias(1, up=1) + "[-" + "<[-]" * (1 << rank) + "]"
+    return ">[-]<" + "".join(out)
 
 
 def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
@@ -305,14 +315,20 @@ def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
         options.append((cost + int(word[0]), word, cell))
     _, word, cell = min(options, key=lambda option: option[:2])
     *high, last = used
+    # Halving the moves pays for longer picks each time the table grows by four.
+    picks = max(0, (len(used) - 8) // 2)
+    below = high[len(high) - picks :]
+    start = below[0] if below else last
+    up = 1 if picks else 2
     # Six trips move the read's ASCII bias from the cell to the answer.
-    unbias = ">>++++++[<<++++++++<-------->>>-]<<"
+    unbias = f"{'>' * up}++++++[{'<' * up}++++++++<-------->{'>' * up}-]{'<' * up}"
     flips = ("" if a == b else ">+<" if b == "1" else ">-<" for a, b in pairwise(word))
     walk = "".join("[-" + flip for flip in flips) + "]" * 4
     answer = "+" * int(word[0]) + "<+" + walk + ">"
     return (
-        _strip([cell[row] for row in rows])
-        + select(last, high)
+        _strip([cell[row] for row in rows], 1 << picks)
+        + select(start, high[: len(high) - picks], (1 << picks) + 1)
+        + (_shared(last - start, [at - start for at in below]) if picks else "")
         + ",[-<+>]"
         + unbias
         + answer
@@ -321,39 +337,41 @@ def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
     )
 
 
-def _unbias(weight: int, low: int = 0) -> str:
+def _unbias(weight: int, low: int = 0, up: int = 2) -> str:
     """Take ``weight`` ASCII biases and ``low`` off the carrier, mod 256.
 
-    Sixteen a trip, counted on the carrier above, which is zero.
+    Sixteen a trip, counted on the cell ``up`` above, which is zero.
     """
     change = (-_ASCII_ZERO * weight - low + 128) % 256 - 128
     step = "+" if change > 0 else "-"
     trips, rest = divmod(abs(change), 16)
-    loop = ">>" + "+" * trips + "[<<" + step * 16 + ">>-]<<" if trips else ""
+    there, back = ">" * up, "<" * up
+    loop = f"{there}{'+' * trips}[{back}{step * 16}{there}-]{back}" if trips else ""
     return loop + step * rest
 
 
-def _steps(n: int, used: list[int]) -> str:
+def _steps(n: int, used: list[int], stride: int = 2) -> str:
     """Step past the entries of a 0 at each input that is 1."""
     out = [">,<"] * n
     for rank, at in enumerate(reversed(used)):
-        out[at] = "," + "-" * _ASCII_ZERO + "[-" + "<<" * (1 << rank) + "]"
+        out[at] = "," + "-" * _ASCII_ZERO + "[-" + "<" * (stride << rank) + "]"
     return "".join(out)
 
 
-def _digits(n: int, used: list[int]) -> str:
+def _digits(n: int, used: list[int], stride: int = 2) -> str:
     """Add up to five inputs by Horner's rule and walk; the short digit goes last.
 
     A digit's walk takes ``count**2 / 2`` moves, so wider ones would trade text
     for quadratic run time.  Its bias leaves in one run ([ablations.raw_digits]).
     """
     out = [">,<"] * n
+    up, down = ">" * stride, "<" * stride
     for place, at in enumerate(used):
         rank = len(used) - 1 - place
         width = place % _DIGIT + 1
-        out[at] = "," if width == 1 else "[->>++<<],>>[-<<+>>]<<"
+        out[at] = "," if width == 1 else f"[-{up}++{down}],{up}[-{down}+{up}]{down}"
         if width == _DIGIT or not rank:
-            out[at] += _unbias((1 << width) - 1) + _walk(2 << rank)
+            out[at] += _unbias((1 << width) - 1, up=stride) + _walk(stride << rank)
     return "".join(out)
 
 

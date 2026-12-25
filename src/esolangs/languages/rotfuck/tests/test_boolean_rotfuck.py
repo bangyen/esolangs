@@ -1,5 +1,6 @@
 """rotfuck generator tests."""
 
+import random
 from collections.abc import Iterable
 from functools import cache
 from itertools import product
@@ -87,3 +88,21 @@ def _is_net_zero(run: Iterable[str]) -> bool:
         at += (char == ">") - (char == "<")
         cells[at] = cells.get(at, 0) + (char == "+") - (char == "-")
     return at == 0 and not any(cells.values())
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("ignored", [None, 7, 8, 9, 10])
+def test_shared_carriers_answer(ignored: int | None) -> None:
+    """The picks answer, with an ignored input before, between and after them."""
+    rng = random.Random(ignored)
+    core = "".join(rng.choices("01", k=1 << 10))
+    n, table = 10, core
+    if ignored is not None:
+        n, below = 11, 10 - ignored
+        table = "".join(
+            core[(row >> below + 1 << below) | row & (1 << below) - 1]
+            for row in range(1 << n)
+        )
+    program = boolean.rotfuck(table)
+    for row in rng.sample(range(1 << n), 24):
+        assert run_rotfuck(program, [f"{row:0{n}b}"]) == table[row]

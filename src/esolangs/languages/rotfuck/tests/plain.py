@@ -10,6 +10,8 @@ from esolangs.languages.rotfuck.generator import _Builder, _parse
 
 def plain(table: str) -> str:
     code = ">>".join("+" * int(entry) for entry in reversed(table)) + ">"
+    # A 0 before the first 1 needs no step.
+    code = code.lstrip(">")
     place = len(table) // 2
     while place:
         code += "," + "-" * 48 + "[-" + "<<" * place + "]"
