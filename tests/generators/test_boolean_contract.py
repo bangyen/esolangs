@@ -1,15 +1,20 @@
 """Contract tests every boolean generator must satisfy."""
 
+import itertools
 from collections.abc import Callable
 
 import pytest
 
 import esolangs
+from esolangs.compressed import CompressedText
+from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import essential_inputs
+from esolangs.raster import Raster
 from esolangs.registry import BY_BOOLEAN, LANGUAGES
 from esolangs.registry._backend import Shape
 from esolangs.registry._certification import load as load_certification
 from scripts.docs.proof_status import load as _load_proof_status
+from scripts.plain_audit import by_area
 from scripts.source_units import source_units
 from tests.support.generator_support import (
     assert_proved_resource_cap,
@@ -307,11 +312,34 @@ def test_generators_scale_linearly(name: str) -> None:
     lang = LANGUAGES[name]
     fn = generator_for(lang.name)
     assert fn is not None
-    arities = load_certification(lang).scaling_rungs
-    sizes = [source_units(fn(parity(n))) for n in arities]
-    if load_certification(lang).size_bound is not None:
-        bound = load_certification(lang).size_bound
+    certification = load_certification(lang)
+    arities = certification.scaling_rungs
+    area = by_area(name)
+    sizes = [_size(fn(parity(n)), area=area) for n in arities]
+    _assert_linear(sizes, arities, certification.size_bound)
+
+
+def _size(program: object, *, area: bool) -> int:
+    """The size the language's scaling record states, as ``linearity.py`` has it."""
+    if area and not isinstance(program, Raster | CompressedText):
+        return grid_area(str(program))
+    return source_units(program)
+
+
+def _assert_linear(
+    sizes: list[int],
+    arities: tuple[int, ...],
+    bound: Callable[[int], int] | None,
+) -> None:
+    """Hold ``sizes`` to a declared bound and to linear growth."""
+    if bound is not None:
         assert all(size <= bound(n) for size, n in zip(sizes, arities, strict=True))
+        # A bounded program need not grow, so it has no difference ratio
+        # (Collatz Multiverse shrinks, 660 to 631): each step at most linear.
+        for (low, before), (high, after) in itertools.pairwise(
+            zip(arities, sizes, strict=True)
+        ):
+            assert after <= 2 ** (high - low) * before
         return
     if len(arities) == 2:
         # Two rungs: one step of n at most doubles the program.
@@ -324,6 +352,16 @@ def test_generators_scale_linearly(name: str) -> None:
     # A walk that reads to the end of input is one program at every arity.
     assert sizes[1] >= sizes[0]
     assert sizes[2] - sizes[1] <= 4.4 * (sizes[1] - sizes[0])
+
+
+def test_the_scaling_contract_rejects_what_it_once_passed() -> None:
+    """A bound ended the test early, and a grid was counted in characters."""
+    with pytest.raises(AssertionError):
+        _assert_linear([100, 1_000, 10_000], (8, 10, 12), lambda _: 59_049)
+    grids = ["x" * (1 << n) + "\n" * (1 << n) for n in (8, 10, 12)]
+    _assert_linear([_size(g, area=False) for g in grids], (8, 10, 12), None)
+    with pytest.raises(AssertionError):
+        _assert_linear([_size(g, area=True) for g in grids], (8, 10, 12), None)
 
 
 @pytest.mark.slow
