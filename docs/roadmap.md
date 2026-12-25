@@ -44,6 +44,11 @@ bar, Vines, Tubes, Chicken, Back, Bifunge, OwO, Lorry; constant gotos only:
 BrainIf, Bitdeque, Suffolk, Caballo, Qrain, Monotonic Boolfuck) or already
 packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
 Blindfolded Arithmetic, Markont).
+IEBEL: 72% of a random n=12 program is 512 loads.  Ordering a bank's loads,
+one-digit registers and banks that run on into the next save 6.5%, 5.2% and 7.2% at
+most alone, and 0.889 together (built, 2026-12-25), no part at 10%.  A de Bruijn run
+of words is out: a jump names a fixed line, so entering it takes 6,647 characters
+before the run, against 6,195 now.
 Tubes: 82% of a random n=12 program is the writer, 1.25 cells a row at two rows
 a cell; nine rows in five cells take 1.163, 5.7% of the area before a decoder
 for them, and the two rows under the block are 11%, a third of it the unary
