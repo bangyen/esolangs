@@ -7,25 +7,25 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 Worst of three random tables' size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
-generator emits; grids and images count area.  Measured 2026-12-25 with
+generator emits; 2D languages and images count area.  Measured 2026-12-25 with
 `notes/counting/gap_area.py` on 106 generators, median 4.8 at n=12.  The top 26,
 n=12 / n=14:
 
 | Language | Gap | Language | Gap |
 | --- | --- | --- | --- |
-| Line | 1,548 / 1,471 | Back | 13.3 / 10.9 |
-| COD | 177 / 174 | Vertical bar | 12.2 / 12.0 |
-| SLOW ACV MAMMALIAN | 75.0 / 69.4 | Blindfolded Arithmetic | 10.9 / 10.3 |
-| ZTOALC L | 34.1 / 24.1 | Bifunge | 10.5 / 8.6 |
+| Line | 1,548 / 1,471 | Blindfolded Arithmetic | 10.9 / 10.3 |
+| COD | 177 / 174 | OwO | 10.5 / 9.9 |
+| SLOW ACV MAMMALIAN | 75.0 / 69.4 | Bifunge | 10.5 / 8.6 |
 | Clockwise | 33.1 / 33.0 | BFStack | 10.2 / 9.9 |
-| BrainIf | 30.0 / 26.6 | cheeseburger | 10.0 / 9.2 |
-| Shakespeare | 23.0 / 18.7 | Vines | 9.8 / 8.0 |
-| Collatz Multiverse | 19.4 / 14.1 | Jumpless Language | 9.7 / 9.1 |
-| Malbolge | 18.7 / 8.1 | Suffolk | 9.5 / 8.9 |
-| Chicken | 17.9 / 16.1 | 1 + i | 9.3 / 9.2 |
-| Bitdeque | 17.5 / 15.8 | Markont | 9.0 / 8.0 |
-| OwO | 14.9 / 14.4 | Lorry | 8.9 / 7.4 |
-| Backstroke | 14.4 / 13.0 | StackFlow | 8.9 / 6.4 |
+| BrainIf | 23.6 / 20.3 | Jumpless Language | 9.7 / 9.1 |
+| Shakespeare | 23.0 / 18.7 | Vines | 9.6 / 7.7 |
+| Collatz Multiverse | 19.4 / 14.1 | Suffolk | 9.5 / 8.9 |
+| Malbolge | 18.7 / 8.1 | 1 + i | 9.3 / 9.2 |
+| 2D-Reverse | 17.9 / 16.0 | Markont | 9.0 / 8.0 |
+| Bitdeque | 17.5 / 15.8 | Lorry | 8.9 / 7.4 |
+| Chicken | 15.2 / 14.0 | StackFlow | 8.8 / 6.4 |
+| Back | 13.3 / 10.9 | Caballo | 8.8 / 8.7 |
+| Backstroke | 12.1 / 10.7 | cheeseburger | 8.8 / 6.0 |
 
 Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: a
 stroke keeps two blank pixels and 20-pixel units.  The unit is a wall: unit 8
@@ -33,7 +33,7 @@ would draw the same construction 78.9/79.6/78.8% smaller at n=7/8/12
 (2026-12-21, notes/gap-reattempt/line/), but the wiki's two examples are drawn
 on the 20-pixel grid and read no ops at unit 8, and a diagonal's units are
 `+`/`-`'s count.  Margins and blank pixels are under 13%.  Against grammar
-floors StackFlow is 2.4 (2026-12-20) and BrainIf 8.2.
+floors StackFlow is 2.4 (2026-12-20) and BrainIf 6.5.
 Rows under 20 were reattempted 2026-12-21 (notes/gap-reattempt/round2/):
 only Markont's held lever clears 10%, now shipped.  Refreshed 2026-12-22
 (notes/counting/n8_12_r1222.jsonl): the one new row, Jumpless Language
@@ -223,8 +223,9 @@ and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails).
 Base-4 digits would trade the table for 72 chars but double the data and
 add 6 Tails: ~7.6% at n=8, by price, and a loss from n=10.  Setup is fixed,
 so the ratio falls to 4.4 at n=12.
-Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  No further
-lever (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
+Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8), and from n=9 its
+rows start right after the code, no alignment lines (15% at n=12,
+2026-12-25).  No further lever at n=8 (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
 row; a line's value is its chicken count, so packing two rows costs 6.5
 a row), 224 alignment lines and ~2,000 of loop code at 8 chars a
 chicken.  Subtracting each read character (``-`` coerces ``"1"``, so no
