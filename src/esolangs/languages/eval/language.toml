@@ -7,17 +7,17 @@ admitted = 2020-07-10T17:59:42-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "fixed reversed stack order selects the indexed row; a symmetric table drops one end of its outputs by count per input"
+qualification = "each input drops its weight of the answers from one end, the row's place values or the weights of a sum that decides the table, and leaves one; a table few states answer is walked by a string run once an input"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
-"00001100" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 26, "7" = 26 }, source_units = 25 }
-"00110110" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
-"0110" = { commands_by_row = { "0" = 21, "1" = 22, "2" = 22, "3" = 23 }, source_units = 22 }
-"01101001" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
-"0110100110010110" = { commands_by_row = { "0" = 119, "1" = 121, "2" = 122, "3" = 122, "4" = 123, "5" = 123, "6" = 122, "7" = 124, "8" = 124, "9" = 124, "10" = 123, "11" = 125, "12" = 122, "13" = 124, "14" = 125, "15" = 125 }, source_units = 55 }
-"1101001101101101" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 56, "3" = 56, "4" = 56, "5" = 57, "6" = 56, "7" = 56, "8" = 56, "9" = 56, "10" = 55, "11" = 58, "12" = 55, "13" = 56, "14" = 58, "15" = 58 }, source_units = 58 }
-"11111110" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
+"00000001" = { commands_by_row = { "0" = 42, "1" = 44, "2" = 44, "3" = 46, "4" = 44, "5" = 46, "6" = 46, "7" = 48 }, source_units = 47 }
+"00001100" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 38, "7" = 38 }, source_units = 37 }
+"00110110" = { commands_by_row = { "0" = 46, "1" = 48, "2" = 48, "3" = 50, "4" = 48, "5" = 50, "6" = 50, "7" = 52 }, source_units = 51 }
+"0110" = { commands_by_row = { "0" = 31, "1" = 33, "2" = 33, "3" = 35 }, source_units = 34 }
+"01101001" = { commands_by_row = { "0" = 44, "1" = 46, "2" = 46, "3" = 48, "4" = 46, "5" = 48, "6" = 48, "7" = 50 }, source_units = 49 }
+"0110100110010110" = { commands_by_row = { "0" = 59, "1" = 61, "2" = 61, "3" = 63, "4" = 61, "5" = 63, "6" = 63, "7" = 65, "8" = 61, "9" = 63, "10" = 63, "11" = 65, "12" = 63, "13" = 65, "14" = 65, "15" = 67 }, source_units = 66 }
+"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 61, "2" = 61, "3" = 63, "4" = 61, "5" = 63, "6" = 63, "7" = 65, "8" = 61, "9" = 63, "10" = 63, "11" = 65, "12" = 63, "13" = 65, "14" = 65, "15" = 67 }, source_units = 66 }
+"11111110" = { commands_by_row = { "0" = 42, "1" = 44, "2" = 44, "3" = 46, "4" = 44, "5" = 46, "6" = 46, "7" = 48 }, source_units = 47 }
 
 [ablations]
 archive_refs = [
@@ -54,7 +54,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 924
+size = 1385
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
@@ -62,25 +62,26 @@ construction = "esolangs.languages.eval.generator:eval_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 103
+size = 122
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
+
+[catalogue]
+folding_constant = "there is no tree to fold; a constant table is 2n + 2 chars, and a constant half still pushes its entries: 473 chars at n=8, as for random"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.eval.generator:eval_request"
 
 [resource_evidence.execution]
-# T pushes, two commands to stage an input and five to halve by it, the print
-# and the frame's end; a string run adds its body and that frame's end.
-# From four inputs an entry is two rows: pushes take at most 3T/4, the last
-# halving goes, and picking the answer costs eleven more.
+# T pushes, two commands to stage an input, eleven and its drops to use it, the
+# print and the frame's end; a string run adds its body and that frame's end.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A frame holds its source and cursor.  Through n=3 no string is used, so the
+# A frame holds its source and cursor.  Through n=5 no string drops entries, so the
 # peak is the source, T+n staged cells, the active-stack bit and the cursor.
 growth = "linear"
 unit = "bits"
@@ -97,49 +98,14 @@ tests = [
     "src/esolangs/languages/eval/tests/oracle_checks.py::check_raw_eval",
 ]
 
-[ablations.shared_subtables]
-kind = "replay"
-baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
-witness = { arity = 5, rule = "parity" }
-source = { before = 77, after = 59, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.eval.generator:eval_request"
-notes = "Canonical repeated-subtree rule: the quasi-reduced diagram from subtree_ids, read in groups of levels. A group pushes the binary id of the subtable each (subtable, input setting) reaches and the shipped halving selects one entry by the staged id bits, then its inputs; = stages the entry for the next group. A dynamic program over each group's characters (2^(r+1)w + 5r) picks the groups; one group over every input is the lookup. It races the other builds on characters, ties to them. Means vs the baseline (seed 1847+n, 20 tables; narrow 8 from notes/narrow-scan-20261203): narrow n=5/6/7/8/10 -8.2/-8.2/-16.3/-43.7/-70.6%, 2n-one sparse 0/0/0/-1.6/-36.7%, random 0 throughout; 0 larger. Added state: at most w staged id bits beside the inputs. Script: notes/eval-shared-20261204/check_gen.py. First recorded at 77 -> 72 chars (2026-12-04, 50a015c74); later changes took the rest."
-
-[ablations.paired_entries]
-kind = "replay"
-baseline_revision = "c96463fac6bba5c92870022ddb2d51b954e04713"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 414, after = 319, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.eval.generator:eval_request"
-notes = "A push held one row. Now an entry is -1, 0, 1 or 2 and holds two: 0, 1 and a repeat take one character, the rest two. The last input is added to the entry left, whose two answers are neighbours in a de Bruijn word, and ^?- with a test for zero picks one in eleven more characters. Random tables save 4.2, 15.2, 18.8, 21.8, 24.0, 28.2, 30.1, 31.0 and 31.2% at n=4..8, 10, 12, 14 and 16, and run about 40% fewer commands; none grew."
-
 [ablations.string_drops]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1754, after = 924, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-19
-construction = "esolangs.languages.eval.generator:eval_request"
-notes = "A string of semicolons on the read stack runs repeatedly, alone or from inside a second string, so a half costs about the cube root of its rows to drop. The baseline put the upper half on the other stack to halve the drops, at up to 1.5 characters a row; one stack now always wins. Full random tables save 8.3% at n=7, 15.5% at n=8, 27.3% at n=10 and 36.5% at n=14."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 924, unit = "chars" }
+source = { before = 1754, after = 1385, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.eval.generator:eval_request"
-notes = "The first half's inputs run on the first stack and a string of ='s under a pair of ~ moves them below the walk's string; each run fetches the held bit from under it and takes both inputs of a pair, so only the states between pairs are coded, in order or complemented. Chars at n=10 / 12 / 14: a < b 264 -> 170 / 394 -> 177 / 598 -> 184, a = b 264 -> 99 / 394 -> 106 / 598 -> 113, a & b not 0 440 -> 100 / 902 -> 107 / 1,908 -> 114. 527 corpus tables: 18 changed, none grew, 72,670 -> 67,081, 72 of their rows right; 200 random machines forced onto the route, 2,176 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+notes = "A string of semicolons on the read stack runs repeatedly, so a half costs about the square root of its entries to drop. On the 12 benchmark tables at n=8, 10 and 12 it saves 12.9% and shortens 7. A string inside a second string saved 0.9% more."

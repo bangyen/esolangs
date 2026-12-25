@@ -48,7 +48,6 @@ bruijndejx
 cheeseburger
 combientiem
 decleq
-eval
 fish
 im_a_queue
 intercal
