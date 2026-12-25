@@ -231,12 +231,14 @@ renumbered by use save 1.7% and 1.2% (2026-12-21).
 Blindfolded Arithmetic takes an input's bit in three instructions, its
 divisor in one, a square a place of its weight and a division.  A divisor
 `1 + bit * (Q - 1)` with Q squared an input saves under 3% over the 12
-benchmark tables.  Its table registers are already the searched best of
-12,936 sets.  Of a random n = 12 program 92% spells the table's integer, 6
-characters a statement and 2.15 bits; the best of 693 sets whose second shift
-register is a digit too saves 7.4% of that (2026-12-25).  A string that a
-loop writes does not help: the pointers into it would be spelled in the
-same statements, at as many bits.
+benchmark tables.  Of a random n = 12 program 92% spells the table's integer, 6
+characters a statement and 2.45 bits.  Its four registers multiply as well as
+add; keeping several numbers a step instead of one quotient gave 2.8 bits, but
+that is a breadth-first search.  A sparse table was shorter in windows of
+powers of two (n = 12, one row in sixteen: 7,211 characters, now 10,781), 0.957
+over the 12 tables if both raced (2026-12-25).  A string that a loop writes does
+not help: the pointers into it would be spelled in the same statements, at as
+many bits.
 Bitwise Cyclic Tag spends two characters a bit of a production, 85% of a
 random n = 12 program.  A table in the data costs less, 1.25 a row at best: a
 1 there appends the production of its phase, so where it stands picks two

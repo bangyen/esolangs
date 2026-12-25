@@ -29,7 +29,7 @@ def _every_input(table: str, n: int) -> WeightedLookup:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("input_weights", _every_input),
-    "windowed digits": ("_digits", None),
+    "four factors": ("_digits", None),
     "weighted sums": ("signed_lookups", []),
     "state walk": ("walked", None),
 }

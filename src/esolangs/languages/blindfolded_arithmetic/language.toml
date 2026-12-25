@@ -7,7 +7,7 @@ admitted = 2026-10-16T16:30:03-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its inputs' weights is one integer built from the top by shifts and signed register additions, and each weighted bit of the row divides it by 1 + bit squared up to its weight, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step"
+qualification = "the table read at its inputs' weights is one integer built from the top by multiplying by a register and adding signed ones, and each weighted bit of the row divides it by 1 + bit squared up to its weight, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step"
 
 [catalogue]
 folding_constant = "the table is one number built digit by digit in straight-line code, so no branch skips a span; at n=8 a constant table is 11 chars and one with a constant half 881 to 1,031, against 1,163 for random"
@@ -66,7 +66,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 245
+size = 251
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -75,7 +75,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 arity = 10
 rule = "random"
 seed = 1847
-size = 3623
+size = 3233
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -118,22 +118,24 @@ audited = 2026-12-24
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 notes = "A bit's 1 + bit squares up to its weight, a square a place and a division a set place, so the inputs weigh in any order and the packed table has an entry a sum, a negative weight dividing on a 0: 0.773 of the size over the 12 benchmark tables, six of them shorter. Chars at n=12: majority 491, a < b 731, palindromes 707, one input selecting another 1,919, against 12,431 for a random table."
 
-[ablations.free_shifts]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3623 }
-scale = 1
+[ablations.four_factors]
+kind = "replay"
+baseline_revision = "bdbdd0cd74d8c677bf4d1ab0b33c59f9510f2c1b"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 12407, after = 10871, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
+scale = 1
+audited = 2026-12-25
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "The rows are cut into windows of 1, 4 or 6, each summed from the signed registers 5, 16 and 25 with a carry out, by one shortest-path pass: 0.534 of the size over the 12 benchmark tables, all of them shorter, against doubling and adding 1 a row. The registers are the cheapest of 12,936 sets a seven-instruction setup reaches below 131, at each of n=7, 8, 10 and 12."
+notes = "The rows were cut into windows of 1, 4 or 6, each summed from the signed registers 5, 16 and 25 with a carry out. A power of two always reads the same low bits; 27, 30, 32 and 41 each leave their own remainder, so a step takes the one with the shortest digit, and all four add as well. A block multiplies four times by each in the cheapest order, found by one pass over the multiplications made and the carry. Instructions for 4,096 random rows: 1,930 before, 1,672 now, 1,713 at three times. The registers are among the cheapest of 30,146 sets an eight-instruction setup reaches between 12 and 100."
 
 [ablations.state_machine]
 kind = "replay"
 baseline_revision = "d1efc44a3967ac925d3cac48dbc7eef370ba2f39"
 witness = { arity = 10, rule = "parity" }
-source = { before = 407, after = 245, unit = "chars" }
+source = { before = 407, after = 251, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1

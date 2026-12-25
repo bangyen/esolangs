@@ -10,8 +10,9 @@ table cannot tell apart share one and the table is as long as the sums are many
 divides on a 0.  ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed
 ``e`` halts and prints it.
 
-``b`` doubles and adds 1 for each entry, or shifts by 1, 4 or 6 of them and
-adds 5s, 16s and 25s (:func:`_digits`).
+``b`` doubles and adds 1 for each entry, or multiplies by 27, 30, 32 or 41 and
+adds the same four registers, whichever leaves the shortest digit
+(:func:`_digits`).
 
 A table few states answer may instead rerun the program once an input, each run
 taking the state to a remainder of one integer
@@ -19,11 +20,13 @@ taking the state to a remainder of one integer
 
 Size:
     O(T) text; constants use 11 chars and two commands.
-    n=4 parity: 209 chars, n=10 parity: 245 chars, n=10 random 1847: 3,623 chars.
+    n=4 parity: 209 chars, n=10 parity: 251 chars, n=10 random 1847: 3,233 chars.
 """
 
 from collections.abc import Iterator, Sequence
 from functools import cache
+from itertools import product
+from math import prod
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
@@ -44,64 +47,114 @@ def _bits(rows: str) -> list[str]:
     return code
 
 
-#: Entries a shift may take, and its code; the digits' registers.
-_SHIFTS = {1: "b=b+b", 4: "b=b*e", 6: "b=b*d"}
-_REGISTERS = ("a=i/i", "c=a+a", "d=c+c", "a=a+d", "e=d*d", "d=d*e", "c=a*a")
-#: Carries between windows.
-_CARRIES = range(-2, 3)
-
-
-def _digit(value: int) -> list[str]:
-    """Spell ``value`` as 16s, 25s and 5s: 16 is 1 mod 5, so -2..2 16s leave 5s."""
-    sixteens = (value + 2) % 5 - 2
-    fives = (value - 16 * sixteens) // 5
-    twentyfives = (abs(fives) + 2) // 5 * (1 if fives >= 0 else -1)
-    counts = (twentyfives, "c"), (sixteens, "e"), (fives - 5 * twentyfives, "a")
-    return [
-        f"b=b{'+' if count > 0 else '-'}{register}"
-        for count, register in counts
-        for _ in range(abs(count))
-    ]
+#: Registers that both multiply and add, and the code setting them.
+_FACTORS = {"a": 30, "c": 41, "d": 32, "e": 27}
+_REGISTERS = ("a=i/i", "d=a+a", "a=a+d", "c=a*a", "e=a*c", "a=a+e", "d=a+d", "c=d+c")
+#: Times a block multiplies by each, and the most registers a digit sums.
+_TIMES, _SUM = 4, 4
 
 
 @cache
-def _moves(width: int, value: int) -> list[tuple[int, int]]:
-    """Return each carry out of a window holding ``value``, and its price."""
-    return [(out, 1 + len(_digit(value - (out << width)))) for out in _CARRIES]
+def _sums() -> dict[int, tuple[str, ...]]:
+    """Spell each number the fewest signed registers add up to."""
+    spelled: dict[int, tuple[str, ...]] = {0: ()}
+    for _ in range(_SUM):
+        for value, code in list(spelled.items()):
+            for name, held in _FACTORS.items():
+                spelled.setdefault(value + held, (*code, f"b=b+{name}"))
+                spelled.setdefault(value - held, (*code, f"b=b-{name}"))
+    return spelled
+
+
+#: The multiplications a block has made: its times by each register.
+type _Made = tuple[int, ...]
+#: A step on from there: the count after it, its register, that factor, and by
+#: remainder the digits that take the fewest registers, each with its price.
+type _Step = tuple[_Made, str, int, list[list[tuple[int, int]]]]
+
+
+@cache
+def _block() -> dict[_Made, tuple[int, list[_Step]]]:
+    """Return the product and the steps at each count in a block, fewest first."""
+    by_factor = {}
+    for name, factor in _FACTORS.items():
+        digits: list[list[tuple[int, int]]] = [[] for _ in range(factor)]
+        for value, code in _sums().items():
+            same = digits[value % factor]
+            if not same or len(code) + 1 == same[0][1]:
+                same.append((value, len(code) + 1))
+        by_factor[name] = digits
+    return {
+        made: (
+            prod(map(pow, _FACTORS.values(), made)),
+            [
+                ((*made[:at], made[at] + 1, *made[at + 1 :]), name, factor, digits)
+                for at, ((name, factor), digits) in enumerate(
+                    zip(_FACTORS.items(), by_factor.values(), strict=True)
+                )
+                if made[at] < _TIMES
+            ],
+        )
+        for made in sorted(product(range(_TIMES + 1), repeat=len(_FACTORS)), key=sum)
+    }
+
+
+#: Where a block starts, which no step leads to.
+_NO_STEP: tuple[_Made, int, str, int] = ((), 0, "", 0)
 
 
 def _digits(rows: str) -> list[str]:
-    """Return :func:`_bits`'s number in windows, each as wide as some shift.
+    """Return :func:`_bits`'s number as ``b = b * register + digit`` steps.
 
-    A window holds its bits and a carry in, less its own carry out, as signed
-    registers.  One pass from the high end keeps the cheapest cut for each carry
-    into a place.  ``d`` and ``e`` are left at 64 and 16.
+    The registers have small common factors, so each leaves its own remainder,
+    and a step may take the one with the shortest digit.  Multiplications in
+    either order leave one quotient but for a small carry, so a pass over the
+    multiplications made, in blocks of :data:`_TIMES` by each register, keeps the
+    cheapest way to each carry.
     """
     number = int(rows[::-1], 2)
-    size = number.bit_length()
-    window = f"{number:0{size}b}"[::-1] + "0" * max(_SHIFTS)
-    #: By place, then carry in: the price, the width taken and the carry out.
-    best: list[dict[int, tuple[int, int, int]]] = [{} for _ in range(size)]
-    top = {carry: (len(_digit(carry)), 0, 0) for carry in _CARRIES}
-    best += [top] * max(_SHIFTS)
-    for at in reversed(range(size)):
-        lows = [(w, int(window[at : at + w][::-1], 2)) for w in _SHIFTS]
-        for carry in _CARRIES:
-            best[at][carry] = min(
-                (best[at + width][out][0] + price, width, out)
-                for width, low in lows
-                for out, price in _moves(width, low + carry)
-            )
-    steps: list[list[str]] = []
-    at = carry = 0
-    while at < size:
-        _, width, out = best[at][carry]
-        low = int(window[at : at + width][::-1], 2)
-        steps.append([_SHIFTS[width], *_digit(low + carry - (out << width))])
-        at, carry = at + width, out
-    steps.append(_digit(carry))
-    code = [line for step in reversed(steps) for line in step]
-    return [*_REGISTERS, *code, "a=i/i", "c=a+a"]
+    first, last = (0,) * len(_FACTORS), (_TIMES,) * len(_FACTORS)
+    block, _ = _block()[last]
+    sums = _sums()
+    #: By block, multiplications and carry: the price, and the step to it.
+    best: list[dict[_Made, dict[int, tuple[int, _Made, int, str, int]]]] = []
+    prices = {0: 0}
+    end: tuple[int, _Made, int, int] | None = None
+    while end is None:
+        # The part below a block's end, wide enough for a quotient at that end.
+        low = number % (block << 40)
+        ways: dict[_Made, dict[int, tuple[int, _Made, int, str, int]]]
+        ways = {made: {} for made in _block()}
+        ways[first] = {carry: (price, *_NO_STEP) for carry, price in prices.items()}
+        best.append(ways)
+        for made, (scale, steps) in _block().items():
+            quotient = low // scale
+            here = [(way[0], carry) for carry, way in ways[made].items()]
+            if low == number:
+                for price, carry in here:
+                    top = quotient + carry
+                    if top in sums and (end is None or price + len(sums[top]) < end[0]):
+                        end = price + len(sums[top]), made, carry, top
+            if end is not None:
+                here = [way for way in here if way[0] < end[0]]
+            for after, name, factor, digits in steps:
+                there, base = ways[after], low // (scale * factor)
+                for price, carry in here:
+                    value = quotient + carry
+                    for digit, more in digits[value % factor]:
+                        out = (value - digit) // factor - base
+                        if out not in there or price + more < there[out][0]:
+                            there[out] = price + more, made, carry, name, digit
+        number //= block
+        prices = {carry: way[0] for carry, way in ways[last].items()}
+    _, made, carry, top = end
+    code = [*_REGISTERS, *sums[top]]
+    for ways in reversed(best):
+        while made != first:
+            _, made, carry, name, digit = ways[made][carry]
+            code += [f"b=b*{name}", *sums[digit]]
+        made = last
+    return [*code, "a=i/i", "c=a+a"]
 
 
 def _numbers(rows: str) -> Iterator[tuple[list[str], dict[int, str]]]:
@@ -109,7 +162,7 @@ def _numbers(rows: str) -> Iterator[tuple[list[str], dict[int, str]]]:
     held = {0: "a", 1: "c"}
     yield _bits(rows), held
     if code := _digits(rows):
-        yield code, held | {4: "e", 6: "d"}
+        yield code, held | {5: "d"}
 
 
 def _lookup(weights: Sequence[int], table: str) -> str:
