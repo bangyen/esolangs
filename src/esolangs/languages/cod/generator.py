@@ -421,12 +421,14 @@ class _Canvas:
         """Run the wire between two columns, folded as often as ``ops`` needs."""
         path: list[tuple[int, int]] = []
         c = start + 1
-        while len(path) + stop - c < len(ops):
+        room = stop - c
+        while room < len(ops):
             path += [(self.wire, c)]
             path += [(r, c + 1) for r in range(self.wire, _WIRE - 1, -1)]
             path += [(_WIRE, c + 2)]
             path += [(r, c + 3) for r in range(_WIRE, self.wire + 1)]
             c += 4
+            room += 2 * _FOLD
         self.lay([*path, *((self.wire, at) for at in range(c, stop))], ops)
 
     def trap(self, left: int) -> None:
