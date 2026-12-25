@@ -37,9 +37,15 @@ def nybbleist_request(request: GenerationRequest) -> Program:
         for jump in _JUMPS
         if jump + 2 * packed <= len(kept)
     ]
-    if (walk := walked(request.table)) is not None:
-        programs.append(walk)
+    programs += filter(None, (walked(request.table), _constant(request.table, n)))
     return min(programs, key=len)
+
+
+def _constant(table: str, n: int) -> str | None:
+    """Read every input and print the one answer, if there is one."""
+    if len(set(table)) > 1:
+        return None
+    return "?Y?Y" * n + "^X1" * int(table[0]) + "!3X@"
 
 
 def _lookup(table: str, kept: list[int], n: int, jump: int, *, packed: bool) -> str:
