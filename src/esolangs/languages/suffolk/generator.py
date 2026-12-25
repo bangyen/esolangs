@@ -10,7 +10,7 @@ Each pass reads one record and prints only when the whole record arrived.
 
 Size:
     O(T).  n=10 and: 427 chars, n=10 majority: 556 chars, n=10 random
-    1847: 5,066 chars. A counted sweep over m essential inputs is at most
+    1847: 4,723 chars. A counted sweep over m essential inputs is at most
     61m+310 chars, 5 more a step in its outputs past the first and 2 an
     ignored input. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
     15+bl(L-1)+bl(n) written bits, b the answer.
@@ -30,7 +30,7 @@ from esolangs.generation.projection import (
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
+from esolangs.languages.suffolk._quarters import COUNTS, FIRST, TOP, hosted, moves
 from esolangs.languages.suffolk.walk import walk
 from esolangs.runtime._program import Program
 
@@ -39,11 +39,10 @@ from esolangs.runtime._program import Program
 #: takes cell 0 and spells that read ``<``.  Cell 1 carries the two the
 #: countdown subtracts.
 _DOWN, _TWO = 0, 1
-#: The quarter sweep's further cells: 2 to 6 count (:mod:`._quarters`), 7 and 8
-#: hold the first input and its negation, 9 the second one's negation, and 10
-#: flags a complete record.  Cells 1 and 2 hold the rest of the row in two parts
-#: until the sweep needs them.
-_RAW, _NEGATED, _COLUMN, _CHECK = 7, 8, 9, 10
+#: The quarter sweep's further cells: 2 to 8 count (:mod:`._quarters`), 9 and 10
+#: hold the first two inputs, and 11 flags a complete record.  Cells 1 and 2 hold
+#: the rest of the row in two parts until the sweep needs them.
+_RAW, _COLUMN, _CHECK = range(FIRST + len(COUNTS), FIRST + len(COUNTS) + 3)
 _HIGH, _LOW = 1, 2
 
 
@@ -236,7 +235,7 @@ def _load_countdown(n: int, used: list[int], rounds: int) -> str:
             out.append(_read(_DOWN) * weight + _write(cell))
         # The top bits steer the columns instead of the countdown.
         elif i == top:
-            out += [_nor(_RAW, _DOWN), _nor(_NEGATED, _RAW)]
+            out.append(_nor(_RAW, _DOWN))
         else:
             out.append(_nor(_COLUMN, _DOWN))
 
@@ -260,32 +259,41 @@ def quarter_sweep(projected: WeightedLookup) -> str | None:
     used = [i for i, weight in enumerate(weights) if weight]
     if len(used) < 4:
         return None
-    both, down, one, two, cross = range(FIRST, _RAW)
     rounds = len(table) // 4
     out = [_load_countdown(len(weights), used, rounds)]
     step = _read(_TWO) + _write(_DOWN)
-    event = [_read(_DOWN) + _write(cell) for cell in range(FIRST, _RAW)]
     start, *later = moves(table)
-    for counts in reversed(later):
+    for counts, early in reversed(hosted(later)):
         out.append(step)
-        out += [text * count for text, count in zip(event, counts, strict=True)]
+        for cell, (count, free) in enumerate(zip(counts, early, strict=True), FIRST):
+            out.append(_write(cell) * free + (_read(_DOWN) + _write(cell)) * count)
     out += [_write(FIRST + i) * count for i, count in enumerate(start)]
 
-    # Cell ``down`` <- TOP + 1 - second level, cell ``both`` <- first level + 1.
-    out.append(_write(down) * TOP + _read(both) + _read(cross) + _write(down))
-    out.append(_read(one) + (_read(two) + _read(cross)) * 2 + _write(both))
-    # Keep TOP + 1 - level for the level the top input picks, else zero.
-    out.append(_set(one, TOP + 1) + _read(both) + _read(_RAW) * (TOP + 1) + _write(one))
-    out.append(_read(_RAW) + _read(_NEGATED) * (TOP + 2) + _write(down))
-    # Cell 0 <- t + 1 for t = level - column, then less four from four up.
-    out.append(_set(_DOWN, TOP + 1) + _read(one) + _read(down) + _read(_COLUMN))
+    # Cell ``down`` <- TOP + 1 - second level, then ``both`` <- first level + 1.
+    down, both = FIRST, FIRST + 1
+    first, second = zip(*COUNTS, strict=True)
+    out.append(_write(down) * TOP + _weigh(second) + _write(down))
+    out.append(_weigh([-by for by in first]) + _write(both))
+    # Keep TOP + 2 - level for the level the top input picks, else zero.  Cell 0
+    # holds the input's negation, then the input.
+    out.append(_nor(_DOWN, _RAW) + _write(_TWO) * TOP)
+    out.append(_read(both) + _read(_DOWN) * (TOP + 2) + _write(_TWO))
+    out.append(_nor(_DOWN, _DOWN) + _read(_DOWN) * (TOP + 2) + _write(down))
+    # Cell 0 <- t + 1 for t = level - column, then less eight, then four.
+    out.append(_set(_DOWN, TOP + 2) + _read(_TWO) + _read(down) + _read(_COLUMN))
     out.append(_write(_DOWN))
+    for least, fold in ((8, 8), (5, 4)):
+        out.append(_set(both, least - 1) + _read(_DOWN) + _write(both))
+        out.append(_nor(down, both) + _read(down) * fold + _write(_DOWN))
+    # Each fold added one: the answer is whether four or more is left.
     out.append(_set(both, 3) + _read(_DOWN) + _write(both) + _nor(down, both))
-    out.append(_read(down) * 4 + _write(_DOWN))
-    # The answer is whether three or more is left.
-    out.append(_set(both, 2) + _read(_DOWN) + _write(both) + _nor(down, both))
-    out.append(_write(down) + _write(_TWO) * (_ASCII_ZERO - 2))
+    out.append(_write(down) + _set(_TWO, _ASCII_ZERO))
     return "".join(out) + _checked_output(_CHECK, _DOWN, (_TWO, _ASCII_ZERO), (down, 2))
+
+
+def _weigh(counts: Sequence[int]) -> str:
+    """Read each counter its positive weight over."""
+    return "".join(_read(FIRST + i) * max(0, by) for i, by in enumerate(counts))
 
 
 def _nor(target: int, operand: int) -> str:

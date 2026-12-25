@@ -61,14 +61,10 @@ word has had no blank cells since 2026-12-25, 1.5 characters a row, and no word
 at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/); the rest at n=12 is 1,250
 characters, five a shifted cell and 20 a node.
 Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
-Suffolk: 64% of a random n=12 program is counter writes and 19% the countdown's
-steps; a cell gains at most 1 a write, so no literal holds many rows, and a second
-pass to fill the countdown saves at most 9.7% (2026-12-25).
-Five counters on the cheapest path over all rows save 5.2%.  Seven on a wider range
-of levels save 9.8% over three random tables at n=12, two of them under 10%, but only
-an offline search has found such a set, no rule.  A count next to another in its cell
-can skip its read of the countdown, about 400 characters.  Both together were 12%
-(8731def96, not shipped; notes/suffolk-counters).
+Suffolk: seven counters have moved the two levels since 2026-12-25, 0.884 of the
+size at random n=12 and 0.878 at n=14.  Their moves follow a rule; the best set a
+random search found was 0.879 at n=12 (notes/suffolk-counters).  A cell gains at
+most 1 a write, so no literal holds many rows.
 Priced together at random n=12 (2026-12-25, notes/ranks-16-25/).  bit~: blocks of
 sixteen rows are 1.03 of the eight shipped, as folding one outgrows the sentinel it
 saves.  cheeseburger: 83% is table entries, each two bare lines for eight rows;
