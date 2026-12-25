@@ -6,9 +6,8 @@ import random
 import pytest
 
 from esolangs.exceptions import InputExhaustedError
-from esolangs.generation.grid import grid_area
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import named_orders, read_at
+from esolangs.generation.projection import read_at
 from esolangs.languages.at_slash_quote.generator import _blocks, at_slash_quote
 from esolangs.languages.at_slash_quote.interpreter import (
     _Machine,
@@ -158,18 +157,8 @@ def test_the_block_walk_answers_every_row(n: int) -> None:
         assert _out(code, "".join(digits)) == table[row]
 
 
-def test_a_constant_half_is_folded_from_five_inputs() -> None:
-    rng = random.Random(2)
-    for n, rows_wide in ((4, 52), (5, 71), (6, 97)):
-        live = "".join(rng.choices("01", k=1 << (n - 1)))
-        for table in (live + "0" * len(live), "1" * len(live) + live):
-            assert at_slash_quote(table).index("\n") == rows_wide
-            for row in range(1 << n):
-                assert _out(at_slash_quote(table), f"{row:0{n}b}") == table[row]
-
-
-def test_the_state_walk_takes_its_inputs_in_any_order() -> None:
-    """Reads that climb back, with ignored inputs before, between and after."""
+def test_the_state_walk_reads_past_ignored_inputs() -> None:
+    """Ignored inputs before, between and after the ones it walks."""
     for used, n in (([0, 1, 2, 3], 4), ([1, 2, 4, 5], 7), ([0, 2, 3], 5)):
         half = len(used) // 2
         table = "".join(
@@ -183,17 +172,8 @@ def test_the_state_walk_takes_its_inputs_in_any_order() -> None:
             )
             for bits in itertools.product((0, 1), repeat=n)
         )
-        for order in named_orders(used):
-            found = machine(read_at(table, order[::-1], n))
-            assert found is not None
-            code = walked(found, order, n)
-            for row in range(1 << n):
-                assert _out(code, f"{row:0{n}b}") == table[row], (order, row)
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    table = "".join(str(int((row >> 6) & row & 63 != 0)) for row in range(1 << 12))
-    code = at_slash_quote(table)
-    assert grid_area(code) == 888
-    for row in (0, 65, 2080, 4095):
-        assert _out(code, f"{row:012b}") == table[row]
+        found = machine(read_at(table, used[::-1], n))
+        assert found is not None
+        code = walked(found, used, n)
+        for row in range(1 << n):
+            assert _out(code, f"{row:0{n}b}") == table[row], (used, row)

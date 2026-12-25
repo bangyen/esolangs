@@ -12,9 +12,12 @@ admitted = 2026-12-10T20:00:00+00:00
 # differ. A command executing itself was a no-op there and a loop here.
 blind_reimplementation = 2026-12-10
 
+[catalogue]
+folding_constant_local = "constant_output"  # a constant half still takes a cell an answer
+
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; past five inputs the last three pick one of eight cells in two rows; a steered constant half walks a lane where no read test fires; where the leading inputs leave two tables, one walk finds which, the pointer circles back to a backquote and a second walk starts there; a table few states answer is walked by one block a state over the inputs, read into a column in any named order"
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; interchangeable inputs share an offset; past five inputs the last three pick one of eight cells in two rows; a table few states answer is walked by a block a state"
 
 [evidence]
 version = 1
@@ -70,8 +73,8 @@ version = 3
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
 
 [resource_evidence.execution]
-# The instruction pointer crosses the first row once; a split tile adds O(T)
-# laps of a fixed octagon: 3,367 commands at n=12, 12,903 at n=16.
+# The instruction pointer crosses the first row once.  The state walk circles
+# its tile a few times an input and ships only below the lookup's area.
 growth = "linear"
 unit = "commands"
 

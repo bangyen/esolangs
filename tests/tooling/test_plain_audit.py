@@ -42,7 +42,6 @@ def test_plain_generators_answer_every_row(name) -> None:
 PENDING = frozenset(
     """
 artppeice
-at_slash_quote
 b_tapemark
 backstroke
 bfstack
