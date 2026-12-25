@@ -9,7 +9,7 @@ backlinks = 90
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the row's index picks one of the T answers pushed first; the rows answering 1 may be a list of the gaps between them, which a loop takes off the index in turn, or a table few states answer is walked by one loop, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1; a table of a weighted sum pushes one answer a sum; or 32 rows are one number, which the inputs above them pick through conditionals and five products read at one bit"
+qualification = "the row's index picks one of the T answers pushed first; a table few states answer is walked by one loop, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1; a table of a weighted sum pushes one answer a sum; or 32 rows are one number, which the inputs above them pick through conditionals and, the last four, side by side on the stack, and five products read at one bit"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 18 }
@@ -67,7 +67,7 @@ construction = "esolangs.languages.false.generator:false_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 571
+size = 458
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.false.generator:false_request"
@@ -77,8 +77,7 @@ version = 3
 construction = "esolangs.languages.false.generator:false_request"
 
 [resource_evidence.execution]
-# A push an answer and five commands an input; a list runs a few commands a
-# gap, each at least a character.
+# A push an answer and five commands an input.
 growth = "linear"
 unit = "commands"
 

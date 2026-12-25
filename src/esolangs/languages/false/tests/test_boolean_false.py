@@ -9,25 +9,6 @@ from esolangs.languages.false.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 
 
-def _holding(rows: set[int], n: int) -> str:
-    return "".join("01"[row in rows] for row in range(1 << n))
-
-
-def _listing(table: str, n: int) -> str:
-    program = boolean._listed(table, boolean._index(n, list(range(n))))
-    assert program is not None
-    return program
-
-
-def test_a_listed_product_never_wraps_to_zero() -> None:
-    """The index of row 48 of twelve inputs is 3 * 2**16, and so is its gap."""
-    table = _holding({48, 1072}, 12)
-    for row in (0, 47, 48, 49, 1072, 4095):
-        io = ScriptedIO(f"{row:012b}")
-        run(_listing(table, 12), io)
-        assert io.getvalue() == table[row], row
-
-
 @pytest.mark.medium
 def test_a_chunk_is_picked_and_read_at_one_bit() -> None:
     """Ignored inputs at either end and inside are read and dropped."""

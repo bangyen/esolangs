@@ -1,24 +1,22 @@
 """FALSE Boolean generator: the row's index picks an answer, or a loop finds it.
 
 The plain program pushes every answer, reads the row's index and picks with
-``O``.  Where shorter, only the rows answering 1 are held, as the gaps between
-them, and a loop takes those off the index (:func:`_listed`; sixteen random ones
-at n=12: 114 chars), or a table that few states answer
+``O``.  Where shorter, a table that few states answer
 (:mod:`esolangs.generation.machine`) leaves their moves on the stack and a loop
 picks one an input (:func:`_walk`; two adjacent ones: 32 chars from n=4).
 Inputs of one weight pick among one answer a sum (:func:`_weighed`; majority at
 n=12: 54 chars), and 32 rows are one number, picked by the inputs above them and
-read at one bit (:func:`_chunked`; a random table at n=12: 2,034 chars).
+read at one bit (:func:`_chunked`; a random table at n=12: 1,515 chars, or 2,034
+with every pick a conditional).
 
 Size:
     O(1) for a small machine's tables, O(T) for random ones; n=10 parity:
-    28 chars, n=10 random 1847: 571 chars.
+    28 chars, n=10 random 1847: 458 chars.
 """
 
 from __future__ import annotations
 
 import re
-from itertools import pairwise
 from string import ascii_lowercase
 
 from esolangs.generation.helpers import (
@@ -55,8 +53,8 @@ def false(truth_table: str, width: int | None = None) -> str:
         index = _index(n, ess)
         found = machine(truth_table)
         programs = (
-            _pushes(list(map(int, rows))) + f"{index}{_base(rows)}-O.",
-            _listed(rows, index),
+            _pushes(list(map(int, rows)))
+            + f"{index}{_ASCII_ZERO * (len(rows) - 1)}-O.",
             None if found is None else _walk(found),
             _weighed(truth_table, n, ess),
             _chunked(rows, n, ess),
@@ -109,9 +107,15 @@ def _alike(zero: int, one: int) -> bool:
     return zero == one
 
 
+#: How many inputs pick by ``O`` from numbers side by side: at most sixteen are
+#: pushed a level above them, so the steps stay O(n).
+_PICKED = 4
+
+
 def _chunked(rows: str, n: int, ess: list[int]) -> str | None:
     """Select 32 rows as one number and multiply the row's bit into its sign.
 
+    The first inputs select sixteen numbers, and the next four pick one of them.
     The product of the five factors wraps only at its exact 2**31 endpoint.
     """
     # Each input is held in a variable, and they are letters.
@@ -121,22 +125,30 @@ def _chunked(rows: str, n: int, ess: list[int]) -> str | None:
     size = 1 << low
     high = [ascii_lowercase[at] for at in ess[:-low]]
     ids = subtree_ids(rows)
+    depth = max(0, len(high) - _PICKED)
     text = [f"^1&{ascii_lowercase[i]}:" if i in ess else "^%" for i in range(n)]
 
     def select(level: int, index: int) -> None:
-        if level == len(high):
-            value = int(rows[index * size : (index + 1) * size].ljust(32, "0"), 2)
-            text.append(f"{value ^ 0xFFFFFFFF}~" if value >> 31 else str(value))
+        if level == depth:
+            side = len(ids[-1]) // size >> depth
+            for at in reversed(range(index * side, (index + 1) * side)):
+                value = int(rows[at * size : (at + 1) * size].ljust(32, "0"), 2)
+                space = " " * text[-1][-1].isdigit()
+                number = f"{value ^ 0xFFFFFFFF}~" if value >> 31 else str(value)
+                text.append(space + number)
             return
         zero, one = ids[level + 1][2 * index : 2 * index + 2]
         select(level + 1, 2 * index)
         if not _alike(zero, one):
-            # A 1 leaves its number on the other's.
+            # A 1 leaves its numbers on the other's.
             text.append(f"{high[level]};[")
             select(level + 1, 2 * index + 1)
             text.append("]?")
 
     select(0, 0)
+    for rank, name in enumerate(high[depth:]):
+        text.append(f"2*{name};+" if rank else f"{name};")
+    text.append("O" * (depth < len(high)))
     for rank, at in enumerate(ess[-low:]):
         weight = 1 << (low - 1 - rank)
         text.append(f"{ascii_lowercase[at]};{(1 << weight) - 1}*1+*")
@@ -148,44 +160,6 @@ def _index(n: int, ess: list[int]) -> str:
     return "".join(
         "^%" if i not in ess else "^" if i == ess[0] else "$+^+" for i in range(n)
     )
-
-
-def _base(rows: str) -> int:
-    """Return what the characters' codes add to the index."""
-    return _ASCII_ZERO * (len(rows) - 1)
-
-
-def _listed(rows: str, index: str) -> str | None:
-    """Hold only the rows that answer 1, as the gaps between them.
-
-    The gaps lie on the stack above a last one, and the loop takes them off the
-    row's index one at a time.  At a listed row the index is 0, and there or at
-    the last gap, 0, their product ends the loop.
-    """
-    # Later products stay below 32 bits.
-    if len(rows) > 1 << 15:
-        return None
-    base = _base(rows)
-    listed = [row for row, bit in enumerate(rows) if bit == "1"]
-    first, shift = base + listed[0], ""
-    if _low_zeros(first) + _most_low_zeros(base, base + len(rows)) >= 32:
-        # The first product could be 0 modulo 2**32: index from 1 instead.
-        first, shift = listed[0] + 1, f"{base - 1}-"
-    gaps = [first, *(after - row for row, after in pairwise(listed)), 0]
-    return f"{_pushes(gaps)}{index}{shift}[$2O*][\\-]#0=_."
-
-
-def _low_zeros(value: int) -> int:
-    """Return how many low bits of a positive ``value`` are 0."""
-    return (value & -value).bit_length() - 1
-
-
-def _most_low_zeros(start: int, stop: int) -> int:
-    """Return the most low zero bits of a number from ``start`` to ``stop - 1``."""
-    zeros = 0
-    while (stop - 1) >> zeros + 1 << zeros + 1 >= start:
-        zeros += 1
-    return zeros
 
 
 def _pushes(entries: list[int]) -> str:
