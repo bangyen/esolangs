@@ -7,7 +7,7 @@ admitted = 2020-07-13T15:19:36-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them"
+qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them; from seven inputs a tree over most of them may lead into a dictionary of four-row words"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 20, "7" = 17 }, source_units = 146 }
@@ -32,6 +32,20 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.word_bank]
+kind = "replay"
+baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 17217, after = 15257, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
+notes = "The first four inputs raise one of 16 flags, a tree over the next tests them in turn, and a dictionary holds each distinct four-row word once. Three random tables at n=12: 0.867; 12 benchmark tables 0.994 (one shorter). Eight flags: 0.876."
+
 
 [audits]
 trick_prototype = 2026-11-02
@@ -70,7 +84,7 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 5420
+size = 5249
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"

@@ -5,12 +5,14 @@ The load pushes each bit as the fixed pair ``PUSH INVERT`` / ``INVERT PUSH``
 ejects one bit and ``GOTO``s its one-subtree; a repeated subtree is reached by
 ``GOTO``, and one leaf an answer drains the deque and pushes it.  Split order
 is input order.  A table few states answer races a loop over the inputs
-(:mod:`.walk`): two adjacent ones at n=12 761 -> 432 chars.
+(:mod:`.walk`): two adjacent ones at n=12 761 -> 432 chars.  From seven inputs
+a tree over most of them, into a dictionary of four-row words, races both
+(:mod:`.bank`): n=12 random 17,810 -> 15,257 chars.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
     n=8 zero: 136 chars; n=10 parity: 349 chars,
-    n=10 and: 356 chars, n=10 random 1847: 5,420 chars.
+    n=10 and: 356 chars, n=10 random 1847: 5,249 chars.
 """
 
 import re
@@ -31,6 +33,7 @@ from esolangs.generation.template import (
 )
 from esolangs.generation.token_balance import CELL_ASPECT, rendered_side
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.bitdeque.bank import bank
 from esolangs.languages.bitdeque.walk import walk
 
 __all__ = ["BITDEQUE_PAIR", "bitdeque", "bitdeque_setters"]
@@ -76,6 +79,8 @@ def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
 def _routes(truth_table: str, *, short: bool) -> list[TemplateLayout]:
     """Return the one-line layouts, without a walk sure to be longer."""
     routes = [layout_tokens(_tree(truth_table, short=short))]
+    if (banked := bank(_pushed(truth_table), _SETTER)) is not None:
+        routes.append(layout_tokens(banked))
     # A lane is an EJECT, an INVERT and a GOTO, 20 characters.
     states = min(STATES, _source_length(routes[0]) // 20)
     if not short and (found := machine(truth_table, states)) is not None:
@@ -144,6 +149,17 @@ def bitdeque_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
     return setters
 
 
+def _pushed(table: str) -> str:
+    """Return ``table`` indexed by the bits the load pushes.
+
+    The register flips after every load block, so odd load positions push
+    complemented.
+    """
+    n = _validate_truth_table(table)
+    mask = sum(1 << (n - 1 - level) for level in range(1, n, 2))
+    return "".join(table[row ^ mask] for row in range(len(table)))
+
+
 def _agree(zero: int, one: int) -> bool:
     """Whether a node's subtrees are one, so that it only drops its input."""
     return zero == one
@@ -152,15 +168,10 @@ def _agree(zero: int, one: int) -> bool:
 def _tree(truth_table: str, *, short: bool = False) -> list[TemplateToken]:
     """Emit the load and the tree, each distinct subtree once.
 
-    Level ``i`` ejects input ``i``, and jumps if it is one.  The register
-    flips after every load block, so odd load positions push complemented; the
-    tree reads the table with those inputs complemented back (``row ^ mask``).
+    Level ``i`` ejects input ``i``, and jumps if it is one.
     """
     n = _validate_truth_table(truth_table)
-    mask = 0 if short else sum(1 << (n - 1 - level) for level in range(1, n, 2))
-    diagram = decision_layers(
-        "".join(truth_table[row ^ mask] for row in range(len(truth_table)))
-    )
+    diagram = decision_layers(truth_table if short else _pushed(truth_table))
     load = _bitdeque_short_load(n) if short else [_SETTER] * n
     # Commands count from 1.
     start = 1 + (_SHORT_BLOCK if short else 2) * n
