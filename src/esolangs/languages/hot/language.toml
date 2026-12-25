@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# Parity changes route at n=8 (678 bits at n=7, 5,935 at 8); five rungs past it need n=12.
+workspace = 12
+
 [catalogue]
 folding_constant = "there is no tree to fold; a constant table is a sum of weight 0 (43 chars at n=10), and a constant half still takes its digits: 271 chars at n=8, as for random"
 folding_ignored_read = "a dropped read costs 12 chars before the first input or the last, 51 to 95 between and 8 after, at n=8 to 10 on random tables; its cost stays fixed while a real input doubles the list"
