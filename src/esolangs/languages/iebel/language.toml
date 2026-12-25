@@ -1,27 +1,23 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-constant_read_initialization_cutoff = { tables = [{ arity = 7, rule = "one" }, { arity = 8, rule = "one" }], benchmark = false, test = "test_boolean_iebel.py::test_every_row_prints_its_answer" }
-
 [curation]
 backlinks = 0
 admitted = 2026-10-27T11:07:52+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared chains race register banks from six inputs, eight rows a load"
-evidence = "docs/proofs/iebel-size.md"
+qualification = "every input is read first, then a diagram of shared subtables jumps on the held bits, in any of four orders; a small state machine is walked a block of lines a state"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 76 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 9, "7" = 9 }, source_units = 67 }
-"00110110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 11, "7" = 10 }, source_units = 96 }
-"0110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 8 }, source_units = 74 }
-"01101001" = { commands_by_row = { "0" = 9, "1" = 10, "2" = 10, "3" = 9, "4" = 10, "5" = 9, "6" = 9, "7" = 10 }, source_units = 102 }
-"0110100110010110" = { commands_by_row = { "0" = 24, "1" = 23, "2" = 23, "3" = 25, "4" = 23, "5" = 25, "6" = 25, "7" = 24, "8" = 23, "9" = 25, "10" = 25, "11" = 24, "12" = 25, "13" = 24, "14" = 24, "15" = 26 }, source_units = 119 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 10, "7" = 10 }, source_units = 83 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 74 }
+"00110110" = { commands_by_row = { "0" = 9, "1" = 10, "2" = 9, "3" = 10, "4" = 9, "5" = 11, "6" = 9, "7" = 10 }, source_units = 102 }
+"0110" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 8, "3" = 8 }, source_units = 80 }
+"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 11, "3" = 12, "4" = 10, "5" = 11, "6" = 10, "7" = 10 }, source_units = 109 }
+"0110100110010110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 24, "4" = 23, "5" = 24, "6" = 24, "7" = 24, "8" = 23, "9" = 24, "10" = 24, "11" = 24, "12" = 24, "13" = 24, "14" = 24, "15" = 25 }, source_units = 113 }
 "1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 12, "3" = 12, "4" = 11, "5" = 11, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 13, "12" = 11, "13" = 11, "14" = 12, "15" = 12 }, source_units = 137 }
-"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 76 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 10, "7" = 10 }, source_units = 83 }
 
 [ablations]
 archive_refs = [
@@ -56,7 +52,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 119
+size = 113
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.iebel.generator:iebel_request"
@@ -65,23 +61,10 @@ construction = "esolangs.languages.iebel.generator:iebel_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1785
+size = 2673
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.iebel.generator:iebel_request"
-
-[ablations.register_banks_20261220]
-kind = "replay"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10592, after = 5210, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1365, 2730, 4095]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.iebel.generator:iebel_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "A load line holds eight rows as a byte, where a word bank spends a dispatch line and the decoder of its 256 words. The chosen register is copied by counting it down, then halved once a step of the last three inputs. Random tables: 15.2% n=6, 35.2% n=7, 39.8% n=8, 45.0% n=10, 50.8% n=12, 26.4% n=14, 9.9% n=16. It runs about 6,200 commands at most where 3n+2 sufficed. The word banks went later ([ablations.plain_audit_20261224]); their 32 selectors and the decoder's even addresses are archived under selector_banks."
 
 [balance_growth]
 wall = "a line is one instruction a b c with a, b in 0-255 (interpreter.py) and any c past the last line only halting, so it carries O(log L) bits; T table bits need L >= c*T/log T lines, so the side 2*L gives area >= c*T**2/log**2 T (measured T**1.53 from n=10 to 12, 2026-12-23)"
@@ -91,8 +74,7 @@ version = 3
 construction = "esolangs.languages.iebel.generator:iebel_request"
 
 [resource_evidence.execution]
-# From six inputs a register bank may ship: a byte copied by counting down and
-# halved up to seven times, some 6,200 commands.
+# The reads, then at most two commands an input; a walk takes six an input.
 growth = "poly n"
 unit = "commands"
 
@@ -117,21 +99,21 @@ tests = [
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1785, unit = "chars" }
+source = { value = 2673, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.iebel.generator:iebel_request"
-notes = "Every input is read into its own register, then a reduced diagram in one of the four named orders branches on them; it ships off two numbers too (random n=6 402 -> 279). Chars at n=10 / 12 / 14: a < b 617 -> 243 / 925 -> 291 / 1,456 -> 339, a = b 617 -> 257 / 925 -> 305 / 1,456 -> 353, a & b not 0 1,276 -> 180 / 2,881 -> 214 / 5,769 -> 248. 284 corpus tables: 188 changed, none grew, 105,803 -> 70,668, 1,086 of their rows right; random machines forced onto the walk, 34,012 programs, 262,128 rows, n from 2 to 10 and an ignored input in half right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."
+notes = "Every input is read into its own register, then a reduced diagram in one of the four named orders branches on them; it ships off two numbers too (random n=6 402 -> 279). Chars at n=10 / 12 / 14: a < b 617 -> 243 / 925 -> 291 / 1,456 -> 339, a = b 617 -> 257 / 925 -> 305 / 1,456 -> 353, a & b not 0 1,276 -> 180 / 2,881 -> 214 / 5,769 -> 248 (a register for each input by use and a choice of side, since gone, saved up to 6%). 284 corpus tables: 188 changed, none grew, 105,803 -> 70,668, 1,086 of their rows right; random machines forced onto the walk, 34,012 programs, 262,128 rows, n from 2 to 10 and an ignored input in half right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1785, unit = "chars" }
+source = { value = 2673, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.iebel.generator:iebel_request"
-notes = "Banks of suffix words from seven inputs, a dispatch line and a decoder of 256 words, removed: no program changes on 328 tables at n=1..11 nor on 1,643 random ones at n=3..11, and none of 32 at n=14..16 is shorter with them. [ablations.register_banks_20261220] kept them for four to eight kinds of nibble at n=13, now 6,500 to 10,189 chars shipped against 10,490 to 11,501, and for n=23 on, past the 16 inputs a route is judged to."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 the diagram over held inputs is the base and two routes stay: orders 0.840, the state walk 0.797. Holding every input is shorter than the diagram that reads as it goes on all 36, so that one is gone with its falls into a child, its spill of the last read and its split. Beside the two routes the word registers price 0.969 and the weight sums 0.952. Banks of suffix words went before. The 36 programs are 16.3% longer in all, 116% at most; totals at n=2, 3 and 4 are 18.6%, 6.0% and 3.8% longer. A random table: n=12 5,196 -> 8,524."

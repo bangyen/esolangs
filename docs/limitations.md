@@ -447,11 +447,6 @@ measurements, witnesses and reopening conditions for the older audits.
 
 - Bleh's workspace is linear in T, since pending arguments hold the unread
   literals.
-- IEBEL's first five source maxima are 47, 74, 138, 208 and 342
-  characters. Register banks then undercut the chains, whose ten-input maximum
-  is 5,151. One family attains the maximum read and jump counts together
-  at every arity, within O(T/n) characters of the source ceiling.
-  [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark's `T log T` workspace class is the model's floor, not the layout's: every mark
   is charged its coordinate widths, so any program of Ω(T) cells costs
   Ω(T log T) bits.

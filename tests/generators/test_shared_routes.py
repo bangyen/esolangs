@@ -34,13 +34,12 @@ _SIZES = {
     """,
     "halves": """
     _@/": 2858; Backstroke: 3587; bit~: 1650; brainfuck: 862; cheeseburger: 1539;
-    Chicken: 6092; Circlefuck: 323; Decleq: 1082; Emblema: 1033; Fish: 254; IEBEL:
-    736; im a queue: 1460; INTERCAL: 564; kxgxyo: 1714; LaserFuck: 4292; Minsky
-    Swap: 628; oBrainfuck: 937; OwO: 2939; Qrain: 2569; REFRACTRAN: 990; ROTfuck:
-    1414; S*bleq: 892; Shakespeare: 3744; Subleq: 704; Super SNUSP: 177; Tubes:
-    1674; Vertical bar: 1408; Whitespace: 358; Would you rather read IRC logs while
-    dying in a trench or die in a trench while reading IRC logs?: 955; ZTOALC L:
-    2563
+    Chicken: 6092; Circlefuck: 323; Decleq: 1082; Emblema: 1033; Fish: 254; im a
+    queue: 1460; INTERCAL: 564; kxgxyo: 1714; LaserFuck: 4292; Minsky Swap: 628;
+    oBrainfuck: 937; OwO: 2939; Qrain: 2569; REFRACTRAN: 990; ROTfuck: 1414; S*bleq:
+    892; Shakespeare: 3744; Subleq: 704; Super SNUSP: 177; Tubes: 1674; Vertical
+    bar: 1408; Whitespace: 358; Would you rather read IRC logs while dying in a
+    trench or die in a trench while reading IRC logs?: 955; ZTOALC L: 2563
     """,
     "thirds": """
     _@/": 3109; bit~: 1169; brainfuck: 1038; cheeseburger: 1641; Chicken: 7730;
@@ -55,7 +54,7 @@ _SIZES = {
     Boolfuck: 180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94; cheeseburger: 911;
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740; Container: 189; Decleq:
     238; EGL: 115; Emblema: 408; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236;
-    IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry:
+    IEBEL: 156; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck: 1562; Lorry:
     662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306; Nandypants: 132;
     oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain: 217; ROTfuck: 294;
     S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu: 169; Sonata: 130;

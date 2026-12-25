@@ -60,7 +60,6 @@ decleq
 dragon_eater_67_loves_eating_children
 eval
 fish
-iebel
 im_a_queue
 intercal
 irc_trench
