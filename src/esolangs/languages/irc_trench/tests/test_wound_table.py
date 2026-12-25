@@ -41,11 +41,11 @@ def test_every_ignored_input() -> None:
 
 def test_the_fold_ships_where_it_takes_fewer_cells() -> None:
     rng = random.Random(1847)
-    for n in (7, 8):
+    for n in (6, 7):
         table = "".join(rng.choice("01") for _ in range(1 << n))
         source = esolangs.generate("IRC trench", table).source
         assert isinstance(source, str)
-        assert ("\n" in source) == (n == 8)
+        assert ("\n" in source) == (n == 7)
         _longest(source, table, n)
     _check_walk()
 
@@ -55,5 +55,5 @@ def _check_walk() -> None:
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     source = esolangs.generate("IRC trench", adjacent).source
     assert isinstance(source, str)
-    assert grid_area(source) == 217
+    assert grid_area(source) == 154
     _longest(source, adjacent, 12, 37)

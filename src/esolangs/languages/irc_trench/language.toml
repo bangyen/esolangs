@@ -25,13 +25,26 @@ archive_context = {}
 [ablations.wound_table]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 420, unit = "cells" }
+source = { value = 350, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
-notes = "On one line layer 0 runs the table as junk pushes and the `^` runs index every row: 553 cells at n=8 (853 with a turn at (0, 0) and the code down column 0, notes/irc-trench/column_variant.py). Folded into 2^J rows of 2^(n-J), the index is two runs of about sqrt T each, and layer 0's code winds around the table. On the 12 benchmark tables at n=8, 10 and 12 it saves 14.5% of the cells and shortens 5; against one top line of code over the table it is 7.6% smaller, never larger, and takes 0.66 of the steps. The rows walk (k - 1) // 2 of the k inputs; the cheapest of every split saved 0.7% more."
+notes = "On one line layer 0 runs the table as junk pushes and the `^` runs index every row: 553 cells at n=8 (853 with a turn at (0, 0) and the code down column 0, notes/irc-trench/column_variant.py). Folded into 2^J rows of 2^(n-J), the index is two runs of about sqrt T each, and layer 0's code winds around the table. On the 12 benchmark tables at n=8, 10 and 12 it saves 14.5% of the cells and shortens 5; against one top line of code over the table it is 7.6% smaller, never larger, and takes 0.66 of the steps. Since a cell holds two rows, the rows walk (k - 2) // 2 of the k inputs."
+
+[ablations.two_rows_a_cell_20261225]
+kind = "replay"
+baseline_revision = "283c3b93218242a4dbd8e2cd4f4c8f46fc1a45c7"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1206, after = 792, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
+notes = "The wound table held a row a cell. 01?#0 leaves the last input's opposite on top and the input under it, so a cell that is 0, 1, blank or _ picks one of the four pairs of answers: a blank leaves the top, and _ halts layer 1, which `,` finds and # then pops the top. 0.744 on three random tables at n=7, 0.833 at n=8, 0.657 at n=10, 0.511 at n=12, 0.503 at n=16, 0.821 over the 36 benchmark tables, none larger. Beside it the state walk saved 9.7% there, so its entry moved from the last column to the first: layer 1 counts the inputs beside the turns, not past them, and the walk saves 13.9% (two adjacent ones at n=12 217 -> 154 cells)."
 
 [semantic_evidence]
 version = 1
@@ -48,7 +61,7 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around; a table few states answer walks them, layer 0's row being the state and layer 1 counting the inputs"
+qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows of two entries a cell, told apart by the last input, that layer 0's code winds around; a table few states answer walks them, layer 0's row being the state and layer 1 counting the inputs"
 
 [resource_evidence]
 version = 3
@@ -56,7 +69,7 @@ construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 
 [resource_evidence.execution]
 # Layer 0 runs the perimeter of a box of least area once, O(sqrt T) cells;
-# the one-line row, which runs the whole table, ships only for k <= 7 inputs.
+# the one-line row, which runs the whole table, ships only for k <= 6 inputs.
 growth = "sqrt T"
 unit = "commands"
 
