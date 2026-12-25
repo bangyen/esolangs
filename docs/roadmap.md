@@ -100,7 +100,14 @@ program is the words of its 256 orders, one a count of sixteen rows; a longer co
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
 longer fold.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
 REFRACTRAN: four rows a prime save 1,024 digits of 5,206 and add 64 fractions to the
-decoder, some 900 characters (`notes/gap/remeasure-20261225/`, 2026-12-25).  Turing Code: 79% of a
+decoder, some 900 characters (`notes/gap/remeasure-20261225/`, 2026-12-25).  Best table
+texts at n=12, decoder free (`notes/gap/five-20261225/price.py`, 2026-12-25): 3x 0.941 with four
+rows an entry and 0.925 with eight over four; Vertical bar 1.09 cells a row for eight
+rows, 1.17 now; Smallfuck 0.962 for a sweep one way and 0.899 at Boolfuck's bound; 6-5
+0.945 with its sixteen cheapest values, and eight rows a cell need 256 where a test
+names 36.  Dimensional: a byte takes four characters, `:X>1`; steps along eight dimensions
+would hold three more rows each, but a reader finds the next byte only if it is not 0, and from
+n=14 hardly any value is unused.  Turing Code: 79% of a
 random n=12 program is the tape, four rows a cell at 2.5 characters, and the rest its
 rules, two of eleven characters a symbol.  Sixteen rows in three, four or five cells of
 as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
