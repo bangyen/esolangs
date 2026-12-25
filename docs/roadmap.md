@@ -91,7 +91,11 @@ half of a random n=12 lookup's 286 rows spell the table, 27% are a selector a wi
 19% letters.  No selector serves two widths, as AND leaves one wire and a function may
 not call itself; folding the wire as a queue is estimated at 0.89 at n=12 and 0.93 at
 n=14, in T^2 work (2026-12-25).  Markont: half of a random n=12
-program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.
+program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  Turing Code: 79% of a
+random n=12 program is the tape, four rows a cell at 2.5 characters, and the rest its
+rules, two of eleven characters a symbol.  Sixteen rows in three, four or five cells of
+as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
+2.4 (priced 2026-12-25).
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
