@@ -10,12 +10,12 @@ line read before execution -- the only place the mapping appears. A repeated
 node gets a shared definition where that is shorter (:func:`_packed_program`).
 
 Where inputs interchange, a word of answers by count, halved once for each set
-input, races it (:func:`_counted_program`).  So does a call tree over letters
-that name four rows each (:func:`_lookup_program`), which ships most tables
-from n=8.
+input, races it (:func:`_counted_program`).  So does a lookup over letters that
+name two to six rows each, all halvings of one number (:func:`_lookup_program`),
+which ships most tables from n=7.
 
 Size:
-    O(T) characters; n=10 parity: 79 chars, n=10 random 1847: 1,100 chars.
+    O(T) characters; n=10 parity: 79 chars, n=10 random 1847: 926 chars.
 
 Decisions:
     ``balance`` packs the same nodes into lines of a chosen width, with or
@@ -23,9 +23,11 @@ Decisions:
     unshared walk keeps balanced area O(T)).
 """
 
+from collections.abc import Iterator
 from functools import cache
+from itertools import count, islice, pairwise, repeat
 from math import inf, isqrt
-from string import ascii_lowercase
+from string import ascii_letters, ascii_lowercase
 
 from esolangs.generation import anf
 from esolangs.generation.grid import grid_width
@@ -202,55 +204,96 @@ def _counted_program(counted: SignedSum) -> str | None:
     return "\n".join([*lines, f"% 0 {calls}{word:b}{bits}", "$"])
 
 
-#: The functions of the last two inputs, named by their answers in binary, and
-#: the selectors' part.  The two constants are their digits.
-_MASKS = "0ABCDEFGHIJKLMN1"
-_MASK_LINES = """\
-J ^ 1 E
-L ^ 1 C
-A & C E
-B & C J
-D & L E
-F ^ C E
-G | C E
-H & L J
-I ^ C J
-K | C J
-M | L E
-N | L J"""
+#: What a lookup names its functions and letters with: no binary digit, and none of
+#: ``: # @ % $ & | ^ < > [ ]``.
+_NAMES = ascii_letters + "23456789!\"'()*+,-./;=?\\_`{}~"
 
 
-def _lookup_program(projected: WeightedLookup) -> list[str]:
-    """Name four rows by a letter and select among them, 16 arguments a call.
+def _halvings(bits: int) -> dict[int, tuple[int, int]]:
+    """Return, by its low ``bits`` bits, each head of one number, and its length.
 
-    The rows are of the inputs that count.  Nothing under three of those.
+    The number has every pattern but 0 once, so halving it names them all. It takes
+    a 1 next wherever that makes a new pattern.
     """
-    weights, table = projected
+    mask = (1 << bits) - 1
+    found = {0: (0, 0)}
+    number = 0
+    while True:
+        number = 2 * number + 1
+        if number & mask in found:
+            number -= 1
+        if number & mask in found:
+            return found
+        found[number & mask] = number, len(found)
+
+
+def _lookup_program(projected: WeightedLookup) -> Iterator[str]:
+    """Yield lookups by how many rows a letter holds and how many inputs pick it."""
     # The bit of the number read that holds each, the last input first.
-    bits = [f"{at:b}" for at, weight in enumerate(reversed(weights)) if weight]
-    n = len(bits)
-    if n < 3:
-        return []
-    lines = [f"C @ {bits[1]}", f"E @ {bits[0]}", _MASK_LINES]
-    lines += [f"S{i} p q ^ p & @ {bits[i]} ^ p q" for i in range(2, n)]
-    words = [_MASKS[int(table[at : at + 4], 2)] for at in range(0, len(table), 4)]
-    for low in range(2, n, 4):
-        names = body = [*ascii_lowercase[: 1 << min(n - low, 4)]]
-        for i in range(low, min(low + 4, n)):
-            pairs = zip(body[::2], body[1::2], strict=True)
-            body = [f"S{i} {zero} {one}" for zero, one in pairs]
-        lines.append(f"z{low} {' '.join(names)} {body[0]}")
-        blocks = [
-            words[at : at + len(names)] for at in range(0, len(words), len(names))
-        ]
-        # A block of one constant is its digit.
-        words = [
-            block[0]
-            if block[0] in "01" and len(set(block)) == 1
-            else " ".join([f"z{low}", *block])
-            for block in blocks
-        ]
-    return ["\n".join([*lines, f"% 0 {words[0]}", "$"])]
+    bits = [
+        f"{at:b}" for at, weight in enumerate(reversed(projected.weights)) if weight
+    ]
+    for held in range(2, 7):
+        found = _halvings(held)
+        for picking in range(2, min(len(bits), 6)):
+            yield _picked(projected.table, bits, found, picking)
+
+
+def _picked(
+    table: str, bits: list[str], found: dict[int, tuple[int, int]], picking: int
+) -> str:
+    """Pick a number by the last ``picking`` inputs and halve it by the others.
+
+    The number is its rows, the first in the low bit.  A call holds a letter for
+    each number, the next rows of each, and the call after it is shifted past them.
+    A letter is a head of the one long number, so the next one also cancels the
+    bits it has over its own.
+    """
+    held = len(found).bit_length() - 1
+    letters = []
+    for at in range(1 << picking):
+        rows = table[at :: 1 << picking]
+        column, over = list[int](), 0
+        for start in range(0, len(rows), held):
+            low = int(rows[start : start + held][::-1], 2) ^ over % len(found)
+            column.append(low)
+            over = (over ^ found[low][0]) >> held
+        letters.append(column)
+    calls = list(zip(*letters, strict=True))
+
+    names = map(short_name, count(), repeat(_NAMES))
+    choose, pick, halve = islice(names, 3)
+    shifts = ["<", *islice(names, len(bits) - picking - 1)]
+    used = sorted({found[low] for call in calls for low in call} - {(0, 0), (1, 1)})
+    named = dict(zip(reversed(used), names, strict=False))
+    spare = [*islice(map(short_name, count(len(shifts) + 2), repeat(_NAMES)), 33)]
+    *picked, rest = spare[: (1 << picking) + 1]
+    body = picked
+    for bit in bits[:picking]:
+        pairs = zip(body[::2], body[1::2], strict=True)
+        body = [f"{choose} {bit} {zero} {one}" for zero, one in pairs]
+    x, y, z = spare[:3]
+    lines = [
+        f"{choose} {x} {y} {z} ^ {y} : @ {x} ^ {y} {z}",
+        f"{pick} {' '.join([*picked, rest])} ^ {body[0]} {'> ' * held}{rest}",
+        f"{halve} :{x} {y} {z} {choose} {y} {z} {x} {z}",
+    ]
+    for shift, half in pairwise(shifts):
+        lines.append(f"{half} {x} {shift} {shift} {x}")
+    if used:
+        lines.append(f"{named[used[-1]]} < {used[-1][0]:b}0")
+    for longer, shorter in pairwise(reversed(used)):
+        steps = "< " * (longer[1] - shorter[1])
+        lines.append(f"{named[shorter]} {steps}{named[longer]}")
+    named |= {(0, 0): "0", (1, 1): "1"}
+    halved = "".join(
+        f"{halve} :{shift} {bit} "
+        for shift, bit in zip(shifts, bits[picking:], strict=True)
+    )
+    words = "".join(
+        f"{pick} {' '.join(named[found[low]] for low in call)} " for call in calls
+    )
+    return "\n".join([*lines, f"% 0 {halved}{words}0", "$"])
 
 
 def _balance(table: str) -> str:
