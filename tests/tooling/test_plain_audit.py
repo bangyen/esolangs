@@ -66,7 +66,6 @@ minsky_swap
 monotonic_boolfuck
 obrainfuck
 one_866_025_4037
-owo
 qrain
 rotfuck
 s_bleq

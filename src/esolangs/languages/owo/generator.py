@@ -1,9 +1,6 @@
 """OwO Boolean program generator: four answer cells rewritten by one lap a chunk.
 
-A constant table reads its inputs into cell 0 and prints a cell counted to
-``'1'`` (one ``-`` for ``'0'``).
-
-Otherwise the last two essential inputs pick a row within a chunk of four and
+The last two inputs the table reads pick a row within a chunk of four and
 the others index the ``M = T/4`` chunks.  Cells: ``c0`` the chunk index,
 ``c1``-``c4`` the chunk's answers as digits, ``c5`` spare, ``c6`` reads the
 index inputs.  Laps joined by ``/`` then start and end on ``c0``, each taking
@@ -15,41 +12,32 @@ gives.  A last lap that keeps the answers brings both parities together.
 
 ``-`` on 0 must keep it: the page's own ``INCA`` counts right only then.
 
-The index takes one of two forms, whichever is shorter.  The first input read
-into ``c0`` is 48 of it already, and more is added by laps that keep the
-answers; or every cell is raised past ``M``, the answers by 256 at a time,
-which ``.`` ignores.  Each other index input skips a run of ``-``.
+The first index input is read into ``c0``, 48 of the index already, and more is
+added by laps that keep the answers.  Each other one skips a run of ``-``.
 
-Where the leading inputs leave only two tables, one such program finds which,
-the other six cells are drained, and a second finds that bit in ``c6``, and so
-on down a chain (three random 5-input tables xored: 11,404 -> 4,505 chars).
-
-Interchangeable inputs share a weight instead: every one is an index input,
-the index their sum, and a chunk one answer (majority at n=12: 23,665 ->
-1,340 chars).
+A weighted sum of the inputs, of either sign, that decides the table is the
+index instead, and a chunk one answer (majority at n=12: 27,099 -> 1,340 chars).
 
 A table few states answer also races a walk on three cells (:func:`_walk`):
-n=12 two adjacent ones 2,605 chars against 23,664.
+n=12 two adjacent ones 27,099 -> 3,104 chars.
 
 Size:
-    Linear in ``T = 2^n``, worst ``11T/2 + 63n + 381`` characters from n=10,
-    attained with every input essential.
-    n=4 parity: 614 chars; n=14 random 1847: 91,360 chars
-    (down from 255,014).
+    Linear in ``T = 2^n``: n=4 parity: 614 chars;
+    n=14 random 1847: 107,072 chars.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
+    SignedSum,
     essential_inputs,
-    input_weights,
     read_at,
-    signed_sums,
-    split_chains,
+    signed_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -84,110 +72,65 @@ def _chain(chunks: list[str]) -> tuple[str, list[int]]:
     return "/" + "/".join(laps) + "/" + _KEEP + ">>>/", added
 
 
-def _build(
-    reads: list[str],
-    chunks: list[str],
-    *,
-    digit_index: bool,
-    weights: list[int] | None = None,
-    held: bool = False,
-) -> tuple[str, int]:
-    """Emit the program up to the answer, and what its cell is raised by.
+def _cells(added: list[int], *, indexed: bool, least: int = 0) -> tuple[str, int]:
+    """Return the start, from and to ``c0``, and the height it leaves there.
 
-    ``digit_index`` starts the index from the first input's character.
-    ``chunks`` are in input order.  With ``weights`` every read is an index
-    read of that weight and a chunk is the answer at its sum.  ``held``
-    finds input 0 already in ``c6`` and takes off what the prologue added.
+    Each answer cell starts what is ``added`` later short of its digit, or 256s
+    above, which ``.`` ignores.  ``indexed`` is whether :func:`_index` follows.
     """
-    count = len(chunks)
-    bits = len(reads) if weights else count.bit_length() - 1
-    index_reads, select = reads[:bits], reads[bits:]
-    kept = index_reads[1:] if digit_index else index_reads
-    # Every input but a leading digit takes its weight off the index.
-    weights = weights or [1 << j for j in reversed(range(digit_index, bits))]
-    order = [""] * count
-    for at, chunk in enumerate(chunks):
-        rest = at % (count >> 1) if digit_index else at
-        index = count - 1 - (rest << digit_index)
-        if digit_index:
-            index -= 1 - at // (count >> 1)
-        order[index] = chunk
-
-    if bits:
-        laps, added = _chain(order)
-    else:
-        laps, added = "", [-int(digit) for digit in chunks[0]]
     # The walk to c6 and the last step to the answer add one each.
-    start = [_DIGIT - 1 - bool(kept) - extra for extra in added]
-    height = floor = max(start)
-    if bits and not digit_index:
-        while height < count - 1:
-            height += 256
+    start = [_DIGIT - 1 - indexed - extra for extra in added]
+    height = top = max(start)
+    while height < least:
+        height += 256
     # c5 and c6 only have to stay off 0.
-    out = [">" * (7 * height - 7)]
-    out += [">" + "-" * (max(start) - value) for value in start]
-    out.append(">>>")
-    if digit_index:
+    lowered = "".join(">" + "-" * (top - value) for value in start)
+    return ">" * (7 * height - 7) + lowered + ">>>", height
+
+
+def _index(reads: Sequence[str], weights: Sequence[int]) -> str:
+    """Take each input's weight off ``c0``, a negative one's where it is 0."""
+    if not reads:
+        return ""
+    out = [">" * 6]
+    for read, weight in zip(reads, weights, strict=True):
+        # Under a negative weight a 1 clears itself, whose ``/`` skips the
+        # step a 0 lands on.
+        test = "/>" if weight > 0 else "/-/>"
+        out += [read, test, "-" * (abs(weight) + 1), _KEEP, ">>/"]
+    return "".join(out) + ">-"
+
+
+def _chunked(table: str, reads: list[str]) -> str:
+    """Return the program up to its answer, four rows a chunk."""
+    chunks = [
+        table[at : at + _CELLS].ljust(_CELLS, "0") for at in range(0, len(table), 4)
+    ]
+    count = len(chunks)
+    bits = count.bit_length() - 1
+    index, select = reads[:bits], reads[bits:]
+    if not index:
+        out = [_cells([-int(digit) for digit in chunks[0]], indexed=False)[0]]
+    else:
+        # The first input adds its digit to c0, the others take theirs off.
+        halves = zip(chunks[: count // 2], chunks[count // 2 :], strict=True)
+        laps, added = _chain([chunk for pair in [*halves][::-1] for chunk in pair])
         spare = count - 2 - _DIGIT
-        out += [index_reads[0][:-_DIGIT], "-" * -spare, (_KEEP + ">>>") * spare]
-    elif bits:
-        out.append("-" * (height - count + 1))
-    if kept:
-        out.append(">" * 6)
-        if held:
-            kept = ["-" * (height + 1), *kept[1:]]
-        for read, weight in zip(kept, weights, strict=True):
-            # Under a negative weight a 1 clears itself, whose ``/`` skips the
-            # step a 0 lands on.
-            test = "/>" if weight > 0 else "/-/>"
-            out += [read, test, "-" * (abs(weight) + 1), _KEEP, ">>/"]
-        out.append(">-")
-    out.append(laps)
+        out = [_cells(added, indexed=len(index) > 1)[0], index[0][:-_DIGIT]]
+        out += ["-" * -spare, (_KEEP + ">>>") * spare]
+        out += [_index(index[1:], [1 << j for j in range(bits - 1, 0, -1)]), laps]
     # The first choice moves two cells, the second one; each reads where it is.
     for at, read in enumerate(select):
         out += [read, "/", ">" * (len(select) - at), "/"]
-    return "".join(out), height - floor
+    return "".join(out)
 
 
-def _bodies(truth_table: str, n: int, *, held: bool = False) -> list[tuple[str, int]]:
-    """Return each form of a nonconstant table's program, up to its answer.
-
-    ``held`` leaves out input 0's read, so it must be an index input.
-    """
-    used = essential_inputs(truth_table, n)
-    reduced = read_at(truth_table, used, n)
-    reads = [
-        "," * (at - before - 1) + _READ
-        for before, at in zip([-1, *used], used, strict=False)
-    ]
-    chunks = [
-        reduced[at : at + _CELLS].ljust(_CELLS, "0")
-        for at in range(0, len(reduced), _CELLS)
-    ]
-    forms = []
-    if not held or len(used) > 2:
-        forms.append(_build(reads, chunks, digit_index=False, held=held))
-    if len(chunks) > 1 and not held:
-        forms.append(_build(reads, chunks, digit_index=True))
-    for shared, _, answers in signed_sums(input_weights(truth_table, n)):
-        # Interchangeable inputs share a weight: the index is their sum and
-        # each chunk one answer, which the first answer cell holds.
-        steps = [weight for weight in shared if weight]
-        sums = [bit * _CELLS for bit in answers]
-        forms.append(_build(reads, sums, digit_index=False, weights=steps, held=held))
-    trailing = "," * (n - 1 - used[-1])
-    return [(body + trailing, excess) for body, excess in forms]
-
-
-def _handed(body: str, excess: int) -> str:
-    """Leave the answer's bit left of the pointer and six cells zero.
-
-    Executed ``>`` enter the cells in turn, so none passes a seventh of the
-    program's, plus the 49 a read leaves.
-    """
-    top = _DIGIT + 2 + body.count(">") // 7
-    drain = (">" + "-" * top) * 6
-    return body + ">" + "-" * (_DIGIT + excess) + drain + ">->-"
+def _summed(summed: SignedSum, reads: list[str]) -> str:
+    """Return the program up to its answer, the sum its index, an answer a chunk."""
+    most = len(summed.outputs) - 1
+    laps, added = _chain([bit * _CELLS for bit in reversed(summed.outputs)])
+    cells, height = _cells(added, indexed=True, least=most)
+    return cells + "-" * (height - most) + _index(reads, summed.weights) + laps
 
 
 def _add(amount: int, away: int = 0) -> str:
@@ -235,36 +178,22 @@ def _walk(found: Machine, n: int) -> str:
     return "".join(out) + ">" * (7 * _DIGIT) + ".!"
 
 
-def _split(tables: tuple[str, ...]) -> list[str]:
-    """Return the programs finding a bit, then each later table's by the last."""
-    first, *middle, last = tables
-    forms = _bodies(first, len(first).bit_length() - 1)
-    program = min((_handed(*form) for form in forms), key=len)
-    for table in middle:
-        forms = _bodies(table, len(table).bit_length() - 1, held=True)
-        if not forms:
-            return []
-        handed = (_handed(program + body, excess) for body, excess in forms)
-        program = min(handed, key=len)
-    forms = _bodies(last, len(last).bit_length() - 1, held=True)
-    return [program + body for body, _ in forms]
-
-
 def owo(truth_table: str) -> str:
     """Build an OwO program printing ``truth_table[row]`` for ASCII ``0``/``1``."""
     n = _validate_truth_table(truth_table)
-    if not essential_inputs(truth_table, n):
-        suffix = ".!" if truth_table[0] == "1" else "-.!"
-        return "," * n + ">" * 337 + suffix
-
-    programs = [body for body, _ in _bodies(truth_table, n)]
-    programs += [
-        program for tables in split_chains(truth_table, n) for program in _split(tables)
-    ]
-    best = min(programs, key=len) + ">.!"
-    if (found := machine(truth_table)) is None:
-        return best
-    return min(best, _walk(found, n), key=len)
+    used = essential_inputs(truth_table, n)
+    table = read_at(truth_table, used, n)
+    stops = [-1, *used]
+    reads = ["," * (at - before - 1) + _READ for before, at in pairwise(stops)]
+    programs = [_chunked(table, reads)]
+    if (summed := signed_sum(table, len(used))) is not None:
+        programs.append(_summed(summed, reads))
+    # Trailing inputs the table ignores are read into the index cell or a spent one.
+    ended = "," * (n - 1 - stops[-1]) + ">.!"
+    programs = [program + ended for program in programs]
+    if (found := machine(truth_table)) is not None:
+        programs.append(_walk(found, n))
+    return min(programs, key=len)
 
 
 def owo_request(request: GenerationRequest) -> Program:
