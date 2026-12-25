@@ -29,6 +29,8 @@ def test_plain_generators_answer_every_row(name) -> None:
     rng = random.Random(name)
     tables = ["".join(bits) for bits in itertools.product("01", repeat=4)]
     tables += ["01", "10", *(f"{rng.getrandbits(1 << n):0{1 << n}b}" for n in (3, 4))]
+    tables = plain_audit.admitted(name, tables)
+    assert tables
     for table in tables:
         n = len(table).bit_length() - 1
         for row, right in enumerate(table):
@@ -42,7 +44,6 @@ def test_plain_generators_answer_every_row(name) -> None:
 PENDING = frozenset(
     """
 line
-unary
 """.strip().splitlines()
 )
 GENERATORS = [

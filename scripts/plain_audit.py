@@ -42,6 +42,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "src")]
 from source_units import source_units  # noqa: E402
 
 import esolangs  # noqa: E402
+from esolangs.compressed import CompressedText  # noqa: E402
 from esolangs.generation.grid import grid_area  # noqa: E402
 from esolangs.registry import LANGUAGES, resolve  # noqa: E402
 from esolangs.vm import make_vm  # noqa: E402
@@ -171,14 +172,31 @@ def without(name: str, routes: Routes) -> Iterator[None]:
         yield
 
 
+def _text(source: object) -> object:
+    """Return ``source`` as text; one compressed may be too long to write out."""
+    return source if isinstance(source, CompressedText) else str(source)
+
+
+def admitted(name: str, tables: list[str]) -> list[str]:
+    """Return the tables ``name`` writes a program for: a cap refuses the others."""
+    found = []
+    for table in tables:
+        with contextlib.suppress(esolangs.GeneratorCapError):
+            esolangs.generate(name, table)
+            found.append(table)
+    return found
+
+
 def unlisted(name: str, tables: list[str]) -> list[str]:
     """Return the tables whose program, every route off, is not the plain one."""
     chosen = package(name, "tests.plain")
+    tables = admitted(name, tables)
     with without(name, chosen.ROUTES):
         return [
             table
             for table in tables
-            if str(esolangs.generate(name, table).source) != str(chosen.plain(table))
+            if _text(esolangs.generate(name, table).source)
+            != _text(chosen.plain(table))
         ]
 
 
@@ -235,7 +253,7 @@ def measure(name: str, routes: Routes, *, timed: bool = False) -> Sizes:
                     else:
                         size = source_units(source)
                     found[family, n] = size
-                except _OutOfTime:
+                except (_OutOfTime, esolangs.GeneratorCapError):
                     pass
                 finally:
                     signal.setitimer(signal.ITIMER_VIRTUAL, 0)
@@ -351,7 +369,7 @@ def _speed(by_route: Mapping[str, Sizes | str], route: str) -> str:
 
 
 def answer(
-    name: str, plain: Callable[[str], str] | None, table: str, bits: list[int]
+    name: str, plain: Callable[[str], Any] | None, table: str, bits: list[int]
 ) -> str:
     """Return what the plain program, or the shipped one, prints for ``bits``."""
     language = esolangs.Language(name)
@@ -367,6 +385,8 @@ def answer(
                 slot = shipped.bindings.char * len(pair[bit])
                 program = program.replace(slot, pair[bit], 1)
         stdin = ""
+    elif LANGUAGES[name].contract.answer_mode == "termination":
+        return str(esolangs.ProgramArtifact(program, name).evaluate(bits).answer)
     else:
         stdin = esolangs.encode_inputs(name, bits, truth_table=table)
     output = language.run(program, stdin=stdin).observation.output
