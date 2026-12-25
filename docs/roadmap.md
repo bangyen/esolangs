@@ -84,6 +84,15 @@ chunks of 32 or 128 items are 1.08 and 1.01 of the 64 shipped, and edits free to
 sixteen items ahead 0.98.  Container: 64% is a line for 32 rows, 26% the two lists of
 powers that strip the word and mark the row; the mark's alone is 10%, so it would
 have to go for nothing.
+
+Four more at random n=12 (2026-12-25, notes/six-second/).  Super SNUSP: 89% is one
+decimal number, so 10% off would leave 21 characters for twelve reads.  Nybbleist: 76%
+is the table, and by count a loop that drops entries leaves 0.93 of the size, digits
+of the row instead of bits 0.90 to 0.91.  Sonata: symbols of five rows, each renamed to
+the one whose rows start a bit earlier, run right at 0.91 (0.88 at n=10, 0.78 at n=14).
+Thue: symbols of five rows and an `M` an input run right at 0.92 (0.87 and 0.79) with
+one rewrite possible at a time, as limitations.md states; with rewrites that never
+overlap but may be drawn in any order, at 0.86 (0.77 and 0.75).
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
