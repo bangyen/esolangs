@@ -7,7 +7,7 @@ admitted = 2026-08-14T08:52:07-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared decision trees race packed word pages in a binary de Bruijn dictionary; inputs the table cannot tell apart count down in one cell"
+qualification = "shared decision trees race packed four-row words in a binary de Bruijn cycle; a signed sum of the inputs, or the state of a small machine, is counted down in one cell"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
@@ -100,7 +100,7 @@ rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.decleq.generator:decleq_request"
-notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements. Four random seeds per arity save 0% at seven inputs, 10.5% at eight, peak at 75.0% at seventeen and save 70.6% and 69.7% at twenty-two and twenty-three. At twenty-one inputs the diagram retains parity at 1046 characters against 932343 packed. The three-input totals stay at 44532 characters and 479796 commands. Seed 1847 at ten inputs drops from 3507 to 1745 characters, 591 to 102 peak commands and 5914 to 2359 peak written bits across all 1024 rows. Four-row words (a 19-cell cycle tiled to 45 cells so ASCII 48/49 still address 1/2) race from three essential inputs: 200 seeded tables save 21.2% at n=7 (790.6 -> 623.0) and 32.7% at n=8 (1131.8 -> 762.0); 30 tables save 10.1% at n=6 and 20.3% at n=9; seed 1847 at ten inputs falls to 1597."
+notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements: 102 peak commands of 591 at ten inputs. Four-row words (a 19-cell cycle tiled to 45 cells so ASCII 48/49 still address 1/2) race from three essential inputs: 200 seeded tables save 21.2% at n=7 (790.6 -> 623.0) and 32.7% at n=8 (1131.8 -> 762.0); 30 tables save 10.1% at n=6 and 20.3% at n=9; seed 1847 at ten inputs falls from 3507 to 1597. Eight-row words went later ([ablations.plain_audit_20261224])."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
@@ -111,4 +111,4 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.decleq.generator:decleq_request"
-notes = "A count of its own for symmetric tables removed: the signed sums find the same unit weights, and no program changes on 328 tables at n=1..11 nor on 1,845 random ones at n=3..11; none of 32 at n=14..16 is shorter with it."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 the shared tree is the base and three routes stay: packed four-row words 0.878, signed weights 0.893, the state walk 0.783. The set without the weights has less code and is 12.0% longer. Gone, each priced beside the three: class counts 0.983, threshold chains and the split of a table 1.000, a dictionary of eight-row words from eight inputs 0.971. The 36 programs are 4.8% longer in all, sparse at n=12 38.5% the most; totals at n=2, 3 and 4 are within 0.04%. A random table: n=12 3,282 -> 4,080."

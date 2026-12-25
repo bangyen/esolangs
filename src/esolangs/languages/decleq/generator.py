@@ -6,21 +6,15 @@ one falls through) down to single
 entries. A zero edge to a constant goes straight to its print gadget; a one
 edge falls into a jump. Equal subtrees are emitted once, which collapses
 the low levels (only 4 distinct 2-row subtrees exist, 16 at the next level).
-All n inputs are read; only essential ones are normalized. Strict majority
-and fixed thresholds 3..6 give each shared node a fall-through parent
-([ablations.fallthrough_owner_families_20261102]); other tables keep DFS order.
-Inputs the table cannot tell apart decrement a cell a class, tested
-in turn (:class:`_ClassedBuilder`).  Or they weigh a signed sum, counted down
-in one cell (:class:`_SignedBuilder`).  Where few states read the inputs one
-at a time, one loop walks them (:class:`_WalkBuilder`).
+All n inputs are read; only essential ones are normalized.  Inputs may weigh a
+signed sum instead, counted down in one cell (:class:`_SignedBuilder`).  Where
+few states read the inputs one at a time, one loop walks them
+(:class:`_WalkBuilder`).
 
 Size:
     O(T) characters and O(n) steps. A packed lookup of four-row words races
-    the tree from three essential inputs, eight-row words from eight inputs
-    ([ablations.packed_words_20261203]); n=10 random 1847: 1,597 chars.
-    Constants: n+3 commands; n=8: 102 chars.  n=12 middle band: 631 chars.
-    A random table by count over two interleaved classes of six:
-    2,397 -> 1,041 chars.
+    the tree from three essential inputs; n=10 random 1847: 1,597 chars.
+    Constants: n+3 commands; n=8: 102 chars.
 """
 
 from itertools import pairwise
@@ -33,20 +27,17 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import (
     constant_output,
-    symmetric_outputs,
 )
 from esolangs.generation.machine import Machine, machine, ranked
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
-    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.decleq.lookup import Lookup, word_bits
+from esolangs.languages.decleq.lookup import Lookup
 from esolangs.runtime._program import Program
 
 __all__ = ["decleq"]
@@ -82,28 +73,18 @@ def decleq(truth_table: str) -> str:
     # only essential ones pay normalization. The historical full-routing race
     # remains rejected ([ablations.routing_race_figures]).
     reduced = read_at(truth_table, essential, n)
-    tree = _CodeBuilder(reduced, n, essential).build()
-    # Symmetric on the essential inputs alone qualifies too; the chains race.
-    if _owner_family(reduced, len(essential)):
-        owned = _OwnerBuilder(reduced, n, essential).build()
-        tree = min(owned, tree, key=len)
-    if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
-        counted = _ClassedBuilder(reduced, n, essential, classed).build()
-        tree = min(tree, counted, key=len)
-    for signed in signed_lookups(input_weights(truth_table, n)):
-        tree = min(tree, _SignedBuilder(reduced, n, essential, signed).build(), key=len)
-    for m, first, rest in split_tables(truth_table, n):
-        tree = min(tree, _ChainedBuilder(n, essential, m, first, rest).build(), key=len)
-    # Four-row words race from three essential inputs: their 19-cell cycle,
-    # tiled to reach cell 49, costs 90 chars against 530 for eight-row words.
-    widths = [4] if len(essential) >= 3 else []
-    if n >= 8 and len(tree) > 2 * (1 << word_bits(n)):
-        widths.append(word_bits(n))
-    lookups = (Lookup(n, essential, width).emit(reduced) for width in widths)
-    best = min((tree, *lookups), key=len)
+    programs = [
+        _CodeBuilder(reduced, n, essential).build(),
+        *(
+            _SignedBuilder(reduced, n, essential, signed).build()
+            for signed in signed_lookups(input_weights(truth_table, n))
+        ),
+    ]
+    if len(essential) >= 3:
+        programs.append(Lookup(n, essential).emit(reduced))
     if walked := _walked(truth_table, n, essential):
-        best = min(best, walked, key=len)
-    return best
+        programs.append(walked)
+    return min(programs, key=len)
 
 
 def _walked(truth_table: str, n: int, essential: list[int]) -> str | None:
@@ -122,19 +103,6 @@ def _finish(cells: list[int], digit: int) -> str:
     """Make the END target a positive decrement that falls off the image."""
     cells.extend((digit, digit, len(cells)))
     return " ".join(map(str, cells))
-
-
-def _owner_family(table: str, n: int) -> bool:
-    """Recognize strict majority and fixed thresholds 3..6, or their negations."""
-    profile = symmetric_outputs(table, n)
-    if profile is None:
-        return False
-    threshold = next((i for i, bit in enumerate(profile) if bit != profile[0]), n + 1)
-    return (
-        threshold <= n
-        and (3 <= threshold <= 6 or threshold == n // 2 + 1)
-        and all(bit == profile[-1] for bit in profile[threshold:])
-    )
 
 
 class _CodeBuilder:
@@ -227,59 +195,6 @@ class _CodeBuilder:
         self.mem[branch + 2] = target
 
 
-type _Node = tuple[int, int]
-type _Target = _Node | int
-
-
-class _OwnerBuilder(_CodeBuilder):
-    """Emit chains owned by one-edge parents for the admitted named families."""
-
-    def node(self, level: int, row: int) -> None:
-        """Give each nonconstant node one fall-through parent, if it has one."""
-        assert (level, row) == (0, 0)
-        graph: dict[_Node, tuple[_Target, _Target]] = {}
-        order: list[_Node] = []
-        one_children: set[_Node] = set()
-
-        def target(level: int, row: int) -> _Target:
-            width = 1 << (self.m - level)
-            ident = self.ids[level][row >> (self.m - level)]
-            if ident < 2:
-                return _OUT_ONE if ident == 1 else _OUT_ZERO
-            key = (level, ident)
-            if key in graph:
-                return key
-            order.append(key)
-            one = target(level + 1, row + width // 2)
-            zero = target(level + 1, row)
-            graph[key] = zero, one
-            if isinstance(one, tuple):
-                one_children.add(one)
-            return key
-
-        target(0, 0)
-        addresses: dict[_Node, int] = {}
-        fixups: list[tuple[int, _Node]] = []
-        # Decrementing the required count is injective: each nonconstant
-        # one-child has one parent, so these chains are disjoint.
-        for chain_start in (key for key in order if key not in one_children):
-            key = chain_start
-            while True:
-                addresses[key] = self.pc()
-                zero, one = graph[key]
-                rc = self.read_cells[self.routes[key[0]]]
-                branch = self.pc()
-                self.emit(rc, rc, zero if isinstance(zero, int) else 0)
-                if isinstance(zero, tuple):
-                    fixups.append((branch + 2, zero))
-                if isinstance(one, int):
-                    self.emit(0, 0, one)
-                    break
-                key = one
-        for address, key in fixups:
-            self.mem[address] = addresses[key]
-
-
 class _SignedBuilder(_CodeBuilder):
     """Count a sum of signed weights down in one cell and branch on what is left.
 
@@ -334,152 +249,6 @@ class _SignedBuilder(_CodeBuilder):
             for at in uses:
                 self.mem[at] = self.mem[at + 1] = self.pc()
             self.mem.append(start)  # never run: every path above jumps away
-
-
-class _ClassedBuilder(_CodeBuilder):
-    """Count each class of interchangeable inputs in a cell, then chain tests.
-
-    A class's cell starts one past its size, so counting never empties it.
-    Then ``K K next`` jumps for its counts from the highest down, to a chain
-    over the next class or a gadget, and the counts left with one answer
-    share a plain jump.  Equal subtables are one chain.
-    """
-
-    def __init__(
-        self, truth_table: str, n: int, routes: list[int], classed: WeightedLookup
-    ):
-        super().__init__(truth_table, n, routes)
-        self.classed = classed
-
-    def node(self, level: int, row: int) -> None:
-        """Emit the counting, the chains and the counter cells."""
-        assert (level, row) == (0, 0)
-        weights, table = self.classed
-        spans = sorted({*weights} - {0}, reverse=True)
-        uses: dict[int, list[int]] = {span: [] for span in spans}
-        for i in self.routes:
-            rc = self.read_cells[i]
-            self.emit(rc, rc, self.pc() + 6)
-            uses[weights[i]].append(self.pc())
-            self.emit(0, 0, 0)
-        chains: dict[str, int] = {}
-        waiting: list[tuple[int, str]] = []
-
-        def aim(at: int, sub: str) -> None:
-            """Point the jump at ``at`` to ``sub``'s chain, or its gadget."""
-            if len({*sub}) == 1:
-                self.mem[at + 2] = _OUT_ONE if sub[0] == "1" else _OUT_ZERO
-            else:
-                waiting.append((at, sub))
-
-        def split(sub: str) -> tuple[int, list[str]]:
-            """Return the heaviest span below ``sub`` and its slices by it."""
-            span = next(span for span in spans if span < len(sub))
-            return span, [sub[i : i + span] for i in range(0, len(sub), span)]
-
-        def reduced(sub: str) -> str:
-            """Drop the classes ``sub`` ignores from its front."""
-            while len({*sub}) > 1 and len({*(parts := split(sub)[1])}) == 1:
-                sub = parts[0]
-            return sub
-
-        todo = [reduced(table)]
-        while todo:
-            sub = todo.pop()
-            if sub in chains:
-                continue
-            chains[sub] = self.pc()
-            span, slices = split(sub)
-            parts = [reduced(part) for part in slices]
-            low = next(i for i, part in enumerate(parts) if part != parts[0]) - 1
-            for part in reversed(parts[low + 1 :]):
-                uses[span].append(self.pc())
-                self.emit(0, 0, 0)
-                aim(self.pc() - 3, part)
-            if len({*parts[0]}) > 1 and parts[0] not in chains:
-                # Emitted next, so it falls through.
-                todo += [*(part for part in parts[1:] if len({*part}) > 1), parts[0]]
-                continue
-            self.emit(0, 0, 0)
-            aim(self.pc() - 3, parts[0])
-            todo += [part for part in parts[1:] if len({*part}) > 1]
-        for at, sub in waiting:
-            self.mem[at + 2] = chains[sub]
-        for span in spans:
-            counter = self.pc()
-            for at in uses[span]:
-                self.mem[at] = self.mem[at + 1] = counter
-            self.mem.append(weights.count(span) + 1)  # never run
-
-
-#: Stands for the second tree's address until it is known.
-_SECOND = -3
-
-
-class _ChainedBuilder(_CodeBuilder):
-    """A tree leaves the first inputs' bit in a cell; a second tests it last.
-
-    ``rest``'s input 0 is the bit.  The cell starts at 2, a set bit.  A leaf
-    answering 1 jumps to the second tree; one answering 0 decrements cell 0,
-    not positive by then, into the cell, which jumps there too.
-    """
-
-    def __init__(
-        self, n: int, essential: list[int], m: int, first: str, rest: str
-    ) -> None:
-        low = essential_inputs(first, m)
-        kept = essential_inputs(rest, n - m + 1)[1:]
-        half = len(rest) // 2
-        # The bit moves from the rest table's first input to its last.
-        swapped = "".join(
-            rest[bit * half + row] for row in range(half) for bit in (0, 1)
-        )
-        order = [*(i - 1 for i in kept), n - m]
-        self.trees = (
-            (low, read_at(first, low, m)),
-            ([*(m + i - 1 for i in kept), n], read_at(swapped, order, n - m + 1)),
-        )
-        super().__init__(self.trees[0][1], n, essential)
-        self.flag = self.counter + 1
-        self.code = -(-(self.flag + 1) // 3) * 3
-        self.started = False
-        #: The first tree's pass instructions by answer, while it is laid out.
-        self.passes: dict[int, int] | None = None
-
-    def earlier(self, level: int, row: int) -> int | None:
-        """In the first tree a constant's copy is its pass instruction."""
-        ident = self.ids[level][row >> (self.m - level)]
-        if ident < 2 and self.passes is not None:
-            return self.passes.get(ident)
-        return super().earlier(level, row)
-
-    def node(self, level: int, row: int) -> None:
-        """Lay out the first tree, then the second."""
-        if not self.started:
-            self.started = True
-            self.mem[self.flag] = 2
-            self.read_cells.append(self.flag)
-            self.passes = {}
-            self._tree(*self.trees[0])
-            second = self.pc()
-            for at in range(self.code, second, 3):
-                if self.mem[at + 2] == _SECOND:
-                    self.mem[at + 2] = second
-            self.passes = None
-            self._tree(*self.trees[1])
-            return
-        ident = self.ids[level][row >> (self.m - level)]
-        if ident < 2 and self.passes is not None and ident not in self.passes:
-            self.passes[ident] = self.pc()
-            self.emit(0, 0 if ident else self.flag, _SECOND)
-            return
-        super().node(level, row)
-
-    def _tree(self, routes: list[int], table: str) -> None:
-        """Lay out one tree testing the cells of ``routes``."""
-        self.routes, self.m = routes, len(routes)
-        self.ids, self.done = subtree_ids(table), {}
-        self.node(0, 0)
 
 
 class _WalkBuilder:

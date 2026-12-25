@@ -6,19 +6,11 @@ from unittest.mock import patch
 
 import pytest
 
-import esolangs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.reflow import balance_program, wrap_program
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.decleq import generator as boolean
-from esolangs.languages.decleq.generator import (
-    _CodeBuilder,
-    _owner_family,
-    _OwnerBuilder,
-)
-from esolangs.languages.decleq.tests.resource_witnesses import _size_witness
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_oisc_constants
@@ -53,7 +45,7 @@ class TestDecleq:
             return cells.count(-2)
 
         # Addresses and ASCII operands cannot be -2; only the two gadgets print.
-        _check_gadgets_and_owner_families()
+        _check_gadgets()
         assert outputs(halves) == 2
         assert outputs(parity) == 2
         with patch.object(boolean, "signed_lookups", return_value=[]):
@@ -133,7 +125,7 @@ def test_multiline_source_is_untouched() -> None:
 @pytest.mark.medium
 def test_constants_reuse_scratch_and_print_after_every_read() -> None:
     assert_oisc_constants("Decleq", decrement=True)
-    assert sum(len(boolean.decleq(format(v, "08b"))) for v in range(256)) == 44_530
+    assert sum(len(boolean.decleq(format(v, "08b"))) for v in range(256)) == 44_544
 
 
 @pytest.mark.parametrize("table", ["0000", "1111", "0001", "0110"])
@@ -154,62 +146,29 @@ def test_taken_branches_stay_in_the_program(table: str) -> None:
         assert io.reads == 2
 
 
-def _check_gadgets_and_owner_families() -> None:
+def _check_gadgets() -> None:
+    """A gadget runs after every read, with cell 0 negative and the digits whole."""
     from esolangs.languages.decleq.interpreter import _Machine
-
-    table = "".join(str(int(row.bit_count() >= 4)) for row in range(128))
-    with patch.object(boolean, "_walked", return_value=None):
-        original = boolean.decleq(table)
-        with (
-            patch.object(boolean, "signed_lookups", return_value=[]),
-            patch.object(boolean, "symmetric_outputs", return_value=None) as disabled,
-        ):
-            fallback = boolean.decleq(table)
-            assert disabled.called
-    assert len(fallback) > len(original)
-    for row in (0, 1, 127):
-        bits = list(f"{row:07b}")
-        assert run_decleq(original, bits) == run_decleq(fallback, bits) == table[row]
-    for bit in "01":
-        builder = _CodeBuilder(bit, 2, [])
-        assert not hasattr(builder, "is_constant")
-        assert not hasattr(builder, "truth_table")
-        for row in ("00", "11"):
-            assert run_decleq(builder.build(), list(row)) == bit
-    for n in range(1, 7):
-        table = "0" * ((1 << n) - 1) + "1"
-        for case in (table, table.translate(str.maketrans("01", "10"))):
-            assert (
-                _CodeBuilder(case, n, list(range(n))).build()
-                == _OwnerBuilder(case, n, list(range(n))).build()
-            )
 
     cells = list(map(int, boolean.decleq("01").split()))
     tree = cells[2] + 12  # one read, one normalization and its two controls
     assert cells[tree : tree + 3] == [17, 17, 3]
-    cases = ["00010100"]
-    for n, threshold, admitted in (
-        (1, 1, True),
-        (4, 2, False),
-        (7, 4, True),
-        (7, 7, False),
-        (8, 6, True),
-        (8, 7, False),
-        (12, 7, True),
-    ):
-        table = "".join(str(int(row.bit_count() >= threshold)) for row in range(1 << n))
-        assert _owner_family(table, n) == admitted
-        cases.extend((table, table.translate(str.maketrans("01", "10"))))
-    parity = _parity(7)
-    assert not _owner_family(parity, 7)
-    cases.append(parity)
-    for table in cases:
+    profiles = ("01", "00011", "00001111", "000000111", "01010101")
+    tables = ["00010100"]
+    for profile in profiles:
+        rows = range(1 << len(profile) - 1)
+        table = "".join(profile[row.bit_count()] for row in rows)
+        tables.extend((table, table.translate(str.maketrans("01", "10"))))
+    for table in tables:
         n = len(table).bit_length() - 1
-        program = boolean.decleq(table)
-        for row in (0, (1 << n) // 3, (1 << n) - 1):
+        used = essential_inputs(table, n)
+        programs = {
+            boolean.decleq(table),
+            boolean._CodeBuilder(read_at(table, used, n), n, used).build(),
+        }
+        for program, row in product(programs, (0, (1 << n) // 3, (1 << n) - 1)):
             io = ScriptedIO(f"{row:0{n}b}Q")
             machine = _Machine(program, io)
-            written = WrittenState(machine.workspace_snapshot())
             while not machine.halted:
                 if machine.pc in (3, 9):
                     memory = machine.state[1]
@@ -217,33 +176,6 @@ def _check_gadgets_and_owner_families() -> None:
                     assert memory[15:17] == (48, 49)
                     assert io.reads == n
                 machine.step()
-                written.sample(machine.workspace_snapshot())
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", range(1, 9))
-def test_owner_family_accepts_only_the_named_thresholds(n):
-    admitted = set()
-    for threshold in {3, 4, 5, 6, n // 2 + 1}:
-        if threshold <= n:
-            profile = "0" * threshold + "1" * (n + 1 - threshold)
-            admitted.update((profile, profile.translate(str.maketrans("01", "10"))))
-    for bits in product("01", repeat=n + 1):
-        profile = "".join(bits)
-        table = "".join(profile[row.bit_count()] for row in range(1 << n))
-        assert _owner_family(table, n) == (profile in admitted)
-    if n >= 2:
-        table = "01" * (1 << (n - 1))
-        assert not _owner_family(table, n)
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", range(5, 11))
-def test_larger_size_witness_runs(n: int) -> None:
-    table = _size_witness(n)
-    program = esolangs.generate("Decleq", table)
-    for row, bit in enumerate(table):
-        assert run_decleq(str(program.source), list(f"{row:0{n}b}")) == bit

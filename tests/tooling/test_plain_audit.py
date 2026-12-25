@@ -45,7 +45,6 @@ b_tapemark
 bfstack
 brainfuck
 combientiem
-decleq
 intercal
 line
 malbolge

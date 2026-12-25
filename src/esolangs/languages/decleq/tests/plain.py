@@ -1,39 +1,65 @@
 """The simplest Decleq generator: a full decision tree of countdowns.
 
-Every input is read and counted down to 1 or 2 first, so one more step jumps on
-a 0.  Cell 0 is negative after the entry jump, which makes ``0 0 c`` a jump.
+Every input is read, and a loop of 47 passes takes them all from 48 or 49 to 1
+or 2, so one more decrement jumps on a 0.  Cell 0 is negative after the entry
+jump, which makes ``0 0 c`` a jump.  Two gadgets print the digits and halt.
 """
+
+from itertools import count
+
+#: The gadgets' addresses, and the first input's cell.
+ZERO, ONE, FIRST = 3, 9, 17
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    # The entry jump, the two digits, then a cell an input.
-    code: list[object] = [0, 0, 5 + n, 48, 49, *[0] * n]
-    for cell in range(5, 5 + n):
+    passes = FIRST + n
+    start = -(-(passes + 1) // 3) * 3
+    code: list[object] = [0, 0, start]
+    code += [-2, 15, 6, 0, 0, "end", -2, 16, 12, 0, 0, "end", 48, 49]
+    code += [0] * n + [47] + [0] * (start - passes - 1)
+    inputs = range(FIRST, passes)
+    for cell in inputs:
         code += [-1, cell, len(code) + 3]
-        for _ in range(47):
-            code += [cell, cell, len(code) + 3]
+    loop = len(code)
+    for cell in inputs:
+        code += [cell, cell, 0]
+    code += [passes, passes, len(code) + 6, 0, 0, loop]
 
     def draw(entries: str, cell: int) -> None:
-        if len(entries) == 1:
-            code.extend([-2, 3 + int(entries), len(code) + 3, 0, 0, "end"])
-            return
         half = len(entries) // 2
+        branch = len(code) + 2
         code.extend([cell, cell, 0])
-        branch = len(code)
+        if half == 1:
+            zero, one = (ONE if entry == "1" else ZERO for entry in entries)
+            code[branch] = zero
+            code.extend([0, 0, one])
+            return
         draw(entries[half:], cell + 1)
-        code[branch - 1] = len(code)
+        code[branch] = len(code)
         draw(entries[:half], cell + 1)
 
-    draw(table, 5)
-    return " ".join(str(len(code) if part == "end" else part) for part in code)
+    draw(table, FIRST)
+    # A last decrement, of a digit no longer needed, runs off the end.
+    text = " ".join(str(len(code) if part == "end" else part) for part in code)
+    return f"{text} 15 15 {len(code)}"
+
+
+def _unshared(table: str) -> tuple[tuple[int, ...], ...]:
+    """Number every subtree above the answers apart."""
+    ids = count(2)
+    levels = range(len(table).bit_length() - 1)
+    return (
+        *(tuple(next(ids) for _ in range(1 << level)) for level in levels),
+        tuple(map(int, table)),
+    )
 
 
 ROUTES = {
-    "fall-through parents": ("_owner_family", False),
-    "class counts": ("counted_lookup", None),
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", lambda _, n: [*range(n)]),
+    "shared subtrees": ("subtree_ids", _unshared),
     "signed weights": ("signed_lookups", []),
-    "split": ("split_tables", ()),
-    "packed words": ("Lookup.emit", None),
-    "state walk": ("_walked", None),
+    "packed words": ("Lookup.emit", ...),
+    "state walk": ("machine", None),
 }
