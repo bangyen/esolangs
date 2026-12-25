@@ -7,7 +7,10 @@ admitted = 2026-10-29T15:05:01-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. A complemented input multiplies by 2 - x. A table symmetric in its essential inputs skips the squaring, so the divisor is 2^count under the answers by count; parity sums the inputs mod 2. Inputs that interchange only within classes share a weight, each class one digit of the row."
+qualification = "the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. Where a weighted count of the set inputs decides the answer, an input of weight w multiplies by 1 + (2^w - 1)x instead, under the answers by count."
+
+[catalogue]
+folding_constant = "not a tree: the table is one integer, so only zeros past its last 1 are free; at n=10 a zero second half averages 602 chars, a zero first half 756, random 756"
 
 [ablations]
 archive_refs = [
@@ -27,9 +30,9 @@ plain_rewrite = 2026-10-29
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 140 }
 "00001100" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 127 }
 "00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 163 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 53 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 70 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 87 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 110 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 141 }
+"0110100110010110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 17, "9" = 17, "10" = 17, "11" = 17, "12" = 17, "13" = 17, "14" = 17, "15" = 17 }, source_units = 171 }
 "1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 20, "13" = 20, "14" = 20, "15" = 20 }, source_units = 207 }
 "11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 140 }
 
@@ -47,7 +50,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 87
+size = 171
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
@@ -55,7 +58,7 @@ construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 189
+size = 352
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
@@ -65,8 +68,7 @@ version = 3
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence.execution]
-# Straight-line code runs each line once: 4n+1 lines past the head, plus a
-# folded literal's lines.
+# Straight-line code runs each line once: 4n+1 lines past the head.
 growth = "linear"
 unit = "commands"
 
