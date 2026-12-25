@@ -15,6 +15,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
+    "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "tree": ("_tree", ...),
     "shared subtrees": ("_repeated", []),

@@ -22,6 +22,7 @@ from itertools import chain
 from string import ascii_lowercase
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
@@ -138,11 +139,13 @@ def _walk(table: str, n: int) -> TemplateLayout | None:
 def trml(truth_table: str) -> TemplateLayout:
     """Return the shortest of the row rules, the tree and the walk."""
     n = _validate_truth_table(truth_table)
-    layouts = [_rows(truth_table, n)]
-    if len(set(truth_table)) == 2:
-        layouts.append(_tree(truth_table, n))
-        if (walk := _walk(truth_table, n)) is not None:
-            layouts.append(walk)
+    if (bit := constant_output(truth_table)) is not None:
+        # The answer takes the bits in one by one.
+        rules = f"{bit}0:{bit};{bit}1:{bit};"
+        return layout_fragments((f"{rules}${bit}", *[_SLOT] * n), char="@")
+    layouts = [_rows(truth_table, n), _tree(truth_table, n)]
+    if (walk := _walk(truth_table, n)) is not None:
+        layouts.append(walk)
     return min(layouts, key=lambda layout: len(layout.source))
 
 
