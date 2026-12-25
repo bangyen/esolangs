@@ -14,6 +14,9 @@ admitted = 2021-05-25T19:49:44-04:00
 labels = ["linear lookup"]
 qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit"
 
+[catalogue]
+folding_constant = "the lookup is a grid of equal cells indexed by position, so dropping a span would move the entries after it; at n=8 a constant half and a random table both take 2,992 cells, a constant table 70"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 144, "3" = 148, "4" = 162, "5" = 166, "6" = 176, "7" = 180 }, source_units = 295 }
 "00001100" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 106, "5" = 106, "6" = 110, "7" = 110 }, source_units = 187 }

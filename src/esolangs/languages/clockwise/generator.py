@@ -23,7 +23,7 @@ random 272 -> 174 on a side, n=9 528 -> 270.
 Size:
     O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,886 chars,
     n=10 random 1847: 10,982 chars, n=12 random 1847: 43,270 chars;
-    n=8 parity: 757 chars, n=8 and: 1125 chars.
+    n=8 parity: 757 chars, n=8 and: 1,125 chars.
 """
 
 from collections.abc import Sequence
@@ -176,7 +176,7 @@ class _Lookup:
     @cached_property
     def level(self) -> list[str]:
         """The lookups that run east: flat, four-lane and merged."""
-        found = [self.flat]
+        found: list[str | None] = [self.flat]
         if len(self.reads) >= 4:
             # The four-lane lookup beats flat from n=4 ([ablations.adjacent_lanes]).
             found.append(_four_lane(self.indexed, self.reads, self.trailing))
