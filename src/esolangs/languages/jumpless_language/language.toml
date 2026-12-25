@@ -28,6 +28,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { before = 4583, after = 1226, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"

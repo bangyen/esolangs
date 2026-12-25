@@ -15,7 +15,7 @@ few states answer takes one loop over the inputs (:mod:`.walk`): n=12 two adjace
 ones 259 chars, and six more an input.
 
 Size:
-    O(T) text and generation.  n=4 parity: 157 chars;
+    O(T) text and generation.  n=4 parity: 130 chars;
     n=10 random 1847: 1,432 chars; n=12 random 1847: 4,568 chars.
 
 Decisions:

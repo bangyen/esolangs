@@ -81,6 +81,7 @@ source = { value = 1968, unit = "cells" }
 seed = 2
 budget = 30
 band = "fast"
+rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
