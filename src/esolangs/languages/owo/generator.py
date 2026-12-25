@@ -9,7 +9,8 @@ inside the one after, which leaves ``c0`` at 0 since ``-`` keeps a 0.  So index
 ``i`` runs laps ``1..i, i+2, i+4, ...``, and a cell holds ``V[i]`` plus a
 constant when lap ``j`` adds ``V[j+1] - V[j-1]``: at most 1, which the arrival
 gives.  A last lap that keeps the answers brings both parities together.
-Long tables count the index up in dry passes of the source (:func:`_rows`).
+Long tables hold two rows a cell, mod 4, and count half the index up in a dry
+pass of the source (:func:`_rows`): n=12 random 1847 16,610 -> 13,707 chars.
 
 ``-`` on 0 must keep it: the page's own ``INCA`` counts right only then.
 
@@ -24,7 +25,7 @@ n=12 two adjacent ones 16,636 -> 2,605 chars.
 
 Size:
     Linear in ``T = 2^n``: n=4 parity: 614 chars;
-    n=14 random 1847: 62,820 chars.
+    n=14 random 1847: 47,661 chars.
 """
 
 from __future__ import annotations
@@ -51,16 +52,15 @@ _KEEP = ">-" * _CELLS
 _READ = "," + "-" * _DIGIT
 #: Back one cell, six on.
 _BACK = ">-" * 6
-#: Empties a cell a dry pass left at most 3 in.
-_CLEAR = "---"
-#: Inputs from which a dry pass counts higher than ``_CLEAR`` lowers.
-_LEAST = 6
+#: What a cell of two rows holds mod 4: its first row is 1 at 2 and 3, and one
+#: more turns it into its second.
+_PAIRS = {"00": 0, "01": 1, "11": 2, "10": 3}
 
 
-def _chain(chunks: list[str]) -> tuple[str, list[int]]:
+def _chain(chunks: Sequence[Sequence[str | int]]) -> tuple[str, list[int]]:
     """Return the laps, from and to ``c0``, and what they add to each cell.
 
-    A cell ends on that constant plus its digit in chunk ``c0``.
+    A cell ends on that constant plus its number in chunk ``c0``.
     """
     last = len(chunks) - 1
     digits = [[int(digit) for digit in chunk] for chunk in (*chunks, chunks[-1])]
@@ -152,34 +152,67 @@ def _summed(summed: SignedSum, reads: list[str]) -> str:
     return cells + "-" * (height - most) + _index(reads, summed.weights) + laps
 
 
-def _rows(table: str, reads: list[str], ended: str) -> str | None:
-    """Return the program whose laps count its cells up before it reads.
+def _falling(residues: Sequence[int]) -> list[int]:
+    """Return numbers equal to ``residues`` mod 4, none over one above two before."""
+    values = [residues[-1]] * 2
+    for residue in reversed(residues[:-1]):
+        low = values[-2] - 1
+        values.append(low + (residue - low) % 4)
+    return values[:0:-1]
 
-    Every lap adds one to ``c5`` and ``c6``.  The source is a loop, so two dry
-    passes, starting a cell apart, leave the chunk count in the cell both reach.
-    The third pass counts on that one.  A dry pass meets each ``/`` before a read
-    on a 0, which skips to the next: it runs only the steps a 1 would take.
+
+def _rows(table: str, reads: list[str], ended: str) -> str | None:
+    """Return the program of two rows a cell, whose laps count half its index.
+
+    A lap adds at most 1 to a cell, but a cell read mod 4 may fall instead, so
+    the laps cost what they do for one row.  A ladder then counts the cell down.
+
+    The source is a loop.  Every lap adds one to ``c5`` and ``c6``, so a first,
+    dry pass leaves half the chunk count in ``c6``, the next one's ``c0``.  It
+    meets each ``/`` on a 0 and so runs every other part: those a 1 would run,
+    and no read.
     """
-    if len(reads) < _LEAST:
+    if len(reads) <= _CELLS.bit_length():
         return None
-    index, select = reads[:-2], reads[-2:]
-    # The first choice steps back one cell, the second on two, the end two more.
-    chunks = [c[2] + c[0] + c[3] + c[1] for c in reversed(_split(table))]
-    laps, added = _chain(chunks)
-    goal = [_DIGIT - 1 - extra for extra in added]
-    goal[0] += len(_CLEAR) - 1
-    most = max(goal)
-    # The last cell a dry pass reached and this one answers in holds half a count.
-    lowered = [(len(chunks) // 2 + most - goal[0]) % 256, *(most - g for g in goal[1:])]
-    out = ["/>->-", (">-" + _CLEAR) * 3, ">->-", ">" * (7 * most)]
-    out += [">-" + "-" * less for less in (most + 1, *lowered)] + [">->-"]
+    index, (high, low, last) = reads[:-3], reads[-3:]
+    width = 2 * _CELLS
+    chunks = [table[at : at + width] for at in range(0, len(table), width)][::-1]
+    cells = [
+        _falling([_PAIRS[chunk[at : at + 2]] for chunk in chunks])
+        for at in range(0, width, 2)
+    ]
+    laps, added = _chain([*zip(*cells, strict=True)])
+    starts, clears, most = [], [], 0
+    for values, extra in zip(cells, added, strict=True):
+        # The dry pass runs laps 1, 3, ... on an empty cell.
+        left = 0
+        for before, after in zip(values[::2], [*values[2::2], values[-1]], strict=True):
+            left = max(0, left + after - before)
+        # No lap takes the cell under 0, and it ends at least 1.
+        least = min(values)
+        start = values[0] + values[1] - 2 * least
+        ends = start + extra - left
+        start += (more := max(-ends % 4, 1 - least - ends + (least - 1) % 4))
+        starts.append(start)
+        clears.append(left)
+        most = max(most, ends + more + max(values))
+    half = len(chunks) // 2
+    height = max(*starts, half - 1)
+    out = ["/", ">" * (7 * height), "-" * (height - half + 1)]
+    out += [">-" + "-" * (height - start) for start in starts] + [">->-"]
     for at, read in enumerate(index, 1):
         weight = 1 << (len(index) - at)
         out += [read, "/>", "-" * (weight + 1), _KEEP, ">->-/"]
-    out += [">-", laps, ">", _CLEAR, "/", _BACK, select[0], "/", _BACK, "/", select[1]]
-    out += ["/>->", _CLEAR, "/>-", ended, "/>->", _CLEAR]
-    # From one cell to the next, then from there back to the one below them.
-    out += ["/>->->/>->->->", _CLEAR]
+    out += [">-", laps, *(">-" + "-" * left for left in clears), _KEEP]
+    # On c1, which only a dry pass leaves empty.  A 1 moves two cells, then one;
+    # the last input is read a cell before the answer's and adds itself to it.
+    out += ["/", _BACK, high, "/>->-/", low, "/>-/", last, "/>", _BACK, "/-"]
+    # 48 here, less the step that prints; the ladder adds 1 at 2 mod 4 and takes
+    # it off at 0.
+    out += [">" * (7 * (_DIGIT - 1)), ">-", "-" * (_DIGIT - 1), "/-"]
+    ladder = ("/>>>>>>>-/--", "/>>>>>>-->-/--")
+    out += [ladder[at % 2] for at in range((most + 1) // 2)]
+    out += [_BACK, "/", _BACK, ended, "/>->->-"]
     return "".join(out)
 
 

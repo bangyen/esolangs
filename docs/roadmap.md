@@ -58,8 +58,8 @@ n=12 program is the table, 1.5 cells a row, in 32 of 41 rows.  Clearing the
 cells to the last input would let `0`, `1` or nothing write two rows in 1.67,
 but its negation has no character, and three cells for four rows need a
 decoder and four ways to clear (2026-12-25).  Lorry: trips write both ways
-since 2026-12-25, on digits of two rows.  OwO: laps (87%) telescope; dry
-passes count the index up for nothing.  Back: a
+since 2026-12-25, on digits of two rows.  OwO: a cell holds two
+rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.  Back: a
 left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
 6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as
 2^(n/2)).  Circuit Diagram:

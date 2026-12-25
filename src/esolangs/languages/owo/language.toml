@@ -6,8 +6,8 @@ backlinks = 0
 admitted = 2026-12-13T19:15:00-05:00
 
 [deep_arities]
-# Dry passes count two cells up to T/4 or more from n=8 or 9; the cells then gain
-# 3 to 5 bits an input (43 at 8, 57 at 12, 66 at 14).
+# A dry pass runs from n=8 or 9 and the index reaches T/8; the cells then gain
+# 5 to 8 bits an input (62 at 8, 87 at 12, 103 at 14).
 workspace = 14
 
 [audits]
@@ -15,7 +15,7 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "four cells hold one chunk's answers and c0 the chunk index; laps joined by / each take one off c0 and add V[j+1] - V[j-1], and once c0 is 0 a / skips one lap and lands inside the next, so index i runs laps 1..i, i+2, i+4, ... and leaves V[i] plus a constant; long tables first run the source twice without reading, which counts the laps into the cell the index is then taken off; the last two inputs then walk to the answer; a signed sum of the inputs indexes one answer a lap, or two cells walk a small state machine"
+qualification = "four cells hold one chunk's answers and c0 the chunk index; laps joined by / each take one off c0 and add V[j+1] - V[j-1], and once c0 is 0 a / skips one lap and lands inside the next, so index i runs laps 1..i, i+2, i+4, ... and leaves V[i] plus a constant; the last two inputs then walk to the answer; long tables hold two rows a cell mod 4, which a ladder counts down once the last input has picked the row, and first run the source once without reading, which counts half the laps into the cell the index is then taken off; a signed sum of the inputs indexes one answer a lap, or two cells walk a small state machine"
 
 [catalogue]
 folding_constant = "linear index lookup counts every essential index input into one cell before the laps rather than branching on partial prefixes"
@@ -35,7 +35,7 @@ construction = "esolangs.languages.owo.generator:owo_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 62820
+size = 47661
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.owo.generator:owo_request"
@@ -44,24 +44,37 @@ construction = "esolangs.languages.owo.generator:owo_request"
 version = 1
 archive_context = {}
 
-[ablations.dry_passes]
+[ablations.two_rows_a_cell_20261225]
 kind = "replay"
-baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
+baseline_revision = "8304dfb41987b13d22dc7cc1329fe9a326ebe0b0"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 23650, after = 16610, unit = "chars" }
+source = { before = 16610, after = 13707, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.owo.generator:owo_request"
-notes = "A run of seven > a unit raised c0 past the chunk count, 32% of the text. The laps add one each to c5 and c6 anyway, so two passes of the source before the one that reads count up a cell each, starting a cell apart, and the cell both reach holds the count. Three random tables at n=12: 0.700, at n=14 0.687; 12 benchmark tables 0.922. About three times the steps."
+notes = "A lap may add only 1 to a cell, so a cell held one row. Read mod 4 it holds two: a change of 2 or 3 is a fall of 2 or 1. A lap of eight rows costs 16 chars where two of four cost 28; the cells start about half the chunk count high, and a ladder of 13 chars per two counts a cell down. That height is half the index, so one dry pass counts the rest where two did. 0.79 on three random tables at n=12, 0.74 at n=14, 0.916 over the 12 benchmark tables, seven shorter and none longer."
+
+[ablations.dry_passes]
+kind = "replay"
+baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 23650, after = 13707, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.owo.generator:owo_request"
+notes = "A run of seven > a unit raised c0 past the chunk count, 32% of the text. The laps add one each to c5 and c6 anyway, so two passes of the source before the one that reads count up a cell each, starting a cell apart, and the cell both reach holds the count. Three random tables at n=12: 0.700, at n=14 0.687; 12 benchmark tables 0.922. About three times the steps. Since 2026-12-25 one dry pass counts half the index."
 
 [ablations.chunk_laps_20261220]
 kind = "replay"
 baseline_revision = "b8f2f9802cb7dade0aabe6bbf7ecb651c527f584"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 64504, after = 16610, unit = "chars" }
+source = { before = 64504, after = 13707, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 2730, 4095]
@@ -89,7 +102,7 @@ growth = "linear"
 unit = "characters"
 
 [resource_evidence.execution]
-# At most three passes, the last of which stops one or two laps short of the lap
+# At most two passes, the last of which stops one or two laps short of the lap
 # it lands in.
 growth = "linear"
 unit = "steps"
