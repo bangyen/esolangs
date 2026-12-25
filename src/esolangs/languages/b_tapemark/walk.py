@@ -6,8 +6,7 @@ ends in ``/`` and has a ``\%`` for each input::
     0 1 1 0 A
     \%\%\%\%/
 
-A block climbs onto the next cell, reads it if no input is there yet, and
-compares it::
+A block climbs onto the next cell, reads the input there and compares it::
 
     /|-\    a match swaps, turns on the row below, and its % swaps back
     |!1A    the A's comes back west, to print the state's answer
@@ -18,19 +17,15 @@ compares it::
 
 The exits head east to the next state's column, which brings them to the row
 under its block and in from the west.
-
-Inputs may also be read before the loop, each at the place the walk takes it:
-two numbers' bits come in step.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
-from itertools import accumulate, pairwise
+from itertools import accumulate
 from typing import NamedTuple
 
-from esolangs.generation.machine import STATES, Machine, machines, numberings
+from esolangs.generation.machine import STATES, Machine, machine
 from esolangs.languages.b_tapemark.builder import Builder
 
 #: A block's rows, the answer left out.
@@ -66,25 +61,25 @@ class _Plan(NamedTuple):
 
 
 def walks(table: str, n: int, best: int, *, balance: bool = False) -> list[str]:
-    """Return the walks of ``table`` that may take under ``best`` cells.
+    """Return the walk of ``table`` if it may take under ``best`` cells.
 
-    With ``balance``, each also with its marks drawn as wide as twice its height.
+    With ``balance``, also with its marks drawn as wide as twice its height.
     """
-    drawn = []
     # A block is six rows, six columns with a lane.
-    for order, found in machines(table, n, min(STATES, best // (_ROWS * 6))):
-        plan = min(map(_plan, numberings(found)), key=lambda plan: plan.lanes)
-        height, marks = _ROWS * len(plan.answers), _marks(order)
-        if height * (_LANES + plan.lanes) >= best:
-            continue
-        columns = _columns(plan)
-        size = _LANES + 1 + max(columns.values())
-        widths = {size}
-        if balance:
-            longest = max(sum(map(len, half)) for half in marks) + 2
-            widths.add(max(size, min(2 * height + 8, longest)))
-        drawn += [_draw(plan, columns, marks, width) for width in sorted(widths)]
-    return drawn
+    found = machine(table, min(STATES, best // (_ROWS * 6)))
+    if found is None:
+        return []
+    plan = _plan(found)
+    height, marks = _ROWS * len(plan.answers), _marks(n)
+    if height * (_LANES + plan.lanes) >= best:
+        return []
+    columns = _columns(plan)
+    size = _LANES + 1 + max(columns.values())
+    widths = {size}
+    if balance:
+        longest = sum(map(len, marks)) + 2
+        widths.add(max(size, min(2 * height + 8, longest)))
+    return [_draw(plan, columns, marks, width) for width in sorted(widths)]
 
 
 def _entry(state: int) -> int:
@@ -154,7 +149,7 @@ def _columns(plan: _Plan) -> dict[_Lane, int]:
 def _draw(
     plan: _Plan,
     columns: dict[_Lane, int],
-    marks: tuple[list[str], list[str]],
+    marks: list[str],
     width: int,
 ) -> str:
     """Draw the marks over the blocks, and the lanes beside them."""
@@ -181,55 +176,40 @@ def _draw(
     return b.render()
 
 
-def _marks(order: Sequence[int]) -> tuple[list[str], list[str]]:
-    """Return what runs before the blocks, to the ``A`` and then under it.
-
-    ``>`` and ``<`` each step the marker a column east or west.
-    """
-    n = len(order)
-    reads = []
-    if list(order) != list(range(n)):
-        places = [*sorted(range(n), key=order.__getitem__), n]
-        for at, to in pairwise(places):
-            reads += ["-", *(">" * 2 * (to - at)), *("<" * 2 * (at - to))]
-    return [*reads, "*A"], ["*/", "<", *["*%", "<", "*\\", "<"] * n]
+def _marks(n: int) -> list[str]:
+    """Return what runs under the ``A``; ``<`` steps the marker a column west."""
+    return ["*/", "<", *["*%", "<", "*\\", "<"] * n]
 
 
-def _snake(marks: list[str], room: int, *, east: bool) -> list[str]:
-    """Fold ``marks`` into rows by turns east and west, each as the beam meets it.
+def _snake(marks: list[str], room: int) -> list[str]:
+    """Fold ``marks`` into rows by turns west and east, each as the beam meets it.
 
-    A step waits for a row that heads its way; the row between holds what fits.
+    A step waits for a row that heads west; the row between holds what fits.
     """
     rows = [""]
     for mark in marks:
-        text = "|" if mark in "<>" else mark
-        while len(rows[-1] + text) > room or mark == ("<" if east else ">"):
+        while len(rows[-1] + mark) > room or (mark == "<" and len(rows) % 2 == 0):
             rows.append("")
-            east = not east
-        rows[-1] += text
-    return rows
+        rows[-1] += mark
+    return [row.replace("<", "|") for row in rows]
 
 
-def _mark(b: Builder, marks: tuple[list[str], list[str]], width: int) -> None:
-    """Snake the marks above the blocks, to the ``A`` and back west under it."""
-    above, below = (
-        _snake(half, width - 2, east=not at) for at, half in enumerate(marks)
-    )
-    if len(above) % 2 == 0:
-        # The beam turns south at the east end, so the A's row heads east.
-        above[-1:] = [above[-1][:-2], "*A"]
-    y = -len(above) - len(below) - 2
-    b.put(0, y, ">")
-    for half in (above, below):
-        for at, line in enumerate(half):
-            if east := (at % 2 == 0) == (half is above):
-                b.row(1, y, line)
-            else:
-                b.row(width - 1 - len(line), y, line[::-1])
-            # Out of this row and into the next.
-            b.put(width - 1 if east else 0, y, "\\" if east else "/")
-            y += 1
-            if half is above and at == len(above) - 1:
-                b.put(width - 1, y, "|")
-                y += 1
-            b.put(width - 1 if east else 0, y, "/" if east else "\\")
+def _mark(b: Builder, marks: list[str], width: int) -> None:
+    """Snake the marks above the blocks: the ``A``, then back west under it."""
+    rows = _snake(marks, width - 2)
+    y = -len(rows) - 3
+    b.row(0, y, ">*A")
+    b.put(width - 1, y, "\\")
+    b.put(width - 1, y + 1, "|")
+    b.put(width - 1, y + 2, "/")
+    for at, line in enumerate(rows):
+        y = at - len(rows) - 1
+        # Out of this row and into the next.
+        if at % 2:
+            b.row(1, y, line)
+            b.put(width - 1, y, "\\")
+            b.put(width - 1, y + 1, "/")
+        else:
+            b.row(width - 1 - len(line), y, line[::-1])
+            b.put(0, y, "/")
+            b.put(0, y + 1, "\\")

@@ -1,12 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-old_folded_run_segments = { tables = [{ arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_b_tapemark.py::test_folded_copy_and_runs_keep_the_walk[1-1]" }
-unbounded_closed_form_admission = { tables = [{ arity = 3, rule = "dense" }], benchmark = false, test = "test_boolean_b_tapemark.py::test_the_old_default_is_the_least_by_area_of_the_strip_and_closed_forms" }
-
-counted_layout = { tables = [{ arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_b_tapemark.py::test_symmetric_tables_count_set_inputs" }
-
 [deep_arities]
 execution = 7
 workspace = 7
@@ -16,21 +10,20 @@ backlinks = 2
 admitted = 2026-09-13T10:37:33-04:00
 
 [catalogue]
-folding_constant = "a constant table reads its inputs and prints a literal in 2n + 2 cells; a constant half costs about what random does (1,444 cells against 1,392 at n=8)"
+folding_constant = "a constant table reads its inputs and prints a literal in 2n + 2 cells; the lookup takes a cell an entry whatever the entries are"
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell for two rows or, from ten inputs, four; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
+qualification = "the table stays on the program grid, a cell a row; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the bounds are the default swap_marker dialect's: the old one runs a decision tree of T log T cells, a halt a leaf, verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
 
 [generator_sizes]
-"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 327, "1" = 326, "128" = 324, "255" = 298 }, source_units = 242 }
 "00000001" = { commands_by_row = { "0" = 152, "1" = 151, "2" = 151, "3" = 150, "4" = 149, "5" = 148, "6" = 146, "7" = 138 }, source_units = 162 }
-"00001100" = { commands_by_row = { "0" = 194, "1" = 193, "2" = 200, "3" = 199, "4" = 197, "5" = 196, "6" = 199, "7" = 198 }, source_units = 209 }
-"00110110" = { commands_by_row = { "0" = 178, "1" = 199, "2" = 189, "3" = 195, "4" = 199, "5" = 199, "6" = 210, "7" = 198 }, source_units = 229 }
-"0110" = { commands_by_row = { "0" = 109, "1" = 116, "2" = 118, "3" = 119 }, source_units = 139 }
-"01101001" = { commands_by_row = { "0" = 147, "1" = 154, "2" = 156, "3" = 157, "4" = 158, "5" = 159, "6" = 157, "7" = 164 }, source_units = 159 }
-"0110100110010110" = { commands_by_row = { "0" = 185, "1" = 192, "2" = 194, "3" = 195, "4" = 196, "5" = 197, "6" = 195, "7" = 202, "8" = 198, "9" = 199, "10" = 197, "11" = 204, "12" = 195, "13" = 202, "14" = 204, "15" = 205 }, source_units = 179 }
-"1101001101101101" = { commands_by_row = { "0" = 193, "1" = 199, "2" = 222, "3" = 202, "4" = 226, "5" = 230, "6" = 202, "7" = 208, "8" = 234, "9" = 236, "10" = 233, "11" = 241, "12" = 202, "13" = 208, "14" = 231, "15" = 211 }, source_units = 314 }
+"00001100" = { commands_by_row = { "0" = 152, "1" = 157, "2" = 163, "3" = 162, "4" = 170, "5" = 169, "6" = 162, "7" = 167 }, source_units = 242 }
+"00110110" = { commands_by_row = { "0" = 148, "1" = 153, "2" = 158, "3" = 169, "4" = 167, "5" = 156, "6" = 176, "7" = 185 }, source_units = 255 }
+"0110" = { commands_by_row = { "0" = 116, "1" = 120, "2" = 122, "3" = 125 }, source_units = 153 }
+"01101001" = { commands_by_row = { "0" = 152, "1" = 156, "2" = 158, "3" = 161, "4" = 160, "5" = 163, "6" = 161, "7" = 165 }, source_units = 171 }
+"0110100110010110" = { commands_by_row = { "0" = 188, "1" = 192, "2" = 194, "3" = 197, "4" = 196, "5" = 199, "6" = 197, "7" = 201, "8" = 198, "9" = 201, "10" = 199, "11" = 203, "12" = 197, "13" = 201, "14" = 203, "15" = 206 }, source_units = 189 }
+"1101001101101101" = { commands_by_row = { "0" = 188, "1" = 193, "2" = 199, "3" = 198, "4" = 206, "5" = 215, "6" = 198, "7" = 203, "8" = 213, "9" = 222, "10" = 234, "11" = 229, "12" = 198, "13" = 203, "14" = 209, "15" = 208 }, source_units = 325 }
 "11111110" = { commands_by_row = { "0" = 152, "1" = 151, "2" = 151, "3" = 150, "4" = 149, "5" = 148, "6" = 146, "7" = 138 }, source_units = 162 }
 
 [schemes]
@@ -53,50 +46,16 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "0ccceb325f7e16f4f353aa36e1b6ebde9f9dd8d8"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 517, after = 360, unit = "cells" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "The counted layout raced only on a table symmetric in its essential inputs. Inputs the table cannot tell apart now share a stage weight (generation.projection.counted_lookup), the copied answers by a count a class; the witness is 432 -> 358 chars. Chars at n=6, 8, 10, 12: the even inputs' count above the odd ones' 851 -> 598, 1,292 -> 852, 1,959 -> 1,138, 3,586 -> 1,456; the first half's count above the second's 716 -> 598, 1,198 -> 1,198, 1,964 -> 1,138, 3,600 -> 1,456; majority and random 1847+n unchanged. Of 10,749 corpus tables 901 programs changed, their 32,112 rows right: all shorter (best 54.7%), 850 smaller by area and none larger. 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 1 wrong. First recorded at 517 -> 423 cells (2026-12-22, 941dffefd); later changes took the rest."
-
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 12, rule = "parity" }
-source = { value = 288, unit = "cells" }
+source = { value = 320, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "A block of cells a state reads an input at run time and its exits lead to the next state's (walk.py), raced by area in the default dialect. Cells before any walk and now at n=8 / 12 / 14: two adjacent ones 1,265 -> 288 / 3,744 -> 342 / 7,904 -> 360, contains 101 1,265 -> 342 / 3,744 -> 396 / 7,904 -> 414, contains 0110 1,320 -> 396 / 3,818 -> 450 / 8,432 -> 468, divisible by 7 1,045 -> 702 / 2,030 -> 754 / 2,512 -> 780, majority 770 -> 350 / 1,582 -> 490 / 2,096 -> 560, parity 770 -> 234 / 1,582 -> 288 / 2,096 -> 306. Inputs may be read before the loop, each at its place, so two numbers' bits come in step (generation.machine.machines): a < b 1,444 -> 522 / 3,818 -> 680 / 8,432 -> 720, a = b 1,320 -> 450 / 3,818 -> 558 / 7,904 -> 630, a + b carries 1,265 -> 468 / 3,818 -> 630 / 8,432 -> 684, a with more ones than b 847 -> 540 / 1,582 -> 840 / 2,096 -> 1,040. Against blocks that read each input themselves and left for an end's mark, 521 corpus tables: 403 changed, none in more cells, 284,229 -> 209,488, 2,402 of their rows right; 440 walks of random machines in each order, 3,184 rows right. A lane's turn two columns past another exit's skip looped the column search forever until a second skip was added."
-
-[ablations.counted_layout_20261203]
-kind = "measurement"
-witness = { arity = 8, rule = "and" }
-source = { value = 224, unit = "cells" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-03
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "Every symmetric table races the narrow copy and branch stages with unit weights and n + 1 answers by area; no added runtime state. At n=8 AND falls from 6426 to 770 cells and 5185 to 604 chars; n=10 parity from 13741 to 748 chars. Over every symmetric table at n=1..9 it is no larger. It lengthens the longest row to 50n + 24 at n <= 2 and the n=1 workspace to 746 bits. Both dialects passed all rows. The walk takes the witness since (770 -> 224 cells); this layout still wins two classes whose answers by count are random, n=12 in 2,590 cells."
-
-[ablations.plain_audit_20261224]
-kind = "measurement"
-witness = { arity = 8, rule = "and" }
-source = { value = 224, unit = "cells" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "A separate count route for symmetric tables removed: the signed sums find the same unit weights, and no program changes on 592 tables at n=1..13, default and balanced, nor in the old dialect."
+notes = "A block of cells a state reads an input at run time and its exits lead to the next state's (walk.py): 0.371 of the lookup's area over the 12 benchmark tables, six of them smaller. Cells at n=8 / 12: parity 256 / 320, multiples of three 288 / 342, three 1s in a row 352 / 416, majority 350 / 490, balanced brackets 550 / 748, one input selecting another 1,144 / 2,550, against 1,638 / 7,975 for the lookup."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -126,7 +85,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 259
+size = 297
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -135,7 +94,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2203
+size = 2962
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -144,7 +103,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 9560
+size = 21874
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -153,7 +112,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 25806
+size = 75775
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -163,13 +122,9 @@ version = 3
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 
 [resource_evidence.execution]
-# The longest row over every box the worst case does not beat, at any chain.
-# Symmetric tables race a counted layout of at most 50n + 24 commands, and few
-# states a walk that crosses its fixed blocks once an input.
-# A box has R = 2^a rows of C columns, RC <= T, and 4 stack columns at most:
-# area / RC >= 1 + 9/C and the stack's height is at least C/4, against
-# 1 + O(1/sqrt T) at R = 2C, so a shipped box has R, C and its chains in
-# O(sqrt T), and every block's path is linear in them.
+# A box has R rows of C columns, RC = T.  Its stack's height and every block's
+# path are linear in R + C, and the least area has both in O(sqrt T).  A walk
+# crosses its fixed blocks once an input.
 growth = "sqrt T"
 unit = "steps"
 
@@ -191,38 +146,15 @@ tests = [
     "src/esolangs/languages/b_tapemark/tests/oracle_checks.py::check_raw_b_tapemark",
 ]
 
-[ablations.single_dialect_build_20261104]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "cells", value = 208 }
-scale = 1
-budget = 10
-band = "fast"
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Remove the discarded default-dialect build before the requested build. No generated source changes; both dialects match the previous bytes through n=3 at default and width=1, with every default row executed. A regression refuses any default-dialect call when old is requested. Existing bounds, pins and Size anchors stay unchanged. The earlier area_default derivation predates area_copy; current tests/formulas.py traces arbitrary run lengths, and proof_formulas.py bounds the area fold using c>=5 and r>=3. Corrected default-new-dialect execution derivation: Execution bound for the default new dialect: Te=2^m projected entries, S=ceil(Te/c), and stage weights sum to Te-1. The uncompacted folded count is Te+6Sc+8S-3c+44n-2+sum(4ceil(w/r)-6 for ceil(w/r)>=2), by the copy/stage accounting in tests/formulas.py; deleting blank rows or columns can only shorten it. For n>=2 all three copy candidates have c>=5 and r>=3. The area candidate is at most best: floor(sqrt(104T/(63n))) <= floor(sqrt(4T/3)) <= best, and best>=6n-3>=9 covers its floor5. Thus 3c<=18n-9+4T/3. With Sc<=Te+c, S<=Te/c+1, and turn sum<=4(Te-1)/r, the count is at most149Te/15+3c+44n+6 <=169T/15+62n-3, below15T+62n+9. At n=1 the folded copy choices2/3/5 have weight1 and no multi-run penalty; the same count is at most67, below101. The narrow bound remains13N+2Te+37n+9<=15T+37n+9 since N=max(Te,n+1)<=T. Wide remains4T+42n+5; constants take2n+2. This covers the area candidate's run3 without the former invalid run>=9 assumption. "
-
-[ablations.second_fold_20261220]
-kind = "measurement"
-witness = { arity = 14, rule = "random", seed = 1847 }
-source = { value = 10106, unit = "cells" }
-budget = 30
-band = "fast"
-rows = [0, 770, 7793, 13532, 16380, 16383]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "A cell holds four rows: a digit, blank or one of 13 letters, each letter with its own chain of compares.  The way back passes a pipe for each chain above it, then one for each step of the first two inputs, so the marker stands on the answer in a small table.  Against one fold, random tables seed 1847: 4,860 to 4,816 cells at n=12, 7,384 to 6,768 at n=13, 12,690 to 10,106 at n=14, 22,092 to 15,288 at n=15, 41,554 to 25,850 at n=16; tables of three or four subtable kinds 17-34% at n=12..14.  Below n=10 it won 2 of 600 tables by 0.1% at most, so it races from ten inputs.  Row 0 at n=16 takes 6,092 commands against 4,935."
-
 [ablations.table_in_place_20261220]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14410, after = 4816, unit = "cells" }
+source = { before = 14410, after = 7975, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "The table was copied to the second grid, three cells an entry and a command or two each.  After a swap the second grid's | moves the program grid's marker, so the table stays put at one cell an entry, and the stages write about sqrt T pipes instead.  Folding the table over the first input halves it again: 0, 1, blank (filled by copying the input in) and N, whose compare flies north out of the table through a chain one compare longer than the N above it.  The stack of stages is cut into up to four columns.  Random tables, seed 1847, cells: 1,846 to 1,392 at n=8, 4,978 to 2,324 at n=10, 14,410 to 4,860 at n=12, 53,354 to 12,690 at n=14, 204,970 to 41,554 at n=16, before the second fold.  Unfolded alone: 2,880 at n=10, 6,681 at n=12, 74,752 at n=16 on one other random table each.  No larger on every table of n=2 and 3 and 81 of n=4..12, area or balanced side.  Steps fall from linear to sqrt T (n=8 bound 1,233 to 879) but rise at n=2..5 (235 to 281 at n=4); so do the bits (3,548 to 3,941 at n=4, 25,970 to 13,734 at n=8)."
+notes = "After a swap the second grid's | moves the program grid's marker, so the table stays put at one cell an entry and the stages write about sqrt T pipes. Over the 12 benchmark tables 0.331 of the state walk and decision tree alone, six of them smaller. Random tables, seed 1847, cells: 1,638 at n=8, 3,332 at 10, 7,975 at 12, 22,550 at 14, 74,752 at 16. The baseline copied the table to the second grid, three cells an entry."

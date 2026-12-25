@@ -43,8 +43,13 @@ def plain(table: str) -> str:
     )
 
 
+def _every_input(_: str, n: int) -> list[int]:
+    return list(range(n))
+
+
 ROUTES = {
+    "constants": ("constant_output", None),
+    "ignored inputs": ("essential_inputs", _every_input),
     "in-place lookup": ("in_place", None),
-    "signed weights": ("signed_sums", ()),
     "state walk": ("walks", ()),
 }
