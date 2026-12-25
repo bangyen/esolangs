@@ -7,7 +7,7 @@ admitted = 2026-10-27T11:07:52+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "every input is read first, then a diagram of shared subtables jumps on the held bits, in any of four orders; a small state machine is walked a block of lines a state"
+qualification = "every input is read first, then a diagram of shared subtables jumps on the held bits, in any of four orders, or on the first of them to a bank of eight-row words loaded into registers; a small state machine is walked a block of lines a state"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 10, "7" = 10 }, source_units = 83 }
@@ -61,7 +61,7 @@ construction = "esolangs.languages.iebel.generator:iebel_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2673
+size = 1961
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.iebel.generator:iebel_request"
@@ -74,7 +74,7 @@ version = 3
 construction = "esolangs.languages.iebel.generator:iebel_request"
 
 [resource_evidence.execution]
-# The reads, then at most two commands an input; a walk takes six an input.
+# The reads, then at most two commands an input; a word counts down in O(1); a walk takes six an input.
 growth = "poly n"
 unit = "commands"
 
@@ -99,7 +99,7 @@ tests = [
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2673, unit = "chars" }
+source = { value = 1961, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -110,10 +110,10 @@ notes = "Every input is read into its own register, then a reduced diagram in on
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2673, unit = "chars" }
+source = { value = 1961, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.iebel.generator:iebel_request"
-notes = "On the 12 benchmark tables at n=8, 10 and 12 the diagram over held inputs is the base and two routes stay: orders 0.840, the state walk 0.797. Holding every input is shorter than the diagram that reads as it goes on all 36, so that one is gone with its falls into a child, its spill of the last read and its split. Beside the two routes the word registers price 0.969 and the weight sums 0.952. Banks of suffix words went before. The 36 programs are 16.3% longer in all, 116% at most; totals at n=2, 3 and 4 are 18.6%, 6.0% and 3.8% longer. A random table: n=12 5,196 -> 8,524."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 the diagram over held inputs is the base and three routes stay: orders 0.842, the state walk 0.797, and word registers 0.982, but 0.728 on three random tables at n=12. Holding every input is shorter than the diagram that reads as it goes on all 36, so that one is gone with its falls into a child, its spill of the last read and its split. The word registers hold every input too and keep to odd numbers; what an order of the loads, one-digit registers and banks that run on into the next could each save is 6.5%, 5.2% and 7.2% at most on the random tables. The weight sums price 0.952. Banks of suffix words went before. Random tables at n=12: 8,483 -> 6,195, 8,392 -> 6,100 and 8,551 -> 6,219."

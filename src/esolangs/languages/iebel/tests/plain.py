@@ -51,5 +51,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: [*range(n)]),
     "shared subtrees": ("SubtreeDiagram", _unshared),
     "orders": ("named_orders", lambda inputs: [inputs]),
+    "word registers": ("_banked", None),
     "state walk": ("machine", None),
 }
