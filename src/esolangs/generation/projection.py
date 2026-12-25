@@ -563,47 +563,6 @@ def split_tables(table: str, n: int) -> Iterator[tuple[int, str, str]]:
                 yield m, bits, "".join(names)
 
 
-def split_chains(table: str, n: int) -> Iterator[tuple[str, ...]]:
-    """Yield the tables of each split, then of longer chains of splits.
-
-    Every table after the first reads the bit before it, then its own inputs,
-    of which at least one matters.  A chain of three or more tables has the
-    fewest entries of its length; the lengths stop where that stops falling.
-    ``f(x) ^ g(y) ^ h(z)`` over thirds is 2^(n/3) entries and twice that twice.
-    """
-    points = []
-    for m, bits, rest in split_tables(table, n):
-        half = len(rest) // 2
-        if len({*rest[:half]}) > 1 or len({*rest[half:]}) > 1:
-            points.append(m)
-            yield bits, rest
-    # Fewest entries of the first tables up to each point, and their points.
-    ends: dict[int, tuple[int, tuple[int, ...]]] = {m: (1 << m, (m,)) for m in points}
-    fewest = min((size + (2 << n - m) for m, (size, _) in ends.items()), default=0)
-    while ends:
-        ends = {
-            m: min((ends[k][0] + (2 << m - k), (*ends[k][1], m)) for k in before)
-            for m in points
-            if (before := [k for k in ends if k < m])
-        }
-        total, chain = min(
-            ((size + (2 << n - m), at) for m, (size, at) in ends.items()),
-            default=(fewest, ()),
-        )
-        if total >= fewest:
-            return
-        fewest = total
-        tables, rest = [], table
-        for m in chain:
-            size = 1 << (n - m)
-            names: dict[str, str] = {}
-            blocks = (rest[at : at + size] for at in range(0, len(rest), size))
-            bits = "".join(names.setdefault(b, str(len(names))) for b in blocks)
-            tables.append(bits)
-            rest = "".join(names)
-        yield (*tables, rest)
-
-
 def split_lookups(
     projected: WeightedLookup,
     price: Callable[[WeightedLookup], int],

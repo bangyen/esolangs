@@ -292,19 +292,6 @@ def ranked(
     return moves, [bool(found.answers[state]) for state in old], code[found.start]
 
 
-def machines(
-    table: str, n: int, states: int = STATES
-) -> Iterator[tuple[list[int], Machine]]:
-    """Yield the walks a machine answers: the inputs as given, their halves in step.
-
-    Each is walked from both ends: from the last input a sum carries one bit
-    in four states, where from the first it takes five.
-    """
-    for order in named_orders(range(n)):
-        if found := machine(read_at(table, order, n), states):
-            yield order, found
-
-
 def state_cells(found: Machine, first: int, shift: int = 0) -> str:
     """Return three cells a state: its moves on 0 and on 1, and its answer.
 

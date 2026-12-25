@@ -17,17 +17,6 @@ def _seeded(n: int, seed: int) -> str:
     return f"{random.Random(7919 * seed + n).getrandbits(width):0{width}b}"
 
 
-# language-owners: ["BFStack"]
-def _bfstack_worst(n: int) -> str:
-    """Keep one repeat in an alternating block beneath every wide one arm."""
-    if n == 1:
-        return "10"
-    table = "11" + "01" * ((1 << (min(n, 8) - 1)) - 1)
-    while len(table) < 1 << n:
-        table = "1" * len(table) + table
-    return table
-
-
 def _morse(a: str, b: str, n: int) -> str:
     """Blocks ``a``, ``b`` in Thue-Morse order: halves both maximal, distinct."""
     for _ in range(n - 2):
