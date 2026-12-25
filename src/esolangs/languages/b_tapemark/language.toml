@@ -14,7 +14,7 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell a row; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the bounds are the default swap_marker dialect's: the old one runs a decision tree of T log T cells, a halt a leaf, verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
+qualification = "the table stays on the program grid, a cell a row; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the old swap_marker dialect runs the same lookup, its stages a row and a column out, and a decision tree to two inputs; verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 152, "1" = 151, "2" = 151, "3" = 150, "4" = 149, "5" = 148, "6" = 146, "7" = 138 }, source_units = 162 }
@@ -135,6 +135,8 @@ growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
+# swap_marker="old", random tables: 7.05, 3.52, 2.06 and 1.43 cells a row at
+# n=8, 10, 12 and 14 by the lookup; 112, 126, 140 and 154 by the tree alone.
 growth = "linear"
 unit = "cells"
 

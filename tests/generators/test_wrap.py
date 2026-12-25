@@ -350,6 +350,9 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
     if name == "inject":
         # A random table takes the halving, which bands; parity takes the tree.
         tables = {**tables, "random5": "11011111100100101001101110111000"}
+    if name == "b_tapemark":
+        # The other tables fit every tested width.
+        tables = {**tables, "random5": "11011111100100101001101110111000"}
     if name == "thue":
         # Few-state tables are walked and fit; the last is laid out in chunks.
         dense5 = "11011111100100101001101110111000"

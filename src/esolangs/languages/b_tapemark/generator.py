@@ -1,11 +1,13 @@
 r"""B-tapemark Boolean program generator: a decision tree, a lookup or a walk.
 
-The tree runs in both dialects, a halt a leaf.  In the default one, tables of
-two inputs or more take the least area of three layouts.  The lookup leaves the
-table in the program and moves the program grid's marker over it from a program
-the stages write on the second grid (:mod:`.in_place`).  A table few states
-answer loops over a block of cells a state (:mod:`.walk`): n=12 two adjacent
-ones 368 cells against 7,975.  Constants read every input and print a literal.
+The tree has a halt a leaf.  The lookup leaves the table in the program and
+moves the program grid's marker over it from a program the stages write on the
+second grid (:mod:`.in_place`).  Under ``swap_marker='old'`` the tree serves one
+and two inputs, where it is smaller, and the lookup the rest.  The default
+dialect takes the least area of the lookup from two inputs and a walk, else the
+tree: a table few states answer loops over a block of cells a state
+(:mod:`.walk`): n=12 two adjacent ones 368 cells against 7,975.  Constants read
+every input and print a literal.
 
 Size:
     The default dialect (swap_marker='new'), in cells unless noted:
@@ -13,9 +15,11 @@ Size:
     Constants: 2n + 2 cells in one row.
     n=8 and: 242 chars; n=10 parity: 297 chars; n=10 random 1847: 2,962 chars;
     n=14 random 1847: 21,874 chars; n=16 random 1847: 75,775 chars
+    Under ``old`` too the lookup is O(T): 1.43 cells a row at n=14, the tree 154.
 
 Decisions:
-    With a ``width`` the lookup takes ten columns or more, the tree n + 8.
+    With a ``width`` the lookup takes ten columns or more, eleven under
+    ``old``; the tree n + 8.
 """
 
 from __future__ import annotations
@@ -94,15 +98,15 @@ def b_tapemark(
     if (answer := constant_output(truth_table)) is not None:
         return _constant(answer, n, width)
     candidates = []
-    if swap_marker == "new":
-        used = essential_inputs(truth_table, n)
-        lookup = input_weights(truth_table, n, essential=used)
-        # The tree is smaller at one input.
-        if n > 1 and (layout := in_place(lookup, width, balance=balance)):
-            candidates.append(layout)
+    old = swap_marker == "old"
+    lookup = input_weights(truth_table, n, essential=essential_inputs(truth_table, n))
+    # The tree is smaller at one input, and under ``old`` over all at two.
+    if n > 1 + old and (layout := in_place(lookup, width, balance=balance, old=old)):
+        candidates.append(layout)
+    if not old:
         best = min(map(grid_area, candidates), default=1 << 30)
         candidates += walks(truth_table, n, best, balance=balance)
-    # The lookup is ten columns at its narrowest, no more than the tree here.
+    # The lookup at its narrowest is no wider than the tree where both could run.
     if not candidates:
         candidates.append(_tree(truth_table, n, swap_marker))
     if width is not None:

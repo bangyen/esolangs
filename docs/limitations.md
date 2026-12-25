@@ -686,12 +686,7 @@ k >= n - 2 log n, n log n characters each.
 - B-tapemark: the spec leaves the marker moved after a swap ambiguous.
   The alternate reading caused 147 of 218 rows from the default generator
   to hang. Both readings now have a registered dialect with a generator.
-  The alternate marker offset depends on both turn headings, so the
-  experimental common layout used a cancelling lane and an intercept.
-  Its wide prototype worked under both readings at about 30% larger size.
-  Its strip-width rule cuts area 46.8% at n=8 and 12.5% at n=14, for
-  +23.9% commands and +57.0% text at n=8. It is one closed-form candidate:
-  no search, table or cap.
+  They share the lookup, its stages a row and a column out under the alternate.
 - Quassaunt rejects the separate `%%Multithread` extension.
 - SendStuff implements the base language; its separate extended version
   adds `/` commands, node sets, fragments and strings.

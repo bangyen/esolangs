@@ -116,8 +116,10 @@ def test_render_is_the_bounding_box() -> None:
 
 @pytest.mark.medium
 @pytest.mark.parametrize("balance", [False, True])
-def test_in_place_takes_every_input_subset(*, balance: bool) -> None:
+@pytest.mark.parametrize("dialect", ["new", "old"])
+def test_in_place_takes_every_input_subset(dialect: str, *, balance: bool) -> None:
     """Every row with each subset of five inputs ignored."""
+    old = dialect == "old"
     n = 5
     rng = random.Random(5)
     for used in range(1, 1 << n):
@@ -125,12 +127,14 @@ def test_in_place_takes_every_input_subset(*, balance: bool) -> None:
         while len(essential_inputs(table or "0" * 32, n)) != used.bit_count():
             entries = [rng.choice("01") for _ in range(1 << n)]
             table = "".join(entries[row & used] for row in range(1 << n))
-        program = in_place(input_weights(table, n), balance=balance)
-        assert _evaluate("B-tapemark", program, inputs=n) == table
+        program = in_place(input_weights(table, n), balance=balance, old=old)
+        for row, answer in enumerate(table):
+            assert execute(program, f"{row:0{n}b}", dialect) == (answer, n)
 
 
 @pytest.mark.medium
-def test_every_box_walks_its_table() -> None:
+@pytest.mark.parametrize("dialect", ["new", "old"])
+def test_every_box_walks_its_table(dialect: str) -> None:
     """Each number of columns, in its priced box."""
     n = 7
     table = f"{random.Random(7).getrandbits(1 << n):0{1 << n}b}"
@@ -146,13 +150,30 @@ def test_every_box_walks_its_table() -> None:
     areas = []
     for bits in range(n):
         columns = 1 << bits
-        program = _draw(weights, table, columns)
-        width, height = _size(weights, columns, len(table) // columns)
+        program = _draw(weights, table, columns, dialect == "old")
+        rows_drawn = len(table) // columns
+        width, height = _size(weights, columns, rows_drawn, dialect == "old")
         assert (grid_width(program), program.count("\n") + 1) == (width, height)
         areas.append(width * height)
         for row in rows:
-            assert execute(program, f"{row:0{n}b}") == (table[row], n)
-    assert grid_area(tools.b_tapemark(table)) == min(areas)
+            assert execute(program, f"{row:0{n}b}", dialect) == (table[row], n)
+    chosen = tools.b_tapemark(table, swap_marker=dialect)
+    assert grid_area(chosen) == min(areas)
+
+
+@pytest.mark.medium
+def test_the_old_dialect_keeps_eleven_columns_and_linear_cells() -> None:
+    """The tree alone takes 112 to 126 cells a row at these arities."""
+    for n, most in ((8, 7.1), (10, 3.6)):
+        table = "".join(random.Random(n).choices("01", k=1 << n))
+        for width in (None, 1, 20):
+            program = tools.b_tapemark(table, width, swap_marker="old")
+            if width is None:
+                assert grid_area(program) < most * len(table)
+            else:
+                assert grid_width(program) <= max(width, 11)
+            for row in (0, 1, len(table) // 3, len(table) - 1):
+                assert execute(program, f"{row:0{n}b}", "old") == (table[row], n)
 
 
 @pytest.mark.medium
