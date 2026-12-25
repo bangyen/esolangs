@@ -5,25 +5,19 @@ the last chunk into its own, and at the far counter the beam turns back for the
 next row only while that counter lasts.  Each row takes one off the counter it
 leaves, so the two hold half the chunk index each.
 
-A cell holds two answers as a depth below zero, modulo four, so that every cell
-but the picked one stays negative and out of the final print.
+A cell holds two answers as a depth below zero, so that every cell but the picked
+one stays negative and out of the final print.
 """
 
 from esolangs.generation.projection import essential_inputs, read_at
-from esolangs.generation.two_counters import TOP_LEVEL, levels
 from esolangs.languages.laserfuck._reader import _LASER_BIAS
 
-#: A pair's depth modulo four.  A last input of 0 takes one off, leaving 2 or 3
-#: modulo four for an answer of one.
-_DEPTH = {"00": 1, "01": 2, "11": 3, "10": 0}
+#: A pair's depth.  A last input of 0 takes one off, leaving 2 or 3 for an
+#: answer of one.
+_DEPTH = {"00": 1, "01": 2, "11": 3, "10": 4}
 _MIRROR = str.maketrans("{}", "}{")
 #: Leave a digit as -1 for zero or 0 for one.
 _READ = "," + "-" * (_LASER_BIAS + 1)
-
-
-def chunk_splits(inputs: int) -> tuple[int, ...]:
-    """Return the chunk inputs to try: near-square grids are the smallest."""
-    return tuple(sorted({(inputs - 1) // 2, inputs // 2}))
 
 
 class _Beam:
@@ -123,11 +117,11 @@ def _pick() -> list[str]:
     rows = {0: dict(enumerate("#v)->")), 1: dict(enumerate(" }>+"))}
     rows[0][6], rows[1][6] = "}", "^"
     col = 7
-    for count in range(TOP_LEVEL + 1):
+    for count in range(5):
         row = count % 2
-        one = "+" * (count % 4 in (2, 3))
+        one = "+" * (count in (2, 3))
         more = "+" * (count > 0)
-        if count < TOP_LEVEL:
+        if count < 4:
             text = f"{more}#{'^' if row else 'v'}){one}x"
             turn = col + len(more) + 1
             rows[1 - row][turn] = "}"
@@ -147,34 +141,10 @@ def _change(amount: int) -> str:
     return "-" * amount if amount > 0 else "+" * -amount
 
 
-def _paths(places: list[list[int]]) -> list[list[int]]:
-    """Choose each cell's depth in every chunk, then again to even the rows.
-
-    The widest row sets the grid's width, so the second choice prices a move by
-    how near that its row already is.
-    """
-    paths = [levels(place, low=1) for place in places]
-    chunks = range(1, len(places[0]))
-    used = [sum(abs(path[i] - path[i - 1]) for path in paths) for i in chunks]
-    even = []
-    for place, path in zip(places, paths, strict=True):
-        for i in chunks:
-            used[i - 1] -= abs(path[i] - path[i - 1])
-        full = max(used) - 4
-        weights = [1, *(3 + 3 * max(0, u - full) ** 2 for u in used)]
-        even.append(levels(place, weights, low=1))
-        for i in chunks:
-            used[i - 1] += abs(even[-1][i] - even[-1][i - 1])
-    return min(
-        paths,
-        even,
-        key=lambda rows: max(sum(abs(p[i] - p[i - 1]) for p in rows) for i in chunks),
-    )
-
-
-def laserfuck_chunks(truth_table: str, n: int, split: int) -> str:
-    """Look the row up, ``split`` of its inputs counting the chunks."""
+def laserfuck_chunks(truth_table: str, n: int) -> str:
+    """Look the row up, the first half of its inputs counting the chunks."""
     kept = essential_inputs(truth_table, n)
+    split = (len(kept) - 1) // 2
     gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
     table = read_at(truth_table, kept, n)
     count, ahead, beside = gaps[:split], gaps[split:-2], gaps[-2:]
@@ -182,9 +152,9 @@ def laserfuck_chunks(truth_table: str, n: int, split: int) -> str:
     width = 2 * cells
     # A zero input adds to the counters, so chunks run from the last back.
     starts = range(len(table) - width, -1, -width)
-    paths = _paths(
-        [[_DEPTH[table[at + 2 * cell :][:2]] for at in starts] for cell in range(cells)]
-    )
+    paths = [
+        [_DEPTH[table[at + 2 * cell :][:2]] for at in starts] for cell in range(cells)
+    ]
     moves = [
         [_change(path[i] - path[i - 1]) for path in paths] for i in range(1, chunks)
     ]

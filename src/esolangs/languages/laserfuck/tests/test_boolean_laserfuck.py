@@ -54,7 +54,7 @@ class TestLaserFuck:
         for witness in construction_boundaries("LaserFuck")["tree_to_weighted_lookup"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            snaked = module._laserfuck_snaked(table)
+            snaked = module._laserfuck_lookup(table, n)
             assert artifact.source == snaked
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
@@ -70,7 +70,7 @@ class TestLaserFuck:
                 "".join(str((i * 73 + i // 3) & 1) for i in range(size)),
             )
             for table in tables:
-                program = module._laserfuck_snaked(table, paired=False)
+                program = module._laserfuck_lookup(table, n)
                 for combo in range(size):
                     bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
                     for heading in range(4):
@@ -92,8 +92,8 @@ class TestLaserFuck:
 
     @pytest.mark.medium
     @pytest.mark.parametrize("used", [(0, 1), (0, 2, 3), (1, 2, 4, 5)])
-    def test_paired_answers_at_every_row_and_heading(self, used) -> None:
-        """Each cell holds two answers; ignored reads may follow the last."""
+    def test_the_lookup_answers_at_every_row_and_heading(self, used) -> None:
+        """Ignored reads may come first, between or last."""
         rng = random.Random(len(used))
         small = (
             "0110" if len(used) == 2 else "".join(rng.choices("01", k=1 << len(used)))
@@ -104,7 +104,7 @@ class TestLaserFuck:
             for row in range(1 << n)
         )
         for square in (False, True):
-            program = boolean._laserfuck_snaked(table, square=square)
+            program = boolean._laserfuck_lookup(table, n, square=square)
             for row in range(1 << n):
                 got = run_laserfuck(program, list(f"{row:0{n}b}"), row % 4)
                 assert got == table[row]
@@ -112,56 +112,49 @@ class TestLaserFuck:
     @pytest.mark.medium
     @pytest.mark.parametrize("ignored", [(), (0,), (3,), (4, 8), (9,)])
     def test_a_chunk_a_row_at_every_heading(self, ignored) -> None:
-        """Both splits answer, ignored reads included."""
-        from esolangs.languages.laserfuck import _chunks
-        from esolangs.languages.laserfuck.interpreter import _Machine
-        from esolangs.runtime.randomness import FirstDraw
-        from tests.support.event_io import count_steps
-
+        """Ignored reads included."""
         used = [i for i in range(10) if i not in ignored]
         inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
         table = "".join(
             inner[int("".join(f"{row:010b}"[i] for i in used), 2)]
             for row in range(1 << 10)
         )
-        for split in _chunks.chunk_splits(len(used)):
-            program = _chunks.laserfuck_chunks(table, 10, split)
-            assert program.startswith(" }}},")
-            for row in range(0, 1 << 10, 73):
-                for heading in range(4):
-                    machine = _Machine(
-                        program.split("\n"),
-                        ScriptedIO(f"{row:010b}"),
-                        FirstDraw(heading),
-                    )
-                    count_steps(machine, 10_000_000)
-                    machine.step()
-                    assert machine.io.getvalue() == table[row]
+        self._assert_chunks(table, range(0, 1 << 10, 73), range(4))
 
-    @pytest.mark.parametrize(("n", "split"), [(8, 2), (9, 3), (10, 4)])
-    def test_chunks_one_answer_apart_clear_the_west_lane(self, n, split) -> None:
-        """The ring needs a column more than one-step moves do (hung in 2.9.0)."""
+    @staticmethod
+    def _assert_chunks(table: str, rows: range, headings: range) -> None:
         from esolangs.languages.laserfuck._chunks import laserfuck_chunks
+        from esolangs.languages.laserfuck.interpreter import _Machine
+        from esolangs.runtime.randomness import FirstDraw
+        from tests.support.event_io import count_steps
 
-        size = 1 << (n - split)
-        chunk = random.Random(9).getrandbits(size)
-        table = "".join(
-            f"{chunk ^ ((1 << at) - 1):0{size}b}" for at in range(1 << split)
-        )
-        program = laserfuck_chunks(table, n, split)
-        for row in (0, 77, (1 << n) - 1):
-            result = esolangs.run(
-                "LaserFuck",
-                program,
-                stdin=f"{row:0{n}b}",
-                seed=2,
-                limits=esolangs.ExecutionLimits(max_steps=30_000),
-            )
-            assert result.unwrap().output == table[row]
+        n = len(table).bit_length() - 1
+        program = laserfuck_chunks(table, n)
+        assert program.startswith(" }}},")
+        for row in rows:
+            for heading in headings:
+                machine = _Machine(
+                    program.split("\n"), ScriptedIO(f"{row:0{n}b}"), FirstDraw(heading)
+                )
+                count_steps(machine, 100_000)
+                machine.step()
+                assert machine.io.getvalue() == table[row]
+
+    @pytest.mark.medium
+    @pytest.mark.parametrize("n", [8, 10, 11])
+    def test_chunks_that_change_by_one_answer_halt(self, n: int) -> None:
+        """A grid as wide as its changes alone left the ring no room: it hung."""
+        split = (n - 1) // 2
+        cells = [0] * (1 << n - split)
+        chunks = []
+        for chunk in range(1 << split):
+            chunks.append("".join(map(str, cells)))
+            cells[2 * chunk % len(cells) + chunk % 2] ^= 1
+        self._assert_chunks("".join(chunks[::-1]), range(0, 1 << n, 37), range(1))
 
     def test_a_chunk_a_row_ships_from_nine_inputs(self) -> None:
         table = f"{random.Random(1847).getrandbits(1 << 10):0{1 << 10}b}"
-        assert grid_area(boolean.laserfuck(table)) == 3040
+        assert grid_area(boolean.laserfuck(table)) == 3204
 
     @pytest.mark.medium
     def test_a_snaked_arm_near_the_east_edge_starts_a_fresh_row(self) -> None:
@@ -171,7 +164,7 @@ class TestLaserFuck:
         # ignored, reaches it.
         base = format(random.Random(1847).getrandbits(256), "0256b")
         table = "".join(base[(r >> 7) << 5 | r & 31] for r in range(1 << 10))
-        program = boolean._laserfuck_snaked(table)
+        program = boolean._laserfuck_lookup(table, 10)
         for row in range(0, 1 << 10, 7):
             bits = [str((row >> (9 - i)) & 1) for i in range(10)]
             assert run_laserfuck(program, bits, 0) == table[row]
@@ -517,43 +510,11 @@ def test_overhead_funnel_executes_the_witness_tables(heading: int) -> None:
 
 @pytest.mark.medium
 def test_overhead_funnel_floor_and_corpus_size() -> None:
-    _check_shared_route()
     assert max(map(len, boolean.laserfuck("0110", 1).splitlines())) == 4
     assert len(boolean.laserfuck("0110", 1)) == 569
     assert sum(len(boolean.laserfuck(format(v, "04b"), 1)) for v in range(16)) == 9104
     assert (
         sum(len(boolean.laserfuck(format(v, "08b"), 1)) for v in range(256)) == 101511
-    )
-
-
-def _check_shared_route() -> None:
-    """The shared route answers at every heading, its bounds are exact."""
-    from esolangs.languages.laserfuck.shared import shared_bounds, shared_laserfuck
-    from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow, narrow_automaton
-
-    # mod3_narrow depends on two counts, so the counted lookup ships it;
-    # n = 6 checks the route itself, a four-state automaton that it ships.
-    table = mod3_narrow(6)
-    program = shared_laserfuck(table)
-    assert program is not None
-    for row in range(64):
-        bits = list(format(row, "06b"))
-        for heading in range(4):
-            assert run_laserfuck(program, bits, heading) == table[row]
-    assert shared_bounds(program, 6) == measure(
-        "LaserFuck", table, written=True, program=program
-    )
-    wide = narrow_automaton(14, 4, 1)
-    assert esolangs.generate("LaserFuck", wide).source == shared_laserfuck(wide)
-    wider = narrow_automaton(16, 4, 1)
-    assert len(esolangs.generate("LaserFuck", wider).source) == 7730
-    # Positive control: drop the answer's final increment, ones read zero.
-    at = program.rindex("+-x")
-    cut = program[:at] + "-" + program[at + 1 :]
-    assert any(
-        run_laserfuck(cut, list(format(row, "06b")), 0) != table[row]
-        for row in range(64)
     )
 
 
@@ -647,7 +608,7 @@ def test_constants_drain_before_dump_at_every_heading(n, bit) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("LaserFuck") == 79167
+    assert three_input_corpus_size("LaserFuck") == 79361
 
 
 def test_constant_analysis_reaches_dump(monkeypatch) -> None:

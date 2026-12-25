@@ -35,9 +35,7 @@ packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
 Blindfolded Arithmetic, Markont).
 Shakespeare: 83% is 820 `Remember` pushes at 4.98 of 5 bits; six-row words
 save 6.6% at best.  Lorry: unary depot steps (34%) and travel with fuel
-(36%) are at their floor; width and top level are optimal.  LaserFuck:
-cells cost 2.0 characters at the mod-4 minimum; padding, radix and reads
-together reach about 9%.  Dragon eater: the cell pass is 90%, at its level
+(36%) are at their floor; width and top level are optimal.  Dragon eater: the cell pass is 90%, at its level
 cap's optimum (top 15 saves 0.1%).  OwO: laps (61%) telescope and the
 counter's pad (32%) costs 7 a unit on the cyclic tape.  Piet: pushes are
 90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
@@ -199,8 +197,7 @@ word a line.  What remains is ~150-250 chars, under the 20% bar.
 Packed words (2^beta entries naming their expansion queue) ship from
 n=10 and lose 15% at n=8: 2^(2^beta) queues cost ~120 chars each.
 
-LaserFuck fell to 25.6 (from 30.7) after each lookup cell held
-two answers (15.1% of cells at n=8 on random tables, 32.2% at n=12).  Its per-input
+LaserFuck's per-input
 51-cell bias run has no shared form (2026-12-18): `,` overwrites, and the
 lookup reads each input into the table cell the earlier bits chose, so
 the tree's ring that normalizes fixed cells cannot serve it.

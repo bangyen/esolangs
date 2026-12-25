@@ -17,22 +17,25 @@ backlinks = 1
 admitted = 2022-06-10T10:23:41-04:00
 bf_derivative = true
 
+[catalogue]
+folding_ignored_read = "projection drops the input from the table, leaving one skipped read; the grid pads every row, so its column costs a character a row: 55 chars at n=8, 109 at most at n=9 and 46 at n=10, where a real input costs 45, 446 and 965"
+
 [proof_status]
 labels = ["finite lookup"]
-qualification = "above six inputs the pruned tree races a weighted lookup; from eight a lookup rewriting one chunk of cells a grid row races both"
+qualification = "the pruned tree races a lookup by a weighted sum of the inputs, few sums or the row number; from eight inputs a lookup rewriting one chunk of cells a grid row races both"
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 2436, "1" = 2436, "32" = 2441, "63" = 2465 }, source_units = 698 }
 "00000000000000000000000000000001" = { commands_by_row = { "0" = 2144, "1" = 2144, "16" = 2149, "31" = 2168 }, source_units = 532 }
 "00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
 "00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
-"00110110" = { commands_by_row = { "0" = 282, "1" = 278, "2" = 278, "3" = 274, "4" = 278, "5" = 274, "6" = 274, "7" = 270 }, source_units = 346 }
-"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 641, "1" = 645, "32" = 617, "63" = 609 }, source_units = 782 }
+"00110110" = { commands_by_row = { "0" = 278, "1" = 274, "2" = 282, "3" = 278, "4" = 274, "5" = 270, "6" = 278, "7" = 274 }, source_units = 346 }
+"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 691, "1" = 687, "32" = 661, "63" = 717 }, source_units = 874 }
 "0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
-"01101001" = { commands_by_row = { "0" = 282, "1" = 278, "2" = 278, "3" = 274, "4" = 278, "5" = 274, "6" = 274, "7" = 270 }, source_units = 346 }
-"0110100110010110" = { commands_by_row = { "0" = 371, "1" = 367, "2" = 367, "3" = 363, "4" = 367, "5" = 363, "6" = 363, "7" = 359, "8" = 367, "9" = 363, "10" = 363, "11" = 359, "12" = 363, "13" = 359, "14" = 359, "15" = 355 }, source_units = 450 }
-"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 911, "1" = 912, "64" = 842, "127" = 807 }, source_units = 1060 }
-"1101001101101101" = { commands_by_row = { "0" = 360, "1" = 356, "2" = 356, "3" = 352, "4" = 356, "5" = 352, "6" = 352, "7" = 348, "8" = 356, "9" = 352, "10" = 352, "11" = 348, "12" = 352, "13" = 348, "14" = 348, "15" = 344 }, source_units = 440 }
+"01101001" = { commands_by_row = { "0" = 278, "1" = 274, "2" = 282, "3" = 278, "4" = 274, "5" = 270, "6" = 278, "7" = 274 }, source_units = 346 }
+"0110100110010110" = { commands_by_row = { "0" = 363, "1" = 359, "2" = 367, "3" = 363, "4" = 359, "5" = 355, "6" = 363, "7" = 359, "8" = 367, "9" = 363, "10" = 371, "11" = 367, "12" = 363, "13" = 359, "14" = 367, "15" = 363 }, source_units = 450 }
+"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 1064, "1" = 1060, "64" = 1158, "127" = 1090 }, source_units = 1322 }
+"1101001101101101" = { commands_by_row = { "0" = 383, "1" = 379, "2" = 387, "3" = 383, "4" = 379, "5" = 375, "6" = 383, "7" = 379, "8" = 387, "9" = 383, "10" = 391, "11" = 387, "12" = 383, "13" = 379, "14" = 387, "15" = 383 }, source_units = 472 }
 "11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
 
 [ablations]
@@ -57,20 +60,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-18" }
 
-[ablations.counted_weights]
-kind = "replay"
-baseline_revision = "047f84779b6d1ebdebdcf1be1604dd113d64fca0"
-witness = { arity = 10, rule = "majority" }
-source = { before = 2888, after = 1164, unit = "cells" }
-seed = 2
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "The weighted lookup walks right by an input's weight on a 0 and lands on the answer, for any weights whose sum is the table length less one. Interchangeable inputs now share a weight (generation.projection.counted_lookup, lifted from Lorry, whose 10,749-program corpus is byte-identical): a class of g is a digit of g + 1 values, so a symmetric table presets n + 1 cells and keeps only the 51-cell bias an input. The flat and one-answer snaked lookups race it always; two answers a cell only when the last essential input is the lowest digit alone (paired on a shared digit, 01001001 reads row 0 as 1). cells/chars at n=4 / 8 / 10 / 12: parity 507/464 -> 492/450, 1680/1494 -> 948/888, 3306/3008 -> 1164/1096, 5085/3370 -> 1404/1326; majority 518/460 -> 492/450, 1400/1203 -> 948/888, 2888/2641 -> 1164/1096, 8364/7735 -> 1404/1326; majority of the first n-1 468/466 -> 456/412, 1232/1138 -> 912/850, 2070/1870 -> 1128/1058, 5096/4718 -> 1368/1288; first half's count above the second's 518/460 -> 516/472, 1400/1195 -> 975/916, 3040/2803 -> 1235/1166, 8364/7723 -> 1469/1392. The race is by area: corpus (notes/laserfuck-count/changed_check.py, step 7) 10,749 tables, 3,072 programs changed, their 102,504 rows right, 3,070 smaller by area (best 65.9%), none larger; by characters 2,895 shorter, 177 longer (worst +2.6%). Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right."
-
 [ablations.tree_race_20261203]
 kind = "measurement"
 witness = { arity = 6, rule = "and" }
@@ -81,47 +70,19 @@ band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "From n=7 race the existing tree against the weighted lookup by area, building it only when rows*(2n+1) is below the lookup area, so generation stays O(T). No added runtime state. AND at n=8 falls from 9705 to 1152 cells and 3095 to 90 bits; n=16 AND from 984713 to 3568 chars. The tree takes up to T+296n+682 steps (2762 for AND at n=7 against the lookup 1802), so execution, workspace and area are upper bounds from n=7. Since [ablations.counted_weights] the counted lookup takes AND from n=7 (n=8: 948 cells); the tree keeps it through n=6, 728 cells against the lookup 732."
+notes = "The tree races the lookups by area and is built only when rows*(2n+1) is below theirs, so generation stays O(T). It keeps AND through n=6 (728 cells); from n=7 a sum decides it."
 
 [ablations.chunk_rows_20261220]
-kind = "replay"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 11916, after = 7290, unit = "cells" }
-rows = [0, 1365, 2730, 4095]
-seed = 2
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-baseline_revision = "5769cc0e6bf00daa0df7b4692ba6bd04d6adae30"
-notes = "The tape held every pair of rows. It now holds one chunk, and each grid row crosses it once, turning it into the next; the beam goes on to the next row only while the counter at that edge lasts. Random tables: 6.6% n=8, 15.7% n=9, 27.2% n=10, 32.6% n=11, 38.8% n=12, 46.2% n=14, 50.6% n=16. Choosing the depths twice, the second time to even the rows, takes 4 to 6% off the area at n=10..14."
-
-[ablations.paired_answers]
-kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 7, rule = "random", seed = 1847 }
-source = { before = 1440, after = 1176, unit = "cells" }
-rows = [0, 1, 43, 127]
-seed = 2
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-19
-construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "A preset held one answer. Four depths hold two: the last read adds one for a 0 and the sum indexes 0, 0, 1, 1, 0, whose neighbours are the four pairs. Presets, steps and arms fall from 3.5 to 2.25 cells a row, and a five-row decoder replaces the last arm. Random tables save 10.0% of cells at n=6, 17.9% at n=7, 15.1% at n=8, 25.7% at n=9 and 32.2% at n=12. Four answers a cell would need 16 depths, 2.4 cells a row. The snake's area is about W*(run/(W-4) + rows), least at W = 4 + sqrt(4*run/rows), within 0-8% of the best width at n=4..13. The balanced build solves for a square, from a floor of 80 columns: mean side 27.3% smaller at n=10."
-
-[ablations.plain_audit_20261224]
 kind = "measurement"
-witness = { arity = 3, rule = "parity" }
-source = { value = 384, unit = "cells" }
-seed = 0
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 3204, unit = "cells" }
+seed = 2
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "The unsnaked weighted lookup removed: the snaked one folds the same presets, and no program changes on some 860 tables at n=1..12, default, balanced and at widths 20, 40 and 60. 384 cells is 346 characters."
+notes = "The tape holds one chunk of the answers, two a cell, and each grid row crosses it once, turning it into the next; the beam goes on to the next row only while the counter at that edge lasts. It saves 22.2% of the area over the 12 benchmark tables and shortens five; the random one at n=12 falls from 17732 to 8568 cells."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -144,7 +105,7 @@ version = 1
 arity = 4
 rule = "random"
 seed = 1847
-size = 440
+size = 472
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -153,7 +114,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 5
 rule = "random"
 seed = 1847
-size = 608
+size = 649
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -162,7 +123,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 6
 rule = "random"
 seed = 1847
-size = 782
+size = 926
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -171,7 +132,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2749
+size = 2805
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -179,7 +140,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 1250
+size = 1764
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -205,7 +166,7 @@ version = 3
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [resource_evidence.execution]
-# Lookup rows, snake, chunk rows and the shared row are each crossed once and a
+# Lookup rows, snake and chunk rows are each crossed once and a
 # tree path adds at most its rows: steps stay under the O(T) area shipped.
 growth = "linear"
 unit = "steps"

@@ -58,7 +58,6 @@ fish
 im_a_queue
 intercal
 kxgxyo
-laserfuck
 line
 malbolge
 minsky_swap

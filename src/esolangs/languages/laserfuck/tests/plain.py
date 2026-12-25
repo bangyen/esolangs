@@ -1,52 +1,54 @@
 r"""The simplest LaserFuck generator: a decision tree over inputs brought to 0 or 1.
 
-The first two columns turn any starting heading east.  Cell 1 counts 48 down off
-every input and ends at 0, the answer unless a leaf adds one; every other cell
-ends at -1, which is not printed.  Sections run east and return west.
+The first three columns turn any starting heading right.  Cell 0 counts 48 off
+cells 1..n and ends at 0, the answer unless a leaf adds one.  A nonzero cell
+turns the beam at ``v`` onto the row that starts below it, and a leaf brings
+every input under zero, where it is not printed.
 """
-
-#: Repeat what is between while the cell is set: back along the line below.
-_BACK = "#/)"
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    loop = ">-" * n + "<" * n + "-"
-    grid = [
-        " }}" + "+" * 8 + "}>++++++<-" + _BACK + "->v",
-        "|o^" + " " * 8 + "^" + " " * 10 + "{",
-        " _",
-        "v" + " " * 25 + "{",
-        "}" + ">," * n + "<" * n + "v",
-        "v" + " " * (3 * n) + "{",
-        "}}" + loop + _BACK + ">" * n + "v",
-        " ^" + " " * (len(loop) + 1) + "{",
-        "v" + " " * (len(loop) + n + 4) + "{",
-    ]
-    tree = [[" "] * (5 * n + 4) for _ in table]
+    reads = "," + ">," * (n - 1) + "<" * n
+    top = " }}}>++++++++}<++++++>-#/)" + reads + "}"
+    home = len(top) - 1
+    top += "->" * n + "-" + "<" * n + "#/)"
+    under = "|o^" + " " * 10 + "^" + " " * 10 + "{"
+    under = under.ljust(home) + "^" + " " * (3 * n + 2) + "{"
+    rows = [top, under, " _"]
 
-    def draw(top: int, column: int, entries: str) -> None:
-        if len(entries) == 1:
-            tree[top][column : column + 2] = "+x" if entries == "1" else "x "
+    def draw(at: int, column: int, first: int, depth: int) -> None:
+        """Write the subtree whose rows start at ``first``, entered on row ``at``."""
+        rows.extend([""] * (at + 1 - len(rows)))
+        rows[at] = rows[at].ljust(column)
+        if depth == n:
+            for bit in f"{first:0{n}b}"[::-1]:
+                rows[at] += "--<" if bit == "1" else "-<"
+            rows[at] += "+x" if table[first] == "1" else "x"
             return
-        half = len(entries) // 2
-        tree[top][column : column + 5] = "#v)-<"
-        tree[top + half][column + 1 : column + 5] = "}--<"
-        draw(top, column + 5, entries[:half])
-        draw(top + half, column + 5, entries[half:])
+        rows[at] += ">#v)"
+        draw(at, column + 4, first, depth + 1)
+        half = 1 << (n - 1 - depth)
+        nonlocal lowest
+        lowest += 1
+        rows.extend([""] * (lowest + 1 - len(rows)))
+        rows[lowest] = rows[lowest].ljust(column + 2) + "\\"
+        draw(lowest, column + 3, first + half, depth + 1)
 
-    # The last input is tested first.
-    draw(0, 1, "".join(table[int(f"{row:0{n}b}"[::-1], 2)] for row in range(1 << n)))
-    tree[0][0] = "}"
-    return "\n".join(grid + ["".join(line).rstrip() for line in tree])
+    lowest = 0
+    draw(0, len(top), 0, 0)
+    return "\n".join(rows)
+
+
+def _apart(table: str) -> list[list[int]]:
+    """Number every subtree of a level differently."""
+    n = len(table).bit_length() - 1
+    return [list(range(1 << depth)) for depth in range(n + 1)]
 
 
 ROUTES = {
-    "tree": ("_laserfuck_pool", None),
-    "snaked lookup": ("_laserfuck_snaked", None),
-    "chunks": ("laserfuck_chunks", None),
-    "signed weights": ("signed_sums", ()),
-    "split": ("chained_lookups", ()),
-    "state walk": ("walks", ()),
-    "shared subtrees": ("shared.shared_laserfuck", None),
+    "constants": ("constant_output", None),
+    "ignored inputs": ("subtree_ids", _apart),
+    "weighted lookup": ("_laserfuck_lookup", ...),
+    "chunks": ("laserfuck_chunks", ...),
 }
