@@ -29,14 +29,13 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    brainfuck: 191; oBrainfuck: 221; ROTfuck: 387
+    brainfuck: 191; ROTfuck: 387
     """,
     "halves": """
-    brainfuck: 862; Emblema: 1033; INTERCAL: 564; oBrainfuck: 937; Qrain: 2569;
-    Subleq: 704
+    brainfuck: 862; Emblema: 1033; INTERCAL: 564; Qrain: 2569; Subleq: 704
     """,
     "thirds": """
-    brainfuck: 1038; oBrainfuck: 1136
+    brainfuck: 1038
     """,
     "machine": """
     ///: 106; 1 + i: 88; 1-866-025-4037: 123; 3x: 225; 6-5: 85; _@/": 455; Back:
@@ -44,7 +43,7 @@ _SIZES = {
     BrainIf: 557; Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740;
     Container: 189; Decleq: 238; EGL: 115; Emblema: 408; Eval: 159; FALSE: 32;
     Flipscript: 169; Forbin: 236; IEBEL: 156; Inject: 141; INTERCAL: 403; Lorry:
-    662; Markont: 878; Nandypants: 132; oBrainfuck: 164; Painfuck: 74; Pilas: 106;
+    662; Markont: 878; Nandypants: 132; oBrainfuck: 169; Painfuck: 74; Pilas: 106;
     Qrain: 217; ROTfuck: 1004; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata:
     130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes: 119;
     Unsquare: 160; Very logical esolang: 554; Would you rather read IRC logs while

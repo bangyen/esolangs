@@ -11,11 +11,11 @@ bf_derivative = true
 folds_without_tree = true
 
 [catalogue]
-folding_constant = "a constant span is blank cells the walk steps over, trimmed at the far end; n=10 zero half 1,381 chars against 1,758 with a fold, sparse 1,203 against 1,580"
+folding_constant = "a constant span of zeros is cells the walk steps over, trimmed at the far end; elsewhere a cell pays for its rows, alike or not"
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "pairs of rows laid on the tape; a raw input sum walks to one under ordinal pairing, or over counts of ones, or tests parity; from eight a chunk updated between two counters races, as does a small state machine walked over the inputs, their halves in step if shorter"
+qualification = "two rows a cell, laid on the tape; a raw input sum walks to one under ordinal pairing and each later input moves the head by its place; a table few weighted sums settle keeps an answer a sum, and one few states answer is a loop over the inputs"
 
 
 [ablations]
@@ -32,12 +32,12 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-notes = "The counted walk took one stride a matching input, on a symmetric or one-row table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a raw input is added its weight over, the offset takes the 48s off at once, and the walk spends the weighted sum over the answers by a count a class, while that index fits a byte (brainfuck.lookup.classed_lookup, shared with brainfuck). Chars at n=6, 8, 10, 12: the first half's count above the second's 212 -> 142, 487 -> 195, 1,345 -> 243, 3,889 -> 273; the even inputs' above the odd ones' 220 -> 136, 505 -> 187, 1,494 -> 233, 4,348 -> 261; row divisible by 3 226 -> 144, 503 -> 196, 1,610 -> 242, 5,802 -> 271; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,049 programs changed, their 48,584 rows right, every one shorter (best 40.8%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every weight flattened to 1 reads 00010101 row 3 wrong. First recorded at 143 -> 111 chars (2026-12-22, cba9a09ba); later changes took the rest."
+notes = "The answers are indexed by a sum that few values settle (generation.projection.signed_sums): a raw input is added its weight over, a negative one taken off, and the offset takes the 48s off at once, while the index fits a byte. 0.733 of the size over the 12 benchmark tables, five of them shorter."
 
 [ablations.interleaved_scratch_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1656, unit = "chars" }
+source = { value = 1783, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -48,18 +48,18 @@ notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 ch
 [ablations.packed_pairs]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1656, unit = "chars" }
+source = { value = 1783, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-notes = "Two rows a cell halve the layout, strides and step back; the last input picks the row for 51 fixed characters more. Random tables, one row a cell to the shorter: 0.1% at n=5, 8.1%, 16.8%, 24.7% at n=6 to 8 (200 each), 36.0% at n=10, 40.8% at n=12, 42.2% at n=14; none grew (notes/five-20261219/walks_measure.py). Runs shorten from n=8, 4,126 to 2,692 commands at n=10; a code below zero holds 8 bits, so the worst tape rises from 2T to 9T/2 bits."
+notes = "Two rows a cell halve the layout and the moves; the last input picks the row by a fixed decoder. 0.852 of the size over the 12 benchmark tables, four of them shorter."
 
 [ablations.raw_walk_20261220]
 kind = "replay"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 976, after = 535, unit = "chars" }
+source = { before = 976, after = 549, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -67,7 +67,7 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
-notes = "Every input cost 49 characters to read. Raw digits now fold into one index, and in [A[B]C] a nonzero cell runs A and B in turn and a zero after B runs C, so [<s+>s[-]<s] walks the index plus one strides. The same shape reads a run of inputs in one loop and tests parity in nine characters. Random tables (12 each, remeasured 2026-12-24 against this baseline; 54.9% to 25.2% was claimed): 47.5% n=3, 53.6% n=4, 58.8% n=5, 57.3% n=6, 53.3% n=7, 45.2% n=8, 30.4% n=9, 18.7% n=10, 13.1% n=11, 8.2% n=12. Parity 2,205 to 67 at n=10. Worst n=4 309 to 152."
+notes = "Up to seven raw digits fold into one index, and in [A[B]C] a nonzero cell runs A and B in turn and a zero after B runs C, so [<s+>s[-]<s] walks the index plus one strides, where each input otherwise takes its 48 off and moves the head by its place. 0.835 of the size over the 12 benchmark tables, four of them shorter."
 
 [evidence]
 version = 1
@@ -75,7 +75,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 59
+size = 76
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -84,7 +84,7 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1656
+size = 1783
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -116,12 +116,12 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 1337, "1" = 1313, "2" = 1316, "3" = 1300, "4" = 1316, "5" = 1300, "6" = 1303, "7" = 1295 }, source_units = 93 }
-"00001100" = { commands_by_row = { "0" = 592, "1" = 592, "2" = 618, "3" = 618, "4" = 584, "5" = 584, "6" = 602, "7" = 602 }, source_units = 57 }
+"00000001" = { commands_by_row = { "0" = 976, "1" = 994, "2" = 994, "3" = 1020, "4" = 994, "5" = 1020, "6" = 1020, "7" = 1054 }, source_units = 93 }
+"00001100" = { commands_by_row = { "0" = 687, "1" = 689, "2" = 713, "3" = 715, "4" = 679, "5" = 681, "6" = 697, "7" = 699 }, source_units = 58 }
 "00110110" = { commands_by_row = { "0" = 911, "1" = 945, "2" = 883, "3" = 901, "4" = 945, "5" = 987, "6" = 901, "7" = 927 }, source_units = 73 }
-"0110" = { commands_by_row = { "0" = 764, "1" = 775, "2" = 775, "3" = 778 }, source_units = 48 }
-"01101001" = { commands_by_row = { "0" = 1401, "1" = 1412, "2" = 1415, "3" = 1418, "4" = 1415, "5" = 1418, "6" = 1421, "7" = 1432 }, source_units = 58 }
-"0110100110010110" = { commands_by_row = { "0" = 1888, "1" = 1899, "2" = 1902, "3" = 1905, "4" = 1902, "5" = 1905, "6" = 1908, "7" = 1919, "8" = 1902, "9" = 1905, "10" = 1908, "11" = 1919, "12" = 1908, "13" = 1919, "14" = 1922, "15" = 1925 }, source_units = 59 }
+"0110" = { commands_by_row = { "0" = 594, "1" = 620, "2" = 586, "3" = 604 }, source_units = 59 }
+"01101001" = { commands_by_row = { "0" = 917, "1" = 943, "2" = 909, "3" = 927, "4" = 943, "5" = 977, "6" = 927, "7" = 953 }, source_units = 87 }
+"0110100110010110" = { commands_by_row = { "0" = 1102, "1" = 1136, "2" = 1086, "3" = 1112, "4" = 1136, "5" = 1178, "6" = 1112, "7" = 1146, "8" = 1086, "9" = 1112, "10" = 1078, "11" = 1096, "12" = 1112, "13" = 1146, "14" = 1096, "15" = 1122 }, source_units = 76 }
 "1101001101101101" = { commands_by_row = { "0" = 1389, "1" = 1439, "2" = 1329, "3" = 1363, "4" = 1493, "5" = 1559, "6" = 1401, "7" = 1451, "8" = 1329, "9" = 1363, "10" = 1301, "11" = 1319, "12" = 1401, "13" = 1451, "14" = 1341, "15" = 1375 }, source_units = 105 }
 "11111110" = { commands_by_row = { "0" = 976, "1" = 994, "2" = 994, "3" = 1020, "4" = 994, "5" = 1020, "6" = 1020, "7" = 1054 }, source_units = 93 }
 
