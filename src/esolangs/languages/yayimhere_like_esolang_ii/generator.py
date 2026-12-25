@@ -9,16 +9,17 @@ succ(16^2), 49 is 7^2 and 50 is 2*5^2.
 
 The table is pairs ``r L (r R)`` over leaves i and r, which one picker applied
 Church-n times halves per input ([ablations.pair_tree]), or over codes for four rows,
-which the last two inputs decode (:data:`_CODES`).  A skip reads each run of ignored
-inputs where that is shorter.  A constant table is skips and one leaf.  A table few
-states answer repeats one reading term instead (:func:`_walked`,
-[ablations.state_machine]).
+which the last two inputs decode (:data:`_CODES`).  At six inputs and from
+eight the leaves are arguments, which build that tree (:func:`_listed`).  A skip
+reads each run of ignored inputs where that is shorter.  A constant table is skips
+and one leaf.  A table few states answer repeats one reading term instead
+(:func:`_walked`, [ablations.state_machine]).
 
 Size:
-    The pair tree is 6T+26bl(n)+50bit_count(n)+947 chars, and at most 2T+26bl(m)+
-    50bit_count(m)+1243 for m = n-2 on four-row codes.
-    n=4 parity: 897 chars; n=8 random 1847: 1,889 chars;
-    n=12 random 1847: 8,967 chars; n=8 first input: 1,081 chars.
+    The pair tree is 6T+26bl(n)+50bit_count(n)+947 chars, and at most T+52bl(m)+
+    100bit_count(m)+1271 for m = n-2 on listed four-row codes.
+    n=4 parity: 897 chars; n=8 random 1847: 1,795 chars;
+    n=12 random 1847: 5,103 chars; n=8 first input: 1,081 chars.
 """
 
 from collections.abc import Sequence
@@ -301,27 +302,52 @@ def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> st
     if sum(used for used, _ in runs) > 1:
         # Bind the picker once: that costs less than a second copy.
         text = _text(_app(_bound_runs(runs, "done"), _PICK_TERM))
-        tokens = ["^^", text.replace("done", done)]
+        reader = text.replace("done", done)
     else:
-        text = done
+        reader = done
         for used, run in reversed(runs):
-            text = "^^" + _text(_church(run)) + (_PICK if used else _PICK_SKIP) + text
-        tokens = ["^^", text]
-    pending: list[str | tuple[int, int]] = [(0, len(table))]
-    while pending:
-        task = pending.pop()
-        if isinstance(task, str):
-            tokens.append(task)
-            continue
-        start, stop = task
-        if stop - start == 1 << held:
-            tokens.append(codes[int(table[start:stop], 2)])
-            continue
-        middle = (start + stop) // 2
-        tokens.append("^^r")
-        pending.extend(((middle, stop), "^r", (start, middle)))
-    tokens.append("i")
-    return "".join(tokens)
+            count = _text(_church(run))
+            reader = f"^^{count}{_PICK if used else _PICK_SKIP}{reader}"
+    leaves = [
+        codes[int(table[at : at + (1 << held)], 2)]
+        for at in range(0, len(table), 1 << held)
+    ]
+    listed = _listed(reader, leaves)
+    while len(leaves) > 1:
+        pairs = zip(leaves[::2], leaves[1::2], strict=True)
+        leaves = [f"^^r{low}^r{high}" for low, high in pairs]
+    tree = f"^^{reader}{leaves[0]}i"
+    return min(tree, listed or tree, key=len)
+
+
+#: ``λT k. T (B T (λx y. k (r x (r y))))``: collect twice as many leaves as ``T``.
+_COLLECT = _text(
+    _lambda(
+        _app(
+            "T",
+            _app(
+                _B,
+                "T",
+                _lambda(_app("k", _app("r", "x", _app("r", "y"))), "x", "y"),
+            ),
+        ),
+        "T",
+        "k",
+    )
+)
+
+
+def _listed(reader: str, leaves: Sequence[str]) -> str | None:
+    """Apply a collector to the leaves, which builds their tree and reads it.
+
+    A leaf costs one ``^`` where a pair costs five characters.  ``i`` collects one
+    leaf, and each doubling pairs the leaves of two collectors.
+    """
+    if len(leaves) < 2:
+        return None
+    count = _text(_church(len(leaves).bit_length() - 1))
+    collect = f"^^^{count}{_COLLECT}i^^ri{reader}"
+    return "^" * len(leaves) + collect + "".join(leaves)
 
 
 _GO = _lambda(

@@ -57,7 +57,11 @@ passes count the index up for nothing.  Piet: pushes are
 90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
 left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
 6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as
-2^(n/2)).  Markont: sixteen rows a count from n=9 (`2^q <= n + 7`), 37% at n=12,
+2^(n/2)).  Circuit Diagram:
+half of a random n=12 lookup's 286 rows spell the table, 27% are a selector a width,
+19% letters.  No selector serves two widths, as AND leaves one wire and a function may
+not call itself; folding the wire as a queue is estimated at 0.89 at n=12 and 0.93 at
+n=14, in T^2 work (2026-12-25).  Markont: sixteen rows a count from n=9 (`2^q <= n + 7`), 37% at n=12,
 shipped 2026-12-21 at up to about 10^6 steps a run.
 
 A language that rejects a malformed line only when it reaches it has a

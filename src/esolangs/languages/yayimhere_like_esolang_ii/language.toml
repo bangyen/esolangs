@@ -1,5 +1,6 @@
 [catalogue]
 folding_constant = "a constant half is as many pairs as any other: the picker halves a balanced tree, whose every leaf lies n deep"
+folding_ignored_read = "projection drops the input from the table, leaving one skip: 82 to 84 chars at either end and 74 to 198 between, at n=7 to 12 on dense tables, where it splits the picker's run; its cost stays fixed while a real input doubles the leaves, 146 at n=8 and 1,746 at n=12"
 
 [curation]
 backlinks = 0
@@ -25,7 +26,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 8
 rule = "random"
 seed = 1847
-size = 1889
+size = 1795
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -34,7 +35,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 12
 rule = "random"
 seed = 1847
-size = 8967
+size = 5103
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -69,7 +70,7 @@ notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read b
 [ablations.coded_leaves]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8967, unit = "chars" }
+source = { value = 5103, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -89,7 +90,7 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. The table is a balanced [tree of pairs](yayimhere-profile.md) that one picker halves an input, its leaves coding one row or four; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
+qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. The table is a balanced [tree of pairs](yayimhere-profile.md) that one picker halves an input, its leaves coding one row or four and written as pairs or as arguments that build them; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
 
 [ablations.state_machine]
 kind = "replay"
@@ -104,11 +105,24 @@ audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
 notes = "A table few states answer walks them: STEP f s J st = st (\\ch tl. s T_1 .. T_k (ch C G) f J tl) repeated by a Church numeral, state j being a_j c U with the unused arguments U in the junk. Chars at n=8 / 12: two adjacent ones 2,059 -> 1,019, 9,613 -> 1,069; runs of ones by threes 2,085 -> 1,587, 9,791 -> 1,637. On the 12 benchmark tables at n=8, 10 and 12 it saves 37.4% beside the coded leaves and shortens 6. None of the 1,292 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/yiicheck.py). Worst steps of two sampled rows fell on all 18 named and random programs timed, 31,241 -> 28,030 for two adjacent ones at n=12."
 
+[ablations.listed_leaves]
+kind = "replay"
+baseline_revision = "f22b23c1a3e8b6ee5d2a3fb2b28d3fb9f574f996"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 8967, after = 5103, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "A pair cost five characters. The leaves are now arguments, one ^ each, of a collector: COLLECT T k = T (B T (\\x y. k (r x (r y)))) takes twice as many as T, so Church m applied to it takes 2^m, builds the same tree and hands it to the reader. The collector and its count cost about 200 characters: it ships at six inputs and from eight, 0.572 of the characters on random tables at n=12 and 0.49 at n=14, and 0.843 over the 12 benchmark tables, 7 shorter and none longer. A run collects every leaf, so it is linear in T: 253,100 steps on the worst of four rows at n=12."
+
 [ablations.r_abstraction]
 kind = "replay"
 baseline_revision = "0392772331bfbe9ac938780dd69f942540fb958f"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 2041, after = 1889, unit = "chars" }
+source = { before = 2041, after = 1795, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
@@ -126,15 +140,15 @@ growth = "linear"
 unit = "characters"
 
 [resource_evidence.execution]
-# An input costs O(1) steps, a picker dropping its unread half lazily; the
-# Church counts run at most n times: O(n).
-growth = "poly n"
+# Listed leaves are collected before the first input is read, O(1) steps each:
+# O(T).  Every other route runs in O(n).
+growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The table is read-only program; each step adds O(1) graph nodes of index
-# width O(n), and a run takes O(n) steps: O(n^2) bits (never freed).
-growth = "poly n"
+# Each of O(T) steps adds O(1) graph nodes of index width O(n), never freed:
+# T log T.
+growth = "T log T"
 unit = "bits"
 
 [generator_sizes]
