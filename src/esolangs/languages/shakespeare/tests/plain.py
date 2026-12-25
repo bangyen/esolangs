@@ -4,6 +4,8 @@ Ford adds up the row, twice itself plus each input Ajax hears, and Ajax then
 counts it down while Ford recalls entries.
 """
 
+from esolangs.languages.shakespeare.stored import reads
+
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
@@ -23,6 +25,8 @@ def plain(table: str) -> str:
 ROUTES: dict[str, tuple[str, object]] = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "inputs read in a loop": ("stored._heard", reads),
+    "words of four rows": ("PRIMES", {6: 67}),
     "words of six rows": ("stored_play", ...),
     "named words": ("stored._named", []),
     "state walk": ("machine", None),

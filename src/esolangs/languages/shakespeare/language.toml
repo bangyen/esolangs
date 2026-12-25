@@ -1,6 +1,10 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# Words of four rows start at n=6.
+workspace = 10
+
 [construction_boundaries]
 stored_words = { tables = [{ arity = 8, rule = "random", seed = 1847 }, { arity = 10, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_shakespeare.py::test_stored_words_compute_their_rows" }
 
@@ -12,7 +16,7 @@ folding_constant_local = "constant_output"  # a constant half is still words on 
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a character recalls the table from his stack, one entry a row; a longer table is words of six rows, halved once a row down to the row's bit; a table few states answer is walked by a scene repeated for every input, or for every pair of two numbers' bits in step"
+qualification = "a character recalls the table from his stack, one entry a row; a longer table is words of four rows or six, halved once a row down to the row's bit; a table few states answer is walked by a scene repeated for every input, or for every pair of two numbers' bits in step"
 [schemes]
 folds_without_tree = true
 
@@ -23,8 +27,8 @@ folds_without_tree = true
 "0110" = { commands_by_row = { "0" = 14, "1" = 19, "2" = 24, "3" = 29 }, source_units = 460 }
 "01101001" = { commands_by_row = { "0" = 76, "1" = 80, "2" = 72, "3" = 76, "4" = 64, "5" = 68, "6" = 76, "7" = 80 }, source_units = 579 }
 "0110100110010110" = { commands_by_row = { "0" = 99, "1" = 103, "2" = 95, "3" = 99, "4" = 87, "5" = 91, "6" = 99, "7" = 103, "8" = 79, "9" = 83, "10" = 91, "11" = 95, "12" = 99, "13" = 103, "14" = 95, "15" = 99 }, source_units = 564 }
-"0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 113, "1" = 120, "128" = 1009, "255" = 1898 }, source_units = 3248 }
-"1001000001101010001101000101111100110001011110000100011101110101001100110101111001001000000101010110001101010010101101011110010001101110001001110100011011110001001111011011110101001010110001010111100010000111001000111110010011010001011101010000011011000010000111011001010100010110010010101011001000000111100100011110000010001011110001111101010010111011000101010101111000011111111000011010110111101011011101010010110101110010010110011110010011110010010000110110010010111111001111010110010000011110001010100110001110001011000110000010010001011001111000011101000110011110101011010101011010100000101111000111000010001101101001101111101110010101011101100000111011100000011011011001110110101111010100011100110111001100110100100101000001010000110001111101101010000001110000110111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 301, "1" = 308, "512" = 3885, "1023" = 7462 }, source_units = 6484 }
+"0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 126, "1" = 133, "128" = 1022, "255" = 1911 }, source_units = 2201 }
+"1001000001101010001101000101111100110001011110000100011101110101001100110101111001001000000101010110001101010010101101011110010001101110001001110100011011110001001111011011110101001010110001010111100010000111001000111110010011010001011101010000011011000010000111011001010100010110010010101011001000000111100100011110000010001011110001111101010010111011000101010101111000011111111000011010110111101011011101010010110101110010010110011110010011110010010000110110010010111111001111010110010000011110001010100110001110001011000110000010010001011001111000011101000110011110101011010101011010100000101111000111000010001101101001101111101110010101011101100000111011100000011011011001110110101111010100011100110111001100110100100101000001010000110001111101101010000001110000110111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 333, "1" = 340, "512" = 3917, "1023" = 7494 }, source_units = 5021 }
 "1101001101101101" = { commands_by_row = { "0" = 91, "1" = 95, "2" = 103, "3" = 107, "4" = 119, "5" = 123, "6" = 107, "7" = 111, "8" = 143, "9" = 147, "10" = 155, "11" = 159, "12" = 107, "13" = 111, "14" = 119, "15" = 123 }, source_units = 692 }
 "11111110" = { commands_by_row = { "0" = 20, "1" = 25, "2" = 30, "3" = 35, "4" = 40, "5" = 45, "6" = 50, "7" = 55 }, source_units = 577 }
 
@@ -49,7 +53,7 @@ archive_context = { audited = "2026-10-29" }
 kind = "replay"
 baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 12390, after = 6484, unit = "chars" }
+source = { before = 12390, after = 5021, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -57,6 +61,32 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 notes = "A word of six rows is one `Remember X.`, its value a character's or spelled out; one scene halves the top word once a row and recalls the next when only the 1 above its rows is left. The characters enter in pairs, each doubling the one before, so modulo 67 they are the words in turn and naming an odd one costs no more. Every play drops the spaces after full stops and takes the shortest names. Against words of five rows with their values spelled (2026-12-25): random n=12 16,701 -> 15,015, n=14 54,313 -> 47,099, the 12 tables 0.948; steps at n=12 2,102 -> 10,831, linear in the rows. Five rows modulo 37 take as much at n=12 and 9% more at n=14. Scripts: notes/shk-stack/, notes/shk-push/."
+
+[ablations.words_of_four_rows]
+kind = "replay"
+baseline_revision = "f896ee7011633647deec806e3751b7a176a33615"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 3610, after = 2201, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+notes = "Words of six rows bring on up to 63 characters, more than 43 words earn at n=8. Words of four, modulo 19, race them: three random tables at n=8 / 10 / 12 / 14 0.758 / 0.821 / 1.000 / 1.000, 36 benchmark tables 0.975, none longer. Words of three modulo 11 beside both save 3 to 4% more at n=8, words of five modulo 37 0.1% at n=12. The baseline has words of five rows, spelled out."
+
+[ablations.reading_loop]
+kind = "replay"
+baseline_revision = "f896ee7011633647deec806e3751b7a176a33615"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 3610, after = 2201, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+notes = "One scene hears and adds an input until the number reaches 2^n, its start at 1 marking the length, where each input took 72 characters. Three random tables at n=8 / 10 / 12 / 14: 0.859 / 0.907 / 0.955 / 0.982, 36 benchmark tables 0.950, none longer."
 
 [ablations.state_machine]
 kind = "measurement"
@@ -72,7 +102,7 @@ notes = "A table at most 15 states answer walks them in one scene repeated an in
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 6484, unit = "chars" }
+source = { value = 5021, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -104,7 +134,7 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 6484
+size = 5021
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
@@ -113,7 +143,7 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 15008
+size = 14360
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"

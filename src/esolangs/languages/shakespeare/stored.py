@@ -1,24 +1,22 @@
 """Shakespeare's table as words on a character's stack, popped down to the row.
 
-A word holds six rows and is pushed by ``Remember X.``, where a name or a noun
-says its value.  Every character doubles the one before him, which modulo 67 is
-each word in turn, so a name costs one short line whatever its word.  Two of them
-stay on stage: one adds up the row, and the other holds the words.  He halves the
-top one, the word's first row lowest and a 1 above its last, once a row counted
-down, and recalls the next when only that 1 is left.
+A word holds four rows or six and is pushed by ``Remember X.``, where a name or
+a noun says its value.  Every character doubles the one before him, which modulo
+a prime is each word in turn, so a name costs one short line whatever its word.
+Two of them stay on stage: one adds up the row in a loop, and the other holds the
+words.  He halves the top one, the word's first row lowest and a 1 above its
+last, once a row counted down, and recalls the next when only that 1 is left.
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from functools import cache
+from itertools import pairwise
 
 LISTEN = "Listen to your heart."
-#: Rows a word: five take as much on random tables at n=12, and 9% more at n=14.
-_SIZE = 6
-#: How often 1 doubles to each number below a prime: it meets them all.
-_PRIME = 67
-_LOGS = {pow(2, times, _PRIME): times for times in range(_PRIME - 1)}
+#: Rows a word, and the least prime past its values whose numbers 1 doubles to.
+PRIMES = {4: 19, 6: 67}
 
 
 @cache
@@ -56,36 +54,58 @@ def reads(used: list[bool], one: str = "Ford", two: str = "Ajax") -> str:
     return "".join(f"{one}:{LISTEN}{add * kept}" for kept in used)
 
 
-def _named(words: list[int]) -> list[int]:
+def _heard(used: list[bool], one: str, two: str) -> str:
+    """Return :func:`reads`, the longest run of kept inputs in a loop.
+
+    ``one`` starts at 1, so the 1 above his bits tells how many he has.
+    """
+    ignored = [-1, *(at for at, kept in enumerate(used) if not kept), len(used)]
+    start, stop = max(pairwise(ignored), key=lambda run: run[1] - run[0])
+    loop = (
+        f"Scene II:a.{reads([True], one, two)}"
+        f"Are you worse than {power(sum(used[:stop]))}?"
+        "If so,let us return to scene II."
+    )
+    run = min(loop, reads(used[start + 1 : stop], one, two), key=len)
+    return reads(used[: start + 1], one, two) + run + reads(used[stop:], one, two)
+
+
+@cache
+def _logs(prime: int) -> dict[int, int]:
+    """Return how often 1 doubles to each number below ``prime``."""
+    return {pow(2, times, prime): times for times in range(prime - 1)}
+
+
+def _named(words: list[int], prime: int) -> list[int]:
     """Return the words worth a character, in the order doubling meets them."""
     uses = Counter(words)
     # A name has about six letters, and its character costs 48 to bring on.
-    return [word for word in _LOGS if uses[word] * (len(noun(word)) - 6) > 48]
+    return [word for word in _logs(prime) if uses[word] * (len(noun(word)) - 6) > 48]
 
 
 def _cast(
-    words: list[int], reads: int, pool: tuple[str, ...]
+    words: list[int], reads: int, pool: tuple[str, ...], prime: int
 ) -> tuple[str, str, str, dict[int, str]]:
     """Return the play up to its first push, the two on stage, and each word's name.
 
     The characters enter in pairs and each is a multiple by two of the one before,
-    so modulo ``_PRIME`` he is his word; the idle are 0.  The last pair stays.
+    so modulo ``prime`` he is his word; the idle are 0.  The last pair stays.
     """
-    named = _named(words)
+    named, logs = _named(words, prime), _logs(prime)
     named = [0] * max(len(named) % 2, 2 - len(named)) + named
     # The last two are "I" and "you" in the pushes, and named where they speak.
     uses = Counter(words)
     weight = [uses[word] for word in named[:-2]] + [reads, reads]
     order = sorted(range(len(named)), key=lambda at: -weight[at])
     names = [name for _, name in sorted(zip(order, pool, strict=False))]
-    called = {word: noun(word) for word in range(2**_SIZE)}
+    called = {word: noun(word) for word in {*words, *named}}
     scene, last = "", 0
     for at, (word, name) in enumerate(zip(named, names, strict=True)):
         partner = names[at ^ 1]
         if at % 2 == 0:
             scene += "[Exeunt]" * (at > 0) + f"[Enter {name} and {partner}]"
         if word:
-            doubled = "twice " * (_LOGS[word] - _LOGS[last]) if last else ""
+            doubled = "twice " * (logs[word] - logs[last]) if last else ""
             before = "I" if at % 2 else names[at - 1]
             scene += f"{partner}:You are {doubled + before if last else noun(word)}."
             called[word] = name
@@ -96,24 +116,26 @@ def _cast(
     return f"T.{cast}Act I:a.Scene I:a.{scene}", one, two, called
 
 
-def stored_play(table: str, used: list[bool], pool: tuple[str, ...]) -> str:
-    """Return the play storing ``table``; ``used`` marks the kept inputs."""
-    padded = table + "0" * (-len(table) % _SIZE)
-    words = [
-        int(padded[at : at + _SIZE][::-1], 2) for at in range(0, len(padded), _SIZE)
-    ]
-    cast, one, two, called = _cast(words, sum(used), pool)
+def stored_play(table: str, used: list[bool], pool: tuple[str, ...], size: int) -> str:
+    """Return the play storing ``table`` by ``size``; ``used`` marks the kept inputs."""
+    padded = table + "0" * (-len(table) % size)
+    words = [int(padded[at : at + size][::-1], 2) for at in range(0, len(padded), size)]
+    prime = PRIMES[size]
+    cast, one, two, called = _cast(words, sum(used), pool, prime)
+    heard = _heard(used, one, two)
+    scene = "II" + "I" * heard.count("Scene")
     return (
         f"{cast}{one}:"
         + "".join(f"Remember {called[word]}." for word in reversed(words))
-        + f"{two}:You are zero."
-        + reads(used, one, two)
-        + f"{one}:You are joy.Scene II:a.{one}:Are you as good as joy?If so,recall I."
-        f"If so,you are the sum of {power(_SIZE)} and the remainder of the quotient "
-        f"between you and {noun(_PRIME)}."
-        f"{two}:You are the difference between you and joy.Are you worse than zero?"
+        + f"{two}:You are joy.{heard}"
+        + f"{one}:You are joy.Scene {scene}:a.{one}:Are you as good as joy?"
+        "If so,recall I."
+        f"If so,you are the sum of {power(size)} and the remainder of the quotient "
+        f"between you and {noun(prime)}."
+        f"{two}:You are the difference between you and joy."
+        f"Are you worse than {power(sum(used))}?"
         f"{one}:If not,you are the quotient between you and old joy."
-        "If not,let us return to scene II."
+        f"If not,let us return to scene {scene}."
         "You are the remainder of the quotient between you and old joy."
         "Open your heart."
     )
