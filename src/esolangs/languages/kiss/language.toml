@@ -20,6 +20,7 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
 [catalogue]
+folding_constant = "a stored list keeps an entry a row and no branch skips a span; a constant table reads its inputs and prints a literal (72 chars at n=8), and a constant half costs 505 against 505 for random"
 folding_ignored_read = "a read is itself the branch: S reads on every path, so an ignored input keeps a read node per path below it, and an SK term cannot name the subtree they share"
 
 [generator_sizes]

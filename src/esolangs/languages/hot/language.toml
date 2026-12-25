@@ -2,6 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [catalogue]
+folding_constant = "a stored list drops half its entries at an input, whatever they hold; a constant table reads its inputs and prints a literal (35 chars at n=8), and a constant half costs 306 against 306 for random"
 folding_ignored_read = "a level that reads and drops an input costs 40 characters plus its place in the chain, a real one half the pairs: 54 against 75 at n=8, 121 at n=9 and 246 at n=10, one more input before the last on a random table; its cost stays fixed while a real input doubles the list"
 
 [curation]

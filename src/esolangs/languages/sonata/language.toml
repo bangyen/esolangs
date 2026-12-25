@@ -42,6 +42,9 @@ audited = 2026-12-24
 construction = "esolangs.languages.sonata.generator:sonata_request"
 notes = "A symbol holds four rows and one rule a distinct block writes them out, c_I->_I@#rows, so the index loop that found the symbol also finds the row. On the 12 benchmark tables at n=8, 10 and 12 it saves 23.4% and shortens 7. Symbols of eight rows as well saved 3.3% more there, pairs of rows 1.7%."
 
+[catalogue]
+folding_constant = "the index strips one table entry at a time, whatever it holds; a constant table needs no index (at most 62 chars at n=8), and a constant half costs 368 against 368 for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 19 }
 "00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 27 }

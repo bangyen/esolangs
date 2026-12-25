@@ -8,6 +8,9 @@ backlinks = 91
 labels = ["parameterized lookup"]
 qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase, so one payload bit meets the only appending production; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it, and weights of either sign that take fewer sums than rows do the same"
 
+[catalogue]
+folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (10 chars at n=8), and a constant half costs 433 against 433 for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 8 }, source_units = 19 }
 "00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }

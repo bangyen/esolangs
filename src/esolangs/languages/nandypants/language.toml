@@ -10,6 +10,9 @@ bf_derivative = true
 labels = ["finite lookup"]
 qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, selects a shared suffix word by backward label and prints at a forward label; a table few states answer loops a block a state"
 
+[catalogue]
+folding_constant = "the pointer steps along a row of answers or into a bank of shared words, so no branch skips a span; a constant table reads its inputs and prints a literal (74 chars at n=8), and a constant half costs 592 against 612 for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 58, "1" = 60, "2" = 60, "3" = 62, "4" = 60, "5" = 62, "6" = 62, "7" = 64 }, source_units = 64 }
 "00001100" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 57, "3" = 57, "4" = 57, "5" = 57, "6" = 59, "7" = 59 }, source_units = 59 }

@@ -8,6 +8,9 @@ backlinks = 179
 labels = ["parameterized lookup"]
 qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum"
 
+[catalogue]
+folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (11 chars at n=8), and a constant half costs 774 against 774 for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 15, "4" = 14, "5" = 15, "6" = 15, "7" = 15 }, source_units = 27 }
 "00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 18, "7" = 18 }, source_units = 27 }

@@ -95,6 +95,9 @@ tests = [
     "src/esolangs/languages/vines/tests/test_vines.py::test_random_gardens_match_the_reference_model",
 ]
 
+[catalogue]
+folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (42 chars at n=8), and a constant half costs 1231 against 1113 for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 "00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 130 }

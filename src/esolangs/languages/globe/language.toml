@@ -87,6 +87,9 @@ unit = "bits"
 growth = "linear"
 unit = "characters"
 
+[catalogue]
+folding_constant = "each level filters the whole symbol string by parity, whatever a span holds; a constant table filters nothing (67 chars at n=8), and a constant half costs 443 against 443 for random"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4, "4" = 5, "5" = 4, "6" = 4, "7" = 4 }, source_units = 130 }
 "00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 139 }
