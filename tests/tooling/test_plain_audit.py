@@ -41,7 +41,6 @@ def test_plain_generators_answer_every_row(name) -> None:
 #: names out: an entry whose tests would pass fails as a stale one.
 PENDING = frozenset(
     """
-bfstack
 line
 unary
 """.strip().splitlines()

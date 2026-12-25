@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-eight_input_index = { tables = [{ arity = 10, rule = "dense" }, { arity = 11, rule = "dense" }], benchmark = false, test = "test_boolean_bfstack.py::TestBfstack::test_the_eight_input_index_does_not_wrap" }
+eight_input_index = { tables = [{ arity = 10, rule = "dense" }, { arity = 11, rule = "dense" }], benchmark = false, test = "test_boolean_bfstack.py::test_the_byte_index_does_not_wrap" }
 
 [deep_arities]
 linearity = 14
@@ -13,19 +13,22 @@ backlinks = 3
 admitted = 2020-07-08T17:23:03-04:00
 bf_derivative = true
 
+[catalogue]
+folding_constant = "there is no tree to fold; a constant table is its reads and one digit (58 chars at n=8), and a constant half only repeats a code: 1,036 or 1,066 chars at n=8 against 1,268 for random"
+
 [proof_status]
 labels = ["minterms"]
-qualification = "zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 2 or 4 rows, on unwind"
+qualification = "zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 4 rows, on unwind"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 292, "1" = 306, "2" = 306, "3" = 320, "4" = 315, "5" = 329, "6" = 338, "7" = 369 }, source_units = 154 }
-"00001100" = { commands_by_row = { "0" = 227, "1" = 227, "2" = 239, "3" = 239, "4" = 248, "5" = 248, "6" = 254, "7" = 254 }, source_units = 149 }
-"00110110" = { commands_by_row = { "0" = 333, "1" = 382, "2" = 391, "3" = 436, "4" = 383, "5" = 430, "6" = 443, "7" = 466 }, source_units = 198 }
-"0110" = { commands_by_row = { "0" = 214, "1" = 243, "2" = 250, "3" = 257 }, source_units = 155 }
-"01101001" = { commands_by_row = { "0" = 287, "1" = 316, "2" = 323, "3" = 330, "4" = 330, "5" = 337, "6" = 330, "7" = 359 }, source_units = 156 }
-"0110100110010110" = { commands_by_row = { "0" = 360, "1" = 389, "2" = 396, "3" = 403, "4" = 403, "5" = 410, "6" = 403, "7" = 432, "8" = 410, "9" = 417, "10" = 410, "11" = 439, "12" = 403, "13" = 432, "14" = 439, "15" = 446 }, source_units = 157 }
-"1101001101101101" = { commands_by_row = { "0" = 451, "1" = 506, "2" = 536, "3" = 551, "4" = 557, "5" = 590, "6" = 551, "7" = 606, "8" = 579, "9" = 594, "10" = 582, "11" = 657, "12" = 551, "13" = 606, "14" = 636, "15" = 651 }, source_units = 222 }
-"11111110" = { commands_by_row = { "0" = 293, "1" = 307, "2" = 307, "3" = 321, "4" = 316, "5" = 330, "6" = 339, "7" = 370 }, source_units = 155 }
+"00000001" = { commands_by_row = { "0" = 311, "1" = 330, "2" = 330, "3" = 349, "4" = 324, "5" = 343, "6" = 337, "7" = 342 }, source_units = 156 }
+"00001100" = { commands_by_row = { "0" = 225, "1" = 225, "2" = 238, "3" = 238, "4" = 247, "5" = 247, "6" = 252, "7" = 252 }, source_units = 153 }
+"00110110" = { commands_by_row = { "0" = 321, "1" = 364, "2" = 384, "3" = 427, "4" = 384, "5" = 438, "6" = 447, "7" = 468 }, source_units = 200 }
+"0110" = { commands_by_row = { "0" = 214, "1" = 243, "2" = 250, "3" = 254 }, source_units = 153 }
+"01101001" = { commands_by_row = { "0" = 287, "1" = 316, "2" = 323, "3" = 327, "4" = 330, "5" = 334, "6" = 327, "7" = 356 }, source_units = 154 }
+"0110100110010110" = { commands_by_row = { "0" = 360, "1" = 389, "2" = 396, "3" = 400, "4" = 403, "5" = 407, "6" = 400, "7" = 429, "8" = 410, "9" = 414, "10" = 407, "11" = 436, "12" = 400, "13" = 429, "14" = 436, "15" = 440 }, source_units = 155 }
+"1101001101101101" = { commands_by_row = { "0" = 427, "1" = 477, "2" = 497, "3" = 526, "4" = 516, "5" = 568, "6" = 526, "7" = 576, "8" = 534, "9" = 569, "10" = 574, "11" = 640, "12" = 526, "13" = 576, "14" = 596, "15" = 625 }, source_units = 225 }
+"11111110" = { commands_by_row = { "0" = 310, "1" = 329, "2" = 329, "3" = 348, "4" = 323, "5" = 342, "6" = 336, "7" = 341 }, source_units = 155 }
 
 [ablations]
 archive_refs = [
@@ -45,51 +48,28 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.class_weights]
-kind = "replay"
-baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 337, after = 211, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "One byte indexed the answers by the count of ones, on a symmetric table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup), the byte indexing the answers by a count a class while they fit 256 entries, raced against the plain build. Chars at n=6, 8, 10, 12: the first half's count above the second's 580 -> 456, 1,003 -> 606, 2,311 -> 764, 8,413 -> 930; the even inputs' above the odd ones' 614 -> 447, 1,184 -> 594, 2,991 -> 749, 11,054 -> 912; row divisible by 3 571 -> 469, 1,031 -> 631, 2,488 -> 795, 9,432 -> 991; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,080 programs changed, their 73,144 rows right, every one shorter (best 50.8%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 3 wrong. First recorded at 337 -> 301 chars (2026-12-23, 8ef790b75); later changes took the rest."
-
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 163, unit = "chars" }
+source = { value = 161, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "A table that few states answer walks them in one loop, so the 49 characters that read an input are written once. The state is the top cell; a pass decodes state and input into the next cell, and a cell that starts at minus the state count ends the loop, the answer picking the cell printed. Chars at n=6 / 8 / 10 / 12: two adjacent ones 572 -> 173, 1,019 -> 175, 2,003 -> 177, 5,243 -> 179; contains 101 605 -> 197, 1,147 -> 199, 2,343 -> 201, 8,500 -> 203; row % 5 426 -> 231, 558 -> 233, 669 -> 235, 792 -> 237; majority 399 -> 201, 512 -> 223, 625 -> 245, 738 -> 267; parity 420 -> 159, 542 -> 161, 664 -> 163, 786 -> 165. Of 1,662 tables 1,475 change, 542,127 -> 303,594, none longer, 85,880 rows right. Walks forced on 880 random machines of up to 64 states with inputs ignored anywhere: 23,656 rows right. Four named orders of the states; on 16 functions at n=10 the best of up to 300 numberings is 1.9% shorter in total (notes/bfswalk/). Steps at n=12: two adjacent ones 2,270 -> 1,411, row % 5 796 -> 1,818."
+notes = "A table that few states answer walks them in one loop, so the 49 characters that read an input are written once. The state is the top cell; a pass decodes state and input into the next cell, and a cell that starts at minus the state count ends the loop, the answer picking the cell printed. On the 12 benchmark tables at n=8, 10 and 12 it saves 58.3% and shortens 9."
 
 [ablations.row_codes]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 3189, unit = "chars" }
+source = { before = 7786, after = 3677, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "The cell under the index held an answer, and every block read its own last inputs and printed. It now holds a code for 2 or 4 rows: their place in a sequence that holds each such pattern once. The last one or two inputs add their own place after the branches rejoin, and one shared lookup answers. Entries, index weights and branches fall 2 or 4 times, the differences grow from 0.5 to 1.25 or 5.3 an entry. Random tables save 3.9, 9.3, 16.0, 23.4, 32.2% at n=4..8, 46.7% at n=9, 54.2% at n=10 and 55.9% at n=12; none of 1,164 sampled tables grew. One answer an entry never won past eight essential inputs and was dropped there. Worst sampled steps rise, 3,893 against 2,652 at n=10, still poly n."
-
-[ablations.nearest_places_20261220]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3189 }
-scale = 1
-budget = 30
-band = "fast"
-construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "The four-row sequence is cyclic, so repeating it gives a pattern several places and each code takes the one that moves least over its block: 5.3 to about 4.1 notches an entry. A full block also takes its first character as the index, whose offset of 48 only turns the entries round the byte. Random tables save 2.1% at n=8, 4.2% at n=9, 8.0% at n=10, 9.8% at n=11, 10.7% at n=12, 10.4% at n=13, 10.7% at n=14, 11.4% at n=16 and 11.7% at n=18; none of 1,398 sampled tables grew. The seeded ten-input table falls from 3677."
+notes = "The cell under the index held an answer, and every block read its own last inputs and printed. It now holds a code for 4 rows: their place in a cyclic sequence that holds each such pattern once. The last two inputs add their own places after the branches rejoin, and one shared lookup answers. On the 12 benchmark tables at n=8, 10 and 12 it saves 18.6% and shortens 4."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -110,7 +90,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 163
+size = 161
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -118,7 +98,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 161
+size = 163
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -127,7 +107,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3189
+size = 3677
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -138,7 +118,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 
 [resource_evidence.execution]
 # Skipped inputs cost O(1) each; a block of <= 8 inputs walks a <= 255 index
-# and codes <= 51 apart, a constant: O(n).  A walk takes a pass an input: O(n).
+# and codes <= 15 apart, a constant: O(n).  A walk takes a pass an input: O(n).
 growth = "poly n"
 unit = "commands"
 
