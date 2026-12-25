@@ -82,13 +82,9 @@ class _Arrays:
     def go(self, to: int) -> None:
         """Move to array ``to`` by the current one's head."""
         if self.at != to:
-            head, step = self.cells[self.at][0], self.at + 1
-            seeds = next(
-                seeds
-                for seeds in range(_MODULUS)
-                if (self.at + (head + step * seeds) % _MODULUS) % _ARRAYS == to
-            )
-            self.run(["SEED"] * seeds + ["SPRINT"])
+            while (self.at + self.cells[self.at][0]) % _ARRAYS != to:
+                self.run(["SEED"])
+            self.run(["SPRINT"])
 
     def landing(self) -> int:
         """Return where a jump from the current array lands."""
@@ -134,15 +130,13 @@ def _merge(
             value = st.append({stub})
         elif at in taken:
             value = st.append(range(1, routes + 1), lambda pop: 3 * pop)
-            pops.append(value or 0)
-            if at == taken[-1]:
-                pops.pop()
+            if at != taken[-1]:
+                pops.append(value or 0)
         elif at <= routes or at == far:
             value = st.append(home, lambda cell: cell // 2)
         elif at == length - 1:
             now = st.landing()
-            sled = sum(pops)
-            value = st.append(range(max(1, low + sled - now), high - now + 1))
+            value = st.append(range(max(1, low + sum(pops) - now), high - now + 1))
         else:
             st.run(["EXCRETE"])
             continue
@@ -158,12 +152,8 @@ def walk(found: Machine, n: int, early: int, late: int, resume: str) -> str | No
     """
     if n < 3 or len(set(found.answers) - {None}) < 2:
         return None
-    programs = [
-        program
-        for array, routes in _MERGES
-        if (program := _loop(found, n, early, late, resume, array, routes))
-    ]
-    return min(programs, key=len, default=None)
+    programs = (_loop(found, n, early, late, resume, *merge) for merge in _MERGES)
+    return min(filter(None, programs), key=len, default=None)
 
 
 def _loop(
@@ -178,14 +168,12 @@ def _loop(
     """Return the loop that merges on ``array``, or None where it does not fit."""
     order = sorted(range(len(found.answers)), key=lambda s: bool(found.answers[s]))
     code = {state: array + at for at, state in enumerate(order)}
-    states = len(order)
-    width = 8 if states <= 4 else 16
-    if states > _STATES:
+    if len(order) > _STATES:
         return None
 
     # From ``[0]`` and the state in the accumulator to its slot.
     index = ["EXCRETE", *["SEED"] * array, *_DOUBLE, "ACCEPT"]
-    index += [*_DOUBLE * (width.bit_length() - 1), *_JUMP]
+    index += [*_DOUBLE * (3 if len(order) <= 4 else 4), *_JUMP]
     tokens: dict[int, str] = {}
     size = 0
     for state in order:
@@ -205,7 +193,6 @@ def _loop(
     setup = _Arrays()
     _prints(setup)
     zeros = sum(not found.answers[state] for state in order)
-    best = None
     for seeds in range(1, _ARRAYS):
         st = _Arrays()
         lands = []
@@ -224,23 +211,21 @@ def _loop(
         shown += ["ACCEPT"] * late + ["SEED"] * ((_DIGITS[1] - seeds) % _ARRAYS)
         shown += ["SPRINT", "CONSUME", "PRONOUNCE", *["CONSUME"] * 3, "LEAPFROG"]
         if lands[0] > len(setup.out) + 45:
-            best = lands[0], shown, [*clear, *onto]
             break
-    if best is None:
+    else:
         return None
-    at, shown, stub = best
+    at, stub = lands[0], [*clear, *onto]
     if not _put(tokens, at, shown):
         return None
     low, high = at + len(shown) + len(stub), first - len(clear) - len(index)
-    programs = []
-    for jump in _JUMPS:
-        program = _laid(
-            setup, jump, tokens, end, (at, low, high), (array, routes, n),
+    programs = (
+        _laid(
+            setup, jump, tokens, end, (low, high), (array, routes, n),
             (stub, [*clear, *index]), (code[found.start], early, index), resume,
-        )  # fmt: skip
-        if program is not None:
-            programs.append(program)
-    return min(programs, key=len, default=None)
+        )
+        for jump in _JUMPS
+    )  # fmt: skip
+    return min(filter(None, programs), key=len, default=None)
 
 
 def _laid(
@@ -248,7 +233,7 @@ def _laid(
     jump: int,
     slots: dict[int, str],
     end: int,
-    room: tuple[int, int, int],
+    room: tuple[int, int],
     merge: tuple[int, int, int],
     passes: tuple[list[str], list[str]],
     begin: tuple[int, int, list[str]],
@@ -262,16 +247,15 @@ def _laid(
         st.run(_DOUBLE)
     st.run(_JUMP[:1])
     tokens = dict(slots)
-    if len(st.out) >= room[0]:
+    if not _put(tokens, 0, [*st.out, "LEAPFROG"]):
         return None
-    _put(tokens, 0, [*st.out, "LEAPFROG"])
     opening = len(tokens) - len(slots)
     target = st.landing()
     st.out = []
     st.run(["EXCRETE"])
     array, routes, n = merge
     stub, body = passes
-    sled = _merge(st, array, routes, n, room[1], room[2], len(stub))
+    sled = _merge(st, array, routes, n, *room, len(stub))
     if sled is None:
         return None
     lands = st.landing() - sled
