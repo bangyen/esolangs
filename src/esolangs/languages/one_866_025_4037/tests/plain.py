@@ -16,7 +16,7 @@ def _all_distinct(table: str) -> list[range]:
 ROUTES = {
     "constants": ("_constant", ""),
     "ignored inputs": ("subtree_ids", _all_distinct),
-    "four-row leaves": ("_coded", ""),
+    "flat list": ("_listed", ""),
     "signed weights": ("signed_lookups", []),
     "state walk": ("_walked", ""),
     "repeated step": ("_repeated", ...),

@@ -5,15 +5,20 @@ output bit costs one character and halts. Sharing equal halves as $?\,k\,k\,k\,X
 adds eight characters to one copy of $X$. This ties the ordinary node at
 child height one (five characters) and saves space above it. Thus a full tree
 costs $4T-3$. Parity attains this through two inputs, and other tables through
-four.
+five.
 
-The leaves may also be codes: the tree is applied to shared arguments, and
-each leaf is a combinator that makes them read the last two inputs, then
-print. The sixteen four-row codes have one to five characters, and the
-arguments 36, so that tree costs at most $3(T/4-1)+5T/4+36=2T+33$, less than
-$4T-3$ from five inputs. An ignored last input halves $T$ there and adds one
-skip to each of the two printing arguments, 16 characters, which from five
-inputs is never more than the halving saves.
+A table may also be a flat list of $T/4$ codes, each a combinator that makes
+the arguments put after it read the last two inputs, then print. A code has
+one to five characters and a backtick. The first $n-2$ inputs apply one step
+$n-2$ times by $o$, two characters each, and the rest is constant, so the
+program costs at most $6T/4+2n+111$, less than $4T-3$ from six inputs. An
+ignored last input halves $T$ and adds 16 characters. One among the others
+halves $T$, adds nine and may repeat the step.
+
+The step is $?\,(q\,E)\,(q\,F)$ with $F\,P\,f=P(P\,f)$ and
+$E\,P\,f=P(P(K\,f))$, so $P$, the identity at first, drops as many arguments as
+the bits read so far spell. After a print a $?$ is at the head with the codes
+left as its arguments; its read at the end of input halts the run.
 
 A constant table's program applies one skip $n$ times to its bit, $2n+15$
 characters, which wins from four inputs.
@@ -42,8 +47,11 @@ inputs: each new root adds three characters and a child of at least $8(n-1)-3$.
 A tree spends one step per plain node, two per skip ($?\,k\,k\,k\,X$ reaches
 $k\,k\,X$, then $X$), and one on the bare output. The last read is plain.
 Constants attain the bare tree's maximum of $2n$ rewrites; the repeated skip
-that replaces it from four inputs takes $3n+4$. A coded leaf
-adds a constant, walked by `proof_formulas.py`.
+that replaces it from four inputs takes $3n+4$.
+
+On the flat list, dropping one code takes a constant and row $r$ drops
+$\lfloor r/4\rfloor$. Doubling adds a constant for each node of a binary tree
+with that many leaves, and the code itself a constant, so a row costs $O(T)$.
 
 On a list, each of the $n-1$ outer O heads exposes $f(H_i f)$ in one step.
 $H_1 f$ takes two to reach $f\,\mathrm{data}$. The $n$ branches read once
@@ -59,14 +67,14 @@ Each atom of the live expression costs eight bits with multiplicity.
 Both input counters attain $\operatorname{bl}(n)$ and no other field
 is written. The full tree starts with $2T-1$ atoms. Every tree rewrite drops a branch or a discarded argument, so this
 initial size bounds the entire run. The full-tree size witnesses attain it
-through four inputs. A program of $s$ characters has $(s+1)/2$ atoms, so from
-five inputs every route starts with at most $T+17$. Coded leaves can copy an
-argument, so their peak is walked too.
+through five inputs. A program of $s$ characters has $(s+1)/2$ atoms, so from
+six inputs every route starts with at most $3T/4+n+56$. The flat list also
+copies arguments and drops; its peak is measured.
 
 A list starts with $4n+16$ atoms. Only O increases size. It copies the
 seven-atom $f$ and consumes one atom, an increase of six. Before the
 next O, the branch and its identity or tail have consumed the extra copy:
 the original O is gone and at most one pending $k$ replaces it. After all
 reads the list and selectors contain no O. Thus $4n+22$ atoms suffice,
-less than $T+17$ from five inputs. Multiplying the tree peak by
+less than $3T/4+n+56$ from five inputs. Multiplying the tree peak by
 eight and adding the counters gives the [workspace formula](index.md#generator-ledger).

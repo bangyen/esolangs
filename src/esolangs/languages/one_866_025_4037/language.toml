@@ -7,23 +7,23 @@ admitted = 2026-12-03T13:34:20+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints; or the tree is applied to shared arguments and a leaf is a short combinator that makes them read the last two inputs and print. Where shorter, a list is [indexed by set-bit count](phone-profile.md) or another weighted sum, or a state machine's step is applied once an input"
+qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints; or, in a flat list of short combinators for four rows each, the inputs but two drop those before the row's, and arguments put after it read the last two and print. Where shorter, a list of answers is [indexed by set-bit count](phone-profile.md) or another weighted sum, or a state machine's step is applied once an input"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.coded_leaves]
-kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+[ablations.flat_list]
+kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4005, after = 1651, unit = "chars" }
+source = { value = 1245, unit = "chars" }
+rows = [0, 341, 682, 1023]
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-25
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
-notes = "A leaf was one row's bare bit, under a three-character read: 4 characters a row. The tree is now applied to fixed arguments, so a leaf can be a combinator that makes them read the last two inputs: sixteen terms of 3.25 characters on average answer every four rows (about 1.56T+36). Letters that answer a pair (2T+11) were a second width; beside these they save nothing on the 12 tables. Random tables save 5.8, 27.6, 37.3, 46.3, 53.2, 57.2, 59.1, 59.5, 59.9, 60.0% at n=3..12; bare bits still race. The arguments were found by annealing (notes/leads-20261219b/oe_anneal.cpp); the codes give the same reads and prints under call by name and by need."
+notes = "A tree over the same four-row leaves took 1,651: three characters for each read above them. The leaves now stand in one list, a backtick each, and a term that drops arguments, doubled once an input, drops those before the row's. The three random tables at n=12: 6,399, 6,403, 6,385 -> 4,463, 4,457, 4,445 (0.697); n=14 25,721 -> 17,649; n=5 and 6 are longer, 83 -> 125 and 137 -> 195. A row takes up to 13,353 rewrites at n=12, 26 before. A leaf goes on with the leaves left after it, so the program halts at a read past the input, once; the tree did not read there, and a replay against it needs the same reads."
 
 [catalogue]
 folding_ignored_read = "a read is itself the branch: ? reads on every path, so an ignored input keeps a read node per path below it, and a K'OQR term cannot name the subtree they share"
@@ -51,7 +51,7 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 arity = 10
 rule = "random"
 seed = 1847
-size = 1651
+size = 1245
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
@@ -73,13 +73,13 @@ version = 3
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
 
 [resource_evidence.execution]
-# Coded leaves cost a constant after at most two steps a level.
+# Dropping a leaf of the flat list costs a constant; a tree, two steps a level.
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
 # The expression is the program less what it has dropped, plus copied
-# arguments or list items; a tree never copies.
+# arguments, list items or O(n) drops; a tree never copies.
 growth = "linear"
 unit = "bits"
 
