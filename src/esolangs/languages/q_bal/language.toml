@@ -10,7 +10,7 @@ admitted = 2026-11-17T19:00:00-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one attachment shifts the projected table integer by the row, shifts the answers by count by the count of ones for a table symmetric in its essential inputs (inputs that interchange only within classes share a weight, each class one digit of the row, and any table by the signed sum of its inputs where that is shorter), or sums the essential inputs for parity, then returns the remainder modulo two; complemented inputs can shift the contrasting prefix to the low end; a table few states answer walks them instead, one step's line queued an input in the program counter"
+qualification = "one attachment shifts the table integer by the row, or a shorter one by the sum of the inputs' signed weights, then returns the remainder modulo two; a table few states answer walks them instead, one step's line queued an input in the program counter"
 
 [semantic_evidence]
 version = 1
@@ -27,7 +27,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 20
+size = 33
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
@@ -73,7 +73,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
-notes = "A table at most 15 states answer walks them: ; is assigned one line number an input, so the step's line, the next states as an integer in base k, runs once each and the print after them. chars at n=6 / 8 / 10 / 12: two adjacent ones 56 -> 54, 108 -> 58, 216 -> 62, 480 -> 66; contains 101 60 -> 55, 131 -> 59, 316 -> 63, 870 -> 67; runs of ones by threes 61 -> 56, 131 -> 64, 377 -> 68, 1317 -> 72; row % 5 88 -> 70 and paired ANDs 97 -> 72 at n=12. Numbering the states otherwise saves at most 2 chars on these five. Random tables are unchanged and none of 2,374 tables grew; the 122 changed ones answer every row checked and miss each flipped one (notes/machine-screen/qcheck.py). The witness rules name no table that walks; _check_walks in the language's test pins two."
+notes = "A table at most 127 states answer walks them: ; is assigned one line number an input, so the step's line, the next states as an integer in base k, runs once each and the print after them. 0.758 of the size over the 12 benchmark tables, six of them shorter. Chars at n=8 / 12: two adjacent ones 58 / 66, three 1s in a row 59 / 67, balanced brackets 64 / 77, multiples of three 58 / 66. The witness rules name no table that walks; test_walks_grow_by_a_line_number_an_input pins two."
 
 [ablations.integer_lookup_20261117]
 kind = "measurement"
@@ -86,39 +86,15 @@ audited = 2026-11-17
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
 notes = "Shipped (table integer shifted by the row): 376 chars; the screening probe's relative-branch tree emits 38,136 (32 sampled rows correct each; notes/worktrees/qbal/ablations/qbal_probe_compare.py)."
 
-[ablations.parity_sum_20261127]
-kind = "replay"
-baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
-witness = { arity = 4, rule = "parity" }
-source = { before = 34, after = 20, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-11-27
-construction = "esolangs.languages.q_bal.generator:q_bal_request"
-notes = "Test the projected table for parity or its complement. A sum gives the parity modulo two, and the bias adds one for the complement. Zero weights consume ignored inputs. Both forms use one attachment. Full parity falls from 86 to 29 chars at n=7 and from 131 to 32 at n=8. The 64 random tables at each arity use the integer lookup, with seed 1847 + arity. Arity-3 source totals fall from 6743 to 6677 chars."
-
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 21 }
-"00001100" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 23 }
-"00110110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 26 }
-"0110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1 }, source_units = 14 }
-"01101001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 17 }
-"0110100110010110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1, "8" = 1, "9" = 1, "10" = 1, "11" = 1, "12" = 1, "13" = 1, "14" = 1, "15" = 1 }, source_units = 20 }
-"1101001101101101" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1, "8" = 1, "9" = 1, "10" = 1, "11" = 1, "12" = 1, "13" = 1, "14" = 1, "15" = 1 }, source_units = 33 }
+"00001100" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 25 }
+"00110110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 27 }
+"0110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1 }, source_units = 20 }
+"01101001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 25 }
+"0110100110010110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1, "8" = 1, "9" = 1, "10" = 1, "11" = 1, "12" = 1, "13" = 1, "14" = 1, "15" = 1 }, source_units = 33 }
+"1101001101101101" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1, "8" = 1, "9" = 1, "10" = 1, "11" = 1, "12" = 1, "13" = 1, "14" = 1, "15" = 1 }, source_units = 31 }
 "11111110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 21 }
-
-[ablations.signed_powers]
-kind = "replay"
-baseline_revision = "7b3c42f6569a6d784873626bd2c570810c807d4f"
-witness = { arity = 8, rule = "and" }
-source = { before = 81, after = 38, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.q_bal.generator:q_bal_request"
-notes = "The table integer also races its non-adjacent form as 2^k terms, every + term before the - terms (- binds looser than +; interleaved, thresh2 at n=7 read 2 rows wrong). AND's integer is 2^(T-1), shipped as a decimal times 2^64. AND 73 -> 52 (28.8%) at n=7, 81 -> 59 (27.2%) at n=8; NAND 80 -> 56, 89 -> 63; OR 80 -> 56, 87 -> 63; thresh2 126 -> 94 at n=8, 219 -> 121 at n=10; NOR, parity, majority and random unchanged. Sparse tables of 1-8 ones or zeros at n=7, 8: 100 of 120 changed, 18.6% shorter, all rows correct (notes/research-scan/qbal_powers.py). Corpus: 46 of 4,012 changed, none longer, 4,704 rows correct. First recorded at 81 -> 59 chars (2026-12-22, 058257517); later changes took the rest."
 
 [audits]
 trick_prototype = 2026-11-27

@@ -73,7 +73,6 @@ nybbleist
 obrainfuck
 one_866_025_4037
 owo
-q_bal
 qrain
 refractran
 rotfuck
