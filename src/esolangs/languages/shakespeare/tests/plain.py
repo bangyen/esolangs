@@ -24,7 +24,7 @@ def plain(table: str) -> str:
 
 ROUTES: dict[str, tuple[str, object]] = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "inputs read in a loop": ("stored._heard", reads),
     "words of four rows": ("PRIMES", {6: 67}),
     "words of six rows": ("stored_play", ...),

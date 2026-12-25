@@ -21,7 +21,7 @@ from pathlib import Path
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine, paired
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import LISTEN, PRIMES, reads, stored_play
 from esolangs.languages.shakespeare.walk import halves_play, walk_play
@@ -50,9 +50,9 @@ def shakespeare(truth_table: str) -> str:
         noun = "joy" if answer == "1" else "zero"
         return f"{_HEAD}Ajax:{LISTEN * n}You are {noun}.Open your heart."
     plays = []
-    # With every input read, equal rows can make fewer words or a smaller machine.
-    # A random table of seven inputs, one ignored: 1,493 chars, or 1,336 reading it.
-    for kept in (essential_inputs(truth_table, n), list(range(n))):
+    # Equal rows can make fewer words or a smaller machine: a random table of seven
+    # inputs, one ignored, takes 1,493 chars without it and 1,336 with it.
+    for kept in readings(truth_table, n):
         table = read_at(truth_table, kept, n)
         used = [position in kept for position in range(n)]
         plays.append(_recalled(table, used))
