@@ -62,11 +62,8 @@ repeat: a word costs ten characters and a name, and a second name in it 21 for
 five rows more against 16.  The floors hold for any play of pushed names: a name costs
 at least 48 characters to cast, enter and set by `twice I`, which puts five rows a
 word at 0.91 and six at 0.90, and `twice` makes no odd value; setting odd ones too,
-six is about 0.94 (2026-12-25).  Vertical bar: 74% of a random
-n=12 program is the table, 1.5 cells a row, in 32 of 41 rows.  Clearing the
-cells to the last input would let `0`, `1` or nothing write two rows in 1.67,
-but its negation has no character, and three cells for four rows need a
-decoder and four ways to clear (2026-12-25).  Lorry: trips write both ways
+six is about 0.94 (2026-12-25).  Vertical bar: three cells
+hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows.  OwO: a cell holds two
 rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
