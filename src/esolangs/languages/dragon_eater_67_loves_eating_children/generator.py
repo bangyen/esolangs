@@ -36,12 +36,21 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.walk import walk_d
 
 def _layout(truth_table: str) -> TemplateLayout:
     """Return the shortest of the tree, the chunk lookup and the walk."""
-    layouts = [_tree(truth_table)]
+    n = len(truth_table).bit_length() - 1
+    layouts = [_tree(truth_table), *filter(None, [_constant(truth_table, n)])]
     if len(set(truth_table)) > 1:
-        n = len(truth_table).bit_length() - 1
         found = (chunk_dragon(truth_table, n), walk_dragon(truth_table, n))
         layouts += filter(None, found)
     return min(layouts, key=lambda layout: len(layout.source))
+
+
+def _constant(truth_table: str, n: int) -> TemplateLayout | None:
+    """Drop M and F at each level and mark L, if there is one answer."""
+    if len(set(truth_table)) > 1:
+        return None
+    last = "," if truth_table[0] == "1" else ".."
+    body = ",,v" * (n - 1) + last + "[" + "^" * n + "!,]"
+    return layout_fragments((*load_chain(n), body))
 
 
 def _tree(truth_table: str) -> TemplateLayout:

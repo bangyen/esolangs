@@ -36,6 +36,7 @@ def _all_apart(table: str) -> list[list[int]]:
 
 
 ROUTES = {
+    "constants": ("_constant", None),
     "ignored inputs": ("chunks.subtree_ids", _all_apart),
     "rewritten chunks": ("chunk_dragon", None),
     "state walk": ("walk_dragon", None),
