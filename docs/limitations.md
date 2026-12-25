@@ -421,8 +421,7 @@ test checks the helpers and declared exceptions. Generators with
 quarter, shipping it where smaller. StackFlow, Dimensional, Trml, Turing
 Code, A Painter Ant and Slow ACV Mammalian fold natively
 (`folding_constant_local`);
-Lorry complements its two leading inputs so a constant half or quarter tops
-the index, where its lookup chain drops it. Malbolge does not fold;
+Lorry withdraws a run of rows that answer alike in one visit. Malbolge does not fold;
 `folding_constant` in its `language.toml` gives the measured reason.
 
 #### Suffix banks

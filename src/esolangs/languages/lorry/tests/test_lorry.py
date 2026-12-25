@@ -6,14 +6,7 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import HaltError
-from esolangs.languages.lorry.generator import (
-    TOP_LEVEL,
-    _body,
-    _body_chunked,
-    _plan,
-    _prefix,
-    _scratch,
-)
+from esolangs.languages.lorry.generator import _chunked
 from esolangs.languages.lorry.interpreter import run
 from esolangs.languages.lorry.tests.resource_witnesses import swinging_levels
 from esolangs.runtime.io import ScriptedIO
@@ -77,60 +70,6 @@ def test_malformed_programs_are_rejected(code: str, message: str) -> None:
 @pytest.mark.medium
 def test_whitespace_is_ignored() -> None:
     assert _run("- - -\n>\t+", "0") == "1\n"
-    _check_constant_runs_top_the_index()
-    _check_ignored_depot_is_the_scratch()
-
-
-def _check_ignored_depot_is_the_scratch() -> None:
-    """Seven live inputs are the fewest whose fold doubles through depot 2."""
-    live = [1, *range(3, 9)]
-    assert (_plan(8, live), _scratch(8, live, 1)) == (3, 2)
-    rng = random.Random(1847)
-    reduced = "".join(rng.choice("01") for _ in range(128))
-    table = (reduced[:64] * 2) + (reduced[64:] * 2)
-    artifact = esolangs.generate("lorry", table)
-    assert _prefix(8, live) in str(artifact.source)
-    assert _evaluate("lorry", artifact, inputs=8) == table
-
-
-def _check_constant_runs_top_the_index() -> None:
-    """Polarity can still save source on both run sizes after grouping."""
-    rng = random.Random(8)
-    for size in (128, 64):
-        largest_saving = 0
-        for at in range(0, 256 - size, size):
-            bits = [rng.choice("01") for _ in range(256)]
-            bits[at : at + size] = rng.choice("01") * size
-            table = "".join(bits)
-            artifact = esolangs.generate("lorry", table)
-            saving = len(_body(table, 8, [*range(1, 9)])) - len(str(artifact.source))
-            assert saving >= 0
-            largest_saving = max(largest_saving, saving)
-            assert _evaluate("lorry", artifact, inputs=8) == table
-        assert largest_saving > 0
-
-
-def test_level_moves_stay_under_their_price() -> None:
-    """Levels move at most 8k + 7 over k digits, for every k.
-
-    Digits move alike under any path, so the costs less the least of them
-    are finitely many vectors; relax the excess over 8k to a fixed point.
-    """
-    targets = [range(level, TOP_LEVEL + 1, 16) for level in range(16)]
-    excess = {((0, 0),): 0}
-    changed = set(excess)
-    while changed:
-        pending, changed = changed, set()
-        for vector in pending:
-            for target in targets:
-                costs = [min(c + abs(x - a) for a, c in vector) for x in target]
-                low = min(costs)
-                key = tuple(zip(target, (c - low for c in costs), strict=True))
-                value = excess[vector] + low - 8
-                if value > excess.get(key, value - 1):
-                    excess[key] = value
-                    changed.add(key)
-    assert max(excess.values()) == 7
 
 
 @pytest.mark.parametrize("live", [9, 10])
@@ -140,17 +79,15 @@ def test_chunks_answer_with_ignored_inputs(live: int) -> None:
         n = live + len(ignored)
         essential = [k for k in range(1, n + 1) if k not in ignored]
         rng = random.Random(live)
-        table = [rng.randrange(2) for _ in range(1 << live)]
-        source = _body_chunked(table, n, essential)
+        table = "".join(rng.choice("01") for _ in range(1 << live))
+        source = _chunked(table, n, essential)
         for row in [0, (1 << n) - 1, *rng.sample(range(1 << n), 24)]:
             bits = f"{row:0{n}b}"
             answer = table[int("".join(bits[k - 1] for k in essential), 2)]
-            assert _run(source, " ".join(bits)).split()[0] == str(answer), row
+            assert _run(source, " ".join(bits)).split()[0] == answer, row
 
 
 def test_swinging_levels_ship_their_sizes(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The witness splits into halves; this pins the chunked route.
-    monkeypatch.setattr("esolangs.languages.lorry.generator._split", lambda *_: [])
     monkeypatch.setattr("esolangs.languages.lorry.generator._walk", lambda *_: None)
     for n, shipped in ((10, 3189), (12, 4447)):
         source = str(esolangs.generate("lorry", swinging_levels(n)).source)

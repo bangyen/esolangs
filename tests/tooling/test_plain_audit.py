@@ -68,7 +68,6 @@ irc_trench
 kxgxyo
 laserfuck
 line
-lorry
 malbolge
 minsky_swap
 moar_cheese_3
