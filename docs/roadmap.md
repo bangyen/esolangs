@@ -63,6 +63,11 @@ Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
 Suffolk: 64% of a random n=12 program is counter writes and 19% the countdown's
 steps; a cell gains at most 1 a write, so no literal holds many rows, and a second
 pass to fill the countdown saves at most 9.7% (2026-12-25).
+Five counters on the cheapest path over all rows save 5.2%.  Seven on a wider range
+of levels save 9.8% over three random tables at n=12, two of them under 10%, but only
+an offline search has found such a set, no rule.  A count next to another in its cell
+can skip its read of the countdown, about 400 characters.  Both together were 12%
+(8731def96, not shipped; notes/suffolk-counters).
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
 doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
