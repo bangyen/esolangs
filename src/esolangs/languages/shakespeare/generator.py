@@ -1,15 +1,15 @@
 """Shakespeare Boolean program generator: the table on a stack.
 
 Ford recalls the table's entries, pushed last row first, while Ajax counts the
-row down.  The shortest of that and three more plays ships: words of five rows
+row down.  The shortest of that and three more plays ships: words of six rows
 on the stack (``stored.py``), and a scene for every input, or for every pair of
 two numbers' bits in step, that walks a state machine (``walk.py``).
 
 No space follows a full stop, and the cast take the shortest names.
 
 Size:
-    n=10 random 1847: 7,144 chars, n=12 random 1847: 16,682 chars.
-    O(T) characters: a word of five rows takes at most 111; n=4 parity: 564 chars.
+    n=10 random 1847: 6,484 chars, n=12 random 1847: 15,008 chars.
+    O(T) characters: a word of six rows takes at most 136; n=4 parity: 564 chars.
 """
 
 from __future__ import annotations

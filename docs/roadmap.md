@@ -19,8 +19,8 @@ change of route between n=12 and n=14 distorts it):
 | COD | 177 / 174 / 173 | OwO | 8.5 / 7.6 / 7.3 |
 | SLOW ACV MAMMALIAN | 62.0 / 54.9 / 52.5 | Markont | 8.1 / 7.8 / 7.7 |
 | Clockwise | 30.5 / 30.4 / 30.4 | cheeseburger | 8.0 / 5.7 / 5.0 |
-| Shakespeare | 23.0 / 18.7 / 17.3 | StackFlow | 7.9 / 6.2 / 5.6 |
-| BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
+| BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
+| Shakespeare | 20.9 / 16.4 / 14.9 | Backstroke | 7.8 / 7.0 / 6.7 |
 | Malbolge | 18.7 / 8.1 / 4.5 | artppeice | 7.8 / 4.3 / 3.1 |
 | Collatz Multiverse | 17.1 / 11.7 / 9.9 | Circuit Diagram | 7.2 / 4.3 / 3.3 |
 | Chicken | 13.6 / 11.6 / 11.0 | 2D-Reverse | 7.2 / 6.3 / 6.0 |
@@ -60,15 +60,13 @@ Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
 Suffolk: 64% of a random n=12 program is counter writes and 19% the countdown's
 steps; a cell gains at most 1 a write, so no literal holds many rows, and a second
 pass to fill the countdown saves at most 9.7% (2026-12-25).
-Shakespeare: 75% is 820 pushes, ten characters each before
-the value; priced 2026-12-25 on random tables, a character for every word is
-0.91 and a scene that reads every input 0.96; together with the two commonest
-words on stage as `I` and `you` 0.86, no part 10% alone.  A loop has nothing to
-repeat: a word costs ten characters and a name, and a second name in it 21 for
-five rows more against 16.  The floors hold for any play of pushed names: a name costs
-at least 48 characters to cast, enter and set by `twice I`, which puts five rows a
-word at 0.91 and six at 0.90, and `twice` makes no odd value; setting odd ones too,
-six is about 0.94 (2026-12-25).  Vertical bar: three cells
+Shakespeare: a
+push of six rows costs ten characters and a name since 2026-12-25, each character
+doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
+characters to bring on, so seven rows take 17% more at n=12 and as much at n=14.
+Names for part of the words and `twice` for the rest save nothing, a second name in
+a push costs 21 characters against 16 for a push of its own, and a loop that reads
+the inputs saves some 4% at n=12.  Vertical bar: three cells
 hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows whose
 reserve is the fuel.  OwO: a cell holds two
@@ -228,7 +226,7 @@ Bitdeque 7.1 (from 32.9; six keywords, goto targets up to the command
 count), artppeice 9.2 (from 39.3; a word either names one of V queues or is
 0, 1 or dead) and Backstroke 17.8 (from 39.8; permutations).  The rest keep
 `T / log2(A)`: LaserFuck and Back spend one character an
-operation, any `@@` text is a Quassaunt
+operation, any `| BrainIf | 21.1 / 16.7 / 15.3 |` text is a Quassaunt
 word (syntax alone gives at most 48 against 45), and SendStuff's macros
 paste text, so its names are not counted.
 
@@ -271,7 +269,7 @@ and the queues' feeds or quits for free would save 5.5% or 8.1% (2026-12-25).
 
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
 further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
-a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)
+a 262-char store helper, a 288-char nibble table (`| BrainIf | 21.1 / 16.7 / 15.3 |[_5] | BrainIf | 21.1 / 16.7 / 15.3 |0101 | BrainIf | 21.1 / 16.7 / 15.3 |!` x 16)
 and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails);
 the reader now shares one stored step (1,302, 2026-12-25).
 Base-4 digits would trade the table for 72 chars but double the data and
