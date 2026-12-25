@@ -92,7 +92,10 @@ unary, two columns for a comb of five, is 0.956; forks two rows high, not three,
 notes/bifunge-cells/).  Vertical bar: three cells
 hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows whose
-reserve is the fuel.  OwO: a cell holds two
+reserve is the fuel, and an index unit starts a trip.  Of a random n=12 program 35% is
+changes, 27% steps, 10% tests and 28% the rest.  Piet: 97% of a random n=12 image is the
+table, 1.75 codels a push of two rows; three, four or five rows an entry take 1.01,
+1.07 and 1.10 times that at least (2026-12-25).  OwO: a cell holds two
 rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.  A lap costs 10 fixed
 characters of its 16; a fifth cell saves 9.1% at most at n=12 (2026-12-25).
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
