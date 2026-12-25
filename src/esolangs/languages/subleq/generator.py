@@ -16,7 +16,7 @@ Size:
     bits + 4 + bl(3n+3) + bl(n).
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 from esolangs.generation.bit_lookup import _Image, bit_lookup
 from esolangs.generation.helpers import _validate_truth_table
@@ -37,8 +37,8 @@ def subleq(truth_table: str) -> str:
         return _sbleq_constant(n, bit, direct=True)
     weights, kept = input_weights(truth_table, n)
     routes = [bit_lookup(weights, kept, direct=True), *_walks(truth_table, n)]
-    if n > _LOW:
-        routes.append(_packed(truth_table, n))
+    if len(kept) > 1 << _LOW:
+        routes.append(_packed(weights, kept))
     best = min(routes, key=len)
     summed = subleq_summed(truth_table, n, len(best))
     return best if summed is None else min(best, summed, key=len)
@@ -48,7 +48,7 @@ def subleq(truth_table: str) -> str:
 _LOW = 5
 
 
-def _packed(table: str, n: int) -> str:
+def _packed(weights: Sequence[int], table: str) -> str:
     """Return a lookup storing 32 rows a literal, all inputs read by one loop.
 
     ``row`` starts at 49; doubled, less the byte, an input, it ends at
@@ -57,13 +57,34 @@ def _packed(table: str, n: int) -> str:
     row's bit to the top.  ``value`` is ``half - 1`` less the literal, so it is
     negative where the top bit is 1; doubled, a 1 loses ``2 * half`` and either
     way ``half - 1`` comes back.
+
+    An ignored input is read and dropped; one between two essential ones ends
+    the loop, whose exit then goes to a block that drops it and starts the loop
+    again for the next run.
     """
+    m = len(table).bit_length() - 1
+    # The reads before, between and after the runs of essential inputs, and the runs.
+    gaps, runs = [0], [0]
+    for weight in weights:
+        if weight:
+            runs[-1] += 1
+        elif runs[-1]:
+            gaps.append(1)
+            runs.append(0)
+        else:
+            gaps[-1] += 1
+    if runs[-1]:
+        gaps.append(0)
+    else:
+        runs.pop()
     size = 1 << _LOW
     half = 1 << (size - 1)
     image = _Image()
     # The jump over the cells leaves 0 and 1 at zero: a spare and the byte.
     spare, byte = 0, 1
-    image.emit(0, 0, "read", 49, -1, half - 1, 48, 1 - n, size, half + 1, 1 - half)
+    image.emit(
+        0, 0, "drop", 49, -1, half - 1, 48, 1 - runs[0], size, half + 1, 1 - half
+    )
     row, less, value, answer, inputs, chunk, one, none = range(3, 11)
 
     def put(name: str, a: int | str, b: int | str, c: int | str = 0) -> None:
@@ -72,12 +93,27 @@ def _packed(table: str, n: int) -> str:
             image.mark(name)
         image.emit(a, b, c)
 
+    image.mark("drop")
+    image.emit(*(-1, byte, 0) * gaps[0])
     put("read", spare, spare, "double")
     put("double", row, spare, "twice")
     put("twice", spare, row)
     put("", -1, byte)
     put("", byte, row)
     put("", less, inputs, "read")
+    if len(runs) > 1:
+        # The exit's target steps on a block each time.
+        image.emit(spare, spare)
+        leave = len(image.cells)
+        image.emit(leave + 1)
+        for run in range(1, len(runs)):
+            image.emit(*(-1, byte, 0) * gaps[run])
+            here = len(image.cells)
+            # The count left, 1, less the run is not positive: back to the loop.
+            put("", here + 6, leave)
+            put("", here + 7, inputs, "read")
+            image.emit(-3 * gaps[run] - 8, runs[run])
+    image.emit(*(-1, byte, 0) * gaps[-1])
     put("divide", chunk, row, "load")
     put("", less, "load")
     put("", spare, spare, "divide")
@@ -94,7 +130,7 @@ def _packed(table: str, n: int) -> str:
     put("again", spare, spare, "decode")
 
     # Literal k serves the values up to 32k, from k = 2: rows in order, blanks around.
-    last = len(table) + 48
+    last = (1 << m) + 48
     rows = "0" * size + table + "0" * size
     image.names["table"] = len(image.cells) - 1
     for end in range(2 * size, last + size, size):

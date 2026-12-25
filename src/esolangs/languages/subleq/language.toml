@@ -22,6 +22,7 @@ qualification = "a digit a row, the load pointed at it, or 32 rows a literal, th
 folds_without_tree = true
 
 [catalogue]
+folding_ignored_read = "projection drops the input from the table; the read loop stops for one between two real ones and starts again: 7 chars at either end and 36 between, at n=8 to 12 on random tables; its cost stays fixed while a real input, 42 at n=8, doubles the literals"
 folding_constant = "not a tree: a constant table is one literal, printed after the reads; inside a table a constant run is digits like any other"
 
 [ablations]

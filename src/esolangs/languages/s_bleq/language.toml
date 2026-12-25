@@ -20,6 +20,7 @@ qualification = "a digit a row, the load pointed at the row's, or 32 rows a lite
 "11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 64 }
 
 [catalogue]
+folding_ignored_read = "projection drops the input from the table; the read loop stops for one between two real ones and starts again: 18 chars before the first input, 40 between and 7 after the last, at n=8 to 12 on random tables; its cost stays fixed while a real input, 42 at n=8, doubles the literals"
 folding_constant = "not a tree: a constant table is one literal, printed after the reads; inside a table a constant run is digits like any other"
 
 [ablations]

@@ -17,7 +17,7 @@ Size:
     n+1 commands and bl(3n+3)+bl(n) written bits.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 from esolangs.generation.bit_lookup import _Image, bit_lookup
 from esolangs.generation.helpers import _validate_truth_table
@@ -38,8 +38,8 @@ def s_bleq(truth_table: str) -> str:
         return _sbleq_constant(n, bit)
     weights, kept = input_weights(truth_table, n)
     routes = [bit_lookup(weights, kept, direct=False), *_walks(truth_table, n)]
-    if n > _LOW:
-        routes.append(_packed(truth_table, n))
+    if len(kept) > 1 << _LOW:
+        routes.append(_packed(weights, kept))
     limit = min(map(len, routes))
     counted = sbleq_summed(truth_table, n, limit), sbleq_classed(truth_table, n)
     return min([*routes, *filter(None, counted)], key=len)
@@ -49,7 +49,7 @@ def s_bleq(truth_table: str) -> str:
 _LOW = 5
 
 
-def _packed(table: str, n: int) -> str:
+def _packed(weights: Sequence[int], table: str) -> str:
     """Return a lookup storing 32 rows a literal, all inputs read by one loop.
 
     ``row`` starts at 49; doubled, less the byte, an input, it ends at
@@ -59,7 +59,26 @@ def _packed(table: str, n: int) -> str:
     negative where the top bit is 1; doubled, a 1 loses ``2 * half`` and either
     way ``half - 1`` comes back.  A jump target is a cell, so the names used
     as targets are cells first.
+
+    An ignored input is read and dropped; one between two essential ones ends
+    the loop, whose exit then goes to a block that drops it and starts the loop
+    again for the next run.
     """
+    m = len(table).bit_length() - 1
+    # The reads before, between and after the runs of essential inputs, and the runs.
+    gaps, runs = [0], [0]
+    for weight in weights:
+        if weight:
+            runs[-1] += 1
+        elif runs[-1]:
+            gaps.append(1)
+            runs.append(0)
+        else:
+            gaps[-1] += 1
+    if runs[-1]:
+        gaps.append(0)
+    else:
+        runs.pop()
     size = 1 << _LOW
     half = 1 << (size - 1)
     image = _Image()
@@ -78,16 +97,45 @@ def _packed(table: str, n: int) -> str:
 
     # The first instruction jumps by the fifth cell, over the others.
     image.emit(3, 3, 4)
-    cells(spare=0, read="read", row=49, less=-1, value=half - 1, answer=48)
+    cells(spare=0, read="drop", row=49, less=-1, value=half - 1, answer=48)
     cells(load="load", decode="decode", double="double", shift="shift", zero="zero")
-    cells(add="add", again="again", show="show", divide="divide", start=0)
-    cells(inputs=1 - n, size=size, one=half + 1, none=1 - half)
+    cells(add="add", again="again", show="show", divide="divide")
+    cells(
+        start="read" if gaps[0] else 0,
+        inputs=1 - runs[0],
+        size=size,
+        one=half + 1,
+        none=1 - half,
+    )
+    if gaps[0]:
+        cells(clear="clear")
     spare, row, value = at["spare"], at["row"], at["value"]
 
-    put(spare, "row", "double", name="read")
+    image.mark("drop")
+    image.emit(*(-2, 0, 0) * gaps[0])
+    if gaps[0]:
+        # The loop cannot start again at cell 0, which clears the spare.
+        put(spare, "spare", "clear", name="read")
+        image.mark("clear")
+        put(spare, "row", "double")
+    else:
+        put(spare, "row", "double", name="read")
     put(row, "spare", name="double")
     put(row, -2)
     put(at["inputs"], "less", "start")
+    if len(runs) > 1:
+        # The exit's target is a cell in the block it goes to, which steps on a block.
+        image.emit(spare, spare, len(image.cells) + 3)
+        exit_ = len(image.cells)
+        image.emit(exit_ + 1)
+        for run in range(1, len(runs)):
+            image.emit(*(-2, 0, 0) * gaps[run])
+            here = len(image.cells)
+            # The count left, 1, less the run is not positive: back to the loop.
+            put(exit_, here + 6)
+            put(at["inputs"], here + 7, "start")
+            image.emit(-3 * gaps[run] - 8, runs[run])
+    image.emit(*(-2, 0, 0) * gaps[-1])
     put(row, "size", "load", name="divide")
     image.uses.append((len(image.cells), "literal"))
     put(0, "less")
@@ -106,7 +154,7 @@ def _packed(table: str, n: int) -> str:
     put(spare, "spare", "decode", name="again")
 
     # Literal k serves the values up to 32k, from k = 2: rows in order, blanks around.
-    last = len(table) + 48
+    last = (1 << m) + 48
     rows = "0" * size + table + "0" * size
     image.names["table"] = len(image.cells) - 1
     for end in range(2 * size, last + size, size):
