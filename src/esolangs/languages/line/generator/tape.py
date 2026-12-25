@@ -365,6 +365,13 @@ class Band:
         self.strokes += [[(y, x + shift) for y, x in stroke] for stroke in strokes]
         return shift
 
+    def reach(self, strokes: list[Stroke], row: int) -> int:
+        """Place ``strokes`` right of the path and run on to them along ``row``."""
+        column = self.column
+        shift = self.place(strokes, column)
+        self.ink([(row, column), (row, shift)])
+        return shift
+
     def strand(
         self,
         tokens: Iterable[Token],
@@ -386,9 +393,7 @@ class Band:
         elif self.end is None:
             shift = self.place([stroke])
         else:
-            column = self.column
-            shift = self.place([stroke], column)
-            self.ink([(start, column), (start, shift)])
+            shift = self.reach([stroke], start)
         self.end = stop, stroke[-1][1] + shift
         return shift
 
@@ -453,10 +458,7 @@ class Band:
         side = foot[1] - unit - _GAP - straight
         body = _draw([(">", 1)], (height, side), _UP, unit)
         strokes = [stem, [foot, (height, side)], body, [body[-1], (join, foot[1])]]
-        column = self.column
-        shift = self.place(strokes, column)
-        self.ink([(0, column), (0, shift)])
-        self.end = height, foot[1] + shift
+        self.end = height, foot[1] + self.reach(strokes, 0)
 
     def scan(self, *, paired: bool) -> None:
         """Draw the scan and what prints: a rising staircase of tests."""
@@ -513,9 +515,7 @@ class Band:
         else:
             rows = sum(_rows(t, unit) + straight for t in _tokens("-o")) + straight
             finish("-o", min(row - straight, height - rows))
-        column = self.column
-        shift = self.place(strokes, column)
-        self.ink([(height, column), (height, shift)])
+        self.reach(strokes, height)
 
     def plan(self) -> CanvasPlan:
         """Plan the canvas of the strokes."""
