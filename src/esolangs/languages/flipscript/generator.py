@@ -142,7 +142,9 @@ def _diagram(truth_table: str, n: int) -> str | None:
         at = 2 + 2 * ind
         lines += [_READ, _jump(land(zero, depth) - at, land(one, depth) - at)]
     for key in sorted(owed):
-        lines += [_READ] * owed[key] + [f'output("{key}")', "stop"]
+        reads = [_READ] * owed[key]
+        # A jump lands among the reads, so only a constant table may loop them.
+        lines += [*(reads if nodes else _rolled(reads)), f'output("{key}")', "stop"]
     # Below the last output the program ends by itself.
     return "\n".join(lines[:-1])
 
