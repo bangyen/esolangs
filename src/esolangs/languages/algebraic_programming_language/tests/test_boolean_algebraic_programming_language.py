@@ -235,7 +235,7 @@ def test_a_wide_table_keeps_its_one_line_tail_under_the_frame_floor() -> None:
     lang = "Algebraic Programming Language"
     table = "10" * 64  # NOT of the last input; the other six are ignored
     program = esolangs.generate(lang, table, width=1).source
-    assert len(program) == 29
+    assert len(program) == 27
     for combo in (0, 1, 2, 127):
         stdin = "\n".join(format(combo, "07b")) + "\n"
         assert (

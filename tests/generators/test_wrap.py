@@ -695,6 +695,36 @@ def test_a_default_that_fits_the_width_is_returned() -> None:
     for name, language in LANGUAGES.items():
         if language.backend is None or language.runtime.source_kind.value == "raster":
             continue
-        default = esolangs.generate(name, "01").source
-        width = max(map(len, str(default).split("\n")))
-        assert esolangs.generate(name, "01", width=width).source == default, name
+        default = esolangs.generate(name, "01")
+        width = max(map(len, str(default.source).split("\n")))
+        laid_out = esolangs.generate(name, "01", width=width)
+        if isinstance(laid_out, esolangs.TemplateArtifact):
+            assert isinstance(default, esolangs.TemplateArtifact)
+            # One width sets inputs one way, whichever tables fit it.
+            if laid_out.bindings.setters != default.bindings.setters:
+                continue
+        assert laid_out.source == default.source, name
+
+
+@pytest.mark.parametrize(
+    ("name", "table", "width"),
+    [
+        ("B-tapemark", "0100000101001100", 5),
+        ("BrainIf", "0110", 10),
+        ("LaserFuck", parity(6), 6),
+        ("Piet", "0001", 3),
+    ],
+)
+def test_a_layout_no_narrower_than_the_default_is_dropped(
+    name: str, table: str, width: int
+) -> None:
+    """BrainIf at width 10 went from 1,122 characters to 4,151, 16 wide either way."""
+    default = esolangs.generate(name, table).source
+    laid_out = esolangs.generate(name, table, width=width).source
+    assert laid_out == default or _widest(laid_out) < _widest(default)
+
+
+def _widest(source: object) -> int:
+    if isinstance(source, esolangs.Raster):
+        return source.dimensions[0]
+    return max(map(len, str(source).split("\n")))

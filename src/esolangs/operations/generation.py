@@ -1,5 +1,6 @@
 """Generate explicit program artifacts."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from typing import cast
 
@@ -19,6 +20,7 @@ from esolangs.exceptions import (
 from esolangs.generation._template_layout import (
     _balance_template,
     _structured_template,
+    _template_bindings,
     _wrap_template_layout,
 )
 from esolangs.generation._template_replay import TemplateProbes
@@ -76,8 +78,9 @@ def generate(
     Args:
         truth_table: Binary string of length ``2**n``, MSB first.
         width: A layout request (``describe(language).width_effect``):
-            it does nothing where the default already fits or newlines are
-            semantic, and a token longer than the width still overruns it.
+            it does nothing where newlines are semantic, or where the default
+            already fits and sets its inputs as the layout does, and a token
+            longer than the width still overruns it.
             A template wraps with each run kept whole, so every row breaks in
             the same places.
         balance: Pick the supported layout fitting the smallest on-screen
@@ -236,7 +239,13 @@ def _generate(
     )
     inputs = request.truth_table.arity
     backend.check_arity(resolved, inputs)
-    generated, request, wrap_width = _build(backend, request, width, probes)
+
+    def pairs(program: GeneratedProgram) -> object:
+        if backend.template is None or not _has_backing_type(program, TemplateLayout):
+            return None
+        return _template_bindings(program, lang.id, resolved, inputs, catalog, probes)
+
+    generated, request, wrap_width = _build(backend, request, width, probes, pairs)
     if _has_backing_type(generated, TemplateLayout):
         if backend.template is None or lang.runtime.source_kind is SourceKind.RASTER:
             raise ProgramError(
@@ -293,10 +302,14 @@ def _build(
     request: GenerationRequest,
     width: int | None,
     probes: TemplateProbes | None,
+    pairs: Callable[[GeneratedProgram], object],
 ) -> tuple[GeneratedProgram, GenerationRequest, int | None]:
     """Return the program, the request it answers and the width left to wrap to.
 
-    A default that fits is the answer: a layout for the width may be longer.
+    The default is the answer where it fits, or where a layout made for the
+    width is no narrower: that one may be longer.  A default whose inputs are
+    set otherwise than the layout's gives way, so a width has one pair for every
+    table (Minsky Swap: ``**``/``++`` where it is unrolled).
     """
 
     def build(request: GenerationRequest) -> GeneratedProgram:
@@ -306,28 +319,44 @@ def _build(
 
     if width is None or not backend.layout.constructs_width:
         program = build(request)
-        fits = width is not None and _fits(program, width)
+        fits = width is not None and _columns(program) <= width
         return program, request, None if fits else width
     try:
-        program = build(request)
-        if _fits(program, width):
-            return program, request, None
+        default = build(request)
     except GeneratorCapError:
         # A renderer may take a table only at an explicit width.
-        pass
-    request = replace(request, width=width)
-    return build(request), request, None
+        default = None
+    fits = default is not None and _columns(default) <= width
+    if fits and not _has_backing_type(default, TemplateLayout):
+        assert default is not None
+        return default, request, None
+    laid_out = replace(request, width=width)
+    program = build(laid_out)
+    if (
+        default is not None
+        and (fits or _columns(program) >= _columns(default))
+        and pairs(default) == pairs(program)
+    ):
+        return default, request, None
+    return program, laid_out, None
 
 
-def _fits(program: GeneratedProgram, width: int) -> bool:
-    """Whether a generated program's widest row takes at most ``width``."""
+def _columns(program: GeneratedProgram) -> int:
+    """Return the length of a generated program's widest row, 0 for no program."""
     if _has_backing_type(program, CompressedText):
-        return len(program) <= width
+        # Streamed: the plain text may be past its cap.
+        widest = row = 0
+        for chunk in program.chunks():
+            first, *rest = chunk.split("\n")
+            row += len(first)
+            for piece in rest:
+                widest, row = max(widest, row), len(piece)
+        return max(widest, row)
     if _has_backing_type(program, Raster):
-        return program.dimensions[0] <= width
-    # A malformed layout does not fit; the caller's checks name what is wrong.
+        return program.dimensions[0]
+    # A malformed template has no columns; the caller's checks name what is wrong.
     text = program.source if _has_backing_type(program, TemplateLayout) else program
-    return _has_backing_type(text, str) and grid_width(text) <= width
+    return grid_width(text) if _has_backing_type(text, str) else 0
 
 
 def _backend_options(

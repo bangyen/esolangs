@@ -5,6 +5,7 @@ from __future__ import annotations
 import itertools
 import random
 import re
+from unittest.mock import patch
 
 import pytest
 
@@ -12,7 +13,7 @@ import esolangs
 from esolangs.generation.examples import BooleanExample
 from tests.proofs.conventions import _embedding, _tables
 
-# language-owners: ["Bitdeque"]
+# language-owners: ["Bitdeque", "Minsky Swap"]
 #: The arities every convention is read at.  Five is in the list because it
 #: is where Bitdeque switches to its linear route, which the suite's own
 #: equal-width test (n=1..2) never reaches.
@@ -121,6 +122,35 @@ def test_one_pair_a_mode_whatever_the_table() -> None:
                     ).bindings.setters
                 }
                 assert len(pairs) == 1, f"{name} {options} n={n}: {sorted(pairs)}"
+
+
+def _mixed_widths(name: str) -> list[tuple[int, int]]:
+    """Return each (n, width) one table's default fits at which pairs differ."""
+    mixed = []
+    for n in (1, 2, 3):
+        tables = _pair_tables(n)
+        widths = {
+            max(map(len, esolangs.generate(name, table).source.split("\n")))
+            for table in tables
+        }
+        for width in sorted(widths | {1}):
+            pairs = {
+                pair
+                for table in tables
+                for pair in esolangs.generate(name, table, width=width).bindings.setters
+            }
+            if len(pairs) > 1:
+                mixed.append((n, width))
+    return mixed
+
+
+@pytest.mark.medium
+def test_one_pair_a_width_where_only_some_defaults_fit() -> None:
+    """Minsky Swap set a constant's inputs by ``**``/``++`` beside ``decnz(2);``."""
+    for name in _embedding():
+        assert not _mixed_widths(name), name
+    with patch("esolangs.operations.generation._template_bindings", return_value=None):
+        assert _mixed_widths("Minsky Swap")
 
 
 @pytest.mark.slow  # builds and fills every embedding generator at n=2, 3 and 5

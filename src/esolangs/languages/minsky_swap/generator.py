@@ -3,7 +3,7 @@
 Each input is a uniform ``++``/``**`` run.  Stages add the inputs' weights and a
 ``~`` a sum jumps to one of two leaves (:func:`_cascade`).  Few weighted sums may
 decide the table, else the sum is the row number; a negative weight's stage adds
-on a 0.  A narrow ``width`` switches to RMSN, one command per line.
+on a 0.  A ``width`` switches to RMSN, one command per line.
 
 The quasi-reduced diagram races it (:func:`_diagram`): the node sits in the
 second register, each input's run adds its bit there, and one cascade per input
@@ -27,7 +27,6 @@ Decisions:
 from collections.abc import Sequence
 
 from esolangs._bindings import TEMPLATE_CHAR
-from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.projection import (
@@ -61,7 +60,8 @@ _RMSN = {"+": "inc();", "*": "swap();"}
 def minsky_swap(truth_table: str, width: int | None = None) -> str:
     """Return a Minsky Swap template for ``truth_table`` (MSB first).
 
-    A ``width`` the program exceeds switches to RMSN.
+    Any ``width`` switches to RMSN: whether the compact form fits depends on the
+    table, and how an input is set must not.
     """
     return _layout(truth_table, width).source
 
@@ -79,9 +79,8 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         last = max(essential_inputs(truth_table, n), default=0)
         routes += [_held(truth_table, n, low) for low in (2, 3) if low <= last]
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
-    program = _render(tokens, resolved)
-    if width is None or grid_width(program.source) <= width:
-        return program
+    if width is None:
+        return _render(tokens, resolved)
     if n <= 2 and width < 10:
         return _rmsn_small(truth_table, n)
     return _rmsn_expand(tokens, resolved)
