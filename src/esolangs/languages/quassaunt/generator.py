@@ -63,9 +63,7 @@ _STORE_LOOP = (
 
 def _hex_chunk(bits: str) -> str:
     """Encode a 4k-bit string as k lowercase hex characters."""
-    return "".join(
-        "0123456789abcdef"[int(bits[i : i + 4], 2)] for i in range(0, len(bits), 4)
-    )
+    return f"{int(bits, 2):0{len(bits) // 4}x}"
 
 
 #: Drops two characters, then runs itself again unless the head is in ``[c]``.
@@ -122,11 +120,11 @@ def _step(bit: str) -> str:
     )
 
 
-def _items(bodies: list[str]) -> str:
-    """Put a step a body on the stack, the first on top, each on the next's name."""
-    names = [_LAST] + ["[]"] * (len(bodies) - 1)
+def _items(names: list[str], bodies: list[str]) -> str:
+    """Put each named step's body on the stack, the first on top, on the next's name."""
+    below = [_LAST, *names[:0:-1]]
     return " ".join(
-        f"@@{name} @@{body}" for name, body in zip(names, bodies[::-1], strict=True)
+        f"@@{name} @@{body}" for name, body in zip(below, bodies[::-1], strict=True)
     )
 
 
@@ -191,9 +189,9 @@ def _chunked(truth_table: str, n: int, essential: list[int], within: int) -> str
             f"@@[s] @@{_STORE_LOOP} %%Empty %%Makecontain %%Store @@x @@",
             *(f"@@{name} @@{body}" for name, body in definitions),
             _call("s"),
-            _items(bodies[digit:]),
+            _items(["[]"] * (len(bodies) - digit), bodies[digit:]),
             *fillers,
-            _items(bodies[:digit]),
+            _items(["[]"] * digit, bodies[:digit]),
             "@@ @@ @@[",
             *named,
             chosen,
@@ -223,13 +221,7 @@ def _dropped(weights: Sequence[int], answers: str) -> str:
     middle = weights[live[0] : live[-1] + 1]
     names = ["[]" if weight >= 0 else "[0]" for weight in middle]
     steps = {"[]": _step("1"), "[0]": _step("0")}
-    # Each step's tail lies on the name of the step after it.
-    items = [
-        f"@@{name} @@" + "?".join(["%%Tail"] * abs(weight))
-        for name, weight in zip(
-            [_LAST, *reversed(names[1:])], reversed(middle), strict=True
-        )
-    ]
+    tails = ["?".join(["%%Tail"] * abs(weight)) for weight in middle]
     return " ".join(
         (
             *["%%Inputchar"] * live[0],
@@ -238,7 +230,7 @@ def _dropped(weights: Sequence[int], answers: str) -> str:
                 for name, body in steps.items()
                 if name in names
             ),
-            *items,
+            _items(names, tails),
             f"@@{answers}",
             _call(names[0][1:-1]),
             # Every input is read before the print: a late one goes under.
