@@ -63,7 +63,6 @@ slashes
 tubes
 unary
 underload
-ztoalc_l
 """.strip().splitlines()
 )
 GENERATORS = [

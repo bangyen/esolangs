@@ -54,6 +54,6 @@ The build takes the greatest; `test_slotted_walks_never_repeat` replays them.
 Cells take $O(\log T)$ characters. Reading the last $m$ inputs by nested
 arrays, $2^m\le\frac12\log_2T$, leaves $T/2^m$ cells of `t` and at most
 $O(\sqrt T)$ arrays, so $L=O(T/\log T)$ and the program has $O(T)$ characters.
-The build takes the least estimate over $m$ and the weights, which is no
+The build takes the least estimate over $m$, which is no
 larger than a constant times that. Every command runs once, so a run is
 $O(L)$ commands and jumps.

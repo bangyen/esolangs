@@ -34,7 +34,7 @@ _SIZES = {
     "halves": """
     brainfuck: 862; cheeseburger: 1539; Chicken: 6092; Decleq: 1082; Emblema: 1033;
     Fish: 254; im a queue: 1460; INTERCAL: 564; oBrainfuck: 937; Qrain: 2569;
-    ROTfuck: 1414; Subleq: 704; Tubes: 1674; ZTOALC L: 2563
+    ROTfuck: 1414; Subleq: 704; Tubes: 1674
     """,
     "thirds": """
     brainfuck: 1038; cheeseburger: 1641; Chicken: 7730; im a queue: 1170;

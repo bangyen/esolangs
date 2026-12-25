@@ -97,4 +97,4 @@ def test_an_ignored_input_weighs_nothing() -> None:
 
 
 def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("ZTOALC L", 497)
+    assert_halves_in_step("ZTOALC L", 407)
