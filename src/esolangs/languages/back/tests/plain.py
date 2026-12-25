@@ -1,10 +1,10 @@
 r"""The simplest Back generator: a decision tree with a halt a leaf.
 
-The left column writes each input to its own cell, from the last, which goes to
-the answer cell ``n``: ``-`` and then the input's ``-`` or ``+`` leave a 0 or a 1.
-A test runs on for a cleared cell and drops to its own row for a set one, and a
-leaf leaves, flips, clears or sets the last input for its two rows.  It is drawn
-mirrored, which leaves no blanks at a line's start.
+The first row writes each input to its own cell, the last one's being the answer
+cell ``n``: ``-`` and then the input's ``-`` or ``+`` leave a 0 or a 1.  It turns
+down into the tree, which grows west, so no line starts with blanks for it.  A
+test runs on for a cleared cell and drops to its own row for a set one, and a leaf
+leaves, flips, clears or sets the last input.
 """
 
 from itertools import count
@@ -12,9 +12,8 @@ from itertools import count
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    load = ">" * n + "-$<" + "<-$" * (n - 1)
-    height = max(len(table) // 2, len(load) + 1)
-    grid = {(height - 1 - at, 0): char for at, char in enumerate(load)}
+    load = "-$>" * (n - 1) + ">-$" + "<" * n
+    grid = {}
     rows = count(1)
 
     def draw(row: int, column: int, entries: str) -> None:
@@ -31,15 +30,13 @@ def plain(table: str) -> str:
         draw(down, column + 3, entries[half:])
 
     draw(0, 1, table)
-    wide = max(column for _, column in grid) + 1
-    grid = {(row, wide - column): char for (row, column), char in grid.items()}
-    # The beam starts east at the top left, and wraps round into the load.
-    grid |= {(0, 0): "\\", (0, wide): "\\", (0, wide + 1): "\\"}
-    grid |= {(1, 0): "/", (1, wide + 1): "\\"}
-    lines = [[" "] * (wide + 2) for _ in range(height)]
+    wide = max(len(load), *(column for _, column in grid))
+    lines = [[" "] * (wide + 1) for _ in range(len(table) // 2)]
+    lines[0][wide] = "/"
     for (row, column), char in grid.items():
-        lines[row][column] = char
-    return "\n".join("".join(line).rstrip() for line in lines)
+        lines[row][wide - column] = char
+    tree = ("".join(line).rstrip() for line in lines)
+    return "\n".join((load.ljust(wide) + "\\", *tree))
 
 
 def _unshared(table: str) -> tuple[tuple[int, ...], ...]:
@@ -58,6 +55,5 @@ ROUTES = {
     "shared subtrees": ("subtree_ids", _unshared),
     "chunks": ("_packed_back", None),
     "state walk": ("grid_walks", ()),
-    "halves in step": ("walk._in_step", lambda inputs: inputs[::-1]),
     "paired ends": ("walk._paired_ends", lambda inputs: inputs[::-1]),
 }

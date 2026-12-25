@@ -13,17 +13,17 @@ admitted = 2020-07-10T04:13:12-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape from the last, with their halves in step, or the first beside the last"
+qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape from the last, or the first beside the last"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 55, "1" = 63, "2" = 56, "3" = 71, "4" = 56, "5" = 64, "6" = 57, "7" = 80 }, source_units = 67 }
-"00001100" = { commands_by_row = { "0" = 44, "1" = 45, "2" = 51, "3" = 52, "4" = 50, "5" = 51, "6" = 52, "7" = 53 }, source_units = 68 }
-"00110110" = { commands_by_row = { "0" = 79, "1" = 87, "2" = 86, "3" = 93, "4" = 87, "5" = 96, "6" = 94, "7" = 106 }, source_units = 141 }
-"0110" = { commands_by_row = { "0" = 43, "1" = 50, "2" = 50, "3" = 61 }, source_units = 82 }
-"01101001" = { commands_by_row = { "0" = 67, "1" = 74, "2" = 74, "3" = 85, "4" = 74, "5" = 85, "6" = 85, "7" = 92 }, source_units = 94 }
-"0110100110010110" = { commands_by_row = { "0" = 79, "1" = 86, "2" = 86, "3" = 97, "4" = 86, "5" = 97, "6" = 97, "7" = 104, "8" = 86, "9" = 97, "10" = 97, "11" = 104, "12" = 97, "13" = 104, "14" = 104, "15" = 115 }, source_units = 94 }
-"1101001101101101" = { commands_by_row = { "0" = 100, "1" = 118, "2" = 109, "3" = 131, "4" = 110, "5" = 135, "6" = 128, "7" = 136, "8" = 125, "9" = 147, "10" = 126, "11" = 144, "12" = 131, "13" = 141, "14" = 140, "15" = 142 }, source_units = 251 }
-"11111110" = { commands_by_row = { "0" = 56, "1" = 64, "2" = 57, "3" = 72, "4" = 57, "5" = 65, "6" = 58, "7" = 79 }, source_units = 68 }
+"00000001" = { commands_by_row = { "0" = 20, "1" = 21, "2" = 20, "3" = 21, "4" = 23, "5" = 24, "6" = 24, "7" = 24 }, source_units = 48 }
+"00001100" = { commands_by_row = { "0" = 20, "1" = 19, "2" = 21, "3" = 20, "4" = 22, "5" = 21, "6" = 22, "7" = 21 }, source_units = 39 }
+"00110110" = { commands_by_row = { "0" = 21, "1" = 22, "2" = 24, "3" = 25, "4" = 23, "5" = 23, "6" = 26, "7" = 26 }, source_units = 57 }
+"0110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 17, "3" = 17 }, source_units = 27 }
+"01101001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 24, "7" = 24 }, source_units = 48 }
+"0110100110010110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 30, "7" = 30, "8" = 29, "9" = 29, "10" = 30, "11" = 30, "12" = 30, "13" = 30, "14" = 33, "15" = 33 }, source_units = 74 }
+"1101001101101101" = { commands_by_row = { "0" = 28, "1" = 29, "2" = 28, "3" = 28, "4" = 30, "5" = 31, "6" = 33, "7" = 34, "8" = 31, "9" = 31, "10" = 34, "11" = 34, "12" = 36, "13" = 37, "14" = 36, "15" = 36 }, source_units = 117 }
+"11111110" = { commands_by_row = { "0" = 21, "1" = 22, "2" = 21, "3" = 22, "4" = 24, "5" = 25, "6" = 25, "7" = 25 }, source_units = 48 }
 
 [ablations]
 archive_refs = [

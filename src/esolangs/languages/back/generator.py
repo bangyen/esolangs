@@ -1,6 +1,7 @@
 r"""Back Boolean program generator: a decision tree over a loaded tape.
 
-A load column embeds each input once, with a primer/run pair of fixed height.
+The first row embeds each input once, a primer and its run, and turns down into
+the tree, which grows west.
 The last tested input is held in answer cell ``n``; earlier tested cells feed
 ``+\>`` branches. Equal halves advance without a test. Pair leaves then
 preserve, complement, clear or set the held bit. The last cell
@@ -12,28 +13,26 @@ table bits into fresh cells left of the tape, and a mux over the last ``m``
 inputs, half of them, reads one back into cell ``n``.
 A table that at most 40 states answer races a walk whose state is a row
 of the grid (:mod:`.walk`; two adjacent ones at n=12: 11,737 -> 144 cells), the
-inputs from the last, with their halves in step (a shared bit 9,184 -> 260) or
-paired from both ends (palindrome 12,870 -> 220).
+inputs from the last or paired from both ends (palindrome 12,870 -> 220).
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
     n=10 random 1847: 4,175 chars; n=12 random 1847: 12,333 chars.
-    Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
+    Area, rows x longest row: the comb is at most (T/2+1)(4n+1).
 
 Decisions:
     A node whose one-subtree equals the zero-subtree of the next node on its
     level draws none: the beam falls down the column onto that node's mirror
     and turns east into the zero side.  Straight-fall area: see
-    [ablations.fall_through_sharing]; n <= 5 is unchanged, the load column
-    setting the height.  A wrap of the level's last node onto its first
+    [ablations.fall_through_sharing].  A wrap of the level's last node onto its first
     (from eight rows up) was retired: 0.0% by area and by chars on random
     tables and on parity, majority, and/or and a threshold at n=7..12
     ([ablations.wrap_race]).  ``balance=True`` races the layouts by
     squareness with the tree folded into an H ([ablations.balance_htree]), at
     comb bases 2..6 ([ablations.balance_comb_base]).  Counts and weighted sums
     of the inputs, a folded default, two tables looked up in turn, other chunk
-    widths and other numberings of the walk were retired 2026-12-24: beside the
-    routes kept, none saved 10% on the 12 benchmark tables.
+    widths, and other orders and numberings of the walk were retired 2026-12-24:
+    beside the routes kept, none saved 10% on two of the 12 benchmark tables.
 """
 
 from collections.abc import Sequence
@@ -102,52 +101,37 @@ def _render(rows: list[dict[int, TemplateToken]]) -> TemplateLayout:
     return TemplateLayout("\n".join(lines), tuple(spans), (PAIR,) * len(spans))
 
 
-def _place_load(grid: _Grid, units: list[TemplateToken], height: int) -> None:
-    """Put the origin ``/`` and the load column, bottom up, into ``grid``."""
-    # The load runs down column 0 and the tree starts at column 1, so no row
-    # carries the load's width as indent.  The beam starts heading right; the
-    # ``/`` sends it up and off the top edge onto the bottom row, it runs the
-    # load upward back to the origin, and the ``/`` turns it right into the
-    # tree.  The drawing is reflected for output, so the tree grows left and
-    # its triangular padding lands at line ends where it is stripped.
-    grid[(0, 0)] = "/"
-    for k, unit in enumerate(units):
-        grid[(height - 1 - k, 0)] = unit
-
-
-def _reflect_back(grid: _Grid, height: int, width: int) -> TemplateLayout:
-    r"""Reflect a Back template and route the fixed eastward start into it.
-
-    ``grid`` maps ``(row, column)`` to a character; ``width`` is the widest
-    row.  An input's run is one grid cell like every other character, so
-    reflection reverses cells.  Only the beam mirrors swap; ``<`` and ``>``
-    move the tape head and keep their meanings.  Rendered from the sparse
-    cells, each row only as long as its last one, so the cost is the
-    output's size rather than the full height-by-width bounding box.
-    """
-    rows: list[dict[int, TemplateToken]] = [{} for _ in range(height)]
+def _rows(grid: _Grid) -> list[dict[int, TemplateToken]]:
+    """Group the cells of ``grid`` by row."""
+    rows: list[dict[int, TemplateToken]] = [{} for _ in range(_extent(grid)[0])]
     for (row, column), cell in grid.items():
-        rows[row][width - column] = _MIRROR.get(cell, cell)
+        rows[row][column] = cell
+    return rows
 
-    # East, south, wrap west, north, west into the reflected root.  The two
-    # extra columns touch only rows 0-1; tree padding is trailing and rstrips.
-    rows[0][0] = rows[0][width + 1] = "\\"
-    rows[1][0] = "/"
-    rows[1][width + 1] = "\\"
-    return _render(rows)
+
+def _under_load(tree: _Grid, units: list[TemplateToken]) -> _Grid:
+    """Mirror an east-growing ``tree`` with its root at (0, 1) under a row of load.
+
+    The beam starts on the load, turns south at its end and enters the root
+    heading west: the tree's padding lands at line ends, where it is stripped.
+    """
+    last = max(len(units), *(column for _, column in tree))
+    grid: _Grid = {(0, column): unit for column, unit in enumerate(units)}
+    grid[0, last] = "\\"
+    grid[1, last] = "/"
+    for (row, column), char in tree.items():
+        grid[1 + row, last - column] = _MIRROR.get(char, char)
+    return grid
 
 
 def _descending_back(grid: _Grid, units: list[TemplateToken]) -> TemplateLayout:
     """Reflect the tree below a downward loader, without outer entry columns."""
     top = len(units) + 1
     last = max(column for _, column in grid)
-    rows: dict[int, dict[int, TemplateToken]] = {0: {last: "\\"}}
-    for row, unit in enumerate(units, 1):
-        rows[row] = {last: unit}
-    rows[top] = {last: "/"}
+    turned: _Grid = {(row, last): unit for row, unit in enumerate(["\\", *units, "/"])}
     for (row, column), char in grid.items():
-        rows.setdefault(top + row, {})[last - column] = _MIRROR.get(char, char)
-    return _render([rows.get(y, {}) for y in range(max(rows) + 1)])
+        turned[top + row, last - column] = _MIRROR.get(char, char)
+    return _render(_rows(turned))
 
 
 def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
@@ -231,7 +215,7 @@ def _back_htree(
         dims[level, lo] = box
         return box
 
-    width, _, entry = measure(0, 0)
+    _, _, entry = measure(0, 0)
     out: _Grid = {}
 
     def emit(level: int, lo: int, row0: int, col0: int, *, swap: bool) -> None:
@@ -288,10 +272,7 @@ def _back_htree(
     emit(0, 0, 1, left, swap=True)
     out.update({(0, k): unit for k, unit in enumerate(units)})
     out[0, left + entry] = "\\"
-    rows: list[dict[int, TemplateToken]] = [{} for _ in range(1 + width)]
-    for (r, c), char in out.items():
-        rows[r][c] = char
-    return _render(rows)
+    return _render(_rows(out))
 
 
 def _packed_back(
@@ -324,9 +305,7 @@ def _packed_back(
     top_levels = u - m
     tree = subtree_ids(table) if ids is None else ids
     grid: _Grid = {}
-    # Drawn growing east from a corner at (1, 0), then reflected.
-    grid[1, 0] = "\\"
-    next_row = 2
+    next_row = 1
     leaf_rows: list[tuple[int, int]] = []
 
     def emit_top(level: int, lo: int, row: int, col: int) -> None:
@@ -364,23 +343,18 @@ def _packed_back(
         grid[nrow, col + 2] = ">"
         emit_top(level + 1, lo + half, nrow, col + 3)
 
-    emit_top(0, 0, 1, 1)
+    emit_top(0, 0, 0, 1)
 
     bus_col = max(len(units) - 2, *(c for _, c in leaf_rows))
     for r, _ in leaf_rows:
-        col = bus_col + 2 * (r & 1)
-        grid[r - 1, col] = "+"
+        col = bus_col + 2 * (~r & 1)
+        if r:
+            grid[r - 1, col] = "+"
         grid[r, col] = "\\"
-
-    # The load runs east above the tree to its corner.
-    last = bus_col + 2
-    drawn = grid
-    grid = {}
-    for (r, c), char in drawn.items():
-        grid[r, last - c] = _MIRROR.get(char, char)
-    grid[0, last] = "\\"
-    for column, unit in enumerate(units):
-        grid[0, column] = unit
+    grid = _under_load(grid, units)
+    # The first leaf's exit is skipped from the load's row.
+    grid[0, 0] = grid.get((0, 0), "+")
+    next_row += 1
 
     # Both exits turn east, the outer one skipping the inner's mirror, walk
     # back to the inputs and return west under the walk.
@@ -423,10 +397,7 @@ def _packed_back(
         emit_mux(level + 1, idx + (1 << (m - 1 - level)), nrow, col + 3)
 
     emit_mux(0, 0, mux_row, 1)
-    rows: list[dict[int, TemplateToken]] = [{} for _ in range(next_row)]
-    for (r, c), token in grid.items():
-        rows[r][c] = token
-    return _render(rows)
+    return _render(_rows(grid))
 
 
 def back(truth_table: str, width: int | None = None) -> str:
@@ -710,25 +681,17 @@ def _back_ordered(
         return context.draw()[0]
 
     grid = build(vertical=False)
-    if width is not None and width > 0 and max(c for _, c in grid) + 3 > width:
-        down = _back_load(list(range(n)), cells, weights, levels - 1, n)
+    units = _back_load(list(range(n)), cells, weights, levels - 1, n)
+    if (
+        width is not None
+        and width > 0
+        and max(len(units), *(c for _, c in grid)) >= width
+    ):
         # The vertical layout was strictly narrower than the horizontal one on
         # all 6,892 width builds (tables n<=8, widths 1-1000); only it is built.
-        return _descending_back(build(vertical=True), down)
+        return _descending_back(build(vertical=True), units)
 
-    # Reverse name order: the load is drawn bottom-up in column 0, so this
-    # emits input 0 first.
-    units = _back_load(list(range(n - 1, -1, -1)), cells, weights, levels - 1, n)
-    # Height is max(tree rows, load units + 1).  Past n=3 load rows share with
-    # tree rows; safe only because a run is one character for either bit.
-    rows, tree_width = _extent(grid)
-    height = max(rows, 1 + len(units))
-    # One '/' at the origin does both turns: right -> up off the top edge onto
-    # the bottom row (toroidal wrap), up the load, then up -> right into the
-    # tree at column 1.
-    _place_load(grid, units, height)
-    # No input row can instantiate to whitespace.
-    return _reflect_back(grid, height, tree_width)
+    return _render(_rows(_under_load(grid, units)))
 
 
 def back_request(request: GenerationRequest) -> TemplateLayout:

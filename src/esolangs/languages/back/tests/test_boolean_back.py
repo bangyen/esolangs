@@ -187,7 +187,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 27701
+        assert three_input_corpus_size("Back") == 12681
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -470,7 +470,7 @@ def _check_held_input_and_dump() -> None:
     # Non-answer cells are storage/scratch; only the last is the answer contract.
     template = esolangs.generate("Back", "0001")
     source = esolangs.Language("Back").instantiate(template, [1, 0])
-    assert execute("Back", source).unwrap().output == "0 1 0 1 0 0"
+    assert execute("Back", source).unwrap().output == "1 0 0"
 
 
 def _check_preload_witnesses() -> None:

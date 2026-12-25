@@ -34,26 +34,20 @@ def grid_walks(
 ) -> Iterator[list[dict[int, TemplateToken]]]:
     """Yield walks of ``table`` as sparse rows, the inputs in each order.
 
-    They are from the last, with their halves in step, and with their ends
-    paired.  A walk that cannot be smaller than ``area`` is not drawn.
+    They are from the last, and with their ends paired.  A walk that cannot be
+    smaller than ``area`` is not drawn.
     """
     # No drawing of s states took less than 1.08 s^2 cells (234 machines).
     states = min(_STATES, isqrt(area))
     used = essential_inputs(table, n)
     if not used:
         return
-    orders = (used[::-1], _in_step(used), _paired_ends(used))
+    orders = (used[::-1], _paired_ends(used))
     for order in dict.fromkeys(map(tuple, orders)):
         found = machine(read_at(table, list(order), n), states)
         if found is not None:
             grid, wide, height = _states(_numbered(found))
             yield _drawn(grid, wide, height, _load(order, n, slot))
-
-
-def _in_step(inputs: Sequence[int]) -> list[int]:
-    """Return ``inputs`` with their halves in step, so two numbers meet bit by bit."""
-    half = (len(inputs) + 1) // 2
-    return [i for pair in range(half) for i in inputs[pair::half]]
 
 
 def _paired_ends(inputs: Sequence[int]) -> list[int]:

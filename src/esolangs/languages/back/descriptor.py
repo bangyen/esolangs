@@ -54,5 +54,5 @@ LANGUAGE = LanguageDeclaration(
         note="Back has no output instruction and dumps its tape at halt; "
         "the answer is the last cell; the others are input storage or scratch",
     ),
-    example=Example(expected="0 1 0 1 0 0"),
+    example=Example(expected="0 0 0"),
 )
