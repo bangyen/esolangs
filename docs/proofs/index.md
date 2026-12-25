@@ -265,7 +265,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   to one per input.
 - Turing Code: Lays the table on the tape and halves it with one sweep per
   input. An ignored input is erased unread behind a `3` cell.
-- Unsquare: Pushes one stack cell per row and pops the row index off the top.
+- Unlambda: Lists the outputs, one element for up to four rows, and each read drops
+  those its input rules out.
+- Unsquare: Pushes one stack cell per two rows and pops the row index off the top.
   Pushes only cells the essential inputs address.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.

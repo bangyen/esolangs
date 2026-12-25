@@ -103,11 +103,7 @@ REFRACTRAN: four rows a prime save 1,024 digits of 5,206 and add 64 fractions to
 decoder, some 900 characters (`notes/gap/remeasure-20261225/`, 2026-12-25).  Best table
 texts at n=12, decoder free (`notes/gap/five-20261225/price.py`, 2026-12-25): 3x 0.941 with four
 rows an entry and 0.925 with eight over four; Vertical bar 1.09 cells a row for eight
-rows, 1.17 now; Smallfuck 0.962 for a sweep one way and 0.899 at Boolfuck's bound; 6-5
-0.945 with its sixteen cheapest values, and eight rows a cell need 256 where a test
-names 36.  Dimensional: a byte takes four characters, `:X>1`; steps along eight dimensions
-would hold three more rows each, but a reader finds the next byte only if it is not 0, and from
-n=14 hardly any value is unused.  Turing Code: 79% of a
+rows, 1.17 now.  Turing Code: 79% of a
 random n=12 program is the tape, four rows a cell at 2.5 characters, and the rest its
 rules, two of eleven characters a symbol.  Sixteen rows in three, four or five cells of
 as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
@@ -118,9 +114,12 @@ atoms, whose fours a frame drops, are 0.958 at n=12 and 0.895 at n=14
 Smallfuck: `<` a row and `*` a 1 are 6,139 of 6,482 at n=12, and the best code of those
 two symbols, with nothing else in the program, is 0.91.  Dimensional: a byte and the move
 past it are four characters, 2,044 of 2,198.  The byte can name the dimension moved along
-instead, three characters, but no way back to the start was found.  6-5: a move and two
+instead, three characters, but no way back to the start was found; the step could hold
+three more rows, but its reader finds the next byte only if it is not 0, and from n=14
+hardly any value is unused.  6-5: a move and two
 characters a value hold four rows, 3,075 of 3,476; five rows a cell come to 0.97, six to
-1.04, and eight rows over two cells to 0.89 to 0.90, if they cost no more to decode than four do
+1.04, and eight rows over two cells to 0.89 to 0.90, if they cost no more to decode than
+four do, where they need 256 values and a test names 36
 (`notes/table-floors/price.py`, 2026-12-25).
 
 A language that rejects a malformed line only when it reaches it has a
