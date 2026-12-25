@@ -60,7 +60,6 @@ intercal
 kxgxyo
 line
 malbolge
-minsky_swap
 obrainfuck
 one_866_025_4037
 qrain

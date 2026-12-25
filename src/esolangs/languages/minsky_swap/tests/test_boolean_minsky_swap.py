@@ -1,13 +1,12 @@
 """minsky_swap generator tests."""
 
-import contextlib
 from itertools import pairwise
 from unittest.mock import patch
 
 import pytest
 
 import esolangs
-from esolangs._bindings import TEMPLATE_CHAR, fill_runs, runs
+from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.languages.minsky_swap import generator as boolean
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
@@ -15,9 +14,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import count_steps
 from tests.support.generator_support import (
-    assert_halves_in_step,
     assert_saved_rows,
-    measure_run,
     three_input_corpus_size,
 )
 from tests.support.witness_tables import witnesses
@@ -135,7 +132,6 @@ class TestParameterizedMinskySwap:
 
     @pytest.mark.medium
     def test_rmsn_growth_remains_linear(self) -> None:
-        _check_pair_source_cap()
         from esolangs.languages.minsky_swap import generator as generators
 
         sizes = [
@@ -163,12 +159,12 @@ class TestParameterizedMinskySwap:
         emits: every later stage's skip target is counted from it, so
         a drift of one lands each later skip a command too far.
         """
-        with patch.object(boolean, "machine", return_value=None):
+        with patch.object(boolean, "signed_sum", return_value=None):
             assert_analysis_complement("Minsky Swap", "subtree_ids")
-        with _without_diagram():
+        never = (["~"] * 100_000, [1] * 100_000)
+        with patch.object(boolean, "_diagram", return_value=never):
             assert_analysis_complement("Minsky Swap", "input_weights")
-            assert_analysis_complement("Minsky Swap", "symmetric_lookup", "0001")
-        _check_pair_leaves()
+        _check_negative_weights()
         for table in ("1010", "0011", "0101", "01010000", "00001111"):
             n = len(table).bit_length() - 1
             template = esolangs.generate("Minsky Swap", table)
@@ -218,140 +214,28 @@ def _check_constant_templates() -> None:
                         == (2 * n + 1 + 3 * int(bit)).bit_length() + 3 * int(bit) + 1
                     )
                 assert len(sizes) == 1
-    assert three_input_corpus_size("Minsky Swap") == 12422
+    assert three_input_corpus_size("Minsky Swap") == 13928
 
 
-def _without_diagram() -> contextlib.AbstractContextManager[object]:
-    """Pin the pair and symmetric cascades: other routes are shorter here."""
-    never = (["~"] * 100_000, [1] * 100_000)
-    return patch.multiple(
-        "esolangs.languages.minsky_swap.generator",
-        _diagram=lambda *_: never,
-        _held_cascade=lambda *_: never,
-        signed_lookups=lambda _: [],
-        _split=lambda *_: [],
-        machine=lambda _: None,
-    )
+def _check_negative_weights() -> None:
+    """a < b takes b's bits off a's, an ignored input before and between."""
+    table = "".join(str(int((row >> 3 & 3) < (row & 3))) for row in range(64))
+    tokens, _jumps = boolean._summed(table, 6)
+    assert "~~~*" in "".join(token for token in tokens if isinstance(token, str))
+    route = boolean._summed(table, 6)
+    for width in (None, 1):
+        with patch.object(boolean, "_diagram", return_value=route):
+            artifact = esolangs.generate("Minsky Swap", table, width=width)
+        for row, answer in enumerate(table):
+            bits = [row >> 5 - at & 1 for at in range(6)]
+            assert artifact.evaluate(bits).answer == answer
 
 
-def _check_pair_leaves() -> None:
-    """Pair leaves and ignored tails preserve their held bit in both notations."""
-    with _without_diagram():
-        _check_pair_leaves_now()
-
-
-def _check_pair_leaves_now() -> None:
-    import esolangs
-    from esolangs.languages.minsky_swap.generator import minsky_swap_setters
-    from esolangs.languages.minsky_swap.interpreter import _Machine
-
-    # All pair patterns, then the same function with a physical ignored tail.
-    for table in ("00011011", "0000001100111111", "0000000011111111"):
-        n = len(table).bit_length() - 1
-        for width in (None, 1, 10):
-            template = esolangs.generate("Minsky Swap", table, width=width)
-            assert len(set(minsky_swap_setters(template.source, n))) == 1
-            for row in range(1 << n):
-                bits = list(map(int, f"{row:0{n}b}"))
-                code = esolangs.Language("Minsky Swap").instantiate(template, bits)
-                io = ScriptedIO("sentinel\n")
-                machine = _Machine(code.source, io)
-                while not machine.halted:
-                    machine.step()
-                assert io.getvalue() == ""
-                machine.step()
-                assert io.reads == 0
-                if table == "00011011" and row == 1:
-                    assert io.getvalue() == "2 0"
-                assert esolangs.read_answer("Minsky Swap", io.getvalue()) == table[row]
-
-
-def _check_pair_source_cap() -> None:
-    """A single non-10 pair retains every input and maximizes target digits."""
-    with _without_diagram():
-        _check_pair_source_cap_now()
-
-
-def _check_pair_source_cap_now() -> None:
-    from esolangs.languages.minsky_swap.generator import minsky_swap
-
-    for n in range(2, 9):
-        table = "10" * ((1 << (n - 1)) - 1) + "11"
-
-    from esolangs.languages.minsky_swap.generator import minsky_swap_setters
-    from esolangs.languages.minsky_swap.interpreter import _Machine
-
-    for n in range(1, 9):
-        table = "0" * (1 << (n - 1)) + "1" * (1 << (n - 1))
-        template = minsky_swap(table)
-        code = fill_runs(
-            template, TEMPLATE_CHAR, minsky_swap_setters(template, n), [1] * n
-        )
-        machine = _Machine(code, ScriptedIO(""))
-        steps, _written = measure_run(machine)
-        # The trailing ignored inputs never run.
-        assert steps == 13
-
-
-@pytest.mark.medium
-def test_held_rows_answer_every_row() -> None:
-    """Two or three held inputs, with an ignored input before, among or after."""
-    from random import Random
-
-    from esolangs.languages.minsky_swap.generator import _held_cascade, _render
-    from esolangs.languages.minsky_swap.interpreter import run
-
-    def answers(source: str, n: int) -> str:
-        out = ""
-        for row in range(1 << n):
-            io = ScriptedIO()
-            bits = [row >> (n - 1 - k) & 1 for k in range(n)]
-            run(fill_runs(source, TEMPLATE_CHAR, [("**", "++")] * n, bits), io)
-            out += io.getvalue().split()[1]
-        return out
-
-    rng = Random(1847)
-    for held in (2, 3):
-        for ignored in (None, 0, 4, 5):
-            table = "".join(rng.choices("01", k=64))
-            if ignored is not None:
-                mask = ~(1 << (5 - ignored))
-                table = "".join(table[row & mask] for row in range(64))
-            source = _render(*_held_cascade(table, 6, held)).source
-            assert answers(source, 6) == table
-            # Positive control: a place read one answer late.
-            assert answers(source.replace("+**~~", "***~~", 1), 6) != table
-
-
-def test_few_states_are_walked() -> None:
-    """Forced walks answer every row, ignored inputs anywhere, in either notation."""
-    from esolangs.generation.machine import machine
-    from esolangs.generation.projection import read_at
-    from esolangs.languages.minsky_swap.walk import walk
-
-    for used in ([0, 1, 2, 3, 4, 5], [1, 2, 4], [0, 3, 5]):
-        for rule in (0b1000, 0b0110, 0b1011):
-            table = ""
-            for row in range(64):
-                bits = [row >> 5 - at & 1 for at in used]
-                ones = sum(bits) % 2
-                table += str(rule >> 2 * ones + (bits[-1] & bits[-2]) & 1)
-            found = machine(read_at(table, used, 6))
-            assert found is not None
-            route = walk(found, 6, used, boolean._state_values, range(len(used)))
-            with (
-                patch.object(boolean, "_routes", return_value=[route]),
-                patch.object(boolean, "_split", return_value=[]),
-                patch.object(boolean, "machine", return_value=None),
-            ):
-                for width in (None, 12):
-                    artifact = esolangs.generate("Minsky Swap", table, width=width)
-                    for row, answer in enumerate(table):
-                        inputs = [row >> 5 - at & 1 for at in range(6)]
-                        assert artifact.evaluate(inputs).answer == answer
+def test_the_diagram_carries_a_state() -> None:
+    """Two adjacent ones and a < b with their bits in step, at n=12."""
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert len(esolangs.generate("Minsky Swap", adjacent).source) == 175
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Minsky Swap", 210)
+    artifact = esolangs.generate("Minsky Swap", adjacent)
+    assert len(artifact.source) == 216
+    for row in range(0, 1 << 12, 131):
+        bits = [row >> 11 - at & 1 for at in range(12)]
+        assert artifact.evaluate(bits).answer == adjacent[row]

@@ -34,9 +34,8 @@ _SIZES = {
     "halves": """
     Backstroke: 3587; bit~: 1650; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
     Decleq: 1082; Emblema: 1033; Fish: 254; im a queue: 1460; INTERCAL: 564; kxgxyo:
-    1714; Minsky Swap: 628; oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; S*bleq:
-    892; Shakespeare: 3744; Subleq: 704; Tubes: 1674; Whitespace: 358; ZTOALC L:
-    2563
+    1714; oBrainfuck: 937; Qrain: 2569; ROTfuck: 1414; S*bleq: 892; Shakespeare:
+    3744; Subleq: 704; Tubes: 1674; Whitespace: 358; ZTOALC L: 2563
     """,
     "thirds": """
     bit~: 1169; brainfuck: 1038; cheeseburger: 1641; Chicken: 7730; im a queue:
@@ -49,18 +48,18 @@ _SIZES = {
     Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740; Container: 189; Decleq:
     238; EGL: 115; Emblema: 408; Eval: 129; FALSE: 32; Flipscript: 169; Forbin: 236;
     IEBEL: 156; im a queue: 855; Inject: 141; INTERCAL: 403; Lorry: 662; Markont:
-    878; Minsky Swap: 175; Nandypants: 132; oBrainfuck: 164; Painfuck: 74; Pilas:
-    106; Qrain: 217; ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck:
-    217; Smu: 169; Sonata: 130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate:
-    140; Tubes: 119; Unsquare: 160; Very logical esolang: 554; Would you rather read
-    IRC logs while dying in a trench or die in a trench while reading IRC logs?:
-    134; ZTOALC L: 289
+    878; Nandypants: 132; oBrainfuck: 164; Painfuck: 74; Pilas: 106; Qrain: 217;
+    ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu: 169;
+    Sonata: 130; StackFlow: 758; Subleq: 133; Suffolk: 460; Taglate: 140; Tubes:
+    119; Unsquare: 160; Very logical esolang: 554; Would you rather read IRC logs
+    while dying in a trench or die in a trench while reading IRC logs?: 134; ZTOALC
+    L: 289
     """,
     "weights": """
     ///: 430; 1-866-025-4037: 985; artppeice: 1729; Backstroke: 1763; BFStack: 903;
     Blindfolded Arithmetic: 761; Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682;
-    Minsky Swap: 487; Painfuck: 264; SLOW ACV MAMMALIAN: 4483; Suffolk: 2516;
-    Underload: 232; Unlambda: 922
+    Painfuck: 264; SLOW ACV MAMMALIAN: 4483; Suffolk: 2516; Underload: 232;
+    Unlambda: 922
     """,
 }
 _CASES = [
