@@ -23,6 +23,7 @@ from itertools import accumulate, islice, pairwise
 from math import prod
 from typing import TYPE_CHECKING
 
+from esolangs.languages.circuit_diagram.generator.canvas import _define
 from esolangs.languages.circuit_diagram.generator.queued_table import (
     QUEUE_INPUTS,
     queue_frame,
@@ -72,10 +73,6 @@ def _row_lengths(size: int, block: int, room: int) -> tuple[int, int, int]:
         rows += 1
     blocks, singles = divmod(size - rows, block)
     return rows, singles, blocks + singles - (rows - 1) * room
-
-
-def _define(name: str, *body: str) -> list[str]:
-    return ["{" + name, *body, "}"]
 
 
 def _halving(name: str, inner: str, half: int) -> list[str]:

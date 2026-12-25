@@ -16,12 +16,9 @@ from typing import TYPE_CHECKING
 
 from esolangs.generation.machine import Machine, copied, machine
 from esolangs.generation.projection import read_at
-from esolangs.languages.circuit_diagram.generator.counted import (
-    Drawn,
-    _Canvas,
-    _staircase,
-)
-from esolangs.languages.circuit_diagram.generator.folded_table import _define, _names
+from esolangs.languages.circuit_diagram.generator.canvas import _Canvas, _define
+from esolangs.languages.circuit_diagram.generator.counted import Drawn, _staircase
+from esolangs.languages.circuit_diagram.generator.folded_table import _names
 from esolangs.languages.circuit_diagram.generator.summed import _pick
 
 if TYPE_CHECKING:

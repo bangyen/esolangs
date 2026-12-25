@@ -16,6 +16,8 @@ from __future__ import annotations
 from functools import cache
 from itertools import product
 
+from esolangs.languages.circuit_diagram.generator.canvas import _Canvas, _define
+
 #: The four entries and the selector: ``~(~a ^ b(p & q) ^ (c + p + p + p + q
 #: == 1) ^ (d | p | q))``.  Each of the 16 answer patterns has its own entries.
 _CHOICE = (
@@ -110,18 +112,13 @@ def _stages(inputs: int) -> tuple[list[tuple[int, bool, bool]], int]:
     return stages, width
 
 
-class _Page:
+class _Page(_Canvas):
     """The cells of a selection, and the corner where the wire waits."""
 
     def __init__(self, room: int) -> None:
-        self.cells: dict[tuple[int, int], str] = {}
+        super().__init__()
         self.room = room
         self.row = self.column = 0
-
-    def put(self, row: int, column: int, text: str) -> None:
-        for at, char in enumerate(text, column):
-            if char != " ":
-                self.cells[row, at] = char
 
     def down(self, char: str = ".") -> None:
         """Lower the corner a row."""
@@ -172,13 +169,6 @@ class _Page:
         self.row += 1
         self.put(self.row, column, "." + "-" * (end - column - 1) + ".")
         self.column = column
-
-    def lines(self) -> list[str]:
-        rows, columns = (1 + max(axis) for axis in zip(*self.cells, strict=True))
-        grid = [[" "] * columns for _ in range(rows)]
-        for (row, column), char in self.cells.items():
-            grid[row][column] = char
-        return ["".join(row).rstrip() for row in grid]
 
 
 def _selection(
@@ -272,19 +262,15 @@ def queue_frame(
     many repeats as the first pair needs.
     """
     _, choice, step, select, *spare = names
-
-    def define(name: str, *body: str) -> list[str]:
-        return ["{" + name, *body, "}"]
-
     functions = [
-        *define(choice, *_CHOICE),
-        *define(step, *(row.replace("M", choice) for row in _STEP)),
-        *define(select, *_SELECT),
+        *_define(choice, *_CHOICE),
+        *_define(step, *(row.replace("M", choice) for row in _STEP)),
+        *_define(select, *_SELECT),
     ]
     repeats = [(1, step)]
     for name in spare:
         times = 2 if len(repeats) == 1 and len(used) % 2 else 4
-        functions += define(name, "-n-" + f"{repeats[-1][1]}-" * times + ":")
+        functions += _define(name, "-n-" + f"{repeats[-1][1]}-" * times + ":")
         repeats.append((times * repeats[-1][0], name))
 
     pages = (
