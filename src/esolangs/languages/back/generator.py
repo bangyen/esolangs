@@ -8,16 +8,15 @@ preserve, complement, clear or set the held bit. The last cell
 of the halt's dump is the answer; earlier cells are input storage or scratch,
 not a preserved input copy.
 Width requests retain the descending layout or one-column full parity reader.
-A chunk route races the tree: a top tree writes each leaf's ``2^m``
-table bits into fresh cells left of the tape, and a mux over the last ``m``
-inputs, half of them, reads one back into cell ``n``.
+A chunk route races the tree: a top tree writes each leaf's ``2^m`` table bits
+into fresh cells, and the last ``m`` inputs, read only then, slide the pointer to
+the row's bit (:func:`_packed_back`).
 A table that at most 40 states answer races a walk whose state is a row
-of the grid (:mod:`.walk`; two adjacent ones at n=12: 11,737 -> 144 cells), the
-inputs from the last or paired from both ends (palindrome 12,870 -> 220).
+of the grid (:mod:`.walk`; two adjacent ones at n=12: 144 cells).
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
-    n=10 random 1847: 4,175 chars; n=12 random 1847: 12,333 chars.
+    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 810 chars,
+    n=10 random 1847: 2,264 chars; n=12 random 1847: 7,636 chars.
     Area, rows x longest row: the comb is at most (T/2+1)(4n+1).
 
 Decisions:
@@ -28,11 +27,11 @@ Decisions:
     (from eight rows up) was retired: 0.0% by area and by chars on random
     tables and on parity, majority, and/or and a threshold at n=7..12
     ([ablations.wrap_race]).  ``balance=True`` races the layouts by
-    squareness with the tree folded into an H ([ablations.balance_htree]), at
-    comb bases 2..6 ([ablations.balance_comb_base]).  Counts and weighted sums
-    of the inputs, a folded default, two tables looked up in turn, other chunk
-    widths, and other orders and numberings of the walk were retired 2026-12-24:
-    beside the routes kept, none saved 10% on two of the 12 benchmark tables.
+    squareness.  Counts and weighted sums of the inputs, a folded default, two
+    tables looked up in turn, other chunk widths, and other orders and numberings
+    of the walk were retired 2026-12-24, and a balanced fold and the walk with its
+    ends paired 2026-12-25: beside the routes kept, none saved 10% on two of the 12
+    benchmark tables.
 """
 
 from collections.abc import Sequence
@@ -67,9 +66,6 @@ _SubtreeIds = tuple[tuple[int, ...], ...]
 #: Pair leaves act on the input bit already held in the answer cell.
 _PAIR_FINISHERS = {"01": "*", "10": "-*", "00": "+-*", "11": "+--*"}
 _BACK_INPUT = InputSlot(1, PAIR)
-#: Comb bases the balance race folds at: a subtree this short stays a comb.
-_BALANCE_BASES = range(2, 7)
-_SHARED_FOLD_BASE = 6
 _MIRROR: dict[TemplateToken, TemplateToken] = {"/": "\\", "\\": "/"}
 
 
@@ -147,134 +143,6 @@ def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
     return layout_tokens([*rows, "*"], 1)
 
 
-def _back_htree(
-    table: str,
-    weights: Sequence[int],
-    base: int,
-    *,
-    ids: _SubtreeIds | None = None,
-    shared_combs: bool = False,
-) -> TemplateLayout:
-    r"""Fold the decision tree into an H-tree of combs, under a row of load.
-
-    A subtree of at most ``base`` levels is the plain comb (``+\>``
-    chains, one row per one-edge).  A taller node is ``+ / >`` on row ``m`` of
-    its rectangle, entered heading east: the zero side skips the mirror, runs
-    on and turns south into the zero-child below; a one turns north, runs a
-    wire along row 0 and drops into the one-child above.  Both children are
-    entered heading south (a transposed frame), so orientation alternates per
-    level and a rectangle is ``3 + max(H0, H1)`` wide and ``W0 + W1 + 2``
-    tall: area O(T).  The load runs along row 0 and turns south into the
-    transposed root.  Every wire crosses only blank cells, so the beam
-    executes nothing off its path.
-    """
-    levels = len(table).bit_length() - 2
-    n = len(weights)
-    essential = [i for i, weight in enumerate(weights) if weight]
-    cells = [levels] * n
-    for level, i in enumerate(essential):
-        cells[i] = n if level == levels else level
-    units = _back_load(list(range(n)), cells, weights, levels, n)
-    tree = subtree_ids(table) if ids is None else ids
-
-    def leaf(level: int, lo: int) -> bool:
-        return level == levels or tree[level][lo >> (levels - level + 1)] < 2
-
-    # (width, height, entry row) of a subtree drawn heading east from its
-    # west edge; a comb block enters at its top-left.
-    dims: dict[_Node, tuple[int, int, int]] = {}
-    combs: dict[_Node, _Grid] = {}
-
-    def measure(level: int, lo: int) -> tuple[int, int, int]:
-        if leaf(level, lo):
-            box = (n - level + len(_PAIR_FINISHERS[table[lo : lo + 2]]), 1, 0)
-        elif shared_combs and levels - level <= base:
-            subtree = table[lo : lo + (2 << (levels - level))]
-            context = _BackContext(
-                subtree, levels - level, n - level, ids=subtree_ids(subtree)
-            )
-            context.plan()
-            drawing, _ = context.draw()
-            h, w = _extent(drawing)
-            combs[level, lo] = drawing
-            box = (w - 1, h, 0)
-        else:
-            half = 1 << (levels - level)
-            block = lo // (2 * half)
-            if tree[level + 1][2 * block] == tree[level + 1][2 * block + 1]:
-                w, h, entry = measure(level + 1, lo)
-                box = (1 + w, h, entry)
-                dims[level, lo] = box
-                return box
-            w0, h0, _ = measure(level + 1, lo)
-            w1, h1, _ = measure(level + 1, lo + half)
-            if levels - level <= base:
-                box = (3 + max(w0, w1), h0 + h1, 0)
-            else:
-                box = (3 + max(h0, h1), w0 + w1 + 2, w1 + 1)
-        dims[level, lo] = box
-        return box
-
-    _, _, entry = measure(0, 0)
-    out: _Grid = {}
-
-    def emit(level: int, lo: int, row0: int, col0: int, *, swap: bool) -> None:
-        """Draw a subtree whose frame maps (r, c) to the grid, transposed or not."""
-
-        def put(r: int, c: int, char: TemplateToken) -> None:
-            out[row0 + (c if swap else r), col0 + (r if swap else c)] = char
-
-        def sub(child: int, r: int, c: int, *, turn: bool) -> None:
-            """Draw a child with its corner at (r, c), turned to enter south."""
-            at = (row0 + c, col0 + r) if swap else (row0 + r, col0 + c)
-            emit(level + 1, child, *at, swap=swap != turn)
-
-        if leaf(level, lo):
-            code = ">" * (n - level) + _PAIR_FINISHERS[table[lo : lo + 2]]
-            for k, char in enumerate(code):
-                put(0, k, char)
-            return
-        if (drawing := combs.get((level, lo))) is not None:
-            # The comb reserves column 0 for its standalone loader.
-            for (row, col), token in drawing.items():
-                put(row, col - 1, token)
-            return
-        half = 1 << (levels - level)
-        block = lo // (2 * half)
-        if tree[level + 1][2 * block] == tree[level + 1][2 * block + 1]:
-            put(dims[level + 1, lo][2], 0, ">")
-            sub(lo, 0, 1, turn=False)
-            return
-        _, _, m = dims[level, lo]
-        _, h0, m0 = dims[level + 1, lo]
-        _, _, m1 = dims[level + 1, lo + half]
-        if levels - level <= base:
-            # Comb: the zero side runs on, the one side starts h0 rows down.
-            for c, char in enumerate("+\\>"):
-                put(0, c, char)
-            put(h0, 1, "\\")
-            put(h0, 2, ">")
-            sub(lo, 0, 3, turn=False)
-            sub(lo + half, h0, 3, turn=False)
-            return
-        for c, char in enumerate("+/>"):
-            put(m, c, char)
-        put(m, 3 + m0, "\\")
-        put(m - 1, 1, ">")
-        put(0, 1, "/")
-        put(0, 3 + m1, "\\")
-        sub(lo, m + 1, 3, turn=True)
-        sub(lo + half, 1, 3, turn=True)
-
-    # Root transposed: its entry cell is (0, entry) heading south.  Row 0
-    # carries the load, then a mirror above the entry turns the beam down.
-    left = max(0, len(units) - entry)
-    emit(0, 0, 1, left, swap=True)
-    out.update({(0, k): unit for k, unit in enumerate(units)})
-    out[0, left + entry] = "\\"
-    return _render(_rows(out))
-
-
 def _packed_back(
     table: str,
     weights: Sequence[int],
@@ -282,122 +150,88 @@ def _packed_back(
     *,
     ids: _SubtreeIds | None = None,
 ) -> TemplateLayout | None:
-    """Write a ``2^m``-bit chunk per top leaf, then read it through a mux.
+    """Write a ``2^m``-bit chunk per top leaf, then slide the pointer along it.
 
-    The chunk goes into fresh zero cells left of the tape (the dump's last
-    cell stays the answer), so any ``m`` below ``u`` fits.  The top tree grows
-    west, so its indent trails each row and is stripped.
+    The tape is the tree's inputs, the chunk and as many fresh cells.  Every leaf
+    leaves the pointer on the first fresh cell; there each of the last ``m`` inputs
+    is read, and a 1 moves the pointer on by its place in the chunk.  A chunk's
+    length back is the row's bit.  A 0 halts at once, on a tape that ends in the 0
+    the pointer slid to; a 1 returns there and sets it.
     """
     n = len(weights)
     essential = [i for i, weight in enumerate(weights) if weight]
     u = len(essential)
-    chunk_size = 1 << m
-    if u < m + 1:
+    top = u - m
+    if top < 1:
         return None
-    # Chunk bit k sits in fresh zero cell -1-k, left of the loaded inputs:
-    # the dump's last cell stays the answer.
-    cells = [n] * n
-    for idx, i in enumerate(essential):
-        cells[i] = idx
-    spare = min(n, u)
-    units = _back_load(list(range(n)), cells, weights, spare, n)
+    size = 1 << m
+    first = essential[top]
+    # An ignored input borrows the next cell loaded, or the chunk's first.
+    cells = [essential.index(i) if weights[i] else top for i in range(first)]
+    units = _back_load(list(range(first)), cells, weights, top, 0)
 
-    top_levels = u - m
     tree = subtree_ids(table) if ids is None else ids
     grid: _Grid = {}
     next_row = 1
-    leaf_rows: list[tuple[int, int]] = []
+    ends: list[tuple[int, int]] = []
+
+    def put(row: int, col: int, code: Sequence[TemplateToken]) -> None:
+        grid.update({(row, col + k): char for k, char in enumerate(code)})
 
     def emit_top(level: int, lo: int, row: int, col: int) -> None:
         nonlocal next_row
-        if level == top_levels or tree[level][lo >> (u - level)] < 2:
+        if level == top or tree[level][lo >> (u - level)] < 2:
             # A leaf or a constant subtree spans at least 2^m entries.
-            chunk = table[lo : lo + chunk_size]
-            c = col
-            for _ in range(level + 1):
-                grid[row, c] = "<"
-                c += 1
-            for bit in chunk:
-                if bit == "1":
-                    grid[row, c] = "-"
-                    c += 1
-                # The last step lands on fresh zero cell -1-2^m: the bus's
-                # ``+`` merge needs a zero under the pointer.
-                grid[row, c] = "<"
-                c += 1
-            leaf_rows.append((row, c))
+            chunk = table[lo : lo + size].replace("0", ">").replace("1", "->")
+            code = ">" * (top - level) + chunk
+            put(row, col, code)
+            ends.append((row, col + len(code)))
             return
-        half = 1 << (u - level - 1)
         block = lo >> (u - level)
         if tree[level + 1][2 * block] == tree[level + 1][2 * block + 1]:
-            grid[row, col] = ">"
+            put(row, col, ">")
             emit_top(level + 1, lo, row, col + 3)
             return
-        grid[row, col] = "+"
-        grid[row, col + 1] = "\\"
-        grid[row, col + 2] = ">"
+        put(row, col, "+\\>")
         emit_top(level + 1, lo, row, col + 3)
-        nrow = next_row
+        below = next_row
         next_row += 1
-        grid[nrow, col + 1] = "\\"
-        grid[nrow, col + 2] = ">"
-        emit_top(level + 1, lo + half, nrow, col + 3)
+        put(below, col + 1, "\\>")
+        emit_top(level + 1, lo + (1 << (u - level - 1)), below, col + 3)
 
     emit_top(0, 0, 0, 1)
 
-    bus_col = max(len(units) - 2, *(c for _, c in leaf_rows))
-    for r, _ in leaf_rows:
-        col = bus_col + 2 * (~r & 1)
-        if r:
-            grid[r - 1, col] = "+"
-        grid[r, col] = "\\"
+    # A 1 drops to the lower row and moves there.  A 0 runs on above it, on a zero
+    # cell, so the ``+`` skips the mirror that brings the 1 back up.
+    slide: list[TemplateToken] = []
+    lower = ""
+    for i in range(first, n):
+        if not weights[i]:
+            slide += [_BACK_INPUT, "-"]
+            lower += "  "
+            continue
+        step = size >> (essential.index(i) - top + 1)
+        slide += ["-", _BACK_INPUT, "+", "\\", *" " * (step - 1), "+", "/"]
+        lower += "   \\" + ">" * step + "/"
+
+    bus = max(len(units) - 2, len(slide), size + 2, *(col for _, col in ends))
+    for row, _ in ends:
+        col = bus + 2 * (~row & 1)
+        if row:
+            grid[row - 1, col] = "+"
+        grid[row, col] = "\\"
     grid = _under_load(grid, units)
     # The first leaf's exit is skipped from the load's row.
     grid[0, 0] = grid.get((0, 0), "+")
-    next_row += 1
-
-    # Both exits turn east, the outer one skipping the inner's mirror, walk
-    # back to the inputs and return west under the walk.
-    walk = chunk_size + 1 + (u - m)
-    for k, ch in enumerate("\\+\\" + ">" * walk + "\\"):
-        grid[next_row, k] = ch
-    grid[next_row + 1, walk + 3] = "/"
-    grid[next_row + 1, 0] = "/"
-    mux_row = next_row + 2
-    next_row += 3
-    grid[mux_row, 0] = "\\"
-
-    def emit_mux(level: int, idx: int, row: int, col: int) -> None:
-        nonlocal next_row
-        if level == m:
-            c = col
-            for _ in range(u + 1 + idx):
-                grid[row, c] = "<"
-                c += 1
-            # Ignored inputs lengthen the walk back: keep it clear of the falls.
-            c += n - u
-            grid[row, c] = "+"
-            grid[row, c + 1] = "\\"
-            grid[row, c + 2] = "*"
-            r1 = next_row
-            next_row += 1
-            # Back west under the walk.
-            grid[r1, c + 1] = "/"
-            for k, ch in enumerate(">" * (n + 1 + idx) + "-*", 1):
-                grid[r1, c + 1 - k] = ch
-            return
-        grid[row, col] = "+"
-        grid[row, col + 1] = "\\"
-        grid[row, col + 2] = ">"
-        emit_mux(level + 1, idx, row, col + 3)
-        nrow = next_row
-        next_row += 1
-        grid[nrow, col + 1] = "\\"
-        grid[nrow, col + 2] = ">"
-        emit_mux(level + 1, idx + (1 << (m - 1 - level)), nrow, col + 3)
-
-    emit_mux(0, 0, mux_row, 1)
-    return _render(_rows(grid))
+    # Both exits turn east, the outer one skipping the inner's mirror.
+    row = next_row + 1
+    last = 3 + max(len(slide), size)
+    put(row, 0, ["\\", "+", "\\", *slide])
+    grid[row, last] = "\\"
+    put(row + 1, 3, lower)
+    put(row + 2, last - size - 3, "*/+" + "<" * size + "/")
+    put(row + 3, last - size - 2, "\\" + ">" * size + "-*")
+    return _render(_rows({at: char for at, char in grid.items() if char != " "}))
 
 
 def back(truth_table: str, width: int | None = None) -> str:
@@ -438,26 +272,13 @@ def _layout(
         return comb
 
     candidates = [comb]
-    # [ablations.fresh_chunks]: half the inputs are nearly the best width at
-    # every size.
-    packed = _packed_back(table, weights, max(1, (levels - 1) // 2), ids=ids)
+    # [ablations.sliding_reader]: within 1% of the best width on a random table at
+    # n = 5..16.
+    packed = _packed_back(table, weights, levels // 2 + 1, ids=ids)
     if packed is not None:
         candidates.append(packed)
     if balance:
-        # The base changes the fold aspect ratio by a factor of two per level
-        # of parity (n=8: 63 x 80 at base 5, 46 x 102 at base 6).
         candidates.append(_layout(truth_table, 1))
-        candidates += [
-            _back_htree(table, weights, base, ids=ids)
-            for base in _BALANCE_BASES
-            if levels > base
-        ]
-        if levels > _SHARED_FOLD_BASE + 1:
-            candidates.append(
-                _back_htree(
-                    table, weights, _SHARED_FOLD_BASE, ids=ids, shared_combs=True
-                )
-            )
     area = min(grid_area(layout.source) for layout in candidates)
     candidates += map(_render, grid_walks(truth_table, n, _BACK_INPUT, area))
     rank = balance_score if balance else grid_rank

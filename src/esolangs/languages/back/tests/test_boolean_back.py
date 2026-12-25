@@ -10,7 +10,6 @@ from esolangs import run as execute
 from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.debugger import make_vm
-from esolangs.generation.wrap import balance_score
 from esolangs.languages.back.generator import _back_ordered
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
@@ -104,17 +103,9 @@ class TestParameterizedBack:
             bits = [(row >> (6 - i)) & 1 for i in range(7)]
             assert self.run_back(self.instantiate(program, bits)) == table[row]
 
-    def test_the_fold_answers_every_three_input_table(self, monkeypatch) -> None:
-        """Folding from the first level up still computes each table."""
+    def test_equal_subtrees_draw_no_test(self, monkeypatch) -> None:
+        """A tree told that every subtree is the same answers its first row."""
         from esolangs.languages.back import generator
-        from esolangs.languages.back.generator import _back_htree
-
-        for value in range(256):
-            table = format(value, "08b")
-            program = _back_htree(table, [1, 1, 1], 1).source
-            for row in range(8):
-                bits = [(row >> (2 - i)) & 1 for i in range(3)]
-                assert self.run_back(self.instantiate(program, bits)) == table[row]
 
         analyze = generator.subtree_ids
         monkeypatch.setattr(
@@ -122,17 +113,10 @@ class TestParameterizedBack:
             "subtree_ids",
             lambda table: [[0] * len(layer) for layer in analyze(table)],
         )
-        for program in (
-            _back_ordered("0001").source,
-            _back_htree("0001", [1, 1], 1).source,
-        ):
-            assert (
-                "".join(
-                    self.run_back(self.instantiate(program, [row >> 1, row & 1]))
-                    for row in range(4)
-                )
-                == "0000"
-            )
+        program = _back_ordered("0001").source
+        for row in range(4):
+            bits = [row >> 1, row & 1]
+            assert self.run_back(self.instantiate(program, bits)) == "0"
 
     def test_template_is_input_independent(self) -> None:
         """The template has one run per input, not hardcoded bits."""
@@ -421,16 +405,6 @@ def test_the_landing_rule_matches_drawing_the_tree() -> None:
     assert kept == 369  # fewer tests/pair leaves; the full old corpus still fires
 
 
-@pytest.mark.parametrize(("n", "side"), [(7, 66), (8, 82)])
-def test_balance_races_the_folded_tree(n: int, side: int) -> None:
-    """The comb wins area but the fold, at its best comb base, is the smaller square."""
-    table = format(random.Random(131 * 0 + n).getrandbits(1 << n), f"0{1 << n}b")
-    comb = esolangs.generate("Back", table)
-    balanced = esolangs.generate("Back", table, balance=True)
-    assert balance_score(balanced.source)[0] == side < balance_score(comb.source)[0]
-    assert _evaluate("Back", balanced, inputs=n) == table
-
-
 def _check_held_input_and_dump() -> None:
     from esolangs.languages.back.interpreter import _Machine
 
@@ -479,7 +453,7 @@ def _check_preload_witnesses() -> None:
 
 @pytest.mark.parametrize("m", [1, 2, 3])
 def test_packed_back_answers_around_ignored_inputs(m: int) -> None:
-    """The walk back is longer than the walk out by the ignored inputs."""
+    """An ignored input is loaded with the tree's, or read among the last ones."""
     from esolangs.generation.projection import input_weights
     from esolangs.languages.back.generator import _packed_back
 

@@ -32,31 +32,20 @@ _STATES = 40
 def grid_walks(
     table: str, n: int, slot: InputSlot, area: int
 ) -> Iterator[list[dict[int, TemplateToken]]]:
-    """Yield walks of ``table`` as sparse rows, the inputs in each order.
+    """Yield a walk of ``table`` as sparse rows, the inputs from the last.
 
-    They are from the last, and with their ends paired.  A walk that cannot be
-    smaller than ``area`` is not drawn.
+    One that cannot be smaller than ``area`` is not drawn.
     """
     # No drawing of s states took less than 1.08 s^2 cells (234 machines).
     states = min(_STATES, isqrt(area))
     used = essential_inputs(table, n)
     if not used:
         return
-    orders = (used[::-1], _paired_ends(used))
-    for order in dict.fromkeys(map(tuple, orders)):
-        found = machine(read_at(table, list(order), n), states)
-        if found is not None:
-            grid, wide, height = _states(_numbered(found))
-            yield _drawn(grid, wide, height, _load(order, n, slot))
-
-
-def _paired_ends(inputs: Sequence[int]) -> list[int]:
-    """Return ``inputs`` with the first beside the last, from outside in.
-
-    A diagram of what mirrored inputs make in pairs keeps a constant width.
-    """
-    pairs = zip(inputs, reversed(inputs), strict=True)
-    return [*dict.fromkeys(i for pair in pairs for i in pair)]
+    order = used[::-1]
+    found = machine(read_at(table, order, n), states)
+    if found is not None:
+        grid, wide, height = _states(_numbered(found))
+        yield _drawn(grid, wide, height, _load(order, n, slot))
 
 
 def _numbered(found: Machine) -> Machine:

@@ -1,19 +1,13 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[deep_arities]
-# The dense comb-to-fold switch lands at n=10 (x3.5, inside the route band),
-# so the difference ratio needs n=14 to read three same-parity rungs past it:
-# 4.20 there against 10.12 straddling it at n=12.
-linearity = 14
-
 [curation]
 backlinks = 1
 admitted = 2020-07-10T04:13:12-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape from the last, or the first beside the last"
+qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; or each top leaf writes a chunk of the table in fresh cells right of the tree's inputs and leaves the pointer past it, each of the last inputs, read there, moves the pointer on by its place for a 1, and a chunk's length back is the row's bit; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape from the last"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 20, "1" = 21, "2" = 20, "3" = 21, "4" = 23, "5" = 24, "6" = 24, "7" = 24 }, source_units = 48 }
@@ -49,40 +43,27 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "239d001733fb693560db3e4035acf86671d5a8ea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 31270, after = 16965, unit = "cells" }
+source = { before = 31270, after = 8177, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-16
+audited = 2026-12-25
 construction = "esolangs.languages.back.generator:back_request"
-notes = "The chunk route writes each top leaf's 2^m bits into fresh zero cells -1..-2^m left of the tape (the dump's last cell stays the answer), right to left, ending on a further zero for the bus's + merge; the mux walks there and back. Dead input cells capped m at 3 below n=20; now m races (levels-1)//2 +- 1 from n=10, the winner on random tables at n=3..17 (5 at n=12, 7 at n=16). Added state: 2^m+1 tape cells, ~sqrt(T) workspace bits (was poly n). Random 1847 chars: n=10 11,210 -> 5,505, n=12 31,261 -> 15,621 (2.0x), n=14 145,874 -> 54,763, n=16 663,171 -> 171,566 (3.9x). Scripts: notes/back/."
+notes = "The chunk route writes each top leaf's 2^m bits into fresh cells, which a reader over the last inputs picks from. It races at every arity from n=3 (2026-12-17) and draws its top tree growing west, so the indent trails and is stripped (2026-12-20)."
 
-[ablations.chunks_every_arity_20261217]
+[ablations.sliding_reader]
 kind = "replay"
-baseline_revision = "3ea040e0617729cb169cf7bdc830144059191a0b"
-witness = { arity = 9, rule = "random", seed = 1847 }
-source = { before = 5512, after = 3685, unit = "cells" }
-budget = 30
-band = "fast"
-rows = [0, 1, 341, 511]
-scale = 1
-audited = 2026-12-17
-construction = "esolangs.languages.back.generator:back_request"
-notes = "The chunk route raced only from n=10, but it wins below: area summed over random tables (seed 3000+n) at n=3..9 falls 17.5, 26.3, 13.2, 1.1, 0.0, 13.2, 26.8% (200 tables, 40 at n=9), no table larger; chars fall 26.0, 30.1, 18.1, 5.3, -0.1, 2.6, 25.0%. It ships 222 of 256 n=3 tables. Steps rise (n=6 0^63 1: 52 -> 139). Scripts: notes/back2/."
-
-[ablations.reflected_chunks]
-kind = "replay"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+baseline_revision = "70f86a06d3d9be405a3864ccdac8237535455a45"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 21168, after = 16965, unit = "cells" }
+source = { before = 16965, after = 8177, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-25
 construction = "esolangs.languages.back.generator:back_request"
-notes = "The chunk route drew its top tree growing east, so the tree's indent was a quarter of the text. Reflected, it trails and is stripped, and the load row runs straight into the tree. Each mux leaf's second row now runs west under its first, which narrows the mux. Random tables: area falls 14.9, 17.0, 18.6, 14.6 and 16.3% at n=8, 10, 12, 14 and 16, characters 27.4, 24.5, 20.8, 25.4 and 17.6%."
+notes = "The reader was a decision tree of two rows a chunk bit, a third of the area, which kept chunks at 2^5 bits at n=12. Now the last inputs are read after the chunk is written, on the fresh cell past it, and a 1 moves the pointer on by the input's place: four rows at any width, so a chunk takes 2^7. It also lies next to the tree's inputs, so no leaf walks to it. Random tables: area 0.42, 0.42, 0.48, 0.52 and 0.57 of before at n=8, 10, 12, 14 and 16."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -106,7 +87,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 1455
+size = 810
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -115,7 +96,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4175
+size = 2264
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -124,7 +105,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 12333
+size = 7636
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -134,14 +115,14 @@ version = 3
 construction = "esolangs.languages.back.generator:back_request"
 
 [resource_evidence.execution]
-# A comb or fold's beam path is O(T); a chunk route's beam crosses its W x H
-# grid six times.
+# A comb's beam path is O(T); a chunk route's beam crosses its grid's width and
+# height a fixed number of times.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
 # Tape, pointer and flags take O(n) bits and coordinates O(n); the chunk route
-# adds 2^m+1 fresh cells, about sqrt T bits.
+# adds 2^(m+1) fresh cells, about sqrt T bits.
 growth = "linear"
 unit = "bits"
 
