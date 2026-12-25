@@ -7,13 +7,15 @@ input's, which overwrite the bit they leave; inputs past the last essential
 one are read on the return rail after printing.
 
 :func:`_clockwise_flat` lays the gadgets in one band, five rows of
-``5T + 8n + 4`` when every input is essential.  From four essential
-inputs :func:`_nested` puts the last gadget under the table, one ring for the
-others below it (:func:`_doubling_ring`), and one lane for each
-kind of pair the last input picks from, both constants sharing one: 8 rows, about
-``8.6T + 200`` cells for a random table.  Equal subtables may merge in
-twos on the way to a shorter lookup (:func:`_merged_rails`): ``a < b`` on six bits
-each takes 18,220 cells, a random table 35,072.
+``5T + 8n + 4`` when every input is essential.  :func:`_there_and_back` counts
+every round of one ring and the table down on one row, west and then east, over a
+lane for each kind of pair the last input picks from, both constants sharing one: 5
+rows, ``7.5T + 165`` cells, and wins from three essential inputs.  Where
+ignored ones scatter :func:`_nested` may win: a last gadget under the table's
+countdown and the ring below (:func:`_doubling_ring`), 8 rows, ``8.6T + 200`` cells.
+Equal subtables may merge in twos on the way to a shorter lookup
+(:func:`_merged_rails`): ``a < b`` on six bits each takes 18,220 cells, a random
+table 30,885.
 
 Constants read a full input rotation, clear the accumulator and emit the seven
 answer bits on a closed two-column ring.  A ``width`` exceeded rotates a stack
@@ -22,13 +24,13 @@ width includes trailing ignored inputs).  ``balance`` may instead split the
 table into strips the first inputs select (:func:`_clockwise_banded`): n=8
 random 272 -> 174 on a side, n=9 528 -> 270.
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,364 chars,
-    n=10 random 1847: 8,780 chars, n=12 random 1847: 35,068 chars;
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,061 chars,
+    n=10 random 1847: 7,821 chars, n=12 random 1847: 30,861 chars;
     n=8 parity: 757 chars, n=8 and: 1,125 chars.
 """
 
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import cached_property
 from itertools import groupby, pairwise
 from math import ceil
@@ -116,6 +118,12 @@ class _Grid:
             )
         self.cells[(x, y)] = char
 
+    def lay(self, x: int, y: int, line: str) -> None:
+        """Write ``line`` east from ``(x, y)``, all but its blanks."""
+        for at, char in enumerate(line, x):
+            if char != " ":
+                self.place(at, y, char)
+
     def lay_head(self, corner_x: int, y: int, head_reads: int) -> None:
         """Lay a gadget's corner and the reads that follow it."""
         self.place(corner_x, y, "R")
@@ -156,7 +164,7 @@ class _Lookup:
     """Share the projected table and width-independent drawings."""
 
     def __init__(self, table: str, total: int, used: list[int]) -> None:
-        self.table, self.total = table, total
+        self.table, self.total, self.used = table, total, used
         self.indexed = read_at(table, used, total)
         self.trailing = total - used[-1] - 1
         self.reads = _head_widths(total, used)
@@ -177,10 +185,11 @@ class _Lookup:
 
     @cached_property
     def level(self) -> list[str]:
-        """The lookups that run east: flat, nested and merged."""
+        """The lookups that run east: flat, nested, there and back, and merged."""
         found: list[str | None] = [self.flat]
-        if len(self.reads) >= 4:
+        if len(self.used) < self.total and len(self.used) >= 4:
             found.append(_nested(self.indexed, self.reads, self.trailing))
+        found.append(_there_and_back(self.table, self.total, self.used))
         found.append(
             _merged(self.indexed, self.reads, self.trailing, grid_area(self.flat))
         )
@@ -360,6 +369,84 @@ def _clockwise_flat(
     else:
         for y in range(1, top + 3):
             grid.place(0, y, "." if y <= _READS * trailing else "+")
+    return grid.render()
+
+
+def _orders(total: int, used: list[int]) -> Iterator[tuple[int, list[int]]]:
+    """Yield each step ``s`` and order of ``used`` that a ring can read.
+
+    The bits rotate, so all but the last stand ``s`` inputs apart, round the end.
+    """
+    for step in range(1, total + 1):
+        for first in used:
+            ring = [(first + step * at) % total for at in range(len(used) - 1)]
+            left = set(used) - set(ring)
+            if len(left) == 1 and set(ring) < set(used):
+                yield step, [*ring, *left]
+
+
+def _there_and_back(table: str, total: int, used: list[int]) -> str | None:
+    """Return the lookup in five rows, one countdown for the ring and the table.
+
+    None unless :func:`_orders` has an order, since a round of the ring always reads
+    as much.  Row 1 has an ``!`` a pair of entries.  A round comes west, turns north
+    where its number ``y`` runs out, and leaves ``2y`` on row 0, on to the next read.
+    The start counts as 1, so after ``k`` inputs ``y`` is their index and ``2^k``, and
+    all but the last pass every pair.  That round turns about and comes back east
+    with the index alone, turns south where it runs out and west into the lane of
+    its pair: both constants, ``01`` and ``10``, rows 2 to 4.  A constant is the
+    parity of the ``+`` it passes, at least one before each turn.
+
+    The start goes east along row 1 first, below 0, so that no ``!`` turns it.
+    Only 0 turns on an ``!`` and all but 0 on a ``?``, so where two ways meet one
+    has 0 and the other has not.
+    """
+    if len(used) == 1:
+        return None
+
+    def reads(plan: tuple[int, list[int]]) -> tuple[int, int, int, int]:
+        """The inputs the start skips, a round and the last read take, and the rest."""
+        step, order = plan
+        last = (order[-1] - order[-2]) % total
+        return (order[0] + 1 - step) % total, step, last, total - order[-1] - 1
+
+    plan = min(_orders(total, used), key=lambda plan: sum(reads(plan)), default=None)
+    if plan is None:
+        return None
+    skipped, step, final, trailing = ("." * (_READS * many) for many in reads(plan))
+    # Columns: where the way back starts, where the constants' lane goes down to the
+    # next, printed and 0, and the first and the last pair.
+    back = max(len(_DIGIT), len(trailing) - 1)
+    drop = back + 3
+    west = drop + 4 + len(final)
+    indexed = read_at(table, plan[1], total)
+    pairs = [indexed[at : at + 2] for at in range(0, len(indexed), 2)]
+    east = west + 3 * (len(pairs) - 1)
+    corner = east + max(4 + len(step), 5 + len(skipped))
+    grid = _Grid()
+    grid.lay(0, 0, _DIGIT)
+    for row, line in enumerate(("?-RRR", "R", "R RR")):
+        grid.lay(back, row, line)
+    grid.lay(drop + 2, 2, "S;")
+    grid.lay(drop + 1, 3, "!+;" + final)
+    grid.lay(drop + 2, 4, ";+" + final)
+    grid.lay(0, 3, "!S" + trailing)
+    grid.lay(0, 4, "R+" + trailing)
+    lanes = {"00": 2, "11": 2, "01": 3, "10": 4}
+    odd: dict[int, int] = {}
+    for x, pair in zip(range(west, east + 1, 3), pairs, strict=True):
+        grid.lay(x, 0, "!++" if x < east else "!--!" + step)
+        grid.lay(x, 1, "!-" if x < east else "!   ++")
+        lane = lanes[pair]
+        one = int(pair == "11")
+        steps = one if lane == 2 else 0
+        if lane in odd:
+            steps = 2 - (one != odd[lane])
+        odd[lane] = one
+        grid.lay(x - steps, lane, "+" * steps + "!")
+    grid.lay(east + 3, 2, "RS" + skipped)
+    for row in range(3):
+        grid.lay(corner, row, "R")
     return grid.render()
 
 

@@ -18,7 +18,7 @@ change of route between n=12 and n=14 distorts it):
 | Line | 1,114 / 1,018 / 986 | Suffolk | 8.4 / 7.7 / 7.5 |
 | COD | 149 / 144 / 143 | Markont | 8.1 / 7.8 / 7.7 |
 | SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | cheeseburger | 8.0 / 5.7 / 4.9 |
-| Clockwise | 27.1 / 27.0 / 27.0 | StackFlow | 7.9 / 6.2 / 5.6 |
+| Clockwise | 23.9 / 23.8 / 23.8 | StackFlow | 7.9 / 6.2 / 5.6 |
 | BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
 | Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 7.9 / 8.2 |
 | Collatz Multiverse | 14.6 / 10.5 / 9.2 | artppeice | 6.5 / 3.8 / 2.9 |
@@ -184,7 +184,7 @@ Gaps against floors that count only useful programs
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
-| Clockwise | 1,292 / 5,169 cells | 1x | 27.1 / 27.0 |
+| Clockwise | 1,292 / 5,169 cells | 1x | 23.9 / 23.8 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 3.9 / 3.2 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
@@ -267,14 +267,15 @@ its digits alone carry 3.3 bits a character.
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
   for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
   of Fibonacci numbers, so this holds for every t.
-- **Clockwise 27.1 by area**: 8 rows, 8.6T cells for a random table.  The last
-  gadget stands under the table's countdown, both constant pairs share a lane, told
-  by its accumulator's parity, and one ring does every other doubling, a round an
-  input (0.89, 2026-12-25).  A lane's count mod 16 would name a four-row word at 6.4T,
+- **Clockwise 23.9 by area**: 5 rows, 7.5T cells for a random table.  One ring does
+  every doubling, a round an input, and its countdown is the table's too: the rounds
+  cross it going west and turn north, the last comes back east and turns south
+  (0.88 of the eight rows it was, 2026-12-25).  Both constant pairs share a lane, told
+  by its accumulator's parity.  A lane's count mod 16 would name a four-row word at 6.4T,
   but two pointers that are both nonzero never merge, so no loop can take the
-  count down and only its parity can be read.  Left: four gadget rows, the
-  countdown and three lanes; one ring for every doubling would be 6 rows of 1.5T,
-  or 9T.  A blank column parts two like constants, 6% of the width.  Two inputs a lane needs 16 lanes over half
+  count down and only its parity can be read.  Left: the
+  countdown, the row that doubles and three lanes; a sixth row would undo the gain.
+  Two inputs a lane needs 16 lanes over half
   the columns, 22 rows or 11T again.  Priced on the 11-row layout: strips chosen by
   the first inputs need the gadget bands shared across strips.  Packed freely, two strips would save 12.0%
   at n=12 and 13.1% at n=14, and each wiring row costs 5%, but with none
@@ -307,7 +308,7 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | artppeice | 35.2 | 6.5 | 30% |
 | StackFlow | 33.6 | 7.9 | 35% |
 | Malbolge | 33.2 | 7.0 | 103% |
-| Clockwise | 29.0 | 27.1 | 9% |
+| Clockwise | 25.8 | 23.9 | 10% |
 | Quassaunt | 28.7 | 5.7 | 26% |
 | Vines | 27.9 | 9.1 | 6% |
 | Circuit Diagram | 26.9 | 6.2 | 3% |

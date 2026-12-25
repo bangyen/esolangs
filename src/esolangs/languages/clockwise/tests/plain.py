@@ -42,5 +42,5 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _, n: [*range(n)]),
     "merged rails": ("_merged", None),
-    "nested gadget": ("_nested", None),
+    "there and back": ("_there_and_back", None),
 }
