@@ -92,11 +92,12 @@ unit = "characters"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/very_logical_esolang/tests/test_very_logical_esolang.py::test_truth_machine",
     "src/esolangs/languages/very_logical_esolang/tests/test_very_logical_esolang.py::test_page_derivations",
+    "src/esolangs/languages/very_logical_esolang/tests/test_very_logical_esolang.py::test_random_programs_match_the_model",
 ]
 
 [generator_sizes]

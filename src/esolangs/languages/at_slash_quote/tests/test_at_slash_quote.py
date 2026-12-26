@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+import esolangs
 from esolangs.exceptions import InputExhaustedError
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import read_at
@@ -18,10 +19,12 @@ from esolangs.languages.at_slash_quote.interpreter import (
     _prepare_tile,
     run,
 )
+from esolangs.languages.at_slash_quote.tests import at_slash_quote_model as model
 from esolangs.languages.at_slash_quote.walk import walked
 from esolangs.runtime.io import ScriptedIO
-from esolangs.runtime.randomness import FirstDraw
+from esolangs.runtime.randomness import FirstDraw, Seeded
 from esolangs.vm import run_until_halt_or_all_branches_cycle, run_until_halt_or_cycle
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _TRUTH_MACHINE = ",1.|^'`\\`\n .   `   `\n     `   `\n      ` `"
 
@@ -186,3 +189,65 @@ def test_the_state_walk_reads_past_ignored_inputs() -> None:
         code = walked(found, used, n)
         for row in range(1 << n):
             assert _out(code, f"{row:0{n}b}") == table[row], (used, row)
+
+
+def _seeded(seed: int, source: str, stdin: str, cap: int) -> tuple[str, str]:
+    """Run ours on ``seed``'s draws, kinds as ``match_model`` names them."""
+    outcome = esolangs.Language('_@/"').run(
+        source, stdin=stdin, seed=seed, limits=esolangs.ExecutionLimits(max_steps=cap)
+    )
+    error = outcome.error
+    if error is None:
+        kind = "cap" if outcome.completion.kind.value == "periodic" else "ok"
+    elif isinstance(error, esolangs.ExecutionBudgetError):
+        kind = "cap"
+    else:
+        kind = "eof" if isinstance(error, EOFError) else "err"
+    return kind, outcome.observation.output
+
+
+def _modeled(seed: int, source: str, stdin: str, cap: int) -> tuple[str, str, int]:
+    """Run the model on the same draws: ``-`` turns when ``randbelow(2)`` is 1.
+
+    The third item counts the draws.
+    """
+    draws, drawn = Seeded(seed), [0]
+
+    def coin() -> bool:
+        drawn[0] += 1
+        return draws.randbelow(2) == 1
+
+    return *model.run(source, stdin, cap, coin=coin), drawn[0]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs.
+
+    ``match_model`` runs ours unseeded, so its corpus holds no ``-``; the
+    programs with one run on a shared seed, ours through ``seed=`` and the
+    model on the same ``Seeded`` draws.
+    """
+    examples = ["4._", ",.", _TRUTH_MACHINE, "~~^^^~~~~~~^^\\\\/~~~~~~^^^~~\n ^"]
+    corpus = [*model.programs(206378, 1200, examples), *generated('_@/"', 1, 60)]
+    # Control: a copy whose `'` skips nothing.
+    broken = broken_copy(model, "n = 2", "n = 1")
+    kinds = match_model('_@/"', model.run, corpus, 300, control=broken)
+    assert min(kinds["ok"], kinds["cap"], kinds["eof"]) > 100
+    assert kinds["caught"] > 100
+    drew = 0
+    for seed, (source, stdin) in enumerate(model.programs(7, 400, examples, coin=True)):
+        ours, (*theirs, draws) = (
+            _seeded(seed, source, stdin, 300),
+            _modeled(seed, source, stdin, 300),
+        )
+        if (ours[0] == "cap") != (theirs[0] == "cap"):
+            ours = _seeded(seed, source, stdin, 3000)
+            *theirs, draws = _modeled(seed, source, stdin, 3000)
+        theirs = tuple(theirs)
+        if ours[0] == theirs[0] == "cap":
+            short, long = sorted((ours[1], theirs[1]), key=len)
+            assert long.startswith(short), (source, stdin, ours, theirs)
+        else:
+            assert ours == theirs, (source, stdin, ours, theirs)
+        drew += draws > 1
+    assert drew > 50

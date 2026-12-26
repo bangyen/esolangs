@@ -1,10 +1,14 @@
 """Tests for the Globe interpreter, from the page (rev. 165023)."""
 
+from pathlib import Path
+
 import pytest
 
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.globe.interpreter import _Machine, run
+from esolangs.languages.globe.tests import globe_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
 def _output(code: str, stdin: str = "") -> str:
@@ -165,3 +169,21 @@ def test_balance_may_leave_the_counted_route() -> None:
     for row, expected in enumerate(table):
         native = language.instantiate(balanced, list(map(int, f"{row:05b}"))).source
         assert esolangs.read_answer("Globe", _output(native)) == expected
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        (Path(__file__).parents[1] / "globe.txt").read_text(),
+        "ab A\nA0a:cd\nA0b:e\nA0:B\nB0d:d@1\nB1e:f\nB1:C\nB0:$!\nC0f:f@1\nC1:$+!"
+        "\nC0:$!",
+        "a A\nA0:B?\nB0:C+!\nB1:C?\nC0:$++!\nC1:$+++!",
+        "a S\u2081\n-\u208b0a:b\nS\u20810:T\nT0:U\u2087\nU\u20870:$",
+    ]
+    corpus = [*model.programs(165023, 1500, examples), *generated("Globe", 1, 60)]
+    # Control: a copy whose symbol rules ignore the odd symbols before them.
+    broken = broken_copy(model, "q ^= 1", "q ^= 0")
+    # The string can double each step, so the cap is small.
+    kinds = match_model("Globe", model.run, corpus, 12, control=broken, slack=1)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

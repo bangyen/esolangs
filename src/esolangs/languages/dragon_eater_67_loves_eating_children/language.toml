@@ -75,13 +75,14 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_page_infinite_loop_example_never_halts",
     "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_swap_enqueues_the_second_queue_first",
     "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_duplicate_enqueues_independent_copies",
     "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_bracket_loops_while_the_front_is_non_empty",
+    "src/esolangs/languages/dragon_eater_67_loves_eating_children/tests/test_dragon_eater_67_loves_eating_children.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]

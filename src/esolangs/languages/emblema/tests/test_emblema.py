@@ -11,7 +11,9 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
 from esolangs.languages.emblema.generator import _broken, _held_lookup, _lookups, _Ruler
 from esolangs.languages.emblema.interpreter import _advance, _parse, run
+from esolangs.languages.emblema.tests import emblema_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 PAGE_MINSKY = """\
 init + i1
@@ -162,3 +164,20 @@ def test_every_cell_of_held_answers_is_reached(held: int) -> None:
         for k in reversed(range(n)):
             source = source.replace("$$", PAIR[row >> k & 1], 1)
         assert _final(source, swap_values=False) == (int(table[row]),) * 2
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-03) agrees on random, mutated and generated programs."""
+    examples = [
+        PAGE_MINSKY,
+        "st { ! + + ! } * ! { ! + ! } st",  # the page's snippets
+        "st { ! + swp + ! } ! * ! { ! + r ! } st\nswp * ! fai\nfai fai",
+        "st + + + + + + { ! + r r ! } hh\nhh hh",
+        "st ! + ! no + no yy\nno no\nyy yy",
+    ]
+    corpus = [*model.programs(202346, 1500, examples), *generated("Emblema", 1, 60)]
+    # Control: a copy whose `!` keeps the current register.
+    broken = broken_copy(model, "cur ^= 1", "cur ^= 0")
+    kinds = match_model("Emblema", model.run, corpus, 2000, control=broken)
+    assert min(kinds["ok"], kinds["cap"], kinds["err"]) > 200
+    assert kinds["caught"] > 150

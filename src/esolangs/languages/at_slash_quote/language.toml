@@ -99,11 +99,12 @@ unit = "cells"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_page_examples",
     "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_commands",
+    "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_random_programs_match_the_model",
 ]
 
 [generator_sizes]

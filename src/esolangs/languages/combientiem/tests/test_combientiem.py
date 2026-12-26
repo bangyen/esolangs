@@ -1,10 +1,14 @@
 """Tests for the Combientièm interpreter: one test per stated rule."""
 
+from pathlib import Path
+
 import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.combientiem.interpreter import run
+from esolangs.languages.combientiem.tests import combientiem_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
 def _out(code: str) -> str:
@@ -53,3 +57,27 @@ def test_the_initial_pointer_is_an_empty_entry() -> None:
 def test_removing_from_an_empty_continuation_halts(code: str) -> None:
     with pytest.raises(HaltError):
         run(code, ScriptedIO())
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        (Path(__file__).parents[1] / "combientièm.txt").read_text(),
+        "NxNyQLDDx",
+        "MyZDNxpyqD",
+        "NxabDRcD",
+    ]
+    corpus = [
+        *model.programs(109107, 1500, examples),
+        *generated("Combientièm", 1, 60),
+    ]
+    # Control: a copy whose compiled definition runs R before its string.
+    broken = broken_copy(
+        model,
+        'cont.append("R")\n                cont.extend(reversed(e))',
+        'cont.extend(reversed(e))\n                cont.append("R")',
+    )
+    # A definition can double each step, so the cap is small.
+    kinds = match_model("Combientièm", model.run, corpus, 800, control=broken, slack=4)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

@@ -3,6 +3,7 @@
 import random
 from collections.abc import Callable
 from itertools import product
+from pathlib import Path
 
 import pytest
 
@@ -14,8 +15,12 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import
     _Machine,
     run,
 )
+from esolangs.languages.dragon_eater_67_loves_eating_children.tests import (
+    dragon_eater_67_loves_eating_children_model as model,
+)
 from esolangs.languages.dragon_eater_67_loves_eating_children.walk import walk_dragon
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 NAME = "!dragon!eater!67!loves!eating!children!"
 
@@ -173,3 +178,25 @@ def test_walks_answer_every_row() -> None:
     assert caught > 500
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     assert len(esolangs.generate(NAME, adjacent).source) == 259
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        "!^[]",
+        "!^[:]",
+        "!v!^!.v!!\n[v,^,v!^,],",
+        "!!v!^[:..[v,^.v!^..,]]",
+        "!v!^!.v!!\n^[v,^.v!^.],",
+        (Path(__file__).parents[1] / f"{NAME}.txt").read_text(),
+    ]
+    corpus = [*model.programs(205909, 1500, examples), *generated(NAME, 1, 60)]
+    # Control: a copy whose ``:`` puts the queue back at the front.
+    broken = broken_copy(
+        model,
+        "cur.c.append(x)\n            made",
+        "cur.c.appendleft(x)\n            made",
+    )
+    kinds = match_model(NAME, model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100
