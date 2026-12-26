@@ -1,0 +1,102 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+# Wiki page "67tag", rev. 208277 (current, the only one); 1 backlink
+# (User:Dragoneater67), no redirects, on 2026-12-26.  Tagged Unimplemented,
+# links no implementation; no Talk page.  First implementation.
+backlinks = 1
+admitted = 2026-12-26T00:00:00-05:00
+
+[catalogue]
+folding_constant = "a constant span still holds its inputs' encodings at the queue's front, and a jump out needs an empty queue: each read in it is a / whose skip the input sets, so the span is a full subtree; a constant half at n=8 costs the same 2,532 chars as random"
+folding_ignored = "every input leaves the queue only through a / whose skip it sets, so its 0 and 1 continue at different places; where they meet again one has run literals the other skipped, which sit in the queue ahead of the leaves' hops: an ignored input costs 1,225 units against 1,225 for a real one"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 209
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 9874
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 39171
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.exits_every_fifth_level]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 9874, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-26
+construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
+notes = "Exits every fifth level from the leaves, against every level (4 relay instructions a node) and the root only (a log T-digit hop a leaf, T log T): n=8 4,481 / 2,649 -> 2,532, n=10 17,667 / 11,118 -> 9,874, n=12 70,351 / 46,530 -> 39,171, n=16 1,123,590 / 824,396 -> 624,629 chars.  Every spacing from 1 to n at n = 8..16: five is the least at each."
+
+[audits]
+blind_reimplementation = 2026-12-26
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/six_seven_tag/tests/test_six_seven_tag.py::test_the_clean_room_model_agrees_pass_by_pass",
+    "src/esolangs/languages/six_seven_tag/tests/test_six_seven_tag.py::test_run_prints_the_queue_at_a_repeated_boundary",
+    "src/esolangs/languages/six_seven_tag/tests/test_six_seven_tag.py::test_enqueue_and_skip",
+]
+
+[proof_status]
+labels = ["parameterized tree"]
+qualification = "the inputs fill the starting queue; pass 1 turns each into a skip of its 1-subtree's length, pass 2 walks a full decision tree by those skips, and once the queue is empty each leaf and every fifth level's exits enqueue and dequeue their own hop, so no literal spans more than five levels; the answer regions make [0] and [3] fixed points"
+
+[resource_evidence]
+version = 3
+construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
+
+[resource_evidence.execution]
+# Three passes to the fixed point, each the program's length in steps.
+growth = "linear"
+unit = "commands"
+
+[resource_evidence.workspace]
+# At most 2n + 2 queue items, each below the program's length.
+growth = "poly n"
+unit = "bits"
+
+[resource_evidence.scaling]
+growth = "linear"
+unit = "characters"
+
+[generator_sizes]
+"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 127 }
+"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 127 }
+"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 128 }
+"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 83 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 128 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 209 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 208 }
+"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 128 }

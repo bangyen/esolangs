@@ -6,6 +6,7 @@ language,boolean_backend,workspace,workspace_model
 2D-Reverse,yes,owned-adapter,two-d-reverse-v1
 3x,yes,owned-adapter,three-x-v1
 6-5,yes,owned-adapter,six-five-v1
+67tag,yes,owned-adapter,67tag-v1
 A Painter Ant,yes,owned-adapter,a-painter-ant-v2
 Algebraic Programming Language,yes,owned-adapter,algebraic-programming-language-v1
 artppeice,yes,owned-adapter,artppeice-v1

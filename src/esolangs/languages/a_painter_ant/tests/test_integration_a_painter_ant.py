@@ -63,7 +63,7 @@ def test_a_painter_ant_is_the_one_that_cannot_be_stepped() -> None:
         if not esolangs.describe(n).steppable_to_answer
         and not LANGUAGES[n].runtime.capabilities.complete_on_exact_repeat
     ]
-    assert unsteppable == ["A Painter Ant"]
+    assert unsteppable == ["67tag", "A Painter Ant"]
 
     from .oracle_checks import check_raw_a_painter_ant
 
