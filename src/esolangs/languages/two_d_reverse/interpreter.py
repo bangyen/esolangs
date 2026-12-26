@@ -36,6 +36,7 @@ Decisions:
       padded rectangle.
     * A second ``$`` is refused: "It starts at the $" names one start, and
       the page does not say which of several would win.
+    * A character that is not a listed command is refused, not a no-op.
 """
 
 from __future__ import annotations
