@@ -6,8 +6,7 @@ contains an ``(n-1)``-slot, and a ``1``-slot holds an unsigned byte.  The
 value is the byte reached by following the chain of pointers from the
 selected axis down to level 2.  ``$AXIS`` picks which pointer the move and
 loop commands act on; moving a higher pointer selects a fresh lower slot, so
-moving away and back to the origin restores the previous tape.  Cells wrap
-at 8 bits (unsigned bytes), ``:CHAR`` above 255 included.
+moving away and back to the origin restores the previous tape.
 
 Syntax:
     ``>d`` / ``<d``: move the axis pointer along dimension ``d`` (bare
@@ -41,6 +40,10 @@ Decisions:
       tape.
     * ``d`` and ``x`` read a decimal/hexadecimal number from input (like
       ``,`` reads a character).
+    * Every write wraps mod 256 ("unsigned byte"): ``+``, ``-``, ``:CHAR``
+      above 255, ``,`` above 255 and ``d``/``x`` numbers.
+    * ``.`` prints ``chr(value)``, so 128-255 are Latin-1.
+    * ``x`` accepts an optional ``0x`` prefix.
     * ``$AXIS`` values below 2 are clamped to 2 (there is no 1-pointer).
     * Unmatched brackets are rejected, matching the package's other tape
       interpreters.  The two pairs nest independently, so ``[{]}`` is
