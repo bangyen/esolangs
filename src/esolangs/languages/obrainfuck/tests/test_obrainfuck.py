@@ -1,6 +1,7 @@
 """Tests for the oBrainfuck interpreter."""
 
 import random
+from pathlib import Path
 
 import pytest
 
@@ -17,7 +18,9 @@ from esolangs.generation.projection import (
 from esolangs.generation.raw_index import place_lookup
 from esolangs.languages.obrainfuck import generator
 from esolangs.languages.obrainfuck.interpreter import ordinal_brackets, run
+from esolangs.languages.obrainfuck.tests import obrainfuck_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -77,3 +80,22 @@ def test_few_states_are_walked_in_one_loop() -> None:
     """Two adjacent ones at n=12."""
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     assert len(esolangs.generate("oBrainfuck", table).source) == 165
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = [
+        "][",
+        ",[.[-].]",
+        (Path(__file__).parents[1] / "obrainfuck.txt").read_text(),
+    ]
+    corpus = [*model.programs(163644, 1500, examples), *generated("oBrainfuck", 1, 60)]
+    # Control: a copy whose `[` jumps past its `]` instead of to its test.
+    broken = broken_copy(
+        model,
+        "pc = match[pc]  # goto Rk: land on the ']' check",
+        "pc = match[pc] + 1",
+    )
+    kinds = match_model("oBrainfuck", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"], kinds["eof"]) > 10
+    assert kinds["caught"] > 100

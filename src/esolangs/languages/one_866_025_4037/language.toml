@@ -90,13 +90,14 @@ unit = "characters"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_the_truth_machine_prints_1_forever_on_input_1",
     "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_a_bare_bit_head_prints_before_halting",
     "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_the_infinite_loop_prints_nothing_and_keeps_running",
     "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_w_reads_a_bit_and_continues_with_its_argument",
+    "src/esolangs/languages/one_866_025_4037/tests/test_one_866_025_4037.py::test_random_programs_match_the_model",
 ]
 
 [generator_sizes]

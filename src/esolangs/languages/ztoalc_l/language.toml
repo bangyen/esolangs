@@ -108,13 +108,14 @@ qualification = "the pointer walks line numbers that never repeat, by a local ru
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l.py::test_the_pointer_follows_the_collatz_walk",
     "src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l.py::test_a_taken_jump_moves_up_one_line",
     "src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l.py::test_arrays_are_shared_by_reference",
     "src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l.py::test_every_input_a_line_names_is_read_in_order",
+    "src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l.py::test_random_programs_match_the_model",
 ]
 
 [resource_evidence]

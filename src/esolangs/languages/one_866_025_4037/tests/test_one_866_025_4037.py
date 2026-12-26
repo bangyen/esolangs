@@ -4,7 +4,9 @@ import pytest
 
 from esolangs import ExecutionLimits, Language
 from esolangs.languages.one_866_025_4037.interpreter import _Machine, run
+from esolangs.languages.one_866_025_4037.tests import one_866_025_4037_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.vm_support import assert_rejected_input_retry
 
 TRUTH_MACHINE = (
@@ -80,3 +82,29 @@ def test_whitespace_is_ignored_and_parse_errors_are_named() -> None:
         run("``kk", ScriptedIO())
     with pytest.raises(ValueError, match="left over"):
         run("`kkk", ScriptedIO())
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-03) agrees on random, mutated and generated programs."""
+    examples = [
+        "``o`kk`o`kk",
+        TRUTH_MACHINE,
+        "``rrr",
+        "`kk",
+        "`o`kk",
+        "``r``qr`o`kkr",
+        "````r``qr`o`kkr?`1`kk",
+    ]
+    corpus = [
+        *model.programs(205496, 1500, examples),
+        *generated("1-866-025-4037", 1, 60),
+    ]
+    # Control: a copy whose `?` reads 1 as 0.
+    broken = broken_copy(
+        model,
+        'res = args[0] if b == "1" else args[1]',
+        'res = args[1] if b == "1" else args[0]',
+    )
+    kinds = match_model("1-866-025-4037", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100
