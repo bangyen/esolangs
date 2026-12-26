@@ -73,6 +73,9 @@ Suffolk: seven counters have moved the two levels since 2026-12-25, 0.884 of the
 size at random n=12 and 0.878 at n=14.  Their moves follow a rule; the best set a
 random search found was 0.879 at n=12 (notes/suffolk-counters).  A cell gains at
 most 1 a write, so no literal holds many rows.
+The countdown is 7% to 7.5% of the program from n=12 on, a character a row group, and a first pass
+with cell 1 still zero would raise it for nothing: that is all it saves, as the inputs
+of the second pass then cost two characters a unit (2026-12-25).
 Priced together at random n=12 (2026-12-25, notes/ranks-16-25/).  bit~: blocks of
 sixteen rows are 1.03 of the eight shipped, as folding one outgrows the sentinel it
 saves.  cheeseburger: 83% is table entries, each two bare lines for eight rows;
@@ -151,6 +154,9 @@ characters of its 16; a fifth cell saves 9.1% at most at n=12 and
 some 13% at n=14, but an input read before the laps would have to pick it, and all seven
 cells are in use: holding it in the seventh takes a character a lap and the count of the
 dry pass, about 1.02 in all (2026-12-25).
+OwO's cells fall half a unit a lap: the height they start at is 15% of a random n=12
+or 14 program and the ladder that counts them down 7%.  Raising them between laps does
+away with the ladder, but takes a `-` a unit off the index: 5% at most (2026-12-25).
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
 the windows, a cell each since 2026-12-25.  The best savings left are 732
 characters of the 832 it takes.  StackFlow: 70% is the stored table, four characters a
@@ -159,7 +165,9 @@ random n=12 program is the table, two rows a cell at 2.5 characters since
 2026-12-25; a cell shows one input only, so it holds no more.  Circuit Diagram:
 62% of a random n=12 program's 320 rows spell the table, 18% letters, 14% the steps
 that read it as a queue since 2026-12-25 and 6% the inputs.  Markont: half of a random n=12
-program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  bit~: 88% of a
+program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  A symbol a
+slot in place of prices, sixteen slots a block, saves 2,943 characters of 24,690 at n=14 and
+needs a block a symbol to move its bids, 688: 9.1% at most, and nothing at n=12 (2026-12-25).  bit~: 88% of a
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
 longer fold, and 0.990 with it at n=14.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
 REFRACTRAN: four rows a prime race two since 2026-12-25 (0.887 at n=14); eight are longer.
