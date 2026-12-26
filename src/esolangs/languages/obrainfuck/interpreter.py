@@ -28,6 +28,8 @@ Decisions:
       transfer peepholes assume the substring's brackets pair together,
       false under ordinal pairing (``[[-]]`` pairs the first ``[`` with the
       inner ``]``).
+    * Different ``[`` and ``]`` counts are a ProgramError: ordinal pairing
+      would leave a bracket unpaired, and the page is silent.
 """
 
 from __future__ import annotations
