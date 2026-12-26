@@ -82,6 +82,17 @@ all as long as their mean would save 7%.  Backstroke: 78% is blocks, 64 rows in 
 orders of 16 indices; an index of 256 for eight times the rows makes its routers'
 lists longer than the program.  StackFlow: a symbol is four rows in four characters,
 its shortest; one of eight needs up to 256 rules of 27 to 42 characters.
+Looked at again on 2026-12-25 (notes/siege/gaps-8d8c/), at n=12 and 14.  cheeseburger:
+`~a b` writes only through b's pointer and nothing writes and steps, so a cell is `+4` and
+`~k 4`, 7 characters and 2.2 digits for 5.6 rows (81% at n=12, 91% at n=14); windows
+renumbered by use save 1%.  StackFlow: 90% at n=14 is 4,097 symbols.  Six rows a symbol
+need a gate that pops the table every sixth token of a count of all the inputs, and a rule
+a kind pushing its 1s onto six stacks: 64 rules of about 62 characters and some 840 for
+the gate and the stacks against 5,460 saved, 3.6% at n=14 and a loss at n=12; five
+rows 6.5% at best.  Backstroke: a list names each
+of 1 to 2L+1 once, so a block is 92 characters for 64 rows (91% at n=12, 98% at n=14)
+whatever its bijections; L = 256 is 1.05 rows a character for 0.70, but each of the c
+routers' six lists is 1,944 characters.
 Three more, judged at the best of n=8, 10, 12 and 14 (2026-12-25, notes/best-size-6f/).
 !dragon!eater!67!loves!eating!children!: chunks of 32 or 128 items are longer than the
 64 shipped, and edits free to run sixteen items ahead are 0.957 at n=14, 0.99 at 8 and
