@@ -18,6 +18,17 @@ Errors:
 Decisions:
     * Three digits past 255 (``\256``) are a malformed ``\NNN`` ("between
       000 and 255"), not ``\2`` then ``56``: the page does not say which.
+    * Brackets match around the ring: the search counts nesting past the
+      tape's end and wraps, and a bracket is unmatched only when the walk
+      returns to it.
+    * ``,`` stores the character's code point mod 256; the page says "one
+      byte" but input arrives as characters.
+    * ``.`` prints ``chr(cell)``, so 128 to 255 print as Latin-1 (the page
+      says "the ascii char").
+    * A program whose every character is ignored (whitespace, other
+      non-printables) decodes to no cells and is refused as empty.
+    * ``}`` on a one-cell tape raises ``HaltError``: the page does not say
+      what deleting the last cell leaves.
 """
 
 from __future__ import annotations
