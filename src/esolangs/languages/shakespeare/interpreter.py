@@ -39,6 +39,10 @@ Errors:
     InterpreterLimitError: expression nesting exceeds the configured recursion limit.
 
 Decisions:
+    * The page is a stub: grammar it does not state (Remember/Recall and the
+      stacks, ``If not``, comparisons, remainder, square root, factorial,
+      ``nothing``, ``I``/``me``, ``We shall``/``must``, ``return to``)
+      follows SPL 1.2.1 as shakespearelang 1.0.0 reads it.
     * Word lists: ``words.toml`` (SPL 1.2.1 lists via shakespearelang 1.0.0).
       Any listed adjective of the right sign may follow a noun's article; the
       be-verb after ``You`` is optional (Hello World's ``You lying stupid ...
@@ -48,8 +52,9 @@ Decisions:
     * Integers are unbounded; quotient and remainder truncate toward zero, as C.
     * A read at EOF raises, like every interpreter here.  The Cat program
       ends that way, after echoing its input; the reference package stores -1
-      and then fails printing it.  The wiki's copy spells ``Open`` as
-      ``Ooen``; that raises, and the repaired spelling is the pinned program.
+      and then fails printing it.
+    * A number read leaves the whitespace after its token for the next
+      character read.
     * A goto names a scene of its own act; a missing one is a load error.
       Acts number from I; scene numbers need only be unique per act.
     * Title and descriptions end at the first ``.``; a title stays on one line.
