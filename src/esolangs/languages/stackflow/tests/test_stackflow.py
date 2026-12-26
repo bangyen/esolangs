@@ -53,6 +53,9 @@ def test_page_syntax_example_parses() -> None:
     # A rule may name each stack once.
     with pytest.raises(ProgramError, match="mentioned twice"):
         run(program.replace("push `D` on 2", "push `A` on 1"), ScriptedIO())
+    # Stacks are numbered from 1: `pop 0` is no stack, not a halt.
+    with pytest.raises(ProgramError, match="no stack 0"):
+        run(program.replace("pop 3", "pop 0"), ScriptedIO())
 
 
 def test_pushes_onto_an_unpopped_stack_print() -> None:
