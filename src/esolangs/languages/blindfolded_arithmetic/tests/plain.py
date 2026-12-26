@@ -32,4 +32,5 @@ ROUTES = {
     "four factors": ("_digits", None),
     "weighted sums": ("signed_lookups", []),
     "state walk": ("walked", None),
+    "horner lookup": ("_horner", ...),
 }

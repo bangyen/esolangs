@@ -7,7 +7,10 @@ one, so ``i - 1`` is the row; each input's bit, last first, divides ``b`` by
 dropped unused.  A row's index is the sum of its inputs' weights, so inputs the
 table cannot tell apart share one and the table is as long as the sums are many
 (:func:`~esolangs.generation.projection.signed_lookups`): a negative weight
-divides on a 0.  ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed
+divides on a 0.  Or the counter keeps the bits unread plus one, and each used
+bit squares ``e``, doubling it on a 0, so ``b`` divides once by 2 to the row's
+used bits complemented and reversed: about six instructions an input, against
+n(n-1)/2 squarings.  ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed
 ``e`` halts and prints it.
 
 ``b`` doubles and adds 1 for each entry, or multiplies by 27, 30, 32 or 41 and
@@ -20,7 +23,7 @@ taking the state to a remainder of one integer
 
 Size:
     O(T) text; constants use 11 chars and two commands.
-    n=4 parity: 209 chars, n=10 parity: 251 chars, n=10 random 1847: 3,233 chars.
+    n=4 parity: 209 chars, n=10 parity: 251 chars, n=10 random 1847: 2,891 chars.
 """
 
 from collections.abc import Iterator, Sequence
@@ -193,6 +196,37 @@ def _lookup(weights: Sequence[int], table: str) -> str:
     return ";".join([*number, *code, "e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e"])
 
 
+def _horner(weights: Sequence[int], table: str) -> str:
+    """Return the program printing ``table`` at the row's used bits read by Horner.
+
+    The counter ``i`` stays the bits unread plus one.  Each used input, last
+    first, takes ``d = 1 - bit`` in three instructions and squares ``e``, times 2
+    on a 0, so ``e`` ends as 2 to the entry: the used bits complemented and read
+    backwards.  ``b`` divides by it once.  An ignored input below the last used
+    one is never read.
+    """
+    used = [k for k in reversed(range(len(weights))) if weights[k]]
+    entries = ["0"] * (1 << len(used))
+    n = len(weights)
+    for row, answer in enumerate(table):
+        bits = [row >> (n - 1 - k) & 1 for k in used]
+        entries[sum((1 - bit) << place for place, bit in enumerate(bits[::-1]))] = (
+            answer
+        )
+    code = min((number for number, _ in _numbers("".join(entries))), key=len)
+    for k in range(n - 1, used[-1] - 1, -1):
+        if not weights[k]:
+            code += ["d=i/c", "i=i-d"]
+        elif k == 0 and k != used[0]:
+            # The counter is this bit plus one.
+            code += ["d=c-i", "e=e*e", "d=d*e", "e=e+d"]
+        else:
+            code += ["d=i/c", "i=i-d", "d=i-d"]
+            code += ["e=d+a"] if k == used[0] else ["e=e*e", "d=d*e", "e=e+d"]
+    code += ["b=b/e", "e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e"]
+    return ";".join(code)
+
+
 def blindfolded_arithmetic(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` for input ``row + 1``."""
     n = _validate_truth_table(truth_table)
@@ -201,7 +235,7 @@ def blindfolded_arithmetic(truth_table: str) -> str:
     plain = input_weights(truth_table, n)
     # An entry costs about three characters, and a weight a few in all.
     least = min((plain, *signed_lookups(plain)), key=lambda lookup: len(lookup.table))
-    programs = [_lookup(*least)]
+    programs = [_lookup(*least), _horner(plain.weights, truth_table)]
     if (walk := walked(truth_table, n, _numbers)) is not None:
         programs.append(walk)
     return min(programs, key=len)
