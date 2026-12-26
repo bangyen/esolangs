@@ -152,8 +152,8 @@ def _broken(lookup: _Lookup, width: int = 0) -> TemplateLayout:
     """Lay ``lookup`` out, its first line broken at ``width`` chars (0: never).
 
     It breaks on a fresh label that the next line starts with; no block spans
-    one.  Every line starts with ``a`` current, so a reading that makes it so
-    at each line start answers alike.
+    one.  A break inside an ignored input's ``!$*!`` starts a line with ``b``
+    current, which is right because the current register carries over.
     """
     units, default, more = lookup
     lines: list[_Line] = [["st"]]
