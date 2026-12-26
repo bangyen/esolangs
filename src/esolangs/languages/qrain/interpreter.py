@@ -28,16 +28,20 @@ Decisions:
     * An empty queue's front reads 0 (``+``, ``[``, ``]``); only ``-`` raises,
       as the page says.  ``.`` on an empty queue moves zero bits, "up to
       eight" allowing none.
-    * The page's ``]`` sentence lost its "if"; read as the mirror of ``[``.
     * One ``.`` prints at most one byte: it adds at most eight bits to an
       output queue holding at most seven.
     * The tape grows left as well as right, with no clamp.
+    * ``,`` reads input as UTF-8, one byte a read ("Accept one byte of
+      input"), as the page's implementation encodes its input; ``.`` writes
+      the character of the byte's code, as that implementation's
+      ``print(chr(byte))`` does.
 """
 
 from __future__ import annotations
 
 from collections import deque
 from collections.abc import Mapping
+from contextlib import suppress
 from itertools import islice
 from types import MappingProxyType
 from typing import Any, NamedTuple
@@ -105,6 +109,7 @@ class _Machine:
         self.state = tuple.__new__(_State, (0, 0))
         self.queues: dict[int, deque[int]] = {}
         self.out: deque[int] = deque()
+        self.pending: tuple[int, ...] = ()  # UTF-8 bytes left of the last character
         self._writer = _BufferedOutput()
 
     @property
@@ -140,12 +145,25 @@ class _Machine:
             ),
             queues=frozenset((i, tuple(q)) for i, q in self.queues.items() if q),
             output_bits=tuple(self.out),
-            input_cursor=self.io.progress(),
+            input_cursor=(
+                self.io.progress()
+                if not self.pending
+                else WorkspaceVariant(
+                    "pending_bytes", (self.io.progress(), self.pending)
+                )
+            ),
         )
 
     def snapshot(self) -> tuple[object, ...]:
         queues = tuple(sorted((i, tuple(q)) for i, q in self.queues.items() if q))
-        boundary = (self.state, queues, tuple(self.out), self.io.progress())
+        boundary: tuple[object, ...] = (
+            self.state,
+            queues,
+            tuple(self.out),
+            self.io.progress(),
+        )
+        if self.pending:
+            boundary = (*boundary, self.pending)
         accepted = self._writer.accepted
         return (*boundary, accepted) if accepted else boundary
 
@@ -186,11 +204,12 @@ class _Machine:
         elif command == ".":
             self._transfer(queue)
         elif command == ",":
-            try:
-                byte = self.io.input_char() % 256
-            except EOFError:
-                pass
-            else:
+            if not self.pending:
+                with suppress(EOFError):
+                    self.pending = tuple(chr(self.io.input_char()).encode())
+            if self.pending:
+                byte, *rest = self.pending
+                self.pending = tuple(rest)
                 queue.extend((byte >> i) & 1 for i in range(8))
         self.state = _advance(self.state, command, front, self.brackets)
 

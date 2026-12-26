@@ -42,6 +42,9 @@ _run = native_runner(run)
         # and with eight more zero bits give 0,1,0,0,0,0,0,0 = 2.
         (",[-].>,.", "\x0b\x00", "\x02"),
         ("ignored text", "", ""),
+        # "Accept one byte of input": U+20AC is UTF-8 e2 82 ac, a byte a read.
+        (",.", "\u20ac", "\xe2"),
+        (",.,.,.,.", "\u20acA", "\xe2\x82\xacA"),
     ],
 )
 def test_semantics(code: str, stdin: str, expected: str) -> None:
