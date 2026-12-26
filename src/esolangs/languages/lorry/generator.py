@@ -19,7 +19,7 @@ Size:
     2^(n+1) characters of weights and at most 12 a row, or from e = 8 chunks of 16
     to 64 rows: a chunk is digits of two rows, and each trip writes the next one
     on its way across, on fuel the digits held; n=4 parity: 132 chars;
-    n=10 random 1847: 3,201 chars; n=12 random 1847: 7,948 chars.
+    n=10 random 1847: 2,907 chars; n=12 random 1847: 7,612 chars.
     Steps: O(T).
 
 Decisions:
@@ -303,7 +303,7 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
     # No depot past the digits may still hold an input.
     far = max(n, digits + 1) + 1
     first = far - digits
-    which, offset, passes = range(far + 1, far + 4)
+    which, offset = far + 1, far + 2
     # A trip from depot 1 crosses the depots without a digit on its own fuel.
     starts = first, 2
 
@@ -341,7 +341,8 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
     # the last may give the fuel for that way, in fours.
     limit = far + 4
     home = (far + 2) // 4 * 4
-    # The passes that stock the digits.
+    # The passes that stock the digits: the tank, empty here, counts them, as a
+    # pass's trip spends exactly the fuel it takes from depot 0.
     stocks = []
     for units in range(1, 9):
         times = -((lowest - limit - home + 4) // units)
@@ -349,8 +350,7 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
         base = 1 - units * times
         begin = [(lv + base + at) % 4 for at, lv in enumerate(chunks[0], first)]
         stocks.append(
-            _trip_deltas([times], passes)
-            + _moved(passes, [units] * digits, first)
+            f"{'-' * times}[{_trip_deltas([units] * digits, first)}]"
             + _trip_deltas([1, *[0] * (first - 2), *begin, 1], 1)
         )
     code.append(min(stocks, key=len) + "->")
