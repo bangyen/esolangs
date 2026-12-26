@@ -354,14 +354,6 @@ class TestCoveragePaths:
         with pytest.raises(HaltError):
             run_and_capture("F = 7\nF")
 
-    def test_the_evaluation_budget_is_enforced(self) -> None:
-        """A runaway expression halts rather than allocating without bound."""
-        machine_ = machine("F(x) = F(x + 1)\nF(0)")
-        machine_._WORK_LIMIT = 50
-        with raises_message(HaltError, "expression exceeded the evaluation budget"):
-            while not machine_.halted:
-                machine_.step()
-
     def test_the_line_cursor_and_frames_are_reported_as_the_ip(self) -> None:
         """``ip`` is the line cursor followed by each live frame's statement."""
         machine_ = machine("1 + 1")
@@ -517,13 +509,12 @@ def test_malformed_headers_and_overflow_raise(program: str, error: str) -> None:
         run_and_capture(program)
 
 
-def test_the_evaluation_budget_resets_each_line() -> None:
-    """The budget caps one line, not the program: 3 lines of 40 nodes fit 50."""
-    machine_ = machine("1+1+1+1+1+1+1+1+1+1\n" * 3)
-    machine_._WORK_LIMIT = 50
-    while not machine_.halted:
-        machine_.step()
-    assert machine_.io.getvalue() == "10\n" * 3
+@pytest.mark.slow
+def test_a_long_evaluation_is_not_cut_off() -> None:
+    """Page: "APL is Turing-complete, as its variables are unbounded"; a line
+    of 2**21 nodes ran into a 2**20-node budget."""
+    code = "D(n) = n & (D(n - 1) + D(n - 1) + 1)\nD(16)"
+    assert run_and_capture(code) == "65535\n"
 
 
 def test_snapshot_distinguishes_a_float_input_by_its_bits(monkeypatch) -> None:
