@@ -4,9 +4,8 @@ Syntax and execution:
     A beam starts top-left heading right and bounces across a grid at right
     angles: ``\`` and ``/`` reflect its direction, ``<`` and ``>`` move the tape
     pointer, ``-`` flips the current bit, ``+`` steps the beam forward when the
-    current bit is 0, and ``*`` halts, printing the tape.  The grid is padded to
-    a rectangle and the beam wraps both axes.  ``+`` skips a cell: a step on a
-    zero bit, then the shared move.
+    current bit is 0, and ``*`` halts, printing the tape.  The beam wraps both
+    axes.  ``+`` skips a cell: a step on a zero bit, then the shared move.
 
     The machine holds the beam's position and direction, the bit tape and the
     tape pointer, rebound as one state each step, so mutation lives in one
@@ -23,13 +22,7 @@ Syntax and execution:
     lap. Use a run deadline to stop a loop that keeps growing the tape.
 
 Input/output:
-    No input.  The wiki says only "Halt the program" of ``*`` and defines no
-    output, so the dump follows the repo convention for interpreter-only
-    languages (a sibling interpreter prints its registers): the cells
-    space-separated on one line, no trailing newline.  Both the choice to
-    print and the separator are this interpreter's.  (Another dump uses line
-    breaks between values; that is no divergence -- its spec asks for them
-    by name.)
+    No input.  Output is the tape dump at ``*`` (see Decisions).
 
 Errors:
     ProgramError: an empty program (no lines, or only blank ones), rejected
@@ -39,6 +32,17 @@ Decisions:
     * The tape is unbounded both ways: ``<`` at the leftmost cell adds a zero
       cell on the left (the dump prints it).  The spec is silent on the left
       edge, and cells left of the start are allowed.
+    * ``*`` prints the tape: the wiki says only "Halt the program" and
+      defines no output.  The cells print as ``0``/``1`` space-separated on
+      one line, no trailing newline, like the other interpreter-only dumps.
+    * Short rows are padded with spaces to a rectangle before the beam wraps,
+      so ``>\`` above ``*`` never reaches the ``*`` and never halts.
+    * Characters other than ``\/<>-+*`` do nothing.
+    * ``\`` swaps right/down and left/up; ``/`` swaps left/down and
+      right/up.  The page states only the right/down and left/down pairs
+      and "vice versa".
+    * An empty program (no lines, or only blank ones) raises ProgramError;
+      the page does not say what a beam on no grid does.
 """
 
 from __future__ import annotations
