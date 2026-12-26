@@ -89,7 +89,8 @@ Five have a cost that falls due later, but only once for each step:
 
 Bruijndejx's [compiler for counters](../../src/esolangs/languages/bruijndejx/tests/test_bruijndejx_class.py) passes a table of
 states to itself, and its machine wraps a passed variable in a new closure without looking it up. So the table is one more link deep
-at each step. Moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the compiler by name. Yayimhere-like
+at each step. On the machine that moves up to 64 bits, moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the
+compiler by name. The table grows with the machine: on one whose top is 32 bits it takes 34,425. Yayimhere-like
 esolang II's table given to itself grows the same way, as its reduction does not update a shared argument.
 The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
 
@@ -267,7 +268,7 @@ the same `n`, and one step moves each by less than the longest one's length.
 
 Suffolk's pointer goes back to the start at each `<` and `!`. So it stays within the first `n + 1` cells, or the program has neither
 and never changes one. `!` makes a cell at most 1 more. So after `t` steps each cell is at most `t`, and the accumulator
-at most `t^2`.
+at most `t^2 + C t`, as `,` adds at most `C = 1,114,111`, the largest character code: `,.` reading `1` holds 49 after one step.
 
 EGL's grid is declared in digits, so it can have exponentially many cells. The same argument one level up then gives
 2EXP = EXPSPACE.

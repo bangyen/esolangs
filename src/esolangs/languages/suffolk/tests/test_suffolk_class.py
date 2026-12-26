@@ -95,3 +95,14 @@ def _load(code: str) -> _Values:
 @pytest.mark.medium
 def test_two_numbers_grow_and_no_other() -> None:
     check_two_numbers(compile_machine, _load)
+
+
+def test_a_read_adds_up_to_a_constant() -> None:
+    """``,`` adds a character's code, so the accumulator is not at most ``t^2``.
+
+    docs/proofs/efficiency.md bounds it by ``t^2 + 1,114,111 t``.
+    """
+    machine = _Values(",.", ScriptedIO("1"))
+    machine.step()
+    assert machine.acc == ord("1") > 1**2
+    assert machine.acc <= 1**2 + 1_114_111 * 1
