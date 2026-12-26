@@ -1,4 +1,4 @@
-"""Interpreter for Blindfolded Arithmetic.
+r"""Interpreter for Blindfolded Arithmetic.
 
 ais523's 2018 language: six unbounded integer registers ``a b c d e i`` and
 a list of instructions ``v0 = v1 op v2``, run cyclically with no flow
@@ -28,7 +28,7 @@ Decisions:
       instructions cyclically" defines no step for an empty list.
     * Input and output are decimal text; the spec names the values, not
       their framing.
-    * "Horizontal whitespace" is space and tab; a ``\\r`` passes only as part
+    * "Horizontal whitespace" is space and tab; a ``\r`` passes only as part
       of a CRLF line end, and other whitespace (vertical tab, no-break
       space) is refused.
 """
