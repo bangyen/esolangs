@@ -224,13 +224,32 @@ def test_output_retry_uses_the_same_number() -> None:
     ("code", "error"),
     [
         (".M ONE 1", ProgramError),  # directives are never exercised
-        ("F f\nQ x", ProgramError),  # an unterminated function block
-        ("0 -> ;\n0 - 1 -> ;", HaltError),  # line 0 after the end-of-line step
+        ("Q x\nF", ProgramError),  # a lone F with no open block
     ],
 )
 def test_errors(code: str, error: type[Exception]) -> None:
     with pytest.raises(error):
         _out(code)
+
+
+@pytest.mark.parametrize(
+    ("code", "stdin", "output"),
+    [
+        # "0 -> ;" "will reset program execution to the beginning".
+        ("1 -> out\n0 -> ;", "", "1\n"),
+        ("1 -> out\n0 -> ;\n2 -> out", "", "1\n2\n1\n"),
+        # "F func_name" declares a function; a body needs its closing F.
+        ("F f\n9 -> out", "", "9\n"),
+        ("F f\n1 -> out\nF g\n2 -> out\nF\n7 -> g\ng -> out", "", "1\n2\n"),
+        # The GCD rule's "excess is put onto the top of the queue".
+        ("QQ x\nQ y = {1}\n*$y -> x\nx -> out", "", "1\n"),
+        ("QQ x\n5 -> x\n{6} -> x\nx \\ 2 -> out\nQ y = x\ny -> out", "", "10\n6\n"),
+        ("QQ x = {1,2}\n'out = x", "", "\x01\x02\n"),
+        ("QQ x\nQ y = {7}\nx = y\n$x -> y\ny -> out\ny -> out", "", "7\n7\n"),
+    ],
+)
+def test_the_pages_readings(code: str, stdin: str, output: str) -> None:
+    assert _out(code, stdin) == output
 
 
 def test_a_comparison_shifts_by_a_signed_sum() -> None:
@@ -282,8 +301,6 @@ def test_random_programs_match_the_model() -> None:
             *model.programs(152296, 1000, examples),
             *generated("Q-BAL", 1, 60),
         ]
-        # Ours breaks the specification on these; see model.ours_wrong.
-        if model.ours_wrong(source, stdin, 3000) is None
     ]
     # Control: a copy whose \\ adds.
     broken = broken_copy(

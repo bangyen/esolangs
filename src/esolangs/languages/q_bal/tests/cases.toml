@@ -1,10 +1,10 @@
 oldid = 152296
 
 [[spec_triggers]]
-program = "F f\nQ x"
+program = "Q x\nF"
 stdin = ""
 expect = "ProgramError"
-claim = "ProgramError: a malformed statement, an unterminated or nested ``F`` block, or a construct the page names but never exercises (see Decisions); raised as ValueError."
+claim = "ProgramError: a malformed statement, a lone ``F`` with no open block, or a construct the page names but never exercises (see Decisions); raised as ValueError."
 
 [[spec_triggers]]
 program = "Q x\nin -> x"
@@ -22,4 +22,4 @@ claim = "ArgumentError: an ``in`` line that is not a decimal integer."
 program = "1 / 0 -> out"
 stdin = ""
 expect = "HaltError"
-claim = "HaltError: an undeclared name, an empty queue in arithmetic, a value of the wrong queue type, division or remainder by zero, a negative exponent, writing to ``in``, reading ``out``, a line number below 1, or a non-character sent to ``'out``."
+claim = "HaltError: an undeclared name, an empty queue in arithmetic, a value of the wrong queue type, division or remainder by zero, a negative exponent, writing to ``in``, reading ``out``, or a non-character sent to ``'out``."

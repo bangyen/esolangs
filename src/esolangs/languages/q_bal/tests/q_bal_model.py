@@ -18,9 +18,7 @@ named Decision" (reported): ``in`` reads one line holding a signed
 integer, a statement reads its source before it resolves its
 destination, a line for ``'out`` with a non-character prints none of it,
 and a program counter topped past the end ends its frame whatever other
-threads it holds.  ``ours_wrong`` names the runs where ours breaks the
-specification (a line below 1, a bare ``F name``, the GCD rule's excess);
-the test leaves them out.
+threads it holds.
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its long loops.
@@ -369,7 +367,6 @@ class Interp:
         self.steps = 0
         self.max_steps = max_steps
         self.frames = []
-        self.low_line = self.unclosed = self.excess = False
         self.eol = parse_stmt(";+1 -> ;")
         self.stdin = Dev("in")
         self.cstdin = Dev("'in")
@@ -437,7 +434,6 @@ class Interp:
                     ast = (*ast[:5], body)
                     i = j
                 else:
-                    self.unclosed = True
                     ast = (*ast[:5], [])
             items.append(Stmt(t, ast))
         return items, i, False
@@ -661,8 +657,6 @@ class Interp:
             if w == "dev":
                 raise QBalError("# of an I/O queue")
             return 0 if w == "none" else len(lst)
-        if len(typ) > 1:
-            self.excess = True
         w, lst, _ = self.nav(obj, typ, 1, "src", ovr)
         if w == "dev":
             return self.dev_pop(lst, peek=fl["pres"])
@@ -739,16 +733,12 @@ class Interp:
             pass
         elif not self.is_move(src):
             item = self.scalar(src)
-            if len(dtyp) > 1:
-                self.excess = True
         elif src[0] == "stmt":
             item = Stmt(src[1])
         else:
             obj, typ, ovr, fl = self.source(src)
             lo = min(len(typ), len(dtyp))
             g = max(0, min(lo, min(suffix(typ, dtyp), lo - 1) + fl["up"]))
-            if len(typ) - g > 1 or len(dtyp) - g > 1:
-                self.excess = True
             if g < len(typ):
                 w, lst, _ = self.nav(obj, typ, g + 1, "src", ovr)
                 if w == "dev":
@@ -813,8 +803,6 @@ class Interp:
             obj, typ, ovr, fl = self.source(src)
             lo = min(len(typ), len(dtyp))
             g = max(0, min(lo, min(suffix(typ, dtyp), lo) + fl["up"]))
-            if len(typ) > g or len(dtyp) > g:
-                self.excess = True
             if g == 0:
                 w, lst, _ = self.nav(obj, typ, 1, "src", ovr)
                 if w == "dev":
@@ -877,8 +865,6 @@ class Interp:
             if self.steps > self.max_steps:
                 raise QCapError()
             todo = [self.eol]
-            if top < 1:
-                self.low_line = True
             if top >= 1:  # line 0 (or below) holds no command
                 item = code[top - 1]
                 if not isinstance(item, Stmt):
@@ -937,24 +923,6 @@ def arith(op, a, b):
 def run(source, stdin="", max_steps=100000):
     """Return ``ok``, ``err``, ``eof`` or ``cap`` and the output."""
     return _run(source, stdin, max_steps)[:2]
-
-
-def ours_wrong(source, stdin, max_steps):
-    """Name the spec reading our interpreter breaks on this run, if any.
-
-    ``line 0``: a program counter tops a line below 1, which ours raises
-    on; the spec's ``0 -> ;`` "will reset program execution to the
-    beginning".  ``unclosed F``: an ``F name`` declaration with no closing
-    ``F``, which ours raises on; the spec declares a function as
-    ``F func_name``.  ``excess``: types the GCD rule says leave "the excess
-    ... on the top of the queue", which ours raises on.
-    """
-    it = _run(source, stdin, max_steps)[2]
-    if it.unclosed:
-        return "unclosed F"
-    if it.low_line:
-        return "line 0"
-    return "excess" if it.excess else None
 
 
 def _run(source, stdin, max_steps):

@@ -257,13 +257,14 @@ def _quoted_statement(text: str) -> _Stmt:
 
 def _parse(code: str) -> tuple[tuple[_Stmt, ...], ...]:
     """Split ``code`` into bodies: the main program first, then functions."""
+    lines = [
+        raw.split("`", 1)[0].strip() for raw in code.replace("\r\n", "\n").split("\n")
+    ]
+    lines = [line for line in lines if line]
     bodies: list[list[_Stmt]] = [[]]
     ends: list[_Stmt | None] = [None]
     current = 0
-    for raw in code.replace("\r\n", "\n").split("\n"):
-        line = raw.split("`", 1)[0].strip()
-        if not line:
-            continue
+    for at, line in enumerate(lines):
         if line.startswith("."):
             directive, *args = line.split(maxsplit=1)
             if directive != ".P":
@@ -282,19 +283,26 @@ def _parse(code: str) -> tuple[tuple[_Stmt, ...], ...]:
             continue
         m = _DECL.fullmatch(line)
         if m and m.group(1) == "F":
-            if current:
-                raise _unsupported("a function declared inside a function")
             bodies.append([])
             ends.append(ends[0])
             stmt = _statement(line, len(bodies) - 1)
             bodies[0].append(stmt if ends[0] is None else stmt._replace(end=ends[0]))
-            current = len(bodies) - 1
+            if _opens_block(lines, at + 1):
+                current = len(bodies) - 1
             continue
         stmt = _statement(line)
         current_end = ends[current]
         bodies[current].append(
             stmt if current_end is None else stmt._replace(end=current_end)
         )
-    if current:
-        raise _bad(code, "close each function with a line holding F")
     return tuple(map(tuple, bodies))
+
+
+def _opens_block(lines: list[str], at: int) -> bool:
+    """Whether a lone ``F`` comes before the next ``F name`` from ``lines[at]``."""
+    for line in lines[at:]:
+        if line == "F":
+            return True
+        if (m := _DECL.fullmatch(line)) and m.group(1) == "F":
+            return False
+    return False
