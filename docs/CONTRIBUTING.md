@@ -295,6 +295,9 @@ Choose by size, then steps; bound each piece's upside before choosing it.
    table and `just bounds "Name"` to collect resource bounds and witnesses.
    A bound in the ledger is a growth class, its unit and its evidence
    ([proofs](proofs/index.md)), never an exact, best or average figure.
+   A figure about generated output, in docs or comments, is pinned by a
+   test, derived in a proof, or dated as a measurement ("0.84 at n=12,
+   2026-12-26"); one that is none of these goes stale silently.
 4. A first implementation (no outside interpreter) gets a blind
    reimplementation: a clean-room interpreter written from the wiki page
    alone, diffed over the generated corpus with live controls. Fix a
