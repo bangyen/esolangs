@@ -10,6 +10,7 @@ both still part their rows.
 """
 
 from collections.abc import Iterator, Sequence
+from functools import cache, lru_cache
 from itertools import combinations, permutations
 from typing import NamedTuple
 
@@ -32,12 +33,16 @@ type _Separators = tuple[tuple[int, tuple[int, ...]], ...]
 
 
 class _Row(NamedTuple):
-    """A lane row's last entry, separator parity, owed separator, free cells."""
+    """A lane row's last entry, separator parity, owed separator, free cells.
+
+    Only the count of free cells (at most 3) steers the placer; which columns
+    they are is replayed from the chosen moves' actions.
+    """
 
     last: str | None
     parity: int
     forced: int
-    free: tuple[int, ...]
+    free: int
 
 
 class _Side(NamedTuple):
@@ -53,6 +58,17 @@ class _State(NamedTuple):
     upper: _Side
     lower: _Side
     rows: tuple[_Row, ...]
+
+
+# A lane row's part in a move: a free cell, untouched, crossed, or an entry
+# taking that many of its free cells (0 or more) as separators.
+_FREE, _KEEP, _CROSS = -1, -2, -3
+
+
+class _Step(NamedTuple):
+    state: _State
+    entries: tuple[tuple[str, int], ...]
+    actions: tuple[int, ...]
 
 
 class _Move(NamedTuple):
@@ -87,15 +103,24 @@ class _Placer:
         self.upper = quarters[0], quarters[1]
         self.lower = quarters[2], quarters[3]
         self.pairs = len(quarters[0])
+        # Many states share a half's position; its options are worked out once.
+        self._options: dict[tuple[int, _Side], list[tuple[str | None, str, _Side]]]
+        self._options = {}
 
-    def _side(
+    def _side(self, half: int, side: _Side) -> list[tuple[str | None, str, _Side]]:
+        """Half ``half``'s options: its second entry when due, else a first or none."""
+        if (half, side) not in self._options:
+            seqs = self.lower if half else self.upper
+            self._options[half, side] = self._choices(seqs, side)
+        return self._options[half, side]
+
+    def _choices(
         self, seqs: tuple[Sequence[str], Sequence[str]], side: _Side
     ) -> list[tuple[str | None, str, _Side]]:
-        """A half's options: its second entry when due, else a first or none."""
         first, second = min(side.first + 1, 3), min(side.second + 1, 3)
         if side.due == 1:
             return [(seqs[1][side.pair], "2", _Side(side.pair + 1, 0, first, 1))]
-        idle = side._replace(due=max(side.due - 1, 0), first=first, second=second)
+        idle = _Side(side.pair, max(side.due - 1, 0), first, second)
         if side.due:
             return [(None, "", idle)]
         found: list[tuple[str | None, str, _Side]] = []
@@ -107,81 +132,85 @@ class _Placer:
             ]
         return [*found, (None, "", idle)]
 
-    def moves(self, state: _State, x: int) -> list[_Move]:
-        """Every move at column ``x``, best first.
+    def moves(self, state: _State) -> list[_Step]:
+        """Every move from ``state``, best first.
 
         Most entries, then the half behind, the most free cells left and
         crossings that give a row its separator.
         """
-        found = []
-        behind = state.upper.pair <= state.lower.pair
-        for up, ustream, upper in self._side(self.upper, state.upper):
-            for low, lstream, lower in self._side(self.lower, state.lower):
-                for a in _UPPER[_KIND[up]] if up else (None,):
-                    for b in _LOWER[_KIND[low]] if low else (None,):
-                        if a is not None and b is not None and a > b:
-                            continue
-                        entries: tuple[tuple[str, int], ...] = ()
-                        if a is not None:
-                            entries += (("U" + ustream, a),)
-                        if b is not None:
-                            entries += (("L" + lstream, b),)
-                        ahead = (a is not None) if behind else (b is not None)
-                        for rows, seps, useful, slack in self._lanes(
-                            state.rows, x, (up, a), (low, b)
-                        ):
-                            key = (-len(entries), -ahead, -slack, -useful)
-                            move = _Move(_State(upper, lower, rows), x, entries, seps)
-                            found.append((key, move))
-        found.sort(key=lambda item: item[0])
-        return [move for _, move in found]
+        found = sorted(self._steps(state), key=lambda item: item[0])
+        return [step for _, step in found]
 
-    def _lanes(
-        self,
-        rows: tuple[_Row, ...],
-        x: int,
-        upper: tuple[str | None, int | None],
-        lower: tuple[str | None, int | None],
-    ) -> Iterator[tuple[tuple[_Row, ...], _Separators, int, int]]:
-        """The band after this column's entries, for each pair of crossings."""
-        (up, a), (low, b) = upper, lower
-        above = tuple(range(a if a is not None else 0))
-        below = tuple(range(b + 1, _LANES)) if b is not None else ()
-        for cross_up in _CROSSINGS[above]:
-            for cross_low in _CROSSINGS[below]:
-                forced = set(cross_up) | set(cross_low)
-                new: list[_Row] = []
-                seps: list[tuple[int, tuple[int, ...]]] = []
-                useful = 0
-                for r, row in enumerate(rows):
-                    kind = (
-                        "S" if r == a == b else "U" if r == a else "L" if r == b else ""
-                    )
-                    if not kind:
-                        if r in forced:
-                            useful += (
-                                row.last is not None and not row.forced and not row.free
-                            )
-                            new.append(row._replace(parity=row.parity ^ 1, forced=1))
-                            seps.append((r, (x,)))
-                        elif r in above or r in below:
-                            new.append(row)
-                        else:
-                            new.append(row._replace(free=(*row.free, x)[-3:]))
-                        continue
-                    if (
-                        k := _separators(
-                            row, kind, up if r == a else None, low if r == b else None
-                        )
-                    ) is None:
-                        break
-                    seps.append((r, row.free[len(row.free) - k :] if k else ()))
-                    new.append(_Row(kind, (row.parity + k) % 2, 0, ()))
-                else:
-                    # A crossing is drawn only to give a row its separator.
-                    if not forced or useful:
-                        slack = sum(len(row.free) + 2 * row.forced for row in new)
-                        yield tuple(new), tuple(seps), useful, slack
+    def _steps(
+        self, state: _State
+    ) -> Iterator[tuple[tuple[int, int, int, int], _Step]]:
+        """Every move from ``state`` with its sort key, unsorted."""
+        behind = state.upper.pair <= state.lower.pair
+        lows = self._side(1, state.lower)
+        for up, ustream, upper in self._side(0, state.upper):
+            for low, lstream, lower in lows:
+                for a, b, rows, actions, useful, slack in _bands(state.rows, up, low):
+                    entries: tuple[tuple[str, int], ...] = ()
+                    if a is not None:
+                        entries += (("U" + ustream, a),)
+                    if b is not None:
+                        entries += (("L" + lstream, b),)
+                    ahead = (a is not None) if behind else (b is not None)
+                    key = (-len(entries), -ahead, -slack, -useful)
+                    yield key, _Step(_State(upper, lower, rows), entries, actions)
+
+    def _children(self, state: _State) -> Iterator[tuple[int, Iterator[_State]]]:
+        """Each pair of options from ``state``: its entries and states after."""
+        lows = self._side(1, state.lower)
+        for up, _, upper in self._side(0, state.upper):
+            for low, _, lower in lows:
+                count = (up is not None) + (low is not None)
+                found = _bands(state.rows, up, low)
+                yield count, (_State(upper, lower, band[2]) for band in found)
+
+    def lives(self, state: _State, depth: int) -> bool:
+        """Whether ``depth`` more columns can follow ``state``."""
+        if depth == 0 or self.done(state):
+            return True
+        if depth == 1:
+            return self.most(state) >= 0
+        return any(
+            self.lives(child, depth - 1)
+            for _, children in self._children(state)
+            for child in children
+        )
+
+    def best(self, state: _State, depth: int) -> int:
+        """The most entries ``depth`` more columns place, -1 if they cannot."""
+        if depth == 0 or self.done(state):
+            return 0
+        if depth == 1:
+            return self.most(state)
+        # Two entries a column at most: a pair of options whose entries fall
+        # that short of the best so far cannot pass it.
+        found = -1
+        for count, children in self._children(state):
+            ceiling = count + 2 * (depth - 1)
+            if ceiling <= found:
+                continue
+            for child in children:
+                found = max(found, count + self.best(child, depth - 1))
+                if found == ceiling:
+                    break
+        return found
+
+    def most(self, state: _State) -> int:
+        """The entries of ``moves(state)[0]``, -1 if none, without the band."""
+        found = -1
+        lows = self._side(1, state.lower)
+        for up, _, _ in self._side(0, state.upper):
+            for low, _, _ in lows:
+                count = (up is not None) + (low is not None)
+                if count > found and _fits(state.rows, up, low):
+                    found = count
+                    if found == 2:
+                        return found
+        return found
 
     def done(self, state: _State) -> bool:
         """Whether every pair of both halves has both entries."""
@@ -194,49 +223,153 @@ class _Placer:
     def place(self) -> list[_Move]:
         """Each column takes the move that can go on and places most soon."""
         state = _State(
-            _Side(0, 0, 3, 3), _Side(0, 0, 3, 3), (_Row(None, 0, 0, ()),) * _LANES
+            _Side(0, 0, 3, 3), _Side(0, 0, 3, 3), (_Row(None, 0, 0, 0),) * _LANES
         )
-        alive: dict[tuple[_State, int], bool] = {}
-        gain: dict[tuple[_State, int], int] = {}
-
-        def lives(s: _State, x: int, depth: int) -> bool:
-            if depth == 0 or self.done(s):
-                return True
-            if (s, depth) not in alive:
-                alive[s, depth] = any(
-                    lives(m.state, x + 1, depth - 1) for m in self.moves(s, x)
-                )
-            return alive[s, depth]
-
-        def best(s: _State, x: int, depth: int) -> int:
-            if depth == 0 or self.done(s):
-                return 0
-            if (s, depth) not in gain:
-                gain[s, depth] = max(
-                    (
-                        len(m.entries) + best(m.state, x + 1, depth - 1)
-                        for m in self.moves(s, x)
-                    ),
-                    default=-1,
-                )
-            return gain[s, depth]
-
         chosen: list[_Move] = []
+        free: list[tuple[int, ...]] = [()] * _LANES
         while not self.done(state):
             x = len(chosen)
-            alive.clear()
-            gain.clear()
-            options = [m for m in self.moves(state, x) if lives(m.state, x + 1, _LOOK)]
-            if not options:
+            # The first move of most entries in two more columns among those
+            # three can follow.  One that cannot pass the best so far is not
+            # tried, as max() keeps the first; nor are the lookahead's moves
+            # sorted, as neither any() nor max() needs it.  Sorting every
+            # move list of the lookahead, cleared each column, cost 28 lists
+            # a column: n=14 generation 36-56x as long as before the route
+            # (weekly run 51978953409).
+            top: tuple[int, _Step] | None = None
+            for m in self.moves(state):
+                if top is not None and len(m.entries) + 2 * _GAIN <= top[0]:
+                    break
+                if not self.lives(m.state, _LOOK):
+                    continue
+                value = len(m.entries) + self.best(m.state, _GAIN)
+                if top is None or value > top[0]:
+                    top = value, m
+            if top is None:
                 raise AssertionError(f"no lane move at column {x}")
-            move = max(
-                options, key=lambda m: len(m.entries) + best(m.state, x + 1, _GAIN)
-            )
-            chosen.append(move)
-            state = move.state
+            step = top[1]
+            chosen.append(_Move(step.state, x, step.entries, _cells(step, x, free)))
+            state = step.state
         return chosen
 
 
+def _band(
+    rows: tuple[_Row, ...],
+    upper: tuple[str | None, int | None],
+    lower: tuple[str | None, int | None],
+) -> Iterator[tuple[tuple[_Row, ...], tuple[int, ...], int, int]]:
+    """The band after an entry's column, for each pair of crossings."""
+    a, b = upper[1], lower[1]
+    above = tuple(range(a if a is not None else 0))
+    below = tuple(range(b + 1, _LANES)) if b is not None else ()
+    # Each row's band and action without a crossing, worked out once: the
+    # crossings only choose rows to cross.
+    plain: list[_Row] = []
+    actions: list[int] = []
+    for r, row in enumerate(rows):
+        if r in (a, b):
+            kind, k = _take(rows, r, upper, lower)
+            if k is None:
+                return
+            plain.append(_Row(kind, (row.parity + k) % 2, 0, 0))
+            actions.append(k)
+        elif r in above or r in below:
+            plain.append(row)
+            actions.append(_KEEP)
+        else:
+            plain.append(_Row(row.last, row.parity, row.forced, min(row.free + 1, 3)))
+            actions.append(_FREE)
+    slack = sum(row.free + 2 * row.forced for row in plain)
+    for cross_up in _CROSSINGS[above]:
+        for cross_low in _CROSSINGS[below]:
+            forced = cross_up + cross_low
+            if not forced:
+                yield tuple(plain), tuple(actions), 0, slack
+                continue
+            new = list(plain)
+            crossed = list(actions)
+            useful = 0
+            more = slack
+            for r in forced:
+                row = plain[r]
+                useful += row.last is not None and not row.forced and not row.free
+                more += 2 - 2 * row.forced
+                new[r] = _Row(row.last, row.parity ^ 1, 1, row.free)
+                crossed[r] = _CROSS
+            # A crossing is drawn only to give a row its separator.
+            if useful:
+                yield tuple(new), tuple(crossed), useful, more
+
+
+def _cells(step: _Step, x: int, free: list[tuple[int, ...]]) -> _Separators:
+    """The separators ``step`` draws at column ``x``; ``free`` follows the rows."""
+    seps: list[tuple[int, tuple[int, ...]]] = []
+    for r, action in enumerate(step.actions):
+        if action == _FREE:
+            free[r] = (*free[r], x)[-3:]
+        elif action == _CROSS:
+            seps.append((r, (x,)))
+        elif action >= 0:
+            seps.append((r, free[r][len(free[r]) - action :] if action else ()))
+            free[r] = ()
+    return tuple(seps)
+
+
+def _placings(
+    up: str | None, low: str | None
+) -> Iterator[tuple[int | None, int | None]]:
+    """The lane rows two halves' entries may take, upper above lower."""
+    for a in _UPPER[_KIND[up]] if up else (None,):
+        for b in _LOWER[_KIND[low]] if low else (None,):
+            if a is None or b is None or a <= b:
+                yield a, b
+
+
+# Bands recur: 85,096 of 150,629 calls at n=14 meet a cached one.
+@lru_cache(maxsize=1 << 12)
+def _bands(
+    rows: tuple[_Row, ...], up: str | None, low: str | None
+) -> tuple[
+    tuple[int | None, int | None, tuple[_Row, ...], tuple[int, ...], int, int], ...
+]:
+    """Each band two halves' entries make: rows, band, actions, useful, slack."""
+    return tuple(
+        (a, b, *band)
+        for a, b in _placings(up, low)
+        for band in _band(rows, (up, a), (low, b))
+    )
+
+
+@lru_cache(maxsize=1 << 12)
+def _fits(rows: tuple[_Row, ...], up: str | None, low: str | None) -> bool:
+    """Whether two halves' entries make a move on ``rows``.
+
+    One does wherever the entries take separators: no crossing always yields.
+    """
+    for a, b in _placings(up, low):
+        if (a is None or _take(rows, a, (up, a), (low, b))[1] is not None) and (
+            b is None or b == a or _take(rows, b, (up, a), (low, b))[1] is not None
+        ):
+            return True
+    return False
+
+
+def _take(
+    rows: tuple[_Row, ...],
+    r: int,
+    upper: tuple[str | None, int | None],
+    lower: tuple[str | None, int | None],
+) -> tuple[str, int | None]:
+    """Entry row ``r``'s kind and the separators it takes (None: it cannot)."""
+    (up, a), (low, b) = upper, lower
+    kind = "S" if a == b else "U" if r == a else "L"
+    return kind, _separators(
+        rows[r], kind, up if r == a else None, low if r == b else None
+    )
+
+
+# 791 distinct calls of 307,384 at n=14.
+@cache
 def _separators(row: _Row, kind: str, up: str | None, low: str | None) -> int | None:
     """How many free cells an entry takes as separators, or None if it cannot.
 
@@ -251,7 +384,7 @@ def _separators(row: _Row, kind: str, up: str | None, low: str | None) -> int | 
                 return None
             want = int(pair[0])
     least = int(row.last is not None and (row.last, kind) != ("U", "L"))
-    for k in range(max(0, least - row.forced), len(row.free) + 1):
+    for k in range(max(0, least - row.forced), row.free + 1):
         if want is None or (row.parity + k) % 2 == want:
             return k
     return None
