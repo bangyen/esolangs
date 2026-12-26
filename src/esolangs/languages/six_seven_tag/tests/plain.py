@@ -1,41 +1,29 @@
-"""The simplest 67tag generator: the skip tree with exits at every level.
+"""The simplest 67tag generator: the next-zero tree, every leaf hopping to the root.
 
-Pass 1 turns each input into a skip of its 1-subtree, pass 2 walks the tree,
-and every node ends with exits a leaf or a child's exit hops to; the root's
-re-enqueue 0 or 3 and jump to the end, where the answer regions keep them.
+Pass 1 turns each 0 into a skip of the regions past its own and drops each 1;
+pass 2's node pops the first skip left and lands on the subtree after that 0.
+A leaf hops straight to the exit of its answer, which re-enqueues 0 or 3 and
+jumps to the end, where the answer regions keep them.
 """
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    span = [0] * (n + 2)
-    span[n + 1] = 2
-    for i in range(n, 0, -1):
-        span[i] = 2 * span[i + 1] + 6
-    head = ["/", "E", "0", "/", "E", "3", "/", "TAU", str(9 + 3 * n)]
-    for i in range(1, n + 1):
-        head += ["/", str(span[i + 1]), "0"]
-    head.append("/")
+    head = ["/", "E", "0", "/", "E", "3", "/", "TAU", str(10 + 2 * n)]
+    for j in range(1, n + 1):
+        head += ["/", str(2 ** (n + 1 - j) - 1)]
+    head += ["0", "/"]
     end1 = len(head)
     out: list[str | tuple[str, int]] = list(head)
-    exits: list[int] = []
 
-    def node(i: int, row: int, e0: int, e1: int) -> None:
-        if i == n + 1:
-            out.extend([("hop", e1 if table[row] == "1" else e0), "/"])
-            return
-        m0, m1 = len(exits), len(exits) + 1
-        exits.extend([-1, -1])
-        out.append("/")
-        node(i + 1, 2 * row + 1, m0, m1)
-        out.append("/")
-        node(i + 1, 2 * row, m0, m1)
-        exits[m0] = len(out)
-        out.extend(["E", "0", "/"] if i == 1 else [("hop", e0), "/"])
-        exits[m1] = len(out)
-        out.extend(["E", "3", "/"] if i == 1 else [("hop", e1), "/"])
+    def node(i: int, row: str) -> None:
+        out.extend(["/", ("hop", int(table[int(row + "1" * (n + 1 - i), 2)]))])
+        for j in range(n, i - 1, -1):
+            node(j + 1, row + "1" * (j - i) + "0")
 
-    node(1, 0, -1, -1)
+    node(1, "")
+    exits = [len(out) + 1, len(out) + 4]
+    out.extend(["/", "E", "0", "/", "E", "3", "/"])
     size = len(out)
     words = []
     for p, word in enumerate(out):
@@ -51,5 +39,5 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "exits every fifth level": ("_RELAY", 1),
+    "leaves chain to the next leaf of their answer": ("_CHAIN", False),
 }
