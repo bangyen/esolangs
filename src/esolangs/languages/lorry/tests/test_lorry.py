@@ -1,6 +1,7 @@
 """Tests for the Lorry interpreter."""
 
 import random
+from pathlib import Path
 
 import pytest
 
@@ -8,7 +9,9 @@ import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.languages.lorry.generator import _chunked
 from esolangs.languages.lorry.interpreter import run
+from esolangs.languages.lorry.tests import lorry_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.evaluation import _evaluate
 
 
@@ -115,3 +118,22 @@ def test_few_states_are_walked_in_one_loop() -> None:
         assert _evaluate("Lorry", program, inputs=n) == table
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     assert len(esolangs.generate("Lorry", adjacent).source) == 662
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        "-[----->>-<+<]->-<",
+        "-----[]>+",
+        (Path(__file__).parents[1] / "lorry.txt").read_text(),
+    ]
+    corpus = [*model.programs(98960, 1500, examples), *generated("Lorry", 1, 60)]
+    # Control: a copy whose `[` burns no fuel.
+    broken = broken_copy(
+        model,
+        "            if tank:\n                tank -= 1\n            else:",
+        "            if not tank:",
+    )
+    kinds = match_model("Lorry", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100
