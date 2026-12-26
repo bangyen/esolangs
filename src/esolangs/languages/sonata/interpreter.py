@@ -32,6 +32,7 @@ Decisions:
       literal.  Whitespace is literal and blank lines are skipped.
     * A step matches the whole string afresh: the page's whole-string match
       leaves no rewrite site to remember.
+    * One trailing newline is dropped from the input.
 """
 
 from __future__ import annotations
