@@ -46,6 +46,9 @@ Decisions:
       (``push 0, push 23, sub, jump`` back to the loop head) needs it.
     * A source line ends at ``\n``; the text after the last ``\n`` is a line
       only if non-empty, so ``11 6 0`` ends in exactly one blank line.
+    * Words split on spaces, with ``\r`` read as a space; empty words
+      (doubled, leading or trailing spaces) are ignored, and a tab is an
+      error.
     * Running off the array (a jump past the end or before the start)
       exits and prints, like reading an undefined cell as opcode 0 in the
       original; a defined non-opcode cell (a hole, a string) pushes
