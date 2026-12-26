@@ -217,6 +217,27 @@ slot in place of prices, sixteen slots a block, saves 2,943 characters of 24,690
 needs a block a symbol to move its bids, 688: 9.1% at most, and nothing at n=12 (2026-12-25).  bit~: 88% of a
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
 longer fold, and 0.990 with it at n=14.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
+Looked at again on 2026-12-26 at the best of n=8, 10, 12 and 14, the 12 tables too
+(ratios priced on emitted programs, every row checked).  Blindfolded Arithmetic: a
+fifth register free for the digits saves 5.6% of them at n=10 before its decoder; no
+three-statement step to 1 + bit was found.  Markont: counts of 19 or 21 rows would save
+9.7% at n=12 and 15% at n=14, decoder free, but the halving reads translates of one set
+of 2^m rows, which they cannot tile; eight slots a block is already the cheapest.
+Suffolk: with no EOF flag, printing from cell 0, 0.866 at n=8 and 0.943 over the 12,
+correct only because the interpreter ends the run at EOF; on the page's rerun the flag
+is what keeps later passes quiet, so it stays.  Bulk decrements in the counted sweep
+reach 0.926 over the 12 only with it; one input a pass saves under 2%, three levels a
+round cost 4.3 characters a row to 3.2.  StackFlow: no halt stack in the stored route of
+two rows a symbol and in the walk, 0.962 at n=8 and 0.978 over the 12; a stack a run of
+adjacent inputs read by the diagram 1.000; a mode symbol for weighted sums about 0.99.
+Backstroke: block selection free is 0.884 at n=12 and 0.889 at n=14, about 0.92 at one
+index a block; the step-over merged into the first router under 1%; w = 8 at n=14
+1.03; bools ordered to halve a router's window 3% at n=8.  Malbolge: jump pads walked
+from the start are 0.938 at n=8 at most; the fill moved into spare pointer cell 114,
+three cells a return, needs stride 61 and gives 0.954 at n=8, 0.961 at 10 and 1.0 from
+12; the n=12 table moved down to 730 is 0.981 at most.  Bitdeque: the halves read in
+step beside the ends are 0.924 (greater 3,878 -> 965); cheeseburger: S waiting in cell
+48 0.973 (limitations.md).
 REFRACTRAN: four rows a prime race two since 2026-12-25 (0.887 at n=14); eight are longer.
 The removed bank of a prime a row is 0.894 at n=8 only with its three widths, ranked primes
 and rarer answers together, and unmarked edges are 0.933 over the 36 benchmark tables.  Best table
