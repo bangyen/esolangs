@@ -36,6 +36,10 @@ Decisions:
       page requires two lines but gives no error for one.
     * Values are unbounded signed integers; the page leaves the sign open.
     * An empty-stack pop halts with an error: the page gives no default.
+    * ``}`` takes a turn, and the ``{`` it returns to takes the next.
+    * ``,`` reads a character's code point where the page says "byte", as
+      every character interface here; ``.`` prints any code point, where the
+      page says ASCII.
 """
 
 from __future__ import annotations
