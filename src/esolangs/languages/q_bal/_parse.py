@@ -261,10 +261,12 @@ def _parse(code: str) -> tuple[tuple[_Stmt, ...], ...]:
         raw.split("`", 1)[0].strip() for raw in code.replace("\r\n", "\n").split("\n")
     ]
     lines = [line for line in lines if line]
+    closers = _block_closers(lines)
     bodies: list[list[_Stmt]] = [[]]
     ends: list[_Stmt | None] = [None]
-    current = 0
+    open_blocks = [0]
     for at, line in enumerate(lines):
+        current = open_blocks[-1]
         if line.startswith("."):
             directive, *args = line.split(maxsplit=1)
             if directive != ".P":
@@ -277,18 +279,19 @@ def _parse(code: str) -> tuple[tuple[_Stmt, ...], ...]:
             ends[current] = end
             continue
         if line == "F":
-            if current == 0:
-                raise _bad(line, "a lone F closes a function block")
-            current = 0
+            open_blocks.pop()
             continue
         m = _DECL.fullmatch(line)
         if m and m.group(1) == "F":
             bodies.append([])
-            ends.append(ends[0])
+            ends.append(ends[current])
             stmt = _statement(line, len(bodies) - 1)
-            bodies[0].append(stmt if ends[0] is None else stmt._replace(end=ends[0]))
-            if _opens_block(lines, at + 1):
-                current = len(bodies) - 1
+            current_end = ends[current]
+            bodies[current].append(
+                stmt if current_end is None else stmt._replace(end=current_end)
+            )
+            if at in closers:
+                open_blocks.append(len(bodies) - 1)
             continue
         stmt = _statement(line)
         current_end = ends[current]
@@ -298,11 +301,18 @@ def _parse(code: str) -> tuple[tuple[_Stmt, ...], ...]:
     return tuple(map(tuple, bodies))
 
 
-def _opens_block(lines: list[str], at: int) -> bool:
-    """Whether a lone ``F`` comes before the next ``F name`` from ``lines[at]``."""
-    for line in lines[at:]:
+def _block_closers(lines: list[str]) -> set[int]:
+    """Return the ``F name`` lines that open a block.
+
+    Each lone ``F`` closes the nearest ``F name`` before it not yet closed.
+    """
+    pending: list[int] = []
+    opened: set[int] = set()
+    for at, line in enumerate(lines):
         if line == "F":
-            return True
-        if (m := _DECL.fullmatch(line)) and m.group(1) == "F":
-            return False
-    return False
+            if not pending:
+                raise _bad(line, "a lone F closes a function block")
+            opened.add(pending.pop())
+        elif (m := _DECL.fullmatch(line)) and m.group(1) == "F":
+            pending.append(at)
+    return opened
