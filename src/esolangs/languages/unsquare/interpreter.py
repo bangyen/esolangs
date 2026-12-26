@@ -3,9 +3,8 @@
 Syntax and execution:
     A stack with an accumulator: ``O``/``I`` push 0/1, ``A`` pops into the
     accumulator, ``S`` swaps the top two, ``+``/``-``/``x`` add 2, subtract
-    2, double, ``P`` pushes it, ``o`` prints the top as a character (decimal
-    if not a code point), ``i`` pushes the next Unicode character code,
-    ``>``/``<`` loop unless the accumulator is
+    2, double, ``P`` pushes it, ``o`` prints the top, ``i`` pushes the
+    next Unicode character code, ``>``/``<`` loop unless the accumulator is
     0 or 1.
 
 Input/output:
@@ -25,6 +24,14 @@ Decisions:
       machine run as stated.
     * The spec leaves input representation unspecified; ``i`` reads the next
       Unicode character code.
+    * ``o`` prints the top's low 32 bits as a character when they are a code
+      point (so -2**32 prints NUL), else the value in decimal.
+    * The page's own truth machine ``ioAx>Io<`` assumes number I/O; under
+      character input it prints ``0`` then U+0001 forever.
+    * ``i`` at EOF raises rather than pushing 0, so the page's cat ends on
+      an EOF error.
+    * The accumulator starts at 0; other characters are no-ops; a bracket
+      without a partner halts even where no jump would be taken.
 """
 
 from __future__ import annotations
