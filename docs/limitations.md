@@ -752,6 +752,11 @@ dimension `O(log n)` (n_0 uncomputed). Every table is `O(T log n)`. An
 `omega(T)` table needs `chars(f) >= c n log n W(f)` with conditional reads for
 a disperser-like f, together with a cover bound past Cohen–Shinkar's.
 
+Ideas tried on 2026-12-26 (notes/scaling-removed-2/), each failing at a recorded wall:
+- WII2D 1, re-reads: with `(#, |)` or a data pair such as `#`/`+`, a cell is crossed in up to four headings, so an input can be read again after a fold and T0's monochrome blocks are not forced.  On 8 points one re-read a bit decodes 126 of 127 colourings within 9 ops, against 54 within 11 without (reread.py, control: k = 4 gives retire.py's 5).  But the only rule that scales re-reads a bit to select half a residual table, and that is round 2's class map per level, C^2 log C at C ~ T/n.
+- Interprogck8 1, a sacrificed read that deletes r, to start read-free work passes: the pass that deletes r loses every bit it read (L3).  So only rows whose last residual is constant get those passes, and the rest still finish in a reading pass, which the ply bound caps.
+- Vandevelo 1, reading EOF as the page's ε (nil; the interpreter raises): F1's padded run no longer models the end, so the read offset becomes visible.  But the offset still has at most n + 1 values, one counter per row rather than a flag per tree level.  It would also be a spec change.
+
 ### Notes on individual languages
 
 - B-tapemark: the spec leaves the marker moved after a swap ambiguous.
