@@ -6,22 +6,23 @@ below ends on the entry at that index (:func:`_chosen`).  Inputs before the last
 branch instead, and their arms rejoin.
 
 An entry is an answer, where the inputs' own place values or a few weighted sums index
-the table.  Or the program pushes a code for each four rows and each input pops its
+the table.  Or the program pushes a code for each two rows and each input pops its
 weight in codes, the first inputs by whole groups, so the row's code is on top: its
-place in a string holding every such pattern, to which the last two inputs add their
-own (:func:`_popped`).  A table that few states answer is one loop that reads each
-input, the state in the cell on top (:func:`_walk`; n=12 two adjacent ones: 180 chars,
+place in a turn of the cycle 0011 less 1 or 2, to which the last input adds its own
+(:func:`_popped`).  A table that few states answer is one loop that reads each input,
+the state in the cell on top (:func:`_walk`; n=12 two adjacent ones: 180 chars,
 2026-12-26).
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 161 chars,
-    n=10 and: 163 chars, n=10 random 1847: 2,351 chars.
+    n=10 and: 163 chars, n=10 random 1847: 1,800 chars.
     Constants: n + 50 + b chars and commands, b the answer.
 
 Decisions:
-    A code is signed, so cells must wrap or be signed.  Four random rows cost 6.5
-    chars: a push, 4.5 steps and a pop.  The string puts the patterns of few ones
-    next to code 0.
+    A code is signed, so cells must wrap or be signed.  Two random rows cost 2
+    chars, a push and a step on average; a code may be 0, as the decoder adds 3 to
+    the cell it finds.  The four turns and two offsets put each pair at code 0
+    twice, and the shortest of the eight ships.
 """
 
 from collections.abc import Sequence
@@ -44,10 +45,10 @@ _READ = "," + "-" * _ASCII_ZERO
 #: The values a cell holds, and the inputs whose place values index that many.
 _BYTE = 256
 _BLOCK_INPUTS = 8
-#: The de Bruijn cycle from its tenth digit, with a fifth 0 in its run of them.  Every
-#: pattern of four rows starts at one of the places 0 to 16 but 8, where 0000 stands
-#: again, and those of few ones are near it.
-_PATTERNS = de_bruijn(4)[9:16] + "0" + de_bruijn(4)[:12]
+#: The four turns of the de Bruijn cycle 0011, unrolled: each holds every pattern of
+#: two rows at one of the places 0 to 3.
+_CYCLE = de_bruijn(2)[:-1]
+_CYCLES = tuple(_CYCLE[at:] + _CYCLE[: at + 1] for at in range(4))
 
 
 def bfstack(truth_table: str) -> str:
@@ -116,46 +117,64 @@ def _summed(weights: Sequence[int], table: str) -> str:
 
 
 def _group_inputs(codes: int) -> int:
-    """How many inputs pick a group: one more costs 7 characters, a code in each 1."""
+    """How many inputs pick a group: its pop costs 8 characters, its marker 3."""
     return max(0, codes.bit_length() - 3) // 2
 
 
 def _popped(weights: Sequence[int], table: str) -> str | None:
-    """Return the pushes of a code for each four rows, or None for under three inputs.
+    """Return the shortest pushes of a code for each two rows, or None for one input.
+
+    The candidates are the eight pairs of a string in ``_CYCLES`` and an offset 1 or 2.
+    """
+    if len(table) < 4:
+        return None
+    candidates = (
+        _coded(weights, table, cycle, offset) for cycle in _CYCLES for offset in (1, 2)
+    )
+    return min(candidates, key=len)
+
+
+def _coded(weights: Sequence[int], table: str, cycle: str, offset: int) -> str:
+    """Return the pushes of a code for each two rows, read by ``cycle`` less ``offset``.
 
     The first code is pushed last, and a 1 pops its weight in codes, so the row's
-    code ends on top.  It is a place in ``_PATTERNS`` less 8, to which the last two
-    inputs the table reads add their own; it is never 0.
+    code ends on top.  It is a place in ``cycle`` less ``offset``, to which the last
+    input the table reads adds its own; the decoder adds ``offset`` back.
 
-    A 0 stands under each group of codes but the last, so the first inputs pop a group
-    by running to it, ``[<]<``.  A 1 between the two is what the decoder finds
-    under the group's last code.
+    A marker of -2 for offset 1, else 2, stands under each group of codes but the
+    last, so the first inputs pop a group by taking it off each code up to the marker,
+    ``++[<++]<``.  The codes run from ``-offset`` to ``3 - offset``, so none of them
+    is left 0.
     """
-    if len(table) < 8:
-        return None
-    group = len(table) >> _group_inputs(len(table) // 4)
+    marker = -2 if offset == 1 else 2
+    group = len(table) >> _group_inputs(len(table) // 2)
     pushes = ""
-    for row in reversed(range(0, len(table), 4)):
-        if (row + 4) % group == 0 and row + 4 < len(table):
-            pushes += ">>+"
-        block = table[row : row + 4]
-        code = next(
-            at - 8 for at in range(17) if at != 8 and _PATTERNS.startswith(block, at)
-        )
-        pushes += ">" + ("+" if code > 0 else "-") * abs(code)
+    for row in reversed(range(0, len(table), 2)):
+        if (row + 2) % group == 0 and row + 2 < len(table):
+            pushes += ">" + _signed(marker)
+        block = table[row : row + 2]
+        pushes += ">" + _signed(cycle.index(block) - offset)
+    taken = _signed(-marker)
     reads = ""
     for weight in weights:
-        if weight < 4:
+        if weight < 2:
             reads += _index([weight])
         else:
             groups, rows = divmod(weight, group)
-            reads += f"{_READ}[<{'[<]<' * groups}{'<' * (rows // 4)}>]<"
+            pop = f"{taken}[<{taken}]<" * groups
+            reads += f"{_READ}[<{pop}{'<' * (rows // 2)}>]<"
     # The place counts down on entering a level each.  Leaving, the first level's
-    # ``<`` finds the cell under the place, a code or the 1 at the bottom: it turns
-    # that into the answer and leaves two 0s on it, so the other levels skip.
-    levels = "]".join(f"<[[-]{'+' * int(bit)}>]>" for bit in reversed(_PATTERNS))
-    opens = "[-" * (len(_PATTERNS) - 1)
-    return f">+{pushes}{reads}{'+' * 8}{opens}{levels}<<{'+' * _ASCII_ZERO}."
+    # ``<`` finds the cell under the place, a code, a marker or the 0 at the bottom:
+    # 3 more is never 0, so it turns that into the answer.  Its ``---`` leaves the
+    # place at -3, which the other levels' 3 bring to 0, so they skip.
+    levels = "]".join(f"<+++[[-]{'+' * int(bit)}>]--->" for bit in reversed(cycle))
+    opens = "[-" * (len(cycle) - 1)
+    return f">{pushes}{reads}{'+' * offset}{opens}{levels}<<{'+' * _ASCII_ZERO}."
+
+
+def _signed(value: int) -> str:
+    """Add ``value`` to the cell on top."""
+    return ("+" if value > 0 else "-") * abs(value)
 
 
 def _walk(table: str, kept: list[int], n: int) -> str | None:
