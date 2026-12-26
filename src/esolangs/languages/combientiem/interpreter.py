@@ -29,6 +29,9 @@ Decisions:
       output.
     * Whitespace is a character like any other: the page's program "consists
       of a sequence of Unicode characters".
+    * ``N``, ``M`` or ``L`` on an empty continuation raises ``HaltError``:
+      the page says to "remove the first character" but not what happens
+      when there is none.
 """
 
 from __future__ import annotations
