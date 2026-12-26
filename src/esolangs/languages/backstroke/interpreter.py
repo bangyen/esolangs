@@ -23,6 +23,9 @@ Decisions:
       output.
     * A nop is any identity permutation: the page's nops "do nothing", and
       every instruction that does nothing leaves the same state.
+    * Elements are whitespace-separated decimal tokens, and the marked one
+      is written ``(n)`` with no space inside: ``[1 ( 0 )]`` and ``[1(0)]``
+      are refused.  Whitespace between instructions is ignored.
 """
 
 from __future__ import annotations
