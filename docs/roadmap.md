@@ -20,7 +20,7 @@ change of route between n=12 and n=14 distorts it):
 | SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | cheeseburger | 8.0 / 5.7 / 4.9 |
 | Clockwise | 23.9 / 23.8 / 23.8 | StackFlow | 7.9 / 6.2 / 5.6 |
 | BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 7.9 / 8.2 |
+| Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 5.4 / 4.9 |
 | Chicken | 13.6 / 11.7 / 11.0 | artppeice | 6.5 / 3.8 / 2.9 |
 | Collatz Multiverse | 13.5 / 9.3 / 8.6 | Tubes | 6.4 / 5.7 / 5.4 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
@@ -68,7 +68,19 @@ Monotonic Boolfuck: a
 word has had no blank cells since 2026-12-25, 1.5 characters a row, and no word
 at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/); the rest at n=12 is 1,250
 characters, five a shifted cell and 20 a node.
-Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.
+Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.  The margin
+round it is 23% of the area at n=12 and 57% at n=8, where 10% off takes three lines; the
+start's row and the right-hand column are two, 0.92, and no third is known.  The lanes
+between junctions cannot hold answers, as a character that turns one pointer aside turns
+those that pass through too.
+2D-Reverse: at n=12 the table is 80% of the area.  Rows all as long as their mean, 146.5
+to the longest's 160, would save 8%, and three rows a cell 7% of the table before a larger
+decoder.  At n=10 the index line is 98 wide over a table of 83; matching them is 0.85, but
+takes 15 columns out of its blocks (2026-12-25).
+Malbolge: the code has run around the table since 2026-12-25, 0.69 at n=14 and 0.55 at
+n=13; a random n=12 stays, its table's last cell being the end.  Three rows a cell would
+need the eight characters of every cell to lead to eight places, and eight does not
+divide the 94 characters.
 Suffolk: seven counters have moved the two levels since 2026-12-25, 0.884 of the
 size at random n=12 and 0.878 at n=14.  Their moves follow a rule; the best set a
 random search found was 0.879 at n=12 (notes/suffolk-counters).  A cell gains at
@@ -350,7 +362,7 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Chicken | 39.2 | 13.6 | 26% |
 | artppeice | 35.2 | 6.5 | 30% |
 | StackFlow | 33.6 | 7.9 | 35% |
-| Malbolge | 33.2 | 7.0 | 103% |
+| Malbolge | 32.6 | 7.0 | 105% |
 | Bitdeque | 28.8 | 9.1 | 9% |
 | Quassaunt | 28.7 | 5.7 | 26% |
 | Vines | 27.9 | 9.1 | 6% |
@@ -359,7 +371,7 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 
 From n=8 to 12 the table grows 16x.  Clockwise grows 15x, SLOW ACV MAMMALIAN 13x and COD
 9.6x; the other twelve 7.1x or less, so their gaps fall most.  Malbolge's n=8 is all setup:
-1,297 characters at each of n=5 to 8.  Collatz Multiverse's n=8 is 122 lines that end in
+1,219 to 1,288 characters at each of n=5 to 8.  Collatz Multiverse's n=8 is 122 lines that end in
 the 11 characters of `,NOT PRINT.`, half the program.  At n=12 a line that
 set a table cell held 14.6 rows, as it named two of 350 values; some 2,000 values, whose
 constants cost 19 characters and not 28, took 12% off at n=14 (2026-12-25).
@@ -384,6 +396,10 @@ generator and the route still clears its bar.
   longer), SLOW ACV MAMMALIAN's cells for each input past the eighth (the same for
   every table; the pools it picks show no pattern, and the rules tried are 34% longer
   at n=9 for one pool filled by arithmetic, 3% at n=12 for one stop a lap).
+- **An arity's layout:** Malbolge's table, the shortest program over the last group's
+  constants, three ways to finish a readout, the held reads and no swap or one of two, in
+  order of the table's last cell until that alone is longer than the best (2026-12-25; one
+  list an arity, none a table).  No swap is best to n=9, `u` at n=10 and `v` from 13 to 15.
 - **Walks and padding:** ZTOALC L's loops at
   line 379 (a constant picked offline from a list of starts and bands; the two loops
   of fewest lines that can be left, 23 from line 65 and led into with the fewest

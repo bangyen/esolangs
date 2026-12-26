@@ -7,6 +7,7 @@ from itertools import product
 import pytest
 
 from esolangs.languages.malbolge.generator import digits, pointers
+from esolangs.languages.malbolge.generator.emitter import _Jump, _Pieces
 from esolangs.languages.malbolge.generator.isa import _ACTIVE, _ALL2, _char_for, _rot
 from esolangs.languages.malbolge.interpreter import _crazy
 
@@ -68,7 +69,7 @@ def test_readouts_are_the_product_of_their_digits() -> None:
 @pytest.mark.medium
 def test_a_trit_0_of_2_merges_two_reads() -> None:
     """Positive control for the values' trit 0: a 2 there collides two readouts."""
-    cells = next(digits._allocate(3))
+    cells = next(digits._allocate(("", "", "")))
     for group in range(3):
         assert len(set(digits._known_words(cells, group).values())) == 8
         cell = cells.gadget[group][group]
@@ -98,7 +99,7 @@ def test_every_address_can_name_every_answer() -> None:
 def test_the_answer_cells_print_their_answers() -> None:
     """``p`` with ``A`` all-2 over each word, the last two written from the input."""
     words = digits._ANSWER_WORDS
-    cells = next(digits._allocate(3))
+    cells = next(digits._allocate(("", "", "")))
     copy, negate = cells.known[cells.copy], cells.known[cells.negate]
     for read in (48, 49):
         clean = _crazy(_crazy(read, copy), words["01"])
@@ -109,3 +110,27 @@ def test_the_answer_cells_print_their_answers() -> None:
             for word in (words["00"], words["11"], doubled, negated)
         ]
         assert printed == [48, 49, read, 97 - read]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("n", "pieces"), [(10, 2), (14, 3)])
+def test_the_code_runs_around_the_table(n: int, pieces: int) -> None:
+    """The code fills the free blocks and shares no cell with the table."""
+    build = digits._digits(n)
+    assert not set(build.code) & set(build.tables)
+    gaps = digits._gaps(build.tables)
+    used = [gap for gap in gaps if any(gap[0] <= cell < gap[1] for cell in build.code)]
+    assert used == gaps[:pieces]
+    # Every piece but the last ends on the jump out of it.
+    for _, end in used[:-1]:
+        last = max(cell for cell in build.code if cell < end)
+        assert build.code[last] == _char_for("i", last)
+
+
+def test_a_piece_too_short_to_leave_has_no_program() -> None:
+    """A jump that never fits ends in a refusal, not a wrong program or a loop."""
+    jump = _Jump(cell=2, turns=1, end=900)
+    main = _Pieces(0, 0, [40, 41, 42, 1, 1], 1, [jump])
+    for _ in range(3):
+        main.step("*", 3)
+    assert not main.close()

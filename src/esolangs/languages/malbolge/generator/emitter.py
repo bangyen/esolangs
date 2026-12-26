@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from .isa import _known_write
 
 
@@ -24,7 +26,7 @@ class _Planner:
         elif op in "p*":
             self.a = self.mem[cell] = _known_write(op, self.a, self.mem[cell])
 
-    def _route(self, target: int) -> str:
+    def route(self, target: int) -> str:
         """Return the shortest walk to target, jumping where a word is known."""
         routes = {self.d: ""}
         # The cells grow as they are read: a breadth-first pass.
@@ -43,7 +45,7 @@ class _Planner:
 
     def goto(self, target: int) -> None:
         """Move D to target."""
-        for op in self._route(target):
+        for op in self.route(target):
             self.raw(op)
         self.d = target
 
@@ -51,3 +53,96 @@ class _Planner:
         """Move D to target and emit the operation."""
         self.goto(target)
         self.raw(op)
+
+
+class _Jump(NamedTuple):
+    """A cell whose word, rotated ``turns`` times, leads to a piece up to ``end``."""
+
+    cell: int
+    turns: int
+    end: int
+
+
+#: Commands before a piece's end from which each place to leave is tried.
+_NEAR = 300
+
+
+class _Pieces(_Planner):
+    """Emit code in pieces: ``i`` leaves each for the next while ``A`` is not needed.
+
+    That is before a rotation or a read, so a piece ends at the last of those whose
+    jump still fits, and what was emitted past it goes into the next piece.  There a
+    walk over the jump's cell rotates it for nothing.
+    """
+
+    def __init__(
+        self, start: int, d: int, mem: list[int | None], end: int, jumps: list[_Jump]
+    ) -> None:
+        super().__init__(start, d, mem)
+        self.end, self.jumps = end, jumps
+        self.turns = jumps[0].turns if jumps else 0
+        self.mark: tuple[int, int, list[int | None], int] | None = None
+        self.since: list[tuple[str, int | None]] = []
+
+    def step(self, op: str, target: int | None = None) -> None:
+        """Emit ``op``, over ``target`` if it names one, leaving the piece before."""
+        if op in "*/" and self.c + _NEAR > self.end and self.jumps:
+            if self._leaves_by() > self.end:
+                self._move()
+            self.mark, self.since = (self.c, self.d, self.mem.copy(), self.turns), []
+        self.since.append((op, target))
+        self._plain(op, target)
+
+    def close(self) -> bool:
+        """End the program; return whether every piece ends in time."""
+        while self.c > self.end and self.jumps:
+            self._move()
+        return self.c <= self.end
+
+    def _plain(self, op: str, target: int | None) -> None:
+        for walked in "" if target is None else self.route(target):
+            word = self.mem[self.d]
+            if self.turns and op == "*" and walked == "o" and self._at_jump():
+                # The walk crosses the jump's word: turn it on the way.
+                self.turns -= 1
+                self.raw("*")
+            else:
+                self.raw(walked)
+            if walked == "j":
+                assert word is not None
+                self.d = word + 1
+        self.raw(op)
+
+    def _at_jump(self) -> bool:
+        return self.d == self.jumps[0].cell
+
+    def _leaves_by(self) -> int:
+        """Return the cell past the jump, were it made here."""
+        trial = _Planner(self.c, self.d, self.mem.copy())
+        self._jump(trial)
+        return trial.c
+
+    def _jump(self, main: _Planner) -> None:
+        cell = self.jumps[0].cell
+        for _ in range(self.turns):
+            _Planner.op(main, "*", cell)
+        main.goto(cell)
+        main.raw("i")
+
+    def _move(self) -> None:
+        """Go back to the last place to leave and emit the rest in the next piece."""
+        if self.mark is None:
+            # The piece is too short to leave: no program.
+            self.end, self.jumps, self.turns = 0, [], 0
+            return
+        c, self.d, self.mem, self.turns = self.mark
+        self.code = {cell: op for cell, op in self.code.items() if cell < c}
+        self.c = c
+        self._jump(self)
+        cell, _, self.end = self.jumps.pop(0)
+        word = self.mem[cell]
+        assert word is not None
+        self.c, self.turns = word + 1, self.jumps[0].turns if self.jumps else 0
+        self.mark = self.c, self.d, self.mem.copy(), self.turns
+        for op, target in self.since:
+            self._plain(op, target)
