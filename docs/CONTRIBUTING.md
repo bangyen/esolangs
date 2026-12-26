@@ -293,7 +293,8 @@ Choose by size, then steps; bound each piece's upside before choosing it.
    `ExecutionLimits(execution_timeout=5)`.
 3. Use `just benchmark "Name" TABLE` to measure size and commands for a
    table and `just bounds "Name"` to collect resource bounds and witnesses.
-   Reserve “worst” for an exact maximum. Use “at most” for an upper bound.
+   A bound in the ledger is a growth class, its unit and its evidence
+   ([proofs](proofs/index.md)), never an exact, best or average figure.
 4. A first implementation (no outside interpreter) gets a blind
    reimplementation: a clean-room interpreter written from the wiki page
    alone, diffed over the generated corpus with live controls. Fix a
