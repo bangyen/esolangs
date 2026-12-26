@@ -7,10 +7,13 @@ site, candidate index) a corpus reaches; :func:`forced` makes one site pick
 one index, whatever the lengths, so the program it shipped can be run.
 
 The hooks replace the module globals ``min`` and ``sorted`` in every
-generator module and clear their ``functools`` caches, which would replay
-an unforced choice.  A comparison with ``len``, or one other function, on
-both sides is a race of two, 0 for False and 1 for True: the hooks swap in
-function code whose comparisons report to them.
+generator module, and its ``functools`` caches with memos that keep the
+races each entry reached and report them again on a hit, so a table is
+discovered as if from a clean cache; they are cleared when the forcing
+changes, since an entry would replay another choice.  A comparison with
+``len``, or one other function, on both sides is a race of two, 0 for
+False and 1 for True: the hooks swap in function code whose comparisons
+report to them.
 
 Races were once seen only under ``len``.  COD picks by ``min((area, rise,
 i))``, so its test forced nothing and passed while it shipped wrong answers.
@@ -152,27 +155,36 @@ def _compared_code(module: ModuleType) -> dict[tuple[str, int], CodeType]:
 class _Races:
     """The hooks: record each race's candidate count, or force one outcome."""
 
-    def __init__(self, caches: list[Any]) -> None:
+    def __init__(self) -> None:
         self.seen: dict[Site, int] = {}
         #: Sites racing on anything but plain lengths, far more numerous.
         self.keyed: set[Site] = set()
         self.force: tuple[Site, int] | None = None
         self.fired = 0
-        self.caches = caches
+        self.caches: list[_Memo] = []
+        #: What each memo call in progress has reached, innermost last.
+        self.recording: list[dict[Site, tuple[int, bool]]] = []
 
     def clear(self) -> None:
         """Drop cached results, which would replay an earlier choice."""
         for cache in self.caches:
             cache.cache_clear()
 
+    def see(self, site: Site, count: int, *, keyed: bool) -> None:
+        """Note that ``site`` raced ``count`` candidates, here and in each memo."""
+        self.seen[site] = max(self.seen.get(site, 0), count)
+        if keyed:
+            self.keyed.add(site)
+        for reached in self.recording:
+            was, was_keyed = reached.get(site, (0, False))
+            reached[site] = (max(was, count), was_keyed or keyed)
+
     def _pick(self, lengths: Sequence[Any], *, keyed: bool = False) -> int:
         frame = sys._getframe(2)  # _pick <- min/sorted <- the race
         code = frame.f_code
         path = code.co_filename.split("src/esolangs/")[-1]
         site = (path, code.co_qualname, frame.f_lineno)
-        self.seen[site] = max(self.seen.get(site, 0), len(lengths))
-        if keyed:
-            self.keyed.add(site)
+        self.see(site, len(lengths), keyed=keyed)
         if self.force and self.force[0] == site and self.force[1] < len(lengths):
             self.fired += 1
             return self.force[1]
@@ -199,19 +211,43 @@ class _Races:
         return [items[first], *(items[i] for i in order if i != first)]
 
 
+class _Memo:
+    """A generator's ``functools`` cache that also replays the races it hid.
+
+    Clearing the caches before each table rebuilt Malbolge's ~1 s code layout
+    per table, 79% of its 1,586 s (weekly run 51896846788).
+    """
+
+    def __init__(self, races: _Races, cached: Any) -> None:
+        self.races, self.cached = races, cached
+        self.function = cached.__wrapped__
+        self.memo: dict[Any, tuple[Any, dict[Site, tuple[int, bool]]]] = {}
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        key = (args, tuple(sorted(kwargs.items())))
+        if (hit := self.memo.get(key)) is None:
+            self.races.recording.append({})
+            try:
+                value = self.function(*args, **kwargs)
+            finally:
+                reached = self.races.recording.pop()
+            hit = self.memo[key] = (value, reached)
+        else:
+            for site, (count, keyed) in hit[1].items():
+                self.races.see(site, count, keyed=keyed)
+        return hit[0]
+
+    def cache_clear(self) -> None:
+        self.memo.clear()
+        self.cached.cache_clear()
+
+
 @contextlib.contextmanager
 def hooked() -> Generator[_Races]:
     """Install the hooks in every generator module; restore on exit."""
     modules = _modules()
     saved = [(m, m.__dict__.get("min"), m.__dict__.get("sorted")) for m in modules]
-    races = _Races(
-        [
-            value
-            for m in modules
-            for value in vars(m).values()
-            if callable(getattr(value, "cache_clear", None))
-        ]
-    )
+    races = _Races()
     for m in modules:
         m.min, m.sorted = races.min, races.sorted  # type: ignore[attr-defined]
         m.__race__ = races.compare  # type: ignore[attr-defined]
@@ -224,11 +260,26 @@ def hooked() -> Generator[_Races]:
             if new is not None and new.co_freevars == old_code.co_freevars:
                 swapped.append((function, old_code))
                 function.__code__ = new
+    # After the swap, which finds a cached function through ``__wrapped__``.
+    memos: dict[int, _Memo] = {}
+    cached: list[tuple[ModuleType, str, Any]] = []
+    for m in modules:
+        for name, value in list(vars(m).items()):
+            if callable(getattr(value, "cache_clear", None)) and hasattr(
+                value, "__wrapped__"
+            ):
+                if id(value) not in memos:
+                    memos[id(value)] = _Memo(races, value)
+                cached.append((m, name, value))
+                setattr(m, name, memos[id(value)])
+    races.caches = list(memos.values())
     try:
         yield races
     finally:
         for function, old_code in reversed(swapped):
             function.__code__ = old_code
+        for m, name, value in cached:
+            setattr(m, name, value)
         for m, old_min, old_sorted in saved:
             del m.__race__
             for name, old in (("min", old_min), ("sorted", old_sorted)):
@@ -255,9 +306,9 @@ def race_outcomes(
 ) -> dict[tuple[Site, int], list[str]]:
     """Each (site, index) the tables reach, with up to ``per`` tables spread out."""
     reach: dict[tuple[Site, int], list[str]] = defaultdict(list)
+    races.clear()
     for table in tables:
         races.seen.clear()
-        races.clear()
         try:
             build(table)
         except GeneratorCapError:
@@ -272,7 +323,9 @@ def race_outcomes(
 def forced(races: _Races, site: Site, index: int) -> Generator[None]:
     """Make ``site`` ship candidate ``index`` until the block exits."""
     races.force, races.fired = (site, index), 0
+    races.clear()
     try:
         yield
     finally:
         races.force = None
+        races.clear()
