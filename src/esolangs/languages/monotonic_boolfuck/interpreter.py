@@ -28,6 +28,8 @@ Decisions:
       other reading tried (its lines carry nine outputs; the truth machine
       fixes the semantics) and has no unique repair; it runs as written and
       its output is pinned in the tests.
+    * Byte packing, modulo-256 input, zero bits at EOF and the padded final
+      byte follow Boolfuck; the page has no I/O section.
 """
 
 from collections.abc import Mapping
