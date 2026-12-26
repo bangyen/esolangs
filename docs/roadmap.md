@@ -462,11 +462,14 @@ only from an idea those walls do not cover.
 - **Vandevelo:** its generator took `O(T log n)`. Random tables are `Theta(T)`
   asymptotically; whether the worst case is `O(T)` is open, and ruling it out
   needs a DNF-of-parities bound past Cohen–Shinkar's plus its extension to
-  conditional reads.
+  conditional reads.  This holds under the reading that `x :: y` takes only an
+  expression, which stands on the page's "each line has zero or one statements"
+  ([limitations](limitations.md#removed-languages)).
 - **WII2D:** no near-optimal fold rule.  The d^2 charge per crossing is false as posed and
   proved only where the decode merges nothing.  Open is a bound once same-colour points
   merge, i.e. what collapsing a finished region costs
-  ([limitations](limitations.md#removed-languages)).
+  ([limitations](limitations.md#removed-languages)).  The `(#, |)` and `(#, @)`
+  input pairs keep `O(n)` control states.
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 

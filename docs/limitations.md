@@ -679,6 +679,9 @@ ignored inputs extend the witness to every wider arity
 The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
 characters an entry at D = 12, 30631e3bc).  No command reads the accumulator,
 and an input cell read twice repeats position and heading, so the run loops.
+The `(#, |)` and `(#, @)` input pairs keep `O(n)` control states too: a cell
+is crossed in at most four headings, and every 1-exit of a far `@` lands above
+its input cell (2026-12-26).
 A program is therefore a read-once branching program, one node per input, in
 a fixed order, with op strings on its edges; the accumulator carries all
 state.  A string of L ops with H halvings is nondecreasing on x >= 4L*2^H
@@ -712,7 +715,10 @@ counter: one read a bit into it and a decrement-and-test chain give about
 cells are blank or `#`, so two spellings differ on a blank, and moving a
 line break only moves that blank into padding. Vandevelo's source stays near 8 characters an entry through
 n = 15, but no linear construction is known and its cover-based leads
-failed (e22642ded); a fresh-read-only chain reaches 61 of the 256
+failed (e22642ded). The wall rests on the reading that `x :: y` takes only an
+expression (b94d270ed): with an assignment as `y`, a Gray-order tree measures
+about 17.4 characters and 2.1 lines a row at n = 8 to 14, but the page's "each
+line has zero or one statements" is why the expression reading stands; a fresh-read-only chain reaches 61 of the 256
 three-input functions and 293 of 65,536 at four (2026-12-20,
 notes/removed-reattempt/vandevelo/fresh_tail.py).  Conditional reads add no table state: `==`, `!=` and
 negation bind affine values, `::` ANDs only within a statement whose value
