@@ -34,6 +34,11 @@ Decisions:
       halts, as running off the end does.
     * Blank lines hold no instruction and are not counted.
     * Arithmetic wraps mod 256, the page's register range.
+    * There are 256 registers, 0-255, the range of the literals ``b`` shares
+      its field with.
+    * The ``k:`` prefix is optional.
+    * ``-2`` prints a value above 127 as that code point, though the page
+      says "ascii".
 """
 
 from __future__ import annotations
