@@ -1,23 +1,7 @@
 @@[]
 @@%%Swap?@@?%%Swap?%%Inputchar?%%Empty?%%Makecontain?%%Swap?@@1?
 @@%%Empty?%%Makecontain?%%Ifdisjoint?%%Swap?@@?%%Swap?@@?%%Swap?
-%%Concatenate
-@@%%Obtain?@@?%%Concatenateall?%%Evaluatereplace
-%%Concatenate
-%%Empty
-%%Makecontain
-%%Store
-@@##Errormessage
-@@%%Tail
-@@[]
-@@%%Tail
-@@001
-@@
-@@
-@@[]
-%%Obtain
-@@
-%%Concatenateall
-%%Evaluate
-%%Head
-%%Printtoconsole
+%%Concatenate @@%%Obtain?@@?%%Concatenateall?%%Evaluatereplace
+%%Concatenate %%Empty %%Makecontain %%Store @@##Errormessage
+@@%%Tail @@[] @@%%Tail @@001 @@ @@ @@[] %%Obtain @@
+%%Concatenateall %%Evaluate %%Head %%Printtoconsole

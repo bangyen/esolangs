@@ -1,14 +1,14 @@
 """Model artppeice from https://esolangs.org/wiki/Artppeice (201757).
 
 A blind reader's copy (2026-12-25), written from the page alone.  Four of our
-Decisions are built in: quits print with no separator (the copy ended each
-with a newline); renaming onto another existing queue halts (the copy
-overwrote it); the cyclic-tag rule ``-!- <1> bits`` is an error (the copy
-read it as ``<1> bits``); and only a final newline may be blank (the copy
-skipped every blank line).  Three more of our Decisions are built in: each form is spelled with single
-spaces and nothing around it (the copy allowed any whitespace), a ``<N>``
-name may hold ``<`` (the copy refused it), and an empty program is an error
-(the copy looped forever).
+Decisions are built in: quits print with no separator (the copy ended each with
+a newline); renaming onto another existing queue halts (the copy overwrote it);
+the cyclic-tag rule ``-!- <1> bits`` is an error (the copy read it as ``<1>
+bits``); and only a final newline may be blank (the copy skipped every blank
+line).  Three more of our Decisions are built in: each form is spelled with
+single spaces and nothing around it (the copy allowed any whitespace), a
+``<N>`` name may hold ``<`` (the copy refused it), and an empty program is an
+error (the copy looped forever).
 
 Model fix: a timestamp opens every line and is two digits a field, as the
 page says: "Timestamps are written in format <code>hh:mm:ss</code>", and

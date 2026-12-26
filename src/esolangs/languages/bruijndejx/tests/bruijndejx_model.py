@@ -2,12 +2,13 @@ r"""Model Bruijndejx from https://esolangs.org/wiki/Bruijndejx (139554).
 
 A blind reader's copy (2026-12-25), written from the page alone: a lazy
 (call-by-need) Krivine machine, where ours is call-by-name; the two agree on
-every value and differ only in step counts.  Two of our Decisions are built
-in: only the final item may be a bare expression (the copy ran any bare
-segment as an anonymous declaration), and a duplicate declaration is refused
-(the copy let the last one win).  One more of our Decisions is built in: a ``$`` substitution happens when it is reached, so a
-macro that names itself unfolds as far as the run needs (the copy expanded
-every macro before running and refused a recursive one).
+every value and differ only in step counts.  Two of our Decisions are built in:
+only the final item may be a bare expression (the copy ran any bare segment as
+an anonymous declaration), and a duplicate declaration is refused (the copy let
+the last one win).  One more of our Decisions is built in: a ``$`` substitution
+happens when it is reached, so a macro that names itself unfolds as far as the
+run needs (the copy expanded every macro before running and refused a recursive
+one).
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its one loop.
