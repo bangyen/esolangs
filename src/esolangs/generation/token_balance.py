@@ -62,10 +62,10 @@ def balanced_token_width(
         return (
             rendered_side(widest, height),
             total + (1 - gap) * height - 1 - trimmed,
-            # A token wider than the square pins the side; fewer rows then
-            # pack the rest instead of a word per row (Quassaunt 23 -> 7).
-            height,
             widest,
+            # A token wider than the square pins side and width; fewer rows
+            # then pack the rest instead of a word per row (Quassaunt 23 -> 7).
+            height,
         )
 
     choices = {minimum, high, clipped(isqrt(CELL_ASPECT * total))}
