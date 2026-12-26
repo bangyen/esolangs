@@ -33,7 +33,9 @@ Decisions:
     * ``k`` takes an optional ``-``: the page says "integer"; decimal
       notation spells a negative one with a sign.
     * EOF pushes 0 (unstated; the registry's empty-input value).
-    * ``y`` prints any Unicode code point, not only ASCII (unstated).
+    * ``y`` prints any Unicode code point, not only ASCII (unstated), and
+      ``a`` pushes the code point of any character.
+    * ``#`` starts a comment even inside a word: ``k 1#c`` is ``k 1``.
     * A short stack halts with an error: the page gives no default.
 """
 
