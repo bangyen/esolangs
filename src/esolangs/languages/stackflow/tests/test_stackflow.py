@@ -1,6 +1,5 @@
 """Tests for the StackFlow interpreter: the page's syntax, rules and example."""
 
-import re
 from pathlib import Path
 
 import pytest
@@ -229,9 +228,10 @@ def test_random_programs_match_the_model() -> None:
         _CYCLIC.read_text(),
     ]
     corpus = [*model.programs(70334, 1500, examples), *generated("StackFlow", 1, 60)]
-    # Ours reads `pop 0` as a halt; the page numbers stacks from 1 and a pop
-    # names "which stack the next symbol is popped from".  Reported, not fixed.
-    corpus = [(s, i) for s, i in corpus if not re.search(r"pop 0+\b", s)]
+    # The page numbers stacks from 1; ours read `pop 0` as a halt until 2026-12-26.
+    corpus += [
+        (s.replace("pop 1", "pop 0", 1), i) for s, i in corpus[:300] if "pop 1" in s
+    ]
     # Control: a copy that reads initial contents head first.
     broken = broken_copy(
         model,
