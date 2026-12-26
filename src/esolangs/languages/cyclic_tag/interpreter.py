@@ -13,6 +13,11 @@ Input/output:
 Errors:
     ProgramError: Not exactly one comma, a character outside ``01;,``, or a
         semicolon in the queue.
+
+Decisions:
+    * The page defines only the machine: the source notation, the output
+      (the last deleted bit) and the silent halt of an initially empty
+      queue are this package's.
 """
 
 from __future__ import annotations
