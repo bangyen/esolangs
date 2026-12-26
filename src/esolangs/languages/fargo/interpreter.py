@@ -587,32 +587,40 @@ def _supply(
 ) -> _Outcome:
     """Deliver ``value`` to whichever call is waiting for it.
 
-    Replaces the top frame, so callers re-read the top afterwards.
+    Replaces the top frame, so callers re-read the top afterwards.  A
+    builtin that the value completes passes its result on in this loop,
+    not by recursion: ``^ 1 ^ 1 ... 1`` completes a call per ``^`` at
+    once, and 600 of them passed CPython's stack limit.
     """
-    frame = frames[-1]
-    if not frame.pending:
-        return _retop(frames, replace(frame, result=value)), output, None
-    fn, args = frame.pending[-1]
-    if fn is _BUILTINS[":"] and not args and not _number(value):
-        # A zero guard skips ``y`` unevaluated: the wiki truth machine's
-        # ``: @ 0 one`` recurses through ``one`` and would never halt.
-        frame = replace(frame, pos=_skipped(frame, defs), pending=frame.pending[:-1])
-        return _supply(_retop(frames, frame), 0, number, output, defs)
-    # A raw slot takes whatever arrives unchanged.
-    args = (*args, value)
-    # ``==`` rather than ``>=``, and the two cannot be told apart: an
-    # argument arrives one at a time and the call is popped the moment
-    # it is full, so the count never passes the arity without landing
-    # on it.  Instrumenting this comparison over the corpus sees 16
-    # deliveries and no overshoot.
-    if len(args) == fn.arity:
+    effect = None
+    while True:
+        frame = frames[-1]
+        if not frame.pending:
+            return _retop(frames, replace(frame, result=value)), output, effect
+        fn, args = frame.pending[-1]
+        if fn is _BUILTINS[":"] and not args and not _number(value):
+            # A zero guard skips ``y`` unevaluated: the wiki truth machine's
+            # ``: @ 0 one`` recurses through ``one`` and would never halt.
+            pos = _skipped(frame, defs)
+            frames = _retop(frames, replace(frame, pos=pos, pending=frame.pending[:-1]))
+            value = 0
+            continue
+        # A raw slot takes whatever arrives unchanged.
+        args = (*args, value)
+        # ``==`` rather than ``>=``, and the two cannot be told apart: an
+        # argument arrives one at a time and the call is popped the moment
+        # it is full, so the count never passes the arity without landing
+        # on it.  Instrumenting this comparison over the corpus sees 16
+        # deliveries and no overshoot.
+        if len(args) < fn.arity:
+            frame = replace(frame, pending=(*frame.pending[:-1], (fn, args)))
+            return _retop(frames, frame), output, effect
         frames = _retop(frames, replace(frame, pending=frame.pending[:-1]))
-        return _invoke(frames, fn, args, number, output, defs)
-    return (
-        _retop(frames, replace(frame, pending=(*frame.pending[:-1], (fn, args)))),
-        output,
-        None,
-    )
+        if not _is_builtin(fn, defs):
+            return _enter(frames, fn, args, defs), output, effect
+        value, frames, output, made = _builtin(frames, fn, args, number, output)
+        # The first ``$`` met is the one printed, as before.
+        effect = made if effect is None else effect
 
 
 def _skipped(frame: _Frame, defs: Mapping[str, _Def]) -> int:
@@ -646,10 +654,24 @@ def _invoke(
     defs: Mapping[str, _Def],
 ) -> _Outcome:
     """Apply ``fn`` to ``args``, pushing a frame for a user function."""
-    if fn.name in _BUILTINS and fn.name not in defs:
+    if _is_builtin(fn, defs):
         result, frames, output, effect = _builtin(frames, fn, args, number, output)
         left, output, supplied = _supply(frames, result, number, output, defs)
         return left, output, effect if effect is not None else supplied
+    return _enter(frames, fn, args, defs), output, None
+
+
+def _is_builtin(fn: _Func, defs: Mapping[str, _Def]) -> bool:
+    return fn.name in _BUILTINS and fn.name not in defs
+
+
+def _enter(
+    frames: _Running,
+    fn: _Func,
+    args: list[_Value] | tuple[_Value, ...],
+    defs: Mapping[str, _Def],
+) -> _Running:
+    """Return ``frames`` with a frame for the user function ``fn`` on top."""
     definition = defs[fn.name]
     binds = tuple(
         zip(
@@ -662,11 +684,7 @@ def _invoke(
     # change that verdict, and the check reads the whole body.
     if fn.raw or any(isinstance(value, _Func) for value in args):
         _check_outer_call(definition, defs, dict(binds))
-    return (
-        (frames, _Frame(definition.code, fn_name=fn.name, binds=binds)),
-        output,
-        None,
-    )
+    return (frames, _Frame(definition.code, fn_name=fn.name, binds=binds))
 
 
 def _finish(
