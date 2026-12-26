@@ -166,6 +166,7 @@ def test_the_first_active_block_runs_and_repeats_while_active() -> None:
         "when(A=1){}",
         "BUY 1 A",
         "when(A<1){BUY1A LIMIT 1}",
+        "when(A<\u0663){BUY 1 A LIMIT 3 SELL 1 A LIMIT 3}",  # numbers are ASCII
     ],
 )
 def test_text_outside_the_grammar_is_rejected(code: str) -> None:
