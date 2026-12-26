@@ -3,16 +3,13 @@
 Syntax and execution:
     An ant on an infinite black grid: ``n``/``e``/``s``/``w`` move onto a
     black cell, ``N``/``E``/``S``/``W`` onto a white one, ``p``/``P`` paint;
-    the program loops.  Whitespace is ignored.  A whole pass is the unit: a
-    10,000-instruction budget once cut AND2 mid-pass at 95.24 passes.  Every
-    generated program is a pass-stable fixed point (verified to ten passes); a
-    divergent one is stepped until Brent's proves it.
+    the program loops.  A whole pass is the unit.  Every generated program is
+    a pass-stable fixed point (verified to ten passes); a divergent one is
+    stepped until Brent's proves it.
 
 Input/output:
     No input.  :func:`run` steps whole passes until the state repeats at a
-    pass start, then interrupts the machine so the next ``step`` prints the
-    visited box: ``#`` white, ``.`` black, the ant ``@``/``o`` (where it
-    rests is the boolean answer).
+    pass start, then prints the visited box (see Decisions).
 
 Errors:
     ProgramError: any character but ``nsew``, ``NSEW``, ``pP`` and
@@ -21,6 +18,12 @@ Errors:
 Decisions:
     * The page's snippet that "creates new left and right cells" has no ``P``,
       so it paints nothing; its cell shapes are only in an image.
+    * The page has no I/O; the result is the visited bounding box printed once
+      the state repeats at a pass start: ``#`` white, ``.`` black, the ant
+      ``@``/``o`` (where it rests is the boolean answer).
+    * Whitespace is skipped; any other character outside ``nsewNSEWpP`` is
+      refused.
+    * An empty (or all-whitespace) program never moves and prints ``o``.
 """
 
 from collections.abc import Mapping
