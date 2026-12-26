@@ -9,13 +9,16 @@ From three essential inputs the marked blocks race it (:func:`_blocks`): two,
 four or eight rows stand beside one zero sentinel, half the first inputs run to
 planted marks, one a group of blocks, the later ones step, and the last fold
 the block onto one cell (n=12 random 1847: 9,064 -> 7,743 chars, 2026-12-26).
+Blocks of eight or sixteen rows also race printing in place: the folded block
+is the print window, and a group's mark is its first sentinel (n=12 random
+1847: 7,743 -> 7,474 chars, 2026-12-26).
 
 A table that at most 127 states answer races one loop that moves a one-hot state
 (:func:`_walked`; two adjacent ones at n=12: 32,651 -> 309 chars, 2026-12-26).
 Constants drain the read window and print from the untouched next one.
 
 Size:
-    O(T) cells, nine per eight rows; n=10 random 1847: 2,405 chars, n=10 and:
+    O(T) cells, nine per eight rows; n=10 random 1847: 2,216 chars, n=10 and:
     233 chars. A counted walk over m interchangeable essential inputs is
     24m+63 characters and 1 a one output; an ignored input is 3, or 16 and
     1 each after the last essential one. Constants: n+17+9b characters and commands,
@@ -48,6 +51,12 @@ def bit_tilde(truth_table: str) -> str:
     # Eight rows a block from n=10 random, two or four below.
     programs += [
         _blocks(weights, table, low) for low in (1, 2, 3) if 2 << low < len(table)
+    ]
+    # Eight or sixteen rows fill a print window: the block prints itself.
+    programs += [
+        _blocks(weights, table, low, in_place=True)
+        for low in (3, 4)
+        if 2 << low < len(table)
     ]
     if (found := machine(truth_table, STATES)) is not None:
         programs.append(_walked(found, n))
@@ -128,7 +137,9 @@ def _select(half: int) -> str:
     return code + ">" * at
 
 
-def _blocks(weights: Sequence[int], table: str, low: int) -> str:
+def _blocks(
+    weights: Sequence[int], table: str, low: int, *, in_place: bool = False
+) -> str:
     """Pick a block of ``2**low`` rows by running to marks, then stepping.
 
     A block is its rows left of a sentinel, on a lane of zeros, so a conditional
@@ -138,6 +149,11 @@ def _blocks(weights: Sequence[int], table: str, low: int) -> str:
     the blocks, and the last fold the block onto its first cell
     (:func:`_select`).  A 1 there runs to the first terminator, then both run one
     terminator on, each to its print window.
+
+    ``in_place`` (eight rows or more) plants no windows, terminators or flags: a
+    group's mark is its first block's sentinel, which a run stops on and clears.
+    The folded block is the print window, its answer the low bit once the rest
+    of the block is cleared and offsets 2 and 3 set (:data:`_IN_PLACE`).
     """
     kept = sum(map(bool, weights))
     steps = kept - low
@@ -148,12 +164,17 @@ def _blocks(weights: Sequence[int], table: str, low: int) -> str:
     apart = stride * -(-9 // stride)
     head = 2 * apart + 9
     cells = [3, 4, 8, apart + 3, apart + 4, apart + 9, head]
+    if in_place:
+        head, cells = 0, []
     for group in reversed(range(groups)):
         for index in reversed(range(size)):
             head += stride
             at = (group * size + index) << low
             planted = _planted_block(table[at : at + stride - 1])
             cells += [head - cell for cell in reversed(planted)]
+        if in_place:
+            cells += [head] * bool(group)
+            continue
         head += stride
         if group:
             cells += [head - 2, head]
@@ -173,9 +194,18 @@ def _blocks(weights: Sequence[int], table: str, low: int) -> str:
             parts.append(f"{_READ}{{{_select(rows)}}}")
             continue
         jump = "~".join([run] * (blocks // size)) or "<" * (stride * blocks)
-        parts.append(f"{_READ}{{{jump}}}" + "<" * (stride * (blocks == size)))
+        # A run stops on a mark slot, a stride right of the group's first block.
+        slot = blocks == size and not in_place
+        parts.append(f"{_READ}{{{jump}}}" + "<" * (stride * slot))
+    if in_place:
+        return "".join([*parts, _IN_PLACE])
     finish = f"<{{~>~<}}>{{{past}}}~{past}" + "<" * (apart + 8) + "("
     return "".join([*parts, finish])
+
+
+#: From the sentinel, a folded block's cells 2 to 8 hold zeros or the halves an
+#: input of 0 left: clear them, set cells 5 and 6 and print cells 8 to 1.
+_IN_PLACE = "<<{~}<{~}<{~}<{~}~<{~}~<{~}<{~}("
 
 
 def _walked(found: Machine, n: int) -> str:

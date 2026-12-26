@@ -7,7 +7,7 @@ admitted = 2026-08-13T17:57:16-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a weighted sum of the inputs, few sums or the row number, moves the tested bit of one read window 3 cells a unit onto its output; blocks of two to eight rows beside a zero cell race it, the first inputs running to marks, the next stepping and the last folding the block onto one cell; a table few states answer is walked by one loop"
+qualification = "a weighted sum of the inputs, few sums or the row number, moves the tested bit of one read window 3 cells a unit onto its output; blocks of two to sixteen rows beside a zero cell race it, the first inputs running to marks, the next stepping and the last folding the block onto one cell, which a block of eight or sixteen prints in place; a table few states answer is walked by one loop"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 127, "1" = 127, "2" = 127, "3" = 127, "4" = 127, "5" = 127, "6" = 127, "7" = 144 }, source_units = 136 }
@@ -61,7 +61,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2405
+size = 2216
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
@@ -105,11 +105,11 @@ tests = [
 kind = "replay"
 baseline_revision = "f22b23c1a3e8b6ee5d2a3fb2b28d3fb9f574f996"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9064, after = 7743, unit = "chars" }
+source = { before = 9064, after = 7474, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
-notes = "Eight rows share one zero sentinel, 1.125 cells a row against 1.5 for the pairs before; each of the last three inputs adds the block's upper half, kept as a difference, to its lower. Three random tables at n=12: 9,089, 9,146, 9,155 -> 7,808, 7,780, 7,767; n=14: 0.83; 12 benchmark tables 0.968, none longer. A planted 1 on the sentinel lane heads each group of blocks, so one run crosses it. Sixteen rows a block: 7,973, first ahead at n=13."
+notes = "Eight rows share one zero sentinel, 1.125 cells a row against 1.5 for the pairs before; each of the last three inputs adds the block's upper half, kept as a difference, to its lower. Three random tables at n=12: 9,089, 9,146, 9,155 -> 7,808, 7,780, 7,767; n=14: 0.83; 12 benchmark tables 0.968, none longer. A planted 1 on the sentinel lane heads each group of blocks, so one run crosses it. Sixteen rows a block: 7,973, first ahead at n=13. Since 2026-12-26 blocks of eight or sixteen rows also race printing in place: the folded block, cleared but for its answer, is the print window, and a group's mark is its first sentinel, so windows, terminators, flags and group slots go; random tables 0.884 at n=8, 0.921 at n=10, 0.965 at n=12, 0.964 at n=14, none longer."
