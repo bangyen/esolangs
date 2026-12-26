@@ -22,6 +22,12 @@ Errors:
 
 Decisions:
     * The spec does not define input text framing.
+    * Numbers print unseparated; the page says only "print the current cell
+      as a number".  A read at EOF raises: the page gives no end value.
+    * Cells are unbounded signed integers on a tape unbounded both ways, and
+      the run halts where the path ends; the page states neither.
+    * The cursor's start, the filled arrowhead, is drawn only in the page's
+      images; the text says just "the Cursor".
 """
 
 from __future__ import annotations
