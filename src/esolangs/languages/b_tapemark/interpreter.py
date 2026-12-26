@@ -4,8 +4,7 @@ Syntax and execution:
     B-tapemark has two unbounded sparse grids, one direction shared by their
     position markers, and commands that can swap which grid is executing.  Quoted
     comments and the unique direction marker become blank cells when loaded.
-
-    Source rows use LF, CRLF or CR; other characters occupy a column.
+    Every character but a row break occupies a column.
 
 Input/output:
     ``-`` on a blank data cell reads one symbol.  Input symbols are
@@ -33,6 +32,13 @@ Decisions:
     * An input symbol that is no command runs as a blank once a swap puts it
       on the first grid: the wiki rejects other symbols only "when the
       program is loaded".
+    * Rows break at LF, CRLF or a lone CR; the page names no line ending.
+    * A quoted comment may span rows: the open quote carries across breaks.
+    * Exactly one start marker (``^v<>``) outside quotes is required; none
+      or two raise ProgramError, as the page names only "The starting
+      position and direction".
+    * An unclosed quote raises ProgramError rather than running to the end
+      of the source as a comment.
 """
 
 from __future__ import annotations
