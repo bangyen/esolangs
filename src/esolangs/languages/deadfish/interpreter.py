@@ -5,7 +5,7 @@ Syntax:
     and ``o`` prints it. The optional ``h`` halts. Noncommands are ignored.
 
 Execution:
-    Jonathan Todd Skinner's 1999 language uses one accumulator, starting
+    Jonathan Todd Skinner's language uses one accumulator, starting
     at 0. After each command, it resets to 0 at exactly -1 or 256.
     ``iissso`` prints 0 by reaching 256. ``diissisdo`` reaches 289 without
     resetting, then decrements and prints 288.
@@ -20,9 +20,11 @@ Decisions:
       The original C comment describes a range check.
     * The wiki specifies that errors are not acknowledged. Unrecognized
       characters therefore do not raise ``ProgramError`` or ``HaltError``.
+      The page's shell also prints a newline for one; a program file has no
+      prompt, so they print nothing here.
     * A newline after each number matches the wiki transcript and separates
       consecutive outputs such as 1 and 2.
-    * The wiki says ``iissiso`` prints 17; its commands reach 289, the value
+    * The wiki says ``iissis o`` prints 17; its commands reach 289, the value
       listed for the next program.
 """
 
