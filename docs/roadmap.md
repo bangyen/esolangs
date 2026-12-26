@@ -25,7 +25,7 @@ change of route between n=12 and n=14 distorts it):
 | Collatz Multiverse | 13.5 / 9.3 / 8.6 | Tubes | 6.4 / 5.7 / 5.4 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
 | Bifunge | 9.3 / 7.7 / 7.2 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
-| Bitdeque | 9.1 / 8.1 / 7.7 | Quassaunt | 5.7 / 2.4 / 1.3 |
+| Bitdeque | 9.1 / 7.1 / 6.5 | Quassaunt | 5.7 / 2.4 / 1.3 |
 | Vines | 8.6 / 6.9 / 6.3 | Back | 5.4 / 4.9 / 4.8 |
 | OwO | 8.5 / 7.6 / 7.4 | bit~ | 5.3 / 4.9 / 4.7 |
 
@@ -50,9 +50,11 @@ Caballo: 85% of a random n=12 program is the table, a character a row, and text
 without brackets approaches one bit a character (`notes/caballo-data/price.py`).  The
 swaps, the forks or all the rest for free would save 5.5%, 3.6% or 5.5% (2026-12-25).
 Bitdeque: 84% of a random n=12 program is the jumps of the eight-row words, 13
-characters each, which land in their own run since 2026-12-25 (0.85 at n=10).  At n=14
-the run has places enough for words of nine to eleven rows, priced at 0.81 to 0.88, but
-the row number must then be divided by a number that is no power of two.
+characters each, which land in their own run since 2026-12-25 (0.85 at n=10).  From n=13
+a word holds ten rows since 2026-12-26: seven inputs are counted and popped in tens, 0.882
+on the random tables at n=14 and 0.968 on one at n=13.  At n=14 91% is still the jumps, 13 or 14
+characters each, and 4% the zeros the counted inputs inject.  At n=12 nine rows price at
+0.95 and ten have too few places to land on.
 BrainIf: 62% of a random n=12 program is the jumps, 13 characters for four rows, 12%
 the lines that pick a group and 12% the words (`notes/brainif-data/`).  A jump lands
 with the kept value still in the cell, so a word needs a line for each value: words of

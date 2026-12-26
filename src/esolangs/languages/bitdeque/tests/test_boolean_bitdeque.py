@@ -11,6 +11,7 @@ from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.template import layout_tokens
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.bitdeque.bank import bank
+from esolangs.languages.bitdeque.divided import divided
 from esolangs.languages.bitdeque.generator import _SETTER, BITDEQUE_PAIR
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
@@ -213,3 +214,30 @@ def test_a_jump_lands_on_the_number_of_its_word(
         assert execute("Bitdeque", source).unwrap().output.strip() == expected
     # The register is unknown where no tree pops it.
     assert bank("01" * 8, [0, 1, 2, 3], 2, _SETTER) is None
+
+
+@pytest.mark.medium
+def test_ten_rows_a_word_divide_the_count() -> None:
+    """Every count of the divided inputs, an ignored one among them and in the tree."""
+    n, kept = 12, [0, 1, 3, 4, 5, 6, 7, 8, 10, 11]
+    answers = random.Random(n).getrandbits(1 << len(kept))
+    table = "".join(
+        str(
+            answers >> sum((row >> n - 1 - i & 1) << at for at, i in enumerate(kept))
+            & 1
+        )
+        for row in range(1 << n)
+    )
+    tokens = divided(table, kept, _SETTER)
+    assert tokens is not None
+    parts = layout_tokens(tokens).source.split("$" * 11)
+    # The divided inputs take each of their 128 values once, the others drawn apart.
+    others = random.Random(n + 1)
+    for count in range(128):
+        row = others.getrandbits(n)
+        for at, i in enumerate(kept[:7]):
+            row = row & ~(1 << n - 1 - i) | (count >> 6 - at & 1) << n - 1 - i
+        bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
+        source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
+        assert execute("Bitdeque", source).unwrap().output.strip() == table[row]
+    assert divided("01" * 256, list(range(9)), _SETTER) is None

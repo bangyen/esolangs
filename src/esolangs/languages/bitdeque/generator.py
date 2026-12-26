@@ -8,7 +8,9 @@ is input order.  A table few states answer races a loop over the inputs
 (:mod:`.walk`): two adjacent ones at n=12 761 -> 432 chars (2026-12-26).
 From five inputs a tree over some of them, into a run of jumps that land in the run
 and so count out a word of rows, races both (:mod:`.bank`): n=12 random 17,810 ->
-7,878 chars (2026-12-26).
+7,878 chars (2026-12-26).  From ten inputs words of ten rows race them, seven inputs
+counted and divided by ten (:mod:`.divided`): n=14 random 28,120 -> 24,800 chars
+(2026-12-26).
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
@@ -36,6 +38,7 @@ from esolangs.generation.template import (
 from esolangs.generation.token_balance import CELL_ASPECT, rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.bitdeque.bank import bank
+from esolangs.languages.bitdeque.divided import divided
 from esolangs.languages.bitdeque.walk import walk
 
 __all__ = ["BITDEQUE_PAIR", "bitdeque", "bitdeque_setters"]
@@ -89,6 +92,11 @@ def _routes(truth_table: str, *, short: bool) -> list[TemplateLayout]:
         for kept in readings(truth_table, n)
         for word in _WORDS
         if (banked := bank(truth_table, kept, word, _SETTER)) is not None
+    ]
+    routes += [
+        layout_tokens(banked)
+        for kept in readings(truth_table, n)
+        if (banked := divided(truth_table, kept, _SETTER)) is not None
     ]
     # A lane is an EJECT, an INVERT and a GOTO, 20 characters.
     states = min(STATES, _source_length(routes[0]) // 20)
