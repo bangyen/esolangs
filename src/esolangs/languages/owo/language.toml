@@ -85,12 +85,13 @@ notes = "Each pair of rows had its own leaf and cost two laps. Four cells now ho
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/owo/tests/test_owo.py::test_xkcd_random_number_example_prints_4",
     "src/esolangs/languages/owo/tests/test_owo.py::test_commands_skip_wrap_and_eof",
     "src/esolangs/languages/owo/tests/test_owo.py::test_all_truth_tables_through_n3_and_open_edge_independence",
+    "src/esolangs/languages/owo/tests/test_owo.py::test_random_programs_match_the_model",
 ]
 
 [resource_evidence]

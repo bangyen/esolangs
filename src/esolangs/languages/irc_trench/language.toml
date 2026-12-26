@@ -48,12 +48,13 @@ notes = "The wound table held a row a cell. 01?#0 leaves the last input's opposi
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_commands",
     "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_bang_runs_the_cell_as_the_upper_layer",
     "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_bang_chains_one_layer_per_hop",
+    "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_random_programs_match_the_model",
 ]
 
 [audits]

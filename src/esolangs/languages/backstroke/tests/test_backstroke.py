@@ -10,8 +10,10 @@ from esolangs.languages.backstroke.interpreter import (
     _initial,
     run,
 )
+from esolangs.languages.backstroke.tests import backstroke_model as model
 from esolangs.runtime import persistent
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _A = "[1 8 (5) 9 2 3 4 0 6 7]"
 _B = "[(7) 0 4 5 6 2 8 9 1 3]"
@@ -86,3 +88,19 @@ def test_halts_at_the_trailing_nops() -> None:
 def test_text_outside_the_grammar_is_rejected(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-19) agrees on random, mutated and generated programs."""
+    examples = [
+        "[1 (0)] [1 (2) 3 0] [1 (2) 3 0]",
+        " ".join([_A, _F, _C, _D, _E, _A, _B, _B]),
+        " ".join([_A, _T, _C, _D, _E, _A, _B, _B]),
+        "[1 (0)] [(0) 1] [(2) 0 1]",
+    ]
+    corpus = [*model.programs(203257, 1500, examples), *generated("Backstroke", 1, 60)]
+    # Control: a copy whose pointer stays put when its instruction moves.
+    broken = broken_copy(model, "self.pos = s + p", "self.pos = s + k")
+    kinds = match_model("Backstroke", model.run, corpus, 1500, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 50
+    assert kinds["caught"] > 500

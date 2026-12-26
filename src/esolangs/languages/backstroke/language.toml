@@ -36,13 +36,14 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_page_swimmer_steps_past_a_false",
     "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_page_swimmer_pushes_a_true_and_turns",
     "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_page_infinite_loop_keeps_an_instruction_ahead",
     "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_an_instruction_moving_itself_carries_the_pointer",
+    "src/esolangs/languages/backstroke/tests/test_backstroke.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]

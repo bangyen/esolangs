@@ -4,7 +4,9 @@ import pytest
 
 from esolangs.exceptions import ArgumentError, HaltError
 from esolangs.languages.irc_trench.interpreter import run
+from esolangs.languages.irc_trench.tests import irc_trench_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -67,3 +69,19 @@ def test_a_skip_above_layer_0_raises() -> None:
 def test_input_other_than_a_bit_raises() -> None:
     with pytest.raises(ArgumentError):
         _out("?", "2")
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-19) agrees on random, mutated and generated programs."""
+    name = (
+        "Would you rather read IRC logs while dying in a trench"
+        " or die in a trench while reading IRC logs?"
+    )
+    # The page has no examples: these are this file's and irc-trench.txt.
+    examples = ["001?#,^.0?#,^,0!~", "@`,^!^!~\n 1", "1@!,^^!~~", "10^,!~", "`\n\n1\n~"]
+    corpus = [*model.programs(207309, 1500, examples), *generated(name, 1, 60)]
+    # Control: a copy whose ` turns counter-clockwise.
+    broken = broken_copy(model, "(s[2] + 1) % 4", "(s[2] + 3) % 4")
+    kinds = match_model(name, model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 50
+    assert kinds["caught"] > 100

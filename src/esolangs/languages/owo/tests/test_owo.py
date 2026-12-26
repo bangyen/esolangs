@@ -10,6 +10,8 @@ import esolangs
 from esolangs.exceptions import InputExhaustedError
 from esolangs.languages.owo.generator import owo
 from esolangs.languages.owo.interpreter import _advance, _compile, _State
+from esolangs.languages.owo.tests import owo_model as model
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _XKCD = ">->->->->->->" * 52 + ".!"
 
@@ -104,3 +106,24 @@ def test_parity_random_and_constant_tables_at_n4() -> None:
         for row in range(16):
             result = esolangs.run("OwO", program, stdin=format(row, "04b"))
             assert result.observation.output == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-19) agrees on random, mutated and generated programs."""
+    examples = [
+        _XKCD,
+        ">->-/>->-/>->->>->->->/->->->-->->->-",
+        ">->-/>->-/>->->->>->->/->->->-->->->-",
+        ">->-/>->-/>->->->->>->/->-",
+        ">->-/>->-/!/>-",
+    ]
+    corpus = [*model.programs(207377, 1500, examples), *generated("OwO", 1, 60)]
+    # Control: a copy whose `>` increments before it moves.
+    broken = broken_copy(
+        model,
+        "            p = (p + 1) % cells\n            tape[p] += 1",
+        "            tape[p] += 1\n            p = (p + 1) % cells",
+    )
+    kinds = match_model("OwO", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"], kinds["cap"], kinds["eof"]) > 100
+    assert kinds["caught"] > 300
