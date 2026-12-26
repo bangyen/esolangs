@@ -3,7 +3,7 @@
 Memory is an *input number* (read once before the run) and a write-only
 *output number*.  A line is a definition, a call, blank, or a ``#`` comment.
 A definition's parameters are the tokens before the first already-defined
-name (the function's own name counts, so it can recurse); a ``:``-prefixed
+name or literal (the function's own name counts, so it can recurse); a ``:``-prefixed
 token is passed raw.  No expression can build a negative bit index.
 
 Evaluation uses an explicit frame stack: recursion is Fargo's only loop,
@@ -28,7 +28,8 @@ Errors:
     ProgramError: A definition whose code is not exactly one outer call (a
     bare literal or value argument is none), or a call left wanting arguments.
     HaltError: An undefined name, calling a non-function argument, bad array
-    indexing, and shifting or combining an array.
+    indexing, and any arithmetic, bit, guard or index use of an array or
+    function.
 
 Decisions:
     * ``: x y`` evaluates ``y`` only if ``x`` is nonzero, forced by the wiki
@@ -40,6 +41,10 @@ Decisions:
       line may hold several (``$ $``).
     * ``% x y`` writes ``y``'s low bit ("sets the xth bit ... to y" leaves
       y=10 open; the clean-room reading writes 1 for any nonzero y).
+    * A literal ends a definition's parameters, since it cannot name an
+      argument.
+    * ``[?] x y`` counts from 0, like ``@``'s bit index.
+    * ``$`` prints bare decimal digits, so consecutive prints run together.
     * Redefinition is unreachable, since a defined first token parses as a
       call.
     * A top-level line headed by a literal (``1 0``), a ``:``-marked name
