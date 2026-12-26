@@ -14,7 +14,7 @@ space before it.
 From seven inputs, where shorter, one ``InputNumber`` reads the inputs and the
 table is one constant (``_constant.py``), or a division tests a remainder of
 the number whose range the rows answering 1 are (``_remainder.py``; a < b at
-n=12: 69 chars, parity 87).
+n=12: 82 chars, parity 87).
 
 Size:
     O(T) size and build time: at most T - 1 diagram nodes, or 5 digits per

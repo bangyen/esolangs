@@ -314,7 +314,7 @@ class _Machine:
         )
 
     def snapshot(self) -> tuple[object, ...]:
-        # Flat, as the ledger's exact workspace bound measures it.
+        # Flat, as the ledger's workspace evidence measures it.
         source, rule = self.state
         boundary = (source, *(rule or (None, "")), self.io.progress())
         accepted = self._writer.accepted

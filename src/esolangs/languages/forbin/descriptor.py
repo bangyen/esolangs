@@ -21,7 +21,6 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.forbin.generator", "forbin_request"
         ),
         layout_width=True,
-        # Not a tree: one painted call argument per entry, halved down to the first.
         shape=Shape.LOOKUP,
         balance=OperationRef[BalanceRequest, Program](
             "esolangs.languages.forbin.generator", "forbin_balance_request"

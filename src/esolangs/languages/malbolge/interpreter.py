@@ -184,7 +184,8 @@ def _initial_memory(code: str) -> tuple[int, ...]:
     return tuple(memory)
 
 
-# Canonical pages avoid the flat-copy formula sweep exceeding 60 s, without
+# Canonical pages avoid a flat copy of memory per snapshot (it pushed a
+# since-removed formula sweep past 60 s), without
 # depending on the cycle cache partition.
 _WORKSPACE_PAGE = 64
 _WORKSPACE_MODEL = WorkspaceModel(

@@ -24,7 +24,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=wrap_grid,
         ),
-        # Shared tree or packed lookup.
+        # Stored tables, a sum or a state loop; no tree.
         shape=Shape.LOOKUP,
     )
 

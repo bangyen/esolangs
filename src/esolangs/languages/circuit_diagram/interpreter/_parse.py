@@ -49,7 +49,7 @@ _ALL_DIRECTIONS = _ORTHOGONALS + _DIAGONALS
 # Which directions each wire character reaches in.  ``.`` reaches every
 # neighbour; the rest reach only along their own shape.  ``=`` is absent
 # because it is not a wiring member at all -- it passes a connection
-# through to the far side (see ``_through``).
+# through to the far side (see ``through``).
 _WIRE_DIRECTIONS = {
     "-": (_LEFT, _RIGHT),
     "|": (_UP, _DOWN),

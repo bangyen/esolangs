@@ -17,7 +17,7 @@ A constant table from two inputs loops over a 1 an input instead.
 
 The first inputs can instead shift the pointer, from where a tree over the last
 writes one word of rows; the row's cell is then the same for every shift
-(:func:`_words`): n=12 random 11,166 -> 7,391 chars.
+(:func:`_words`): n=12 random 1847 11,151 -> 7,377 chars.
 A sum of the inputs, of either sign, that decides the table jumps over a flat
 tape of the outputs (n=12 majority 8,096 -> 224 chars).  A negative weight
 jumps on a 0, each such input ``_SHIFT`` entries further on both.

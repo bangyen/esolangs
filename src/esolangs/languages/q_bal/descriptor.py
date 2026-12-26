@@ -23,7 +23,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             no_wrap="each line is one statement and a break splits it",
         ),
-        # One attachment: the table is an integer shifted by the row.
+        # The table is stored data shifted by the row.
         shape=Shape.LOOKUP,
     )
 

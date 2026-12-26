@@ -27,7 +27,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=TokenWrapper(_TOKEN),
         ),
-        # A list of small trees, of answers or of states.
+        # A list of answers or of states.
         shape=Shape.REDUCING,
     )
 

@@ -517,8 +517,7 @@ class _Machine:
 
         The wiki says decimal mode prints "with line breaks" and byte mode
         "with no line breaks", so decimal puts a newline *between* values
-        (never trailing) -- the spec's separator, unlike the other
-        interpreter-only languages' spaces.
+        (never trailing) -- the spec's separator.
         """
         first_row = self.text[0] if self.text else []
         byte_mode = bool(first_row) and first_row[0] == "\u00ff"

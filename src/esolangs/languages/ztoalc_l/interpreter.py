@@ -33,8 +33,7 @@ Errors:
 
 Decisions:
     * The page never says what a new array holds; its cells read 0.  The
-      generator writes every cell it reads (test_boolean_ztoalc_l pins this
-      by running its programs with cells that start at 7).
+      generator writes every cell it reads.
     * "put the value of rhs into lhs": an array is stored by reference, so
       ``b = a`` then ``b[0] = 1`` changes ``a[0]``, as the interpreter the page
       links (bangyen/esolangs, 2026-09) did.

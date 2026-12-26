@@ -34,8 +34,8 @@ Codes are spelled in unary, so the most used are the smallest
 (:meth:`_Tree.number`): first the tree's lowest levels, whose taps only
 larger codes pass, then the shared blocks, the most used first, and last the
 few nodes of the levels above, whose taps kill every shared code.  An answer
-would take the two smallest labels on every tap it passes, so a cut tree
-sends none: its constants too address a shared block.
+would take the two smallest labels on every tap it passes, so a tree
+numbered this way sends none: its constants too address a shared block.
 
 An op adds the same amount whichever way a cod swims, so a ``<`` where the
 offset is -k kills the code k a tap has delivered, and the westward copy of

@@ -1,7 +1,7 @@
 """Shakespeare Boolean program generator: the table on a stack.
 
 Ford recalls the table's entries, pushed last row first, while Ajax counts the
-row down.  The shortest of that and three more plays ships: words of four rows
+row down.  The shortest of that and four more plays ships: words of four rows
 or six on the stack (``stored.py``), and a scene for every input, or for every pair
 of two numbers' bits in step, that walks a state machine (``walk.py``).
 

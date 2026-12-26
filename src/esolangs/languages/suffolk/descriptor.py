@@ -24,7 +24,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=wrap_chars,
         ),
-        # Both routes project to the essential inputs.
+        # The sweeps project to the essential inputs.
         shape=Shape.REDUCING,
     )
 

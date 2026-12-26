@@ -111,8 +111,6 @@ class _Machine:
         self.size = len(self.code)
         self._core: _Core = (0, 0, None, 0, None)
 
-    # Views for ``factor.py``.
-
     @property
     def state(self) -> _State:
         return self._core[0], self._core[1], self.tape
@@ -185,7 +183,7 @@ class _Machine:
             self._writer.write(self.io, byte, first=partial(self.io.print_char, byte))
         elif char == ",":
             # ``input_char`` is a whole code point.  Unreduced, ``,.`` echoed
-            # an emoji while ``,+.`` printed ``\x01``.  CVNC does the same.
+            # an emoji while ``,+.`` printed ``\x01``.
             try:
                 value = self.io.input_char()
             except EOFError:

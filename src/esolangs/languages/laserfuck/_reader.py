@@ -237,8 +237,8 @@ def _laserfuck_reader(
 ) -> _LaserReader:
     """Select the reader placement and its outgoing beam position."""
     # The tree adds only a column or two past the reader, so the reader is
-    # what a width has to bargain with: side by side the rings are one row
-    # and forty-odd columns, stacked they are seven rows and under twenty.
+    # what a width has to bargain with: at n=8 laid flat it is two rows by 75
+    # columns, stood up 79 rows by six.
     if vertical_tree:
         placements = _laserfuck_placements(n)
         rows, exit_row, exit_col = _laserfuck_assemble_reader(

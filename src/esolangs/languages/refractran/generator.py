@@ -1,8 +1,9 @@
 """REFRACTRAN Boolean generator: a decision diagram, a packed bank or a sum.
 
-The shortest wins.  Each input is the exponent of a prime of its own.  The
-diagram takes three fractions a node: the integer carries one counter, and the
-marker of the node it left, as another parent of the child may stand earlier.
+The shortest wins.  In the diagram each input is the exponent of a prime of
+its own, and it takes three fractions a node: the integer carries one counter,
+and the marker of the node it left, as another parent of the child may stand
+earlier.
 Reverse search tests the selected input and releases the child counter.
 A node divides by its input's prime, so the levels may test the inputs in any
 order: as given or with their halves in step, from either end, the one of

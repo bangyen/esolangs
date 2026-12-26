@@ -16,7 +16,7 @@ n=12 1,213 -> 94 chars.
 Size:
     O(T): the list takes about 2T/5 characters and its names.
     n=4 parity: 44 chars, n=10 random 1847: 770 chars.  Constant
-    tables: 2n + 16.
+    tables: 2n + 13.
 """
 
 import re

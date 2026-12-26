@@ -25,7 +25,7 @@ def _backend() -> BackendDefinition:
                 "esolangs.languages.egl.generator", "egl_balance_request"
             ),
         ),
-        # Not a tree: one painted grid cell per entry, walked to by weighted guards.
+        # Not a tree: the table painted on grid cells, walked to by weighted guards.
         shape=Shape.LOOKUP,
     )
 

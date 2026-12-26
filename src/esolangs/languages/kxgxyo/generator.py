@@ -11,7 +11,7 @@ follows the last read) and is then a leaf; a node whose halves agree reads its
 input untested.
 
 The stored lookup (lookup.py) pushes the table first and lets the inputs dig
-into it, four rows an entry or eight (n=12 random: 4,045 chars).  The weighted
+into it, four rows an entry or eight.  The weighted
 lookup adds the inputs up where few sums decide the table.  A walk (walk.py)
 runs a table's state machine, one loop round an input.
 

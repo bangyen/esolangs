@@ -86,7 +86,7 @@ def _partners(code: str) -> dict[int, int | None]:
     return pairs
 
 
-# :func:`_advance` is pure and total over an immutable ``_State``: ``_NEEDS`` lets the
+# :func:`_advance` is pure and total over an immutable ``_Core``: ``_NEEDS`` lets the
 # shell reject an underflow first and :func:`_partners` retains ``None`` for an
 # unmatched ``>``.
 def _advance(

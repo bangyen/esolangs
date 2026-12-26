@@ -2,8 +2,8 @@ r"""Interpreter for Eval.
 
 ``!`` evaluates a string as a program.  The nested program runs on an
 explicit *frame stack*, not Python recursion: ``!`` pushes a frame and
-returns, and the next ``step()`` continues inside it (Lamfunc's machine is
-built the same way).  This keeps nesting visible to the rest of the library.
+returns, and the next ``step()`` continues inside it.  This keeps nesting
+visible to the rest of the library.
 One command is one ``step()`` however deep, so the VM's step budget counts
 honestly; every intermediate state reaches ``snapshot()``, so the state-cycle
 detector can prove a nested loop; and nesting depth is data, so a

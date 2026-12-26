@@ -11,7 +11,7 @@ holds two zeros: that one and the seed's.  The next cell is the new state, and
 the level's others go.  The last level's cells are the answers.
 
 Size:
-    ``n(2L + 1) + 2L + 49`` characters and O(n^2 L^2) commands.  L is at most
+    ``n(2L + 1) + 2L + 50`` characters and O(n^2 L^2) commands.  L is at most
     39, so every cell is printable and a narrow seed can be bootstrapped.
 """
 
