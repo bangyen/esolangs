@@ -70,5 +70,6 @@ ROUTES = {
     "shared subtrees": ("decision_layers", _unshared),
     "word bank": ("word_bank", None),
     "repeated jumps": ("bank._repeats", []),
+    "kept counts by size": ("bank._kept", lambda n: [(3, min(5, n // 2 - 2))]),
     "state walk": ("walk", None),
 }

@@ -10,9 +10,9 @@ read climbs 48 lines in a fresh cell.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:
-    7,562 chars; n=8 or: 425 chars. Constants: the tree's 28n+770 chars
-    for zero and 28n+11 for one, or the walk's 15n+916 and 15n+175;
-    n=8 zero: 994 chars.
+    7,008 chars; n=8 random 1847: 3,858 chars; n=8 or: 425 chars.  Constants:
+    the tree's 28n+770 chars for zero and 28n+11 for one, or the walk's 15n+916
+    and 15n+175; n=8 zero: 994 chars.
 """
 
 from esolangs.generation.decision import decision_layers

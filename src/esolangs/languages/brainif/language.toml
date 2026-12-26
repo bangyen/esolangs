@@ -63,6 +63,19 @@ audited = 2026-12-25
 construction = "esolangs.languages.brainif.generator:brainif_request"
 notes = "A first value with no jump line in its group fires on no guard of the later ones, all 48 and up, so it falls to the next group's line for it: a line the next group repeats is left out, and the groups of a leaf stand in greedy order of agreement. A second value of up to five inputs, not three, gives the order more groups. 0.893 on three random tables at n=12 and 0.918 over the 12 benchmark tables, none longer; switched off alone 0.887 and 0.918. Mean chars on random tables before and after: n=8 4670 / 4572, n=10 7955 / 7502, n=12 20318 / 18087, n=14 69854 / 57331. Falling on into the next leaf too gives 0.885 and 0.909, but a value that never changes its word would read O(T) lines."
 
+[ablations.kept_counts_by_size]
+kind = "replay"
+baseline_revision = "117087446069616e771685aa128119b3959e96e0"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 4592, after = 3858, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-26
+construction = "esolangs.languages.brainif.generator:brainif_request"
+notes = "Below eleven inputs a first value of one input (two at n=9 and 10), the second keeping the rest but a tree of two or three, races the first value of three: a word lands on 2 or 4 lines, not 8, and an n=8 bank has 15 words of 64 slots. Random tables 0.835 at n=8 (48 tables, 0.809 to 0.921), 0.947 at n=10, 1.000 at n=12 and 14; 0.994 over the 12 benchmark tables, 3 shorter. Alone, not raced, n=10 palindrome is 1.124. With it a real input at n=8 costs 1,356 chars, not 2,180, so an ignored one is folded too, under ignored inputs: one before the last essential input is read over the input before it, 554 chars at n=8 (756 and 993 before at inputs 0 and 3). Rows checked: every row at n<=8 on benchmark, constant, ignored-input and 48 random tables, a 1-in-64 n=10 table."
+
 [audits]
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-27
@@ -94,7 +107,16 @@ construction = "esolangs.languages.brainif.generator:brainif_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7562
+size = 7008
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.brainif.generator:brainif_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "random"
+seed = 1847
+size = 3858
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainif.generator:brainif_request"
