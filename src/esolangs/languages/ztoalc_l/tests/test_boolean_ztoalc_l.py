@@ -1,11 +1,24 @@
 """ZTOALC L generator tests."""
 
+import random
 from itertools import pairwise, product
+from unittest.mock import patch
 
 import pytest
 
-from esolangs.languages.ztoalc_l import walk
+from esolangs.exceptions import HaltError
+from esolangs.languages.ztoalc_l import generator, interpreter, walk
 from esolangs.languages.ztoalc_l.walk import Walk
+from tests.generators.boolean_runners import _runner, assert_runner_rows
+
+run_ztoalc_l = _runner("ztoalc_l")
+#: The walk, constant, lookup (n=5) and packed (n=7) routes ship on these.
+_UNSTATED = (
+    "01101000",
+    "11111111",
+    f"{random.Random(0).getrandbits(32):032b}",
+    f"{random.Random(0).getrandbits(128):0128b}",
+)
 
 
 def _check(walk: Walk, commands: int) -> None:
@@ -47,3 +60,31 @@ def test_looped_walks_test_the_line_under_the_loop() -> None:
         for first, last in ((inner, test), (before, end)):
             back = lines.index(looped[held[last]][0] + 1)
             assert held[first - 1] < back <= held[first]
+
+
+def test_no_unwritten_cell_is_read() -> None:
+    """The page leaves new cells unstated, so answers cannot depend on them."""
+    with patch.object(interpreter, "_NEW_CELL", 7):
+        for table in _UNSTATED:
+            # A packed row costs ~70 ms: every 17th of them.
+            rows = range(0, len(table), 17 if len(table) > 64 else 1)
+            program = generator.ztoalc_l(table)
+            assert_runner_rows(run_ztoalc_l, program, table, rows=rows)
+
+
+def test_a_cell_left_unwritten_is_caught() -> None:
+    """Control: a lookup that leaves ``v[48]`` and ``v[49]`` to the default fails."""
+    lookup = generator._lookup
+
+    def unwritten(*args: object) -> list[str]:
+        return [c for c in lookup(*args) if c not in {"v[48] = 0", "v[49] = 0"}]
+
+    table = _UNSTATED[2]
+    with patch.object(generator, "_lookup", unwritten):
+        program = generator.ztoalc_l(table)
+    assert_runner_rows(run_ztoalc_l, program, table)
+    with (
+        patch.object(interpreter, "_NEW_CELL", 7),
+        pytest.raises((AssertionError, HaltError)),
+    ):
+        assert_runner_rows(run_ztoalc_l, program, table)
