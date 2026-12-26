@@ -5,31 +5,64 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Counting-gap size work
 
-Worst of three random tables' size over `T / log2(A)`
-([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
-generator emits; 2D languages and images count area.  Measured 2026-12-25 with
-`notes/counting/gap_area.py` on 106 generators, median 3.8 at n=12.  The top 26,
-n=12 / n=14 / a row added between them (the growth in size over the growth in the
-floor: fixed overhead drops out, so this is what a better table layout can lower; a
-change of route between n=12 and n=14 distorts it):
+Worst of three random tables' size over a counting floor, n=12 / n=14 / a row added
+between them (the growth in size over the growth in the floor: fixed overhead drops
+out, so this is what a better table layout can lower; a change of route between n=12
+and n=14 distorts it).  Alphabet: the floor `T / log2(A)`
+([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the generator
+emits; 2D languages and images count area.  Syntax: `max(T / log2(A), T / C)`, C the
+bits a character a valid program can carry, only where a script in
+`notes/counting/grammar/` counts every program that could compute the table (it may
+overcount, never leave one out) and an audit found it sound (2026-12-26,
+`notes/size-fresh-eyes/floors/`).  Measured 2026-12-26 with `notes/counting/gap_area.py`
+on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), ranked by the
+syntax gap where there is one:
 
-| Language | Gap | Language | Gap |
+| Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
-| Line | 1,114 / 1,018 / 986 | Suffolk | 8.4 / 7.7 / 7.5 |
-| COD | 149 / 144 / 143 | Markont | 8.1 / 7.8 / 7.7 |
-| SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | cheeseburger | 8.0 / 5.7 / 4.9 |
-| BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
-| Clockwise | 20.0 / 19.7 / 19.6 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 5.4 / 4.9 |
-| Chicken | 13.6 / 11.7 / 11.0 | artppeice | 6.5 / 3.8 / 2.9 |
-| Collatz Multiverse | 13.5 / 9.3 / 8.6 | Tubes | 6.4 / 5.7 / 5.4 |
-| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
-| Bifunge | 9.3 / 7.7 / 7.2 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
-| Bitdeque | 9.1 / 7.1 / 6.5 | Quassaunt | 5.7 / 2.4 / 1.3 |
-| Vines | 8.6 / 6.9 / 6.3 | Back | 5.4 / 4.9 / 4.8 |
-| OwO | 8.5 / 7.6 / 7.4 | bit~ | 5.3 / 4.9 / 4.7 |
+| Line | 1,096 / 1,000 / 968 | | |
+| COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
+| Clockwise | 20.0 / 19.8 / 19.7 | | |
+| Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
+| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | | |
+| Bitdeque | 9.1 / 7.1 / 6.5 | | |
+| Suffolk | 8.4 / 7.7 / 7.5 | | |
+| Markont | 8.1 / 7.8 / 7.7 | | |
+| cheeseburger | 8.0 / 5.7 / 4.9 | | |
+| StackFlow | 7.9 / 6.2 / 5.6 | | |
+| Backstroke | 7.8 / 7.0 / 6.7 | | |
+| Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
+| Malbolge | 7.0 / 5.4 / 4.9 | | |
+| OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
+| artppeice | 6.5 / 3.8 / 2.9 | | |
+| Tubes | 6.4 / 5.7 / 5.4 | | |
+| Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
+| 2D-Reverse | 6.0 / 5.2 / 5.0 | | |
+| Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
+| BrainIf | 21.1 / 16.7 / 15.3 | 5.8 / 4.9 / 4.5 | `brainif.py`, `brainif_check.py` |
+| Quassaunt | 5.7 / 2.4 / 1.3 | | |
+| Back | 5.4 / 4.9 / 4.8 | | |
+| bit~ | 5.3 / 4.9 / 4.7 | | |
+| SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | 3.9 / 3.2 / 2.9 | `slow_acv.py`, `slow_acv_check.py` |
+| Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
+| Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
 
-Four are above 20 at n=12, Line to BrainIf, and Clockwise to Collatz Multiverse above 10.
+The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
+(0.434 bits a character); Shakespeare, a play in its shortest words, no value
+overwritten unread, two on stage (0.67 at most); Chicken, a line of k words is 8k
+characters; COD, local rules of a reached corridor counted on worst-case strips;
+BrainIf, `if V CMD` lines with V 0 to 255 and gotos past the end merged; Bifunge, a
+character's parity alone; OwO, a stretch between jumps as one clamp function a cell;
+Vines, paths that do not depend on values, unreached cells blank.  Chicken's and
+BrainIf's floors are one less than their scripts', which charge a last newline the
+parser does not need.  Kept on the alphabet floor: Line (drawings whose strokes touch
+go uncounted), Clockwise (its count is the alphabet's), Collatz Multiverse (0.93x, below
+it), and five whose scripts the audit found unsound: Blindfolded Arithmetic (the root
+search runs past the generating function's pole: 1.50 bits a character, not 2.33),
+Bitdeque (it returns its bound, 1 to 7 characters high), Suffolk (a step may hold
+several useful `.`), Markont (no term for where the template's slots sit) and StackFlow
+(rules named 0, 1 or `$` keep their names, an unchecked allowance).
+
 Quassaunt's programs are no longer than before: since a character may name eight rows
 (2026-12-25) they use 306 characters, not 50, which lowers its floor and puts it here
 from 3.9.  Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
@@ -246,6 +279,9 @@ Gaps against floors that count only useful programs
 | Suffolk | 2,846 / 11,678 characters | 1.6x | 5.22 / 4.68 |
 | Bifunge | 4,084 / 16,370 cells | 1.6x | 5.88 / 4.86 |
 
+Audited 2026-12-26 (notes/size-fresh-eyes/floors/): Blindfolded Arithmetic's,
+Bitdeque's and Suffolk's floors here are unsound, as the gap table above says.
+
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
 has at most two open neighbours.  Four-column grids set the floor; for grids of 12
 rows it is 1,644, and 11 ship.  Clockwise gains nothing: runs can
@@ -304,7 +340,14 @@ its digits alone carry 3.3 bits a character.
   lanes in 19 rows clear 10% only under 8,319 columns; the best schedule takes
   12,151.  One lane with every join and tap at its best offset is 0.905 at most, a
   leaf's arms on one join 0.95, and both 0.891, before the rules on returning
-  copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py).  Traps
+  copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py).  Emitted and run (2026-12-26,
+  notes/size-fresh-eyes/cod/dpemit.py) those offsets are wrong programs: with the
+  shipped free flags 22 of 30 rows at n=8 are wrong; with every join guarded they
+  price 0.966 / 0.940 / 0.928 / 0.931 at n=8 / 10 / 12 / 14 and 14 of 20 rows still
+  fail at n=10, two cods meeting in a trap, as a stray circles it longer than the DP
+  allows.  So that set is 0.93 at best.  Also priced: a node sending its bit-1 child
+  back down its own tap needs a two-way trap, 7 ops at least, 1.7%; arms' row-4 runs
+  dipped as the taps' 0.998 on today's offsets.  Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
   A tap a value is not forced: a leaf could keep its bit, join a second wire of steps
