@@ -45,6 +45,12 @@ Decisions:
       through one chain of single sends revisits a state and is a cycle.
     * The extended language (``/`` commands, ``{}`` node sets, fragments,
       strings) is a separate version and is not implemented.
+    * A top-level ``<`` would send to the root, which has no command, and a
+      macro that invokes itself never ends expanding; both are refused, the
+      page saying neither.
+    * The InputNumber and OutputNumber formats above, and the HaltError and
+      ArgumentError cases, are this package's; the page gives no format and
+      names no failure.
 """
 
 from __future__ import annotations
