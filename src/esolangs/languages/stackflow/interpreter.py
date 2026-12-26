@@ -15,9 +15,10 @@ Syntax:
         * `B`: halt
 
 Execution:
-    Initial contents run tail first.  Popping a symbol from a stack runs its
-    rules: pushes, then the stack to pop next, or halt.  Execution pops stack 1
-    first and continues until a halt rule.
+    Initial contents are listed tail first: the last is popped first.
+    Popping a symbol from a stack runs its rules: pushes, then the stack to
+    pop next, or halt.  Execution pops stack 1 first and continues until a
+    halt rule.
 
 Input/output:
     No input.  A stack other than the first that no rule pops is an output
@@ -32,6 +33,10 @@ Errors:
 Decisions:
     * The page leaves the output notation to the implementation; each
       symbol prints as its name and a newline.
+    * Lines end at LF; a CR is not stripped.
+    * A program needs at least one stack, and a stack one rule line per
+      symbol.
+    * A tab in a symbol name is accepted without the page's warning.
 """
 
 from __future__ import annotations
