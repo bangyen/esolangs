@@ -19,6 +19,14 @@ Errors:
     ProgramError: Malformed source; a negative data address.
     InputExhaustedError: A read at EOF.
     HaltError: An incomplete instruction fetch.
+
+Decisions:
+    * The page names no I/O: ``-1 B C`` reads and ``A -1 C`` prints
+      ``chr(mem[A] % 256)``, both falling through and ignoring ``C``.
+    * ``#`` starts a comment anywhere on a line; ``+9`` and ``1_0`` read as
+      integers.
+    * Memory, halting and fetch rules are as stated above; the page gives
+      none of them.
 """
 
 from collections.abc import Mapping
