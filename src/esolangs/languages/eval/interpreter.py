@@ -31,6 +31,14 @@ Syntax:
     ``*``: reverse.
     ``?``: skip the next command on a zero pop.
     ``!``: evaluate the popped string as a program.
+    ``.``: pop and print.
+    ``"``: stringmode: characters build a string, `` ` `` appends ``"``, and
+        the next ``"`` (or the end of the program) pushes it.
+    ``'``: as ``"``, with ``"`` added at both ends of the string.
+
+Input/output:
+    No input.  ``.`` writes an integer in decimal and a string as is, with
+    no separator.
 
 Errors:
     HaltError: Arithmetic on a non-numeric top, ``!`` on a non-string value,
@@ -42,6 +50,13 @@ Decisions:
       skips the whole literal; "the next instruction" allows both).
     * ``!`` on an integer is invalid, as a number is no "Eval code" (the
       clean-room reading runs its decimal digits).
+    * Characters outside the command table, whitespace included, do nothing.
+    * The run starts on the left stack.
+    * ``!`` runs on the shared stacks and pointer; a ``?`` at the end of an
+      evaluated program skips nothing in its caller.
+    * The page's "charmode" is never defined; ``'`` is the only other mode.
+    * Pops on an empty stack and arithmetic on a string halt; the page
+      defines neither.
 """
 
 from __future__ import annotations
