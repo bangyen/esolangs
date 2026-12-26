@@ -43,6 +43,8 @@ Decisions:
       error ("you cannot define a macro inside of another macro"); a
       defined name expands there, as the page's ``g`` inside ``y``.  Digits
       not followed by a letter are ignored.
+    * Input code points are reduced mod 256, and a partial output byte is
+      zero-padded at the halt.
 """
 
 from __future__ import annotations
