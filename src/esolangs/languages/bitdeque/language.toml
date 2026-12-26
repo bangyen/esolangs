@@ -5,15 +5,9 @@
 backlinks = 5
 admitted = 2020-07-13T15:19:36-04:00
 
-[deep_arities]
-# A random table takes the word bank from n=9, 1,570 commands more (47 -> 1,619) and
-# flat from there; at the default 12 that jump reads as growth.
-execution = 15
-workspace = 15
-
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them; from five inputs a tree over some of them may lead into one run of pushes that counts out eight rows as a number, halved down to the row"
+qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them; from five inputs a tree over some of them may lead into a run of jumps, four or eight rows each, that land in the run itself: the pops left from there count out the rows as a number, halved down to the row"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 20, "7" = 17 }, source_units = 146 }
@@ -43,7 +37,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "2387f7b418374b4cdddf12c77147b066f889e0fb"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 15257, after = 8759, unit = "chars" }
+source = { before = 15257, after = 7878, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -56,7 +50,7 @@ notes = "A de Bruijn run of 263 pushes holds each of the 256 eight-row words; a 
 kind = "replay"
 baseline_revision = "610a61bbc991e20d93426d6556c8528e90aa89a1"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10998, after = 8759, unit = "chars" }
+source = { before = 10998, after = 7878, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -65,6 +59,19 @@ audited = 2026-12-25
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 notes = "Two parts, each at the bar. Flags and the row in a word were a leaf for each value; now an input skips a part of a run of pushed zeros, 15 chars and 5 a zero, so 32 words share a leaf, not 8: random n=12 0.898. The de Bruijn run gave a bit a push, half of them after an INVERT, and two drains; now 256 plain pushes give a count, whose binary digits are the eight rows, and a loop halves it once a row passed: 0.888 more. Three random tables at n=12: 10,992, 10,967, 10,976 -> 8,772, 8,740, 8,746; n=10 5,301 -> 3,689; n=14 33,692 -> 28,865. No benchmark table is longer; the 12 are 0.980."
 
+
+[ablations.landing_in_the_run]
+kind = "replay"
+baseline_revision = "e17dc9f8644b9d47120f06149134f600cc6699c2"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 3700, after = 3155, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
+notes = "The jumps led into 256 pushes, which counted out a word. Now they land in their own run: on from there each POP takes one of the zeros made before, so the place is the number, and only its last digits count, so a word lands on the least address of 256. The zeros are made by a loop that doubles them. Fewer than 256 jumps are filled up with POPs, so words of four rows, 16 numbers, race those of eight and win to nine inputs. Random tables, 48 at n=8, 12 at 10 and three at the others: 0.839 at n=8, 0.853 at 10, 0.814 at 11, 0.902 at 12, 0.973 at 14; the 12 tables 0.98, none longer, nor any of 254 ignored-input sets at n=8. A run now takes O(T) commands and cells, where it took O(n)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -103,7 +110,7 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3700
+size = 3155
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -134,15 +141,15 @@ version = 3
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 
 [resource_evidence.execution]
-# The load and a tree path are O(n), one pop a level, and a leaf drains n; a
-# walk runs at most eight commands an input: O(n).  The bank adds a run of at most
-# 256 pushes and at most eight rounds halving it.
-growth = "poly n"
+# The load and a tree path are O(n), and a walk runs at most eight commands an input.
+# The bank makes a zero a jump by doubling, passes every jump once and halves the
+# zeros left: O(T).
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The cursor peaks at the filled program's length: O(n) bits.
-growth = "poly n"
+# The bank's deque holds a zero a jump: O(T) bits.
+growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]

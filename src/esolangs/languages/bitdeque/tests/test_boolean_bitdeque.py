@@ -1,5 +1,6 @@
 """bitdeque generator tests."""
 
+import random
 from unittest.mock import patch
 
 import pytest
@@ -7,7 +8,10 @@ import pytest
 import esolangs
 from esolangs import run as execute
 from esolangs._bindings import TEMPLATE_CHAR, runs
+from esolangs.generation.template import layout_tokens
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.bitdeque.bank import bank
+from esolangs.languages.bitdeque.generator import _SETTER, BITDEQUE_PAIR
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -173,3 +177,39 @@ def test_width_moves_a_pair_down_whole() -> None:
     source = esolangs.generate("Bitdeque", "0001", width=23).source
     pair = TEMPLATE_CHAR * 11
     assert source.split("\n")[:2] == [pair, pair + "     EJECT"]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("n", "kept", "word"),
+    [
+        (6, [0, 1, 2, 3, 4, 5], 2),
+        (6, [0, 1, 2, 3, 4, 5], 3),
+        # Ignored among the rows, the count and the tree, first and last.
+        (8, [1, 3, 5, 6], 1),
+        (8, [0, 2, 3, 4, 6, 7], 2),
+        (8, [1, 2, 3, 4, 5, 6, 7], 3),
+    ],
+)
+def test_a_jump_lands_on_the_number_of_its_word(
+    n: int, kept: list[int], word: int
+) -> None:
+    """The bank alone, at sizes where the tree is shorter and at an ignored input."""
+    answers = random.Random(n).getrandbits(1 << len(kept))
+    table = "".join(
+        str(
+            answers >> sum((row >> n - 1 - i & 1) << at for at, i in enumerate(kept))
+            & 1
+        )
+        for row in range(1 << n)
+    )
+    tokens = bank(table, kept, word, _SETTER)
+    assert tokens is not None
+    parts = layout_tokens(tokens).source.split("$" * 11)
+    assert len(parts) == n + 1
+    for row, expected in enumerate(table):
+        bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
+        source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
+        assert execute("Bitdeque", source).unwrap().output.strip() == expected
+    # The register is unknown where no tree pops it.
+    assert bank("01" * 8, [0, 1, 2, 3], 2, _SETTER) is None

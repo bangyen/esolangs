@@ -1,85 +1,210 @@
-"""Bitdeque lookup: a tree over some inputs, into one run of pushes.
+"""Bitdeque lookup: a run of jumps, a word of rows each, that land in the run itself.
 
-The first inputs become two counts, each a run of pushed zeros of which an input may
-skip a part.  Each leaf of the tree over the other inputs tests the second count a
-bit at a time, a jump a bit, to a place in the run.  The ones pushed from there on
-are eight rows as a number, which the first count halves down to the answer's bit.
+A count of zeros over a 1 passes a jump a zero: each ``POP`` takes one, and the 1
+makes its ``GOTO`` jump back into the run.  On from there every ``POP`` takes a zero
+of the many below, so the place it landed on is how many are left, a number whose
+binary digits are the word.  Ones after them count the row in the word: a round
+halves the zeros, once a row.
 """
 
+from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot, TemplateToken
 
-#: Inputs that a word holds, and at most how many pick a jump of a leaf.
-_WORD, _JUMPS = 3, 5
-
-#: The first push, counted from 1.
+#: The first jump of the run, counted from 1.
 _ENTRY = 3
 
 
-def bank(table: str, setter: InputSlot) -> list[TemplateToken] | None:
-    """Return the bank of a table read in load order, or None below five inputs."""
-    n = len(table).bit_length() - 1
-    jumps = min(_JUMPS, n - _WORD - 1)
-    if jumps < 1:
+class _Code:
+    """Commands with named places, and what the register and rows are at the end.
+
+    ``held`` and each of ``reads`` is an exclusive or of the row's choices, a bit
+    each from 2 up, and of 1.
+    """
+
+    def __init__(self, setter: InputSlot) -> None:
+        self.out: list[TemplateToken] = []
+        self.marks: dict[str, int] = {}
+        self.setter = setter
+        self.slots = self.held = 0
+        self.reads: list[int] = []
+
+    def add(self, commands: str) -> None:
+        """Append commands, a place's name after a ``>``."""
+        self.out += [
+            f"GOTO {word}" if word[0] == ">" else word for word in commands.split()
+        ]
+
+    def mark(self, name: str) -> None:
+        """Name the next command's place; a slot is two commands."""
+        self.marks[name] = 1 + len(self.out) + self.slots
+
+    def load(self, choice: int | None) -> None:
+        """Push an input, inverted if the register is 1, which flips."""
+        self.out.append(self.setter)
+        self.slots += 1
+        if choice is None:
+            # Popped again, and the register is 1 after either bit.
+            skip = f">{self.slots}"
+            self.add(f"POP {skip} INVERT")
+            self.mark(skip)
+            self.held = 1
+        else:
+            self.reads.append(choice ^ self.held)
+
+    def placed(self) -> list[TemplateToken]:
+        """Return the commands with every place's number."""
+        return [
+            f"GOTO {self.marks[token[5:]]}"
+            if isinstance(token, str) and token.startswith("GOTO >")
+            else token
+            for token in self.out
+        ]
+
+
+def bank(
+    table: str, kept: list[int], word: int, setter: InputSlot
+) -> list[TemplateToken] | None:
+    """Return the bank of ``2 ** word`` rows a jump, or None where inputs are too few.
+
+    ``kept`` are the inputs the table is read at.  The first ``word`` of them count
+    rows and some more the zeros; a tree over the last picks where the run starts.
+    """
+    n, picks = len(table).bit_length() - 1, len(kept) - word
+    # The tree's last pop clears the register, so it needs an input.
+    if picks < 3:
         return None
-    height = n - _WORD - jumps
-    most = (1 << (1 << _WORD)) - 1
-    out: list[TemplateToken] = []
-    marks: dict[str, int] = {}
+    # A bit of the count takes twice as many zeros as the next; a level of the tree
+    # doubles its jumps.
+    low = picks // 2 + 1
+    high = picks - low
+    code = _Code(setter)
+    code.add("INVERT >load")
+    jumps = 1 << picks
+    # Ending in every number a word can be takes as many places to land.
+    spare = max((1 << (1 << word)) - jumps, 0)
+    code.out += [""] * (2 * jumps) + ["POP"] * spare
+    _halve(code)
+    code.mark(">load")
+    doublings = max(1 << word, picks)
+    _zeros(code, doublings)
+    _load(code, kept, n, word, low)
+    _tree(code, high, 0, low)
+    code.mark(">end")
 
-    def mark(name: str) -> None:
-        # Commands count from 1, and each slot of the load is two.
-        marks[name] = 1 + len(out) + n * ("load" in marks)
+    index = _rows(code.reads, len(kept))
+    rows = read_at(table, kept, n)
+    # The zeros left after landing on each jump or spare, by their last digits.
+    ends: dict[int, int] = {}
+    for at in range(jumps + spare):
+        left = (1 << doublings) + 1 - (jumps + spare - at)
+        place = _ENTRY + min(at, jumps) + at
+        ends.setdefault(left % (1 << (1 << word)), place)
+    for jump in range(jumps):
+        first = jump << word
+        value = sum(
+            (rows[index[first + row]] == "1") << row for row in range(1 << word)
+        )
+        at = _ENTRY - 1 + 2 * jump
+        code.out[at : at + 2] = ["POP", f"GOTO {ends[value]}"]
+    return code.placed()
 
-    def count(name: str, bits: int, each: int) -> None:
-        """Push ``each`` zeros a row of ``bits`` inputs after the one they pick."""
-        for bit in reversed(range(bits)):
-            out.extend(["EJECT", f"GOTO @{name}{bit}", *["PUSH"] * (each << bit)])
-            mark(f"{name}{bit}")
 
-    def tree(bits: int, at: int) -> None:
-        """Eject ``bits`` more inputs, then test the count for the words they leave."""
-        if bits:
-            out.extend(["EJECT", f"GOTO @tree{bits}_{2 * at + 1}"])
-            tree(bits - 1, 2 * at)
-            mark(f"tree{bits}_{2 * at + 1}")
-            tree(bits - 1, 2 * at + 1)
-            return
-        for pick in reversed(range(1 << jumps)):
-            first = pick << height | at
-            word = table[first :: 1 << n - _WORD]
-            out.extend(["POP", f"GOTO {_ENTRY + (~int(word, 2) & most)}"])
+def _halve(code: _Code) -> None:
+    """Halve the zeros once a row, then leave only the last digit.
 
-    out += ["INVERT", "GOTO @load"]
-    out += ["PUSH"] * (most + 1)
-    # A round halves the ones, rounded up, from one end of the deque to the other.  An
-    # even number is a 1 of the word.  The round takes a zero at the far end of the
-    # ones and one more past it; where that is a one, no round is left.
+    A round takes them in twos from one end of the deque and puts one back at the
+    other.  It ends at a 1, and the next cell is a 1 too until the rows are counted:
+    then it is a zero just put back, or none.
+    """
     for here, there, pop, push in (
         ("tail", "head", "POP", "INJECT"),
         ("head", "tail", "EJECT", "PUSH"),
     ):
-        mark(here)
-        out += [pop, f"GOTO @{here}odd", pop, "GOTO @one", "INVERT", f"GOTO @{there}"]
-        mark(f"{here}odd")
-        out += [push, pop, f"GOTO @{here}", pop, "GOTO @zero"]
-        out += ["INVERT", f"GOTO @{there}"]
-    for name, answer in (("zero", ["PUSH", "INVERT"]), ("one", ["INVERT", "PUSH"])):
-        mark(name)
-        out += ["POP", f"GOTO @{name}", *answer, "GOTO @end"]
-    mark("load")
-    # An odd number of slots leaves a 1, which will end the second count.
-    slots = [setter] * n
-    out += ["INVERT", *slots[:_WORD], "PUSH", *slots[_WORD:]]
-    # One zero more ends the first round; the load leaves its length's parity.
-    out += [*["INVERT"] * (n % 2), "PUSH"]
-    count("row", _WORD, 2)
-    out += ["EJECT", "PUSH"]
-    count("jump", jumps, 1)
-    tree(height, 0)
-    mark("end")
-    return [
-        f"GOTO {marks[token[6:]]}"
-        if isinstance(token, str) and token.startswith("GOTO @")
-        else token
-        for token in out
-    ]
+        code.mark(f">{here}")
+        code.add(f"{pop} >{here}0 {pop} >{here}1 {push} INVERT >{here}")
+        for digit in "01":
+            code.mark(f">{here}{digit}")
+            code.add(f"{pop} >{there}")
+            if here == "tail":
+                # Only zeros are left, so taking one more changes nothing.
+                code.add(f"INVERT >head{digit}")
+            elif digit == "0":
+                code.add("INVERT PUSH INVERT PUSH INVERT >drain")
+            else:
+                code.add("INVERT PUSH PUSH")
+    # The digit is behind a 1, and every zero before it.
+    code.mark(">drain")
+    code.add("EJECT >end INVERT >drain")
+
+
+def _zeros(code: _Code, doublings: int) -> None:
+    """Leave ``2 ** doublings + 1`` zeros and the register 0; it starts at 1.
+
+    A round doubles the zeros on the way to the head, takes one of the ones after
+    them, moves the other ones and takes a zero.  With no one left it ends.
+    """
+    code.add("PUSH " * doublings + "INVERT PUSH PUSH INVERT >double")
+    code.mark(">one")
+    code.add("INJECT POP >one")
+    code.mark(">double")
+    code.add("POP >less INJECT INJECT INVERT >double")
+    code.mark(">less")
+    code.add("POP >one")
+
+
+def _load(code: _Code, kept: list[int], n: int, word: int, low: int) -> None:
+    """Read the inputs: ones at the head, zeros over a 1 at the tail, then the rest."""
+    done = 0
+    for position in range(n):
+        if position not in kept:
+            code.load(None)
+            continue
+        picked = done - word
+        if done < word:
+            # A choice of 1 counts, on a bit popped as 0; the register is 1 after.
+            code.load(2 << word - 1 - done | 1)
+            code.add(f"POP >row{done} INVERT" + " INJECT" * (2 << word - 1 - done))
+            code.mark(f">row{done}")
+            code.held = 1
+        elif picked < low:
+            bit = low - 1 - picked
+            code.load(2 << word + bit | 1)
+            code.add(f"POP >count{bit}" + " PUSH" * (1 << bit))
+            code.mark(f">count{bit}")
+            code.held = 2 << word + bit | 1
+        else:
+            code.load(2 << word + picked)
+            code.held ^= 1
+        done += 1
+        if done == word:
+            code.add("INJECT PUSH")
+
+
+def _tree(code: _Code, height: int, at: int, low: int) -> None:
+    """Pop the last ``height`` inputs and jump into the run ``2 ** low`` jumps apart."""
+    if not height:
+        code.out += ["INVERT", f"GOTO {_ENTRY + (at << low + 1)}"]
+        return
+    code.out.append("POP")
+    if height == 1:
+        code.out.append(f"GOTO {_ENTRY + (at + 1 << low + 1)}")
+        _tree(code, 0, at, low)
+        return
+    one = f">tree{height}_{at}"
+    code.add(one)
+    _tree(code, height - 1, at, low)
+    code.mark(one)
+    _tree(code, height - 1, at + (1 << height - 1), low)
+
+
+def _rows(reads: list[int], n: int) -> list[int]:
+    """Return the row the inputs spell for every number the choices do."""
+    rows = [0]
+    for choice in range(n + 1):
+        flips = sum((read >> choice & 1) << n - 1 - at for at, read in enumerate(reads))
+        rows = (
+            [row ^ flips for row in rows]
+            if not choice
+            else rows + [row ^ flips for row in rows]
+        )
+    return rows

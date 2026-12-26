@@ -23,13 +23,13 @@ change of route between n=12 and n=14 distorts it):
 | Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 7.9 / 8.2 |
 | Chicken | 13.6 / 11.7 / 11.0 | artppeice | 6.5 / 3.8 / 2.9 |
 | Collatz Multiverse | 13.5 / 9.3 / 8.6 | Tubes | 6.4 / 5.7 / 5.4 |
-| Bitdeque | 10.1 / 8.3 / 7.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
-| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
-| Bifunge | 9.3 / 7.7 / 7.2 | Quassaunt | 5.7 / 2.4 / 1.3 |
+| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
+| Bifunge | 9.3 / 7.7 / 7.2 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
+| Bitdeque | 9.1 / 8.1 / 7.7 | Quassaunt | 5.7 / 2.4 / 1.3 |
 | Vines | 8.6 / 6.9 / 6.3 | Back | 5.4 / 4.9 / 4.8 |
 | OwO | 8.5 / 7.6 / 7.4 | bit~ | 5.3 / 4.9 / 4.7 |
 
-Five are above 20 at n=12, Line to BrainIf, and Shakespeare to Bitdeque above 10.
+Five are above 20 at n=12, Line to BrainIf, and Shakespeare to Collatz Multiverse above 10.
 Quassaunt's programs are no longer than before: since a character may name eight rows
 (2026-12-25) they use 306 characters, not 50, which lowers its floor and puts it here
 from 3.9.  Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
@@ -49,9 +49,10 @@ Of 24 languages closed as "nothing clears", 14 had a saving when looked at again
 Caballo: 85% of a random n=12 program is the table, a character a row, and text
 without brackets approaches one bit a character (`notes/caballo-data/price.py`).  The
 swaps, the forks or all the rest for free would save 5.5%, 3.6% or 5.5% (2026-12-25).
-Bitdeque: 75% of a random n=12 program is the jumps of the eight-row words, 13
-characters each, and 15% the 256 pushes they enter (2026-12-25); nine rows a word
-would double the pushes to save a ninth of the jumps.
+Bitdeque: 84% of a random n=12 program is the jumps of the eight-row words, 13
+characters each, which land in their own run since 2026-12-25 (0.85 at n=10).  At n=14
+the run has places enough for words of nine to eleven rows, priced at 0.81 to 0.88, but
+the row number must then be divided by a number that is no power of two.
 BrainIf: 62% of a random n=12 program is the jumps, 13 characters for four rows, 12%
 the lines that pick a group and 12% the words (`notes/brainif-data/`).  A jump lands
 with the kept value still in the cell, so a word needs a line for each value: words of
@@ -104,7 +105,9 @@ doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
 characters to bring on, so seven rows take 17% more at n=12 and as much at n=14.  Words of
 four rows race them below n=12 (0.758 at n=8), and the inputs are read in a loop
 (0.859 at n=8).
-Names for part of the words and `twice` for the rest save nothing, and a second name in
+At n=12 the 683 pushes take 10,522 of 14,360 characters and the 63 names 3,142; 10% off
+by the names needs 27 characters each, and the shortest entrance found takes 50
+(2026-12-25).  Names for part of the words and `twice` for the rest save nothing, and a second name in
 a push costs 21 characters against 16 for a push of its own.  Bifunge: 68% of a
 random n=12 grid is the table at a cell a row, and no command pushes more than one
 bit, so only the other 32% can shrink.  A chute that pops the row's first half in
@@ -199,7 +202,7 @@ Gaps against floors that count only useful programs
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
 | Chicken | 12,688 / 50,761 characters | 9.3x | 1.46 / 1.25 |
 | Blindfolded Arithmetic | 3,787 / 15,150 characters | 3.3x | 2.89 / 2.71 |
-| Bitdeque | 3,515 / 13,076 characters | 4.0x | 2.49 / 2.21 |
+| Bitdeque | 3,515 / 13,076 characters | 4.0x | 2.24 / 2.15 |
 | Suffolk | 2,846 / 11,678 characters | 1.6x | 5.22 / 4.68 |
 | Bifunge | 4,084 / 16,370 cells | 1.6x | 5.88 / 4.86 |
 
@@ -223,7 +226,9 @@ GOTO names one of the commands, 1.13 to 1.24 bits.  Suffolk: a step adds cells i
 only a character's parity counts, one bit.  Chicken:
 a line of k words costs 8k characters.  Its rows take 3.67 each at n=12; four rows as a run
 of blanks take 3.54 and a flip shared by a block 3.83 to 3.97, and neither pays for its
-longer reader (2026-12-25).  Three move too little to matter: OwO 1.23x
+longer reader (2026-12-25).  Cells written each on its own take 3.10 a row at least; the
+code is 3,599 of 18,594 characters at n=12 and 1,994 of 3,374 at n=8, where counting the
+inputs down saves about 120.  Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
 Vines 1.16x at n=12 (gap 7.7), as almost any character is useful where a vine passes, 3.23 bits a cell at
 most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
@@ -317,14 +322,14 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Shakespeare | 49.0 | 20.0 | 20% |
 | SLOW ACV MAMMALIAN | 45.5 | 37.6 | 16% |
 | Chicken | 39.2 | 13.6 | 26% |
-| Bitdeque | 35.6 | 10.1 | 7% |
 | artppeice | 35.2 | 6.5 | 30% |
 | StackFlow | 33.6 | 7.9 | 35% |
 | Malbolge | 33.2 | 7.0 | 103% |
-| Clockwise | 25.8 | 23.9 | 10% |
+| Bitdeque | 28.8 | 9.1 | 9% |
 | Quassaunt | 28.7 | 5.7 | 26% |
 | Vines | 27.9 | 9.1 | 6% |
 | Circuit Diagram | 26.9 | 6.2 | 3% |
+| Clockwise | 25.8 | 23.9 | 10% |
 
 From n=8 to 12 the table grows 16x.  Clockwise grows 15x, SLOW ACV MAMMALIAN 13x and COD
 9.6x; the other twelve 7.1x or less, so their gaps fall most.  Malbolge's n=8 is all setup:
@@ -334,7 +339,7 @@ set a table cell held 14.6 rows, as it named two of 350 values; some 2,000 value
 constants cost 19 characters and not 28, took 12% off at n=14 (2026-12-25).
 
 Against grammar floors at n=8 (`notes/counting/grammar/small.py`): Chicken 4.2, Bitdeque
-7.7, artppeice 9.2.
+6.2, artppeice 9.2.
 
 ## Searches to replace with rules
 

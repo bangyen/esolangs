@@ -6,13 +6,13 @@ ejects one bit and ``GOTO``s its one-subtree; a repeated subtree is reached by
 ``GOTO``, and one leaf an answer drains the deque and pushes it.  Split order
 is input order.  A table few states answer races a loop over the inputs
 (:mod:`.walk`): two adjacent ones at n=12 761 -> 432 chars.  From five inputs
-a tree over some of them, into one run of pushes that counts out eight rows as a
-number, races both (:mod:`.bank`): n=12 random 17,810 -> 8,759 chars.
+a tree over some of them, into a run of jumps that land in the run and so count out
+a word of rows, races both (:mod:`.bank`): n=12 random 17,810 -> 7,878 chars.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
     n=8 zero: 136 chars; n=10 parity: 349 chars,
-    n=10 and: 356 chars, n=10 random 1847: 3,700 chars.
+    n=10 and: 356 chars, n=10 random 1847: 3,155 chars.
 """
 
 import re
@@ -23,6 +23,7 @@ from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import STATES, machine
+from esolangs.generation.projection import readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -46,6 +47,8 @@ _BITDEQUE_SHORT_PAIR = ("POP  ", "EJECT")
 _SETTER = InputSlot(len(BITDEQUE_PAIR[0]), BITDEQUE_PAIR)
 _SHORT_SETTER = InputSlot(5, _BITDEQUE_SHORT_PAIR)
 _SHORT_BLOCK = 15
+#: Inputs that a word of the bank holds: two are shorter to nine inputs.
+_WORDS = 2, 3
 #: ``INVERT``, a newline and ``PUSH`` padded to ``INVERT``'s six.
 _SPLIT_PAIR = 13
 
@@ -79,12 +82,16 @@ def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
 def _routes(truth_table: str, *, short: bool) -> list[TemplateLayout]:
     """Return the one-line layouts, without a walk sure to be longer."""
     routes = [layout_tokens(_tree(truth_table, short=short))]
-    if (banked := bank(_pushed(truth_table), _SETTER)) is not None:
-        routes.append(layout_tokens(banked))
+    n = len(truth_table).bit_length() - 1
+    routes += [
+        layout_tokens(banked)
+        for kept in readings(truth_table, n)
+        for word in _WORDS
+        if (banked := bank(truth_table, kept, word, _SETTER)) is not None
+    ]
     # A lane is an EJECT, an INVERT and a GOTO, 20 characters.
     states = min(STATES, _source_length(routes[0]) // 20)
     if not short and (found := machine(truth_table, states)) is not None:
-        n = len(truth_table).bit_length() - 1
         routes.append(layout_tokens(walk(found, n, _SETTER)))
     return routes
 
