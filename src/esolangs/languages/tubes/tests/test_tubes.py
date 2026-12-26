@@ -6,7 +6,9 @@ import pytest
 
 from esolangs.exceptions import HaltError, InputExhaustedError, ProgramError
 from esolangs.languages.tubes.interpreter import _MOVERS, _Machine, run
+from esolangs.languages.tubes.tests import tubes_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 # The page's snippets, less the one-space indent of its code blocks.
 _LOOP = " ┌┐\n ◉◆\n ║║\n▶┤│\n └┘"
@@ -133,3 +135,14 @@ def test_errors(
 ) -> None:
     with pytest.raises(error, match=message):
         _out(code, stdin)
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = [_LOOP, _SWITCH, _TRUTH, _WOLFRAM]
+    corpus = [*model.programs(78300, 1500, examples), *generated("Tubes", 1, 60)]
+    # Control: a copy that lists the exits right, left, down, up.
+    broken = broken_copy(model, "PRIORITY = (R, D, L, U)", "PRIORITY = (R, L, D, U)")
+    kinds = match_model("Tubes", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"], kinds["cap"], kinds["eof"], kinds["err"] // 10) > 40
+    assert kinds["caught"] > 100

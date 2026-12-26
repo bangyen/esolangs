@@ -9,8 +9,10 @@ from esolangs import Language
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.q_bal.generator import _packed
 from esolangs.languages.q_bal.interpreter import _Machine, run
+from esolangs.languages.q_bal.tests import q_bal_model as model
 from esolangs.languages.q_bal.walk import walked
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.generator_support import evaluate_generated
 
 _STRINGS = (
@@ -269,3 +271,28 @@ def test_the_string_table_answers_every_row() -> None:
     assert "\x7f" not in code
     for row in range(512):
         assert _out(code, "\n".join(f"{row:09b}") + "\n").strip() == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = [_STRINGS, _SQUARE + "7 -> square\nsquare -> out"]
+    corpus = [
+        (source, stdin)
+        for source, stdin in [
+            *model.programs(152296, 1000, examples),
+            *generated("Q-BAL", 1, 60),
+        ]
+        # Ours breaks the specification on these; see model.ours_wrong.
+        if model.ours_wrong(source, stdin, 3000) is None
+    ]
+    # Control: a copy whose \\ adds.
+    broken = broken_copy(
+        model,
+        'if op == "\\\\":\n        return a * b',
+        'if op == "\\\\":\n        return a + b',
+    )
+    kinds = match_model("Q-BAL", model.run, corpus, 3000, control=broken)
+    assert (
+        min(kinds["ok"] // 10, kinds["cap"], kinds["eof"] // 2, kinds["err"] // 10) > 10
+    )
+    assert kinds["caught"] > 60

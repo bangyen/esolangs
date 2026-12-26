@@ -14,11 +14,12 @@ qualification = "one attachment shifts the table integer by the row, or a shorte
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/q_bal/tests/test_q_bal.py::test_the_specifications_examples",
     "src/esolangs/languages/q_bal/tests/test_q_bal.py::test_the_queue_of_queues_program_echoes_lines_then_a_blank",
+    "src/esolangs/languages/q_bal/tests/test_q_bal.py::test_random_programs_match_the_model",
 ]
 
 [evidence]

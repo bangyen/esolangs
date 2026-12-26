@@ -13,7 +13,9 @@ from esolangs.exceptions import (
 from esolangs.generation.machine import machine
 from esolangs.languages.flipscript.generator import _rolled, _walk
 from esolangs.languages.flipscript.interpreter import _Machine, run
+from esolangs.languages.flipscript.tests import flipscript_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _PARITY = (
     "start(0)\nnum INPUT = input\nnum ISEVEN = INPUT%2\nup stop\n"
@@ -55,12 +57,14 @@ def test_the_pages_examples() -> None:
     assert [_out(_JUMP, f"{k}\n") for k in (1, 2, 3)] == ["1\n2\n", "2\n", ""]
 
 
+_ARRAY = (
+    "start(0)\nnum I = 0\nup flip(1==1)\ndown num ARRAY(I) = I\n"
+    "down num I = I+1\nflip(I<10)"
+)
+
+
 def test_the_array_example_fills_ten_cells() -> None:
-    machine = _Machine(
-        "start(0)\nnum I = 0\nup flip(1==1)\ndown num ARRAY(I) = I\n"
-        "down num I = I+1\nflip(I<10)",
-        ScriptedIO(),
-    )
+    machine = _Machine(_ARRAY, ScriptedIO())
     while not machine.halted:
         machine.step()
     assert machine.env == {
@@ -241,3 +245,14 @@ def test_rolled_runs_match_their_lines() -> None:
         code = "\n".join(["start(0)", *body])
         assert _out(code, stdin) == str(0b101100101)
     assert _rolled(["num X=input"] * 2) == ["num X=input"] * 2
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = [_PARITY, _PASSWORD, _JUMP, _ARRAY]
+    corpus = [*model.programs(188418, 1500, examples), *generated("Flipscript", 1, 60)]
+    # Control: a copy whose ``up`` guard runs its line moving down.
+    broken = broken_copy(model, "mod_dir, body = -1,", "mod_dir, body = 1,")
+    kinds = match_model("Flipscript", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 4, kinds["cap"], kinds["eof"], kinds["err"] // 10) > 30
+    assert kinds["caught"] > 100

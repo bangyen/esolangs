@@ -10,11 +10,12 @@ admitted = 2026-11-17T14:05:00-05:00
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/flipscript/tests/test_flipscript.py::test_the_pages_examples",
     "src/esolangs/languages/flipscript/tests/test_flipscript.py::test_the_array_example_fills_ten_cells",
+    "src/esolangs/languages/flipscript/tests/test_flipscript.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]

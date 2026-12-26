@@ -11,13 +11,14 @@ admitted = 2026-11-17T15:19:00-05:00
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/tubes/tests/test_tubes.py::test_the_loop_prints_0123_forever",
     "src/esolangs/languages/tubes/tests/test_tubes.py::test_the_switch_takes_its_labelled_exit",
     "src/esolangs/languages/tubes/tests/test_tubes.py::test_the_wolfram_machine_matches_the_2_3_turing_machine",
     "src/esolangs/languages/tubes/tests/test_tubes.py::test_the_truth_machine",
+    "src/esolangs/languages/tubes/tests/test_tubes.py::test_random_programs_match_the_model",
 ]
 
 [deep_arities]
