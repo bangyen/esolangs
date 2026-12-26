@@ -406,9 +406,6 @@ as 6-5's sixteen values did (a de Bruijn torus, 2026-12-25). Tries are the most 
 one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
 generator and the route still clears its bar.
 
-- **Once, for fixed pieces:** Very logical esolang's ending `(?C)C10?C` (found
-  offline, the shortest whose four atoms give the four functions of a bit and print
-  after the last read).
 - **A constant or offset a table:** Blindfolded Arithmetic's
   first code (12 at most over 502 starts, 3 the commonest: the least number that
   shares no factor with a modulus; one spare state code in its place is up to 24%
@@ -448,6 +445,8 @@ Looked at and staying (2026-12-25, notes/search-rules/):
   are 19% longer at n=10 and 36% at n=12 (notes/gap/rules-8d8c/).
 - SendStuff's modulus, 2 to 10: 2, 3, 5 and 10 alone are still a list, and take four of
   1,947 count and remainder tables from 97 characters to 359 or 395.
+- Very logical esolang's ending `(?C)C10?C` is a constant the generator never searches;
+  the comment on `_ENTRIES` derives each entry's function from it (2026-12-26).
 
 ## Scaling-removed languages
 
