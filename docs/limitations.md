@@ -646,7 +646,21 @@ to its first read touches only lines above that read and the pass deletes at
 or below it, so once a pass reads every later pass reads there: `z` leaves at
 most n - 1 input-chosen deletions.  A call restarts the body at its first
 line with only the accumulator, and a frame resumes only a line the walk
-already passed.  What!? left because its nonconstant generator needs a
+already passed.  Whether the language itself is capped is open (2026-12-25,
+notes/siege/interprogck8/).  These hold, run on the old interpreter with a
+mutant control for each:
+- a pass changes the lines above a cut only if it stops above it;
+- a pass that crosses a cut without reading above it is repeated there in the
+  same state, landing offset and all.
+These are proved, with a brute force at W <= 3, d <= 5: a forward tree with
+cutwidth W and depth d has at most (2dW)^W nodes, and at most W of a walk's
+pieces between events end at distinct lines over any cut, where
+W <= 257 * 256 * 259^256.  A counting sketch built on them says most tables of
+more than n0 = O(W log W) inputs have no program at all.  Its depth bound
+fails: once a residual stops depending on its next input, read-free passes
+can follow without limit (AND at n = 2: 8 passes).  Even if it is repaired,
+n0 sits so far above anything buildable that the removal rests on the
+construction's 40.  What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
 cannot return: the page caps both tapes at 256 slots, integers at 16 bits
 and strings at 256 characters, and every false `[` skips to the next `]` and
