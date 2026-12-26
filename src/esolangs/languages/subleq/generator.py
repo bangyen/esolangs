@@ -5,8 +5,8 @@ weight (:mod:`bit_lookup`).  Three routes race it: 32 rows a literal under one
 loop that reads every input (:func:`_packed`; n=12 random 8,554 -> 1,570 chars),
 a sum of the inputs at weights of either sign (:mod:`summed_reads`; n=12,
 ``a < b`` on six bits each: 368 chars), and, where at most 127 states answer,
-one loop over the inputs (:func:`_walked`; n=12 divisible by 3: 133 chars).
-Ignored inputs are read and dropped.
+one loop over the inputs (:func:`_walked`; n=12 divisible by 3: 133 chars);
+all three figures measured 2026-12-26.  Ignored inputs are read and dropped.
 
 Size:
     O(T) text, the shortest route; n=10 random 1847: 544

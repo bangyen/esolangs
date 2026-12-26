@@ -8,9 +8,9 @@ either way the level ends on the same cell (:func:`_halved`).
 Shorter still, a leaf packs eight rows into a cell and the last three inputs
 shift it to its answer; one loop halves by the others (:func:`_packed`).
 Inputs of at most 16 weighted sums are one leaf, doubled a set input's weight
-in times (:func:`_counted`): majority at n=12 675 -> 85 chars.  Few-state
-tables are walked by one loop (:mod:`.walk`): two adjacent ones at n=12 673 ->
-140 chars.
+in times (:func:`_counted`): majority at n=12 675 -> 85 chars (2026-12-26).
+Few-state tables are walked by one loop (:mod:`.walk`): two adjacent ones at
+n=12 673 -> 140 chars (2026-12-26).
 
 Size:
     T/8 cells and O(n) chars; n=10 random 1847: 283 chars, n=10 parity:

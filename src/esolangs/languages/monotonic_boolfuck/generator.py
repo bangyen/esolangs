@@ -19,10 +19,10 @@ The first inputs can instead shift the pointer, from where a tree over the last
 writes one word of rows; the row's cell is then the same for every shift
 (:func:`_words`): n=12 random 1847 11,151 -> 7,377 chars.
 A sum of the inputs, of either sign, that decides the table jumps over a flat
-tape of the outputs (n=12 majority 8,096 -> 224 chars).  A negative weight
+tape of the outputs (n=12 majority 8,096 -> 224 chars, 2026-12-26).  A negative weight
 jumps on a 0, each such input ``_SHIFT`` entries further on both.
 Where few states read the inputs one at a time, a loop walks them
-(:mod:`.walk`): n=12 two adjacent ones 10,229 -> 413 chars.
+(:mod:`.walk`): n=12 two adjacent ones 10,229 -> 306 chars (2026-12-26).
 
 Size:
     at most 2T + O(sqrt T) chars in T = 2^n (words); n=4 parity: 124 chars,

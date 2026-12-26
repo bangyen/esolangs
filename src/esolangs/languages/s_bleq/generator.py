@@ -7,8 +7,8 @@ under one loop that reads every input (:func:`_packed`; n=12 random 8,579 ->
 (:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 303 chars), a count a
 class of interchangeable inputs, tested class by class (n=12 palindromes:
 276 chars), and, where at most 127 states answer, one loop over the inputs
-(:func:`_walked`; two adjacent ones at n=12: 214 chars).  Ignored inputs are
-read and dropped.
+(:func:`_walked`; two adjacent ones at n=12: 214 chars); all four figures
+measured 2026-12-26.  Ignored inputs are read and dropped.
 
 Size:
     O(T) text; n=10 random 1847: 565 chars, n=10 parity: 174 chars,

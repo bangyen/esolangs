@@ -11,8 +11,8 @@ which takes the merging ``┬`` left. A weight-0 input is a bare ``◇``.
 
 The weights are the essential inputs' binary place values, or inputs the table
 cannot tell apart share a weight, whichever draws shorter, the table by a count a
-class: the even inputs' count above the odd ones' at n=10 is 210 chars
-against 1,805 ([ablations.class_weights]).
+class: the even inputs' count above the odd ones' at n=10 is 149 chars
+against 1,805 (2026-12-26; [ablations.class_weights]).
 
 Junctions: a table can instead be the block of code the function pointer turns
 aside in, two entries a cell, by inputs that move the memory pointer over a
@@ -20,7 +20,7 @@ column of 1s (:mod:`.junctions`): about T + 20 sqrt(T) cells.
 
 Walk: a table few states answer is walked, the state being the function
 pointer's lane and the memory pointer counting the inputs, three rows a state
-(:mod:`.walk`): n=12 two adjacent ones 132 cells.
+(:mod:`.walk`): n=12 two adjacent ones 132 cells (2026-12-26).
 
 All race on grid area, the lookup winning ties.
 

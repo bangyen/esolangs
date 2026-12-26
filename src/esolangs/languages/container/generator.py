@@ -9,8 +9,8 @@ differences, each input held in ``IN`` for the ticks it counts, then strips the
 word's leading set bit every tick; when to stop is the row in the word, and the
 parity of the ticks is the answer.  A word holds O(T^(1/3)) rows.  A table that at
 most 127 states answer races a container holding the state (:func:`_walked`; two
-adjacent ones at n=12: 2,235 -> 189 chars).  Constants use a two-state pulse and
-countdown.
+adjacent ones at n=12: 2,235 -> 189 chars, 2026-12-26).  Constants use a two-state
+pulse and countdown.
 
 Size:
     A threshold sum is one line per table step; n=8 constant zero: 88 chars;

@@ -15,9 +15,13 @@ SECTIONS = ("Size", "Raises", "Decisions")
 FIGURE = re.compile(r"\d+(?:\.\d+)?%|\d+\.\d+|\d{1,3}(?:,\d{3})+|\d{3,}")
 
 
+#: A measurement's date (CONTRIBUTING: a figure is pinned, derived or dated).
+_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+
+
 def figures(text: str) -> set[str]:
     """Return the measured figures in ``text``, thousands separators removed."""
-    return {m.replace(",", "") for m in FIGURE.findall(text)}
+    return {m.replace(",", "") for m in FIGURE.findall(_DATE.sub("", text))}
 
 
 def measured(doc: str) -> set[str]:

@@ -7,7 +7,7 @@ earlier.
 Reverse search tests the selected input and releases the child counter.
 A node divides by its input's prime, so the levels may test the inputs in any
 order: as given or with their halves in step, from either end, the one of
-fewest nodes (n=12 a < b: 5,034 -> 438 chars).
+fewest nodes (n=12 a < b: 5,034 -> 438 chars, 2026-12-26).
 
 :func:`_bank` holds a chunk of rows a fraction, two or four rows a prime, and
 :func:`_counted` spends a fraction a sum of the inputs.

@@ -20,7 +20,8 @@ Three things shorten that.
   equal chunks are stored once.
 - *Signs*: weights of either sign, the least whose sum decides the answer
   (``signed_sum``).  S starts at the least sum, where every negative weight's
-  input is 1, so the offset costs nothing (n=12 a < b: 10,464 -> 1,853 chars).
+  input is 1, so the offset costs nothing (n=12 a < b: 10,464 -> 1,853 chars,
+  2026-12-26).
 
 Size:
     O(T): 8 chars a row, or 9 a cell of 4 rows, or 10 a cell of 8 past about

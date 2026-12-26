@@ -3,7 +3,7 @@
 One loop reads every input (:mod:`esolangs.generation.machine` finds the
 machine): a read 1 adds the state count to the state, nested loops then count
 it down, adding the move table's steps into a spare cell.  Two adjacent ones
-at n=12: 631 -> 74 chars.
+at n=12: 631 -> 74 chars (2026-12-26).
 """
 
 from collections.abc import Sequence

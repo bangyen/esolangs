@@ -5,15 +5,18 @@ register of its own.  A node then jumps past its 1 side unless its input is
 '1' (``2 1 Z``), and each distinct subtable is laid once: ``1 3 c`` compares 49
 with 48, so it always jumps to where one already stands.  A leaf prints
 register 1 or 3 and halts.  With all inputs held, the diagram may test them in
-another order: two numbers' bits in step, n=12 a < b 1,941 -> 294 chars.
+another order: two numbers' bits in step, n=12 a < b 1,941 -> 294 chars
+(2026-12-26).
 
 A table with few equal subtables is stored twelve rows a register load instead,
 eight in its value and four in its jump (:func:`_marked`): n=12 random tables
-8,475 -> 4,991 chars.  To ten inputs eight rows a load and a shorter decoder take
-less (:func:`_run_on`): n=8 random 839 -> 714 chars.
+8,475 -> 4,991 chars (mean of three, 2026-12-26).  To ten inputs eight rows a load
+and a shorter decoder take less (:func:`_run_on`): n=8 random 839 -> 714 chars
+(2026-12-26).
 
 Where few states read the inputs one at a time, a block of lines a state
-walks them (:func:`_walked`): n=12 two adjacent ones 415 -> 156 chars.
+walks them (:func:`_walked`): n=12 two adjacent ones 415 -> 156 chars
+(2026-12-26).
 
 Size:
     O(T) characters: O(T/n) nodes, each jump naming a line in O(n) characters.

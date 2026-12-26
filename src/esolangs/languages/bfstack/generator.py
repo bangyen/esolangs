@@ -10,7 +10,8 @@ the table.  Or the program pushes a code for each four rows and each input pops 
 weight in codes, the first inputs by whole groups, so the row's code is on top: its
 place in a string holding every such pattern, to which the last two inputs add their
 own (:func:`_popped`).  A table that few states answer is one loop that reads each
-input, the state in the cell on top (:func:`_walk`; n=12 two adjacent ones: 180 chars).
+input, the state in the cell on top (:func:`_walk`; n=12 two adjacent ones: 180 chars,
+2026-12-26).
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 161 chars,

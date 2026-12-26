@@ -9,9 +9,10 @@ with its one argument, so an input the table ignores costs ``I.``.  Leaves
 A tree of those is the whole program through a few inputs (:func:`_tree`).
 Larger tables apply a selector to a list of leaves, with names for the runs of
 four to six (:func:`_list`).  Interchangeable inputs drop answers from such a
-list by their weights (:func:`_counted`): majority at n=12 162 -> 84 chars.
+list by their weights (:func:`_counted`): majority at n=12 162 -> 84 chars
+(2026-12-26).
 A state machine declares each state once (:func:`_walk`): two adjacent ones at
-n=12 1,213 -> 94 chars.
+n=12 1,213 -> 94 chars (2026-12-26).
 
 Size:
     O(T): the list takes about 2T/5 characters and its names.
@@ -124,7 +125,8 @@ def _walk(table: str) -> str | None:
     ``A = [zero one zero ? leaf 0]`` takes a token: ``d`` picks the read, with
     ``zero`` again at EOF, and the last token, ``e``, the state's leaf.  The
     declarations recur, and each read passes the tokens left to the next
-    state.  Contains 01011 at n=12: 323 -> 145 chars.
+    state.  Contains 01011 at n=12: 323 -> 145 chars
+    (2026-12-26).
     """
     if (found := machine(table, len(_NAMES) - 2)) is None:
         return None

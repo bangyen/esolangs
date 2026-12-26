@@ -10,7 +10,7 @@ rows (:func:`_paired`) or several (:func:`_packed`).
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is rules
 that eat one bit each, a marker naming the state (:func:`_walk`; n=12 two
-adjacent ones: 130 chars).
+adjacent ones: 130 chars, 2026-12-26).
 
 Size:
     At most (n + 5)T + 2n + 5 chars as rows, T + 4n + 80 stored,

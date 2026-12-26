@@ -11,7 +11,7 @@ byte, 97 minus it, or the constant.
 The lookup (lookup.py) stores the table as digits on line one's stack and
 counts on line two; it ships random tables from n=4.  A table few states answer
 folds the bytes waiting on the stack into a state in a loop (walk.py; n=12 two
-adjacent ones: 106 chars).  The first of equal lengths is kept.
+adjacent ones: 106 chars, 2026-12-26).  The first of equal lengths is kept.
 
 Size:
     The lookup's length at most, 3T/8 + O(sqrt T), the same for every table

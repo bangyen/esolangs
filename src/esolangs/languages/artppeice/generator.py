@@ -34,8 +34,8 @@ Size:
 
 Decisions:
     The screening probe's gate tree, with no executed back-edge, emitted
-    153,124 characters at n=6 against 996; the loop pays the index in
-    passes instead.
+    153,124 characters at n=6 against 996 (2026-12-26); the loop pays the index
+    in passes instead.
 """
 
 from collections.abc import Sequence
@@ -241,7 +241,8 @@ def _offsets(table: str) -> int:
     """How many inputs offset the table: 2T/2^k words balance 2^k lines a pass.
 
     Under eight inputs the counter is shorter than what the offset sets up,
-    whatever the answers: 1,311 characters against 1,380 at seven.
+    whatever the answers: 1,311 characters against 1,380 at seven (random 1847,
+    2026-12-26).
     """
     inputs = len(table).bit_length() - 1
     return (inputs - 2) // 2 if inputs >= 8 else 0

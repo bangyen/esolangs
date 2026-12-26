@@ -4,8 +4,8 @@
 (:func:`_loop`), until the read past the last input ends the loop.  From seven
 inputs a symbol stands for up to eight rows, expanded first (:func:`_packed`).  A
 table that few states answer races a loop that moves a state letter
-(:func:`_walk`): two adjacent ones at n=12, 962 -> 141 chars.  Ignored
-inputs before the first essential one are read ahead of the loop, all of them
+(:func:`_walk`): two adjacent ones at n=12, 962 -> 141 chars (2026-12-26).
+Ignored inputs before the first essential one are read ahead of the loop, all of them
 for a constant.
 
 A width the program misses takes a chunked lookup (:func:`_inject_banded`).

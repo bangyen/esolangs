@@ -102,7 +102,7 @@ def _walk(truth_table: str, n: int) -> str | None:
     states' count to the index if depot 3 holds a 1, looks the next state up
     and moves every later input down a depot (:func:`_moved_down`).  An input
     not yet read is marked by a unit more, so the loop ends on depot 3 empty:
-    n=12 two adjacent ones, 4,970 -> 662 chars.
+    n=12 two adjacent ones, 4,970 -> 662 chars (2026-12-26).
     Ignored inputs after the last essential one stay in their depots.
     """
     used = essential_inputs(truth_table, n)

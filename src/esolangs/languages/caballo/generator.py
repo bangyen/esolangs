@@ -8,9 +8,9 @@ pops what is left (``p`` per level); a node whose halves agree pops its input
 untested.
 
 Where shorter, :func:`segment_lookup` stores the table a character a row (n=12
-random 10,452 -> 4,815 chars), :func:`summed_lookup` the runs by a sum of the
-inputs at weights of either sign (``a < b`` on six bits each 4,822 -> 407 chars),
-and :func:`walk` walks a table few states answer.
+random 10,452 -> 4,815 chars, 2026-12-26), :func:`summed_lookup` the runs by a
+sum of the inputs at weights of either sign (``a < b`` on six bits each 4,822 ->
+407 chars, 2026-12-26), and :func:`walk` walks a table few states answer.
 
 Size:
     O(T), about 1.1 chars a row (the segments); n=10 and: 70 chars,

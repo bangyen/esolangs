@@ -13,7 +13,7 @@ as the painting passes it by (n=12 random 1847: 4,619 -> 4,088 chars).
 Up to nine inputs a cell of two rows, as 0, 1, 2 or -1, is shorter
 (:func:`_paired`): the last live input adds 1 to it, and four guards count it down.
 A table that few states answer is one loop over the inputs (:func:`_walked`;
-two adjacent ones at n=12: 8,156 -> 115 chars).
+two adjacent ones at n=12: 8,156 -> 115 chars, 2026-12-26).
 
 Size:
     O(T) chars: at most one a row, the walks' T/2 and the decoder's, from n=6.

@@ -24,7 +24,8 @@ the input letters as a rule pattern that cannot match their literal answer.
 Where few weighted sums of the inputs decide the table, the number of ones
 if it is symmetric, each set input leaves its weight in stars, and the same
 sweeps index the answers by the sum (:func:`_counted`; the first half's count
-above the second's, twelve inputs: 324 -> 117 chars).  A negative weight's
+above the second's, twelve inputs: 324 -> 117 chars, 2026-12-26).  A negative
+weight's
 stars are a clear input's.
 
 Size:

@@ -153,8 +153,8 @@ def _counted(counted: SignedSum) -> str:
 
     The mask's bit c answers a sum of c, each class of interchangeable
     inputs adding its weight a one; the shorter of the lookup's extractor
-    and the same test inline.  At n=12 majority is 601 -> 76 chars and two
-    classes of six 619 -> 72.
+    and the same test inline.  At n=12 majority is 601 -> 59 chars and two
+    classes of six 619 -> 72 (2026-12-26).
     """
     weights, low, counts = counted
     mask = format_integer(int(counts[::-1], 2))

@@ -18,7 +18,7 @@ on some random tables and from n=9 on all.  Where ignored ones scatter
 below (:func:`_doubling_ring`), 8 rows, ``8.6T + 200`` cells.
 Equal subtables may merge in twos on the way to a shorter lookup
 (:func:`_merged_rails`): ``a < b`` on six bits each takes 18,220 cells, a random
-table 25,808.
+table 25,808 (2026-12-26).
 
 Constants read a full input rotation, clear the accumulator and emit the seven
 answer bits on a closed two-column ring.  A ``width`` exceeded rotates a stack

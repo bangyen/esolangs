@@ -3,9 +3,10 @@
 A shared decision tree reads every input into one cell, whose last digit
 guards each read and jump.  Where few states read the inputs one at a time, a
 block of lines a state walks them (:mod:`.walk`): n=12 two adjacent ones
-2,380 -> 557 chars.  From six inputs two kept values and a tree, into a dictionary
-of four-row words, races both (:mod:`.bank`): n=12 random 38,657 -> 18,150 chars.
-Cells only count up, so a '0' after a '1' read climbs 48 lines in a fresh cell.
+2,380 -> 557 chars.  From six inputs two kept values and a tree, into a
+dictionary of four-row words, races both (:mod:`.bank`): n=12 random 38,657 ->
+18,105 chars (both measured 2026-12-26).  Cells only count up, so a '0' after a '1'
+read climbs 48 lines in a fresh cell.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:

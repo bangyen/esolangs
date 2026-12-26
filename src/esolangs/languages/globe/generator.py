@@ -9,7 +9,8 @@ all before it.  In ``T`` only the rows are odd: a lone one goes on to ``F``,
 where only ``Y`` is odd, and the state change prints its ``0`` or ``1``.
 
 A table by a weighted sum of its inputs instead halves the sum and one answer
-a sum together (:func:`_summed`): majority at n=12 737 -> 179 chars.
+a sum together (:func:`_summed`): majority at n=12 737 -> 179 chars
+(2026-12-26).
 
 Size:
     O(T/k) table symbols, a rule a distinct one, O(n log n) more: O(T);
@@ -87,7 +88,7 @@ def _summed(lookup: WeightedLookup) -> TemplateLayout | None:
     A weight but one first takes a step of its own: a symbol odd in that state
     alone brackets each run of its inputs, whose ``B`` becomes its weight in
     ``B``, or ``A`` where ignored.  None past the passes named.
-    Two classes of six at n=12: 1,082 -> 289 chars.
+    Two classes of six at n=12: 1,082 -> 283 chars (2026-12-26).
     """
     weights, answers = lookup
     passes = dict(zip(sorted(set(weights) - {1}), _PASSES, strict=False))

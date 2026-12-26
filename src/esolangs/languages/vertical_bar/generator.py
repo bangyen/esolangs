@@ -16,11 +16,11 @@ Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
 The weights are those of a sum of either sign that decides the table (n=12
-majority 284 cells), or of the row number (:func:`_whole`; random n=8 0.87 of the
-rest).  A long table is read in pages (:func:`_paged`): inputs pick
-the one page of rows that is marked on cells set to the first input, three cells
-to four rows, and the others weigh their places in it (n=12 random 171,720 ->
-7,290 cells).
+majority 284 cells, 2026-12-26), or of the row number (:func:`_whole`; random n=8
+0.87 of the rest, 2026-12-26).  A long table is read in pages (:func:`_paged`):
+inputs pick the one page of rows that is marked on cells set to the first input,
+three cells to four rows, and the others weigh their places in it (n=12 random
+171,720 -> 7,290 cells, 2026-12-26).
 
 A decision tree folded square (:func:`_tree`) serves small tables, and balances
 the rows.
@@ -194,7 +194,7 @@ def _paged(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
     best = None
     for front in range(2, len(used) - 4):
         # Rows and stems both grow with the pages: drawing every count, the largest
-        # took T ** 2 / 170 cells.
+        # took T ** 2 / 160 cells at n=14 (2026-12-26).
         side = 2 << front
         if best and (side + 13) * (side + 12) > grid_rank(best.source)[0]:
             break

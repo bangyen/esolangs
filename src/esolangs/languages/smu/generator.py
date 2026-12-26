@@ -17,11 +17,11 @@ reach is a macro of its own when that is shorter: defined once, named at
 each use.
 
 From ten inputs a tree without sharing races it, every four rows a macro
-(:func:`_packed`; random at n=12: 5,620 -> 2,110 chars).
+(:func:`_packed`; random at n=12: 5,620 -> 2,016 chars, 2026-12-26).
 
 Where shorter, a state machine walks the inputs, each state a program in a
 variable, looping to the input's end (walk.py): two adjacent ones at n=12:
-369 -> 172 chars.
+369 -> 172 chars (2026-12-26).
 
 Size:
     O(T) worst case.  O(n) steps, one run per input bit.  n=10 parity: 152 chars,

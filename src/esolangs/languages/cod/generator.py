@@ -16,7 +16,8 @@ A wire-fed block kills its own code just east of its tap, so a label lives
 only from its join to its target's tap.  With every subtable under the root
 shared, :meth:`_Tree.windowed` gives a block the least code no tap in that
 stretch holds: a table symmetric in its inputs has about n^2/2 blocks and
-codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,985 -> 16,775 chars).
+codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,985 -> 20,751 chars,
+2026-12-26).
 
 An input a node ignores needs no split: its cod swims over the read dot and
 on to the next, which overwrites the bit.  A constant subtable of height h

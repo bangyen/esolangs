@@ -9,7 +9,7 @@ A word stores eight answers a cell, and the address bits move along it
 (:mod:`.lookup`, [ablations.countdown_20261225]).  A table of a signed sum steps a
 preset answer through nested loops by the sum (:func:`_counted`).  Where few
 states read the inputs one at a time, a loop walks them (:mod:`.walk`): n=12
-two adjacent ones 74 chars.
+two adjacent ones 74 chars (2026-12-26).
 
 Size:
     O(T): at most eleven characters a cell of eight rows, and O(n) a fork.

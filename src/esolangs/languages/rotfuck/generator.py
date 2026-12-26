@@ -2,9 +2,9 @@
 
 The strip holds one row a cell, or two (:func:`_paired`), which balanced tables
 ship from n = 4; from ten inputs several cells share the zero one beside them
-(:func:`_shared`; n=12 random: 7,364 -> 5,858 chars).  An input steps past half
-the strip left (:func:`_steps`), or five at a time add up to a digit that walks
-(:func:`_digits`).
+(:func:`_shared`; n=12 random 1847: 7,371 -> 5,865 chars, 2026-12-26).  An input
+steps past half the strip left (:func:`_steps`), or five at a time add up to a
+digit that walks (:func:`_digits`).
 
 ROTfuck turns every command one step around its cycle after each executed
 command, so a character's meaning depends on how many commands have run.
@@ -25,7 +25,7 @@ Inputs the table cannot tell apart share a weight, each bit added that much
 over, and the walk is over the answers by sum while the index fits a byte
 ([ablations.class_weights]).  A table that few states answer races a loop over
 inputs already read, their halves in step (:mod:`~esolangs.generation.held_walk`;
-two 6-bit numbers sharing a bit: 6,072 -> 387 chars).
+two 6-bit numbers sharing a bit: 6,072 -> 387 chars, 2026-12-26).
 
 Size:
     O(T): one or two ``>`` and on average one ``+`` or ``-`` per pair of rows, the

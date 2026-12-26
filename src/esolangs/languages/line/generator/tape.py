@@ -21,7 +21,7 @@ The drawing is one path folded into vertical strands between two lines.  A
 need no straight between them: ``u(1+v)`` pixels down, ``u*v`` across.  Every
 strand leans the same way and is placed as far left as its rows allow.  Where the
 table's strands are cut decides how close they stand (:func:`_packed`; n=12 random:
-5,384,158 -> 4,454,090 pixels).
+5,384,158 -> 4,502,132 pixels, 2026-12-26).
 """
 
 from __future__ import annotations
@@ -604,7 +604,7 @@ def tall(lookup: Tape, unit: int) -> int:
     inputs, 2,283 with the bound (docs/proofs/line-sharing.md).  Two rows a cell
     are best near the least.  Each height leaves a full strand two fifths of a unit
     over: strands drawn down and up then have their sideways legs on different rows
-    (n=12 majority: 175,272 pixels, 216,306 with nothing over).
+    (n=12 random 1847: 4,502,132 pixels, 4,573,170 with nothing over, 2026-12-26).
     """
     least = least_height(unit, paired=lookup.paired)
     least += (2 * unit // 5 + 2 * _straight(unit) - least) % unit

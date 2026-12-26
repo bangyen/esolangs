@@ -16,11 +16,11 @@ in the program's spent first line.  It costs a fixed 1,933+8n characters against
 
 From ten inputs the rows may instead lie at the very end, packed (:func:`_packed`)
 and popped off the stack two cells at a time (:func:`_scan`), 3.67 characters a row
-against 4.5.  The code is some 1,100 characters longer, so a random table takes it from
-11 inputs ([ablations.scanned_pairs]).
+against 4.5.  The code is longer (1,214 characters on random 1847 at n=12, 2026-12-26),
+so a random table takes it from 11 inputs ([ablations.scanned_pairs]).
 
 A table few states answer is walked: one loop moves the state through a table it jumps
-over (:func:`_walk`; n=12 two adjacent ones: 2,809 chars).
+over (:func:`_walk`; n=12 two adjacent ones: 2,809 chars, 2026-12-26).
 
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per stored

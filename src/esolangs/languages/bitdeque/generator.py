@@ -5,9 +5,10 @@ The load pushes each bit as the fixed pair ``PUSH INVERT`` / ``INVERT PUSH``
 ejects one bit and ``GOTO``s its one-subtree; a repeated subtree is reached by
 ``GOTO``, and one leaf an answer drains the deque and pushes it.  Split order
 is input order.  A table few states answer races a loop over the inputs
-(:mod:`.walk`): two adjacent ones at n=12 761 -> 432 chars.  From five inputs
-a tree over some of them, into a run of jumps that land in the run and so count out
-a word of rows, races both (:mod:`.bank`): n=12 random 17,810 -> 7,878 chars.
+(:mod:`.walk`): two adjacent ones at n=12 761 -> 432 chars (2026-12-26).
+From five inputs a tree over some of them, into a run of jumps that land in the run
+and so count out a word of rows, races both (:mod:`.bank`): n=12 random 17,810 ->
+7,878 chars (2026-12-26).
 
 Size:
     O(n) for parity and and, O(T) for dense tables;

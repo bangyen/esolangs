@@ -3,7 +3,8 @@
 The program reruns itself, so one step's text reads every input and the state
 stays in a cell; a pass counter lets only the last one print.  The next state
 is a countdown sweep over ``2 * state + bit``, about 4 characters a unit the
-next state changes: n=12 two adjacent ones, 4,911 -> 460 chars.
+next state changes: n=12 two adjacent ones, 4,911 -> 460 chars
+(2026-12-26).
 """
 
 from __future__ import annotations

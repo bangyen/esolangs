@@ -11,7 +11,7 @@ the high digits delete whole blocks, and each unit of the low digit halves the f
 character, which is deleted when it is spent (:func:`_packed`); at eight inputs their
 bytes add up whole, with no parity taken.  A table few states
 answer is walked, one loop reading every input and looking the next state up
-(:func:`_walk`; n=12 two adjacent ones: 106 chars).
+(:func:`_walk`; n=12 two adjacent ones: 106 chars, 2026-12-26).
 
 Size:
     T/6 chars plus a few per digit: n=10 random 1847: 356 chars, n=10 parity:

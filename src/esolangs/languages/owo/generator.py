@@ -18,10 +18,11 @@ The first index input is read into ``c0``, 48 of the index already, and more is
 added by laps that keep the answers.  Each other one skips a run of ``-``.
 
 A weighted sum of the inputs, of either sign, that decides the table is the
-index instead, and a chunk one answer (majority at n=12: 16,637 -> 1,340 chars).
+index instead, and a chunk one answer (majority at n=12: 16,637 -> 1,340 chars,
+2026-12-26).
 
 A table few states answer also races a walk on three cells (:func:`_walk`):
-n=12 two adjacent ones 16,636 -> 2,605 chars.
+n=12 two adjacent ones 16,636 -> 2,605 chars (2026-12-26).
 
 Size:
     Linear in ``T = 2^n``: n=4 parity: 614 chars;

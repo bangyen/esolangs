@@ -8,7 +8,7 @@ answers 1, an ignored input a variable, then a variable default.  For AND:
 :func:`_lookup` stores the table as nested lists of four-answer atoms, four or
 sixteen a list (n=14 random 1847: 10,311 -> 9,231 chars), and
 :func:`_walk` gives a state machine an equation a move: contains 01011 at n=12
-2,879 -> 252 chars.
+2,879 -> 252 chars (2026-12-26).
 
 Size:
     O(T): n=4 parity: 88 chars, n=10 random 1847: 1,015 chars.

@@ -2,7 +2,7 @@
 
 At 255 eight doublings are the identity, so an input weighs any power of two
 of either sign, in any order, by the doublings after it.  An odd factor adds
-the input's cell that many times (:func:`_times`), 39 chars each.  The sum is
+the input's cell that many times (``_TWICE``), 39 chars each.  The sum is
 under 255, too low to pass the code, so the table goes first, behind a jump
 that doubles one array.
 """

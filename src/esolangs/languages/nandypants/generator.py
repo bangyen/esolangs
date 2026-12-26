@@ -6,8 +6,8 @@ five inputs a banked layout keeps the input bits on tape b, and a row of ones
 on tape a dispatches to a shared suffix word by even label
 (:func:`esolangs.languages.nandypants._banks.bank_lookup`).  A table that few
 states answer (:mod:`esolangs.generation.machine`) loops a block a state under
-a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 127 chars.  A
-constant table may just read its inputs and print.
+a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 132 chars
+(2026-12-26).  A constant table may just read its inputs and print.
 
 Size:
     About 5.5T characters as a row, Theta(T) in banks; n=4 parity: 80

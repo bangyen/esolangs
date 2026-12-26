@@ -8,11 +8,11 @@ the row number.
 From three essential inputs the marked blocks race it (:func:`_blocks`): two,
 four or eight rows stand beside one zero sentinel, half the first inputs run to
 planted marks, one a group of blocks, the later ones step, and the last fold
-the block onto one cell (n=12 random 9,089 -> 7,808 chars).
+the block onto one cell (n=12 random 1847: 9,064 -> 7,743 chars, 2026-12-26).
 
 A table that at most 127 states answer races one loop that moves a one-hot state
-(:func:`_walked`; two adjacent ones at n=12: 32,651 -> 309 chars).  Constants
-drain the read window and print from the untouched next one.
+(:func:`_walked`; two adjacent ones at n=12: 32,651 -> 309 chars, 2026-12-26).
+Constants drain the read window and print from the untouched next one.
 
 Size:
     O(T) cells, nine per eight rows; n=10 random 1847: 2,405 chars, n=10 and:

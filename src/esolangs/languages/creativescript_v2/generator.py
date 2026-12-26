@@ -63,7 +63,7 @@ def _counted(lookup: WeightedLookup) -> str:
 
     An input of weight ``w`` multiplies ``p`` by ``1 + (2**w - 1) x``, so ``p``
     is two to the sum (first half's count above the second's at n=12: 1,763 ->
-    508 chars).
+    508 chars, 2026-12-26).
     """
     constants = [
         f"set! c{weight} {format_integer((1 << weight) - 1)}"

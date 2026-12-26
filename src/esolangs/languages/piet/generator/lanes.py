@@ -103,7 +103,7 @@ def laned(table: str, essential: list[int], inputs: int) -> Raster | None:
 
     ``None`` where no layout tried keeps the ends apart.  Duplicating repeated
     pairs can leave none at any width where pushing them all has one (n=6 prime:
-    141 codels, against 166 on the strip), so both are laid out.
+    141 codels, against 166 on the strip, 2026-12-26), so both are laid out.
     """
     pairs = _pairs(read_at(table, essential, inputs))
     tail = _select(len(pairs), essential, inputs)

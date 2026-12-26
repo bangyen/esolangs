@@ -7,8 +7,8 @@ as a letter.  Under ``swap_marker='old'`` the tree serves one
 and two inputs, where it is smaller, and the lookup the rest.  The default
 dialect takes the least area of the lookup from two inputs and a walk, else the
 tree: a table few states answer loops over a block of cells a state
-(:mod:`.walk`): n=12 two adjacent ones 368 cells against 3,836.  Constants read
-every input and print a literal.
+(:mod:`.walk`): n=12 two adjacent ones 368 cells against 3,836 (2026-12-26).
+Constants read every input and print a literal.
 
 Size:
     The default dialect (swap_marker='new'), in cells unless noted:

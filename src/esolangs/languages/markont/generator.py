@@ -12,7 +12,8 @@ halves r times.  :func:`_row_inputs` sets q.
 
 Inputs a weighted sum answers bid and sell their weights on one symbol
 (:func:`_netted`).  A table few states answer races a walk, a block a state and
-a block an input (:mod:`.walk`): n=12 two adjacent ones 3,036 -> 878 chars.
+a block an input (:mod:`.walk`): n=12 two adjacent ones 3,036 -> 878 chars
+(2026-12-26).
 
 Size:
     n=4 parity: 355 chars; n=10 random 1847: 1,906 chars,

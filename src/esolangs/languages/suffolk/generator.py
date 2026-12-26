@@ -5,7 +5,7 @@ inputs up at the weights of a binary row, or of a signed sum the table is a
 function of (:func:`_counted`), and counts the table's steps up and down below
 that index.  One takes four quarters of the rows at once (:func:`quarter_sweep`).
 Where few states read the inputs one at a time, a pass an input walks them
-(:mod:`.walk`): n=12 two adjacent ones 460 chars.
+(:mod:`.walk`): n=12 two adjacent ones 460 chars (2026-12-26).
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:

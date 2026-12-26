@@ -7,9 +7,9 @@ registers chain into the row's line (:func:`_cm_table`).  Inputs that interchang
 share a weight, so the lines are the sums and not the rows.
 
 A table few states answer (:mod:`esolangs.generation.machine`) is walked in a
-loop (loops.py; n=12 two adjacent ones: 760 chars).  From five essential inputs
-cells of plain bits, spelled as ``a q + b`` from any constants, race too
-(quotients.py).  A constant table reads every input and prints one constant,
+loop (loops.py; n=12 two adjacent ones: 760 chars, 2026-12-26).  From five
+essential inputs cells of plain bits, spelled as ``a q + b`` from any constants,
+race too (quotients.py).  A constant table reads every input and prints one constant,
 deriving its ASCII byte by signed halving with odd precursors.  The shortest
 program wins.
 

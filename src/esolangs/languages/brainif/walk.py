@@ -3,7 +3,7 @@
 A state is a block of about six lines, whatever the inputs: it steps right,
 reads, and jumps by the byte.  A 1 past the last input ends the walk.  The
 answer is printed from the last byte, or for a 0 from the last '0' read, or a
-climbed one: n=12 two adjacent ones, 2,380 -> 557 chars.
+climbed one: n=12 two adjacent ones, 2,380 -> 557 chars (2026-12-26).
 """
 
 from __future__ import annotations

@@ -4,7 +4,8 @@ Each input adds its weight to cell 0, which starts at the least sum's negative;
 cell 1 holds the table as one decimal literal (a digit run is
 ``cell * 10 + digit``), shifts it by the sum and takes the low bit.  An ignored
 input is read into scratch.  The weights are the row's places, or signed ones
-whose sum tells the answers apart: ``a < b`` at n=12 takes 1,393 -> 185 chars.
+whose sum tells the answers apart: ``a < b`` at n=12 takes 1,393 -> 185 chars
+(2026-12-26).
 The random ``=`` opcode is never used.
 
 A table few states answer takes one step in a three-row loop (:mod:`.walk`), on

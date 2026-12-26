@@ -13,7 +13,8 @@ Every input is read once and in order, and a character other than ``0`` or
 From four essential inputs literals of six answers a byte, nested in the same
 selectors, race the tree (:func:`packed`).  A table that few states answer
 (:mod:`esolangs.generation.machine`) passes a state through one transition an
-input (:func:`_walk`; n=12 two adjacent ones: 144 chars against 356).
+input (:func:`_walk`; n=12 two adjacent ones: 144 chars against 356,
+2026-12-26).
 
 Size:
     O(T) text: the packed lookup caps the tree;

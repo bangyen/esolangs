@@ -11,7 +11,7 @@ string within the string calls itself until a marker comes up.
 
 A table few states answer is walked: one step held in a string and run after each
 input, O(k 2^w) commands a run for k states of w bits (:func:`_walk`; n=12 two
-adjacent ones: 159 chars).
+adjacent ones: 159 chars, 2026-12-26).
 
 Size:
     At most T + O(n) chars: n=10 random 1847: 874 chars, n=16 and: 122 chars.

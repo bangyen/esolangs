@@ -9,7 +9,8 @@ From nine inputs or so the table is a string, six rows a character, and a loop
 drops one for every six of the row (:func:`_packed`).
 
 Inputs whose signed weights sum to the answer's place share one shorter table; an
-input of negative weight is read as ``(1-in)``: a < b at n=12, 1,317 -> 114 chars.
+input of negative weight is read as ``(1-in)``: a < b at n=12, 1,317 -> 114 chars
+(2026-12-26).
 A table few states answer walks them, one step's line queued an input in ``;``
 (:mod:`.walk`).
 

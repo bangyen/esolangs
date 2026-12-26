@@ -17,7 +17,7 @@ A prefix of the inputs can mark one word of answers for the rest to address
 cells to walk.
 
 A table a few states answer also races one loop over the inputs
-(:mod:`.walk`; two adjacent ones at n=12: 7,234 -> 217 chars).
+(:mod:`.walk`; two adjacent ones at n=12: 7,234 -> 217 chars, 2026-12-26).
 
 Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.

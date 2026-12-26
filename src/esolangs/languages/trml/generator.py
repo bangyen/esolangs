@@ -13,7 +13,7 @@ four or eight rows have names (n=14 random 1847: 5,748 -> 4,596 chars for the
 third bit).
 
 A state machine walks the bits by one rule a move (:func:`_walk`): n=12
-contains 01011 254 -> 98 chars.
+contains 01011 254 -> 98 chars (2026-12-26).
 
 Size:
     O(T): the tree names every repeated subtable.  n=4 parity: 34 chars,

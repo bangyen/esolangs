@@ -8,9 +8,9 @@ race the walk:
 - One storing four rows a cell, whose first inputs run to a block's mark
   (:func:`_six_five_packed`).
 - One loop over the inputs, for a table a few states answer (:mod:`.walk`; two
-  adjacent ones at n=12: 85 chars).
+  adjacent ones at n=12: 85 chars, 2026-12-26).
 - The same walk along the answers by a weighted sum of the inputs (``a < b`` at
-  n=12: 817 chars).
+  n=12: 817 chars, 2026-12-26).
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,

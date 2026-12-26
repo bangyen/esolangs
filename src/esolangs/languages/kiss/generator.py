@@ -8,7 +8,7 @@ are written once and still read their bit, as ``SS(SKK)X``: that reduces to
 
 A dense table stores its entries once (:func:`lookup`).  One that few states
 answer (:mod:`esolangs.generation.machine`) repeats one reading term by a
-numeral (:func:`_walk`): n=12 two adjacent ones, 4,322 -> 267 chars.
+numeral (:func:`_walk`): n=12 two adjacent ones, 4,322 -> 267 chars (2026-12-26).
 
 Size:
     7T-5 chars at most as a tree, at most T+11n+144 stored; n=4 parity:

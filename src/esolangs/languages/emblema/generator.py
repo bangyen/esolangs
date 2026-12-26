@@ -228,7 +228,8 @@ def _counted(truth_table: str, essential: list[int], n: int) -> list[TemplateLay
 
     An input is ``!!`` or ``++``, so ``a`` ends at twice the count with no
     doubling; an ignored one lands in ``b`` and is zeroed.  ``!`` then makes
-    ``b`` current (middle band at n=12: 1,965 -> 74 chars).
+    ``b`` current (middle band at n=12: 1,965 -> 74 chars,
+    2026-12-26).
     """
     table = read_at(truth_table, essential, n)
     counts = symmetric_outputs(table, len(essential))

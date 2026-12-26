@@ -4,9 +4,9 @@ The inputs add up to a cell's place, and ``g`` reads it.  Up to 80 answers are
 the row below the code; more are cut into rows and found by a division, or
 packed seven to a character (:func:`_packed_befunge`), at the width with the
 least area (random at n=12: 690 cells).  Where few weighted sums of the inputs
-decide the table, the answers are one a sum (majority at n=12: 54 cells), and
-a table that few states answer walks their cells, four commands an input
-(:func:`_walked`; two adjacent ones at n=12: 114).
+decide the table, the answers are one a sum (majority at n=12: 54 cells,
+2026-12-26), and a table that few states answer walks their cells, four commands an
+input (:func:`_walked`; two adjacent ones at n=12: 114).
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 22

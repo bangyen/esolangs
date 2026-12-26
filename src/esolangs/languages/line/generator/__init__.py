@@ -6,7 +6,7 @@ strand writes the table, a cell a row or two, and a loop scans back to the marke
 cell.  Weights whose
 sum decides the table, of either sign, leave a cell a sum.  A state machine drawn
 once and looped over the inputs, held on the tape (:mod:`.walk`), wins where few
-states answer: n=12 "two adjacent ones" 200,070 pixels.
+states answer: n=12 "two adjacent ones" 200,070 pixels (2026-12-26).
 
 ``balance=True`` races the same drawings by side, the lookups folded at growing
 heights and the walk at a few.
@@ -53,8 +53,8 @@ from .walk import state_walk
 type _Drawing = tuple[CanvasPlan, Node | Tape]
 
 #: Heights a balanced walk is tried at, in units: taller strands are fewer.  A
-#: parity of two inputs behind three is 427, 394 and 414 pixels wide at these,
-#: behind four 455, 428 and 404.
+#: parity of two inputs behind three is 442, 401 and 421 pixels wide at these,
+#: behind four 463, 435 and 411 (2026-12-26).
 _TALLS = (0, 5, 6)
 
 

@@ -3,7 +3,7 @@
 from esolangs.registry._certification import CertificationSpec
 
 # A random table of four inputs, and tables that ignore its first or its last.
-# A walk answers parity (194 -> 148 chars) but no table of one input.
+# A walk answers parity (194 -> 155 chars, 2026-12-26) but no table of one input.
 _TABLE = "0100011111100101"
 CERTIFICATION = CertificationSpec(
     folding_probe=(

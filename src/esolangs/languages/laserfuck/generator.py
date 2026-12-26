@@ -6,7 +6,7 @@ and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared.  Input order stays the identity (see
 :func:`_laserfuck_pool`).  A width gets the tree.  The default is the least
 area of it, a lookup by a weighted sum of the inputs (:func:`_laserfuck_lookup`;
-majority at n=12: 302,016 cells to 1,404), and from eight inputs one that
+majority at n=12: 302,016 cells to 1,404, 2026-12-26), and from eight inputs one that
 writes the row's chunk of answers as run lengths (:mod:`._runs`; random at n=12:
 17,732 to 5,040).  The tree is built only when its rows times 2n + 1 undercut the
 lookups, which keeps generation O(T) and never skips a winner.  Constants

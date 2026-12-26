@@ -13,11 +13,11 @@ it, so ``g - 1`` removals leave its entry in front; ``01`` copies a 1 to the
 end, and what is left is removed.
 
 A sum of the inputs with positive weights that decides the table enqueues one
-word outright, an entry a sum (n=12 majority 9,832 -> 118 chars).
+word outright, an entry a sum (n=12 majority 9,832 -> 118 chars, 2026-12-26).
 
 A table few states answer also races a walk (:mod:`.walk`): the program loops,
 so a pass an input reads one copy of the states: n=12 two adjacent ones 9,832 ->
-855 chars, and 25 more an input.
+855 chars, and 954 at n=14 (2026-12-26).
 
 Size:
     O(T) chars: G is about sqrt(T/2), and the cells' zeros take G^2.

@@ -38,7 +38,7 @@ Edges into a constant halt where they branch.
 Sum: each run of inputs of one size of weight is counted on a cell, ``CC``
 between two of opposite signs, and two-row loops turn the counts into a move of
 pointer 2 along the answers by sum (:mod:`.counting`; ``a < b`` on six bits
-each: 1,677 cells).
+each: 1,677 cells, 2026-12-26).
 
 Size:
     The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, no line of

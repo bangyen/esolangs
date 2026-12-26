@@ -8,7 +8,8 @@ leftward walk paints that index's answer onto cell 2
 decide the table: a symmetric table indexes by its count of ones.  The last
 inputs may instead branch to a walk each (:func:`_branching`).
 Where few states read the inputs one at a time, a loop
-walks them (:mod:`.walk`): n=12 two adjacent ones 916 -> 204 chars.
+walks them (:mod:`.walk`): n=12 two adjacent ones 916 -> 217 chars
+(2026-12-26).
 
 Size:
     O(T) dense, near 1.5 chars a row; n=10 random 1847: 1,716 chars, n=10

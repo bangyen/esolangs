@@ -16,7 +16,8 @@ inessential input is erased unread behind a ``3`` cell.
 
 A table that few states answer (:mod:`esolangs.generation.machine`) is not on
 the tape: the head walks the inputs and the state is the answer
-(:func:`_walk`), divisibility by 5 at n=12 2,535 -> 196 chars.
+(:func:`_walk`), divisibility by 5 at n=12 2,535 -> 196 chars
+(2026-12-26).
 
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks (:func:`_depth`):

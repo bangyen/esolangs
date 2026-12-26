@@ -153,7 +153,7 @@ def summed_table(lookup: SignedSum, used: list[int]) -> TemplateLayout:
     class.  A ``1`` of weight w > 1 starts a chain of w - 1 more pops, each
     symbol leaving the next on stack 1, for no rule may push on a stack
     twice; the last pops a stack of returns.  Two classes of six at n=12:
-    4,730 -> 1,070 chars.
+    4,730 -> 1,070 chars (2026-12-26).
     """
     weights, _, answers = lookup
     n = len(weights)

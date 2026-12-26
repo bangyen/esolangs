@@ -6,7 +6,7 @@ list, two rows an atom or eight in some three (:func:`_triple`), drops half its
 entries at a 0 (:func:`lookup`), or as many as the input weighs in a sum few of
 whose values decide the table (:func:`_counted`).  A table few states answer
 (:mod:`esolangs.generation.machine`) walks them, one row of reading terms repeated
-(:func:`_walk`; n=12 two adjacent ones: 164 chars).
+(:func:`_walk`; n=12 two adjacent ones: 164 chars, 2026-12-26).
 All programs emit the framed output after the last read.
 
 Size:

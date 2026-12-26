@@ -5,9 +5,9 @@ The plain program pushes every answer, reads the row's index and picks with
 (:mod:`esolangs.generation.machine`) leaves their moves on the stack and a loop
 picks one an input (:func:`_walk`; two adjacent ones: 32 chars from n=4).
 Inputs of one weight pick among one answer a sum (:func:`_weighed`; majority at
-n=12: 54 chars), and 32 rows are one number, picked by the inputs above them and
-read at one bit (:func:`_chunked`; a random table at n=12: 1,515 chars, or 2,034
-with every pick a conditional).
+n=12: 54 chars, 2026-12-26), and 32 rows are one number, picked by the inputs above
+them and read at one bit (:func:`_chunked`; random 1847 at n=12: 1,494 chars, or 2,010
+with every pick a conditional, 2026-12-26).
 
 Size:
     O(1) for a small machine's tables, O(T) for random ones; n=10 parity:

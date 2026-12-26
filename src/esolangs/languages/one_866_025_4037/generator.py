@@ -12,7 +12,7 @@ the number of ones where it is symmetric: each one read takes that many tails,
 then the selected head prints.  A negative weight takes them on a 0.
 A table few states answer (:mod:`esolangs.generation.machine`) is walked, one
 step's text applied once an input (:func:`_walked`; two adjacent ones at n=12:
-123 chars against 2,491).
+123 chars against 2,491, 2026-12-26).
 
 Size:
     Worst 4T-3 chars through n=5, then at most T+2n+95, the list

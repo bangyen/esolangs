@@ -92,8 +92,8 @@ _INLINE = 3
 def _tails(k: int) -> str:
     """Code dropping ``2^k`` characters.
 
-    Inline through 2^3 tails (55 chars against a 53-char call and its
-    definition), a stored ``t{k}`` above.
+    Inline through 2^3 tails (55 chars against a 52-char call and its
+    definition, 2026-12-26), a stored ``t{k}`` above.
     """
     if k <= _INLINE:
         return "?".join(["%%Tail"] * (1 << k))

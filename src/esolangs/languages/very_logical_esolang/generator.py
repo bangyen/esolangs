@@ -12,7 +12,8 @@ An ignored input is ``?II X``, which reads a bit and continues as X: 3
 atoms against ``W ? X``'s 8 (n=8 x1 173 -> 81 chars).  A leaf may also be one of
 four atoms for two rows, which reads the last input itself (:data:`_ENTRIES`).
 A dense table instead stores its entries once (:func:`lookup`).  A state machine
-is walked where shorter (:func:`walk`): two adjacent ones at n=12, 403 chars.
+is walked where shorter (:func:`walk`): two adjacent ones at n=12, 403 chars
+(both figures measured 2026-12-26).
 
 Size:
     Linear in T = 2^n: the plain tree is 2T + 9 chars and races every

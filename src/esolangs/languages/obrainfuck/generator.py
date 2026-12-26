@@ -40,8 +40,9 @@ __all__ = ["obrainfuck"]
 _PAIR = {"00": "", "10": "+", "11": "++", "01": "-"}
 #: Turn 2 past a pair's cell, less the last input, into the answer one cell right.
 _DECODE = "+<[->-<[-[->+<[-]]]]>"
-#: Most inputs summed at once.  Seven would fit a byte and save 127 chars at n=12,
-#: but the count's walk then outgrows the table up to n=11: twice the steps.
+#: Most inputs summed at once.  Seven would fit a byte and save 127 chars on random
+#: 1847 at n=12 (2026-12-26), but the count's walk then outgrows the table up to n=11:
+#: twice the steps.
 _SUMMED = 6
 
 

@@ -17,9 +17,10 @@ popping an added stack holding only a halt symbol.
 Three others ship where shorter.  From four read inputs the table is the
 contents of one stack, two rows a symbol or four, popped down to the row by a
 Horner counter (``stored.py``).  A weighted sum of the inputs pops that many answers
-(:func:`.stored.summed_table`): majority at n=12, 509 chars.  A table few
-states answer is walked (:func:`_walk`): all inputs on one stack, one rule a
-state on stack 1 and on stack 2, whatever n: n=12 two adjacent ones, 758 chars.
+(:func:`.stored.summed_table`): majority at n=12, 509 chars (2026-12-26).  A table
+few states answer is walked (:func:`_walk`): all inputs on one stack, one rule a
+state on stack 1 and on stack 2, whatever n: n=12 two adjacent ones, 758 chars
+(2026-12-26).
 
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C

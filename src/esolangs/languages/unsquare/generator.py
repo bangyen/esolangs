@@ -8,7 +8,7 @@ Interchangeable inputs share a weight, so a symmetric table stores its answers
 by count.
 A table a few states answer also races a loop that reads an input a pass and
 looks up the next state (:func:`_walked`; two adjacent ones at n=12:
-3,067 -> 160 chars).
+3,067 -> 160 chars, 2026-12-26).
 
 Size:
     About 0.7 bytes per row, O(T), against 32.5 for a decision tree; n=10
@@ -127,7 +127,7 @@ def _indexed(truth_table: str, n: int) -> list[str]:
     """Return the lookups by row, by pair of rows and by sum."""
     lookup = WeightedLookup(*input_weights(truth_table, n))
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
-    # values: majority at n=12 2,995 -> 148 chars.
+    # values: majority at n=12 2,995 -> 148 chars (2026-12-26).
     programs = [
         _pushes(answers[::-1]) + _popped(weights) + "A" + _PRINT
         for weights, answers in (

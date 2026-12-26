@@ -267,7 +267,7 @@ class _WalkBuilder:
     into it.  A block writes its move on 0, leaves if the bit is 0, else
     writes its move on 1.  The instruction before each block prints its
     answer, and the walk ends by jumping there: three below the state.  Two
-    adjacent ones at n=12: 583 -> 238 chars, 141 more steps an input.
+    adjacent ones at n=12: 583 -> 238 chars, 145 more steps an input (2026-12-26).
     """
 
     def __init__(self, n: int, skip: int, found: Machine) -> None:
