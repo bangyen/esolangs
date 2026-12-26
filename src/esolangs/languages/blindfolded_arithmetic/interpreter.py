@@ -28,6 +28,9 @@ Decisions:
       instructions cyclically" defines no step for an empty list.
     * Input and output are decimal text; the spec names the values, not
       their framing.
+    * "Horizontal whitespace" is space and tab; a ``\\r`` passes only as part
+      of a CRLF line end, and other whitespace (vertical tab, no-break
+      space) is refused.
 """
 
 import re
