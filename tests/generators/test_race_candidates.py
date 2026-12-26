@@ -140,8 +140,12 @@ def test_forced_race_candidates_answer(name: str) -> None:
                     continue
                 keyed = site in races.keyed
                 with forced(races, site, index):
+                    # Once a forcing, not a table: a cache keyed by its
+                    # arguments holds what this forcing computes, and Malbolge
+                    # rebuilt its ~1 s code layout per table, past the 30
+                    # minutes on 3.12 and 3.13 (weekly run 51896846788).
+                    races.clear()
                     for table in spread(reached, _KEYED) if keyed else reached:
-                        races.clear()
                         rows = _KEYED_ROWS if keyed else None
                         row = _wrong_row(name, table, options, rng, rows)
                         assert row is None, (name, options, site, index, row, table)
