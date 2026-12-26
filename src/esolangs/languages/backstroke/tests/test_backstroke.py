@@ -70,7 +70,19 @@ def test_halts_at_the_trailing_nops() -> None:
     assert _out("[(0) 2 1] [(0) 1] [1 (0)]") == "[(0) 2 1] [(0) 1] [1 (0)]\n"
 
 
-@pytest.mark.parametrize("code", ["[0 1]", "[(0) (1)]", "[(0) 2]", "[(0)] x"])
+@pytest.mark.parametrize(
+    "code",
+    [
+        "[0 1]",
+        "[(0) (1)]",
+        "[(0) 2]",
+        "[(0)] x",
+        "[(0) 1)]",
+        "[1) (0)]",
+        "[(1 (0)]",
+        "[(0) (1]",
+    ],
+)
 def test_text_outside_the_grammar_is_rejected(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
