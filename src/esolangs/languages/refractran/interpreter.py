@@ -21,6 +21,9 @@ Decisions:
       its last bit exposes parity without discarding the rest of the state.
     * Positive integers and fractions avoid zero division; comments start
       with ``#`` and end at newline, following the wiki's example convention.
+    * Fractions are reduced, then tested as exact rationals ("results in an
+      integer value"), so an unreduced ``6/6`` always fires: ``3 6/6 2/3``
+      ends at 3, where the page's prime-power reading would give 2.
 """
 
 from __future__ import annotations
