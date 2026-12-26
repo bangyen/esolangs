@@ -6,6 +6,10 @@ Execution:
 
 Input/output:
     No input is read. The output has no trailing newline.
+
+Decisions:
+    * No trailing newline: the page's implementations disagree (one English
+      version prints "a newline", another "no line breaks").
 """
 
 from collections.abc import Mapping
