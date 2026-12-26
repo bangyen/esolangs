@@ -6,12 +6,10 @@ Syntax and execution:
     the starting state.  A step replaces one occurrence of some rule's ``lhs``
     with its ``rhs``, and the program ends when no ``lhs`` occurs.  ``:::`` as a
     right-hand side substitutes a line of input; a ``~`` prefix prints the rest.
-    A state no rule matches is the normal end; nothing at runtime is invalid, so
-    no HaltError arises.
+    A state no rule matches is the normal end; no HaltError arises.
 
     The separator is the first ``::=`` line with nothing but whitespace on either
-    side, and a ``~`` rule whose text is empty prints a newline and nothing else;
-    both are the spec's, the second Vogel's convention that the wiki carries.
+    side.
 
 Input/output:
     A ``:::`` rule reads a line; ``~`` prints its text.
@@ -37,6 +35,13 @@ Decisions:
     * A whitespace left side before a nonblank right one (the spec leaves it
       open; the original ends the rules there) is a rule that rewrites that
       whitespace.
+    * ``~`` output follows Vogel's convention, which the wiki lists under
+      Criticisms: no trailing newline, and an empty ``~`` prints just one.
+    * ``:::`` at EOF raises (the wiki: "no well-defined behavior on end of
+      file").
+    * A rule splits at its first ``::=``, and spaces around it belong to
+      the sides; a multi-line state keeps its newlines, which no rule can
+      match across.
 """
 
 from __future__ import annotations
