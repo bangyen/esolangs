@@ -31,6 +31,8 @@ Decisions:
       page tiles the plane with the program, and its Turing-completeness proof
       keeps unbounded data there.  Generated programs run alike either way.
     * Short rows are padded with spaces, which do nothing.
+    * The empty program is refused: an empty tile cannot tile the plane,
+      and the page does not say what it would run.
     * ``\`` on a ``\`` executes itself forever, so the state stays put.
     * ``'`` moves the IP one extra cell, also when ``\`` executes it.
     * The truth machine does not work as printed, and stays unrepaired: on

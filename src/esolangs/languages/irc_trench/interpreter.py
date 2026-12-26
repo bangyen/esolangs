@@ -41,6 +41,8 @@ Decisions:
     * A skip is layer 0's pointer moving twice.  A skip fired above layer 0
       raises: those pointers never move by themselves, so "next" is unset.
     * The page names no other characters; they do nothing.
+    * ``?`` at EOF pushes 0, as popping an empty stack "returns 0"; the
+      page gives input no EOF rule.
 """
 
 from collections.abc import Mapping

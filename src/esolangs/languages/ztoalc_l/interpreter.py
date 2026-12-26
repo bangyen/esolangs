@@ -41,6 +41,13 @@ Decisions:
       reads one character.
     * ``jump`` must be followed by the word ``if``, as every use on the page
       is; ``print`` outside the page's 0..127 halts rather than printing.
+    * A line reads its ``input`` words in text order, all before it runs,
+      lhs before rhs; the page gives no evaluation order.
+    * ``input`` at EOF raises: the page gives EOF no value.
+    * Words split on any whitespace; the page's examples use single spaces
+      and state no rule.
+    * Every line is parsed at load, so a malformed line is refused even if
+      the pointer never reaches it; the page does not say when lines parse.
 """
 
 from __future__ import annotations

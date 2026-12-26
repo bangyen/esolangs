@@ -41,6 +41,13 @@ Decisions:
     * The page's cyclic-tag rules ``-!- <1> bits`` match no instruction
       form and raise ProgramError; ``<1> bits`` is the evident intent.
     * A final newline is allowed; any other blank line is an error.
+    * Each form's fixed text is spelled as the page's table writes it, one
+      space between parts and none before the timestamp; the page gives no
+      whitespace rule.  Words inside a form split on any whitespace.
+    * A ``<N>`` name is any run without whitespace or ``>``, so ``<`` may
+      occur in it; the page restricts no name.
+    * The empty program is refused: the page's loop over no instructions
+      never halts and does nothing.
 """
 
 import re

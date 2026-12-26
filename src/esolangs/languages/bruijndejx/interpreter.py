@@ -41,6 +41,10 @@ Decisions:
       with the rest applied to its continuation, as the author's own
       Truth-machine needs (``dis = [*0 0?]`` is applied to ``no yes *``).
     * Bits are the characters ``0`` and ``1``: the page says only "bit".
+    * A ``$Name`` is substituted when it is reached, in the use site's
+      environment, so a macro that names itself unfolds as far as the run
+      needs and ``f = $f; f`` runs forever rather than being refused; the
+      page says only "macro substitution instead of a value substitution".
 """
 
 from __future__ import annotations

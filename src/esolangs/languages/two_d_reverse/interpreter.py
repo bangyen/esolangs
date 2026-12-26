@@ -34,6 +34,8 @@ Decisions:
       there ("Move memory pointer right" is ``$1@``).
     * Rows are padded with spaces to the longest; the pointer wraps at the
       padded rectangle.
+    * A second ``$`` is refused: "It starts at the $" names one start, and
+      the page does not say which of several would win.
 """
 
 from __future__ import annotations
