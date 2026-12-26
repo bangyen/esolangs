@@ -205,7 +205,7 @@ def test_packed_rows_answer_every_row(
     """Random, repeating and sparse chunks, whether or not the program ships."""
     monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
     for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        for q in range(1, _row_inputs(6) + 1):
+        for q in range(1, max(_row_inputs(6)) + 1):
             assert _wrong(_packed(table, 0, 0, q), table) == []
     # An ignored input before and one after.
     padded = "".join(bit * 2 for bit in _random(5)) * 2

@@ -29,6 +29,10 @@ ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": ("_runs", _each),
     "packed rows": ("_packed", ...),
+    "sixteen rows from eight digits": (
+        "_row_inputs",
+        lambda digits: {min(digits, (digits + 7).bit_length() - 1)},
+    ),
     "eight counts a run": ("_SLOT_INPUTS", 0),
     "signed weights": ("signed_lookups", ()),
     "state walk": ("walk", None),

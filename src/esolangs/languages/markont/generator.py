@@ -8,7 +8,7 @@ two MARKET orders (:func:`_priced`).
 A larger table packs its rows (:func:`_packed`): ``BUY 213 A LIMIT 2`` rests
 213 bids, so a decimal count holds the answers of ``2^q`` rows, bit r for row
 r.  B picks the run and a sale's price one of its eight counts, which one block
-halves r times.  :func:`_row_inputs` sets q.
+halves r times.  :func:`_row_inputs` sets q; a run takes up to about 10^6 steps.
 
 Inputs a weighted sum answers bid and sell their weights on one symbol
 (:func:`_netted`).  A table few states answer races a walk, a block a state and
@@ -148,7 +148,7 @@ def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
         first, last = used[0], used[-1] + 1
         table = truth_table[: 1 << n - first : 1 << n - last]
         found.append(_priced(table, first, n - last))
-        found.append(_packed(table, first, n - last, _row_inputs(last - first)))
+        found += [_packed(table, first, n - last, q) for q in _row_inputs(last - first)]
         found += [
             _netted(*sides)
             for signed in signed_lookups(input_weights(truth_table, n, essential=used))
@@ -192,12 +192,15 @@ def _priced(table: str, before: int, after: int) -> list[str | InputSlot]:
     return _spell(parts)
 
 
-def _row_inputs(digits: int) -> int:
-    """The row inputs q of a packed count: the most with ``2^q <= n + 7``.
+def _row_inputs(digits: int) -> set[int]:
+    """The row inputs q a packed count races: the most with ``2^q <= n + 8``.
 
-    That keeps a count below ``2^(n+7)`` and the steps linear.
+    That keeps a count below ``2^(n+8)`` and the steps linear.  Below that,
+    also the most with ``2^q <= n + 7``, which differs only at eight digits:
+    sixteen rows at n=8 are a quarter shorter on random tables, longer on some
+    sparse ones.
     """
-    return min(digits, (digits + 7).bit_length() - 1)
+    return {min(digits, (digits + slack).bit_length() - 1) for slack in (7, 8)}
 
 
 def _packed(table: str, before: int, after: int, q: int) -> list[str | InputSlot]:

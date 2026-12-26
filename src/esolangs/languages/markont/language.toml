@@ -21,14 +21,26 @@ archive_context = {}
 [ablations.packed_counts]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1039, unit = "chars" }
+source = { value = 782, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 127, 255]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids, sixteen once 2^q <= n + 7 (n=9). One block halves the count, a second copies the half back, and the row's inputs set how many times, so row r's bit is the last parity: four blocks for any row count. A block a row, popping 2^r bids a pass, was 777 chars at sixteen rows: random 1847 at n=8 1,334 to 1,039, n=10 2,591 to 1,906, n=12 7,120 to 6,435, n=14 25,389 to 24,704; the 12 benchmark tables 0.857. Counts replaced the decision diagram and the split-interval runs, 23,954 to 9,358 at n=12 with jammed tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
+notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids, sixteen once 2^q <= n + 8 (n=8). One block halves the count, a second copies the half back, and the row's inputs set how many times, so row r's bit is the last parity: four blocks for any row count. A block a row, popping 2^r bids a pass, was 777 chars at sixteen rows: random 1847 at n=8 1,334 to 1,039, n=10 2,591 to 1,906, n=12 7,120 to 6,435, n=14 25,389 to 24,704; the 12 benchmark tables 0.857. Counts replaced the decision diagram and the split-interval runs, 23,954 to 9,358 at n=12 with jammed tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
+
+[ablations.sixteen_rows_from_eight_digits]
+kind = "measurement"
+audited = 2026-12-26
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 782, unit = "chars" }
+rows = [0, 1, 127, 255]
+scale = 1
+budget = 60
+band = "fast"
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "A count held sixteen rows once 2^q <= n + 7, from n=9; with n + 8 it does from n=8, raced with eight rows, the rule changing nowhere else below 24 digits. Characters: 0.737 on 48 random tables at n=8, all shorter; 0.913 over the 12 benchmark tables at n=8 (seven shorter), 0.97 over the 36 programs; none longer. Raced, since sixteen rows alone are up to 1.07 times longer on sparse and ignored-input tables at n=8. This table took 1,039 characters. A count is below 2^16, so a run at n=8 takes up to about 1.7 million steps, as n=9 does, from about 5,000."
 
 [audits]
 blind_reimplementation = 2026-12-02
