@@ -16,9 +16,13 @@ Input/output:
     the accumulator and ends the scripted run, never raising.
 
 Errors:
-    ProgramError: Empty program.
+    ProgramError: Empty program; ``.`` above U+10FFFF.
 
 Decisions:
+    * The run stops at the first repeated state, the repo's convention for a
+      periodic run; the page's code "is rerun from the start, in a
+      continuous infinite loop", so a program whose passes repeat (66 ``!``
+      then ``<.``) prints ``A`` once, not forever.
     * The wiki has EOF zero the accumulator and the code rerun; this also
       ends the scripted run there.
 """
