@@ -86,13 +86,14 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/two_d_reverse/tests/test_two_d_reverse.py::test_page_switch_turns_zero_into_one",
     "src/esolangs/languages/two_d_reverse/tests/test_two_d_reverse.py::test_page_switch_turns_one_into_zero",
     "src/esolangs/languages/two_d_reverse/tests/test_two_d_reverse.py::test_page_move_right_and_left",
     "src/esolangs/languages/two_d_reverse/tests/test_two_d_reverse.py::test_page_loop_halts",
+    "src/esolangs/languages/two_d_reverse/tests/test_two_d_reverse.py::test_random_programs_match_the_model",
 ]
 
 [deep_arities]

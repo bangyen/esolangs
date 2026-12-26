@@ -81,11 +81,12 @@ notes = "A leaf was i or r, one row. A leaf is now one letter for 2 rows: the de
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_identity_echoes_bytes_and_halts",
     "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_all_two_input_truth_tables",
+    "src/esolangs/languages/yayimhere_like_esolang_ii/tests/test_yayimhere_like_esolang_ii.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]

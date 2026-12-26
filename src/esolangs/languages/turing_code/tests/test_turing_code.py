@@ -1,10 +1,14 @@
 """Tests for the Turing Code interpreter, from the page (rev. 204341)."""
 
+from pathlib import Path
+
 import pytest
 
 from esolangs.exceptions import ProgramError
 from esolangs.languages.turing_code.interpreter import _Machine, run
+from esolangs.languages.turing_code.tests import turing_code_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _COUNTER = "A{0,1,R,Back|1,0,L,B|2,2,L,A}\nB{1,0,L,B|0,1,R,Back}\n"
 _COUNTER += "Back{1,1,R,Back|0,0,R,Back|2,2,Z,A}\n"
@@ -152,3 +156,18 @@ def test_balanced_states_show_their_blocks() -> None:
         for body in re.findall(r"\{([^}]*)\}", source):
             for unit in body.split("|"):
                 assert re.fullmatch(rule, unit.strip())
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        "!!DTM\nset tape [2]\nset state A\n\n" + _COUNTER,
+        "!!DTM\nset tape [2]\nset tape -[3,0,0,0,0,0,2]\nset state A\n\n" + _COUNTER,
+        (Path(__file__).parents[1] / "turing-code.txt").read_text(),
+    ]
+    corpus = [*model.programs(204341, 1500, examples), *generated("Turing Code", 1, 60)]
+    # Control: a copy whose `L` stays in place.
+    broken = broken_copy(model, '-1 if mv == "L"', '0 if mv == "L"')
+    kinds = match_model("Turing Code", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

@@ -1,6 +1,7 @@
 """Tests for the 2D-Reverse interpreter: the page's examples and commands."""
 
 import random
+from pathlib import Path
 
 import pytest
 
@@ -10,8 +11,10 @@ from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import essential_inputs
 from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
 from esolangs.languages.two_d_reverse.interpreter import _Machine, run
+from esolangs.languages.two_d_reverse.tests import two_d_reverse_model as model
 from esolangs.limits import ExecutionLimits
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _SWITCH = "  /+X+\\\n $X \\..@\n  \\.../"
 _LEFT = "  /.\\\n $\\1\\@\n  \\./"
@@ -194,3 +197,17 @@ def test_wide_sums_keep_their_steps_linear() -> None:
         bits = [row >> (11 - i) & 1 for i in range(12)]
         limits = ExecutionLimits(max_steps=20 << 12)
         assert artifact.evaluate(bits, limits=limits).answer == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    page = (Path(__file__).parents[1] / "2d-reverse.txt").read_text()
+    examples = [_SWITCH, _LEFT, _LOOP, "$1@", page]
+    corpus = [*model.programs(68872, 1500, examples), *generated("2D-Reverse", 1, 60)]
+    # Control: a copy whose memory moves north and south are swapped.
+    broken = broken_copy(
+        model, '"N": (0, 1), "S": (0, -1)', '"N": (0, -1), "S": (0, 1)'
+    )
+    kinds = match_model("2D-Reverse", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 80

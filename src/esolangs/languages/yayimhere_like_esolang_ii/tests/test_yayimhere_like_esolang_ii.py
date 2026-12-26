@@ -1,6 +1,7 @@
 """Literal I/O and independent Boolean expectations."""
 
 from itertools import product
+from pathlib import Path
 
 import pytest
 
@@ -10,7 +11,16 @@ from esolangs.languages.yayimhere_like_esolang_ii.generator import (
     yayimhere_like_esolang_ii,
 )
 from esolangs.languages.yayimhere_like_esolang_ii.interpreter import _Machine, run
+from esolangs.languages.yayimhere_like_esolang_ii.tests import (
+    yayimhere_like_esolang_ii_model as model,
+)
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import (
+    broken_copy,
+    generated,
+    match_model,
+    outcome,
+)
 from tests.support.fixtures import text
 
 
@@ -243,3 +253,29 @@ def test_a_walk_repeats_one_step() -> None:
                 assert run(code, io) == 0
                 assert io.getvalue() == small[int("".join(bits[i] for i in kept), 2)]
                 assert io.progress() == n
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    name = "Yayimhere-like esolang II"
+    table = (Path(__file__).parent / "wiki_combinators.txt").read_text().splitlines()
+    examples = ["^mm", "i", *(row.split()[-1] for row in table if row.strip())]
+    corpus = [*model.programs(204161, 1200, examples), *generated(name, 1, 60)]
+    # Open, and not one of our Decisions: when an output numeral gives a
+    # successor's result an argument, the model fails at once and ours first
+    # counts the successor's argument, so ours runs on where that diverges.
+    corpus = [
+        (source, stdin)
+        for source, stdin in corpus
+        if not (
+            model.successor_applied(source, stdin, 3000)
+            and outcome(name, source, stdin, 3000)[0] == "cap"
+        )
+    ]
+    # Control: a copy whose R gives z y x for y z x.
+    broken = broken_copy(
+        model, "res = [APP, [APP, y, z], x]", "res = [APP, [APP, z, y], x]"
+    )
+    kinds = match_model(name, model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100
