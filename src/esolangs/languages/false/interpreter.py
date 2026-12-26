@@ -11,11 +11,9 @@ Syntax and execution:
     ``{...}`` is a comment.
 
     Integers wrap to signed 32 bits, the width the specification gives ("all
-    variables (and also stack-items) are 32bits"), and ``/`` truncates toward
-    zero, as C and the 68000 the language was written on do.  A lambda is a span
-    into the source rather than a copied string, so ``ip`` stays a real offset
-    even inside one.  Values left on the stack at the end are not an error, as in
-    the 68000 compiler (Wouter's portable interpreter reports them).
+    variables (and also stack-items) are 32bits").  A lambda is a span into
+    the source rather than a copied string, so ``ip`` stays a real offset
+    even inside one.
 
 Input/output:
     ``^`` consumes the next Unicode character, including newlines; end of
@@ -24,15 +22,23 @@ Input/output:
     loop, which tests ``^`` against ``-1``.
 
 Errors:
-    ProgramError: An unterminated ``[``, ``"`` or ``{``, and a ``'`` at the
-    end of the source.
+    ProgramError: An unterminated ``[``, ``"`` or ``{``, a ``]`` that closes
+    nothing, and a ``'`` at the end of the source.
     HaltError: Popping an empty stack, dividing by zero, running a number as
-    a lambda, computing on a lambda, and reading an unset variable.
+    a lambda, computing on a lambda, reading an unset variable, ``ø`` past
+    the stack or below zero, and ``:`` or ``;`` on a number outside 0..25.
 
 Decisions:
-    * ``O`` is accepted as an ASCII spelling of ``ø``, which the spec's table
-      does not list: the command is non-ASCII, and a source that cannot
-      carry one has no other way to write it.
+    * ``O`` and ``B`` are accepted as ASCII spellings of ``ø`` and ``ß``,
+      which the spec's table does not list: the commands are non-ASCII, and
+      a source that cannot carry one has no other way to write it.
+    * ``/`` truncates toward zero, as C and the 68000 the language was
+      written on do.
+    * Values left on the stack at the end are not an error, as in the 68000
+      compiler (Wouter's portable interpreter reports them).
+    * ``,`` writes the low byte of its value ("write a character" gives no
+      width), so ``8364,`` prints ``¬``; ``^`` reads whole Unicode characters.
+    * `` ` `` (inline 68000 code) is ignored and pops nothing.
     * ``ø`` counts from zero, so ``0ø`` is ``$``: the description ("dup the
       nth stack item") does not say where the count starts.
     * A variable read before it is stored raises, since the spec gives no
