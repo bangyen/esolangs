@@ -16,8 +16,7 @@ bits a character a valid program can carry, only where a script in
 overcount, never leave one out) and an audit found it sound (2026-12-26,
 `notes/size-fresh-eyes/floors/`). Measured 2026-12-26 with `notes/counting/gap_area.py`
 on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), and in size round 4
-on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds; LaserFuck's
-row comes with its own build), ranked by
+on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), ranked by
 the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
@@ -47,6 +46,7 @@ the syntax gap where there is one:
 | Vertical bar | 5.1 / 4.2 / 4.0 | | |
 | REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
 | Caballo | 4.9 / 4.7 / 4.7 | | |
+| LaserFuck | 4.9 / 4.1 / 3.9 | | |
 | Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
 | Lorry | 4.8 / 3.8 / 3.4 | | |
 | Boolfuck | 4.8 / 4.5 / 4.4 | | |
@@ -194,11 +194,11 @@ names and items trimmed about 0.93 at n=8 at best.  artppeice: four-entry words 
 renames save 0.8% at n=12 only.  bit~: printing in place with the group slots kept 0.937 /
 0.958 / 0.987; (low, group bits) raced 0.976 / 1.000.
 Size round 4 (2026-12-26, notes/size-round-4/), the 10 largest gaps of the 82 generators
-not above (LaserFuck separately): 67tag, Monotonic Boolfuck, Lorry, BFStack and Vertical
-bar built (a next-zero
-tree whose leaves chain, 0.425 at n=12; the tree first and a rail of blank cells, 0.892
+not above: 67tag, Monotonic Boolfuck, Lorry, BFStack, Vertical bar and LaserFuck built
+(a next-zero tree whose leaves chain, 0.425 at n=12; the tree first and a rail of blank cells, 0.892
 at n=8; the tank counting the stock passes, 0.883 at n=8; a code for two rows, 0.744 at
-n=14; plain pages with banded detours, 0.815 at n=8), Boolfuck's base two and one
+n=14; plain pages with banded detours, 0.815 at n=8;
+odd chunks back on the row above and a run code ranked for each table, 0.872 on the 12), Boolfuck's base two and one
 characters shorter a node and a read (steps 574 -> 172 on div3 n=12). Ideas that do not
 clear, random geomeans at n=8 / 10 / 12 / 14 unless named. Caballo: segments folded by
 the low inputs, the constant after the fold, gaps coded mod 3 to 6 and five smaller
@@ -564,8 +564,10 @@ generator and the route still clears its bar.
 - **Fixed candidate lists:** BFStack's two-row codes, the shortest of four turns of
   0011 times offsets 1 and 2; Vertical bar's banded pages, fronts 1..n-2 by widths from
   the least that holds a page to the one where the first band holds every detour, cut at
-  the first whose two-band area cannot beat the best (2026-12-26).  A rule would pick
-  the turn from the pairs' counts and the width from the detours' sum.
+  the first whose two-band area cannot beat the best (2026-12-26); LaserFuck's run codes,
+  m = 4, 5, 6, 7, 8, 10, 12 lengths by split shifts -2..2, and the shipped code.  A rule would pick
+  the turn from the pairs' counts and the width from the detours' sum, and m from the
+  runs' lengths.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 

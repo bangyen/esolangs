@@ -75,7 +75,7 @@ notes = "The tree races the lookups by area and is built only when rows*(2n+1) i
 [ablations.run_lengths_20261225]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1968, unit = "cells" }
+source = { value = 1845, unit = "cells" }
 seed = 2
 budget = 30
 band = "fast"
@@ -83,7 +83,21 @@ rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "The strip of tests picks one chunk's text, a cell a run of equal answers, coded by its offset from -5 (+0 is one answer, +1 two, -1 three); one ring doubles in each input of a number. It replaces the grid that rewrote a chunk of cells a row: 0.672, 0.676 and 0.672 of the area of three random tables at n=12, 0.741 of random 1847 at n=14 (23,328 -> 17,280) and 0.927 over the 12 benchmark tables. Sparse tables lose (1.148 at n=8, 1.199 at n=12), as a run past seven costs nine cells a seven. Plain counts instead of signed offsets are 1.17-1.22; lengths up to 5, 8 or 9 all lose. A row takes about 120,000 steps at n=12, from 7,000."
+notes = "The strip of tests picks one chunk's text, a cell a run of equal answers, coded by its offset from -5 (+0 is one answer, +1 two, -1 three); one ring doubles in each input of a number. It replaces the grid that rewrote a chunk of cells a row: 0.672, 0.676 and 0.672 of the area of three random tables at n=12, 0.741 of random 1847 at n=14 (23,328 -> 17,280) and 0.927 over the 12 benchmark tables. Sparse tables lose (1.148 at n=8, 1.199 at n=12), as a run past seven costs nine cells a seven. Plain counts instead of signed offsets are 1.17-1.22; lengths up to 5, 8 or 9 all lose. A row takes about 120,000 steps at n=12, from 7,000. The witness was 1,968 cells until the stacked rows and ranked codes ([ablations.ranked_codes_20261226])."
+
+[ablations.ranked_codes_20261226]
+kind = "replay"
+baseline_revision = "6c9bf18a2bc31112d2f55708da55f0651bc2dc98"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 5040, after = 4914, unit = "cells" }
+seed = 2
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-26
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+notes = "Two changes to the run lengths. Every odd chunk's text comes back on the row above, so C chunks take C text rows, not C+1, and the last reader enters the strip on its own row; a reader that ends heading right keeps the old layout. Then the fixed code races, at splits shifted by up to two inputs, the codes of 4, 5, 6, 7, 8, 10 and 12 lengths ranked for the table: each splits its runs at the least cost, and three rounds rank the lengths by use, the commonest nearest the bias. Stacking alone is 0.970 over the 36 benchmark tables at n=8, 10 and 12 and 0.900 on the 48 random tables at n=8; the ranked codes on top of it 0.899 on the 36 (19 shorter, none longer) and 0.978 at n=8; both 0.872 (21 shorter) and 0.880, 0.936, 0.975 and 0.955 at n=8, 10, 12 and 14; none longer on constant or ignored-input tables at n=5 to 12 (notes/size-round-4/laserfuck/ship). The inputs ignored past the last kept one are now read and their cell cleared before the decoder: the run lengths had left them unread, and won so on the ignored-last tables at n=10 and 12 (1,452 and 3,024 cells, now 1,353 and 2,898). Generation at n=14 takes about 1 s, from 0.05."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -133,7 +147,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1814
+size = 1741
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -149,7 +163,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 888
+size = 854
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -168,8 +182,8 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [resource_evidence.execution]
 # Lookup rows and the snake are each crossed once and a tree path adds at most
-# its rows.  A chunk of about 2 sqrt(T) answers has at most that many runs, and
-# the index, no larger, is copied past each.
+# its rows.  A chunk of 2 sqrt(T) answers, or up to four times that at a shifted
+# split, has at most that many runs, and the index, no larger, is copied past each.
 growth = "linear"
 unit = "steps"
 

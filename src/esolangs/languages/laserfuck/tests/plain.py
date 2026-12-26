@@ -6,6 +6,8 @@ turns the beam at ``v`` onto the row that starts below it, and a leaf brings
 every input under zero, where it is not printed.
 """
 
+from esolangs.languages.laserfuck._runs import _FIXED, _chunk_inputs, _Code
+
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
@@ -46,9 +48,15 @@ def _apart(table: str) -> list[list[int]]:
     return [list(range(1 << depth)) for depth in range(n + 1)]
 
 
+def _fixed_code(_: str, kept: list[int]) -> list[tuple[_Code, int]]:
+    """The run lengths' one code, at the usual split."""
+    return [(_FIXED, _chunk_inputs(kept))]
+
+
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("subtree_ids", _apart),
     "weighted lookup": ("_laserfuck_lookup", ...),
     "runs": ("laserfuck_runs", ...),
+    "ranked codes": ("_runs._variants", _fixed_code),
 }
