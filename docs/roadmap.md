@@ -110,8 +110,8 @@ between junctions cannot hold answers, as a character that turns one pointer asi
 those that pass through too.
 2D-Reverse: at n=12 the table is 80% of the area.  Rows all as long as their mean, 146.5
 to the longest's 160, would save 8%, and three rows a cell 7% of the table before a larger
-decoder.  At n=10 the index line is 98 wide over a table of 83; matching them is 0.85, but
-takes 15 columns out of its blocks (2026-12-25).
+decoder.  A line wider than the drawing folds into bands since 2026-12-26 (0.774 at n=8,
+0.839 at n=10, 0.995 at n=12).
 Malbolge: the code has run around the table since 2026-12-25, 0.69 at n=14 and 0.55 at
 n=13; a random n=12 stays, its table's last cell being the end.  Three rows a cell would
 need the eight characters of every cell to lead to eight places, and eight does not
@@ -158,6 +158,26 @@ word and mark the row; the shipped word is the best size at n=8, 10 and 12, and 
 of 64 rows are 0.97 at n=14.  Whitespace: 97% is one binary number, and at n=8, where
 it is least, only 96 of 357 characters are anything else.
 
+Size round 3 (2026-12-26, notes/size-round-3/), ideas that do not clear, random geomeans
+at n=8 / 10 / 12 unless named.  Vines: a pair's prelude padded to its own climb, not the
+longest, 0.89999986 / 0.954 / 0.967, but with it on, climbs down past a digit saves only
+0.911 and fails its bar, and without that route it nets 0.988 (patch in
+notes/size-round-3/vines/); digits sown right 1.000 / 1.068 / 1.102; ground pairs side by
+side 0.989 / 1.000.  OwO: cells mod 3 hold 1.5 bits but are 0.886 at n=12 with
+the decoder free; mod 5 or 6 fall faster; the height raised in both passes 0.958 / 0.938 /
+0.925 at most; cells 5 and 6 as data give 12 rows a lap, not a power of two.  Back: the
+chunk route at m0-2..m0+2 0.990 / 0.982 / 0.976; codes for two chunk cells are 2.5
+characters a cell, as now; a polarity a row 1% to 2%; two columns a tree level 2.6% at
+most.  Tubes: the start row and outer column 0.920 / 0.952 / 0.973, with a bottom row 0.928
+at n=10; one climb side's detour shared with its down column cannot be built (a 0 entering
+from the right always goes down); the ◉ lane row and a pass-on-0 descent cannot go.
+Circuit Diagram: a function cannot take no input, and a second set of 16 sources is 1.07
+at n=12; step and choice in 11 columns 0.896 at n=8 before the rows they add; the choice
+inlined 0.97; 5- and 6-bit letters 0.99 at n=14.  Quassaunt: (high, within) raced 0.955 /
+1.000; `%%Evaluate` for `%%Evaluatereplace` 0.989 / 0.992 / 0.995; both 0.945 / 0.992;
+names and items trimmed about 0.93 at n=8 at best.  artppeice: four-entry words without
+renames save 0.8% at n=12 only.  bit~: printing in place with the group slots kept 0.937 /
+0.958 / 0.987; (low, group bits) raced 0.976 / 1.000.
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck:
@@ -180,9 +200,9 @@ a push costs 21 characters against 16 for a push of its own.  Bifunge: 68% of a
 random n=12 grid is the table at a cell a row, and no command pushes more than one
 bit, so only the other 32% can shrink.  A chute that pops the row's first half in
 unary, two columns for a comb of five, is 0.956; forks two rows high, not three,
-0.956; one comb whose chunks run out and back 0.959; the best together 0.909, and
-0.958 at n=14, before the joins between them (priced 2026-12-25,
-notes/bifunge-cells/).  A leaf that works out a two-input part from read bits takes about
+0.956 (priced 2026-12-25, notes/bifunge-cells/).  One comb whose leaves run out and back,
+its mux on a two-row ribbon, races since 2026-12-26: 0.798 at n=8, 0.899 at n=12, 0.944
+at n=14.  A leaf that works out a two-input part from read bits takes about
 0.9 cells a row before its routing, no more than 7% of the table, as with no dup or swap
 the bit read first cannot be dropped (2026-12-25).
 Blindfolded Arithmetic: 93% of a random n=12 program is 1,680 statements `b=b op r`, 6
