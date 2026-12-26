@@ -144,7 +144,9 @@ def _over(grid: _Grid) -> list[tuple[int, int]]:
     """
     right = max(col for _, col in grid) + 2
     right += (right - _CLEAR) % 2
-    rise = max(row + col for row, col in grid) + 2 - right
+    # Its stem stays ``|``: a ``\`` left above its seed would make it a digit of
+    # the memory size.  Ignored seeds at the right end alone can leave rise 1.
+    rise = max(max(row + col for row, col in grid) + 2 - right, 2)
     return [(rise + right - col, col) for col in range(right, _CLEAR, -2)]
 
 
@@ -158,9 +160,12 @@ def _writers(
     all do.
     """
     feed = int(value, 16) ^ 15
-    # The longest climb, and clear of the next pair's.
-    firsts = range(feed, len(cells), 16)
-    branch = max(len(_spelled(cell, feed, len(cells))) for cell in firsts) + 2
+    # The longest climb, and clear of the next pair's; each spelled once, so the
+    # band clears the very climb drawn.
+    climbs = {
+        cell: _spelled(cell, feed, len(cells)) for cell in range(feed, len(cells), 16)
+    }
+    branch = max(map(len, climbs.values())) + 2
     begin = branch + 2
     starts = [1, *(row + 2 + begin for row, _ in over)]
     (high, _, _, low), *spans = _pack(cells, starts, feed)
@@ -182,7 +187,7 @@ def _writers(
         _stamp(grid, row, col - 1, "\\|" if at < len(spans) else " |", "\\|")
         if at < len(spans):
             _put(grid, row + 1, col - 2, "\\")
-        climb = _spelled(cell, feed, len(cells))
+        climb = climbs[cell]
         _stamp(grid, row + 2, col - 1, "|", *climb.ljust(branch + 1, "|"))
         if nudges := climb.rfind("^") + 1:
             _stamp(grid, row + 2, col, "o", *"|" * (nudges - 1))
