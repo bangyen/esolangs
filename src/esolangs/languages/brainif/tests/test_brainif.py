@@ -54,19 +54,19 @@ class TestBrainIfBasicCommands:
         )
 
     def test_move_left_of_cell_zero_is_a_fresh_zero_cell(self) -> None:
-        code = ["if 0 increment", "if 1 left", "if 0 output", "if 1 output"]
+        code = ["if 0 increment", "if 1 move left", "if 0 output", "if 1 output"]
         assert run_and_capture(code) == "\x00"
 
     def test_left_of_zero_and_back_keeps_both_cells(self) -> None:
         """The grown cell and the start cell are distinct, in both engines."""
         code = [
             "if 0 increment",  # start cell -> 1
-            "if 1 left",  # grow: a new cell 0
-            "if 0 left",  # grow again
+            "if 1 move left",  # grow: a new cell 0
+            "if 0 move left",  # grow again
             "if 0 increment",
             "if 1 increment",  # leftmost -> 2
-            "if 2 right",
-            "if 0 right",  # back on the start cell
+            "if 2 move right",
+            "if 0 move right",  # back on the start cell
             "if 1 output",
         ]
         assert run_and_capture(code) == "\x01"
@@ -79,12 +79,12 @@ class TestBrainIfBasicCommands:
         """Writing one cell rebuilds the tape around it, dropping nothing."""
         code = [
             "if 0 increment",  # cell 0 -> 1
-            "if 1 right",  # to cell 1
+            "if 1 move right",  # to cell 1
             "if 0 increment",  # cell 1 -> 1
             "if 1 increment",  # cell 1 -> 2
-            "if 2 left",  # back to cell 0
+            "if 2 move left",  # back to cell 0
             "if 1 increment",  # cell 0 -> 2, rebuilding the tape around it
-            "if 2 right",
+            "if 2 move right",
             "if 2 output",  # cell 1 must still hold 2
         ]
         assert run_and_capture(code) == "\x02"
@@ -92,17 +92,17 @@ class TestBrainIfBasicCommands:
     def test_the_walk_out_and_back(self) -> None:
         """Walk out to cell 3 and back, marking each cell on the return."""
         code = [
-            "if 0 right",  # cell 1
-            "if 0 right",  # cell 2
-            "if 0 right",  # cell 3
+            "if 0 move right",  # cell 1
+            "if 0 move right",  # cell 2
+            "if 0 move right",  # cell 3
             "if 0 increment",  # cell 3 = 1
-            "if 1 left",  # cell 2
+            "if 1 move left",  # cell 2
             "if 0 increment",  # cell 2 = 1
-            "if 1 left",  # cell 1
+            "if 1 move left",  # cell 1
             "if 0 increment",  # cell 1 = 1
-            "if 1 left",  # cell 0, untouched
+            "if 1 move left",  # cell 0, untouched
             "if 0 output",
-            "if 0 right",  # cell 1 again
+            "if 0 move right",  # cell 1 again
             "if 1 output",
         ]
         assert run_and_capture(code) == "\x00\x01"
@@ -205,7 +205,7 @@ class TestContract(CycleContract, InputCursorContract, StateViewContract):
     halting_program: ClassVar[list[str]] = ["if 0 output"]
     looping_program: ClassVar[list[str]] = ["if 0 goto 1"]
     state_views: ClassVar[tuple[str, ...]] = ("ptr", "ip", "memory")
-    viewing_program: ClassVar[list[str]] = ["if 0 right", "if 0 output"]
+    viewing_program: ClassVar[list[str]] = ["if 0 move right", "if 0 output"]
 
 
 def test_malformed_command_lines_are_rejected() -> None:
@@ -235,6 +235,14 @@ def test_canonical_move_commands_remain_valid() -> None:
         )
         == "\x00\x01"
     )
+
+
+@pytest.mark.parametrize("word", ["inc", "right", "left"])
+def test_words_the_page_lacks_are_errors(word: str) -> None:
+    """Page: "Any other other instructions that aren't just an empty line will
+    throw an error"; only ``increment`` and ``move left/right`` are listed."""
+    with pytest.raises(esolangs.ProgramError):
+        execute("BrainIf", f"if 0 {word}\nif 1 output").unwrap()
 
 
 def test_nonpositive_goto_targets_are_rejected_by_run_and_vm() -> None:
@@ -273,7 +281,9 @@ def test_goto_without_a_target_is_rejected() -> None:
 
 
 def test_moving_right_over_an_existing_cell_does_not_grow_the_tape() -> None:
-    machine = _Machine(["if 0 right", "if 0 left", "if 0 right"], ScriptedIO())
+    machine = _Machine(
+        ["if 0 move right", "if 0 move left", "if 0 move right"], ScriptedIO()
+    )
     for _ in range(3):
         machine.step()
     assert (machine.ptr, machine.cells) == (1, (0, 0))

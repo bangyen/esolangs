@@ -29,10 +29,17 @@ def _parse(line):
     command = " ".join(words)
     if words[:1] == ["goto"] and len(words) == 2 and _number(words[1]) > 0:
         return _number(value), _number(words[1]) - 1
-    aliases = {"inc": "increment", "move left": "left", "move right": "right"}
-    command = aliases.get(command, command)
-    if command not in {"increment", "left", "right", "input", "output"}:
+    # The page's words only: "Any other other instructions ... will throw an error."
+    names = {
+        "increment": "increment",
+        "move left": "left",
+        "move right": "right",
+        "input": "input",
+        "output": "output",
+    }
+    if command not in names:
         raise ValueError
+    command = names[command]
     return _number(value), command
 
 
@@ -99,14 +106,18 @@ def _check(factory, lines, stdin):
 
 
 def check_raw_brainif():
-    commands = ("inc", "move left", "right", "goto 1", "input", "output")
+    commands = ("increment", "move left", "move right", "goto 1", "input", "output")
     lines = [f"if {value} {op}" for value, op in product((0, 1, 255), commands)]
     cases = [list(pair) for pair in product(lines, repeat=2)]
     cases += [
-        ["if 0 left", "", "if 0 inc", "if 1 output", "if 1 goto 8"],
+        ["if 0 move left", "", "if 0 increment", "if 1 output", "if 1 goto 8"],
         ["if 0 input", "if 255 increment", "if 0 output"],
         ["if 9 goto 0"],
         ["if 9 move up"],
+        # Words the page does not have.
+        ["if 0 inc"],
+        ["if 0 right"],
+        ["if 0 left"],
         ["if 9 increment extra"],
         ["if 0"],
         [],
@@ -117,13 +128,13 @@ def check_raw_brainif():
     # Exceed the host decimal cap in both parsed operand positions.
     huge = "1" * 5000
     for code in (
-        [f"if {huge} inc", "if 0 inc", "if 1 output"],
+        [f"if {huge} increment", "if 0 increment", "if 1 output"],
         [f"if -{huge} input", "if 0 output"],
         [f"if 0 goto {huge}"],
-        [f"if 1 goto {huge}", "if 0 inc", "if 1 output"],
+        [f"if 1 goto {huge}", "if 0 increment", "if 1 output"],
         [f"if 0 goto -{huge}"],
-        [f"if {huge}_ inc"],
-        ["if +\u0660_\u0660 inc", "if 1 output"],
+        [f"if {huge}_ increment"],
+        ["if +\u0660_\u0660 increment", "if 1 output"],
     ):
         _check(_Machine, code, "")
 
@@ -134,7 +145,9 @@ def check_raw_brainif():
                 self.code = [self.code[0], "if 0 output"]
 
     with pytest.raises(AssertionError):
-        _check(StaleGuard, ["if 0 inc", "if 1 output"], "")
+        _check(StaleGuard, ["if 0 increment", "if 1 output"], "")
     check_erasures(
-        _WORKSPACE, lambda f: _check(f, ["if 0 inc", "if 1 right"], ""), _Machine
+        _WORKSPACE,
+        lambda f: _check(f, ["if 0 increment", "if 1 move right"], ""),
+        _Machine,
     )

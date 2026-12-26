@@ -2,23 +2,32 @@
 
 Syntax and execution:
     One command a line: ``if <value> <command>`` runs when the cell equals the
-    value; commands increment, move, goto a line, read a byte, or output.
-    Cells are wrapping bytes: the page gives BrainIf "an identical memory
-    tape" to brainfuck, whose bytes wrap here (so ``if 256 ...`` never fires).
-    The guard reads the cell as it stands, so ``if 0 increment`` / ``if 1
-    increment`` both fire in one pass -- the language's behaviour, and a
-    reorder was reverted.
+    value; commands are ``increment``, ``move left``, ``move right``,
+    ``goto <line>``, ``input`` and ``output``.  The guard reads the cell as
+    it stands, so ``if 0 increment`` / ``if 1 increment`` both fire in one
+    pass -- the language's behaviour, and a reorder was reverted.
 
 Input/output:
-    ``input`` reads one byte, only when its guard passes.  Exhausted input
-    raises, so ``input`` at EOF ends with an error.
+    ``input`` reads one character, only when its guard passes; ``output``
+    prints one.
 
 Errors:
-    ProgramError: A line missing its operands, or ``goto 0`` ("line numbers
-    starting at 1"); raised when the line is reached, guard or not.
+    ProgramError: A line missing its operands, a command word the page does
+    not list, or ``goto 0`` ("line numbers starting at 1").
     InputExhaustedError: ``input`` at EOF.
 
 Decisions:
+    * Cells are wrapping bytes: the page gives BrainIf "an identical memory
+      tape" to brainfuck, whose bytes wrap here (so ``if 256 ...`` never
+      fires).
+    * ``input`` stores the character's code point mod 256, and ``output``
+      prints ``chr(cell)``, so 128-255 print as Latin-1.
+    * A malformed line raises when it is reached, guard or not, not before
+      the run.
+    * ``input`` at EOF raises: the page gives EOF no value.
+    * A guard is any integer literal (``+65`` and ``6_5`` are 65); one
+      outside 0-255 never fires.
+    * A ``goto`` past the last line ends the run.
     * ``move left`` at the leftmost cell grows the tape a zero cell on the
       left: the spec says nothing about the left edge, and cells left of
       the start are allowed.
@@ -62,14 +71,15 @@ type _State = tuple[int, int, Chunked[int]]
 #: ``target`` is meaningful only for ``goto`` and is zero otherwise.
 type _Line = tuple[int, str, int] | None
 
-_COMMANDS = ("increment", "inc", "right", "left", "move", "goto", "input", "output")
+#: The page's command words; any other line "will throw an error".
+_COMMANDS = ("increment", "move", "goto", "input", "output")
 
 
 def _parse(line: str) -> _Line:
     """Return the parsed form of one source line, or raise if malformed.
 
-    Commands are whole whitespace-delimited words; ``inc`` also names
-    ``increment``. Unknown commands raise ValueError, even on a false guard.
+    Commands are whole whitespace-delimited words.  Unknown commands raise
+    ValueError, even on a false guard.
     """
     line = line.strip()
     if not line:
@@ -112,7 +122,7 @@ def _parse(line: str) -> _Line:
             "malformed BrainIf line: " + line,
             "give the guarded command only its required operands",
         )
-    if command in _COMMANDS:
+    if command in ("increment", "input", "output"):
         return (value, command, 0)
     raise syntax_error(
         f"unknown BrainIf command {command!r}",
@@ -139,7 +149,7 @@ def _advance(state: _State, line: _Line, byte: int | None = None) -> _State:
     value, command, target = line
     current = get(cells, ptr)
     if current == value:
-        if command in ("increment", "inc"):
+        if command == "increment":
             # The tape is chunked (:mod:`esolangs.runtime.persistent`),
             # so a write rebuilds one chunk rather than the whole tape.
             cells = put(cells, ptr, (current + 1) % 256)
