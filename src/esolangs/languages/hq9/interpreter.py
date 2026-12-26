@@ -2,7 +2,7 @@
 
 Syntax:
     ASCII ``H`` and ``Q`` are case-insensitive. ``9`` prints the song and
-    ``+`` increments an unbounded accumulator. Other characters are ignored.
+    ``+`` increments an accumulator. Other characters are ignored.
 
 Input/output:
     No input is read. ``H`` prints "Hello, world!" followed by a newline.
@@ -14,6 +14,9 @@ Decisions:
     * H's text: the spec's `Print "hello, world"` links to the Hello,
       world! page and gives no punctuation.
     * 9's text: the spec names the song and no text.
+    * Characters other than the four instructions are ignored, and the
+      newlines and blank lines above are this package's: the page fixes no
+      layout.
 """
 
 from collections.abc import Mapping
