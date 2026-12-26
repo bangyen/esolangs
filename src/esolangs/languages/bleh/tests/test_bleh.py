@@ -8,7 +8,7 @@ from itertools import product
 import pytest
 
 from esolangs import ExecutionLimits, ExecutionResult, Language
-from esolangs.exceptions import InterpreterLimitError, ProgramError
+from esolangs.exceptions import HaltError, InterpreterLimitError, ProgramError
 from esolangs.languages.bleh._syntax import _Lazy
 from esolangs.languages.bleh.interpreter import _Machine, run
 from esolangs.registry import Catalog
@@ -50,6 +50,12 @@ def test_the_page_pattern_table(pattern: str, args: str, expected: str) -> None:
         f"^:std::io; main := f({args}); f : {pattern} = io::debug 1 : .. = io::debug 0;"
     )
     assert _out(code) == expected
+
+
+def test_a_function_with_no_patterns_crashes() -> None:
+    """Page: "``name;`` // Function with 0 patterns, this always crashes."""
+    with pytest.raises(HaltError, match="no branches"):
+        run("^: std::io;\nname;\nmain := name();", ScriptedIO())
 
 
 def test_a_forced_argument_is_read_once(monkeypatch) -> None:
