@@ -2,21 +2,24 @@
 
 Syntax:
     ``+`` flips the current bit, ``<`` and ``>`` move the pointer, and ``[ ]``
-    enclose a loop. ``,`` reads a bit and ``;`` writes one. Noncommands are
-    ignored.
+    enclose a loop. ``,`` reads a bit and ``;`` writes one.
 
 Execution:
-    The tape extends in both directions. A loop runs while the current bit
-    is 1.
+    A loop runs while the current bit is 1.
 
 Input/output:
-    Bits move least-significant first, eight to a byte. Unicode input is
-    reduced modulo 256, matching the package's byte interfaces. EOF supplies
-    zero bits, so a read never raises. A partial output byte is padded with
-    zero bits at halt.
+    Bits move least-significant first, eight to a byte ("little endian").
 
 Errors:
     ProgramError: Unbalanced brackets.
+
+Decisions:
+    * Noncommands are ignored.
+    * The tape extends in both directions.
+    * Input is reduced modulo 256 per character, matching the package's byte
+      interfaces.
+    * EOF supplies zero bits, so a read never raises.
+    * A partial output byte is padded with zero bits at halt.
 """
 
 from collections.abc import Mapping
