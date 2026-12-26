@@ -4,7 +4,7 @@ The page's title is "Would you rather read IRC logs while dying in a trench
 or die in a trench while reading IRC logs?".
 
 Syntax and execution:
-    The program is a grid of characters; ragged lines are padded with spaces.
+    The program is a grid of characters.
     Every layer is a copy of the grid with its own pointer, starting at the
     top-left heading right.  Layer 0, the bottommost, is running and its
     pointer moves one cell after each instruction; every other layer starts
@@ -15,7 +15,7 @@ Syntax and execution:
 Commands (``k`` is the layer executing, ``k+1`` the layer above it):
     ``!`` execute the cell under layer ``k+1``'s pointer, as layer ``k+1``
     ``^`` move layer ``k+1``'s pointer one cell, unless that layer is halted
-    `````` turn layer ``k``'s pointer clockwise
+    `` ` `` turn layer ``k``'s pointer clockwise
     ``,`` resume layer ``k+1``; skip the next cell if it was running
     ``.`` halt layer ``k+1``; skip the next cell if it was halted
     ``@`` skip the next cell if ``k`` is 0
@@ -41,6 +41,8 @@ Decisions:
     * A skip is layer 0's pointer moving twice.  A skip fired above layer 0
       raises: those pointers never move by themselves, so "next" is unset.
     * The page names no other characters; they do nothing.
+    * Ragged lines are padded with spaces to the longest line, which bounds
+      the grid.
     * ``?`` at EOF pushes 0, as popping an empty stack "returns 0"; the
       page gives input no EOF rule.
 """
