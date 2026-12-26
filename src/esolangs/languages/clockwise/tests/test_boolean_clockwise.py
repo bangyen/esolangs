@@ -13,9 +13,11 @@ from esolangs.languages.clockwise import generator as boolean
 from esolangs.languages.clockwise.generator import (
     _balance,
     _clockwise_banded,
+    _four_quarters,
     _shared_lanes,
     _there_and_back,
 )
+from esolangs.languages.clockwise.quarters import four_quarters
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
@@ -179,6 +181,29 @@ def test_one_entry_table_shares_the_lanes() -> None:
     assert program is not None
     for row, expected in enumerate(table):
         assert run_clockwise(program, row_bits(row, 4)) == expected
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        format(random.Random(1847).getrandbits(128), "0128b"),
+        format(random.Random(1848).getrandbits(32), "032b"),
+        # One 1, all 0s but the upper half: constants only, crossings forced.
+        "0" * 31 + "1" + "0" * 32,
+        "1" * 64 + "0" * 64,
+    ],
+)
+def test_four_quarters_share_the_lanes(table: str) -> None:
+    """A quarter each side's two countdowns, in 13 rows; raced only past its bound."""
+    inputs = len(table).bit_length() - 1
+    program = four_quarters(table)
+    assert len(program.splitlines()) == 13
+    for row, expected in enumerate(table):
+        assert run_clockwise(program, row_bits(row, inputs)) == expected
+    used = list(range(inputs))
+    assert _four_quarters(table, inputs, used, 10**6) == program
+    assert _four_quarters(table, inputs, used, 13 * (3 * len(table) // 8 + 100)) is None
+    assert _four_quarters(table, inputs, used[1:], 10**6) is None
 
 
 @pytest.mark.parametrize(("kept", "rows"), [((0, 1, 3, 4), 8), ((0, 2, 3, 4), 9)])

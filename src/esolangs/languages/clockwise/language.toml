@@ -47,7 +47,7 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 57540, after = 25808, unit = "cells" }
+source = { before = 57540, after = 23595, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -60,7 +60,7 @@ notes = "The four lanes stood on alternate rows because a climb past a join must
 kind = "replay"
 baseline_revision = "eb60c95268c1e61ea8a987ee17cd7d9194d6e3f0"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 73998, after = 25808, unit = "cells" }
+source = { before = 73998, after = 23595, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -73,7 +73,7 @@ notes = "The four-lane lookup (two gadget bands, n-1 input countdown, four westb
 kind = "replay"
 baseline_revision = "b1c4da321532138874dd71b4fff3716f9d82bbea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 45232, after = 25808, unit = "cells" }
+source = { before = 45232, after = 23595, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -86,7 +86,7 @@ notes = "Six of eleven rows were gadgets. The last gadget, half of them, now sta
 kind = "replay"
 baseline_revision = "29a0d0b617ea533bbdb74fc79e179cf621aadab7"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 39456, after = 25808, unit = "cells" }
+source = { before = 39456, after = 23595, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -99,7 +99,7 @@ notes = "Every gadget returns to where it began, so each but the last needed a w
 kind = "replay"
 baseline_revision = "dcb79fca0fcce776844aa9eeda4b96eac930ac5d"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 35072, after = 25808, unit = "cells" }
+source = { before = 35072, after = 23595, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -112,7 +112,7 @@ notes = "The table and the ring each had a countdown row, and the last gadget tw
 kind = "replay"
 baseline_revision = "af37320a7c9ff9777556bf8a655cf3c0b85a1cf2"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 30885, after = 25808, unit = "cells" }
+source = { before = 30885, after = 23595, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 2048, 4095]
@@ -120,6 +120,19 @@ scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 notes = "Each pair took three columns of five rows, two of them lanes that were mostly blank. Now the first input picks a half table: the upper as before on rows 0 to 4, the lower turned half a turn on rows 2 to 6, so both share the three lane rows, and row 7 takes the lower home. Pairs are placed west to east, a column taking the next of each half it can: the upper's lane must be above the lower's or the same, a + parts two ! unless the west is the upper's, and a constant keeps its parity. Random tables need a blank column one in 35. 7 rows cannot do: every row west to column 0 meets the upper's turn about, its tails or the lower's corner. It is the there-and-back route's at a larger size: two of its rings, so switched off with it; the one ring alone is 0.999 of the 12 tables beside it, and still wins below n=8 and where an input is ignored. Random tables (48/12/3/3): 1.000 at n=8, 0.875 at n=10, 0.838 at n=12, 0.829 at n=14, none larger; n=9 wins on 20 of 20. Added state: none."
+
+[ablations.four_quarters]
+kind = "replay"
+baseline_revision = "a1feb5284f0209178e0fcf7a0c9f0d92ae0ecb61"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 25808, after = 23595, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1024, 2048, 3072, 4095]
+scale = 1
+audited = 2026-12-26
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "Two halves shared three lane rows; now each side stacks two countdowns over four, the first two inputs picking a quarter: 13 rows of 3T/8 columns or more, not 8 of 3T/4. A's last round comes down through A' where A' has a + over a - (its - one or two east of its !, per pair), B' up through B alike, so both reach the lanes at 0. Lane rows alternate + and - between their !, so a way down may cross one of each and both still part their rows. Placement is first fit over a fixed list of moves, the one that places most in two more columns, taken only if three can follow: 1.115 of 3T/8 at n=10 to 14 (a 48-state beam: 1.075). Added state: four lane rows' last entry, parity, owed separator and three free cells; each half's next pair and wait. Ends 103-105 columns. Random tables (48/12/3/3): n=12 0.910, n=14 0.888; n=12 random 1847 25,808 -> 23,595 cells."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -160,7 +173,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 25740
+size = 23383
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -222,7 +235,7 @@ notes = "Equal subtables merge in twos on the way to a shorter lookup. Chars at 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 25808, unit = "cells" }
+source = { value = 23595, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]

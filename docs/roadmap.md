@@ -22,7 +22,7 @@ syntax gap where there is one:
 | --- | --- | --- | --- |
 | Line | 1,096 / 1,000 / 968 | | |
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
-| Clockwise | 20.0 / 19.8 / 19.7 | | |
+| Clockwise | 18.3 / 17.5 / 17.2 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | | |
 | Bitdeque | 9.1 / 7.1 / 6.5 | | |
@@ -269,7 +269,7 @@ Gaps against floors that count only useful programs
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
-| Clockwise | 1,292 / 5,169 cells | 1x | 20.0 / 19.7 |
+| Clockwise | 1,292 / 5,169 cells | 1x | 18.3 / 17.5 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 3.9 / 3.2 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
@@ -379,7 +379,14 @@ its digits alone carry 3.3 bits a character.
   128 SEEDs apart, while each read needs array 0's head first on the pool and then
   on the idle array, a whole number of laps of 23 a read.  The 48 source is near its fewest hops: no SEED count and array
   beats array 2's 11 `SPRINT`s a bit (`notes/sacv-gap2/`).
-- **Clockwise 20.0 by area**: 8 rows, 6.2T cells for a random table.  The first
+- **Clockwise 18.3 by area**: from n=10, where it is smaller, the first two inputs
+  pick a quarter table: each side stacks two countdowns over four shared lane rows,
+  13 rows of about 3T/8 columns (0.910 on the random tables at n=12, 0.888 at n=14,
+  2026-12-26, [ablations.four_quarters]).  A's last round comes down through A'
+  where A' has a `+` over a `-`, and lane rows alternate `+` and `-` between their
+  `!`, so a way down may cross one of each.  Its placement packs 1.115 of the least
+  width; a 48-state beam packs 1.075, 0.883 at n=12.  Below it, 8 rows, 6.2T cells
+  for a random table.  The first
   input picks a half table each side of three lane rows both share: the upper on rows
   0 to 4, the lower turned half a turn on rows 2 to 6, and row 7 brings the lower home
   (0.84 of five rows at n=12 and 14, 2026-12-26).  Seven rows cannot do: every row west
@@ -429,7 +436,7 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Quassaunt | 28.7 | 5.7 | 26% |
 | Vines | 27.9 | 8.6 | 6% |
 | Circuit Diagram | 26.9 | 6.2 | 3% |
-| Clockwise | 25.6 | 20.0 | 10% |
+| Clockwise | 25.6 | 18.3 | 10% |
 
 From n=8 to 12 the table grows 16x.  SLOW ACV MAMMALIAN grows 13x, Clockwise 12x and COD
 9.6x; the other twelve 7.1x or less, so their gaps fall most.  Malbolge's n=8 is all setup:
@@ -466,7 +473,10 @@ generator and the route still clears its bar.
   halves' pairs, each column the first of four placements (both, upper, lower,
   neither) whose rows clear the last `!` of each and its parity, with no
   backtracking (2026-12-26). A rule would place each pair from its own pattern and
-  its neighbour's.
+  its neighbour's.  The four quarters' lanes: first fit over a fixed list of
+  moves a column, the one that places most entries in two more columns, taken only
+  if three can follow (2026-12-26); a rule would place each column from its pairs'
+  kinds.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
