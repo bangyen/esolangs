@@ -107,7 +107,7 @@ file's declaration and enforces its stated budget, not a measured runtime.
 
 Coverage does not bound source size: the schemes count nodes and entries,
 so a total generator can still emit super-linear text.  `linearity.py` is the
-separate, registry-wide scaling contract the project enforces.  It measures
+separate, registry-wide scaling contract the project enforces. It measures
 characters per table entry past each generator's last route change and holds
 every generator to it except those the scaling audit or this
 document's `cap` and `exception` rows already exempt. Exceeding the bound is
@@ -122,65 +122,65 @@ A row of any other class may exceed that floor by more than a constant.
 
 - Fargo: the coefficient transform packs `w > n/2` bits a word, so its
   butterflies take `(T/w)(log2(w) + n - log2(w)) = T*n/w < 2T` word
-  operations.  A literal index at height `k` needs `O(log(k+1))` characters and
+  operations. A literal index at height `k` needs `O(log(k+1))` characters and
   at most `O(T/2**k)` nodes emit one, so their sum is `O(T)`.
 
 ## Proof schemes
 
-**Decision tree.**  Recursively split the table on an input.  A leaf emits its
+**Decision tree.** Recursively split the table on an input. A leaf emits its
 table bit; an internal node reads or tests that input and selects the matching
-child.  The recursion measure is the number of inputs left, so it terminates
-after at most `2**(n+1)-1` nodes.  Folding equal children, permuting inputs, or
-choosing a greedy order changes size, not coverage.  This proves every finite
+child. The recursion measure is the number of inputs left, so it terminates
+after at most `2**(n+1)-1` nodes. Folding equal children, permuting inputs, or
+choosing a greedy order changes size, not coverage. This proves every finite
 table for the generators marked `tree`.
 
-**Minterms.**  For each row whose output has the chosen polarity, emit the
+**Minterms.** For each row whose output has the chosen polarity, emit the
 conjunction of that row's literals, then combine the terms by the language's
-Boolean sum/selection operation.  There are at most `2**n` terms of length
-`n`; complements handle the opposite polarity.  This proves every finite
+Boolean sum/selection operation. There are at most `2**n` terms of length
+`n`; complements handle the opposite polarity. This proves every finite
 table for the generators marked `minterms`.
 
-**Finite lookup.**  Encode the `n` input bits as their row number and emit the
-finite table, or an equivalent chunked/DAG lookup.  Index formation takes `n`
-steps and the stored lookup has at most `2**n` entries.  This proves every
+**Finite lookup.** Encode the `n` input bits as their row number and emit the
+finite table, or an equivalent chunked/DAG lookup. Index formation takes `n`
+steps and the stored lookup has at most `2**n` entries. This proves every
 finite table when the language's addresses or program integers are unbounded;
 where this repository imposes a finite ceiling, the row is marked `cap`.
 
 A generator carries a ceiling exactly when some table inside the contract's
 arity range cannot finish under the suite's budget on an audited axis --
 output size, build time or execution time -- by the shipped construction,
-and a uniform lift (below) proves the program exists without it.  The
-ceiling is one named constant; reaching it refuses, never truncates.  A
+and a uniform lift (below) proves the program exists without it. The
+ceiling is one named constant; reaching it refuses, never truncates. A
 construction that is polynomial in the table and inside the budget gets no
 ceiling: super-linear growth there is an open scaling-audit cell for the linearity
-contract to hold, and a ceiling would hide it.  A refusal with no lift
-argument is `exception`, not `cap`.  Audited across every one:
+contract to hold, and a ceiling would hide it. A refusal with no lift
+argument is `exception`, not `cap`. Audited across every one:
 every other arity threshold is a route switch to a total construction or an
 unreachable invariant guard.
 
-**Parameterized tree.**  A no-input language receives each bit through an
-equal-width replacement of its run.  Embedding the runs at the internal
+**Parameterized tree.** A no-input language receives each bit through an
+equal-width replacement of its run. Embedding the runs at the internal
 nodes of a full decision tree gives the same induction as `tree`; equal width
-prevents program length from becoming an extra input.  A generator may use a
+prevents program length from becoming an extra input. A generator may use a
 smaller arithmetic construction, but the full tree is its coverage witness.
 
-**Parameterized lookup.**  A no-input language embeds each bit once through
+**Parameterized lookup.** A no-input language embeds each bit once through
 the same equal-width replacement, and the embedded bits address a finite
-stored table instead of routing a tree.  Index formation is one embedding per
+stored table instead of routing a tree. Index formation is one embedding per
 input and the table has `2**n` entries, so the `finite lookup` argument applies
 unchanged.
 
-**Parameterized construction.**  A language-specific arithmetic or geometric
+**Parameterized construction.** A language-specific arithmetic or geometric
 construction that embeds each input once and is proved total by its own row's
 qualification rather than by a scheme above.
 
-**Linear lookup.**  A finite lookup whose emitted program is also linear in the
-table length.  Coverage follows from `finite lookup`; the label only records
+**Linear lookup.** A finite lookup whose emitted program is also linear in the
+table length. Coverage follows from `finite lookup`; the label only records
 the size result.
 
-**Reduction.**  `essential_inputs` projects away ignored inputs.  Solving the
+**Reduction.**  `essential_inputs` projects away ignored inputs. Solving the
 smaller table and restoring the omitted, equal-width placeholders preserves
-every row.  This is only an optimization unless the cited inner construction
+every row. This is only an optimization unless the cited inner construction
 is itself total.
 
 **Size dispatch.** Some lookup rows ship a folded decision tree through a
@@ -294,9 +294,9 @@ read from the code rather than measured (the size contract in
 `tests/proofs/deep/linearity.py` cannot see a `log T` in twelve doublings).
 Each cell is a growth class and its unit: `linear` (size and time O(T)
 for every table), `T log T`, `T**2` or `2**T`; the Proof column's scheme is
-its argument.  The Evidence column says what backs it:
+its argument. The Evidence column says what backs it:
 `proved` (an argument for every table), `measured` (on the supported domain;
-no invariant bounds it) or `lower bound` (the language forces it).  Exactly
+no invariant bounds it) or `lower bound` (the language forces it). Exactly
 the rows short of `proved` are open on size or time in the scaling audit.
 Where a generator dispatches on table size, the cell describes the wide
 route.  `tests/proofs/test_ledger.py` checks the grammar and
@@ -309,7 +309,7 @@ top-level part of the VM snapshot the run ever changes, counted whole
 a preallocated tape or a self-modified program counts.  `poly n` grows at
 most x1.5 an input, `sqrt T` (`√T` up to a poly n factor)
 at most x1.75, `T**(2/3)` (likewise) at most x1.9, `linear` at most x2.15, and `T log T` (T cells of
-`log T`-bit values) at most x2.5.  [Locality](#execution-locality) bounds
+`log T`-bit values) at most x2.5. [Locality](#execution-locality) bounds
 the commands from below. A cap or exception row is held to
 its Execution class up to its cap, and excused when fewer than five arities
 halt there (Unary stops at n = 2).
@@ -459,11 +459,11 @@ alone.
   or supplying the table as extra input changes the generator contract.
 
 - Malbolge has 59,049 source cells and exactly eight valid decoded
-  instructions at each occupied cell.  Including shorter programs gives fewer
+  instructions at each occupied cell. Including shorter programs gives fewer
   than `sum(8**k for k in range(59050)) < 2**177148` distinct programs, while
-  the 18-input domain has `2**(2**18) = 2**262144` truth tables.  One program
+  the 18-input domain has `2**(2**18) = 2**262144` truth tables. One program
   computes at most one table, so some 18-input tables have no Malbolge program;
-  no generator can be total under this interpreter's language semantics.  The shipped
+  no generator can be total under this interpreter's language semantics. The shipped
   construction is described in the [Malbolge summary](#malbolge-bound),
   which gives the collision-free packed address map.
 

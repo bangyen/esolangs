@@ -235,7 +235,7 @@ def render_boolean_count_section() -> str:
             "The truth table is a binary string of length `2**n`,"
             " most-significant input",
             f"first; its length implies `n`, so it isn't passed separately."
-            f"  {sum(lang.backend is not None for lang in LANGUAGES.values())} of the",
+            f" {sum(lang.backend is not None for lang in LANGUAGES.values())} of the",
             "languages have such a generator, some covering only a"
             " documented subset of",
             "tables.",

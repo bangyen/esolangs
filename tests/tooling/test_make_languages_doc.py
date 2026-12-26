@@ -39,7 +39,7 @@ def test_readme_counts_match_the_registry() -> None:
     examples = module.render_examples_section()
     count = sum(lang.backend is not None for lang in module.LANGUAGES.values())
     assert f"each of the {count}\nlanguages with a boolean" in examples
-    assert f"  {count} of the" in module.render_boolean_count_section()
+    assert f". {count} of the" in module.render_boolean_count_section()
 
 
 def test_generators_live_in_their_language_packages() -> None:

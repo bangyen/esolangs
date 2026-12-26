@@ -408,7 +408,7 @@ Releases before 0.10.0 are described on the
 - **Breaking:** `save_program` takes the language first, as every other
   operation does, and refuses another language's artifact;
   `Language.save_program` binds it. Raw Whitespace text saved with
-  `normalize=True` no longer gains a trailing newline.  It now loads bytes, paths and streams as `run` and `dump_program` do.
+  `normalize=True` no longer gains a trailing newline. It now loads bytes, paths and streams as `run` and `dump_program` do.
 - **Breaking:** A bit count that does not match a template's inputs raises
   `ArgumentError` from `instantiate` and `fill`, as it does from `evaluate`;
   it was `TemplateError`. `Language(5)` raises `ArgumentError`, not
@@ -589,10 +589,10 @@ Releases before 0.10.0 are described on the
 ## 1.0.0
 
 - **Breaking:** `balance=True` picks the text layout fitting the smallest
-  on-screen square, max(columns, 2 x rows), then the shortest.  It minimized
+  on-screen square, max(columns, 2 x rows), then the shortest. It minimized
   |columns - rows| first, which rendered about twice as tall as wide and
-  could pick a far longer program to shave one column.  Most balanced text
-  programs change shape.  Rasters likewise rank by max(width, height) in
+  could pick a far longer program to shave one column. Most balanced text
+  programs change shape. Rasters likewise rank by max(width, height) in
   pixels, then area; Piet no longer returns a packed layout larger than its
   default.
 - **Breaking:** A name resolves punctuation-insensitively only by dropping
@@ -600,7 +600,7 @@ Releases before 0.10.0 are described on the
   `hq9++` ran Piet, brainfuck and HQ9+; they now raise
   `UnknownLanguageError`, which 0.15.0 claimed for Piet++.
 - **Breaking:** CPython's 4300-digit int/str cap and `OverflowError` raise
-  `InterpreterLimitError` (CLI exit 1).  The cap raised `ProgramError` (exit
+  `InterpreterLimitError` (CLI exit 1). The cap raised `ProgramError` (exit
   2) on valid programs; Fackward's `$` past `sys.maxsize` escaped bare.
 - **Breaking:** `CompressedText`'s optional arguments (`language`,
   `settings`, `limits`) are keyword-only, as usage.md promises.
@@ -628,14 +628,14 @@ Releases before 0.10.0 are described on the
 - **Breaking:** `run(isolated=)` and `generate(balance=)` must be `bool`.
 - **Breaking:** a program object's language tag must name a registered
   language and is stored canonically; its settings need a language and must
-  be valid for it.  Generated programs are immutable.  `Raster` and
+  be valid for it. Generated programs are immutable.  `Raster` and
   `CompressedText` refuse bad arguments with `ProgramError`/`ArgumentError`
   (they raised `TypeError`, `AttributeError` or bare `ValueError`).
 - **Breaking:** `eof_is_a_value` is true for Fish, thisthat, Piet, Piet++ and
   Unary; `VM.memory` is integer cells only (`[]` for Caballo, Crement and
   B-tapemark).
 - **Breaking:** numeric input reads ASCII decimal only (`1_0` and `٣` were
-  accepted).  An upscaled raster over 2^28 pixels raises `ArgumentError`.
+  accepted). An upscaled raster over 2^28 pixels raises `ArgumentError`.
 - **Breaking (CLI):** `help <unknown>` exits 2; a failed run's partial
   output gets no added newline on a pipe; `describe --spec --json` prints the
   spec as a JSON string.
