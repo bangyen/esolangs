@@ -2,6 +2,7 @@
 
 import contextlib
 import os
+import sys
 import time
 from collections.abc import Generator
 from pathlib import Path
@@ -177,6 +178,21 @@ def _repair_coverage_lock() -> Generator[None, None, None]:
     if lock is not None:
         with contextlib.suppress(RuntimeError):
             lock.release()
+
+
+@pytest.fixture(autouse=True)
+def _recursion_limit_is_restored() -> Generator[None, None, None]:
+    """Fail a test that leaks ``sys.setrecursionlimit`` into the next one.
+
+    Parsers size their depth caps from the limit, so a leaked 10,000 made a
+    later Shakespeare trigger pass its 3,000-deep nesting (run 51896846788).
+    """
+    before = sys.getrecursionlimit()
+    yield
+    after = sys.getrecursionlimit()
+    if after != before:
+        sys.setrecursionlimit(before)
+        pytest.fail(f"recursion limit leaked: {before} -> {after}")
 
 
 @pytest.fixture(autouse=True)
