@@ -714,6 +714,18 @@ and 20, removed interpreter, 2026-12-19).  No build is known to use them
 for every table; gating fresh-read guards does not: a halting row reads at
 most n bits, so T/n such guards need named gates passing 2^-k of rows with
 k >= n - 2 log n, n log n characters each.
+Three more routes fail (2026-12-25, removed interpreter, all rows at n = 5
+or 6). A conjunction spread over conditional skips gives a multiplexer of
+input bits, never the AND. One guard text shared across offsets loses a
+dimension per offset step, so it covers under twice its best term. An OBDD
+merge cannot be held: every register is the XOR of a fixed set of read
+events, so it is constant or flips under a one-bit flip at every row (all
+3,375 three-line programs over a fixed 15-line vocabulary, n = 6), and an
+OR of histories is insensitive at 11. Random tables are `Theta(T)`
+asymptotically: their 1-sets are unions of `O(2^n/(n log n))` flats of
+dimension `O(log n)` (n_0 uncomputed). Every table is `O(T log n)`. An
+`omega(T)` table needs `chars(f) >= c n log n W(f)` with conditional reads for
+a disperser-like f, together with a cover bound past Cohen–Shinkar's.
 
 ### Notes on individual languages
 

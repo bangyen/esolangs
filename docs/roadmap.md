@@ -432,8 +432,10 @@ Vandevelo, WII2D and Interprogck8 could each return with an uncapped
 and [removed languages](limitations.md#removed-languages) records why. Start
 only from an idea those walls do not cover.
 
-- **Vandevelo:** its generator took `O(T log n)`. Whether `O(T)` is possible is
-  open, and ruling it out would beat the best known DNF-of-parities bound.
+- **Vandevelo:** its generator took `O(T log n)`. Random tables are `Theta(T)`
+  asymptotically; whether the worst case is `O(T)` is open, and ruling it out
+  needs a DNF-of-parities bound past Cohen–Shinkar's plus its extension to
+  conditional reads.
 - **WII2D:** no near-optimal fold rule.
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
