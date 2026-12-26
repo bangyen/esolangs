@@ -99,6 +99,8 @@ def test_random_programs_match_the_model() -> None:
         "[1 (0)] [(0) 1] [(2) 0 1]",
     ]
     corpus = [*model.programs(203257, 1500, examples), *generated("Backstroke", 1, 60)]
+    # One parenthesis is no marked element: ours printed these until 2026-12-26.
+    corpus += [(code, "") for code in ("[(0) 1)]", "[1) (0)]", "[(1 (0)]", "[(0) (1]")]
     # Control: a copy whose pointer stays put when its instruction moves.
     broken = broken_copy(model, "self.pos = s + p", "self.pos = s + k")
     kinds = match_model("Backstroke", model.run, corpus, 1500, control=broken)
