@@ -38,6 +38,8 @@ Decisions:
     * The truth machine does not work as printed, and stays unrepaired: on
       ``1`` it prints ``1`` and then ``.`` forever, and on ``0`` it prints
       ``0`` and never halts, as it has no ``_``.
+    * ``,`` at EOF raises InputExhaustedError: the page gives EOF no value,
+      and the raise is what ends its cat example.
 """
 
 from __future__ import annotations
