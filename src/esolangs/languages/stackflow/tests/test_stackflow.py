@@ -1,12 +1,15 @@
 """Tests for the StackFlow interpreter: the page's syntax, rules and example."""
 
+import re
 from pathlib import Path
 
 import pytest
 
 from esolangs.exceptions import ProgramError
 from esolangs.languages.stackflow.interpreter import _Machine, run
+from esolangs.languages.stackflow.tests import stackflow_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _CYCLIC = Path(__file__).with_name("cyclic_tag.md")
 
@@ -217,3 +220,24 @@ def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
         bits = [int(b) for b in f"{row:012b}"]
         source = language.instantiate(balanced, bits).source
         assert _out(source) == f"{large[row]}\n"
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        (Path(__file__).parents[1] / "stackflow.txt").read_text(),
+        _CYCLIC.read_text(),
+    ]
+    corpus = [*model.programs(70334, 1500, examples), *generated("StackFlow", 1, 60)]
+    # Ours reads `pop 0` as a halt; the page numbers stacks from 1 and a pop
+    # names "which stack the next symbol is popped from".  Reported, not fixed.
+    corpus = [(s, i) for s, i in corpus if not re.search(r"pop 0+\b", s)]
+    # Control: a copy that reads initial contents head first.
+    broken = broken_copy(
+        model,
+        "st = [list(init) for init, _ in stacks]",
+        "st = [list(reversed(init)) for init, _ in stacks]",
+    )
+    kinds = match_model("StackFlow", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

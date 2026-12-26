@@ -57,12 +57,13 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/kxgxyo/tests/test_kxgxyo.py::test_page_stack_example_sums_to_twelve",
     "src/esolangs/languages/kxgxyo/tests/test_kxgxyo.py::test_page_loop_example_keeps_adding_to_the_peeked_top",
     "src/esolangs/languages/kxgxyo/tests/test_kxgxyo.py::test_print_and_halt",
+    "src/esolangs/languages/kxgxyo/tests/test_kxgxyo.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]

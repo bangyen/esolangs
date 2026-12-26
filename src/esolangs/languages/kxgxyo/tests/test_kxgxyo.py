@@ -1,6 +1,7 @@
 """Tests for the kxgxyo interpreter."""
 
 import random
+from pathlib import Path
 
 import pytest
 
@@ -11,8 +12,10 @@ from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import input_weights
 from esolangs.languages.kxgxyo.interpreter import _execute, _Machine
 from esolangs.languages.kxgxyo.lookup import eight_rows, four_rows, weighted_kxgxyo
+from esolangs.languages.kxgxyo.tests import kxgxyo_model as model
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.generator_support import assert_two_classes_of_six
 from tests.support.witness_tables import row_bits
 
@@ -226,3 +229,18 @@ def _check_walks() -> None:
                 stdin = esolangs.encode_inputs("kxgxyo", row_bits(row, n))
                 output = esolangs.run("kxgxyo", code, stdin=stdin).unwrap().output
                 assert esolangs.read_answer("kxgxyo", output) == table[row], (n, row)
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        "k 5 k 7 x",
+        "k 3 z k 1 x r",
+        " ".join((Path(__file__).parents[1] / "kxgxyo.txt").read_text().split()),
+    ]
+    corpus = [*model.programs(201297, 1500, examples), *generated("kxgxyo", 1, 60)]
+    # Control: a copy whose `x` subtracts.
+    broken = broken_copy(model, "stack[-1] += b", "stack[-1] -= b")
+    kinds = match_model("kxgxyo", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

@@ -2,6 +2,7 @@
 
 import re
 from itertools import pairwise
+from pathlib import Path
 from random import Random
 
 import pytest
@@ -20,8 +21,10 @@ from esolangs.languages.markont.generator import (
     _wrap,
 )
 from esolangs.languages.markont.interpreter import _Machine, run
+from esolangs.languages.markont.tests import markont_model as model
 from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.generator_support import row_bits
 
 _PAGE = """
@@ -319,3 +322,25 @@ def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
     assert balance_score(str(artifact.source))[0] == 46
     for row in range(0, 256, 5):
         assert artifact.evaluate(row_bits(row, 8)).answer == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    page = """when ( A < 3 ) { BUY 3 A LIMIT 3 BUY 1 A LIMIT 4 BUY 4 A LIMIT 5
+        BUY 1 A LIMIT 6 BUY 5 A LIMIT 7 SELL 1 A MARKET } when ( A > 6 ) {
+        SELL 2 A LIMIT 7 SELL 7 A LIMIT 6 SELL 1 A LIMIT 5 SELL 8 A LIMIT 4
+        SELL 2 A LIMIT 3 BUY 1 A MARKET }"""
+    examples = [
+        " ".join(page.split()),
+        " ".join((Path(__file__).parents[1] / "markont.txt").read_text().split()),
+    ]
+    corpus = [*model.programs(138325, 1500, examples), *generated("Markont", 1, 60)]
+    # Control: a copy where a LIMIT order trades at its own price, not B's.
+    broken = broken_copy(
+        model,
+        "            last[sy] = b\n",
+        "            last[sy] = b if price is None else price\n",
+    )
+    kinds = match_model("Markont", model.run, corpus, 1000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

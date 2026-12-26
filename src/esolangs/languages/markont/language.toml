@@ -66,7 +66,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/markont/tests/test_markont.py::test_page_example_ends_at_four",
@@ -74,6 +74,7 @@ tests = [
     "src/esolangs/languages/markont/tests/test_markont.py::test_a_sell_takes_the_highest_crossed_buy",
     "src/esolangs/languages/markont/tests/test_markont.py::test_a_buy_takes_the_lowest_crossed_sell",
     "src/esolangs/languages/markont/tests/test_markont.py::test_crossing_a_market_order_halts",
+    "src/esolangs/languages/markont/tests/test_markont.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]

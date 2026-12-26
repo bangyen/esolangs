@@ -116,13 +116,14 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_page_syntax_example_parses",
     "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_pushes_onto_an_unpopped_stack_print",
     "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_page_cyclic_tag_example_runs_without_halting",
     "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_a_self_pushing_floor_discards_what_is_under_it",
+    "src/esolangs/languages/stackflow/tests/test_stackflow.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]
