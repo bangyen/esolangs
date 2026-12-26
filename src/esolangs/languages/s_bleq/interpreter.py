@@ -39,6 +39,12 @@ Decisions:
     * A store to ``-2`` is dropped: the page gives the input port no
       write.  The read still consumes a character, so ``-2 0 0`` skips one;
       the generator's constant programs open with it.
+    * ``-3`` prints ``chr(value & 0xFF)``, ``-2`` reads a character's code
+      point (the page: "next byte"), and reading ``-1`` gives the running
+      instruction's address; the page says only "outputs value" and "IP".
+    * Zero at EOF, ``-2`` twice as one read, a ``-3`` instruction only
+      printing, the memory model and the halts above are this package's; the
+      page names none of them.
 """
 
 from collections.abc import Mapping, Sequence
