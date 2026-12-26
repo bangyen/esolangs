@@ -42,4 +42,4 @@ def test_constants_read_every_byte_and_print_one_digit() -> None:
             assert (steps, io.getvalue()) == (commands, bit)
             assert (machine.state.remaining, io.past_end) == (0, 0)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Boolfuck") == 16141
+    assert three_input_corpus_size("Boolfuck") == 15421

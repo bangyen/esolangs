@@ -11,10 +11,10 @@ its answers by count ([ablations.class_weights]); a negative weight walks on a
 (:mod:`.walk`).
 
 Size:
-    At most 2T + 23*2^b + 2^(m+1) + 11m - 9 chars (b = max(0, (n-3)//2),
-    m = n - b), O(T); n=10 parity: 140 chars, n=10 random 1847: 2,044 chars,
-    n=16 random 1847: 101,793 chars.
-    n=12 majority: 184 chars, against 6,641 by row.
+    At most 2T + 21*2^b + 2^(m+1) + 10m - 9 chars (b = max(0, (n-3)//2),
+    m = n - b), O(T); n=10 parity: 140 chars, n=10 random 1847: 2,023 chars,
+    n=16 random 1847: 101,657 chars.
+    n=12 majority: 172 chars, against 6,603 by row.
 
 Decisions:
     Retired under the 12 benchmark tables' bar: storing the complement of a
@@ -41,7 +41,7 @@ _PRINT = ";[+];;;+;;+;;"
 def _depth(m: int) -> int:
     """Branch levels for ``m`` essential inputs: ``(m - 3) // 2``, at least 0.
 
-    It balances about 22 chars a branch against the halved walk and return: on
+    It balances about 20 chars a branch against the halved walk and return: on
     40 random tables an arity the shortest depth from m=5 to 16.
     """
     return max(0, (m - 3) // 2)
@@ -55,9 +55,10 @@ def _stored(entries: str) -> str:
 def _branch(entries: str, weights: Sequence[int], left: int) -> str:
     """Store the block that the next ``left`` essential inputs select.
 
-    Input cell ``P`` and else flag ``P-1``: the one side starts on the cleared
-    flag and ends with a zero to its left, so the else test there is skipped;
-    the else side steps onto that zero to end.
+    Input cell ``P`` and else flag ``P-1``, which padding bit 5 sets: the one
+    side clears ``P`` with bits 6 and 7 and stores from it, a zero to its left
+    and the flag left of every block, so the else test there is skipped; the
+    else side clears the flag with them and steps back onto ``P``.
     """
     if not left:
         return _stored(entries)
@@ -66,13 +67,16 @@ def _branch(entries: str, weights: Sequence[int], left: int) -> str:
     half = len(entries) // 2
     one = _branch(entries[half:], weights[1:], left - 1)
     zero = _branch(entries[:half], weights[1:], left - 1)
-    return f",<,,,,,,,+>[+<+{one}]<[+{zero}<]>"
+    return f",<,,,,,>[,,{one}]<[,,>{zero}<]>"
 
 
 def _walked(weights: Sequence[int], size: int) -> str:
-    """Move right by each set input's weight, then back ``size`` and print."""
+    """Move right by each set input's weight, then back ``size`` and print.
+
+    A set input's cell is left 1 behind the head, which never reads it again.
+    """
     reads = "".join(
-        "," + "+" * (weight < 0) + "[+" + ">" * abs(weight) + "],,,,,,,"
+        "," + "+" * (weight < 0) + "[" + ">" * abs(weight) + "],,,,,,,"
         if weight
         else _SKIP
         for weight in weights
