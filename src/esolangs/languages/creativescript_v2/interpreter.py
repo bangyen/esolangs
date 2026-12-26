@@ -18,9 +18,9 @@ Input/output:
     raw text: ``say!`` and ``out!`` add no newline.
 
 Errors:
-    ProgramError: an empty program, an unknown command, a wrong operand count, an operand that
-    is an integer literal where a variable is required, or a variable named
-    like an integer.
+    ProgramError: an empty program, an unknown command, a wrong operand
+        count, an operand that is an integer literal where a variable is
+        required, or a variable named like an integer.
     InputExhaustedError: ``in!`` at EOF.
     ArgumentError: an input token that is not an integer.
     HaltError: a variable read before it is set, and ``div!``/``mod!`` by 0.
