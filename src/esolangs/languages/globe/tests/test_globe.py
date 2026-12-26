@@ -171,6 +171,7 @@ def test_balance_may_leave_the_counted_route() -> None:
         assert esolangs.read_answer("Globe", _output(native)) == expected
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     examples = [

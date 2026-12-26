@@ -178,7 +178,7 @@ def _cases() -> list[tuple[str, list[int], int]]:
     return cases
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_halting_is_decided_in_polynomial_time() -> None:
     wrong = blind_wrong = 0
     ends: Counter[str] = Counter()

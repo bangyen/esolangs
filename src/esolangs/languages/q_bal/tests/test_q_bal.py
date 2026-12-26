@@ -296,6 +296,7 @@ def test_the_string_table_answers_every_row() -> None:
         assert _out(code, "\n".join(f"{row:09b}") + "\n").strip() == table[row]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
     examples = [_STRINGS, _SQUARE + "7 -> square\nsquare -> out"]

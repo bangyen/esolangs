@@ -71,6 +71,7 @@ def test_input_other_than_a_bit_raises() -> None:
         _out("?", "2")
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-19) agrees on random, mutated and generated programs."""
     name = (

@@ -71,6 +71,7 @@ def test_non_binary_input() -> None:
         run("?10I", ScriptedIO("2"))
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     examples = ["LI(LI)", "``li`li", "?(LO(LO)1)0", "``?```lo`lo10"]

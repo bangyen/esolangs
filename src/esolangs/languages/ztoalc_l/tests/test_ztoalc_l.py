@@ -139,6 +139,7 @@ def test_the_machine_steps_and_halts_at_line_one() -> None:
     assert machine.variables == {"x": 1}
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-21) agrees on random, mutated and generated programs."""
     examples = [

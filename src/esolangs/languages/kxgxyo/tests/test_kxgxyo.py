@@ -231,6 +231,7 @@ def _check_walks() -> None:
                 assert esolangs.read_answer("kxgxyo", output) == table[row], (n, row)
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     examples = [

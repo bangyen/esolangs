@@ -81,6 +81,7 @@ def test_the_list_answers_at_every_run() -> None:
             assert "".join(answers) == table
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
     examples = ["*", r"main = *main\.main/.?;"]

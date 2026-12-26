@@ -180,6 +180,7 @@ def test_walks_answer_every_row() -> None:
     assert len(esolangs.generate(NAME, adjacent).source) == 259
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     examples = [

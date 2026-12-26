@@ -157,6 +157,7 @@ def test_a_table_past_its_names_spells_runs_by_their_halves() -> None:
         assert artifact.evaluate(bits).answer == table[row]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
     examples = [

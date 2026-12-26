@@ -76,6 +76,7 @@ def _ours(code: str, cap: int) -> tuple[str, str]:
     return "cap", machine.answer or ""
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     rng = random.Random(1220)
     pieces = ["10", "11", "00", "01", ";", " ", "1", "x"]
