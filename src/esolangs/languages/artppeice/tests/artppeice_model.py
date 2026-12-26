@@ -5,8 +5,7 @@ Decisions are built in: quits print with no separator (the copy ended each
 with a newline); renaming onto another existing queue halts (the copy
 overwrote it); the cyclic-tag rule ``-!- <1> bits`` is an error (the copy
 read it as ``<1> bits``); and only a final newline may be blank (the copy
-skipped every blank line).  Three more readings are ours, which our docstring
-states but does not list as Decisions: each form is spelled with single
+skipped every blank line).  Three more of our Decisions are built in: each form is spelled with single
 spaces and nothing around it (the copy allowed any whitespace), a ``<N>``
 name may hold ``<`` (the copy refused it), and an empty program is an error
 (the copy looped forever).

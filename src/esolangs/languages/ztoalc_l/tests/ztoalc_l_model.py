@@ -13,8 +13,8 @@ readings are built in, none decided by the page:
   read EOF as -1.  The model reports ``eof``.
 
 The copy parsed a line only when it ran; ours rejects a malformed line at
-load.  The page does not say, and our docstring does not name it, so the
-test leaves out programs with a line the model's parser rejects.
+load.  The page does not say; it is our Decision, which the copy does not
+follow, so the test leaves out programs with a line the model's parser rejects.
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its one loop.

@@ -34,13 +34,12 @@ def _entries(name: str) -> set[str]:
 _ALL = all_triggers()
 
 
-_SAMPLED = _ALL[::5]
-
-
+# Every trigger, not a sample: a fifth hid two stale ones (ZTOALC L's jump,
+# Piet's EOF) for days, and the file runs in 1.1 s serially (2026-12-26).
 @pytest.mark.parametrize(
     ("name", "trigger"),
-    _SAMPLED,
-    ids=[f"{name}-{t['expect']}-{i}" for i, (name, t) in enumerate(_SAMPLED)],
+    _ALL,
+    ids=[f"{name}-{t['expect']}-{i}" for i, (name, t) in enumerate(_ALL)],
 )
 def test_the_trigger_does_what_the_spec_says(
     name: str, trigger: dict[str, object]
