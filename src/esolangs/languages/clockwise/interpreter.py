@@ -13,9 +13,21 @@ Input/output:
     bits print one byte.
 
 Errors:
-    ProgramError: An empty program, or the pointer walking off the edge
-    (the page names no wrap, only the halt at the origin).
+    ProgramError: An empty program, or the pointer walking off the edge.
     InputExhaustedError: ``.`` with no input bits at all (EOF).
+
+Decisions:
+    * Each input character pushes its code point in binary, MSB first,
+      padded to seven bits; a code point above 127 pushes more than seven.
+    * A character other than the eight commands is a nop, like the space.
+    * Parity bits short of seven when the run halts are dropped.
+    * Ragged rows are padded with spaces to the longest row.
+    * An empty program is a ``ProgramError``: there is no northwesternmost
+      character to start on.
+    * The pointer leaving the grid is a ``ProgramError``: the page names no
+      wrap, only the halt at the origin.
+    * ``.`` with an empty input queue raises ``InputExhaustedError``: the
+      page gives no value for a dequeue from an empty queue.
 """
 
 from __future__ import annotations
