@@ -15,27 +15,28 @@ bits a character a valid program can carry, only where a script in
 `notes/counting/grammar/` counts every program that could compute the table (it may
 overcount, never leave one out) and an audit found it sound (2026-12-26,
 `notes/size-fresh-eyes/floors/`). Measured 2026-12-26 with `notes/counting/gap_area.py`
-on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), ranked by the
-syntax gap where there is one:
+on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), and in size round 4
+on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds; LaserFuck's
+row comes with its own build), ranked by
+the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
 | Line | 1,081 / 995 / 966 | | |
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
 | Clockwise | 18.3 / 17.5 / 17.2 | | |
+| 67tag | 15.5 / 15.4 / 15.4 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
-| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | | |
-| Bitdeque | 9.1 / 7.1 / 6.5 | | |
-| Suffolk | 8.4 / 7.7 / 7.5 | | |
-| Markont | 8.1 / 7.8 / 7.7 | | |
 | cheeseburger | 8.0 / 5.7 / 4.9 | | |
 | StackFlow | 7.9 / 6.2 / 5.6 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
+| Markont | 8.1 / 7.8 / 7.7 | 7.46 / 7.13 / 7.02 | `markont.v2.py`, `markont_check.v2.py` |
 | Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
 | artppeice | 6.5 / 3.8 / 2.9 | | |
 | Tubes | 6.4 / 5.7 / 5.4 | | |
+| Suffolk | 8.4 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
 | Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
 | 2D-Reverse | 6.0 / 5.2 / 5.0 | | |
 | Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
@@ -43,8 +44,18 @@ syntax gap where there is one:
 | Quassaunt | 5.7 / 2.4 / 1.3 | | |
 | Back | 5.4 / 4.9 / 4.8 | | |
 | bit~ | 5.3 / 4.9 / 4.7 | | |
+| Vertical bar | 5.1 / 4.2 / 4.0 | | |
+| REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
+| Caballo | 4.9 / 4.7 / 4.7 | | |
+| Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
+| Lorry | 4.8 / 3.8 / 3.4 | | |
+| Boolfuck | 4.8 / 4.5 / 4.4 | | |
+| im a queue | 4.8 / 4.6 / 4.6 | | |
 | SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | 3.9 / 3.2 / 2.9 | `slow_acv.py`, `slow_acv_check.py` |
+| Blindfolded Arithmetic | 9.1 / 8.9 / 8.8 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
+| BFStack | 3.8 / 3.3 / 3.1 | | |
 | Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
+| Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
 | Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
 
 The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
@@ -53,15 +64,18 @@ overwritten unread, two on stage (0.67 at most); Chicken, a line of k words is 8
 characters; COD, local rules of a reached corridor counted on worst-case strips;
 BrainIf, `if V CMD` lines with V 0 to 255 and gotos past the end merged; Bifunge, a
 character's parity alone; OwO, a stretch between jumps as one clamp function a cell;
-Vines, paths that do not depend on values, unreached cells blank. Chicken's and
+Vines, paths that do not depend on values, unreached cells blank; Blindfolded
+Arithmetic, statements by effect up to swapping independent neighbours (1.50 bits a
+character); Bitdeque, tokens at their shortest spelling, a GOTO by its target clamped
+past the end; Suffolk, a run cut at its (n+1)-th `,`, dead dots deleted; Markont,
+tokens rejoined canonically, each charged its length (v2 scripts, sound by an
+exhaustive check at small lengths with controls caught, `notes/floor-repair/`). Chicken's and
 BrainIf's floors are one less than their scripts', which charge a last newline the
 parser does not need. Kept on the alphabet floor: Line (drawings whose strokes touch
 go uncounted), Clockwise (its count is the alphabet's), Collatz Multiverse (0.93x, below
-it), and five whose scripts the audit found unsound: Blindfolded Arithmetic (the root
-search runs past the generating function's pole: 1.50 bits a character, not 2.33),
-Bitdeque (it returns its bound, 1 to 7 characters high), Suffolk (a step may hold
-several useful `.`), Markont (no term for where the template's slots sit) and StackFlow
-(rules named 0, 1 or `$` keep their names, an unchecked allowance).
+it), and StackFlow, whose script the audit found unsound (rules named 0, 1 or `$` keep
+their names, an unchecked allowance) and whose v2's claim that one encoding fixes every
+row is checked on samples only.
 
 Quassaunt's programs are no longer than before: since a character may name eight rows
 (2026-12-25) they use 306 characters, not 50, which lowers its floor and puts it here
@@ -101,8 +115,9 @@ lines to land on, 1,792 characters of some 5,000 at n=12. Through n=10 eight row
 load with no jump after a bank are shorter (0.85 at n=8).
 Monotonic Boolfuck: a
 word has had no blank cells since 2026-12-25, 1.5 characters a row, and no word
-at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/); the rest at n=12 is 1,250
-characters, five a shifted cell and 20 a node.
+at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/). Since 2026-12-26 the
+tree reads the first inputs and the last walk right over blank cells, with no ruler set
+or walked back (0.892 at n=8, 0.956 at n=12).
 Tubes: the table is junctions in the code since 2026-12-25, two rows a cell. The margin
 round it is 23% of the area at n=12 and 57% at n=8, where 10% off takes three lines; the
 start's row and the right-hand column are two, 0.92, and no third is known. The lanes
@@ -178,6 +193,33 @@ inlined 0.97; 5- and 6-bit letters 0.99 at n=14. Quassaunt: (high, within) raced
 names and items trimmed about 0.93 at n=8 at best.  artppeice: four-entry words without
 renames save 0.8% at n=12 only.  bit~: printing in place with the group slots kept 0.937 /
 0.958 / 0.987; (low, group bits) raced 0.976 / 1.000.
+Size round 4 (2026-12-26, notes/size-round-4/), the 10 largest gaps of the 82 generators
+not above (LaserFuck separately): 67tag, Monotonic Boolfuck, Lorry, BFStack and Vertical
+bar built (a next-zero
+tree whose leaves chain, 0.425 at n=12; the tree first and a rail of blank cells, 0.892
+at n=8; the tank counting the stock passes, 0.883 at n=8; a code for two rows, 0.744 at
+n=14; plain pages with banded detours, 0.815 at n=8), Boolfuck's base two and one
+characters shorter a node and a read (steps 574 -> 172 on div3 n=12). Ideas that do not
+clear, random geomeans at n=8 / 10 / 12 / 14 unless named. Caballo: segments folded by
+the low inputs, the constant after the fold, gaps coded mod 3 to 6 and five smaller
+changes, 0.908 / 0.961 / 0.988 / 0.996, the 12 tables 0.905; the walk's last `pq` and the
+summed lookup's pops 0.987 and 0.989 on the 12; all together 0.883 on the 12, none alone.
+A dense table cannot go below a character a row: values are read only by counting them
+down. REFRACTRAN: primes ranked by use 0.961 / 0.955 / 0.973 / 0.931 (the 12 tables
+0.976); with a free pattern a group 0.951 / 0.941 / 0.941 / 0.923; a prime in the root
+and every decoder numerator so the last scan leaves backward, with the ranking, cuts 14
+of 36 benchmark programs' steps to 0.82-0.83 but 0.929 by geomean, under the speed bar
+(patch notes/size-round-4/refractran/). im a queue: a two-cell marker whose windows tile
+the table, no line-up zeros, 0.996 / 0.950 / 0.922 / 0.906, the 12 tables 0.981; every
+split of the rows of words raced 1.000 / 1.000 / 0.971 / 0.945. Boolfuck: no size idea
+reaches 0.92 at any n even with a 1.34-a-row table and a free decoder; a branch depth of
+(m-2)//2 to m=8 steps 0.897 but a piecewise rule. Monotonic Boolfuck: a polarity flag a
+leaf 1%, leaves ended at their last 1 under 1%. BFStack: codes of two rows without 0
+about 0.91 of the payload; zero-allowed codes of four rows 1.25 a row, worse. Lorry: a
+digit modulus of 6 to 8 at most 8% of the trips; chunk widths and stock units past 8
+change nothing. Vertical bar: defaults a cell shared by the pages 4.5% at n=12, the best
+3-cell mark code 3%, any straight run of marks about 0.90 with the decoder free at n=12.
+67tag: the run-tree with relay exits 0.60 to 0.64.
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
@@ -315,13 +357,13 @@ Gaps against floors that count only useful programs
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
 | Chicken | 12,688 / 50,761 characters | 9.3x | 1.46 / 1.25 |
-| Blindfolded Arithmetic | 3,787 / 15,150 characters | 3.3x | 2.89 / 2.71 |
-| Bitdeque | 3,515 / 13,076 characters | 4.0x | 2.24 / 2.15 |
-| Suffolk | 2,846 / 11,678 characters | 1.6x | 5.22 / 4.68 |
+| Blindfolded Arithmetic | 2,725 / 10,923 characters | 2.4x | 3.83 / 3.71 |
+| Bitdeque | 3,525 / 13,091 characters | 4.0x | 2.24 / 1.90 |
+| Suffolk | 2,387 / 9,698 characters | 1.35x | 6.22 / 5.64 |
 | Bifunge | 4,084 / 16,370 cells | 1.6x | 5.88 / 4.86 |
 
-Audited 2026-12-26 (notes/size-fresh-eyes/floors/): Blindfolded Arithmetic's,
-Bitdeque's and Suffolk's floors here are unsound, as the gap table above says.
+Blindfolded Arithmetic's, Bitdeque's and Suffolk's rows are the v2 scripts' (2026-12-26,
+`notes/floor-repair/`), which replace the floors the audit found unsound.
 
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
 has at most two open neighbours. Four-column grids set the floor; for grids of 12
@@ -518,6 +560,12 @@ generator and the route still clears its bar.
   moves a column, the one that places most entries in two more columns, taken only
   if three can follow (2026-12-26); a rule would place each column from its pairs'
   kinds.
+
+- **Fixed candidate lists:** BFStack's two-row codes, the shortest of four turns of
+  0011 times offsets 1 and 2; Vertical bar's banded pages, fronts 1..n-2 by widths from
+  the least that holds a page to the one where the first band holds every detour, cut at
+  the first whose two-band area cannot beat the best (2026-12-26).  A rule would pick
+  the turn from the pairs' counts and the width from the detours' sum.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
