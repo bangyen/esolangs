@@ -59,6 +59,10 @@ Decisions:
       as zero, and zero stores erase sparse entries. VM.hs uses a finite list;
       its out-of-range read errors, host index narrowing and negative-store
       divergence are not reproduced. Workspace counts the sparse pairs.
+    * ``jz``/``jn`` pop the value they test, taken or not, as VM.hs does.
+    * A read at EOF raises InputExhaustedError.
+    * An empty program is refused; falling off a nonempty one halts.
+    * A character read stores its Unicode code point, not only ASCII.
 """
 
 from __future__ import annotations
