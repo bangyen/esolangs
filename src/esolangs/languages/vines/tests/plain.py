@@ -109,9 +109,17 @@ def _every_input(_: str, n: int) -> list[int]:
     return list(range(n))
 
 
+def _unary(cell: int, feed: int, size: int) -> str:
+    if cell < 16:
+        return "b" * cell
+    high, units = divmod(cell - feed, 16)
+    return f"{_unary(high, feed, size)}^{'b' * units}"
+
+
 ROUTES = {
     "four rows in three cells": ("_THIRDS", (False,)),
     "ignored inputs": ("essential_inputs", _every_input),
     "down columns": ("_DOWN", 0),
     "pairs over the reader": ("_OVER", (False,)),
+    "climbs down past a digit": ("_spelled", _unary),
 }

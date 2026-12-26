@@ -26,7 +26,7 @@ change of route between n=12 and n=14 distorts it):
 | Bitdeque | 10.1 / 8.3 / 7.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
 | Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
 | Bifunge | 9.3 / 7.7 / 7.2 | Quassaunt | 5.7 / 2.4 / 1.3 |
-| Vines | 9.1 / 7.0 / 6.4 | Back | 5.4 / 4.9 / 4.8 |
+| Vines | 8.6 / 6.9 / 6.3 | Back | 5.4 / 4.9 / 4.8 |
 | OwO | 8.5 / 7.6 / 7.4 | bit~ | 5.3 / 4.9 / 4.7 |
 
 Five are above 20 at n=12, Line to BrainIf, and Shakespeare to Bitdeque above 10.
@@ -111,7 +111,14 @@ bit, so only the other 32% can shrink.  A chute that pops the row's first half i
 unary, two columns for a comb of five, is 0.956; forks two rows high, not three,
 0.956; one comb whose chunks run out and back 0.959; the best together 0.909, and
 0.958 at n=14, before the joins between them (priced 2026-12-25,
-notes/bifunge-cells/).  Vertical bar: three cells
+notes/bifunge-cells/).  A leaf that works out a two-input part from read bits takes about
+0.9 cells a row before its routing, no more than 7% of the table, as with no dup or swap
+the bit read first cannot be dropped (2026-12-25).
+Blindfolded Arithmetic: 93% of a random n=12 program is 1,680 statements `b=b op r`, 6
+characters and 2.44 bits each, a multiply by one of four registers and nearly always an
+add; one accumulator has 17 effects, 4.09 bits at most, and three statements a digit give
+2.33.  Only a search over several remainders a step reached 2.8 bits (2026-12-25,
+notes/siege/gaps-8d8c/).  Vertical bar: three cells
 hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
 since 2026-12-25, on digits of two rows whose
 reserve is the fuel, and an index unit starts a trip.  Of a random n=12 program 35% is

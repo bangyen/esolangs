@@ -70,12 +70,23 @@ def _climb(cells: Sequence[int], step: str) -> str:
     return "".join(code).rstrip(step)
 
 
-def _spelled(cell: int, feed: int) -> str:
-    """Return the climb of a vine to ``cell``: ``b`` a unit, ``^`` a digit ``feed``."""
-    if cell < 16:
+def _spelled(cell: int, feed: int, size: int) -> str:
+    """Return the climb of a vine to ``cell``, ``^`` appending the digit ``feed``.
+
+    ``b`` and ``d`` step a unit up and down.  The pointer stays below ``size``:
+    the page wraps it only on a step.
+    """
+    if cell < max(feed, 1):
         return "b" * cell
-    high, units = divmod(cell - feed, 16)
-    return f"{_spelled(high, feed)}^{'b' * units}"
+    # The units past the digit, eight at most either way.
+    units = (cell - feed + 8) % 16 - 8
+    if 16 * ((cell - feed - units) // 16) + feed >= size:
+        units += 16
+    high = (cell - feed - units) // 16
+    if high < 0:
+        return "b" * cell
+    climb = f"{_spelled(high, feed, size)}^{'b' * units or 'd' * -units}"
+    return min("b" * cell, climb, key=len) if cell < 16 else climb
 
 
 type _Span = tuple[int, int, int, int]
@@ -149,7 +160,7 @@ def _writers(
     feed = int(value, 16) ^ 15
     # The longest climb, and clear of the next pair's.
     firsts = range(feed, len(cells), 16)
-    branch = max(len(_spelled(cell, feed)) for cell in firsts) + 2
+    branch = max(len(_spelled(cell, feed, len(cells))) for cell in firsts) + 2
     begin = branch + 2
     starts = [1, *(row + 2 + begin for row, _ in over)]
     (high, _, _, low), *spans = _pack(cells, starts, feed)
@@ -171,7 +182,7 @@ def _writers(
         _stamp(grid, row, col - 1, "\\|" if at < len(spans) else " |", "\\|")
         if at < len(spans):
             _put(grid, row + 1, col - 2, "\\")
-        climb = _spelled(cell, feed)
+        climb = _spelled(cell, feed, len(cells))
         _stamp(grid, row + 2, col - 1, "|", *climb.ljust(branch + 1, "|"))
         if nudges := climb.rfind("^") + 1:
             _stamp(grid, row + 2, col, "o", *"|" * (nudges - 1))
