@@ -100,6 +100,9 @@ def test_the_array_example_fills_ten_cells() -> None:
         ("start(0)\nnum N(1+1) = 5\noutput(N(2))", "", "5"),
         # A guarded line is not checked while its guard fails.
         ("start(0)\nup nonsense here\noutput(1)", "", "1"),
+        # Nor is a modified start or a misordered modifier behind one.
+        ('down start(0)\nstart(1)\noutput("x")', "", ""),
+        ("start(0)\nup down stop\nup decay(1) start(0)\noutput(1)", "", "1"),
     ],
 )
 def test_rulings(code: str, stdin: str, expected: str) -> None:
@@ -112,8 +115,8 @@ def test_rulings(code: str, stdin: str, expected: str) -> None:
         ('output("x")', "", ProgramError),
         ("start(2)", "", ProgramError),
         ("start(0)\nfoo", "", ProgramError),
-        ("start(0)\nup start(0)", "", ProgramError),
-        ("start(0)\nup down stop", "", ProgramError),
+        ("start(0)\ndown start(0)", "", ProgramError),
+        ("start(0)\ndown up stop", "", ProgramError),
         ("start(0)\noutput(1 + 2)", "", ProgramError),
         ("start(0)\n" + "x" * 4001, "", ProgramError),
         ("start(0)\noutput(X)", "", HaltError),

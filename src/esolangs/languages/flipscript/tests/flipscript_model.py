@@ -4,15 +4,15 @@ A blind reader's copy (2026-12-25), written from the page alone.  It
 already shared four of our Decisions: after a flip the next line is the
 neighbour in the new direction, each ``input`` reads one line with EOF an
 error, ``decay(k)`` runs the first ``k`` encounters and a failed guard is
-no encounter, and ``||``/``&&`` evaluate every comparison.  Two more are
+no encounter, and ``||``/``&&`` evaluate every comparison.  Three more are
 built in: a num is an IEEE double (non-finite is an error) and ``%`` keeps
-the dividend's sign, and a ``num`` input line may carry surrounding
-whitespace.  One model fix: an assignment without a type is an error, as
-the page says, where the copy let the brainfuck example's untyped lines
-reassign.  Four readings of ours that no Decision names are built in too,
-each marked "not a named Decision": the modifiers are checked before the
-guard, one space follows the type, an input is read before the target is
-resolved, and a ``num`` input may be ``+1``, ``2.`` or ``.5``.
+the dividend's sign, a ``num`` input line may carry surrounding whitespace,
+and a guarded line is parsed only when its guard passes.  One model fix: an
+assignment without a type is an error, as the page says, where the copy
+let the brainfuck example's untyped lines reassign.  Three readings of ours
+that no Decision names are built in too, each marked "not a named
+Decision": one space follows the type, an input is read before the target
+is resolved, and a ``num`` input may be ``+1``, ``2.`` or ``.5``.
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its one loop.
@@ -360,6 +360,12 @@ def run(source, stdin, max_steps):
             elif body.startswith("down "):
                 mod_dir, body = 1, body[5:].lstrip()
             had_mod = mod_dir is not None
+            # Our Decision: a guarded line is parsed only when its guard
+            # passes ("lines with modifiers may additionally not be error
+            # checked").
+            if mod_dir is not None and mod_dir != d:
+                pc = nxt
+                continue
             arg = None
             if body.startswith("decay("):
                 # find matching paren
@@ -377,9 +383,6 @@ def run(source, stdin, max_steps):
                 arg = body[6:k]
                 body = body[k + 1 :].lstrip()
                 had_mod = True
-            # Ours, not a named Decision (reported): the modifiers are
-            # checked before the up/down guard, so a guarded start or a
-            # misordered modifier fails even while its guard does.
             if (
                 body.startswith("up ")
                 or body.startswith("down ")
@@ -388,9 +391,6 @@ def run(source, stdin, max_steps):
                 raise FlipError("bad modifier order")
             if had_mod and START_RE.match(body):
                 raise FlipError("start with modifier")
-            if mod_dir is not None and mod_dir != d:
-                pc = nxt
-                continue
             if arg is not None:
                 if pc not in decay:
                     v = m.eval_expr(arg)
