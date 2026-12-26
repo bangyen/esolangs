@@ -17,9 +17,7 @@ Syntax and execution:
     reproducible.
 
 Input/output:
-    Input is whitespace-delimited naturals, the first on top (the wiki
-    writes stacks top first); empty input is the empty stack.  Output is
-    the drawn stack in the wiki's notation, top first: ``[0,3]``.
+    The input is the initial stack; the output is the drawn stack.
 
 Errors:
     ProgramError: A malformed program: a character that is not a command,
@@ -35,6 +33,12 @@ Decisions:
     * The wiki's pairing example ends ``pp``; its parts leave
       ``[0,(2x+1)2^y]``, so ``pp`` pops the result.  Both versions are
       pinned.
+    * Input is whitespace-delimited naturals, the first on top (the wiki
+      writes stacks top first); empty input is the empty stack.
+    * Output is the drawn stack in the wiki's notation, top first, with no
+      spaces: ``[0,3]``; the empty stack prints ``[]``.
+    * The page's ``!`` example ("``{[1]:1,[2]:2}`` is ``{[]:3}``") acts as
+      ``p``, but ``!`` is not in the command table, so it is refused.
 """
 
 from __future__ import annotations
