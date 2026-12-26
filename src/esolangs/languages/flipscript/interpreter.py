@@ -49,7 +49,9 @@ Decisions:
       line whose ``up``/``down`` guard fails is not met, as the guard comes
       first.  The count is fixed when first met.
     * A guarded line is parsed only when its guard passes ("lines with
-      modifiers may additionally not be error checked").
+      modifiers may additionally not be error checked"), so a failing guard
+      hides a modified ``start`` or a misordered modifier; only the 4000
+      character limit is checked first.
     * ``||`` and ``&&`` evaluate every comparison; the page names no
       short circuit.
     * Lines are stripped of surrounding whitespace; the page's code blocks
@@ -241,8 +243,8 @@ def _split_items(text: str) -> list[str]:
 
 
 @lru_cache(maxsize=1 << 16)
-def _modifiers(raw: str) -> _Line:
-    """Split a line into its guard, decay and statement text."""
+def _guard(raw: str) -> tuple[int, str]:
+    """Split off a line's ``up``/``down`` guard: its direction, then the rest."""
     if len(raw) > _MAX_LINE:
         raise syntax_error(
             f"a line of {len(raw)} characters",
@@ -250,11 +252,16 @@ def _modifiers(raw: str) -> _Line:
             error_type=ProgramError,
         )
     body = raw.strip()
-    guard = 0
     for word, way in (("up ", -1), ("down ", 1)):
         if body.startswith(word):
-            guard, body = way, body[len(word) :].lstrip()
-            break
+            return way, body[len(word) :].lstrip()
+    return 0, body
+
+
+@lru_cache(maxsize=1 << 16)
+def _modifiers(raw: str) -> _Line:
+    """Split a line into its guard, decay and statement text."""
+    guard, body = _guard(raw)
     decay = None
     if body.startswith("decay("):
         close = body.find(") ")
@@ -390,9 +397,10 @@ def _runs(
     The count is the remaining budget once this encounter is charged.
     """
     way, ind = state
-    line = _modifiers(lines[ind])
-    if line.guard and line.guard != way:
+    guard = _guard(lines[ind])[0]
+    if guard and guard != way:
         return None, None
+    line = _modifiers(lines[ind])
     left = None
     if line.decay is not None:
         budget = decays.get(ind)

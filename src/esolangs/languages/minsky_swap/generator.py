@@ -3,19 +3,21 @@
 Each input is a uniform ``++``/``**`` run.  Stages add the inputs' weights and a
 ``~`` a sum jumps to one of two leaves (:func:`_cascade`).  Few weighted sums may
 decide the table, else the sum is the row number; a negative weight's stage adds
-on a 0.  A narrow ``width`` switches to RMSN, one command per line.
+on a 0.  A ``width`` switches to RMSN, one command per line.
 
 The quasi-reduced diagram races it (:func:`_diagram`): the node sits in the
 second register, each input's run adds its bit there, and one cascade per input
 jumps to a ladder setting the child (two adjacent ones at n=12: 16,593 -> 216
 chars).
 
-The last two inputs may stay in the other register, so a ``~`` routes four rows
-(:func:`_held`; random at n=12: 10,101 -> 5,282 chars).
+The first two or three inputs may wait until after the jump, so a ``~`` routes
+four or eight rows, by their place in one de Bruijn sequence of answers, and the
+next two pick one of four cascades (:func:`_held`; random at n=12: 10,101 ->
+3,758 chars).
 
 Size:
-    O(T): at most a ``~`` every four rows; n=8 random 1847: 535 chars, n=10
-    random 1847: 1,498 chars, n=12 random 1847: 5,294 chars. Constants:
+    O(T): at most a ``~`` every four rows; n=8 random 1847: 458 chars, n=10
+    random 1847: 1,267 chars, n=12 random 1847: 3,758 chars. Constants:
     n=8: 20/23 chars, two/five commands including the dump.
 
 Decisions:
@@ -26,12 +28,12 @@ Decisions:
 from collections.abc import Sequence
 
 from esolangs._bindings import TEMPLATE_CHAR
-from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
+    read_at,
     signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -60,7 +62,8 @@ _RMSN = {"+": "inc();", "*": "swap();"}
 def minsky_swap(truth_table: str, width: int | None = None) -> str:
     """Return a Minsky Swap template for ``truth_table`` (MSB first).
 
-    A ``width`` the program exceeds switches to RMSN.
+    Any ``width`` switches to RMSN: whether the compact form fits depends on the
+    table, and how an input is set must not.
     """
     return _layout(truth_table, width).source
 
@@ -75,12 +78,13 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         resolved = [2 * n + 2 + 3 * bit]
     else:
         routes = [_summed(truth_table, n), _diagram(truth_table)]
-        if max(essential_inputs(truth_table, n), default=0) > 1:
-            routes.append(_held(truth_table, n))
+        used = essential_inputs(truth_table, n)
+        routes += [
+            _held(truth_table, n, used, low) for low in (2, 3) if low + 2 <= len(used)
+        ]
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
-    program = _render(tokens, resolved)
-    if width is None or grid_width(program.source) <= width:
-        return program
+    if width is None:
+        return _render(tokens, resolved)
     if n <= 2 and width < 10:
         return _rmsn_small(truth_table, n)
     return _rmsn_expand(tokens, resolved)
@@ -163,52 +167,85 @@ def _cascade(
     return tokens, [end if t is None else t for t in targets]
 
 
-def _held(truth_table: str, n: int) -> tuple[list[TemplateToken], list[int]]:
-    """Route four rows a ``~``; the last two inputs' row stays in the scratch.
+def _held(
+    truth_table: str, n: int, used: list[int], low: int
+) -> tuple[list[TemplateToken], list[int]]:
+    """Route ``2**low`` rows a ``~``; the first ``low`` used inputs run after it.
 
-    The index register is 0 at a jump.  The target enters a ladder whose rungs
-    ``*+*`` add the place of the rows' answers in a shared sequence to the
-    scratch, which holds twice the held row; the cascade after it has a leaf
-    for each answer.
+    They stand in front, where jump numbers are short, behind a ladder of ``+``
+    that a jump of the last cascades enters, the index at 0, at the place of the
+    rows' answers in a shared sequence.  The held inputs add their row to it, and
+    a cascade has a leaf for each answer.
+
+    The next two pick one of four such cascades, so they need no weight: a ``~``
+    makes the first's run a 0 or 1, the second's adds 0 or 2.  They run last.
     """
     run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
-    ignored = n - 1 - essential_inputs(truth_table, n)[-1]
-    table = truth_table[:: 1 << ignored]
-    texts = [table[at : at + 4] for at in range(0, len(table), 4)]
-    # A text is a character, so they are a table of the other inputs.
-    codes = {text: chr(i) for i, text in enumerate(dict.fromkeys(texts))}
-    weights, index = input_weights(
-        "".join(map(codes.__getitem__, texts)), n - ignored - 2
-    )
-    # The scratch steps by 2, so two halves of the sequence take turns.
-    sequence = de_bruijn(4)
-    pairs = zip(sequence[:11], sequence[8:], strict=True)
-    answers = "".join(a + b for a, b in pairs)
-    place = {
-        code: next(at for at in range(16) if answers[at : at + 8 : 2] == text)
-        for text, code in codes.items()
-    }
+    held, pair, rest = used[:low], used[low : low + 2], used[low + 2 :]
+    table = read_at(truth_table, used, n)
+    span = len(table) >> low
+    texts = [table[at::span] for at in range(span)]
+    # A column has the texts of one row of ``rest``, a cascade each.
+    size = span >> 2
+    columns = [tuple(texts[at::size]) for at in range(size)]
+    # A column is a character, so they are a table of the other inputs.
+    codes = {column: chr(i) for i, column in enumerate(dict.fromkeys(columns))}
+    weights, index = input_weights("".join(map(codes.__getitem__, columns)), len(rest))
+    chosen = [*codes]
+    sequence = de_bruijn(1 << low)
+    place = {text: sequence.index(text) for text in dict.fromkeys(texts)}
     top = max(place.values())
-    answers = answers[: top + 7]
-    # Line 1 jumps to the stages.  Lines 2-4 set ``reg[1]`` and fall into line
-    # 5, which halts: both registers are 0 when either leaf is entered.
-    ladder = 6
-    pos = ladder + 3 * top + len(answers)
-    tokens: list[TemplateToken] = ["~*+*~", "*+*" * top, "*", "~" * len(answers)]
-    targets: list[int | None] = [pos + 1, None]
-    targets += [2 if answer == "1" else 5 for answer in answers]
-    for weight in weights:
-        skip = pos + len(run) + (4 + weight if weight else 2) + 1
-        tokens += [run, "~~", *["*", "+" * weight, "*"] * (weight > 0)]
-        targets += [skip, skip]
-        pos = skip - 1
-    # The first held bit is doubled: a 0 skips the ``++++``.
-    tokens += [run, "~~++++", run, "*", "~" * len(index), *[run] * ignored]
-    pos += 2 * len(run) + 7
-    targets += [pos - len(run), 1]
-    targets += [ladder + 3 * (top - place[code]) for code in index]
-    end = pos + len(index) + len(run) * ignored + 1
-    return tokens, [end if target is None else target for target in targets]
+    answers = sequence[: top + (1 << low)]
+    # The leaves are those of :func:`_cascade`.
+    tokens: list[TemplateToken] = ["~", "~+*~"]
+    # The None targets are one past the end.
+    targets: list[int | None] = [0, None, None]
+    pos = 5
+
+    def put(*parts: TemplateToken) -> None:
+        nonlocal pos
+        tokens.extend(parts)
+        pos += sum(map(len, parts))
+
+    def stage(weight: int) -> None:
+        """Add ``weight`` to the index on a 1."""
+        put(run, "~~", *["*", "+" * weight, "*"] * (weight > 0))
+        targets.extend([pos + 1] * 2)
+
+    put(*[run] * held[0])
+    ladder = pos + 1
+    put("+" * top, "*")
+    for at in range(held[0], held[-1] + 1):
+        stage(1 << (low - 1 - held.index(at)) if at in held else 0)
+    put("*", "~" * len(answers))
+    targets += [2 + int(answer) for answer in answers]
+    put(*[run] * (pair[0] - held[-1] - 1))
+
+    pick = pos + 1
+    put(run, "~")
+    targets.append(pos + 1)
+    for _ in range(pair[0] + 1, pair[1]):
+        # An ignored input adds 0 or 2: the odd sums leave a 1 again.
+        put(run, "~~~~+")
+        targets += [pos + 1, pos] * 2
+    put(run, "~~~~")
+    choice = len(targets)
+    targets += [0] * 4
+    put(*[run] * ((rest[0] if rest else n) - pair[1] - 1))
+    targets[0] = pos + 1 if rest else pick
+    if rest:
+        weight_of = dict(zip(rest, weights, strict=True))
+        for at in range(rest[0], rest[-1] + 1):
+            stage(weight_of.get(at, 0))
+        put("~")
+        targets.append(pick)
+    for number, quarter in enumerate((0, 2, 1, 3)):
+        targets[choice + number] = pos + 1
+        put("*", "~" * len(index))
+        targets += [ladder + top - place[chosen[ord(code)][quarter]] for code in index]
+    if rest:
+        put(*[run] * (n - 1 - rest[-1]))
+    return tokens, [pos + 1 if target is None else target for target in targets]
 
 
 def _state_values(count: int) -> list[int]:

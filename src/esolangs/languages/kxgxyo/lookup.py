@@ -9,23 +9,25 @@ inputs ``b`` halves the group, dropping the upper half if 1
 (``a k -48 x z o .. o k 0 r x``).  A character is 48 plus its bit; where inputs
 add up, one constant takes off all their 48s.
 
-An entry answers the last two inputs: it is where its four bits start in a de
-Bruijn string, so those inputs add their own number to it and leave the position
-of the answer.  A nested countdown reads that position: rung ``j`` is left, on a
-zero, by position ``j``, which then falls out through the shallower rungs and
-meets the first answer written after one.  An answer is therefore written once a
-run of equal bits, at the run's first position.
+An entry of four rows is the place their bits start at in a de Bruijn circle,
+so the last two inputs add their own number to it and leave the place of the
+answer, which the countdown below prints.  From about ten inputs an entry of
+eight rows is shorter: under 272 it is two places, by its rest by 16 and by 17,
+for circles of those lengths; the first of the three inputs picks the circle to
+count round (:func:`_ring`).
 
-A table that few weighted sums decide adds its inputs up instead and hands the
-countdown its answers by sum.
+A table that few weighted sums decide adds its inputs up instead.  A nested
+countdown reads the sum: rung ``j`` is left, on a zero, by sum ``j``, which then
+falls out through the shallower rungs and meets the first answer written after
+one.  An answer is therefore written once a run of equal bits, at its first sum.
 
 Every ``x`` after a zero test adds the zero the test left, so this route needs
 the interpreter's peeking ``z``.
 
 Size:
-    At most 5 chars an entry of four rows, and 2 for a repeat of the entry
-    before; 2^p closing numbers; about 4 * 2^q chars that discard; and a
-    countdown of about 320 chars.
+    At most 5 chars an entry of four rows or 6 of eight, and 2 for a repeat of the
+    entry before; 2^p closing numbers; about 4 * 2^q chars that discard; and a
+    countdown of about 320 chars or two circles of 390.
 """
 
 from __future__ import annotations
@@ -57,6 +59,22 @@ def _countdown(string: str) -> str:
         out.append("r")
         if j == 0 or string[j] != string[j - 1]:
             out.append(_answer(string[j]))
+    return " ".join(out)
+
+
+def _ring(string: str) -> str:
+    """Print ``string`` at the place on top, less one, and spin.
+
+    The place wraps around: a round lays a copy down and takes one off as often as
+    ``string`` is long.  A zero leaves the rung it is met on with that copy, not
+    0, below, and prints.  A round without one leaves on zeros, which print
+    nothing, and goes again on what is left.
+    """
+    out = ["z g", *["k -1 x z"] * len(string), "k 0 g"]
+    for at in reversed(range(len(string))):
+        out.append("r")
+        if at == 0 or string[at] != string[at - 1]:
+            out.append(f"x z k {48 + int(string[at])} y z r r {'k 0' if at else 'o r'}")
     return " ".join(out)
 
 
@@ -92,17 +110,13 @@ def weighted_kxgxyo(weights: Sequence[int], table: str) -> str | None:
     return " ".join([*out, _countdown(found.outputs)])
 
 
-def lookup_kxgxyo(weights: Sequence[int], table: str) -> str | None:
-    """Dig in the stored ``table`` with the inputs ``weights`` marks, four or more."""
-    essential = sum(map(bool, weights))
-    if essential < 4:
-        return None
+def _dug(weights: Sequence[int], entries: list[int]) -> str:
+    """Push ``entries`` and dig down to one with the inputs ``weights`` marks."""
+    dug = sum(map(bool, weights))
     # A closing number costs ~7 chars and a group's entry ~4 to discard.
-    q = (essential - 1) // 2
-    p = essential - q - 2
+    q = (dug + 1) // 2
+    p = dug - q
     group = 1 << q
-    string = de_bruijn(4)
-    entries = [string.index(table[i : i + 4]) for i in range(0, len(table), 4)]
     out: list[str] = []
     last: int | None = None
     for start in range(len(entries) - group, -1, -group):
@@ -122,12 +136,58 @@ def lookup_kxgxyo(weights: Sequence[int], table: str) -> str | None:
                 # Each read added 48, doubled with the bits after it.
                 out.append(_shift(-_ZERO * ((1 << p) - 1)))
                 out.append("z" + " x" * (group + 1) + " r x")
-        elif rank < p + q:
-            # The bit itself goes with the half it drops.
-            half = 1 << (p + q - 1 - rank)
-            out.append(f"a {_shift(-_ZERO)} z" + " o" * (half + 1) + " k 0 r x")
         else:
-            out.append("a x" if rank == essential - 1 else "a g x x")
+            # The bit itself goes with the half it drops.
+            half = 1 << (dug - 1 - rank)
+            out.append(f"a {_shift(-_ZERO)} z" + " o" * (half + 1) + " k 0 r x")
         rank += 1
-    out.append(_shift(-_ZERO * 3))
-    return " ".join([*out, _countdown(string[: max(entries) + 4])])
+    return " ".join(out)
+
+
+def _count_on(weights: Sequence[int], start: int) -> str:
+    """Add the last two inputs, as a number, and ``start`` to the place on top."""
+    adds = iter(("a g x x", "a x"))
+    reads = [next(adds) if weight else "a o" for weight in weights]
+    return " ".join([*reads, _shift(start - 3 * _ZERO)])
+
+
+def _circles() -> tuple[str, str]:
+    """Return de Bruijn circles of 16 and 17 bits, holding every four rows."""
+    string = de_bruijn(4)[:16]
+    # One longer run of a bit keeps every window in a circle of 17.
+    return string, "0" + string
+
+
+def _places(circle: str, table: str, at: int, step: int) -> list[int]:
+    """Return where each ``step`` rows' four from ``at`` start in ``circle``."""
+    wound = circle + circle[:3]
+    return [wound.index(table[i : i + 4]) for i in range(at, len(table), step)]
+
+
+def four_rows(weights: Sequence[int], table: str) -> str | None:
+    """Look ``table`` up in entries of four rows; None under four inputs."""
+    marked = [at for at, weight in enumerate(weights) if weight]
+    if len(marked) < 4:
+        return None
+    circle, _ = _circles()
+    split = marked[-2]
+    entries = _places(circle, table, 0, 4)
+    answer = _countdown(circle + circle[:3])
+    return f"{_dug(weights[:split], entries)} {_count_on(weights[split:], 0)} {answer}"
+
+
+def eight_rows(weights: Sequence[int], table: str) -> str | None:
+    """Look ``table`` up in entries of eight rows; None under five inputs."""
+    marked = [at for at, weight in enumerate(weights) if weight]
+    if len(marked) < 5:
+        return None
+    circles = _circles()
+    # The first four rows' place by 16 and the others' by 17.
+    places = (_places(circle, table, 4 * k, 8) for k, circle in enumerate(circles))
+    entries = [(17 * a - 16 * b) % 272 for a, b in zip(*places, strict=True)]
+    split = marked[-3]
+    # The last two inputs are read within either ring's branch.
+    later = _count_on(weights[split + 1 :], 1)
+    zero, one = (f"{later} {_ring(circle)}" for circle in circles)
+    pick = f"a {_shift(-_ZERO)} z o {one} r o {zero}"
+    return f"{_dug(weights[:split], entries)} {pick}"

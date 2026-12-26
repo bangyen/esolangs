@@ -20,10 +20,10 @@ BANDS = ("verify", "ci", "by-hand")
 
 #: What each band is allowed to cost in total, in seconds.  ``test_bands``
 #: checks the declared costs against these; the declarations are hand-kept and
-#: only as honest as the last person to time the band (``ci`` measured ~25s;
+#: only as honest as the last person to time the band (``ci`` measured ~36s;
 #: ``by-hand`` 431s on 2026-12-21, once execution and workspace measured each
 #: row past its last route change and Markont's to n=13).
-BUDGET = {"verify": 5.0, "ci": 30.0, "by-hand": 465.0}
+BUDGET = {"verify": 5.0, "ci": 37.0, "by-hand": 670.0}
 
 
 #: A leading underscore means a helper, not a proof -- ``_lemmas`` today.  The
@@ -97,9 +97,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--list", action="store_true", help="print the registry and run nothing"
     )
+    parser.add_argument("--only", action="append", default=[], metavar="PROOF")
+    parser.add_argument("--skip", action="append", default=[], metavar="PROOF")
     args = parser.parse_args(argv)
 
     proofs = selected(args.band)
+    if unknown := {*args.only, *args.skip} - {p.name for p in proofs}:
+        parser.error(f"no such proof in band {args.band!r}: {sorted(unknown)}")
+    proofs = [
+        p
+        for p in proofs
+        if p.name not in args.skip and p.name in (args.only or [p.name])
+    ]
     if args.list:
         for proof in discover():
             print(f"{proof.band:8s} {proof.cost:6.1f}s  {proof.name}")

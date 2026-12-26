@@ -11,7 +11,7 @@ from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.languages.b_tapemark import generator as tools
 from esolangs.languages.b_tapemark.builder import Builder
-from esolangs.languages.b_tapemark.in_place import _draw, _fold, _shapes, placed
+from esolangs.languages.b_tapemark.in_place import _draw, _quads, _shapes, placed
 from esolangs.languages.b_tapemark.interpreter import _Machine, run
 from esolangs.languages.b_tapemark.walk import walks
 from esolangs.runtime.io import ScriptedIO
@@ -132,24 +132,21 @@ def test_in_place_takes_every_input_subset(dialect: str, *, balance: bool) -> No
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("dialect", ["new", "old"])
-def test_every_box_walks_its_table(dialect: str) -> None:
+@pytest.mark.parametrize(("dialect", "n"), [("new", 7), ("new", 10), ("old", 7)])
+def test_every_box_walks_its_table(dialect: str, n: int) -> None:
     """Each number of columns, folded or not and cut or not, in its priced box."""
-    n = 7
     table = f"{random.Random(7).getrandbits(1 << n):0{1 << n}b}"
     weights = tuple(1 << (n - 1 - i) for i in range(n))
     rows = {
         0,
-        63,
-        64,
-        127,
+        len(table) - 1,
         *(1 << k for k in range(n)),
-        *(127 ^ 1 << k for k in range(n)),
+        *(len(table) - 1 ^ 1 << k for k in range(n)),
     }
     old = dialect == "old"
     shapes = _shapes(weights, table, old)
-    if not old:
-        shapes += _shapes(weights, _fold(weights, table), old)
+    if not old and (quads := _quads(weights, table)):
+        shapes += _shapes(weights, quads, old)
     for shape in shapes:
         program = _draw(weights, shape, old)
         assert (grid_width(program), program.count("\n") + 1) == shape[-2:]

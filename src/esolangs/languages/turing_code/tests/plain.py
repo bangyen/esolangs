@@ -30,7 +30,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "blocks of rows": ("_depth", 0),
     "state walk": ("_walk", None),
 }

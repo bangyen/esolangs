@@ -7,12 +7,18 @@ input's, which overwrite the bit they leave; inputs past the last essential
 one are read on the return rail after printing.
 
 :func:`_clockwise_flat` lays the gadgets in one band, five rows of
-``5T + 8n + 4`` when every input is essential.  From four essential inputs
-:func:`_four_lane` splits them across two bands and shares four westbound tail
-lanes (``00``, ``01``, ``10``, ``11``) for the last one: 11 rows,
-``11T + 176`` cells from ``n = 6`` (484 and 616 at ``n = 4`` and 5).  Equal
-subtables may merge in twos on the way to a shorter lookup
-(:func:`_merged_rails`): ``a < b`` on six bits each 45,232 -> 17,630 cells.
+``5T + 8n + 4`` when every input is essential.  :func:`_there_and_back` counts
+every round of one ring and the table down on one row, west and then east, over a
+lane for each kind of pair the last input picks from, both constants sharing one: 5
+rows, ``7.5T + 165`` cells, and wins from three essential inputs.
+:func:`_shared_lanes`, two such rings, lays half a table each side of three lane
+rows, the first input picking one: 8 rows, about ``6.2T`` cells, and wins at n=8
+on some random tables and from n=9 on all.  Where ignored ones scatter
+:func:`_nested` may win: a last gadget under the table's countdown and the ring
+below (:func:`_doubling_ring`), 8 rows, ``8.6T + 200`` cells.
+Equal subtables may merge in twos on the way to a shorter lookup
+(:func:`_merged_rails`): ``a < b`` on six bits each takes 18,220 cells, a random
+table 25,808 (2026-12-26).
 
 Constants read a full input rotation, clear the accumulator and emit the seven
 answer bits on a closed two-column ring.  A ``width`` exceeded rotates a stack
@@ -21,14 +27,15 @@ width includes trailing ignored inputs).  ``balance`` may instead split the
 table into strips the first inputs select (:func:`_clockwise_banded`): n=8
 random 272 -> 174 on a side, n=9 528 -> 270.
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,886 chars,
-    n=10 random 1847: 10,982 chars, n=12 random 1847: 43,270 chars;
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,004 chars,
+    n=10 random 1847: 6,716 chars, n=12 random 1847: 25,740 chars;
     n=8 parity: 757 chars, n=8 and: 1,125 chars.
 """
 
-from collections.abc import Sequence
+from bisect import bisect_right
+from collections.abc import Iterator, Sequence
 from functools import cached_property
-from itertools import pairwise
+from itertools import groupby, pairwise
 from math import ceil
 from typing import NamedTuple
 
@@ -114,6 +121,12 @@ class _Grid:
             )
         self.cells[(x, y)] = char
 
+    def lay(self, x: int, y: int, line: str) -> None:
+        """Write ``line`` east from ``(x, y)``, all but its blanks."""
+        for at, char in enumerate(line, x):
+            if char != " ":
+                self.place(at, y, char)
+
     def lay_head(self, corner_x: int, y: int, head_reads: int) -> None:
         """Lay a gadget's corner and the reads that follow it."""
         self.place(corner_x, y, "R")
@@ -154,7 +167,7 @@ class _Lookup:
     """Share the projected table and width-independent drawings."""
 
     def __init__(self, table: str, total: int, used: list[int]) -> None:
-        self.table, self.total = table, total
+        self.table, self.total, self.used = table, total, used
         self.indexed = read_at(table, used, total)
         self.trailing = total - used[-1] - 1
         self.reads = _head_widths(total, used)
@@ -175,11 +188,11 @@ class _Lookup:
 
     @cached_property
     def level(self) -> list[str]:
-        """The lookups that run east: flat, four-lane and merged."""
+        """The lookups that run east: flat, nested, there and back, and merged."""
         found: list[str | None] = [self.flat]
-        if len(self.reads) >= 4:
-            # The four-lane lookup beats flat from n=4 ([ablations.adjacent_lanes]).
-            found.append(_four_lane(self.indexed, self.reads, self.trailing))
+        if len(self.used) < self.total and len(self.used) >= 4:
+            found.append(_nested(self.indexed, self.reads, self.trailing))
+        found.append(_there_and_back(self.table, self.total, self.used))
         found.append(
             _merged(self.indexed, self.reads, self.trailing, grid_area(self.flat))
         )
@@ -362,109 +375,352 @@ def _clockwise_flat(
     return grid.render()
 
 
-def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
-    """Two-band gadget lookup over ``n - 1`` inputs into four shared tail lanes.
+def _orders(total: int, used: list[int]) -> Iterator[tuple[int, list[int]]]:
+    """Yield each step ``s`` and order of ``used`` that a ring can read.
 
-    Each pair of entries shares one of four westbound lanes (``00``, ``01``,
-    ``10``, ``11``) that read the last essential input once, print the
-    selected bit, and merge onto column 0.  A lane can only join a climb that
-    carries a nonzero value, which the row between two joins adds, so lanes
-    ``01`` and ``11`` climb column 0 past ``00`` and ``10``, and those climb
-    column 2 past ``01``, then turn round above the countdown to join column 0.
-    The first band runs east on rows 0-2; the last gadget runs west under the
-    lanes, turned half a turn, so its rail reads the next input and climbs
-    straight into the countdown.
+    The bits rotate, so all but the last stand ``s`` inputs apart, round the end.
     """
-    m = len(reads)
+    for step in range(1, total + 1):
+        for first in used:
+            ring = [(first + step * at) % total for at in range(len(used) - 1)]
+            left = set(used) - set(ring)
+            if len(left) == 1 and set(ring) < set(used):
+                yield step, [*ring, *left]
+
+
+def _there_and_back(table: str, total: int, used: list[int]) -> str | None:
+    """Return the lookup in five rows, one countdown for the ring and the table.
+
+    None unless :func:`_orders` has an order, since a round of the ring always reads
+    as much.  Row 1 has an ``!`` a pair of entries.  A round comes west, turns north
+    where its number ``y`` runs out, and leaves ``2y`` on row 0, on to the next read.
+    The start counts as 1, so after ``k`` inputs ``y`` is their index and ``2^k``, and
+    all but the last pass every pair.  That round turns about and comes back east
+    with the index alone, turns south where it runs out and west into the lane of
+    its pair: both constants, ``01`` and ``10``, rows 2 to 4.  A constant is the
+    parity of the ``+`` it passes, at least one before each turn.
+
+    The start goes east along row 1 first, below 0, so that no ``!`` turns it.
+    Only 0 turns on an ``!`` and all but 0 on a ``?``, so where two ways meet one
+    has 0 and the other has not.  :func:`_shared_lanes` is returned where smaller.
+    """
+    if len(used) == 1:
+        return None
+
+    def reads(plan: tuple[int, list[int]]) -> tuple[int, int, int, int]:
+        """The inputs the start skips, a round and the last read take, and the rest."""
+        step, order = plan
+        last = (order[-1] - order[-2]) % total
+        return (order[0] + 1 - step) % total, step, last, total - order[-1] - 1
+
+    plan = min(_orders(total, used), key=lambda plan: sum(reads(plan)), default=None)
+    if plan is None:
+        return None
+    skipped, step, final, trailing = ("." * (_READS * many) for many in reads(plan))
+    # Columns: where the way back starts, where the constants' lane goes down to the
+    # next, printed and 0, and the first and the last pair.
+    back = max(len(_DIGIT), len(trailing) - 1)
+    drop = back + 3
+    west = drop + 4 + len(final)
+    indexed = read_at(table, plan[1], total)
+    pairs = [indexed[at : at + 2] for at in range(0, len(indexed), 2)]
+    east = west + 3 * (len(pairs) - 1)
+    corner = east + max(4 + len(step), 5 + len(skipped))
     grid = _Grid()
-    corner = len(_DIGIT) - 1
-    for i, char in enumerate(_DIGIT):
-        grid.place(i, 0, char)
-    top = 1
-    grid.place(corner + 1, 0, "R")
-    grid.place(corner + 1, top + 1, "R")
-    grid.place(corner, top + 1, "R")
-    for level in range(m - 3):
-        corner = _place_gadget(
-            grid, corner, top, reads[level], range(0, 4 << level, 2), compact=True
+    grid.lay(0, 0, _DIGIT)
+    for row, line in enumerate(("?-RRR", "R", "R RR")):
+        grid.lay(back, row, line)
+    grid.lay(drop + 2, 2, "S;")
+    grid.lay(drop + 1, 3, "!+;" + final)
+    grid.lay(drop + 2, 4, ";+" + final)
+    grid.lay(0, 3, "!S" + trailing)
+    grid.lay(0, 4, "R+" + trailing)
+    lanes = {"00": 2, "11": 2, "01": 3, "10": 4}
+    odd: dict[int, int] = {}
+    for x, pair in zip(range(west, east + 1, 3), pairs, strict=True):
+        grid.lay(x, 0, "!++" if x < east else "!--!" + step)
+        grid.lay(x, 1, "!-" if x < east else "!   ++")
+        lane = lanes[pair]
+        one = int(pair == "11")
+        steps = one if lane == 2 else 0
+        if lane in odd:
+            steps = 2 - (one != odd[lane])
+        odd[lane] = one
+        grid.lay(x - steps, lane, "+" * steps + "!")
+    grid.lay(east + 3, 2, "RS" + skipped)
+    for row in range(3):
+        grid.lay(corner, row, "R")
+    # Two such rings, a half table each, may share their lanes.
+    found = [grid.render(), _shared_lanes(table, total, used)]
+    return min(filter(None, found), key=lambda p: (grid_area(p), len(p)))
+
+
+# Lane rows of the two halves: the upper's as in :func:`_there_and_back`, the
+# lower's turned half a turn, so each half's constants have a row to themselves.
+_UPPER_LANES = {"00": 2, "11": 2, "01": 3, "10": 4}
+_LOWER_LANES = {"00": 4, "11": 4, "01": 3, "10": 2}
+# The upper's tails end at column 32, so pairs start at 33.
+_SHARED_START = 33
+
+
+def _shared_lanes(table: str, total: int, used: list[int]) -> str | None:
+    """Return the lookup in eight rows, a half table each side of three lane rows.
+
+    The first input picks a half: 1 the upper, rows 0 to 4 laid as in
+    :func:`_there_and_back`, 0 the lower, the same turned half a turn on rows 2
+    to 6, whose pointers climb into the lanes and run east.  Row 7 brings the
+    lower home.  Each half's pairs stand three columns apart and both share
+    the lanes, placed west to east: a column takes the next pair of each half
+    it can, each half taking turns when only one fits.  A pair can go where
+    the upper's lane is above the lower's or the same, a ``+`` parts two
+    ``!`` in a row unless the west one is the upper's and the east the
+    lower's, and a constant takes the parity of the ``+`` west of it, or of
+    the lower's east of it.  Random tables need a blank column one in 35.
+
+    None unless every input is used, since a round always reads as much.
+    """
+    if len(used) < total or total < 4:
+        return None
+    half = len(table) // 2
+    upper = [table[half + at : half + at + 2] for at in range(0, half, 2)]
+    lower = [table[at : at + 2] for at in range(0, half, 2)][::-1]
+    grid = _Grid()
+    lanes: tuple[int, ...] = (2, 3, 4)
+    odd = dict.fromkeys(lanes, 0)
+    last: dict[int, str | None] = dict.fromkeys(lanes)
+    free: dict[int, list[int]] = {row: [] for row in lanes}
+    tops: list[int] = []
+    bottoms: list[int] = []
+    x = _SHARED_START
+    while len(tops) != len(upper) or len(bottoms) != len(lower):
+        i, j = len(tops), len(bottoms)
+        fits = []
+        for top, bottom in ((1, 1), (1, 0), (0, 1), (0, 0)):
+            if top and (i == len(upper) or (tops and x < tops[-1] + 3)):
+                continue
+            if bottom and (j == len(lower) or (bottoms and x < bottoms[-1] + 3)):
+                continue
+            # The rows each pointer climbs past: above ``a``, below ``b``.
+            a = _UPPER_LANES[upper[i]] if top else 0
+            b = _LOWER_LANES[lower[j]] if bottom else 9
+            if top and bottom and a > b:
+                continue
+            turns = {a: "U"} if top else {}
+            if bottom:
+                turns[b] = "S" if b in turns else "L"
+            plan = {}
+            for row, kind in turns.items():
+                before = last[row]
+                least = int(before is not None and (before != "U" or kind != "L"))
+                want = None
+                if row == 2 and kind != "L" and upper[i] in ("00", "11"):
+                    want = int(upper[i][0])
+                if row == 4 and kind != "U" and lower[j] in ("00", "11"):
+                    want = int(lower[j][0])
+                room = range(least, len(free[row]) + 1)
+                steps = [k for k in room if want in (None, (odd[row] + k) % 2)]
+                if not steps:
+                    break
+                plan[row] = steps[0], kind
+            else:
+                fits.append((top, bottom, a, b, plan))
+        top, bottom, a, b, plan = max(
+            fits, key=lambda fit: (fit[0] + fit[1], fit[0] if i <= j else fit[1])
         )
-    # The last gadget's rail runs on east to the descent instead of
-    # turning into a head: the next head is the bottom band's.
-    for cell in ((corner + 1, top - 1), (corner + 1, top + 1), (corner, top + 1)):
-        del grid.cells[cell]
-    band1_end = corner
-
-    cd_row = top + 2
-    # Each lane reads the trailing inputs after printing, west of its ``;``.
-    tail = _READS * trailing
-    climb_col = 7 + tail + reads[-1]
-    cd_start = climb_col + 1
-    half = 1 << (m - 1)
-
-    # The last gadget, laid east from corner 0 on rows rail 0, head 1,
-    # return 2, then turned half a turn into the rows under the lanes.
-    band = _Grid()
-    east = _place_gadget(band, 0, 1, reads[m - 3], range(0, 1 << (m - 1), 2))
-    for cell in ((east + 1, 0), (east + 1, 3), (east, 3)):
-        del band.cells[cell]
-    descent = max(
-        band1_end + 1, cd_start + 2 * half, east + 2 + reads[m - 2] + climb_col
-    )
-    rail_end = descent - climb_col
-    band.place(rail_end, 0, "R")
-    for k in range(reads[m - 2]):
-        band.place(rail_end - 1 - k, 0, ".")
-    rail_row = cd_row + 7
-    for (x, y), char in band.cells.items():
-        grid.place(descent - x, rail_row - y, char)
-    for x, y in ((descent, top - 1), (climb_col, cd_row)):
-        grid.place(x, y, "R")
-
-    seen = [False] * 4
-    for j in range(half):
-        x = cd_start + 2 * j
-        grid.place(x, cd_row, "!")
-        if j + 1 < half:
-            grid.place(x + 1, cd_row, "-")
-        c = int(indexed[2 * j : 2 * j + 2], 2)
-        ly = cd_row + 1 + c
-        grid.place(x, ly, "!")
-        if seen[c]:
-            grid.place(x - 1, ly, "+")
-        seen[c] = True
-
-    # Column 2 turns round above the countdown, zeroed for its join.
-    for x, y, char in (
-        (2, cd_row - 1, "R"),
-        (3, cd_row - 1, "R"),
-        (3, cd_row, "R"),
-        (1, cd_row, "S"),
-        (0, cd_row, "!"),
-    ):
-        grid.place(x, y, char)
-    for c in range(4):
-        ly = cd_row + 1 + c
-        # Each column's lowest lane needs no test, and the other column's "+"
-        # is undone by the "S" west of it.
-        if c % 2:
-            grid.place(0, ly, "R" if c == 3 else "!")
-            grid.place(1, ly, "S")
-            if c == 1:
-                grid.place(2, ly, "+")
-        else:
-            grid.place(0, ly, "+")
-            grid.place(2, ly, "R" if c else "!")
-            grid.place(3, ly, "S")
-        for k in range(tail):
-            grid.place(4 + k, ly, ".")
-        grid.place(4 + tail, ly, ";")
-        if c in (2, 3):
-            grid.place(5 + tail, ly, "+")
-        if c in (0, 3):
-            grid.place(6 + tail, ly, "S")
-        for k in range(reads[-1]):
-            grid.place(7 + tail + k, ly, ".")
+        for row in lanes:
+            if row in plan:
+                count, kind = plan[row]
+                for at in free[row][len(free[row]) - count :]:
+                    grid.place(at, row, "+")
+                odd[row] = (odd[row] + count) % 2
+                free[row], last[row] = [], kind
+                grid.place(x, row, "!")
+            elif not row < a and not row > b:
+                free[row].append(x)
+        if top:
+            tops.append(x)
+        if bottom:
+            bottoms.append(x)
+        x += 1
+    # The lower's tails, turned, end on column ``home``; a constant's ``+`` east of
+    # it are all the row's but those west of it, so the row's count must be even.
+    home = grid.span() + 24
+    if odd[4]:
+        grid.place(home - 17, 4, "+")
+    _shared_ends(grid, tops, bottoms, home)
     return grid.render()
+
+
+def _shared_ends(grid: _Grid, tops: list[int], bottoms: list[int], home: int) -> None:
+    """Draw both halves' countdowns, the west block, the corners and row 7."""
+    reads = "." * _READS
+    for x in tops[:-1]:
+        grid.lay(x, 0, "!++")
+        grid.lay(x, 1, "!-")
+    east = tops[-1]
+    grid.lay(east, 0, "!--")
+    grid.lay(east, 1, "!   ++")
+    # The upper's corner stands east of the lower's tails, its start on row 2.
+    corner = home + 9
+    grid.lay(home + 1, 0, "!" + reads + "R")
+    grid.place(corner, 1, "R")
+    grid.lay(home + 1, 2, "RS")
+    grid.place(corner, 2, "R")
+    for y in bottoms[1:]:
+        grid.lay(y - 2, 6, "++!")
+        grid.lay(y - 1, 5, "-!")
+    grid.lay(bottoms[0] - 2, 6, "--!")
+    grid.place(bottoms[0], 5, "!")
+    # The digit, input 0 and its branch, then the upper's turn about and tails.
+    grid.lay(0, 0, _DIGIT + reads + "!-?-RRR")
+    grid.place(19, 1, "R")
+    grid.lay(19, 2, "R RR S;")
+    grid.lay(23, 3, "!+;" + reads)
+    grid.lay(24, 4, ";+" + reads)
+    # Row 4 climbs on 13 into row 3, past the lower's start dropping down 17.
+    grid.lay(13, 1, "RR")
+    grid.place(13, 4, "R")
+    grid.lay(14, 3, "?S")
+    grid.lay(0, 3, "!S")
+    # The lower's corner, entered from 17.
+    grid.lay(9, 5, "R++")
+    grid.lay(9, 6, "R" + reads + "!")
+    # The lower's tails and turn about, as in :func:`_there_and_back` turned.
+    grid.lay(home - 23, 2, reads + "+;")
+    grid.lay(home - 1, 2, "+R")
+    grid.lay(home - 23, 3, reads + ";+!")
+    grid.lay(home - 1, 3, "S!")
+    grid.lay(home - 16, 4, ";S RR R")
+    grid.place(home - 10, 5, "R")
+    grid.lay(home - 14, 6, "RRR-?")
+    grid.lay(home - 2, 7, "+SR")
+    grid.place(0, 7, "R")
+
+
+def _nested(indexed: str, reads: list[int], trailing: int) -> str:
+    """Return the lookup in eight rows, its last gadget under the table's countdown.
+
+    The table's countdown is row 0.  The start runs over it, below 0 from the first
+    ``-``, so that no ``!`` turns it, and drops to the ring of :func:`_doubling_ring`
+    on rows 6 and 7.  That needs one width of reads; else there is a gadget an input,
+    and a ninth row.  The last gadget, rows 1 and 2, spaces its entries four columns
+    apart: what falls from the table passes a ``-`` over a ``+``, or blanks.
+
+    Each pair of entries goes to one of three lanes, rows 5 to 3: both constants,
+    ``01`` and ``10``.  A constant is the parity of the ``+`` it passes on its way
+    west, at least one before each turn.  Two alike side by side have one cell
+    between them and need two ``+``, so a blank column parts them on every row.
+    """
+    pairs = [int(indexed[at : at + 2], 2) for at in range(0, len(indexed), 2)]
+    tail = "." * (_READS * trailing)
+    last = "." * reads[-1]
+    # The last gadget's entries start here, clear of the lanes' ends and of the
+    # reads on row 2; its input climbs in on column up, and out one east.
+    head = reads[-2] + 1
+    body = max(len(_DIGIT) + 1 + head, 8 + len(last + tail))
+    up = body - head - 2
+    lanes = {0: 5, 1: 4, 2: 3, 3: 5}
+
+    pads: list[int] = []
+    adds: list[tuple[int, int]] = []
+    seen: dict[int, int] = {}
+    parity = 0
+    for at, pair in enumerate(pairs):
+        lane, x = lanes[pair], body + 1 + 2 * at
+        steps = int(lane in seen)
+        if lane == 5:
+            steps = pair & 1 if lane not in seen else 2 - ((pair & 1) != parity)
+            parity = pair & 1
+            if steps == 2 and seen[lane] == at - 1:
+                pads.append(x)
+        adds += [(at, lane)] * steps
+        seen[lane] = at
+
+    def column(x: int) -> int:
+        return x + bisect_right(pads, x)
+
+    grid = _Grid()
+    for x, char in enumerate(_DIGIT):
+        grid.place(x, 0, char)
+    for x in range(body, body + 2 * len(pairs), 4):
+        for right, row, char in (
+            *((0, 1, "!"), (0, 2, "!"), (1, 1, "-")),
+            *((1, 2, "+"), (2, 2, "+")),
+        ):
+            grid.place(column(x + right), row, char)
+    for at, pair in enumerate(pairs):
+        x = column(body + 1 + 2 * at)
+        grid.place(x, 0, "!")
+        if at + 1 < len(pairs):
+            grid.place(x + 1, 0, "-")
+        grid.place(x, lanes[pair], "!")
+    for (at, lane), repeat in groupby(adds):
+        for left, _ in enumerate(repeat, 1):
+            grid.place(column(body + 1 + 2 * at) - left, lane, "+")
+    return _nested_ends(grid, reads, tail, body, up)
+
+
+def _nested_ends(grid: _Grid, reads: list[int], tail: str, body: int, up: int) -> str:
+    """Draw the lanes' ends, the climbs west of the table and the ring below."""
+    grid.place(up, 1, "R")
+    grid.place(up + 1, 2, "R")
+    grid.place(up + 2, 2, "+")
+    # Only the start comes with 0.
+    grid.place(up + 1, 0, "?")
+    grid.place(up + 2, 0, "-")
+    for x in range(body - reads[-2], body):
+        grid.place(x, 2, ".")
+    last = "." * reads[-1]
+    for row, end in ((5, ";"), (4, last + ";"), (3, last + "+;")):
+        # Westward from the table, past the climb.
+        columns = (x for x in range(4, body) if x != up)
+        for x, char in zip(columns, reversed(end + tail), strict=False):
+            grid.place(x, row, char)
+    # The two lower lanes join column 0, and the top one turns round above it.
+    for row, line in enumerate(("  RR", "!S R", "+ R", "!S", "R+S"), 1):
+        for x, char in enumerate(line):
+            if char != " ":
+                grid.place(x, row, char)
+    below = _Grid()
+    if len(set(reads[:-2])) == 1:
+        # Every index of the inputs before the last gadget's, but for two.
+        _doubling_ring(below, reads[0], (1 << len(reads) - 2) - 2)
+    else:
+        corner = 0
+        for level, held in enumerate(reads[:-3]):
+            values = range(0, 4 << level, 2)
+            corner = _place_gadget(below, corner, 1, held, values, compact=True)
+        below.lay_head(corner, 1, reads[-3])
+    east = max(grid.span(), up + below.span())
+    grid.place(east, 0, "R")
+    grid.place(east, 1, "S")
+    for (x, y), char in below.cells.items():
+        grid.place(east - x, 8 - y, char)
+    grid.place(up, 7, "R")
+    return grid.render()
+
+
+def _doubling_ring(grid: _Grid, held: int, entries: int) -> None:
+    """Index several inputs on rows 1 and 2, a round of the ring an input.
+
+    A round reads an input and leaves at the entry the number ``x`` is, which adds
+    ``2x + 2``: after ``k`` inputs it is their index and ``2^k - 2``.  The round that
+    first passes every entry runs on east with the index alone.  Only the start
+    comes to the ring's corner with 0.
+    """
+    grid.place(0, 2, "?")
+    grid.place(0, 1, "R")
+    for x in range(1, held + 1):
+        grid.place(x, 1, ".")
+    for x in (1, 2):
+        grid.place(x, 2, "+")
+    for entry in range(entries):
+        x = held + 1 + 3 * entry
+        for right, row, char in ((0, 1, "!"), (1, 1, "-"), (0, 2, "!")):
+            grid.place(x + right, row, char)
+        if entry:
+            for left in (1, 2):
+                grid.place(x - left, 2, "+")
 
 
 def _clockwise_banded(

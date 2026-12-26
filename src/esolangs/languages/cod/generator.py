@@ -16,7 +16,8 @@ A wire-fed block kills its own code just east of its tap, so a label lives
 only from its join to its target's tap.  With every subtable under the root
 shared, :meth:`_Tree.windowed` gives a block the least code no tap in that
 stretch holds: a table symmetric in its inputs has about n^2/2 blocks and
-codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,985 -> 16,775 chars).
+codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,985 -> 20,751 chars,
+2026-12-26).
 
 An input a node ignores needs no split: its cod swims over the read dot and
 on to the next, which overwrites the bit.  A constant subtable of height h
@@ -34,16 +35,17 @@ Codes are spelled in unary, so the most used are the smallest
 (:meth:`_Tree.number`): first the tree's lowest levels, whose taps only
 larger codes pass, then the shared blocks, the most used first, and last the
 few nodes of the levels above, whose taps kill every shared code.  An answer
-would take the two smallest labels on every tap it passes, so a cut tree
-sends none: its constants too address a shared block.
+would take the two smallest labels on every tap it passes, so a tree
+numbered this way sends none: its constants too address a shared block.
 
 An op adds the same amount whichever way a cod swims, so a ``<`` where the
 offset is -k kills the code k a tap has delivered, and the westward copy of
 label a from a join at offset f dies at a ``<`` where the offset is a + 2f.
 Joins rest at the lowest offset keeping every copy up an arm at 2 or more,
 which keeps those two offsets close, and the tree's taps stand near them; the
-risers carry ops at no width.  The wire's own ops fold up into a row put under
-the traps.
+risers carry ops at no width.  Every tap of the tree kills a shared block's
+label, so its westward copy needs no ``<``: it runs on to a ``-`` at the wire's
+west end (:func:`_freed`), and the wire stays level over those joins.
 
 The page leaves cod meetings, crossings and every ``+`` but a T open
 (interpreter Decisions); no cod here meets another, passes a cell with
@@ -52,8 +54,8 @@ both sides open, or meets a ``+`` other than a T, and only the reads and
 drawn; the rest of the rectangle is sealed water, spaces.
 
 Size:
-    12 rows by O(T) columns, 52 to 58 cells an entry on random tables from
-    n=10 to 14.  n=4 parity: 1,477 chars; and: 865 chars.
+    11 rows by O(T) columns, 44 to 50 cells an entry on random tables from
+    n=10 to 14.  n=4 parity: 1,439 chars; and: 889 chars.
 
 Decisions:
     A one-dimensional U-trap cannot kill both signs: away from 0 each round
@@ -75,16 +77,16 @@ from esolangs.runtime._program import Program
 __all__ = ["cod"]
 
 _TRAP = ")<(<("
-#: The highest row the wire uses; it lies ``_FOLD`` rows further down.
+#: The wire's row.
 _WIRE = 9
-#: Rows under the traps for the wire to fold up into.
-_FOLD = 1
+#: Ticks a trap's lap takes, which brings the value down by 1.
+_LAP = 6
 #: Shared blocks allowed, which keeps every label, and so a trap's laps, O(n).
 _SHARED = 64
 #: The wire's offset at the print, and at a tap answers pass: they come as 0 and 1.
 _TAP = -1
 #: Columns from a trap's first to a join: the trap, a wall, the join.  Its
-#: cells from the exit corner to the wire hold ``_ARM + 3 + _FOLD`` ops.
+#: cells from the exit corner to the wire hold ``_ARM + 3`` ops.
 _ARM = 4
 #: How a node's cod arrives: the start, its parent's row 2, or the wire.
 type _Feed = Literal["start", "row", "wire"]
@@ -108,6 +110,10 @@ class _Block(NamedTuple):
     #: The smaller labels passing its tap, and the least passing its joins.
     kills: tuple[int, ...] = (1, 2)
     least: int = 1
+    #: The lowest offset at its joins.
+    floor: int = -_SHARED
+    #: Whether the west copies its joins send run on to the wire's end.
+    free: bool = False
 
     def rest(self, label: int) -> int:
         """Return the offset at a join of ``label``.
@@ -117,7 +123,7 @@ class _Block(NamedTuple):
         offset in ``)``, so that is at least 0: a low label under an upper
         block, whose passing labels are all large, would ask for less.
         """
-        return -min(label, (label + self.least - 2) // 2)
+        return max(self.floor, -min(label, (label + self.least - 2) // 2))
 
     @property
     def lift(self) -> str:
@@ -127,7 +133,7 @@ class _Block(NamedTuple):
     @property
     def fall(self) -> int:
         """The columns from the tap to its trap; its riser holds the rest."""
-        return max(2, len(self.lift) - 5 - _FOLD)
+        return max(2, len(self.lift) - 5)
 
 
 def _ops(start: int, stops: list[int], end: int) -> str:
@@ -140,14 +146,8 @@ def _ops(start: int, stops: list[int], end: int) -> str:
 
 
 def _span(text: str, least: int) -> int:
-    """Return the fewest columns, at least ``least``, whose wire holds ``text``.
-
-    A fold takes three columns and a wall, and adds ``2 * _FOLD`` cells.
-    """
-    width = least
-    while width - 1 + 2 * _FOLD * ((width - 2) // 4) < len(text):
-        width += 1
-    return width
+    """Return the fewest columns, at least ``least``, whose wire holds ``text``."""
+    return max(least, len(text) + 1)
 
 
 class _Layout(NamedTuple):
@@ -172,26 +172,28 @@ def _layout(block: _Block) -> _Layout:
     """Lay out a block over the wire."""
     label, other = block.south, block.east
     rest = block.rest(label)
-    guard = label + 2 * rest
+    guards = [] if block.free else [label + 2 * rest]
     if block.feed == "wire":
         split = block.fall + _ARM
-        ops = _ops(block.enter, [-block.code, guard], rest)
+        ops = _ops(block.enter, [-block.code, *guards], rest)
     elif block.feed == "row":
         split = 2
-        ops = _ops(block.enter, [guard], rest)
+        ops = _ops(block.enter, guards, rest)
     else:
         split = 3
-        ops = _ops(guard, [guard], rest)
+        # Any copy that comes this far west dies.
+        ops = "-"
     split += block.ignored
-    join = _span(ops, split + max(_ARM, label + rest - 3 - _FOLD))
+    join = _span(ops, split + max(_ARM, label + rest - 3))
     if other is None and not block.reads:
         return _Layout(split, join, ops, None, "", join)
     last, east, east_ops = join, None, ""
     if other is not None:
         end = block.rest(other)
-        east_ops = _ops(rest, [other + 2 * end], end)
+        guards = [] if block.free else [other + 2 * end]
+        east_ops = _ops(rest, guards, end)
         rest = end
-        last += _span(east_ops, 2 + max(_ARM, other + end - 3 - _FOLD))
+        last += _span(east_ops, 2 + max(_ARM, other + end - 3))
         east = last
     tap_ops = _ops(rest, [], block.leave)
     # A constant's one arm clears its reads' ``-``.
@@ -357,6 +359,7 @@ class _Tree:
         count = len({b.code for b in shared if b.code > top})
         kept = min(self.n - cut - 1, count.bit_length())
         start = max(kept, cut + 1) + 1
+        floor = -max(kept, count // 2)
 
         def code(label: int) -> int:
             if label > top:
@@ -373,7 +376,8 @@ class _Tree:
                     code=at,
                     south=code(block.south),
                     east=None if block.east is None else code(block.east),
-                    enter=-kept,
+                    enter=floor,
+                    floor=floor,
                     kills=tuple(range(start, at)),
                     # Past a wire-fed block go its ancestors' codes alone.
                     least=start if upper else at + (block.feed == "wire"),
@@ -389,7 +393,7 @@ class _Tree:
                     east=east if east is None or east <= top else code(east),
                 )
             )
-        return _chain(drawn)
+        return _freed(_chain(drawn), start, start + count)
 
 
 def _chain(drawn: list[_Block]) -> list[_Block]:
@@ -405,12 +409,64 @@ def _chain(drawn: list[_Block]) -> list[_Block]:
     return out
 
 
+def _freed(drawn: list[_Block], start: int, stop: int) -> list[_Block]:
+    """Let the west copies of labels ``start`` to ``stop - 1`` run to the wire's end.
+
+    An op adds the same either way, so a tap ``k`` below the join sees the label
+    ``2 * k`` larger; under ``stop`` it is still one that every tap kills.  Up an
+    arm of label m to the west it reaches the trap as m + label + 2 * offset,
+    where 0 and up die and a value below 0 circles for ever.
+    A copy may not enter a trap that holds another.  The last there turned in as
+    the cod swam east to a tap: a copy of value v stays v laps, and the one
+    that comes back has swum every column between twice, and up to row 2 and down.
+    """
+    out: list[_Block] = []
+    # Ticks, a column counting 2: when each trap so far is empty of a label 0,
+    # and when all are of the labels tapped so far.
+    x = clear = due = 0
+    # The least label joined so far.
+    low = stop
+    for block in drawn:
+        at = _layout(block._replace(free=True))
+        labels = [label for label in (block.south, block.east) if label is not None]
+        seen = [label + 2 * (block.rest(label) - block.floor) for label in labels]
+        climbs = []
+        for label in labels:
+            climbs.append(low + label + 2 * block.rest(label))
+            low = min(low, label)
+        if block.feed == "wire":
+            due = max(due, clear + _LAP * block.code)
+        if (
+            block.code not in range(start, stop)
+            and min(labels) >= start
+            and max(seen) < stop
+            and min(climbs) >= 0
+            and due <= 2 * (x + at.south + _WIRE + 2)
+        ):
+            out.append(block._replace(free=True))
+        else:
+            at = _layout(block)
+            out.append(block)
+        # A label's way from the wire to a trap, and its laps there.
+        rise = _WIRE - 3
+        if block.feed == "wire":
+            laps = 2 - block.code
+            clear = max(clear, 2 * x + rise + block.fall + _LAP * laps)
+        west = at.split
+        for label, join in zip(labels, (at.south, at.east), strict=False):
+            if join is not None:
+                laps = label + 2 * block.rest(label) - 1
+                clear = max(clear, 2 * (x + join) + rise + join - west + _LAP * laps)
+                west = join
+        x += at.width
+    return out
+
+
 class _Canvas:
     """The grid being drawn, block by block from the west."""
 
     def __init__(self) -> None:
         self.cells: dict[tuple[int, int], str] = {}
-        self.wire = _WIRE + _FOLD
 
     def lay(self, path: list[tuple[int, int]], text: str) -> None:
         """Open ``path`` as water, its first cells holding ``text``."""
@@ -418,18 +474,8 @@ class _Canvas:
             self.cells[cell] = text[i] if i < len(text) else " "
 
     def run(self, start: int, stop: int, ops: str) -> None:
-        """Run the wire between two columns, folded as often as ``ops`` needs."""
-        path: list[tuple[int, int]] = []
-        c = start + 1
-        room = stop - c
-        while room < len(ops):
-            path += [(self.wire, c)]
-            path += [(r, c + 1) for r in range(self.wire, _WIRE - 1, -1)]
-            path += [(_WIRE, c + 2)]
-            path += [(r, c + 3) for r in range(_WIRE, self.wire + 1)]
-            c += 4
-            room += 2 * _FOLD
-        self.lay([*path, *((self.wire, at) for at in range(c, stop))], ops)
+        """Run the wire between two columns."""
+        self.lay([(_WIRE, at) for at in range(start + 1, stop)], ops)
 
     def trap(self, left: int) -> None:
         """Sieve 1 out as 0 between valves at ``left`` and ``left + 2``."""
@@ -446,15 +492,15 @@ class _Canvas:
         """Draw an arm from its trap's west valve at ``top`` to its join."""
         self.trap(top)
         path = [(4, c) for c in range(top + 2, join + 1)]
-        path += [(r, join) for r in range(5, self.wire)]
+        path += [(r, join) for r in range(5, _WIRE)]
         self.lay(path, ")" * ops)
-        self.cells[self.wire, join] = "+"
+        self.cells[_WIRE, join] = "+"
 
     def tap(self, x: int, block: _Block) -> None:
         """Lift the cods with the block's code to row 2."""
-        self.cells[self.wire, x] = "+"
+        self.cells[_WIRE, x] = "+"
         left = x + block.fall
-        path = [(r, x) for r in range(self.wire - 1, 4, -1)]
+        path = [(r, x) for r in range(_WIRE - 1, 4, -1)]
         self.lay([*path, *((4, c) for c in range(x, left + 1))], block.lift)
         self.trap(left)
         self.lay([(r, left + 2) for r in (4, 3, 2)], "")
@@ -524,12 +570,12 @@ def _draw(drawn: list[_Block]) -> str:
     for block in drawn:
         end = canvas.block(end, block)
     # The wire past the last join already takes 1 off the answer's label.
-    canvas.lay([(canvas.wire, end + i) for i in range(3)], "---")
+    canvas.lay([(_WIRE, end + i) for i in range(3)], "---")
     # A cod looks only at its four neighbours, so a wave touching no water
     # walls nothing: it is drawn as sealed water, a space.  A corner is such
     # a wave but is drawn, as on the page, for 2 characters a program.
     # Trailing spaces are dropped; the interpreter pads rows with waves.
-    grid = [[" "] * (end + 3) for _ in range(canvas.wire + 2)]
+    grid = [[" "] * (end + 3) for _ in range(_WIRE + 2)]
     for r, c in canvas.cells:
         for y in range(max(0, r - 1), min(len(grid), r + 2)):
             for x in range(max(0, c - 1), min(end + 3, c + 2)):

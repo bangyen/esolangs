@@ -6,14 +6,14 @@
 workspace = 8
 
 [catalogue]
-folding_constant = "a stored list keeps an entry a row pair and each read drops its place in the row, so no branch skips a span; at n=8 a constant table is 34 chars and one with a constant half 534, as for random"
+folding_constant = "a stored list keeps an entry per four rows and each read drops its place in the row, so no branch skips a span; at n=8 a constant table is 34 chars and one with a constant half 515, for 554 at random"
 
 [curation]
 backlinks = 89
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the reads drop all outputs but one: each repeats k its weight over by a numeral, or the index doubles at each read and meets one character a row pair; or a table few states answer repeats one step, a state picking its own entry"
+qualification = "the reads drop all outputs but one: each repeats k its weight over by a numeral, or the index doubles at each read and meets one element of one to five characters per four rows; or a table few states answer repeats one step, a state picking its own entry"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 371, "1" = 378, "2" = 378, "3" = 385, "4" = 378, "5" = 385, "6" = 385, "7" = 392 }, source_units = 76 }
@@ -52,31 +52,18 @@ audited = 2026-12-24
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 notes = "A read drops one output. A numeral repeats it its input's weight over, and a table that few signed sums settle keeps one output a sum (generation.projection.signed_lookups), a negative weight's read dropping on a 0. 0.842 of the size over the 12 benchmark tables against the pair list and the walk, three of them shorter. Chars at n=8 / 12: majority 186 / 274, a < b 420 / 1,056, palindrome 420 / 1,056."
 
-[ablations.one_char_pairs]
+[ablations.quad_list]
 kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2141, after = 1372, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 341, 1023]
-scale = 1
-audited = 2026-12-19
-construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "The pair list spent two characters on ?1 and ?0 and 12w+38 on the index bit of weight w. A selector holding `?1s and `?0i tells k, i, c and s apart, so every pair is one character, and the index doubles at each bit for 35. The bit readers are the shortest of all 288 million with seven leaves (notes/leads-20261219b/unl_readers.cpp), 18 and 17 characters for 34; an ignored input costs 4, a trailing one too. Random tables save 28.2, 35.4, 41.7, 42.8, 41.9 and 39.5% at n=4..9, 28.0% at n=12 and 25.3% at n=13; no sampled table grew. Four-row elements averaged 3.2 characters, 1.06 a row. Steps rise by 42% at n=10."
-
-[ablations.pair_list]
-kind = "replay"
-baseline_revision = "9c21d35afc961b1dafdf1015f69679bd369e5848"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 30770, after = 4514, unit = "chars" }
+source = { before = 4514, after = 3755, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "K^j of a pair selector meets one element per row pair; K x y = x peels one K per element, and j comes from n-1 reads that double it. 0.700 of the size over the 12 benchmark tables against the weighted list and the walk, five of them shorter: 1,372 chars for 3,953 at n=10 random 1847, 4,514 for 13,535 at n=12."
+notes = "An element answers four rows, read by four tests of 9 to 12 characters that share `P v`; the last two inputs pick the test. The sixteen elements take 35 characters where eight pair elements and their backticks took more: 2.19 an element and a backtick, 0.80 a row for 1. The tests came from a hill climb over every term of at most six leaves, scored at 64 characters an element (n=12). Three random tables: 1.03 at n=8, 0.900 at n=10, 0.831 at n=12; the 12 benchmark tables 0.987, 0.932 and 0.877, none longer at n=10 and 12. It replaces a list of one character a row pair, which saved under 10% beside it at n=8, 10 and 12: random tables grow 27, 18, 10 and 3% at n=5..8."
 
 [audits]
 plain_rewrite = 2026-10-29
@@ -98,7 +85,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1372
+size = 1232
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -107,7 +94,7 @@ construction = "esolangs.languages.unlambda.generator:unlambda_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 4514
+size = 3755
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -125,7 +112,7 @@ version = 3
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 
 [resource_evidence.execution]
-# A run takes a constant number of steps a character of a program at most T + 35n.
+# A run takes a constant number of steps a character of a program at most 1.5T + 35n.
 growth = "linear"
 unit = "steps"
 

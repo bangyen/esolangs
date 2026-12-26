@@ -12,11 +12,11 @@ qualification = "a node stores its halves under the input bit's own names and pu
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 207, "1" = 207, "2" = 207, "3" = 207, "4" = 207, "5" = 207, "6" = 207, "7" = 207 }, source_units = 152 }
 "00001100" = { commands_by_row = { "0" = 162, "1" = 162, "2" = 162, "3" = 162, "4" = 160, "5" = 160, "6" = 160, "7" = 160 }, source_units = 147 }
-"00110110" = { commands_by_row = { "0" = 160, "1" = 160, "2" = 160, "3" = 160, "4" = 158, "5" = 158, "6" = 158, "7" = 158 }, source_units = 156 }
+"00110110" = { commands_by_row = { "0" = 160, "1" = 160, "2" = 160, "3" = 160, "4" = 158, "5" = 158, "6" = 158, "7" = 158 }, source_units = 155 }
 "0110" = { commands_by_row = { "0" = 105, "1" = 105, "2" = 105, "3" = 105 }, source_units = 107 }
-"01101001" = { commands_by_row = { "0" = 158, "1" = 158, "2" = 158, "3" = 158, "4" = 158, "5" = 158, "6" = 158, "7" = 158 }, source_units = 125 }
-"0110100110010110" = { commands_by_row = { "0" = 211, "1" = 211, "2" = 211, "3" = 211, "4" = 211, "5" = 211, "6" = 211, "7" = 211, "8" = 211, "9" = 211, "10" = 211, "11" = 211, "12" = 211, "13" = 211, "14" = 211, "15" = 211 }, source_units = 143 }
-"1101001101101101" = { commands_by_row = { "0" = 213, "1" = 213, "2" = 211, "3" = 211, "4" = 213, "5" = 213, "6" = 213, "7" = 213, "8" = 211, "9" = 211, "10" = 211, "11" = 211, "12" = 213, "13" = 213, "14" = 211, "15" = 211 }, source_units = 183 }
+"01101001" = { commands_by_row = { "0" = 158, "1" = 158, "2" = 158, "3" = 158, "4" = 158, "5" = 158, "6" = 158, "7" = 158 }, source_units = 124 }
+"0110100110010110" = { commands_by_row = { "0" = 211, "1" = 211, "2" = 211, "3" = 211, "4" = 211, "5" = 211, "6" = 211, "7" = 211, "8" = 211, "9" = 211, "10" = 211, "11" = 211, "12" = 211, "13" = 211, "14" = 211, "15" = 211 }, source_units = 139 }
+"1101001101101101" = { commands_by_row = { "0" = 213, "1" = 213, "2" = 211, "3" = 211, "4" = 213, "5" = 213, "6" = 213, "7" = 213, "8" = 211, "9" = 211, "10" = 211, "11" = 211, "12" = 213, "13" = 213, "14" = 211, "15" = 211 }, source_units = 177 }
 "11111110" = { commands_by_row = { "0" = 207, "1" = 207, "2" = 207, "3" = 207, "4" = 207, "5" = 207, "6" = 207, "7" = 207 }, source_units = 152 }
 
 [ablations]
@@ -74,7 +74,7 @@ construction = "esolangs.languages.smu.generator:smu_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1118
+size = 1016
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smu.generator:smu_request"
@@ -107,3 +107,16 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/smu/tests/oracle_checks.py::check_raw_smu",
 ]
+
+[ablations.named_delimiters]
+kind = "replay"
+baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 655, after = 525, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.smu.generator:smu_request"
+notes = "The text between two halves and the text that ends a node are a macro each, named X and Y, where their uses pay for the definition. Three random tables are 0.798 at n=8, 0.907 at n=10, 0.956 at n=12 and 0.991 at n=14; no program is longer, and the 12 benchmark tables are 0.910 over n=8, 10 and 12, seven of them shorter."

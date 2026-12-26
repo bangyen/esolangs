@@ -7,12 +7,15 @@ spaceless, parenthesizes only where ``&`` (tighter than ``|``) needs it and
 names repeated expressions once.
 Inputs of one weight race one mask of the answers by weighted sum: the bit
 ``a+b+..`` is read by a function or inline (:func:`_counted`).
+A dense table reads the mask at ``2**row``, built by one operator an input
+(:func:`_shifted`); from twelve inputs or so its digits are operators, five rows
+each (:func:`_digits`).
 With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
     O(T) chars.  n=10 parity: 54 chars, n=10 and: 32 chars, n=10 random
-    1847: 386 chars. Constants: n + 2 chars.
+    1847: 361 chars. Constants: n + 2 chars.
 """
 
 from functools import cached_property, lru_cache
@@ -27,10 +30,11 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.projection import (
     SignedSum,
-    WeightedLookup,
     essential_inputs,
     input_weights,
     read_at,
+    readings,
+    reflected_table,
     signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -51,6 +55,19 @@ _NOT_TIGHT = _NOT.replace(" ", "")
 
 #: Whether ``x`` has the bit that is worth ``y``.
 _EXTRACT = "F(x,y)=(x%(2*y)-x%y)&1\n"
+
+#: That as an operator, and one that squares ``y`` and doubles it by ``x``.
+_SHIFTS = "x@y=x%(2*y)-x%y&1\nx~y=y*y*2**x\n"
+
+#: The inputs a mask of digits takes: 512 rows, 103 digits.
+_CHUNK = 9
+#: A mask's digits, five bits each: operators that write one more after ``x``.
+_DIGITS = """!"#':;<>?[\\]^_`¡¢£¤¥¦§¨©«¬®¯°±¶·"""
+_WRITES = f"x{_DIGITS[0]}=x*32\n" + "".join(
+    f"x{symbol}=x{_DIGITS[0]}+{digit}\n"
+    for digit, symbol in enumerate(_DIGITS)
+    if digit
+)
 
 
 def _reads(n: int, sep: str) -> str:
@@ -78,9 +95,57 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     plain = _apl_tree(truth_table, lean=True)
     program = min(plain, _apl_repeated_expressions(plain), key=len)
     body = program.removeprefix(_NOT_TIGHT + "\n")
-    summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
-    programs = [program if "!" in body else body, *map(_counted, summed)]
+    programs = [program if "!" in body else body]
+    for used in readings(truth_table, n):
+        weighed = input_weights(truth_table, n, essential=used)
+        programs += map(_counted, signed_sums(weighed))
+        programs += _shifted(truth_table, used, n)
     return min(programs, key=len)
+
+
+def _shifted(truth_table: str, essential: list[int], n: int) -> list[str]:
+    """Return the program reading the answer at ``2**row``, unless it is constant.
+
+    An operator groups to the right, so ``x~y = y*y*2**x`` takes the inputs last
+    first: the first input is the row's lowest bit and the mask is in that order.
+    The inputs through the last ignored one are named ahead of it.
+    """
+    if not essential:
+        return []
+    table, names = read_at(truth_table, essential, n), [_NAMES[i] for i in essential]
+    named = max({*range(n)}.difference(essential), default=-1) + 1
+    prefix = _reads(named, "&") + "|" if named else ""
+    row = "~".join(names)
+    mask = format_integer(int(reflected_table(table, len(names))[::-1], 2))
+    return [
+        f"{_SHIFTS}{prefix}{mask}@{row}~1",
+        *_digits(table, names, prefix),
+    ]
+
+
+def _digits(table: str, names: list[str], prefix: str) -> list[str]:
+    """Return the program whose mask is a digit operator for every five rows.
+
+    One line's work is limited, so the first inputs pick a mask of 512 rows and
+    only that one is built.  It starts at 1, so it is never the 0 that ``&`` and
+    ``|`` would pass over; that bit is above the rows.
+    """
+    lead = len(names) - _CHUNK
+    if lead < 0:
+        return []
+
+    def chosen(at: int, depth: int) -> str:
+        if depth < lead:
+            zero, one = (chosen(2 * at + bit, depth + 1) for bit in (0, 1))
+            grouped = f"({one})" if depth + 1 < lead else one
+            return f"{names[depth]}&{grouped}|{zero}"
+        rows = table[at << _CHUNK : at + 1 << _CHUNK]
+        mask = int(reflected_table(rows, _CHUNK)[::-1], 2)
+        places = range((len(rows) - 1) // 5 * 5, -1, -5)
+        return "1" + "".join(_DIGITS[mask >> place & 31] for place in places)
+
+    mask = f"({chosen(0, 0)})" if lead else chosen(0, 0)
+    return [f"{_WRITES}{_SHIFTS}{prefix}{mask}@{'~'.join(names[lead:])}~1"]
 
 
 def _counted(counted: SignedSum) -> str:
@@ -88,8 +153,8 @@ def _counted(counted: SignedSum) -> str:
 
     The mask's bit c answers a sum of c, each class of interchangeable
     inputs adding its weight a one; the shorter of the lookup's extractor
-    and the same test inline.  At n=12 majority is 601 -> 76 chars and two
-    classes of six 619 -> 72.
+    and the same test inline.  At n=12 majority is 601 -> 59 chars and two
+    classes of six 619 -> 72 (2026-12-26).
     """
     weights, low, counts = counted
     mask = format_integer(int(counts[::-1], 2))

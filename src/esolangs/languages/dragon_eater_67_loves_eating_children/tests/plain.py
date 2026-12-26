@@ -4,6 +4,8 @@
 leaves ``W_i = [W_i+1]``, a 1 marks the last queue, and the tail reads the mark.
 """
 
+from esolangs.languages.dragon_eater_67_loves_eating_children.chunks import _steps
+
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
@@ -35,9 +37,16 @@ def _all_apart(table: str) -> list[list[int]]:
     return [list(range(1 << depth)) for depth in range(n + 1)]
 
 
+def _without(code: str) -> object:
+    """The moves of a turn but one."""
+    return lambda left, want: [move for move in _steps(left, want) if move[2] != code]
+
+
 ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("chunks.subtree_ids", _all_apart),
     "rewritten chunks": ("chunk_dragon", None),
+    "swapped items": ("chunks._steps", _without(";")),
+    "doubled items": ("chunks._steps", _without(":")),
     "state walk": ("walk_dragon", None),
 }

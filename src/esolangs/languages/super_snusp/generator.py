@@ -4,7 +4,8 @@ Each input adds its weight to cell 0, which starts at the least sum's negative;
 cell 1 holds the table as one decimal literal (a digit run is
 ``cell * 10 + digit``), shifts it by the sum and takes the low bit.  An ignored
 input is read into scratch.  The weights are the row's places, or signed ones
-whose sum tells the answers apart: ``a < b`` at n=12 takes 1,393 -> 185 chars.
+whose sum tells the answers apart: ``a < b`` at n=12 takes 1,393 -> 185 chars
+(2026-12-26).
 The random ``=`` opcode is never used.
 
 A table few states answer takes one step in a three-row loop (:mod:`.walk`), on
@@ -25,7 +26,7 @@ from collections.abc import Sequence
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import input_weights, signed_sums
+from esolangs.generation.projection import input_weights, readings, signed_sums
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -54,11 +55,21 @@ def _chunked(value: int, digits: int) -> str:
     return f">{first}>{bits}{{{steps}$"
 
 
+def _places(weights: Sequence[int]) -> bool:
+    """Whether the inputs with a weight have the row's own."""
+    used = [weight for weight in weights if weight]
+    return used == [1 << at for at in reversed(range(len(used)))]
+
+
 def _line(weights: Sequence[int], low: int, table: str, digits: int = 0) -> str:
     """Print the entry at the sum less ``low``; 48 and 2 wait on the stack."""
     parts = [str(-low)]
+    places = _places(weights)
     for weight in weights:
-        if weight:
+        if weight and places:
+            # The 2 on the stack doubles the row.
+            parts.append("*>,%{<+$")
+        elif weight:
             scaled = f"{abs(weight)}*${{" if abs(weight) > 1 else ""
             parts.append(f">,%{{{scaled}<{'-' if weight < 0 else '+'}$")
         else:
@@ -75,11 +86,11 @@ def _constant(table: str, n: int) -> str | None:
 
 def _lookup(table: str, n: int) -> tuple[Sequence[int], int, str]:
     """Return the weights, least sum and answers of the shortest line."""
-    row = input_weights(table, n)
-    return min(
-        ((row.weights, 0, row.table), *signed_sums(row)),
-        key=lambda lookup: len(_line(*lookup)),
-    )
+    lookups: list[tuple[Sequence[int], int, str]] = []
+    for used in readings(table, n):
+        row = input_weights(table, n, essential=used)
+        lookups += (row.weights, 0, row.table), *signed_sums(row)
+    return min(lookups, key=lambda lookup: len(_line(*lookup)))
 
 
 def _tokens(program: str) -> list[str]:

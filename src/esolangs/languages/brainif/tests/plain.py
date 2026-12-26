@@ -68,6 +68,7 @@ def _unshared(table: str) -> DecisionLayers:
 ROUTES = {
     "ignored inputs": ("_agree", False),
     "shared subtrees": ("decision_layers", _unshared),
-    "word bank": ("bank", None),
+    "word bank": ("word_bank", None),
+    "repeated jumps": ("bank._repeats", []),
     "state walk": ("walk", None),
 }

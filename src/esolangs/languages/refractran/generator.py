@@ -1,24 +1,26 @@
 """REFRACTRAN Boolean generator: a decision diagram, a packed bank or a sum.
 
-The shortest wins.  Each input is the exponent of a prime of its own.  The
-diagram takes three fractions a node: the integer carries one counter, and the
-marker of the node it left, as another parent of the child may stand earlier.
+The shortest wins.  In the diagram each input is the exponent of a prime of
+its own, and it takes three fractions a node: the integer carries one counter,
+and the marker of the node it left, as another parent of the child may stand
+earlier.
 Reverse search tests the selected input and releases the child counter.
 A node divides by its input's prime, so the levels may test the inputs in any
 order: as given or with their halves in step, from either end, the one of
-fewest nodes (n=12 a < b: 5,034 -> 438 chars).
+fewest nodes (n=12 a < b: 5,034 -> 438 chars, 2026-12-26).
 
-:func:`_bank` holds a chunk of rows a fraction, and :func:`_counted` spends a
-fraction a sum of the inputs.
+:func:`_bank` holds a chunk of rows a fraction, two or four rows a prime, and
+:func:`_counted` spends a fraction a sum of the inputs.
 A constant table is one product, with no fraction.
 
 Size:
     O(T) characters: the diagram has O(T/n) nodes of O(n) digits, about 5 an entry
-    at n=13 to 18; n=10 random 1847: 2,030 chars.
+    at n=13 to 18; n=10 random 1847: 1,678 chars.
 """
 
 from collections.abc import Iterator
-from math import gcd, prod
+from itertools import islice
+from math import prod
 
 from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
@@ -85,56 +87,83 @@ def _product(primes: list[int], chosen: int) -> int:
     return prod(p for k, p in enumerate(primes) if chosen >> k & 1)
 
 
-def _bank(table: str, n: int) -> TemplateLayout:
+#: The inputs that tell a group's rows apart: pairs, or fours from n=13.
+_INSIDE = (1, 2)
+
+
+def _bank(table: str, n: int, inside: int) -> TemplateLayout:
     """Hold a chunk of rows a fraction, picked by the high inputs' primes.
 
-    Writing ``s`` for the high inputs and ``j`` for the low ones, the list is
+    A group is the rows the last ``inside`` inputs tell apart.  Writing ``s`` for the
+    high inputs, ``g`` for the low ones before those and ``E_j`` for the primes of
+    row ``j`` of a group, the list is
 
-        decoder   per column ``j``, ascending, ``L_j/(2*k*z)`` then
-                  ``L_j*d_j/(k'*z)``, ``L_j`` the low input primes of ``j``,
-                  ``d_j`` the column's prime and ``k``, ``k'`` primes of their own
-        turn      ``y/q y/(t*z)``
-        bank      per chunk ``s``, descending, ``N_s*g/A_s``: ``N_s`` the primes
-                  of the columns it marks, ``A_s`` the high input primes of ``s``
+        decoder   per group ``g``, ascending, ``L_g/(z*k)`` and ``L_g*c/(z*k*a)``
+                  for each of its classes ``c``, ``L_g`` the low input primes of
+                  ``g``, ``k`` a prime of its own and ``a`` the product of an
+                  ``r_j`` a row that answers one
+        turn      ``y/(q*z) y/(t*z) v/p``
+        answer    per row ``j``, descending, ``v^(2j+2)/(z*E_j*r_j)`` and
+                  ``2*v^(2j+1)/(z*E_j)``
+        bank      per chunk ``s``, descending, ``N_s/A_s``: ``N_s`` the primes
+                  of its groups' classes, ``A_s`` the high input primes of ``s``
 
+    A group that answers 0 throughout has no class, so 32 rows take 12 primes in pairs
+    and 7.5 in fours, which are of five times as many.
     The scan meets a set's supersets first, so the first denominator it can
     divide out is ``A_s`` itself.  Going back it meets the decoder the same way
-    and takes column ``j``'s marked or unmarked fraction, odd for answer one.
+    and takes the group's class.  Forward again, the first answer to divide is the
+    row's; the powers of ``v`` fall, so none before it divides on the way to ``v/p``.
     It then leaves forward.  Chunk 0 has no high prime and takes the root's
     ``t``; the turn strips ``t`` from the other runs, which would fire chunk 0 as
-    they leave.  ``g`` exceeds that of every later chunk, so no fraction just
-    passed fires on the way back.
+    they leave.  A chunk whose classes a later one has too takes a guard above
+    every later chunk's, so no fraction just passed fires on the way back.
     """
     used = essential_inputs(table, n)
     table = read_at(table, used, n)
-    # Half the inputs is within 7% of the best split of random tables at n=3..14;
-    # the log bounds a chunk's digits.
-    low = min((len(used) - 1) // 2, len(used).bit_length() + 1)
-    width = 1 << low
-    primes = _primes(5 + len(used) + 3 * width)
-    t, z, y, q = primes[1:5]
-    inputs, rest = primes[5 : 5 + len(used)], primes[5 + len(used) :]
-    lows, highs = inputs[:low], inputs[low:]
-    columns, tags = rest[:width], iter(rest[width:])
+    # Half the inputs is within 1% of the best split of a random table at n=8 to
+    # 16; the log bounds a chunk's digits.
+    low = max(inside, min((len(used) - 1) // 2, len(used).bit_length() + 1))
+    rows, width = 1 << inside, 1 << low
+    groups, kinds = width // rows, (1 << rows) - 1
+    named = 7 + rows + len(used) + (kinds + 1) * groups
+    primes = _primes(named + len(table) // width)
+    # A guard shares no factor with a name: the primes after them, in order.
+    names, guards = iter(primes[1:named]), iter(primes[named:])
+    # The least primes go to what the bank and the decoder repeat most.
+    z, *ones, t = islice(names, rows + 2)
+    highs = list(islice(names, len(used) - low))
+    classes = list(islice(names, kinds * groups))
+    lows = list(islice(names, low))
+    y, q, v, p = islice(names, 4)
     fractions = []
-    for j, column in enumerate(columns):
-        taken = _product(lows, j)
-        fractions += [
-            f"{taken}/{2 * next(tags) * z}",
-            f"{taken * column}/{next(tags) * z}",
-        ]
-    fractions += [f"{y}/{q}", f"{y}/{t * z}"]
-    named, guard = prod(primes), 1
-    bank = []
+    for g, tag in enumerate(names):
+        taken = _product(lows[inside:], g)
+        fractions.append(f"{taken}/{z * tag}")
+        for kind, name in enumerate(classes[kinds * g : kinds * (g + 1)], 1):
+            fractions.append(f"{taken * name}/{z * tag * _product(ones, kind)}")
+    fractions += [f"{y}/{q * z}", f"{y}/{t * z}", f"{v}/{p}"]
+    for j in range(rows - 1, -1, -1):
+        met = z * _product(lows, j)
+        fractions.append(f"{v ** (2 * j + 2)}/{met * ones[j]}")
+        fractions.append(f"{2 * v ** (2 * j + 1)}/{met}")
+    bank: list[str] = []
+    seen: list[int] = []
     for s in range(len(table) // width):
-        marks = int(table[s * width : (s + 1) * width][::-1], 2)
-        while gcd(guard, named) > 1:
-            guard += 1
+        chunk = table[s * width : (s + 1) * width]
+        marks = 0
+        for g in range(groups):
+            # A class is its rows' answers, the last row's the high bit.
+            if kind := int(chunk[rows * g : rows * (g + 1)][::-1], 2):
+                marks |= 1 << (kinds * g + kind - 1)
         head = _product(highs, s) if s else t
-        bank.append(f"{_product(columns, marks) * guard}/{head}")
-        guard += 1
+        value = _product(classes, marks)
+        if any(marks & ~other == 0 for other in seen):
+            value *= next(guards)
+        seen.append(marks)
+        bank.append(f"{value}/{head}")
     slots = [1] * n
-    for i, prime in zip(reversed(used), inputs, strict=True):
+    for i, prime in zip(reversed(used), [*lows, *highs], strict=True):
         slots[i] = prime
     return fraction_template(slots, fractions + bank[::-1], root=str(t))
 
@@ -172,9 +201,11 @@ def _layouts(table: str) -> list[TemplateLayout]:
     """The diagram, the bank and the sum, or a constant table's one product."""
     n = _validate_truth_table(table)
     if (bit := constant_output(table)) is not None:
-        # No fraction: every input is on 3, so the 2 or the 1 says the answer.
-        return [fraction_template([3] * n, [], root="21"[int(bit)])]
-    layouts = [_diagram(table, n), _bank(table, n)]
+        # No fraction: every input is on 3, so a 2 or none says the answer.
+        return [fraction_template([3] * n, [], root="2" * (bit == "0"))]
+    layouts = [_diagram(table, n)]
+    kept = len(essential_inputs(table, n))
+    layouts += [_bank(table, n, inside) for inside in _INSIDE if inside <= kept]
     layouts += _counted(table, n, min(len(layout.source) for layout in layouts))
     return layouts
 

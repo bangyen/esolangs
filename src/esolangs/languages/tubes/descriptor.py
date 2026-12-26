@@ -23,7 +23,7 @@ def _backend() -> BackendDefinition:
             no_wrap="a newline adds a grid row and moves every vertical path",
             grid=True,
         ),
-        # One memory cell per entry of the essential inputs' table.
+        # A lookup over the essential inputs' table, in memory or code junctions.
         shape=Shape.REDUCING,
     )
 

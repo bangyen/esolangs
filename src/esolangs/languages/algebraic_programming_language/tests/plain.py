@@ -23,4 +23,6 @@ ROUTES = {
     "ignored inputs": ("_alike", False),
     "shared subtrees": ("_apl_repeated_expressions", lambda program: program),
     "signed weights": ("signed_sums", ()),
+    "shift operators": ("_shifted", lambda *_: []),
+    "digit operators": ("_digits", lambda *_: []),
 }

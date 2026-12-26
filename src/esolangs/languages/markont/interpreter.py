@@ -221,6 +221,61 @@ def _advance(state: _State, image: _Image, *, bulk: bool = False) -> _State:
     return (prices, books, active, pc, halted)
 
 
+def _levels(book: _Book) -> dict[tuple[bool, int], int]:
+    """Return the count of LIMIT orders at each side and price."""
+    bids, asks, _, _ = book
+    return {(buy, p): c for buy, side in ((True, bids), (False, asks)) for p, c in side}
+
+
+def _repeated(before: _State, after: _State, seen: list[tuple[int, _Book]]) -> _State:
+    """Return ``after`` moved on by every pass that goes as the last one did.
+
+    ``seen`` holds the symbol and its book after each of the pass's orders.  With
+    the prices, active blocks and levels of ``before`` again, the next pass meets
+    the same orders, until a level that shrinks runs out.
+    """
+    prices, books, active, pc, halted = after
+    if halted or before[0] != prices or before[2] != active:
+        return after
+    changes: dict[int, dict[tuple[bool, int], int]] = {}
+    for s in {s for s, _ in seen}:
+        old, new = persistent.get(before[1], s), persistent.get(books, s)
+        was, now = _levels(old), _levels(new)
+        if old[2:] != new[2:] or was.keys() != now.keys():
+            return after
+        changes[s] = {at: now[at] - was[at] for at in now if now[at] != was[at]}
+    passes: list[int] = []
+    for s, book in seen:
+        level = _levels(book)
+        for at, change in changes[s].items():
+            if at not in level:  # Emptied and refilled: the next pass may differ.
+                return after
+            if change < 0:
+                passes.append((level[at] - 1) // -change)
+    if not passes:  # No level shrinks: the run never ends.
+        return after
+    more = min(passes)
+    for s, change_at in changes.items():
+        bids, asks, market_bids, market_asks = persistent.get(books, s)
+        bids = tuple((p, c + more * change_at.get((True, p), 0)) for p, c in bids)
+        asks = tuple((p, c + more * change_at.get((False, p), 0)) for p, c in asks)
+        books = persistent.put(books, s, (bids, asks, market_bids, market_asks))
+    return (prices, books, active, pc, halted)
+
+
+def _advance_block(state: _State, image: _Image) -> _State:
+    """Finish the running block, or choose one and run it while it goes the same."""
+    before = state if state[3] is None else None
+    if before is not None:
+        state = _advance(state, image)
+    seen: list[tuple[int, _Book]] = []
+    while (pc := state[3]) is not None and not state[4]:
+        s = image.blocks[pc[0]][3][pc[1]][0][1]
+        state = _advance(state, image, bulk=True)
+        seen.append((s, persistent.get(state[1], s)))
+    return state if before is None else _repeated(before, state, seen)
+
+
 def _dump(state: _State, image: _Image) -> str:
     prices = persistent.flatten(state[0])
     return "".join(f"{s} {p}\n" for s, p in zip(image.symbols, prices, strict=True))
@@ -282,10 +337,10 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def bulk(self) -> bool:
-        """Place every copy that meets the same fate; False with none to place."""
-        if self.state[3] is None or self.state[4]:
+        """Run a block, and again while it goes the same; False once halted."""
+        if self.state[4]:
             return False
-        self.state = _advance(self.state, self.image, bulk=True)
+        self.state = _advance_block(self.state, self.image)
         return True
 
     def step(self) -> None:
@@ -306,7 +361,7 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run the program, placing equal orders at once, and print the prices."""
+    """Run the program, a block at a time, and print the prices."""
     machine = _Machine(code, io)
     while not machine.halted:
         if not machine.bulk():

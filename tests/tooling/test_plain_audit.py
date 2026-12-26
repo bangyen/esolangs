@@ -14,6 +14,7 @@ GENERATORS = [
 ]
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", GENERATORS)
 def test_plain_generators_answer_every_row(name) -> None:
     chosen = importlib.import_module(
@@ -31,6 +32,7 @@ def test_plain_generators_answer_every_row(name) -> None:
         assert "".join(got) == table
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_is_listed(name) -> None:
     """With each route in ``ROUTES`` off, the generator writes the plain program."""
@@ -42,6 +44,31 @@ def test_every_optimization_is_listed(name) -> None:
 
 
 @pytest.mark.weekly
+@pytest.mark.cost_evidence("a route that only takes over past six inputs, unlisted")
+@pytest.mark.parametrize("name", GENERATORS)
+def test_every_optimization_is_listed_at_eight_inputs(name) -> None:
+    """As :func:`test_every_optimization_is_listed`, on the 12 benchmark tables."""
+    _assert_listed(name, list(plain_audit.benchmark(8).values()))
+
+
+def _assert_listed(name: str, tables: list[str]) -> None:
+    assert plain_audit.unlisted(name, tables) == []
+
+
+@pytest.mark.medium
+def test_a_route_unlisted_only_at_eight_inputs_is_found(monkeypatch) -> None:
+    """A difference from the plain program at n=8 passes tables of n<=6."""
+    chosen = plain_audit.package("brainfuck", "tests.plain")
+    plain = chosen.plain
+    monkeypatch.setattr(
+        chosen, "plain", lambda t: plain(t) + ("+" if len(t) == 256 else "")
+    )
+    _assert_listed("brainfuck", [plain_audit.benchmark(6)["parity"]])
+    with pytest.raises(AssertionError):
+        _assert_listed("brainfuck", [plain_audit.benchmark(8)["parity"]])
+
+
+@pytest.mark.weekly
 @pytest.mark.cost_evidence("an optimization that later work made worthless")
 @pytest.mark.parametrize("name", GENERATORS)
 def test_every_optimization_clears_the_bar(name) -> None:
@@ -49,6 +76,18 @@ def test_every_optimization_clears_the_bar(name) -> None:
     found = plain_audit.price([name], 2)[name]
     assert [label for label, sizes in found.items() if isinstance(sizes, str)] == []
     assert plain_audit.failing(found) == []
+    assert plain_audit.lengthened(found) == {}
+
+
+def test_a_route_that_lengthens_one_program_is_found() -> None:
+    """Neither the bar nor a canonical route's exemption from it shows one."""
+    on = {("parity", 8): 50, ("select", 8): 50, ("sparse", 8): 106}
+    off = {("parity", 8): 100, ("select", 8): 100, ("sparse", 8): 100}
+    by_route = {"": on, "shared subtrees": off, "chunks": off}
+    assert plain_audit.failing(by_route) == []
+    found = {route: [("sparse", 8)] for route in ("shared subtrees", "chunks")}
+    assert plain_audit.lengthened(by_route) == found
+    assert plain_audit.lengthened({"": {**on, ("sparse", 8): 105}, "chunks": off}) == {}
 
 
 def test_every_grid_language_is_measured_by_area() -> None:

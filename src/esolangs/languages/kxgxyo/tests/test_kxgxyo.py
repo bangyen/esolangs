@@ -1,6 +1,7 @@
 """Tests for the kxgxyo interpreter."""
 
 import random
+from pathlib import Path
 
 import pytest
 
@@ -9,11 +10,12 @@ from esolangs.debugger import make_debugger
 from esolangs.exceptions import HaltError
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import input_weights
-from esolangs.languages.kxgxyo.generator import kxgxyo
 from esolangs.languages.kxgxyo.interpreter import _execute, _Machine
-from esolangs.languages.kxgxyo.lookup import lookup_kxgxyo, weighted_kxgxyo
+from esolangs.languages.kxgxyo.lookup import eight_rows, four_rows, weighted_kxgxyo
+from esolangs.languages.kxgxyo.tests import kxgxyo_model as model
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.generator_support import assert_two_classes_of_six
 from tests.support.witness_tables import row_bits
 
@@ -157,23 +159,29 @@ def _answers(program: str, n: int, rows: list[int]) -> str:
         stdin = esolangs.encode_inputs("kxgxyo", row_bits(row, n))
         result = esolangs.run("kxgxyo", program, stdin=stdin).unwrap()
         assert result.completion.kind is Completion.PERIODIC
+        assert result.input_reads == n
         out += result.output
     return out
 
 
-@pytest.mark.parametrize("n", [4, 5, 6, 7])
+@pytest.mark.parametrize("n", [5, 6, 7])
 def test_lookup_answers_every_row(n: int) -> None:
-    """Every group width, alone and with an ignored input."""
+    """Every group width, alone and with an ignored input, also among the last three."""
     rng = random.Random(n)
     core = "".join(rng.choices("01", k=1 << n))
-    ignored = "".join(core[(row >> 3 << 2) | row & 3] for row in range(2 << n))
-    for table in (core, ignored):
+    ignored = [
+        "".join(
+            core[(row >> at + 1 << at) | row & (1 << at) - 1] for row in range(2 << n)
+        )
+        for at in range(4)
+    ]
+    for table in (core, *ignored):
         arity = len(table).bit_length() - 1
-        program = lookup_kxgxyo(*input_weights(table, arity))
-        assert program is not None
-        rows = rng.sample(range(len(table)), min(len(table), 48))
-        assert _answers(program, arity, rows) == "".join(table[row] for row in rows)
-    assert (kxgxyo(core) == lookup_kxgxyo((1,) * n, core)) == (n > 4)
+        for lookup in (four_rows, eight_rows):
+            program = lookup(*input_weights(table, arity))
+            assert program is not None
+            rows = rng.sample(range(len(table)), min(len(table), 48))
+            assert _answers(program, arity, rows) == "".join(table[r] for r in rows)
 
 
 def test_weighted_sums_answer_every_row() -> None:
@@ -221,3 +229,18 @@ def _check_walks() -> None:
                 stdin = esolangs.encode_inputs("kxgxyo", row_bits(row, n))
                 output = esolangs.run("kxgxyo", code, stdin=stdin).unwrap().output
                 assert esolangs.read_answer("kxgxyo", output) == table[row], (n, row)
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        "k 5 k 7 x",
+        "k 3 z k 1 x r",
+        " ".join((Path(__file__).parents[1] / "kxgxyo.txt").read_text().split()),
+    ]
+    corpus = [*model.programs(201297, 1500, examples), *generated("kxgxyo", 1, 60)]
+    # Control: a copy whose `x` subtracts.
+    broken = broken_copy(model, "stack[-1] += b", "stack[-1] -= b")
+    kinds = match_model("kxgxyo", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

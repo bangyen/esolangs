@@ -1,7 +1,8 @@
 """The simplest Bifunge generator: a lookup in two steps.
 
 The first half of the inputs pushes a chunk of the answers through two combs,
-one from either edge, and the rest pick the chunk's bit, dropping half each.
+one from either edge, and the rest pick the chunk's bit,
+dropping half each; a 1 passes above the drops.
 """
 
 from esolangs.generation.projection import WeightedLookup
@@ -17,10 +18,10 @@ def plain(table: str) -> str:
     n = len(table).bit_length() - 1
     m = n // 2
     front = n - m
-    lane = max(2 * front + 1 + (1 << m), 18 if m else 12)
+    lane = max(2 * front + 1 + (1 << m), 12)
     cells: dict[tuple[int, int], int] = {}
 
-    def snake(ops: list[C], y: int, x: int, *, home: bool = True) -> int:
+    def snake(ops: list[C], y: int, x: int) -> int:
         """Lay ``ops`` east from (y, x) in columns 1 to lane-1, and come home."""
         dx = 1
         for at in range(len(ops) + 1):
@@ -32,7 +33,7 @@ def plain(table: str) -> str:
             if at < len(ops):
                 cells[y, x] = ops[at]
                 x += dx
-        if home and dx > 0:
+        if dx > 0:
             cells[y, x] = C.DOWN
             y += 1
             cells[y, x] = C.LEFT
@@ -62,17 +63,44 @@ def plain(table: str) -> str:
     for side in (0, 1):
         comb(side, 0, 0, 1 << (front - 1), 1 - side)
     y = base + (1 << front)
-    cells[y, 0] = C.DOWN
     cells[y, front] = cells[y, lane - front] = C.LEFT
+    # Each part is one command, or what drops half the bits.
+    parts: list[list[C]] = []
     for k in reversed(range(m)):
-        cells[y + 1, 0] = C.RIGHT
-        cells.update({(y + 1, at): op for at, op in enumerate(READ, 1)})
-        cells[y + 1, 16] = cells[y + 2, 0] = C.DOWN
-        cells[y + 2, 16] = C.HORIZONTAL
-        y = snake([C.ZERO, C.AND, C.OR] * (1 << k), y + 2, 17)
-        cells[y, 0] = C.DOWN
-    cells[y + 1, 0] = C.RIGHT
-    snake(TAIL, y + 1, 1, home=False)
+        parts += [[op] for op in READ]
+        parts.append([C.OR] * ((1 << k) - 1) + [C.ZERO, C.AND, C.OR])
+    parts += [[op] for op in TAIL]
+    bands: list[list[list[C]]] = [[]]
+    used = 0
+    for part in parts:
+        width = len(part) + 2 * (len(part) > 1)
+        if used + width >= lane:
+            bands.append([])
+            used = 0
+        bands[-1].append(part)
+        used += width
+    x, dx, below = 0, 1, False
+    for band in bands:
+        cells[y, x] = C.DOWN
+        forks = any(len(part) > 1 for part in band)
+        y += 1 + below + forks
+        below = forks
+        onward = C.RIGHT if dx > 0 else C.LEFT
+        cells[y, x] = onward
+        for part in band:
+            x += dx
+            if len(part) == 1:
+                cells[y, x] = part[0]
+                continue
+            cells[y, x] = C.VERTICAL
+            cells[y - 1, x] = cells[y + 1, x] = onward
+            for op in part:
+                x += dx
+                cells[y + 1, x] = op
+            x += dx
+            cells[y - 1, x], cells[y, x], cells[y + 1, x] = C.DOWN, onward, C.UP
+        x = lane if dx > 0 else 0
+        dx = -dx
     lines = []
     for row in range(max(at for at, _ in cells) + 1):
         ops = [cells.get((row, x), C.NOP) for x in range(lane + 1)]

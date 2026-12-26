@@ -15,7 +15,7 @@ def plain(table: str) -> str:
 ROUTES = {
     "constants": ("constant_span_test", lambda _table: lambda *_span: False),
     "ignored inputs": ("_test", "(dp{1}+(p+dp-){0})".format),
-    "paired lookup": ("paired_lookup", None),
+    "segment lookup": ("segment_lookup", None),
     "signed weights": ("signed_sum", None),
     "state walk": ("machine", None),
 }

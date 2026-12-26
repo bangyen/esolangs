@@ -1,6 +1,6 @@
 # INTERCAL worst-case source size
 
-Let $g=\min(n,4)$ and $h=n-g$. The generator ships the shortest of the packed
+Let $m$ of the $n$ inputs matter. The generator ships the shortest of the packed
 words, the counted select and the walk of a state machine, so its size is at
 most that of the words.
 
@@ -8,40 +8,38 @@ most that of the words.
 
 Mingle $a\mathbin{\$}b$ puts $a$ in the odd bit positions and $b$ in the
 even positions. SELECT keeps the bits at the ones of its mask and packs
-them right. Each high input $b$ supplies one checkerboard mask. In
-`#65534$'#1$b'` bit zero is $b$, bit one is zero, bits two and three
-are one and every later odd bit is one. Adjacent OR including the wrap
-therefore gives all ones except bit zero, which equals $b$. Selecting
-the odd-position constant with this mask keeps it when $b=1$ and shifts
-it right once when $b=0$. Selecting the mingle of two words consequently
-returns the entire one-child or zero-child word. The resulting word
-always fits sixteen bits.
+them right, so a mask with one bit set takes one bit.
 
-The low inputs build a one-hot mask, starting at one. At level $j$ (from
-zero), mingle the current mask with zero to put its bit at $2i+1$.
-Adjacent XOR on the mingle of $2^{2^j}-1$ with the input keeps every
-relevant mask bit except the lowest on input one. The possible change at
-bit 31 is outside the low decoder. The new position is $2i+1-b$.
-After $g$ inputs this selects bit $2^g-1-\mathrm{row}$ of the literal,
-in truth-table order.
+Each five inputs, from the last back, build such a mask, starting at one. At
+level $j$ (from zero), mingle the current mask with zero to put its bit $i$ at
+$2i+1$. For $j<4$, adjacent XOR on the mingle of $2^{2^j}-1$ with the input keeps
+every relevant mask bit except the lowest on input one. The possible change at
+bit 31 is outside the mask. The new position is $2i+1-b$. The fifth input may put
+the bit at 31. In `#65534$'#1$b'` bit zero is $b$, bit one is zero, bits two and
+three are one and every later odd bit is one. Adjacent OR including the wrap
+therefore gives all ones except bit zero, which equals $b$, and the new position
+is $2i+b$.
 
-INTERCAL permits scalar and array names 1 through 65,535, so the $h$
-checkerboards fit up to 65,539 inputs. An ignored input goes to one spare scalar,
-and the low-mask assignment is split there.
+The last five inputs' mask takes the answer's bit of every 32 rows, which two
+mingled literals hold in the order of its positions. The mask before it takes one
+of 32 such results, mingled in a tree: one bit each at the leaves, sixteen in each
+half of the root. The first mask may have fewer inputs, and with $m\le4$ a
+literal is not mingled.
+
+INTERCAL permits scalar names 1 through 65,535, so the masks fit up to 327,675
+inputs. An ignored input goes to one spare scalar, and a mask's assignment is split
+there.
 
 ## Counting characters and state
 
-Write $d(k)$ for decimal width. A word expression starts at
-$W_0=1+d(2^{2^g}-1)$; $W_j=2W_{j-1}+7+d(j)$. The bodies cost at most
-
-$$
-W_h+29+\sum_{j=0}^{g-1}(15+d(2^{2^j}-1))+\sum_{j=1}^h(36+d(j))
-$$
-
-characters, in $S=h+3$ statements that add $4S-1+4\lceil S/5\rceil$ for DO,
-PLEASE and newlines when every input is read. Each ignored input adds at most two
-short statements and halves the table. Since $\sum d(j)/2^j$ converges, both the
-size and the work to emit the source are linear in $2^n$.
+Write $d(k)$ for decimal width. The bit of 32 rows costs at most $W_1=18$
+characters. The tree over $2^r$ results quotes each of them and each mingle, so
+$W_{j}=2^{r}(W_{j-1}+5)-1+d(j)$, with $r=5$ but for the last. Four levels of a mask
+take $67$ characters and the fifth $25$, so its statement takes at most $97+d(j)$.
+With $S=\lceil m/5\rceil+2$ statements, the bodies add 15 for the two last, and DO,
+PLEASE and newlines $4S-1+4\lceil S/5\rceil$. Each ignored input adds at most two
+short statements and halves the table. Each level divides the results by 32, so both
+the size and the work to emit the source are linear in $2^n$.
 
 A random table has no smaller form than its $2^n$ bits, which 16-bit literals
 hold in $O(2^n)$ characters, so the class is attained.

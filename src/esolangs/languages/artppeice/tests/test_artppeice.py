@@ -4,7 +4,9 @@ import pytest
 
 from esolangs.exceptions import HaltError, InputExhaustedError, ProgramError
 from esolangs.languages.artppeice.interpreter import _Machine, run
+from esolangs.languages.artppeice.tests import artppeice_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 # The page's examples, verbatim.
 _XKCD = """00:00:00 -!- four has joined. (4)
@@ -211,6 +213,29 @@ def test_a_grouped_lookup_reads_the_offset_entry() -> None:
 
 
 @pytest.mark.medium
+def test_a_packed_lookup_shares_the_inputs_queues() -> None:
+    """Every row at 4 to 8 inputs, an ignored one between and few patterns too."""
+    import random
+
+    from esolangs.generation.projection import input_weights
+    from esolangs.languages.artppeice import generator
+    from tests.support.evaluation import _evaluate
+
+    rng = random.Random(31)
+    tables = [
+        "".join(rng.choice("01") for _ in range(1 << bits)) for bits in (4, 5, 7, 8)
+    ]
+    # Input 2 of 6 is ignored; the last table has two patterns of four entries.
+    tables.append("".join(tables[1][at : at + 8] * 2 for at in range(0, 32, 8)))
+    tables.append("0110" * 7 + "1001" + "0110" * 8)
+    for table in tables:
+        bits = len(table).bit_length() - 1
+        program = generator._packed(*input_weights(table, bits))
+        assert program is not None
+        assert _evaluate("artppeice", program, inputs=bits) == table
+
+
+@pytest.mark.medium
 def test_negative_weights_count_the_zeros() -> None:
     """a < b takes b's bits off a's, an ignored input before and between."""
     from esolangs.generation.projection import input_weights
@@ -222,3 +247,20 @@ def test_negative_weights_count_the_zeros() -> None:
     assert program is not None
     assert "1 has changed nick to 0" in program
     assert _evaluate("artppeice", program, inputs=6) == table
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    corpus = [
+        *model.programs(201757, 1500, [_XKCD, _HELLO, _CAT]),
+        *generated("artppeice", 1, 60),
+    ]
+    # Control: a copy whose join replaces a queue that already exists.
+    broken = broken_copy(
+        model,
+        "if a in vars_:\n                    continue\n                if b is None:",
+        "if b is None:",
+    )
+    kinds = match_model("artppeice", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"], kinds["cap"], kinds["err"], kinds["eof"]) > 30
+    assert kinds["caught"] > 100

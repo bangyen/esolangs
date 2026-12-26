@@ -58,30 +58,23 @@ def _moved(targets: dict[int, int]) -> list[str] | None:
     """Return the code taking each value to its target, or None if two meet.
 
     The values with the commonest way to go move together, all others by a merge
-    each where it meets no other, and one with nowhere to go last: the shift left
-    over is then 0.
+    each.  Beside the rest, such a value goes from its own place to another.  A
+    value starting there goes first, so the merges follow those chains from
+    their ends, and a chain that closes has no order.
     """
-    now = {value: value for value in targets}
     shift = Counter(to - value for value, to in targets.items()).most_common(1)[0][0]
+    places = {v: to - shift for v, to in targets.items() if to - v != shift}
     code = []
-    left = [value for value, to in targets.items() if to - value != shift]
-    left.sort(key=lambda value: targets[value] == value)
-    while left:
-        for value in left:
-            still = now[value]
-            by = shift - (targets[value] - still)
-            after = {v: at if v == value else at + by for v, at in now.items()}
-            # Only values bound for the same place may meet.
-            if [*now.values()].count(still) == 1 and all(
-                targets[other] == targets[value]
-                for other, at in after.items()
-                if at == still
-            ):
-                break
-        else:
+    moved = 0
+    for value in [*places]:
+        chain: dict[int, int] = {}
+        at = value
+        while at in places:
+            chain[at] = places.pop(at)
+            at = chain[at]
+        if at in chain:
             return None
-        left.remove(value)
-        code.append(merge(still, by))
-        now = after
-        shift -= by
-    return [*code, f"k {shift} x"] if shift else code
+        for start, place in reversed(chain.items()):
+            code.append(merge(start + moved, start - place))
+            moved += start - place
+    return [*code, f"k {shift - moved} x"] if shift != moved else code

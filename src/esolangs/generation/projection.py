@@ -107,6 +107,18 @@ def essential_inputs(truth_table: str, n: int) -> list[int]:
     return result
 
 
+def readings(truth_table: str, n: int) -> list[list[int]]:
+    """Return the input positions to index a table by: the essential, then all.
+
+    Leaving an input out halves the rows, but equal rows can still be shorter to
+    write than the way past the input, or fill a table that pays for its fixed
+    part.  So a generator that projects builds each and ships the shortest; there is
+    one where no input is ignored.
+    """
+    kept = essential_inputs(truth_table, n)
+    return [kept] if len(kept) == n else [kept, list(range(n))]
+
+
 def read_at(truth_table: str, inputs: tuple[int, ...] | list[int], n: int) -> str:
     """Return the ``len(inputs)``-input table read at the given input positions.
 

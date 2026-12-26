@@ -1,27 +1,12 @@
-"""Tests for the Vines Boolean generator: its columns and its walk."""
+"""Tests for the Vines Boolean generator: its two forms of cells."""
+
+from itertools import product
 
 import pytest
 
-import esolangs
-from esolangs.generation.grid import grid_area
-from esolangs.generation.machine import machine
 from esolangs.languages.vines.descriptor import PAIR
-from esolangs.languages.vines.generator import (
-    _drawn,
-    _grid,
-    _machine_grid,
-    _walk,
-)
+from esolangs.languages.vines.generator import _drawn, _grid
 from tests.support.execution import run_observed as run
-
-
-def _table(rule, n: int) -> str:
-    return "".join(str(int(rule(row))) for row in range(1 << n))
-
-
-def _less(row: int) -> bool:
-    """Whether the first three inputs' number is under the last three's."""
-    return row >> 3 < row & 7
 
 
 def _answer(source: str, n: int, row: int) -> str:
@@ -38,37 +23,64 @@ def _check(source: str, table: str, rows=None) -> None:
 
 
 @pytest.mark.medium
-def test_every_walk_answers_every_row() -> None:
-    """Few and many states, and inputs the table ignores."""
-    for rule, n in (
-        (_less, 6),
-        (lambda row: row % 5 == 0, 6),
-        (lambda row: 2 * row.bit_count() > 6, 6),
-        (lambda row: row > 0, 6),
-        # The second of seven inputs is ignored, then the first and last.
-        (lambda row: ((row >> 6) + (row & 31).bit_count()) % 3 == 0, 7),
-        (lambda row: (row >> 1 & 31) % 3 == 0, 7),
+def test_both_cell_forms_answer_every_row() -> None:
+    """A cell a row, and three cells for four rows, with every kind of quarter."""
+    for table in (
+        "0110",
+        "01101000",
+        "01101001100101100111010010001110",
+        "0" * 40 + "1" + "0" * 20 + "101",
     ):
-        table = _table(rule, n)
-        walk = _walk(table)
-        assert walk is not None
-        _check(walk.source, table)
+        for thirds, over in product((False, True), repeat=2):
+            grid = _grid(table, thirds=thirds, over=over)
+            assert grid is not None
+            _check(_drawn(*grid).source, table)
 
 
-def test_a_walk_wins_by_area() -> None:
-    """Parity of ten inputs; the lookup takes 3,535 cells."""
-    table = _table(lambda row: row.bit_count() % 2, 10)
-    program = esolangs.generate("Vines", table).source
-    lookup = _drawn(*_grid(table, over=True)).source
-    assert (grid_area(program), grid_area(lookup)) == (2880, 3535)
-    _check(program, table, [0, 1, 511, 512, 1023])
+def test_ignored_seeds_at_the_right_leave_the_slant_a_plain_stem() -> None:
+    """Six inputs and four ignored, whose seeds alone reach farthest right.
+
+    The vine over the reader rose one row, so its ``\\`` stood left above its
+    seed and made it a digit of the memory size: 1,118 cells, not 68, and 128
+    rows answered 0.
+    """
+    f = "1000000001011100000010000011100001010001011001110111110000111110"
+    table = "".join(f[row >> 4] for row in range(1 << 10))
+    grid = _grid(table, thirds=False, over=True)
+    assert grid is not None
+    source = _drawn(*grid).source
+    _check(source, table, [row << 4 for row in range(48, 64)])
 
 
-def test_a_walk_skips_the_cells_a_state_keeps() -> None:
-    """Thirteen inputs fill a state's row, so longer walks go on in the next."""
-    parity = machine(_table(lambda row: row.bit_count() % 2, 4))
-    assert parity is not None
-    for n in (12, 13, 14, 27):
-        source = _drawn(*_machine_grid(n, list(range(n)), parity)).source
-        for row in (0, 1, 1 << (n - 1), (1 << n) - 1, 0b1011 << (n - 4)):
-            assert _answer(source, n, row) == PAIR[row.bit_count() % 2]
+def test_a_climb_spelled_differently_by_each_race_still_builds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each length race between two spellings picks the other side next time.
+
+    The band of rows below the branch was sized by one spelling of a pair's
+    climb and drawn with another, so the climb's ``o`` column ran into the
+    branch: AssertionError in ``_put``.
+    """
+    import builtins
+    from itertools import count
+
+    from esolangs.languages.vines import generator
+
+    flips = count()
+
+    def alternating(*given, key=None, **rest):
+        items = list(given[0]) if len(given) == 1 else list(given)
+        if key is len and len(items) == 2 and all(isinstance(i, str) for i in items):
+            return items[next(flips) % 2]
+        return builtins.min(items, key=key, **rest)
+
+    monkeypatch.setattr(generator, "min", alternating, raising=False)
+    table = (
+        "0000100000010110101010001110001000100011011000101111100111001011"
+        "0000000101011001110001010011100101111001101010001001101011100111"
+        "0100110110000001110101001100000011000111100100101111011100100010"
+        "1011101111100000001111000000010100111011001011111100011101110110"
+    )
+    for start in range(4):
+        flips = count(start)
+        assert _grid(table, thirds=False, over=True) is not None

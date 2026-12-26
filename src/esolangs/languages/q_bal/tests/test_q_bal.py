@@ -7,9 +7,12 @@ import pytest
 import esolangs
 from esolangs import Language
 from esolangs.exceptions import HaltError, ProgramError
+from esolangs.languages.q_bal.generator import _packed
 from esolangs.languages.q_bal.interpreter import _Machine, run
+from esolangs.languages.q_bal.tests import q_bal_model as model
 from esolangs.languages.q_bal.walk import walked
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.generator_support import evaluate_generated
 
 _STRINGS = (
@@ -221,13 +224,32 @@ def test_output_retry_uses_the_same_number() -> None:
     ("code", "error"),
     [
         (".M ONE 1", ProgramError),  # directives are never exercised
-        ("F f\nQ x", ProgramError),  # an unterminated function block
-        ("0 -> ;\n0 - 1 -> ;", HaltError),  # line 0 after the end-of-line step
+        ("Q x\nF", ProgramError),  # a lone F with no open block
     ],
 )
 def test_errors(code: str, error: type[Exception]) -> None:
     with pytest.raises(error):
         _out(code)
+
+
+@pytest.mark.parametrize(
+    ("code", "stdin", "output"),
+    [
+        # "0 -> ;" "will reset program execution to the beginning".
+        ("1 -> out\n0 -> ;", "", "1\n"),
+        ("1 -> out\n0 -> ;\n2 -> out", "", "1\n2\n1\n"),
+        # "F func_name" declares a function; a body needs its closing F.
+        ("F f\n9 -> out", "", "9\n"),
+        ("F f\n1 -> out\nF g\n2 -> out\nF\n7 -> g\ng -> out", "", "1\n2\n"),
+        # The GCD rule's "excess is put onto the top of the queue".
+        ("QQ x\nQ y = {1}\n*$y -> x\nx -> out", "", "1\n"),
+        ("QQ x\n5 -> x\n{6} -> x\nx \\ 2 -> out\nQ y = x\ny -> out", "", "10\n6\n"),
+        ("QQ x = {1,2}\n'out = x", "", "\x01\x02\n"),
+        ("QQ x\nQ y = {7}\nx = y\n$x -> y\ny -> out\ny -> out", "", "7\n7\n"),
+    ],
+)
+def test_the_pages_readings(code: str, stdin: str, output: str) -> None:
+    assert _out(code, stdin) == output
 
 
 def test_a_comparison_shifts_by_a_signed_sum() -> None:
@@ -258,3 +280,36 @@ def test_walks_grow_by_a_line_number_an_input() -> None:
         for n, size in zip((8, 12), sizes, strict=True):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
             assert len(esolangs.generate("Q-BAL", table).source) == size
+
+
+def test_the_string_table_answers_every_row() -> None:
+    """All 64 values of a character, and the last one short of six rows."""
+    table = "".join(f"{value:06b}" for value in range(64)).ljust(512, "1")
+    code = _packed([1 << k for k in reversed(range(9))], table)
+    assert "`" not in code
+    assert "\x7f" not in code
+    for row in range(512):
+        assert _out(code, "\n".join(f"{row:09b}") + "\n").strip() == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = [_STRINGS, _SQUARE + "7 -> square\nsquare -> out"]
+    corpus = [
+        (source, stdin)
+        for source, stdin in [
+            *model.programs(152296, 1000, examples),
+            *generated("Q-BAL", 1, 60),
+        ]
+    ]
+    # Control: a copy whose \\ adds.
+    broken = broken_copy(
+        model,
+        'if op == "\\\\":\n        return a * b',
+        'if op == "\\\\":\n        return a + b',
+    )
+    kinds = match_model("Q-BAL", model.run, corpus, 3000, control=broken)
+    assert (
+        min(kinds["ok"] // 10, kinds["cap"], kinds["eof"] // 2, kinds["err"] // 10) > 10
+    )
+    assert kinds["caught"] > 60

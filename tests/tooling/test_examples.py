@@ -14,6 +14,7 @@ from esolangs.generation.examples import BOOLEAN_EXAMPLES as BOOLEAN_GENERATED
 from esolangs.raster import Raster
 from esolangs.registry import LANGUAGES, canonical_id, resolve
 from esolangs.runtime._growth import _TapeMachine
+from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime._vm_protocol import _BranchingStepMachine
 from esolangs.vm import (
     make_vm,
@@ -238,14 +239,22 @@ def _check_example(name: str) -> None:
         got = esolangs.run(name, program, stdin=stdin).unwrap().output
     else:
         vm = make_vm(VM_LANGUAGE[_module], program, stdin=stdin)
-    if name == "a-painter-ant":
-        # Its implicit loop has no halting state: a repeated snapshot is its
-        # language-defined stop.  The public interpreter renders only at a
-        # pass boundary, so finish this already-proven periodic pass first.
+    capabilities = LANGUAGES[resolve(name)].runtime.capabilities
+    if (
+        capabilities.completion is Completion.PERIODIC
+        and not capabilities.complete_on_exact_repeat
+    ):
+        # An implicit loop with no halting state (A Painter Ant, 67tag): a
+        # repeated pass boundary is its language-defined stop.  The public
+        # interpreter dumps only there, so finish this already-proven
+        # periodic pass, then take the dump step.  kxgxyo prints as it runs
+        # and stops on any exact repeat: the common path.
         assert not run_until_halt_or_cycle(vm)
         while vm.ip != 0:
             vm.step()
-        got = vm._machine.render()
+        vm._machine.interrupt()
+        vm.step()
+        got = vm.output
     elif isinstance(program, str):
         # language-owners: ["Suffolk"]
         # Suffolk used to need a branch here: its reading programs stopped

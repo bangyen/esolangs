@@ -79,10 +79,11 @@ control and `--speed` to check for regressions. The scripts are
 | `just mutants PACKAGES --out FILE` | Run seeded generator mutations against their tests and record survivors |
 | `just refresh-ci-timings RUN_DIR...` | Merge CI timing artifacts, one run per directory |
 
-`scripts/deadcode.py` and `scripts/mutants.py` compare results against
-`scripts/baselines/`. Use `just deadcode --update` to rewrite the dead-code
+`scripts/deadcode.py` compares results against
+`scripts/baselines/deadcode_known.toml`. Use `just deadcode --update` to rewrite the dead-code
 baseline. Weekly CI retains raw generator timings for manual comparison.
 
 In CI, `scripts/ci/shard.py` shards tests and merges timing artifacts.
+`scripts/ci/platforms_here.py` runs CI's platform jobs on this machine.
 `scripts/ci/release.py` normalizes and smoke-tests a release and prints
 its notes.

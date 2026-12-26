@@ -4,10 +4,11 @@ The pairs are pushed last first, the row number of all inputs but the last rolls
 one up, and dividing it by one or two, as the last input says, leaves its bit.
 """
 
+from esolangs.languages.piet.generator.lanes import _entries
 from esolangs.raster import Raster
 from esolangs.runtime.codels import BLACK, COLOURS
 
-PUSH, ADD, MULTIPLY, DIVIDE = (0, 1), (1, 0), (1, 2), (2, 0)
+PUSH, ADD, DIVIDE = (0, 1), (1, 0), (2, 0)
 MODULO, DUPLICATE, ROLL, READ, PRINT = (2, 1), (4, 0), (4, 1), (4, 2), (5, 1)
 
 
@@ -19,10 +20,10 @@ def plain(table: str) -> Raster:
     commands = [(PUSH, pair) for pair in reversed(pairs)]
     if n > 1:
         # The number of pairs is a power of two.
-        commands.append((PUSH, min(4, len(pairs))))
-        commands += [(DUPLICATE, 1), (ADD, 1)] * (n - 3)
+        commands.append((PUSH, 4 if n % 2 else 2))
+        commands += [(DUPLICATE, 1), (ADD, 1)] * ((n - 2) // 2 * 2)
         commands.append((READ, 1))
-        commands += [(PUSH, 2), (MULTIPLY, 1), (READ, 1), (ADD, 1)] * (n - 2)
+        commands += [(DUPLICATE, 1), (READ, 1), (ADD, 1), (ADD, 1)] * (n - 2)
         commands.append((ROLL, 1))
     commands += [(READ, 1), (PUSH, 1), (ADD, 1), (DIVIDE, 1)]
     commands += [(PUSH, 2), (MODULO, 1), (PRINT, 1)]
@@ -40,10 +41,17 @@ def plain(table: str) -> Raster:
     return Raster(tuple(map(tuple, rows)))
 
 
+def _pushed(pairs: list[int]) -> list[object]:
+    """Every pair pushed, repeated or not."""
+    return [step for pair in pairs for step in _entries([pair])]
+
+
 ROUTES = {
     # A constant ignores every input.
     "ignored inputs": ("operations.essential_inputs", lambda _, n: list(range(n))),
     "sum threshold": ("operations._threshold", ()),
     "repeating sums": ("operations._repeated", ()),
+    "lanes": ("laned", None),
+    "repeated pairs": ("lanes._entries", _pushed),
     "state walk": ("ringed", None),
 }

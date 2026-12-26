@@ -14,10 +14,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from esolangs.languages.circuit_diagram.generator.folded_table import (
-    _define,
-    _selection,
-)
+from esolangs.languages.circuit_diagram.generator.canvas import _Canvas, _define
+from esolangs.languages.circuit_diagram.generator.folded_table import _selection
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -37,30 +35,6 @@ class Drawn:
     def render(self) -> str:
         """Return the drawing."""
         return "\n".join(self.text)
-
-
-class _Canvas:
-    """Cells drawn in any order, rendered as rows."""
-
-    def __init__(self) -> None:
-        self.cells: dict[tuple[int, int], str] = {}
-
-    def put(self, row: int, col: int, text: str) -> None:
-        for at, char in enumerate(text, col):
-            self.cells[row, at] = char
-
-    def run(self, row: int, start: int, stop: int) -> None:
-        """Draw a dash on each cell of ``[start, stop)`` still empty."""
-        for col in range(start, stop):
-            self.cells.setdefault((row, col), "-")
-
-    def lines(self) -> list[str]:
-        rows = sorted({row for row, _ in self.cells})
-        ends = {row: max(c for r, c in self.cells if r == row) for row in rows}
-        return [
-            "".join(self.cells.get((row, col), " ") for col in range(ends[row] + 1))
-            for row in rows
-        ]
 
 
 def _upper(size: int) -> str:

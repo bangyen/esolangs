@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[catalogue]
+sharing_exempt = "the tree is unrolled brainfuck counted in zeros: no repeated residual survives the nine-command budget, and two inputs or more pass the cap"
+
 [construction_boundaries]
 unrolled_input_cap = { tables = [{ arity = 9, rule = "zero" }, { arity = 10, rule = "zero" }], benchmark = false, test = "test_boolean_unary.py::test_compressed_budget_admits_nine_reads_but_blocks_raw_export" }
 

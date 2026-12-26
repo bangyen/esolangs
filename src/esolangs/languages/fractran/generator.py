@@ -5,12 +5,12 @@ Where few weighted sums of the inputs decide the table, they add up on the
 prime 3, and a fraction a run of equal answers tests the sum
 (:func:`_counted`; majority at n=12: 57 chars).  From five inputs the answers
 may be exponents, several words a fraction, and the row the exponent of 5 that
-picks one (:mod:`~esolangs.languages.fractran.packed`; random at n=12: 3,786
+picks one (:mod:`~esolangs.languages.fractran.packed`; random at n=12: 3,256
 chars).
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 120 chars,
-    n=10 random 1847: 1,491 chars. Constants at n=8 take 71/75 chars.
+    n=10 random 1847: 1,274 chars. Constants at n=8 take 35/37 chars.
 """
 
 from __future__ import annotations
@@ -24,10 +24,9 @@ from esolangs.generation.fraction_templates import fraction_template, wrap_fract
 from esolangs.generation.helpers import (
     _validate_truth_table,
 )
-from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
-    essential_inputs,
     read_at,
+    readings,
     signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -136,7 +135,8 @@ def _diagram(truth_table: str, n: int, *, small_root: bool = False) -> TemplateL
         for entry in nodes
     ]
     if small_root:
-        first = next(i for i, entry in enumerate(nodes) if isinstance(entry, _Node))
+        # A constant has no node, only its leaf.
+        first = next((i for i, e in enumerate(nodes) if isinstance(e, _Node)), -1)
         states[first], states[-1] = states[-1], states[first]
     fractions = _nodes(nodes, states, inputs)
     unread = _unread(nodes, n)
@@ -156,19 +156,17 @@ def fractran(truth_table: str, width: int | None = None) -> str:
 
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
-    if (digit_value := constant_output(truth_table)) is not None:
-        bit = int(digit_value)
-        inputs = _primes(n + bit)[bit:]
-        layout = fraction_template(
-            inputs, [f"1/{prime}" for prime in inputs], root="2" if bit else ""
-        )
-        return wrap_fractions(layout, width)
     layout = _diagram(truth_table, n)
     if width is not None and (floor := _widest(layout.source)) > width:
         narrow = _diagram(truth_table, n, small_root=True)
         if _widest(narrow.source) < floor:
             layout = narrow
-    for other in (_summed(truth_table, n), _addressed(truth_table, n)):
+    others = [
+        build(truth_table, used, n)
+        for used in readings(truth_table, n)
+        for build in (_summed, _addressed)
+    ]
+    for other in others:
         if (
             other is not None
             and len(other.source) < len(layout.source)
@@ -181,16 +179,15 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     return wrap_fractions(layout, width)
 
 
-def _addressed(truth_table: str, n: int) -> TemplateLayout | None:
+def _addressed(truth_table: str, used: list[int], n: int) -> TemplateLayout | None:
     """Return the table packed into exponents, from five inputs it reads."""
-    if len(essential_inputs(truth_table, n)) < 5:
+    if len(used) < 5:
         return None
-    return packed(truth_table, n, _primes(2 * n + 2)[3:])
+    return packed(truth_table, used, n, _primes(2 * n + 2)[3:])
 
 
-def _summed(truth_table: str, n: int) -> TemplateLayout | None:
+def _summed(truth_table: str, used: list[int], n: int) -> TemplateLayout | None:
     """Return the table counted by a weighted sum of its inputs, where one serves."""
-    used = essential_inputs(truth_table, n)
     if (signed := signed_sum(read_at(truth_table, used, n), len(used))) is None:
         return None
     weight = dict(zip(used, signed.weights, strict=True))

@@ -26,7 +26,7 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("input_weights", _every_input),
     "signed weights": ("signed_sums", ()),
-    "two rows a cell": ("_six_five_packed", ""),
+    "four rows a cell": ("_six_five_packed", ""),
     "mark loops": ("_six_five_loops", 0),
     "state walk": ("walked", ""),
 }

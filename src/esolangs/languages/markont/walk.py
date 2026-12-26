@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, copied, machine
 from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot
 from esolangs.languages.markont.orders import INPUT, order, unread
@@ -29,11 +29,7 @@ def walk(table: str, n: int, used: Sequence[int]) -> list[str | InputSlot] | Non
     """Return the program's parts for the inputs ``used``, if a machine is found."""
     if (found := machine(read_at(table, [*used], n))) is None:
         return None
-    # A move no row makes goes where the state's other one does.
-    moves = [
-        (one if zero is None else zero, zero if one is None else one)
-        for zero, one in zip(*found.moves, strict=True)
-    ]
+    moves = copied(found)
     states = _ranked(moves)
     prices: dict[int, list[int]] = {}
     for price, state in enumerate(states, 2):

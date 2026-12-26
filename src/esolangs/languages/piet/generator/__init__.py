@@ -1,13 +1,14 @@
-"""Piet Boolean generator: a two-row strip that pushes the table in pairs.
+"""Piet Boolean generator: strips or lanes of codels that push the table in pairs.
 
 The pairs go down last first, the row number rolls one up, and the last input
-picks its bit (:func:`~.operations._lookup`).  Where a signed sum of the inputs
-decides the table, one comparison or one remainder reads the answer
-(:func:`~.operations._sums`).  A state machine is walked by a loop to the
-input's end (:mod:`..ring`).
+picks its bit (:func:`~.operations._lookup`).  Where that is smaller, the same
+commands take three lanes a codel high (:mod:`.lanes`).  Where a signed sum of
+the inputs decides the table, one comparison or one remainder reads the answer
+(:func:`~.operations._sums`).  A state machine is walked by a loop to the input's
+end (:mod:`..ring`).
 
 Size:
-    O(T) codels; n=10 random 1847: 1,644 codels, n=10 parity: 54 codels,
+    O(T) codels; n=10 random 1847: 1,017 codels, n=10 parity: 54 codels,
     n=10 and: 56 codels.  Two adjacent ones: 78 codels at any n from 5.
     n=8 majority: 40 codels (scale 1).
     Constants use 4n+6-2b codels (scale 1), 2n+3-b steps and
@@ -15,8 +16,10 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.languages.piet.generator.balance import balance, folded
+from esolangs.languages.piet.generator.lanes import laned
 from esolangs.languages.piet.generator.operations import _price, _programs, strip
 from esolangs.languages.piet.generator.packing import _raster_score
 from esolangs.languages.piet.ring import ringed
@@ -30,10 +33,17 @@ def _generate(table: str) -> Raster:
 
 
 def _default(table: str) -> Raster:
-    """Return the strip, or the ring where that is narrower."""
+    """Return the smallest of the strip, the lanes and the ring."""
     default = _generate(table)
     n = _validate_truth_table(table)
-    return ringed(table, n, 2 * len(default.rows[0])) or default
+    if essential := essential_inputs(table, n):
+        found = laned(table, essential, n)
+        default = min(default, found or default, key=_codels)
+    return ringed(table, n, _codels(default)) or default
+
+
+def _codels(image: Raster) -> int:
+    return len(image.rows) * len(image.rows[0])
 
 
 def _balance(truth_table: str, default: Raster) -> Raster:

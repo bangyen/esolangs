@@ -7,6 +7,6 @@ from esolangs.registry._certification import CertificationSpec
 CERTIFICATION = CertificationSpec(
     fuzz_max_digits=4,
     # Full parity uses its own two fractions. Dropping the first AND
-    # selector shortens the DAG from 75 to 47 chars (79 with folding disabled).
+    # selector shortens the diagram from 66 to 49 chars (2026-12-26).
     folding_probe=("00000001", ("00010001",)),
 )

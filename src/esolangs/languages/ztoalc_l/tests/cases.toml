@@ -69,7 +69,7 @@ expect = "HaltError"
 claim = "print takes a number between 0 and 127"
 
 [[spec_triggers]]
-program = "4\njump if 1\n\nprint 65\nprint 66"
+program = "12\n\n\n\n\nprint 65\n\n\n\n\n\njump if 1\nprint 66"
 stdin = ""
 expect = "output"
 output = "B"

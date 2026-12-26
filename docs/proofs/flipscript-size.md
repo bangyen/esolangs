@@ -1,19 +1,19 @@
 # Flipscript worst-case source size
 
-Let $W(n)$ be the maximum emitted length and $T=2^n$. The exact maxima
+Let $W(n)$ be the maximum emitted length and $T=2^n$. The priced maxima
 at one through nine inputs are 64, 114, 197, 303, 296, 367, 450, 625 and
 940 characters. At five inputs the packed lookup holds one 32-bit word,
-at most ten decimal digits, which prices it at 296. For $10\le n\le62$, with $G=2^{n-9}$ banks,
+at most ten decimal digits, which prices it at 296. For $10\le n\le57$, with $G=2^{n-9}$ banks,
 
 $$
 W(n)=1190+24(n-10)+206(G-2)+\operatorname{digits}(G)-1.
 $$
 
 These figures price each program written out, a read as `num X = input`. The
-generator now loops repeated lines, drops those spaces and races counts and
-walks, which only shorten it, so they are upper bounds.
+generator now loops repeated lines, drops those spaces, spends one line a word
+flag and races counts and walks, which only shorten it, so they are upper bounds.
 
-Above 62 inputs a Gray-order scan ships, bounded by $256T$ below. The
+Above 57 retained inputs a Gray-order scan ships, bounded by $256T$ below. The
 source size is linear in $T$ at every arity.
 
 ## Beyond binary64 addressing
@@ -55,9 +55,10 @@ The last four bits give an offset $b$. Repeated squaring and multiplication
 by $1+x$ on input bit $x$ compute $2^b$. Multiplying by the remainder's
 factor $1,2^{16},2^{32}$ selects the bit within a 48-bit word.
 
-Flag $i$ equals one when the word index is at most $i$. For a power of
-two $m$ covering all indices, the decoder forms $s=\text{index}+m-1-i$.
-It computes $1+((s\bmod m)-s)/m$. In the left-to-right word expression,
+Flag $i$ is one when the word index is at most $i$, or minus one in the
+later half, whose terms are negated to match. Each is one line: of $-x$,
+`x%c-x/c` is $\lfloor x/c\rfloor$, 0 or 1 as $x<2c$, for $x$ what the index
+is short of the last, or in the later half the index. In the left-to-right word expression,
 multiplication by zero discards earlier differences. Subsequent differences
 telescope to the selected word after adding the last literal. Every partial
 sum is a word or a difference of two words and fits binary64 exactly.
@@ -96,8 +97,8 @@ There are 104 free positions and at most 55 tag bits. Make the first
 block's weight odd with a spare bit. Each block is nonconstant, the tags
 distinguish all blocks, and odd weight forces every suffix input to matter.
 
-For $6\le n\le15$, `packed_witness` and direct generation check the
-diagram is at least as long. From 16 through 62, at each depth $h=0$
+For $6\le n\le15$, `packed_witness` and direct generation checked the
+diagram is at least as long, until 295b98eaf. From 16 through 57, at each depth $h=0$
 through $n-7$ the $P=2^h$ distinct nonconstant nodes each cost at least
 24 characters plus the decimal width of their zero offset. Counting
 backwards, those offsets are at least $1,3,\ldots,2P-1$. The sum across
@@ -113,7 +114,8 @@ byte each. Packed paths reach halt with all their variables live.
 
 ## Gray scan
 
-Above 62 retained inputs no bank jump is an exact binary64 integer, and
+Above 57 retained inputs the bank and word index, one number, is not exact
+in binary64, and
 the generator scans the rows instead. Each retained input is stored
 inverted in a match flag, and tail $j$ is the product of the flags from
 $j$ up, so the first tail is one exactly when the row under the scan is
@@ -125,8 +127,8 @@ is emitted, and each input is read once.
 Bit $c$ changes on $T/2^{c+1}$ rows, so a row costs one toggle and two
 refreshes on average beside its three fixed lines: six commands and
 about 104 characters with one-letter name suffixes. A suffix gains a
-letter only from index 26, on a $2^{-26}$ share of the rows. The ledger's
-$256T$ characters and $6T+3n+4$ commands bound this at every $n\ge63$;
+letter only from index 26, on a $2^{-26}$ share of the rows. Then
+$256T$ characters and $6T+3n+4$ commands bound this at every $n\ge58$;
 neither is claimed attained. A diagram no longer than the scan ships
 instead. The $2n+1$ flags and tails are the written state.
 [Reduced-range run](../../src/esolangs/languages/flipscript/tests/test_sweeps.py)
@@ -163,7 +165,7 @@ of offsets below any decimal cut $10^i$ is at most $10^i/s_j$, since
 $s_{j-1}+2k\ge k s_j/a_j$. Summing over the cuts below or equal to $s_j$
 loses fewer than $10/9$ digits on average. With the revisit count clipped
 at zero outside feasible profiles, the total charge is nondecreasing
-in every count. Substituting all $a_j$ gives `_jump_ceiling`.
+in every count. Substituting all $a_j$ gives the ceiling.
 
 ## Tables approaching the ceiling
 

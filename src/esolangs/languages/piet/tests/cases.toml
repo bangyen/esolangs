@@ -4,5 +4,5 @@ oldid = 204051
 generate = "01"
 stdin = ""
 expect = "output"
-output = ""
+output = "1"
 claim = "input at EOF is ignored"

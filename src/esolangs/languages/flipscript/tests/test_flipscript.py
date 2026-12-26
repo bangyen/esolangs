@@ -13,7 +13,9 @@ from esolangs.exceptions import (
 from esolangs.generation.machine import machine
 from esolangs.languages.flipscript.generator import _rolled, _walk
 from esolangs.languages.flipscript.interpreter import _Machine, run
+from esolangs.languages.flipscript.tests import flipscript_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _PARITY = (
     "start(0)\nnum INPUT = input\nnum ISEVEN = INPUT%2\nup stop\n"
@@ -55,12 +57,14 @@ def test_the_pages_examples() -> None:
     assert [_out(_JUMP, f"{k}\n") for k in (1, 2, 3)] == ["1\n2\n", "2\n", ""]
 
 
+_ARRAY = (
+    "start(0)\nnum I = 0\nup flip(1==1)\ndown num ARRAY(I) = I\n"
+    "down num I = I+1\nflip(I<10)"
+)
+
+
 def test_the_array_example_fills_ten_cells() -> None:
-    machine = _Machine(
-        "start(0)\nnum I = 0\nup flip(1==1)\ndown num ARRAY(I) = I\n"
-        "down num I = I+1\nflip(I<10)",
-        ScriptedIO(),
-    )
+    machine = _Machine(_ARRAY, ScriptedIO())
     while not machine.halted:
         machine.step()
     assert machine.env == {
@@ -96,6 +100,9 @@ def test_the_array_example_fills_ten_cells() -> None:
         ("start(0)\nnum N(1+1) = 5\noutput(N(2))", "", "5"),
         # A guarded line is not checked while its guard fails.
         ("start(0)\nup nonsense here\noutput(1)", "", "1"),
+        # Nor is a modified start or a misordered modifier behind one.
+        ('down start(0)\nstart(1)\noutput("x")', "", ""),
+        ("start(0)\nup down stop\nup decay(1) start(0)\noutput(1)", "", "1"),
     ],
 )
 def test_rulings(code: str, stdin: str, expected: str) -> None:
@@ -108,8 +115,8 @@ def test_rulings(code: str, stdin: str, expected: str) -> None:
         ('output("x")', "", ProgramError),
         ("start(2)", "", ProgramError),
         ("start(0)\nfoo", "", ProgramError),
-        ("start(0)\nup start(0)", "", ProgramError),
-        ("start(0)\nup down stop", "", ProgramError),
+        ("start(0)\ndown start(0)", "", ProgramError),
+        ("start(0)\ndown up stop", "", ProgramError),
         ("start(0)\noutput(1 + 2)", "", ProgramError),
         ("start(0)\n" + "x" * 4001, "", ProgramError),
         ("start(0)\noutput(X)", "", HaltError),
@@ -166,7 +173,7 @@ def test_wide_jumps_fill_every_layer(n: int) -> None:
         assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
 
 
-def test_packed_witness_attains_the_race() -> None:
+def test_packed_witness_answers() -> None:
     from esolangs.languages.flipscript.generator import flipscript
     from esolangs.languages.flipscript.tests.resource_witnesses import packed_witness
 
@@ -175,15 +182,6 @@ def test_packed_witness_attains_the_race() -> None:
         program = flipscript(table)
         for row in (0, 47, 48, len(table) - 1):
             assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
-    lower = 0
-    for h in range(56):
-        parents = 1 << h
-        digits = parents
-        cut = 10
-        while cut < 2 * parents:
-            digits += parents - cut // 2
-            cut *= 10
-        lower += 24 * parents + digits
 
 
 def test_even_bank_jumps_at_binary64_boundary() -> None:
@@ -234,7 +232,7 @@ def test_a_loop_reads_any_number_of_inputs() -> None:
         table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
         artifact = esolangs.generate("Flipscript", table)
         assert "decay(" in artifact.source
-        assert len(artifact.source) == {4: 122, 12: 125}[n]
+        assert len(artifact.source) == {4: 109, 12: 114}[n]
         for row in range(0, 1 << n, max(1, (1 << n) // 64)):
             bits = [row >> n - 1 - at & 1 for at in range(n)]
             assert artifact.evaluate(bits).answer == table[row], row
@@ -250,3 +248,14 @@ def test_rolled_runs_match_their_lines() -> None:
         code = "\n".join(["start(0)", *body])
         assert _out(code, stdin) == str(0b101100101)
     assert _rolled(["num X=input"] * 2) == ["num X=input"] * 2
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = [_PARITY, _PASSWORD, _JUMP, _ARRAY]
+    corpus = [*model.programs(188418, 1500, examples), *generated("Flipscript", 1, 60)]
+    # Control: a copy whose ``up`` guard runs its line moving down.
+    broken = broken_copy(model, "mod_dir, body = -1,", "mod_dir, body = 1,")
+    kinds = match_model("Flipscript", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 4, kinds["cap"], kinds["eof"], kinds["err"] // 10) > 30
+    assert kinds["caught"] > 100

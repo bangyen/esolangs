@@ -79,3 +79,13 @@ def test_few_states_ship_a_grid_walk() -> None:
     assert grid_area(generator.vertical_bar(table)) == 480
     for row in (0, 65, 2080, 4095):
         assert _answer(table, row) == table[row]
+
+
+def test_marks_answer_every_four_rows() -> None:
+    """A row's answer is whether the two cells its last input picks agree."""
+    for number in range(16):
+        answers = f"{number:04b}"
+        marks = generator._marks(answers).split("<")[:0:-1]
+        for row, answer in enumerate(answers):
+            cells = [mark or str(row >> 1) for mark in marks]
+            assert (cells[row & 1] == cells[(row & 1) + 1]) == (answer == "1")

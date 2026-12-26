@@ -21,7 +21,9 @@ class TestUnsquare:
         ]
 
     @pytest.mark.medium
-    def test_one_push_and_one_pop_a_row(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_one_push_and_one_pop_two_rows(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Size is the table plus its addressing, not a tree over it."""
         # The state walk is shorter on these narrow tables; off for the pins.
         monkeypatch.setattr(boolean, "_walked", lambda *_: None)
@@ -30,5 +32,8 @@ class TestUnsquare:
         for n in range(2, 11):
             table = "".join("01"[(row * row) % 3 % 2] for row in range(2**n))
             size = len(boolean.unsquare(table))
-            d = max(0, (n - 3) // 2)
-            assert size == 2**n + 2 ** (n - d) + 16 * (2**d - 1) + 8 * (n - d) + 26, n
+            d = max(0, (n - 4) // 2)
+            nodes = 17 * 2**d - 15 if d else 0
+            around = nodes + 2 ** (n - 1 - d) + 10 * (n - 1 - d) + 36
+            # A cell is a push and at most one step before it.
+            assert 2 ** (n - 1) <= size - around <= 2**n, n

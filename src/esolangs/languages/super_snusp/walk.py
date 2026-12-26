@@ -25,13 +25,8 @@ _STEP = ">{,++{>{<}$%<("
 _WEST = 8
 
 
-#: The most states tried: finding 95 codes takes 11 s, and their number loses.
+#: The most states tried: 120 shortened none of 411 tables (2026-12-25).
 _STATES = 63
-
-
-def _separable(_rejecting: int, accepting: int, last: int) -> bool:
-    """Say whether some divisor takes the accepting codes to 1, the others to 0."""
-    return last < 2 * accepting
 
 
 def walked(table: str, n: int) -> str | None:
@@ -40,7 +35,7 @@ def walked(table: str, n: int) -> str | None:
         return None
     answers = [bool(answer) for answer in found.answers]
     order = sorted(range(len(answers)), key=answers.__getitem__)
-    ranked = codes(len(order), sum(answers), 48, _separable)
+    ranked = codes(len(order), sum(answers), 48)
     code = dict(zip(order, ranked, strict=True))
     number = residues(
         (2 * code[state] + 48 + bit, code[to])

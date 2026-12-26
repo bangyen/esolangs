@@ -16,11 +16,15 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "held inputs": ("_held_lookup", lambda *_: None),
+    "three held inputs": ("_WIDE", 2),
     "symmetric count": ("_counted", lambda *_: []),
     "shared walk": ("shared_emblema", lambda *_, **__: None),
     "halves in step": ("shared.named_orders", lambda order: (order, list(order))),
-    "agreeing points": ("shared._agrees", lambda points, point, _: point not in points),
+    "agreeing points": (
+        "shared._sent",
+        lambda points, code: (-1 if {code, code + 2} & points.keys() else None,) * 2,
+    ),
     "kept codes": ("shared._single", lambda _: {}),
 }

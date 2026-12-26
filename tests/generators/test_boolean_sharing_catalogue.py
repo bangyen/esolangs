@@ -4,14 +4,15 @@ The canonical set (``docs/CONTRIBUTING.md``) shares repeated subtrees.  A
 source scan for ``subtree_ids`` cannot tell sharing from folding (the helper
 does both), so this measures it: a generator outside the catalogue's
 sharing exemptions (each package's ``language.toml`` ``[catalogue]``)
-builds a repeated-block table or parity
-at most 0.90x its distinct-block or dense twin at some probed arity.
-Non-sharers measured 0.95x or more on every probe, sharers 0.88x or less.
+builds a repeated-block table
+at most 0.90x its distinct-block twin at some probed arity.  Parity against a
+dense table is not judged: a closed form for parity passes it.
 """
 
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 
 import pytest
 
@@ -58,13 +59,10 @@ def _blocks(n: int, seed: int) -> tuple[str, str]:
             return pair
 
 
-def _ratios(name: str, n: int):
-    build = generator_for(name)
-    assert build is not None
-    yield source_units(build(parity(n))) / source_units(build(dense(n)))
+def _ratio(build: Callable[[str], object], n: int) -> float:
     pairs = [_blocks(n, seed) for seed in range(8)]
     rep = sum(source_units(build(t)) for t, _ in pairs)
-    yield rep / sum(source_units(build(t)) for _, t in pairs)
+    return rep / sum(source_units(build(t)) for _, t in pairs)
 
 
 def test_the_catalogue_names_tree_generators() -> None:
@@ -83,18 +81,30 @@ def test_declared_local_helpers_are_present() -> None:
 
 @pytest.mark.parametrize("name", sorted(_tree_generators() - set(_catalogue()[1])))
 def test_a_sharing_generator_shrinks_a_repeated_table(name: str) -> None:
+    build = generator_for(name)
+    assert build is not None
     seen = []
     try:
         for n in _ARITIES:
-            for ratio in _ratios(name, n):
-                if ratio <= _BAR:
-                    return
-                seen.append(round(ratio, 2))
+            ratio = _ratio(build, n)
+            if ratio <= _BAR:
+                return
+            seen.append(round(ratio, 2))
     except esolangs.GeneratorCapError:
         assert_proved_resource_cap(name)
         pytest.skip("sharing probe exceeds a proved language resource cap")
     pytest.fail(
-        f"{name} shares nothing (parity/dense, repeated/distinct by arity: {seen}): "
+        f"{name} shares nothing (repeated/distinct by arity: {seen}): "
         "share repeated subtrees or record sharing_exempt with the reason "
         "in its language.toml [catalogue]"
     )
+
+
+def test_a_closed_form_for_parity_is_not_sharing() -> None:
+    """Parity against dense passed a generator that only knows parity."""
+
+    def closed(table: str) -> str:
+        return "p" if table == parity(4) else table
+
+    assert source_units(closed(parity(4))) <= _BAR * source_units(closed(dense(4)))
+    assert _ratio(closed, 4) > _BAR

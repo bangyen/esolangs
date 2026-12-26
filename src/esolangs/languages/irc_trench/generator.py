@@ -8,20 +8,20 @@ on the sum's entry; ``!`` pushes that entry and ``~`` prints it.  An ignored inp
 read by a bare ``?`` (:func:`_row`).
 
 Folded into rows, the table has layer 0 wind around it instead, never entering it:
-layer 1 turns down at (0, 1), walks to a row, turns right and walks to the entry
-(:func:`_fold`, [ablations.wound_table]).
+layer 1 turns down at (0, 1), walks to a row, turns right and walks to a cell of two
+entries (:func:`_fold`, [ablations.two_rows_a_cell_20261225]).
 
 A table few states answer is walked: layer 0's row is the state, one round an input,
-and layer 1 counts the rounds (:func:`_walk`; n=12 two adjacent ones: 217 cells).
+and layer 1 counts the rounds (:func:`_walk`; n=12 two adjacent ones: 154 cells).
 
 Only the page's stated readings carry the answer: ``!`` meets only a blank, a turn,
-``0``, ``1`` or ``~``, which do the same whichever layer runs them, and layer 1 is
-running when it does.  Every skip is layer 0's.
+``0``, ``1`` or ``~``, which do the same whichever layer runs them, or ``_``, which
+halts layer 1, and layer 1 is running when it does.  Every skip is layer 0's.
 
 Size:
     On one line ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs; folded,
-    ``2^k + O(2^(k/2))`` cells.  A constant table is ``n + 2``.  n=4 parity: 31 chars,
-    n=10 parity: 73 cells, n=10 random 1847: 1,206 cells.
+    ``2^(k-1) + O(2^(k/2))`` cells.  A constant table is ``n + 2``.  n=4 parity: 31
+    chars, n=10 parity: 73 cells, n=10 random 1847: 792 cells.
 """
 
 from collections.abc import Sequence
@@ -68,30 +68,41 @@ def _row(weights: Sequence[int], table: str) -> str:
     return "".join(parts)
 
 
+#: What a cell run by layer 1 leaves of the two answers its row's last input picks
+#: from.  :func:`_fold` has pushed ``01``, and another ``0`` on a 1: a blank leaves
+#: the last, and ``_`` halts layer 1, on which layer 0 pops one.
+_PAIRS = {"00": "0", "11": "1", "10": " ", "01": "_"}
+
+
 def _fold(weights: Sequence[int], table: str) -> str | None:
     """Wind the code around the table in the narrowest box, or None under 3 inputs.
+
+    A cell holds the two rows of the last read input (:data:`_PAIRS`).
 
     Layer 1 turns down at (0, 1), which layer 0 skips, walks the first ``high`` read
     inputs' rows down column 1, turns right there by three ``!`` and walks the rest.
     """
-    used = [w for w in weights if w]
-    high = (len(used) - 1) // 2
-    if not high:
+    used = [i for i, w in enumerate(weights) if w]
+    if len(used) < 3:
         return None
-    block = 1 << (len(used) - high)
+    *walked, last = used
+    high = max(1, (len(walked) - 1) // 2)
+    block = 1 << (len(walked) - high)
     codes = [".`", ",", "^", "!", "^", "."]
-    seen = 0
-    for weight in weights:
-        if not weight:
+    for i in range(last):
+        if i not in walked:
             codes.append("?")
             continue
-        seen += 1
+        weight = weights[i] // 2
         codes.append("?#,")
-        codes.append("^" * (weight // block if seen <= high else weight))
-        codes.append(",0" if seen == len(used) else ".0")
-        if seen == high:
+        codes.append("^" * (weight if i > walked[high - 1] else weight // block))
+        codes.append(",0" if i == walked[-1] else ".0")
+        if i == walked[high - 1]:
             codes += [",", "!", "!", "!", "^", "."]
-    codes += ["!", "~", "_"]
+    # A blank is there for a popped 0 to skip.
+    ignored = ["?# "] * (len(weights) - last - 1)
+    codes += ["0", "1", "?#0", "!", ",# ", *ignored, "~", "_"]
+    cells = [_PAIRS[table[at : at + 2]] for at in range(0, len(table), 2)]
     rows = 1 << high
     width = block + 3
     while (sides := _wind(codes, width, rows)) is None:
@@ -100,7 +111,7 @@ def _fold(weights: Sequence[int], table: str) -> str | None:
     lines = [top + "`"]
     right, left = right.ljust(rows), left.ljust(rows)[::-1]
     for r in range(rows):
-        entries = table[r * block : (r + 1) * block]
+        entries = "".join(cells[r * block : (r + 1) * block])
         lines.append(left[r] + ("`" + entries).ljust(width - 2) + right[r])
     lines.append("`" + bottom.ljust(width - 2)[::-1] + "`")
     return "\n".join(line.rstrip() for line in lines)
@@ -110,7 +121,7 @@ def _wind(codes: list[str], width: int, rows: int) -> tuple[str, ...] | None:
     """Split the codes clockwise over the box's sides, or None if they do not fit.
 
     A skip must not pass a corner, so a command and the cell it may skip stay on one
-    side, with a junk push before the corner.  Only a run of ``^`` goes round one.
+    side, with blanks before the corner.  Only a run of ``^`` goes round one.
     """
     rooms = [width - 1, rows, width - 2, rows]
     sides: list[list[str]] = [[], [], [], []]
@@ -123,7 +134,7 @@ def _wind(codes: list[str], width: int, rows: int) -> tuple[str, ...] | None:
             rooms[side] -= take
             size -= take
             if size:
-                sides[side].append("0" * rooms[side])
+                sides[side].append(" " * rooms[side])
                 side += 1
                 if side == 4:
                     return None
@@ -147,7 +158,7 @@ def _walk(table: str, n: int) -> str | None:
     states = len(found.answers)
     grid: list[dict[int, str]] = [{} for _ in range(2 * states + 1)]
     turns: list[list[int]] = [[] for _ in range(states)]
-    col, before = states + 4, -2
+    col, before = states + 5, -2
 
     def turn(to: int) -> int:
         """Take a column for a turn down to state ``to``'s lower row.
@@ -161,18 +172,19 @@ def _walk(table: str, n: int) -> str | None:
         col, before = col + 1, to
         return col - 1
 
+    # Layer 0 comes down this column once; the states' rows skip it by an ``@``.
+    enter = turn(found.start)
     for state in range(states):
         row = grid[1 + state]
         row[state] = grid[1 + states + state][state] = "`"
-        row |= enumerate(f"{int(found.answers[state] or 0)}!^?", states)
+        row |= enumerate(f"{int(found.answers[state] or 0)}!^?@", states)
         row[col] = "#"
         col, before = col + 1, -2
         # A move no input takes goes to state 0.
         row[turn(found.moves[1][state] or 0)] = "`"
         row[turn(found.moves[0][state] or 0)] = "`"
-    # Row 0 takes both layers here, in the last column but layer 1's.  Its two
-    # ``^`` below clear layer 0's turn and step layer 1 to its first cell.
-    enter = turn(found.start)
+    # Row 0 takes both layers here.  Its two ``^`` below clear layer 0's turn and
+    # step layer 1 to its first cell.
     grid[0] = {**dict(enumerate("," + "^" * (enter - 1) + "`")), enter + n + 1: "~"}
     grid[1][enter] = grid[2][enter] = "^"
     for row, cols in zip(grid[1 + states :], turns, strict=True):

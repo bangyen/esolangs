@@ -2,28 +2,31 @@
 
 ``AA0`` uses the input marker to select the next bit, which chooses between two
 subtrees; equal halves use ``A0`` twice and keep one (:func:`_tree`).  A stored
-list drops half its entries at a 0 (:func:`lookup`), or as many as the input
-weighs in a sum few of whose values decide the table (:func:`_counted`).  A table
-few states answer (:mod:`esolangs.generation.machine`) walks them, one row of
-reading terms repeated (:func:`_walk`; n=12 two adjacent ones: 215 chars).
+list, two rows an atom or eight in some three (:func:`_triple`), drops half its
+entries at a 0 (:func:`lookup`), or as many as the input weighs in a sum few of
+whose values decide the table (:func:`_counted`).  A table few states answer
+(:mod:`esolangs.generation.machine`) walks them, one row of reading terms repeated
+(:func:`_walk`; n=12 two adjacent ones: 164 chars, 2026-12-26).
 All programs emit the framed output after the last read.
 
 Size:
-    Worst 13, 32, 67 and 141 chars at n=1..4, then the lookup's T/2+11n+90.
-    n=10 random 1847: 712 chars.
+    Worst 13, 32, 67 and 114 chars at n=1..4, then the lookup's T/2+11n+62 at most,
+    or from n=13 some 0.41T+11n+430.
+    n=10 random 1847: 633 chars.
     n=8 majority: 92 chars, n=8 zero: 35 chars.
 """
 
 from collections.abc import Sequence
-from itertools import groupby
+from itertools import groupby, pairwise
 
+from esolangs.generation.church import numeral
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -35,11 +38,13 @@ _LEAVES = {"0": "DCC", "1": "DDC"}
 def hot(truth_table: str) -> str:
     """Build a Hot program printing the table entry after reading all inputs."""
     n = _validate_truth_table(truth_table)
-    used = essential_inputs(truth_table, n)
-    weighted = input_weights(truth_table, n, essential=used)
-    others = lookup(truth_table), _walk(truth_table, used)
-    programs = [_tree(truth_table), *map(_counted, signed_sums(weighted))]
-    return min([*programs, *(each for each in others if each)], key=len)
+    programs: list[str | None] = [_tree(truth_table)]
+    for used in readings(truth_table, n):
+        weighted = input_weights(truth_table, n, essential=used)
+        programs += map(_counted, signed_sums(weighted))
+        programs += [lookup(truth_table, used, rows) for rows in _BLOCKS]
+        programs.append(_walk(truth_table, used))
+    return min(filter(None, programs), key=len)
 
 
 def _tree(table: str) -> str:
@@ -54,15 +59,6 @@ def _tree(table: str) -> str:
 
 def _alike(zero: str, one: str) -> bool:
     return zero == one
-
-
-#: The Church successor ``S B``.
-_SUCC = "S(S(KS)K)"
-
-
-def _numeral(count: int) -> str:
-    """The Church numeral ``count`` >= 1, up from ``I``."""
-    return f"{_SUCC}(" * (count - 1) + "0K" + ")" * (count - 1)
 
 
 def _dropper(weight: int) -> str:
@@ -86,13 +82,12 @@ def _counted(classed: SignedSum) -> str:
     return f"D{text}{stored}"
 
 
-#: ``STEP k d s = k (W d) (AA0 s (d s))`` with ``W d f = d (d f)``: from
-#: ``(d, s) = (D_m, Sel)`` it builds the next level's dropper ``D_2m``
-#: and selector, which reads a bit and on 0 drops the m-entry high half.
-_STEP = "S(S(KS)(S(K(S(KS)))(S(K(S(KK)))(S(S(KS)K)(K(S(S(KS)K)(0K)))))))(K(S(AA0)))"
-#: ``IGN k d s = k d (A0A0 s)``: an ignored input's level reads a bit and
-#: keeps the dropper.
-_IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(K(A0A0)))"
+#: ``STEP y d = AA0 u (d u)`` with ``u = y (S B I d)``: reads a bit, which on 0
+#: drops what ``d`` does, and goes on with a dropper of twice as many.
+_STEP = "S(K(S(S(AA0))))(S(S(KS)K)(K(S(S(KS)K)(0K))))"
+#: ``IGN y d = A0A0 (y d)``: an ignored input's level reads a bit and keeps the
+#: dropper.
+_IGNORE = "S(K(A0A0))"
 
 #: The two answers of a pair, at last input 0 then 1, as one combinator.
 _PAIRS = {"00": "C", "01": "B", "10": "0", "11": "D"}
@@ -103,30 +98,101 @@ _PAIR_HIGH = "S(SS(CB))0"
 _PAIR_LOW = "S(S(KB))(CC)"
 
 
-def lookup(truth_table: str) -> str | None:
+#: Rows a stored block may hold, all raced.
+_BLOCKS = (2, 8)
+#: Readers of three-bit atoms, each printing one bit of its atom, then a 0; none
+#: runs ``A``, which would read past the input.  Every list of up to six
+#: arguments of one or two atoms to hand the atom was tried, and lists where one
+#: argument hands it a second list.  ``Z`` marks where the first, given ``K``, goes
+#: on with the entries that follow.
+_FIRST = "S(S(S(S(S(0K)(KS))(K(S0)))(KK))(K(CC)))(KZ)"
+_LAST = "S(S(S(S(S(S(0K)(K(K0)))(KK))(K0))(K(CC)))(K(DC)))(S(S(0K)(K(CC)))(K(DC)))"
+_READERS = (_FIRST, "S(S(S(S(S(S(0K)(KS))(K(KS)))(K0))(KB))(K(CC)))(KK)", _LAST)
+_FLAGGED_READERS = (
+    "S(S(S(S(0K)(KK))(KK))(K(CC)))(K(FC))",
+    _LAST,
+    "S(S(S(S(0K)(KK))(K(KC)))(K(DC)))(KC)",
+)
+#: The codes for those readers.  ``K`` is 001 or 101, by the flag of its block,
+#: and the group the other; so is the group the one code the flagged atom lacks.
+_ATOMS = {"000": "C", "111": "D", "010": "S", "100": "F", "110": "B", "011": "0"}
+_ATOMS |= {"001": "(K0)", "101": "(SB)"}
+_FLAGGED = {"000": "C", "111": "D", "011": "K", "001": "S", "100": "F", "101": "B"}
+_FLAGGED |= {"010": "0", "110": "(SB)"}
+#: ``λr. AA0 (K r) r``: a 1 drops an entry before the reader.
+_SECOND = "S(S(K(AA0))K)(0K)"
+
+
+def _triple(rows: str) -> str:
+    """Return eight rows as three entries, by the flag that takes fewer characters.
+
+    Rows 0, 2 and 4 are the first's bits, 1, 3 and 5 the second's, and the
+    third holds 6, 7 and the flag.
+    """
+    return min(
+        (
+            "".join({**_ATOMS, f"{flag}01": "K"}[rows[at:6:2]] for at in (0, 1))
+            + _FLAGGED[rows[6:] + flag]
+            for flag in "01"
+        ),
+        key=len,
+    )
+
+
+def _pair_reader(skips: Sequence[str]) -> str:
+    """Return the reader of the last input and a pair."""
+    return f"AA0({skips[-1]}{_PAIR_HIGH})({skips[-1]}{_PAIR_LOW})"
+
+
+def _triple_reader(skips: Sequence[str]) -> str:
+    """Return the reader of the last three inputs and three entries."""
+    middle, low, end = skips
+    first, *others = _READERS
+    flag = _FLAGGED_READERS[2]
+    # Row 1's reader starts at the second entry, so the third is next.
+    zero, one = (first.replace("Z", _group(to)) for to in (f"K({flag})", flag))
+    leaves = [f"AA0({end}K({one}))({end}{zero})"]
+    leaves += [f"{_SECOND}({end}{reader})" for reader in others]
+    low_row, high_row = _FLAGGED_READERS[:2]
+    leaves.append(f"K(K(AA0({end}{high_row})({end}{low_row})))")
+    ones, zeros = (
+        f"({middle}AA0({low}{leaves[at + 1]})({low}{leaves[at]}))" for at in (2, 0)
+    )
+    return f"AA0{ones}{zeros}"
+
+
+def lookup(truth_table: str, kept: list[int], rows: int = 2) -> str | None:
     """Print the frame, then select the indexed entry from a stored list, if any.
 
-    ``D N STEP 0 K c`` then every entry over the essential inputs, high index
-    first: the numeral N iterates :data:`_STEP` from the dropper ``K`` and the
-    continuation ``c``.  An entry is a :data:`_PAIRS` code for two rows, and ``c``
-    reads the last input to pick the code's reader.  Input 0's level is
-    innermost, and an ignored input's is :data:`_IGNORE`.
+    ``D N STEP (K c) d`` then every block over the ``kept`` inputs: the numeral
+    N iterates :data:`_STEP` onto the continuation ``c``, and the first dropper
+    ``d`` takes a block.  That is a :data:`_PAIRS` code for two rows or three
+    entries for eight (:func:`_triple`), and ``c`` reads the last inputs to pick a
+    reader.  Input 0's level is outermost and drops one block, so they come in the
+    order of their bits reversed, high first; an ignored input's is
+    :data:`_IGNORE`.
     """
     n = _validate_truth_table(truth_table)
-    kept = essential_inputs(truth_table, n)
-    if not kept:
+    if 1 << len(kept) < rows:
         return None
     entries = read_at(truth_table, kept, n)
-    pairs = (entries[at : at + 2] for at in range(len(entries) - 2, -1, -2))
-    levels, last = "0", kept[-1]
-    for wanted, run in groupby(range(last), kept.__contains__):
+    inner = kept[1 - rows.bit_length() :]
+    skips = ["A0A0" * (to - at - 1) for at, to in pairwise([*inner, n])]
+    pairs = rows == 2
+    levels = f"K({_pair_reader(skips) if pairs else _triple_reader(skips)})"
+    for wanted, run in groupby(reversed(range(inner[0])), kept.__contains__):
         count = len(list(run))
-        steps = [f"{_numeral(count)}({_STEP})"] if wanted else [_IGNORE] * count
+        steps = [f"{numeral(count, '0K')}({_STEP})"] if wanted else [_IGNORE] * count
         for step in steps:
-            levels = step + _group(levels)
-    skip = "A0A0" * (n - 1 - last)
-    reader = f"(AA0({skip}{_PAIR_HIGH})({skip}{_PAIR_LOW}))"
-    return f"D{levels}K{reader}" + "".join(_PAIRS[pair] for pair in pairs)
+            levels = f"{step}({levels})"
+    width = len(kept) - len(inner)
+    blocks = (
+        rows * int(f"{at:0{width}b}"[::-1], 2) for at in reversed(range(1 << width))
+    )
+    block = _PAIRS.__getitem__ if pairs else _triple
+    return f"D{levels}{_group(_dropper(1 if pairs else 3))}" + "".join(
+        block(entries[at : at + rows]) for at in blocks
+    )
 
 
 def _walk(table: str, used: list[int]) -> str | None:
@@ -151,7 +217,7 @@ def _walk(table: str, used: list[int]) -> str | None:
     keep = _step([f"A0A0({state})" for state in states])
     walk = states[found.start]
     for wanted, run in groupby(range(n), used.__contains__):
-        walk = f"{_numeral(len(list(run)))}({step if wanted else keep})({walk})"
+        walk = f"{numeral(len(list(run)), '0K')}({step if wanted else keep})({walk})"
     return walk + "".join(f"({_LEAVES[str(int(bool(a)))]})" for a in found.answers)
 
 

@@ -1,10 +1,14 @@
 """Tests for the ZTOALC L interpreter."""
 
+from pathlib import Path
+
 import pytest
 
 from esolangs.exceptions import HaltError, InputExhaustedError
 from esolangs.languages.ztoalc_l.interpreter import _Machine, _prepare_source, run
+from esolangs.languages.ztoalc_l.tests import ztoalc_l_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -133,3 +137,25 @@ def test_the_machine_steps_and_halts_at_line_one() -> None:
         machine.step()
     assert seen == [4, 2]
     assert machine.variables == {"x": 1}
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-21) agrees on random, mutated and generated programs."""
+    examples = [
+        "18\nprint 10\nprint 87\nprint 33\nprint 114\nprint 32\nprint 108\n"
+        "print 100\nprint 101\nprint 111\njump if 1\nprint 111\n\nprint 108\n\n"
+        "print 108\n\nprint 72",
+        "6\njump if m\nm = n\nprint n\nm -= 48\nn = input",
+        (Path(__file__).parents[1] / "ztoalc-l.txt").read_text(),
+    ]
+    corpus = [*model.programs(195222, 1500, examples), *generated("ZTOALC L", 1, 60)]
+    # Page open, not in our docstring: ours rejects a malformed line at load,
+    # the blind copy only when it runs.  Leave out what its parser rejects.
+    corpus = [(source, stdin) for source, stdin in corpus if model.parses(source)]
+    # Control: a copy whose taken jump moves IP down one line, not up.
+    broken = broken_copy(
+        model, "                        ip += 1\n", "                        ip -= 1\n"
+    )
+    kinds = match_model("ZTOALC L", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"], kinds["eof"]) > 10
+    assert kinds["caught"] > 100

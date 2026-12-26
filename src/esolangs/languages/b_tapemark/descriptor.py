@@ -31,7 +31,7 @@ def _backend() -> BackendDefinition:
             layout_balance=True,
             grid=True,
         ),
-        # Not a tree: the table copied onto the grid, one mark per row.
+        # Not a tree: the table left on the grid, a cell a row or a letter for four.
         shape=Shape.LOOKUP,
     )
 

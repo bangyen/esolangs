@@ -14,14 +14,11 @@ from functools import cache
 from itertools import groupby
 from typing import TYPE_CHECKING
 
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, copied, machine
 from esolangs.generation.projection import read_at
-from esolangs.languages.circuit_diagram.generator.counted import (
-    Drawn,
-    _Canvas,
-    _staircase,
-)
-from esolangs.languages.circuit_diagram.generator.folded_table import _define, _names
+from esolangs.languages.circuit_diagram.generator.canvas import _Canvas, _define
+from esolangs.languages.circuit_diagram.generator.counted import Drawn, _staircase
+from esolangs.languages.circuit_diagram.generator.folded_table import _names
 from esolangs.languages.circuit_diagram.generator.summed import _pick
 
 if TYPE_CHECKING:
@@ -50,13 +47,10 @@ def walked(table: str, used: Sequence[int], ports: int) -> Drawn | None:
     order = live[::-1]
     if found.start in settled or len(order) < 2:
         return None
-    bits = settled | {state: bit for bit, state in enumerate(order)}
-    choices = []
-    for state in order:
-        zero, one = (moves[state] for moves in found.moves)
-        # A move no row makes copies the other.
-        arms = [arm for arm in (zero, one) if arm is not None]
-        choices.append((bits[arms[0]], bits[arms[-1]]))
+    bits: dict[int | None, int] = {state: bit for bit, state in enumerate(order)}
+    bits.update(settled.items())
+    moves = copied(found)
+    choices = [(bits[zero], bits[one]) for zero, one in (moves[s] for s in order)]
     # A step's rows join its new wire in the order they print, a gate later than
     # a copy and each split later than the last, so that has to be the states'.
     ready = [

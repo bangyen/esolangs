@@ -1,10 +1,10 @@
 """!dragon!eater!67!loves!eating!children! walk: one loop feeds a state machine.
 
-The start queue holds ``J``, an entry an input, then ``X``: as in
-:mod:`.shared`, state ``i`` is one hot entry at position ``2i + 1`` of empty
-ones.  An entry of ``J`` is hot on a 1.  While ``J`` holds any, a hot one goes
-empty and rotates ``X`` by one, and the hot position's body builds the next
-state's queue behind before the old ``X`` goes.
+The start queue holds ``J``, an entry an input, then ``X``: state ``i`` is one
+hot entry at position ``2i + 1`` of empty ones.  An entry of ``J`` is hot on a
+1.  While ``J`` holds any, a hot one goes empty and rotates ``X`` by one, and
+the hot position's body builds the next state's queue behind before the old
+``X`` goes.
 
 ``X`` is left in front, never empty; where the answer is a 1 its hot position
 puts an empty queue before it.

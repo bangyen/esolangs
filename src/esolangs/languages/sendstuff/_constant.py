@@ -13,17 +13,20 @@ digits from the top, the one with weight ``10^i S`` in the node ``_0..0``:
 row ``16a + b`` ends at ``y = 10^(5a) 2^b``.  The constant has five digits per
 16 rows, ``constant // y`` odd where the row is 1.
 
-The runs of digits are macros that double, named by the zeros of their level as
-the nodes are, so one parameter gives a level its node, weight and factor.
+The runs of digits are macros named by the zeros of their level, as the nodes
+are, so one parameter gives a level its node, weight and factor.  A run writes
+the one before with its argument doubled.
 """
 
 from itertools import pairwise
 from math import isqrt
 
-#: ``L``: a 0 goes on to the node named by one zero less.  ``H``: both bits.
+#: ``L``: a 0 goes on to the node named by one zero less.  ``H``: both bits, the
+#: factor a run.  ``K``: both bits, the factor and one less in ``m`` and ``n``.
 _LEVELS = (
     "@L(>(Add 9%!S>(Modulo 11%!S>(Subtract 1%!S>(Add 9%!S>(Modulo 10%!S>_%))))))"
-    "@H(!L % >(Subtract 1%!S>(Multiply 1!r% 0 >(ModuloBy !r% 9!S>_%))))"
+    "@H(!L % >(Subtract 1%!S>(Multiply 1!% 0 >(ModuloBy !% 9!S>_%))))"
+    "@K(!L:%;>(Subtract 1%!S>(Multiply !m% :;>(ModuloBy !n% :;!S>_%))))"
 )
 
 
@@ -71,25 +74,22 @@ def constant_table(table: str, n: int, used: list[int]) -> str:
             root.append(f"(ModuloBy {modulus}>")
         at = list(range(count))
 
-    runs = ["r" + "0" * place for place in at[4:]]
+    runs = ["0" * place for place in at[4:]]
     out = [f"@{runs[0]}(%%%%%)"]
-    out += [f"@{run}(!{half} %!{half} %)" for half, run in pairwise(runs)]
-    out += [f"@S(!{runs[-1]} 0!{runs[-1]} 0 %)", _LEVELS]
+    out += [f"@{run}(!{half}:%%;)" for half, run in pairwise(runs)]
+    out += [f"@S(!{runs[-1]}:00;%)", _LEVELS]
+    for rank, place in enumerate(at[:4]):
+        zeros, factor = "0" * place, _factor(rank)
+        out.append(f"@m{zeros}({factor})@n{zeros}({factor - 1})")
     out.append(f"|_(Divide {packed_rows(table)}>(ModuloBy 2>(Add 48>(Output))))")
     for place in range(at[-1] + 1):
         zeros = "0" * place
         if place not in at:
             out.append(f"|_0{zeros}(ModuloBy 1{zeros}!S>_{zeros})")
             continue
-        rank = at.index(place)
-        if rank > 3:
-            out.append(f"|_0{zeros}(Add!H {zeros})")
-            continue
         # An empty argument is spelled out, or it would take the next sigil.
-        out.append(
-            f"|_0{zeros}(Add!L {zeros or ':;'} >(Subtract 1{zeros}!S>"
-            f"(Multiply {_factor(rank)}>(ModuloBy {_factor(rank) - 1}!S>_{zeros}))))"
-        )
+        level = "H" if place in at[4:] else "K"
+        out.append(f"|_0{zeros}(Add!{level} {zeros or ':;'})")
     out += [">(InputNumber>", *root, f"(Multiply 1!S>(Add 1>_{'0' * (at[-1] + 1)}"]
     return "".join(out)
 

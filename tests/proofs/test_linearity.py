@@ -2,18 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import fields
 
 import pytest
 
+from esolangs import GeneratorCapError
 from esolangs.registry import BY_BOOLEAN
 from tests.proofs._ledger import UNSETTLED_SCALING
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs._roadmap import SETTLED, TOTAL, Audit, AuditRow, load
-from tests.proofs.deep import deep_arities
+from tests.proofs.deep import execution
 from tests.proofs.deep.execution import EXEMPT as _EXECUTION_EXEMPT
 from tests.proofs.deep.execution import exempt_generators as execution_exempt
-from tests.proofs.deep.linearity import exempt_generators
+from tests.proofs.deep.linearity import _fails, _series, exempt_generators, judge
+from tests.support.witness_tables import parity
 
 #: Every verdict the audit's three scaling columns are allowed to carry.
 #: Listed so a typo cannot quietly reclassify a row: anything unrecognized
@@ -96,8 +99,8 @@ def test_the_scaling_column_is_the_audit(audit: Audit) -> None:
 
 
 def test_the_exempt_set_is_read_from_both_documents(audit: Audit) -> None:
-    """The bound's exemptions come from the status manifest, ``proofs/index.md``
-    and a language's ``linearity_exempt`` ceiling."""
+    """The bound's exemptions come from the status manifest and
+    ``proofs/index.md``."""
     exempt = exempt_generators()
     ledger = load_ledger()
     qualified = {
@@ -105,10 +108,7 @@ def test_the_exempt_set_is_read_from_both_documents(audit: Audit) -> None:
         for row in ledger.rows
         if "cap" in row.labels or "exception" in row.labels
     }
-    ceiling = {BY_BOOLEAN[key].name for key in deep_arities("linearity_exempt")}
-    # A ceiling is a settled bound: it never stands in for an open audit row.
-    assert not ceiling & audit.unsettled
-    assert set(exempt) == audit.unsettled | qualified | ceiling
+    assert set(exempt) == audit.unsettled | qualified
     assert set(exempt) <= {lang.name for lang in BY_BOOLEAN.values()}
     # Every exemption carries a reason naming which document granted it.
     assert all(why for why in exempt.values())
@@ -129,3 +129,71 @@ def test_only_cap_rows_leave_execution_unmeasured() -> None:
     assert set(exempt) == set(_EXECUTION_EXEMPT) | qualified
     assert unmeasured <= set(exempt)
     assert all(why for why in exempt.values())
+
+
+def _judged(size: Callable[[int, str], int]) -> str:
+    """Why a stand-in emitting ``size(n, table)`` characters fails, or ""."""
+
+    def build(table: str) -> str:
+        return "x" * size(len(table).bit_length() - 1, table)
+
+    return _fails(judge(build, "stand-in", area=False))
+
+
+def test_every_shape_needs_a_linear_reading() -> None:
+    """``T log T`` on sparse tables only passed on the dense and parity shapes."""
+
+    def sparse_only(n: int, table: str) -> int:
+        return len(table) * (n if 8 * table.count("1") < len(table) else 17)
+
+    assert "on sparse" in _judged(sparse_only)
+
+
+def test_a_shape_without_a_reading_fails() -> None:
+    """A series too short to read on one shape was skipped."""
+
+    def refusing(n: int, table: str) -> int:
+        if n > 4 and table.count("1") * 8 < len(table):
+            raise GeneratorCapError("sparse stops here")
+        return 17 * len(table)
+
+    assert _judged(refusing) == "no reading on sparse"
+
+
+def test_a_late_route_change_is_climbed_past_and_a_bump_reread() -> None:
+    assert not _judged(lambda n, t: (40 if n < 11 else 17) * len(t) // 4)
+    assert not _judged(lambda n, t: 17 * len(t) + (900 if n >= 12 else 0))
+
+
+def test_parities_on_different_routes_are_read_apart() -> None:
+    """BrainIf's shape: every adjacent step changes route."""
+    assert not _judged(lambda n, t: 9 * len(t) if n % 2 else 400 + 15 * n)
+    assert _judged(lambda n, t: n * len(t) if n % 2 else 400 + 15 * n)
+
+
+def _raising(error: Exception) -> Callable[[str], str]:
+    """A linear generator that raises ``error`` past eleven inputs."""
+
+    def build(table: str) -> str:
+        if len(table) > 1 << 11:
+            raise error
+        return table
+
+    return build
+
+
+def test_only_a_cap_ends_a_series() -> None:
+    """A ``ValueError`` read as a ceiling, so the rungs below it passed."""
+    capped = _series(_raising(GeneratorCapError("cap")), parity, 13, area=False)
+    assert capped[-1][0] == 11
+    with pytest.raises(ValueError, match="bug"):
+        _series(_raising(ValueError("bug")), parity, 13, area=False)
+
+
+def test_a_row_past_the_step_cap_is_not_dropped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It left the maximum, so the slowest row never counted."""
+    monkeypatch.setattr(execution, "STEP_CAP", 1)
+    growth = execution.measure("brainfuck", "brainfuck")
+    assert growth.error.startswith("UnfinishedError")

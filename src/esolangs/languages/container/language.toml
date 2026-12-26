@@ -13,7 +13,7 @@ admitted = 2021-05-18T21:49:00-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a threshold sum races packed word differences: a one-tick prefix selects the word and the low inputs select its answer. A table few states answer holds the state in one container, moved an input at a time"
+qualification = "a threshold sum races packed word differences: a one-tick prefix selects the word, which loses its leading set bit a tick until it is under a power of two from the other inputs, and the ticks' parity is the answer. A table few states answer holds the state in one container, moved an input at a time"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 170 }
@@ -26,7 +26,7 @@ qualification = "a threshold sum races packed word differences: a one-tick prefi
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 170 }
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table never reads its inputs into a sum: a constant table is 89/89 chars at n=10, a constant half 1,721/1,699 against 2,106 for random"
+folding_constant = "there is no tree to fold; a constant table never reads its inputs into a sum: a constant table is 89/89 chars at n=10, a constant half 1,473/1,473 against 1,483 for random, as a word takes rows from both halves"
 
 [ablations]
 archive_refs = [
@@ -78,7 +78,7 @@ version = 1
 arity = 6
 rule = "random"
 seed = 1847
-size = 560
+size = 466
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.container.generator:container_request"
@@ -95,7 +95,7 @@ construction = "esolangs.languages.container.generator:container_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2110
+size = 1483
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.container.generator:container_request"
@@ -105,14 +105,14 @@ version = 3
 construction = "esolangs.languages.container.generator:container_request"
 
 [resource_evidence.execution]
-# The threshold runs 2n + O(1) ticks; the packed lookup, S <= sqrt(T)/2
-# rows a word, holds inputs <= 2 sqrt T ticks and decodes in 2S: O(sqrt T).
-growth = "sqrt T"
+# The threshold runs 2n + O(1) ticks; the packed lookup, S = O(T^(1/3)) rows a
+# word, holds inputs S + T/S ticks and decodes in at most S.
+growth = "T**(2/3)"
 unit = "commands"
 
 [resource_evidence.workspace]
 # Bits are container names and values: the packed lookup holds
-# O(sqrt T), the threshold O(n^2).
+# O(T^(1/3)), the threshold O(n^2).
 growth = "linear"
 unit = "bits"
 
@@ -128,25 +128,15 @@ tests = [
     "src/esolangs/languages/container/tests/oracle_checks.py::check_raw_container",
 ]
 
-[ablations.held_reads_20261218]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1009 }
+[ablations.stripped_words_20261225]
+kind = "replay"
+baseline_revision = "718276fb163830995973fb6aedd859903672976e"
+audited = 2026-12-25
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 4866, after = 3618, unit = "chars" }
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
-budget = 10
+budget = 30
 band = "fast"
 construction = "esolangs.languages.container.generator:container_request"
-notes = "Each packed input sits in IN for as many ticks as it counts (block weight high, twice its weight low) and one rule a counter adds the ones, replacing every input's window and latch; high shows its sum plus the block count for one tick so partial sums never select, and low's mask closes after the last input instead of reading past it. A count past 4S ticks keeps its window and latch, so ticks stay O(S). Blocks follow the essential count, so an ignored input costs its read and mask (169 -> 30-56 chars at n=8). Seed 1847 at n=8 fell from 1417 to 1038 chars. 200 random tables against main: 17.7% n=4, 24.4% n=5, 23.7% n=6, 30.7% n=7, 26.7% n=8, 22.4% n=9, 16.3% n=10 (20 tables), none larger; 30 lifted tables at each position n=5..9 27.6%, none larger. Every row correct on random, ignored-input, constant-half and sparse tables at n=4..9, and with every high input forced onto windows and latches. Ticks at n=10 seed 1847 rise from 54 to 128. Latching low inputs into the high counter got 1 row in 128 wrong."
-
-[ablations.packed_words_20261203]
-kind = "measurement"
-audited = 2026-12-24
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2110 }
-scale = 1
-rows = [0, 341, 682, 1023]
-budget = 10
-band = "fast"
-construction = "esolangs.languages.container.generator:container_request"
-notes = "The default reuses the balanced word decoder, projecting unused inputs and limiting the selected word to fewer than 8n bits. On 24 seeded tables per arity, signed word differences save 22% at eight inputs, 54% at ten and 93% at eighteen. Across all 1024 rows of the ten-input seed, source drops from 5728 to 2557 characters, ticks rise from 22 to 54 and peak workspace rises from 417 to 618 bits. At ten inputs parity keeps the 2241-character tree. The three-input corpus still uses 78589 characters and 16352 ticks."
+notes = "The word's bit was found by a stage a row, four rules and a container each. One rule a row now strips the word's leading set bit every tick, all at once, until it is not above 2^l - 1; the word is its rows' differences, so the parity of the ticks is the answer. A word holds 2^(n//3 + 1) rows, 32 for 16 at n=12, and no input keeps a latch, so ticks are O(T^(2/3)): 172 for 256 at n=12, 556 for 512 at n=14. 0.74 on three random tables at n=12, 0.84 at n=14 and 0.899 over the 12 benchmark tables, five of them shorter and none longer. Balanced random programs have 0.57 of the score at n=12."

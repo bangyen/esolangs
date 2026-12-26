@@ -6,26 +6,30 @@ bit ahead of the answers it keeps the even ones, and without it the odd ones;
 either way the level ends on the same cell (:func:`_halved`).
 
 Shorter still, a leaf packs eight rows into a cell and the last three inputs
-shift it to its answer (:func:`_packed`).  Inputs of at most 16 weighted sums
-are one leaf, doubled a set input's weight in times (:func:`_counted`):
-majority at n=12 919 -> 85 chars.  Few-state tables are walked by one loop
-(:mod:`.walk`): two adjacent ones at n=12 904 -> 140 chars.
+shift it to its answer; one loop halves by the others (:func:`_packed`).
+Inputs of at most 16 weighted sums are one leaf, doubled a set input's weight
+in times (:func:`_counted`): majority at n=12 675 -> 85 chars (2026-12-26).
+Few-state tables are walked by one loop (:mod:`.walk`): two adjacent ones at
+n=12 673 -> 140 chars (2026-12-26).
 
 Size:
-    T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
-    75 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
+    T/8 cells and O(n) chars; n=10 random 1847: 283 chars, n=10 parity:
+    75 chars, n=9 random 1847: 216 chars.  An ignored input costs two
+    chars before the first real one and about 24 between two.
 """
 
 import re
+from bisect import bisect_left
 from collections.abc import Callable
+from functools import partial
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.reflow import wrap_program
@@ -48,6 +52,20 @@ _HALVE = "gyfegz"
 #: and ``f`` a zero; a 0 skips that, is dropped, and the even leaves go.  It
 #: then drops one zero and rotates one, so both end on the same queue.
 _LEVEL = _HALVE + "fgy" + _HALVE + "fegz"
+#: Go round the queue from the pairs to the pairs, which :func:`_packed` lays out.
+_ROUND = "e" + _HOP + "e" + _HOP + "ee"
+#: Halve the packed leaves by the pair ahead, while one is left.  ``b`` leaves the
+#: input's bit, and a round brings it to the front.  A 1 passes the pairs and keeps
+#: the first leaf of each two, and its own cell is a zero then; the pairs and the
+#: constants go by, and nothing else, as a zero is ahead.  A 0 is a zero passed on,
+#: and the second leaves stay.  Both end on the same queue.
+_LOOP = (
+    "gyb"
+    + (_HOP + _ROUND)
+    + ("gyj" + _HOP + "egyefgzgz")
+    + ("e" + _HOP + "egy" + _HALVE + "e" + _HOP + "egz")
+    + "fegz"
+)
 #: The inputs a packed leaf holds: eight rows, the most one character may pack.
 _LEAF_INPUTS = 3
 
@@ -138,16 +156,22 @@ def _packed(table: str, used: list[int], n: int) -> str:
     """Halve to one leaf over all but its last inputs, then shift out its bit.
 
     A leaf sits in the top half of a 16-bit cell: shifted left, its top bit is
-    the answer.  The factors fold while the bits travel.
+    the answer.  The queue is a pair for each input still to halve by, its digit
+    and a ``0``, then a zero, the leaves, a zero, the last inputs' constants and
+    two zeros.
     """
     projected = read_at(table, used, n)
     within = min(_LEAF_INPUTS, len(used))
     levels = len(used) - within
     rows = 1 << within
-    # Every pass keeps the odd leaves for a 0, hence the reversed order.
-    values = [
+    leaves = [
         int(projected[at : at + rows], 2) << 16 - rows
-        for at in reversed(range(0, len(projected), rows))
+        for at in range(0, len(projected), rows)
+    ]
+    # The first input halves first, and a 1 keeps the first of two.
+    values = [
+        leaves[int(f"{at:b}".zfill(levels)[::-1], 2)]
+        for at in reversed(range(len(leaves)))
     ]
     # Only a leaf of zeros needs a base; it is one that no leaf cancels.
     base = 0
@@ -165,19 +189,14 @@ def _packed(table: str, used: list[int], n: int) -> str:
     tail = "".join(kind for kind, _ in cells)
     if not levels:
         return constants + data + "\n" + reads + "e" + _shifted(tail + "v")
-    # Level k takes a zero, and looks two past the leaves' own.
-    seed = "0" * levels + data + "\0" * (levels + 2) + constants
-    inner = set(used[:levels])
-    lead = "".join("he" if i in inner else "h" for i in range(first))
-    digits = "".join("xs" if i in inner else "j" for i in range(first))
-    lap = _HOP + "e" * (levels + 2)
-    parts = [lead, lap, reads, _trip(digits)[0], lap]
-    for left in range(levels - 1, -1, -1):
-        commands, tail = _trip(tail)
-        parts += [commands, "e" * left, _LEVEL]
-        # The last level leaves one zero, which the next trip drops.
-        parts.append("e" * (left + 1) if left else "")
-    return seed + "\n" + "".join(parts) + _shifted(f"0{tail}v0")
+    reached = "".join("he" if i in used else "h" for i in range(first)) + _ROUND
+    # An ignored input read first is ahead now; one between two pairs takes a round.
+    reached += "f" * used[0]
+    if first - used[0] > levels:
+        passed = ("ee" if i in used else "f" for i in range(used[0], first))
+        reached += "".join(passed) + _ROUND
+    seed = "0" * levels + f"\0{data}\0{constants}\0\0"
+    return f"{seed}\n{reached}{_LOOP}fef{reads}ffe{_shifted(tail + 'v')}"
 
 
 def _counted(counted: SignedSum, n: int) -> str:
@@ -196,17 +215,18 @@ def _counted(counted: SignedSum, n: int) -> str:
 def _programs(table: str) -> list[str]:
     """Return each construction's program, the base first."""
     n = _validate_truth_table(table)
-    used = essential_inputs(table, n)
-    programs = [_halved(table, used, n)]
-    if not used:
-        return programs
-    if _LEAF_INPUTS:
-        programs.append(_packed(table, used, n))
-    programs += [
-        _counted(counted, n)
-        for counted in signed_sums(input_weights(table, n))
-        if len(counted.outputs) <= 16 and min(counted.weights) >= 0
-    ]
+    programs = []
+    for used in readings(table, n):
+        programs.append(_halved(table, used, n))
+        if not used:
+            return programs
+        if _LEAF_INPUTS:
+            programs.append(_packed(table, used, n))
+        programs += [
+            _counted(counted, n)
+            for counted in signed_sums(input_weights(table, n, essential=used))
+            if len(counted.outputs) <= 16 and min(counted.weights) >= 0
+        ]
     if (walked := walked_taglate(table)) is not None:
         programs.append(walked)
     return programs
@@ -245,31 +265,32 @@ def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[
     index = 0
     for target in targets:
         top = min(target + cap, 127)
-        while True:
+        command = "f"
+        while command == "f":
             if index >= len(values):
                 return "", []
-            value = values[index]
+            value, *after = values[index : index + 2]
+            pairs = [
+                (result, name)
+                for other in after
+                for name, pair in _PAIRS.items()
+                if target <= (result := pair(value, other)) <= top
+            ]
             if target <= value <= top:
-                commands.append("e")
-                kept.append(value)
-                index += 1
-                break
-            if index + 1 < len(values):
-                pairs = [
-                    (result, command)
-                    for command, pair in _PAIRS.items()
-                    if target <= (result := pair(value, values[index + 1])) <= top
-                ]
-                if pairs:
-                    result, command = min(pairs)
-                    commands.append(command)
-                    kept.append(result)
-                    index += 2
-                    break
-            commands.append("f")
-            index += 1
+                pairs = [(value, "e")]
+            result, command = min(pairs, default=(0, "f"))
+            commands.append(command)
+            index += 1 + (command in _PAIRS)
+        kept.append(result)
     commands.append("f" * (len(values) - index))
     return "".join(commands), kept
+
+
+#: How far above its target a seed's character may be found.  2 reaches a digit
+#: from the ``2`` of ``%2F`` and 13 from any URL's ``=``, and 13 reaches all that
+#: any distance does.  Counting down costs a pass a unit, so no third one pays:
+#: over 165 seeds these are 0.3% longer than the best of all distances.
+_CAPS = (13, 2)
 
 
 def _seed_commands(seed: str) -> str:
@@ -277,41 +298,34 @@ def _seed_commands(seed: str) -> str:
 
     Each cell is the next URL character, or ``a``/``b``/``d`` of an adjacent
     pair, at most ``cap`` above it, then counted down: one pass a unit of
-    ``cap``.  More layers offer more characters but each costs one command,
-    so the layer count stops once the characters alone outweigh the best.
-    One selection at the most passes that could still win rules most layers
-    out: 6.6 -> 1.6 s on a 14-input table of 26 states.
+    ``cap``.  A layer of URL costs a command a character, so each of
+    :data:`_CAPS` takes the fewest that serve the seed, and then the least
+    ``cap`` they allow.
     """
     targets = list(map(ord, seed))
     best = ""
-    for layers in range(1, len(targets) + 2):
-        values = _url_values(layers)
-        if best and len(values) >= len(best):
-            break
-        # A selection is at least a command a value, less one a target.
-        room = len(best) - 1 - layers - len(values) + len(targets)
-        low, high = 0, min(127, room // len(targets)) if best else 127
-        if high < 0 or not _select(values, targets, high)[0]:
+    for cap in _CAPS:
+        for layers in range(1, len(targets) + 2):
+            values = _url_values(layers)
+            # 2 never reaches some characters, and more layers than this lose.
+            if best and len(values) >= len(best):
+                return best
+            if _select(values, targets, cap)[0]:
+                break
+        else:
             continue
-        while low < high:
-            middle = (low + high) // 2
-            low, high = (
-                (low, middle)
-                if _select(values, targets, middle)[0]
-                else (middle + 1, high)
-            )
-        selection, kept = _select(values, targets, low)
-        passes = max(k - t for k, t in zip(kept, targets, strict=True))
-        if best and layers + len(selection) + passes * len(targets) >= len(best):
-            continue
+        served = partial(_select, values, targets)
+        least = bisect_left(range(cap), 1, key=lambda at: bool(served(at)[0]))
+        selection, kept = served(least)
         parts = ["t" * layers, selection]
         # Each j/e rotates once, so a complete pass restores FIFO order.
-        for _ in range(passes):
+        while kept != targets:
             for index, target in enumerate(targets):
                 decrement = kept[index] > target
                 parts.append("j" if decrement else "e")
                 kept[index] -= decrement
-        best = "".join(parts)
+        built = "".join(parts)
+        best = min(best or built, built, key=len)
     return best
 
 
@@ -322,13 +336,13 @@ def _bootstrapped(program: str) -> str:
 
 
 def _bootstraps(programs: list[str]) -> list[str]:
-    """Bootstrap each program that could still be shortest.
+    """Bootstrap each program that could still be shortest and can be bootstrapped.
 
     A cell takes a command or more, so a bootstrap is no shorter than its seed:
     a walk's spares the thousands of cells of a wide table's halving.
     """
     built: list[str] = []
-    for program in sorted(programs, key=len):
+    for program in sorted((p for p in programs if not _wide_seed(p)), key=len):
         if not built or len(program) < min(map(len, built)):
             built.append(_bootstrapped(program))
     return built
@@ -349,7 +363,7 @@ def taglate(truth_table: str, width: int | None = None) -> str:
         return min(programs, key=len)
     fits = [p for p in programs if len(p.partition("\n")[0]) <= width]
     if not fits:
-        fits = _bootstraps([p for p in programs if not _wide_seed(p)])
+        fits = _bootstraps(programs)
     return min((wrap_program(program, "taglate", width) for program in fits), key=len)
 
 
@@ -361,9 +375,7 @@ def balance_taglate(table: str) -> str:
     for program in programs:
         seed, _, commands = program.partition("\n")
         regimes.append((program, len(seed), max(len(seed), len(commands))))
-    # A one-input table may need no seed.
-    seeded = [p for p in programs if not _wide_seed(p)]
-    regimes += [(program, 1, len(program)) for program in _bootstraps(seeded)]
+    regimes += [(program, 1, len(program)) for program in _bootstraps(programs)]
     for program, lower, upper in regimes:
         length = len(program.partition("\n")[2])
         # The seed adds one row: W=w, H=1+ceil(length/w); the floor of

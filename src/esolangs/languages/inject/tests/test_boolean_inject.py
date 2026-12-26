@@ -38,7 +38,8 @@ class TestInject:
             plain = boolean.inject(table)
             program = esolangs.generate("Inject", table, width=width).source
             assert max(map(len, program.splitlines())) <= max(width, 22)
-            assert program == plain or program.count("readto ") == n
+            loops = boolean._programs(table)
+            assert program in loops or program.count("readto ") == n
             if max(map(len, plain.splitlines())) <= width:
                 assert program == plain
             for row in range(1 << n):
@@ -94,16 +95,18 @@ def test_constant_scratch_reuse_reads_first_and_preserves_the_next_line() -> Non
             assert steps == n + 7
             assert stream.getvalue() == bit + "\n"
             assert stream.input_str() == "Q"
-    assert three_input_corpus_size("Inject") == 25578
+    assert three_input_corpus_size("Inject") == 25494
 
 
-def test_packed_symbols_expand_to_their_rows() -> None:
+@pytest.mark.parametrize("size", boolean._SIZES)
+def test_packed_symbols_expand_to_their_rows(size: int) -> None:
     """Every symbol expands, with a remainder kept as digits."""
     from esolangs.languages.inject.interpreter import run
     from tests.interpreters.runner import run_program
 
-    bits = "".join(f"{value:05b}" for value in range(32)) + "101"
-    lines, text = boolean._packed(bits)
-    assert len(text) == 32 + 3
+    bits = "".join(f"{value:0{size}b}" for value in range(1 << size)) + "1"
+    lines, text = boolean._packed(bits, size)
+    # A symbol each, the row left, every symbol again and their windows.
+    assert len(text) == 3 * (1 << size) + size
     program = "\n".join([*lines, "send t", "t;", text, "t;"])
     assert run_program(run, program, "").strip() == bits

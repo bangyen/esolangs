@@ -25,7 +25,7 @@ def _backend() -> BackendDefinition:
             layout_balance=True,
             no_wrap="blocks and executable commands are delimited by source lines",
         ),
-        # The loop halves the whole table; the tree it races wins few tables.
+        # The loop halves the whole table.
         shape=Shape.LOOKUP,
     )
 

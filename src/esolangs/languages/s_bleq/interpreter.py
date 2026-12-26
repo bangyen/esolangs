@@ -189,8 +189,7 @@ class _Machine:
     #: that it happened.
     #:
     #: Declared rather than changed.  The zero-beyond-input convention was
-    #: audited against every wiki page and settled deliberately
-    #: (``docs/limitations.md``, Interpreter conventions); rewriting it
+    #: audited against every wiki page and settled deliberately; rewriting it
     #: would be a decision about what these languages *mean*, not a fix.
     #: What was wrong was that nothing said so, so the promise ``run`` made
     #: was false for seven languages and a generic caller could not find

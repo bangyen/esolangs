@@ -2,7 +2,7 @@
 
 from fractions import Fraction
 
-from esolangs.languages.three_x.generator import _constant
+from esolangs.languages.three_x.generator import _codes, _constant
 from esolangs.languages.three_x.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 
@@ -27,3 +27,9 @@ class TestThreeX:
             io = ScriptedIO("")
             run(_constant(k) + "!", io)
             assert Fraction(io.getvalue().strip()) == _evaluate(_constant(k))
+
+    def test_state_keys_never_meet(self) -> None:
+        """A state's answer key and its two move keys are its own."""
+        values = [_evaluate(code) for code in _codes(600)]
+        keys = [key for s in values for key in (s, -s / 3, (1 - s) / 3)]
+        assert len(set(keys)) == 1800

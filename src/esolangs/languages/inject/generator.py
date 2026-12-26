@@ -1,11 +1,11 @@
 """Inject Boolean program generator: a loop that halves the table by each input.
 
 ``t`` holds the table, and each pass reads an input and keeps one half of it
-(:func:`_loop`), until the read past the last input ends the loop.  From eight
-inputs a symbol stands for five rows, expanded first (:func:`_packed`).  A
+(:func:`_loop`), until the read past the last input ends the loop.  From seven
+inputs a symbol stands for up to eight rows, expanded first (:func:`_packed`).  A
 table that few states answer races a loop that moves a state letter
-(:func:`_walk`): two adjacent ones at n=12, 1,092 -> 141 chars.  Ignored
-inputs before the first essential one are read ahead of the loop, all of them
+(:func:`_walk`): two adjacent ones at n=12, 962 -> 141 chars (2026-12-26).
+Ignored inputs before the first essential one are read ahead of the loop, all of them
 for a constant.
 
 A width the program misses takes a chunked lookup (:func:`_inject_banded`).
@@ -14,7 +14,7 @@ Size:
     At most T + 92 characters from n=2 (the loop);
     n=8 constant zero: 92 chars; n=8 parity: 135 chars, n=8 and: 132 chars;
     n=4 random 1847: 108 chars,
-    n=10 random 1847: 480 chars, n=12 random 1847: 1,092 chars.
+    n=10 random 1847: 409 chars, n=12 random 1847: 952 chars.
 
 Decisions:
     Counted regex repetition uses the spec-permitted optional Python feature
@@ -25,11 +25,12 @@ import string
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
+from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     WeightedLookup,
-    essential_inputs,
     input_weights,
+    readings,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -40,6 +41,9 @@ __all__ = ["inject"]
 
 _ALPHABET = string.ascii_letters
 _CONSTANTS = {"o", "t", "z"}
+
+#: Rows a symbol may stand for.
+_SIZES = range(2, 9)
 
 
 class _Names:
@@ -94,25 +98,35 @@ def inject(truth_table: str, width: int | None = None) -> str:
     if fitting := [text for text in programs if grid_width(text) <= width]:
         return min(fitting, key=len)
     n = len(truth_table).bit_length() - 1
-    return min(*programs, _inject_banded(input_weights(truth_table, n)), key=grid_width)
+    banded = map(_inject_banded, _projected(truth_table, n))
+    return min(*programs, *banded, key=grid_width)
+
+
+def _projected(truth_table: str, n: int) -> list[WeightedLookup]:
+    return [
+        input_weights(truth_table, n, essential=kept)
+        for kept in readings(truth_table, n)
+    ]
 
 
 def _programs(truth_table: str) -> list[str]:
     """Return each construction's program, behind the reads it can drop."""
     n = _validate_truth_table(truth_table)
     # The loops run to the end of input, so only leading reads can be dropped.
-    first = next(iter(essential_inputs(truth_table, n)), n)
-    reads = "readto c\n" * first
-    if first == n:
+    dropped = {next(iter(kept), n) for kept in readings(truth_table, n)}
+    if n in dropped:
+        reads = "readto c\n" * n
         return [f"{reads}send t\nt;\n{truth_table[0]}\nt;\nc;\nc;"]
-    table = truth_table[: 1 << n - first]
-    rows = _bit_reversed(table)
-    programs = [_loop([], rows)]
-    if len(rows) >= _PACKS_FROM:
-        programs.append(_loop(*_packed(rows)))
-    if (found := machine(table)) is not None:
-        programs.append(_walk(found))
-    return [reads + program for program in programs]
+    programs = []
+    for first in sorted(dropped):
+        table = truth_table[: 1 << n - first]
+        rows = _bit_reversed(table)
+        found = [_loop([], rows)]
+        found += [_loop(*_packed(rows, size)) for size in _SIZES]
+        if (walk := machine(table)) is not None:
+            found.append(_walk(walk))
+        programs += ["readto c\n" * first + program for program in found]
+    return programs
 
 
 def _loop(expand: list[str], text: str) -> str:
@@ -150,52 +164,25 @@ def _bit_reversed(table: str) -> str:
     return "".join(table[int(format(p, f"0{n}b")[::-1], 2)] for p in range(1 << n))
 
 
-#: Rows a symbol stands for: the characters from ``_`` to ``~`` cover five.
-_ROWS = 5
+def _packed(rows: str, size: int) -> tuple[list[str], str]:
+    """Return the line that expands block ``t``, and its text: ``size`` rows a symbol.
 
-#: The first of them.
-_FIRST = ord("_")
-
-#: The least table the expansion's 180 characters pay for.
-_PACKS_FROM = 256
-
-
-def _gray_class(at: int) -> str:
-    """Return the symbols whose Gray code has bit ``at``, as a regex class body.
-
-    Symbol v stands for ``v ^ v >> 1``, whose bit ``at`` is set on one run of
-    ``2**(at + 1)`` in each ``2**(at + 2)``: half the runs of a binary code.
+    Behind the table stand every symbol, by where its rows start in
+    :func:`.de_bruijn`, and those bits, so a symbol's rows are as far past its place
+    there for all.  The first symbol behind the table has no copy further on, and goes
+    with the rest.
+    Rows past the last whole symbol stay.
     """
-    run, size = 2 << at, 1 << _ROWS
-    parts = []
-    for start in range(run // 2, size, 2 * run):
-        stop = min(start + run, size) - 1
-        low, high = chr(_FIRST + start), chr(_FIRST + stop)
-        parts.append(low + "-" * (stop - start > 1) + high * (stop > start))
-    return "".join(parts)
-
-
-def _packed(bits: str) -> tuple[list[str], str]:
-    """Return the lines that expand block ``t``, and its text.
-
-    Every symbol, a non-digit, gets a zero a row in front, then one line a row
-    turns its zero into a one.  Bits past the last whole symbol stay.
-    """
-    lines = [rf"inject t=(\D)/{'0' * _ROWS}\1"]
-    lines += [
-        rf"inject t=0({'.' * at}[{_gray_class(at)}])/1\1"
-        for at in reversed(range(_ROWS))
-    ]
-    lines.append(r"inject t=\D/")
-    whole = len(bits) - len(bits) % _ROWS
-    text = []
-    for start in range(0, whole, _ROWS):
-        # Undo ``v ^ v >> 1`` from the top bit down.
-        value = 0
-        for bit in bits[start : start + _ROWS]:
-            value = 2 * value + (int(bit) ^ value & 1)
-        text.append(chr(_FIRST + value))
-    return lines, "".join(text) + bits[whole:]
+    count = 1 << size
+    bits = de_bruijn(size)
+    # The letters and signs that end ASCII, or letters past it: no digit or line break.
+    first = ord("~") + 1 - count if size < 7 else 0x100
+    symbols = [chr(first + at) for at in range(count)]
+    names = {bits[at : at + size]: symbol for at, symbol in enumerate(symbols)}
+    whole = len(rows) - len(rows) % size
+    text = [names[rows[at : at + size]] for at in range(0, whole, size)]
+    line = rf"inject t=(\D)(?=.*\1.{{{count - 1}}}(.{{{size}}}))|\D.*/\2"
+    return [line], "".join([*text, rows[whole:], *symbols, bits])
 
 
 def _walk(found: Machine) -> str:
@@ -295,6 +282,9 @@ def inject_request(request: GenerationRequest) -> Program:
     table = request.table
     if not request.balance:
         return inject(table, request.width)
-    lookup = input_weights(table, len(table).bit_length() - 1)
-    chunked = (_inject_banded(lookup), _inject_banded(lookup, square=True))
+    chunked = [
+        _inject_banded(lookup, square=square)
+        for lookup in _projected(table, len(table).bit_length() - 1)
+        for square in (False, True)
+    ]
     return min(*_programs(table), *chunked, key=balance_score)

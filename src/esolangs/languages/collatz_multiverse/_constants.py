@@ -14,8 +14,7 @@ def _cm_plan(m: int) -> tuple[int, int]:
     ``v * a + b``, even halves.  A fresh register copies ``b`` with
     ``v = z x + b``; ``b`` odd then makes ``b * k2 + c``.  Since
     ``2 b`` is 2 mod 4, ``c = (m - 2) mod 4`` forces ``b`` odd, so a constant
-    needs its halving chain plus k3: O(log m) lines, within ~2 lines of the
-    minimal exhaustive plan (test oracle).  Needs ``m >= 3``.
+    needs its halving chain plus k3: O(log m) lines.  Needs ``m >= 3``.
     """
     c = (m - 2) % 4
     return (m - c) // 2, c
@@ -45,8 +44,8 @@ def _cm_constants(needed: Iterable[int]) -> list[str]:
 
 #: The shortest assignment that does nothing: ``z`` is the zero register.
 _PAD = "z=z x+z"
-#: Constants, repeated cells and input registers.
-RENAMED = r"\b[kuw]\d+\b"
+#: Arrays, constants, repeated cells and input registers.
+RENAMED = r"\b[akuw]\d+\b"
 
 
 def named(program: str, taken: frozenset[str]) -> str:

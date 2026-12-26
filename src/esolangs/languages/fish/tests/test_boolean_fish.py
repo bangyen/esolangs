@@ -108,13 +108,13 @@ def test_the_column_literal_caps_at_225_then_doubles() -> None:
 def test_the_packed_overlap_check_reserves_two_literals() -> None:
     # The literal appears twice; when both copies would overrun the
     # column the powers start at, the column moves past them.
-    powers = "".join(chr(64 + (1 << bit)) for bit in range(6))
-    snug = _packed("r" * 185, "x" * 3)
+    powers = "".join(chr(40 + (1 << bit)) for bit in range(8))
+    snug = _packed("r" * 189, "x" * 3)
     assert snug.index(powers) == 256
-    assert len(snug) == 265
-    wide = _packed("r" * 186, "x" * 3)
+    assert len(snug) == 267
+    wide = _packed("r" * 190, "x" * 3)
     assert wide.index(powers) == 512
-    assert len(wide) == 521
+    assert len(wide) == 523
 
 
 def test_the_fold_height_past_225_doubles_from_the_body_length() -> None:
@@ -179,8 +179,8 @@ def _check_precision_guards(monkeypatch) -> None:
 def _check_walks() -> None:
     """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
     for rule, size in (
-        (lambda row: row & row >> 1 > 0, 92),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 101),
+        (lambda row: row & row >> 1 > 0, 91),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 100),
     ):
         table = "".join(str(int(rule(row))) for row in range(256))
         assert len(esolangs.generate("Fish", table).source) == size

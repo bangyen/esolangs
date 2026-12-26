@@ -2,12 +2,12 @@
 
 from math import gcd
 
-from esolangs.languages.fractran.packed import bank_width
+from esolangs.languages.fractran.packed import bank_shape
 
 
 def tag_shape(n: int) -> tuple[int, int, int, int]:
     """Fit the doubled residue, the quotient and one spare bit per block."""
-    width = bank_width(n)
+    width, _ = bank_shape(n)
     size = 1
     while True:
         count = (1 << n) // size
@@ -21,7 +21,7 @@ def tag_shape(n: int) -> tuple[int, int, int, int]:
 
 
 def tagged_table(n: int) -> str:
-    width = bank_width(n)
+    width, _ = bank_shape(n)
     size, period, prefix, suffix = tag_shape(n)
     table = bytearray(b"0" * (1 << n))
     for lo in range(0, len(table), size):

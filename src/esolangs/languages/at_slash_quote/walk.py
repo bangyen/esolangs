@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, copied
 
 #: Rows above the first state's, and rows a state.
 _TOP, _ROWS = 4, 5
@@ -108,11 +108,7 @@ def _block(tile: _Tile, found: Machine, state: int, column: int) -> None:
         tile.put(column + 1, row + 1, "^^._" if answer else "^._", 1, 1)
         # The wires step over what lies on their rows.
         tile.put(column + 4, row + 3, "''" if answer else "'", 1, 1)
-    zero, one = (half[state] for half in found.moves)
-    if zero is None:
-        zero = one
-    if one is None:
-        one = zero
+    zero, one = copied(found)[state]
     if zero is None or one is None:
         return
     text, after = "~~^", "~~~~~~"

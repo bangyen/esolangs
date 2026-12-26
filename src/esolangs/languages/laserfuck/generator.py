@@ -1,4 +1,4 @@
-"""LaserFuck Boolean program generator: a decision tree, a lookup or a grid of chunks.
+"""LaserFuck Boolean program generator: a decision tree, a lookup or run lengths.
 
 A reader ring turns the input characters into cells 1..n and the tree tests
 them with ``>#v)`` nodes, one row per *one* edge; each leaf retires the cells
@@ -6,17 +6,17 @@ and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared.  Input order stays the identity (see
 :func:`_laserfuck_pool`).  A width gets the tree.  The default is the least
 area of it, a lookup by a weighted sum of the inputs (:func:`_laserfuck_lookup`;
-majority at n=12: 302,016 cells to 1,404), and from eight inputs one that
-rewrites a chunk of cells a grid row (:mod:`._chunks`; random at n=12: 17,732
-to 7,500).  The tree is built only when its rows times 2n + 1 undercut the
+majority at n=12: 302,016 cells to 1,404, 2026-12-26), and from eight inputs one that
+writes the row's chunk of answers as run lengths (:mod:`._runs`; random at n=12:
+17,732 to 5,040).  The tree is built only when its rows times 2n + 1 undercut the
 lookups, which keeps generation O(T) and never skips a winner.  Constants
 without a width read into one cell, zero it with a ring, then add their
 answer bit.
 
 Size:
-    1.35T chars at n=14 random 1847;
+    1.02T chars at n=14 random 1847;
     n=4 random 1847: 472 chars, n=5 random 1847: 649 chars, n=6 random 1847: 926 chars,
-    n=10 random 1847: 2,749 chars. Few
+    n=10 random 1847: 1,814 chars. Few
     sums decide symmetric tables: n=8 and: 888 chars,
     n=16 and: 1,764 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
@@ -41,15 +41,15 @@ from math import isqrt
 from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at, signed_sum
+from esolangs.generation.projection import read_at, readings, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
-from esolangs.languages.laserfuck._chunks import laserfuck_chunks
 from esolangs.languages.laserfuck._layout import (
     MARGIN,
     _laserfuck_flip,
     _laserfuck_join,
     _laserfuck_rotate,
+    _render_cells,
 )
 from esolangs.languages.laserfuck._reader import (
     _LASER_BIAS,
@@ -57,6 +57,7 @@ from esolangs.languages.laserfuck._reader import (
     _laserfuck_reader_candidates,
     _LaserReader,
 )
+from esolangs.languages.laserfuck._runs import laserfuck_runs
 from esolangs.runtime._program import Program
 
 __all__ = ["laserfuck"]
@@ -67,18 +68,8 @@ def _arm(weight: int) -> str:
     return "--" * (weight < 0) + ">" * abs(weight)
 
 
-#: The fewest essential inputs for which a chunk a row (:mod:`._chunks`) races.
-_CHUNKED_FROM = 8
-
-
-def _render_cells(grid: dict[tuple[int, int], str]) -> str:
-    """Join sparse cells into lines, every row of them holding one."""
-    rows: list[dict[int, str]] = [{} for _ in range(max(r for r, _ in grid) + 1)]
-    for (r, c), ch in grid.items():
-        rows[r][c] = ch
-    return "\n".join(
-        "".join(cells.get(c, " ") for c in range(max(cells) + 1)) for cells in rows
-    )
+#: The fewest essential inputs for which :mod:`._runs` races.
+_RUNS_FROM = 8
 
 
 def _snake_width(run: int, rows: int, *, square: bool) -> int:
@@ -94,7 +85,9 @@ def _snake_width(run: int, rows: int, *, square: bool) -> int:
     return 4 + half + isqrt(half * half + CELL_ASPECT * run)
 
 
-def _laserfuck_lookup(truth_table: str, n: int, *, square: bool = False) -> str:
+def _laserfuck_lookup(
+    truth_table: str, used: list[int], n: int, *, square: bool = False
+) -> str:
     """Snake a lookup by a weighted sum into an ``O(sqrt T)``-wide rectangle.
 
     Few sums may decide the table; else the weights are the row number's.  The
@@ -102,7 +95,6 @@ def _laserfuck_lookup(truth_table: str, n: int, *, square: bool = False) -> str:
     leaves its cell negative, a 0 walking its weight right first, so the walks
     end on the row's answer.
     """
-    used = essential_inputs(truth_table, n)
     answers = read_at(truth_table, used, n)
     arms = [len(answers) >> i + 1 for i in range(len(used))]
     if (signed := signed_sum(answers, len(used))) is not None:
@@ -491,9 +483,11 @@ def _laserfuck_default(
         top = " }}" + "," * n + "}-#/)" + ("+" if constant == "1" else "") + "x"
         middle = "|o^" + " " * n + "^  {"
         return top + "\n" + middle + "\n _"
-    lookups = [_laserfuck_lookup(truth_table, n)]
-    if len(essential_inputs(truth_table, n)) >= _CHUNKED_FROM:
-        lookups.append(laserfuck_chunks(truth_table, n))
+    lookups = []
+    for used in readings(truth_table, n):
+        lookups.append(_laserfuck_lookup(truth_table, used, n))
+        if len(used) >= _RUNS_FROM:
+            lookups.append(laserfuck_runs(truth_table, used, n))
     lookup = min(lookups, key=grid_rank)
     # Every tree path ends in a full-depth leaf run of at least 2n+1
     # cells, so the tree's area is at least rows*(2n+1).  Building it
@@ -641,7 +635,10 @@ def balance_laserfuck(table: str) -> str:
 
     return min(
         default,
-        _laserfuck_lookup(table, n, square=True),
+        *(
+            _laserfuck_lookup(table, used, n, square=True)
+            for used in readings(table, n)
+        ),
         *(
             _laserfuck_pool(table, width, tree=tree, primary=measured.pop(width, None))
             for width in sorted(widths)

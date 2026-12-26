@@ -4,7 +4,11 @@ import pytest
 
 from esolangs.exceptions import ArgumentError
 from esolangs.languages.very_logical_esolang.interpreter import _Machine, run
+from esolangs.languages.very_logical_esolang.tests import (
+    very_logical_esolang_model as model,
+)
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -65,3 +69,16 @@ def test_malformed_programs(subtests: pytest.Subtests) -> None:
 def test_non_binary_input() -> None:
     with pytest.raises(ArgumentError):
         run("?10I", ScriptedIO("2"))
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = ["LI(LI)", "``li`li", "?(LO(LO)1)0", "``?```lo`lo10"]
+    examples += ["C(G(CC)(GI))01I", "CI01", "LI0", "OI1"]  # the page's derivations
+    name = "Very logical esolang"
+    corpus = [*model.programs(206095, 1500, examples), *generated(name, 1, 60)]
+    # Control: a copy whose `O` rewrites as `L`.
+    broken = broken_copy(model, "(y, (x, y))", "(x, (y, y))")
+    kinds = match_model(name, model.run, corpus, 2000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 50
+    assert kinds["caught"] > 100

@@ -1,7 +1,8 @@
 """INTERCAL Boolean generator: the table as sixteen-row words.
 
-The first inputs select one word with checkerboard masks, and the last four a
-bit of it (:func:`_words`).  Two more programs are raced against it: a table
+The last five inputs select a bit of each pair of words, the five before them one
+of 32 such bits mingled together, and so on (:func:`_words`).  Two more programs
+are raced against it: a table
 symmetric in its essential inputs reads the answer off how many are set
 (:func:`_counted`), and where few states read the inputs one at a time an array
 holds the moves (:func:`_walked`).
@@ -9,7 +10,7 @@ holds the moves (:func:`_walked`).
 Size:
     O(T) for dense tables;
     n=8 zero: 129 chars; n=10 parity: 104 chars,
-    n=10 random 1847: 1,240 chars.
+    n=10 random 1847: 959 chars.
 
 Decisions:
     Inputs remain in physical order.
@@ -66,40 +67,77 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
 
 
 def _words(table: str, n: int, kept: Sequence[int]) -> TemplateLayout:
-    """Select a word with checkerboard masks, then extract its addressed bit.
+    """Select the answer's bit from every 32 rows, then one of 32 answers, and so on.
 
-    ``table`` is over the inputs in ``kept``; an ignored one is set aside.  The
-    last four build a mask with one bit set in ``.1``; each before them leaves a
-    checkerboard in ``:j`` that takes one of two words, so a tree of selects
-    takes one of them all.
+    ``table`` is over the inputs in ``kept``; an ignored one is set aside.  Each
+    five of the others, from the last back, set one bit of the mask ``:number``.
     """
-    low = min(len(kept), 4)
-    high = len(kept) - low
+    groups = [kept[max(0, end - 5) : end] for end in range(len(kept), 0, -5)]
+    places = {
+        slot: (number, at)
+        for number, group in enumerate(groups, 1)
+        for at, slot in enumerate(group)
+    }
     statements: list[_Statement] = []
     mask: tuple[TemplateToken, ...] = ("#1",)
+    number = len(groups)
     for slot in range(n):
-        if slot not in kept:
+        if slot not in places:
             if len(mask) > 1:
-                statements.append((".1 <- ", *mask))
-                mask = (".1",)
-            statements.append((".6 <- ", _INPUT))
-        elif (left := high - kept.index(slot)) > 0:
-            statements.append(
-                (f""":{left} <- '"#65535$#0"~"V#65534$'#1$""", _INPUT, """'"'""")
-            )
-        else:
-            stripes = (1 << (1 << -left)) - 1
-            mask = ("'\"", *mask, f'$#0"~"?#{stripes}$', _INPUT, "\"'")
-    if len(mask) > 1:
-        statements.append((".1 <- ", *mask))
-    span = 1 << low
-    words = [f"#{int(table[i : i + span], 2)}" for i in range(0, len(table), span)]
-    for level in range(1, high + 1):
-        words = [
-            f"""'"{one}${zero}"~:{level}'"""
-            for zero, one in zip(words[::2], words[1::2], strict=True)
+                statements.append((f":{number}<-", *mask))
+                mask = (f":{number}",)
+            statements.append((".1<-", _INPUT))
+            continue
+        number, at = places[slot]
+        # The mask's bit goes up to an odd place, and one place down on a 1; the
+        # fifth input would need bit 31, so it goes down on a 0.
+        change: tuple[TemplateToken, ...] = (f"?#{(1 << (1 << at)) - 1}$", _INPUT)
+        if at == 4:
+            change = ("V#65534$'#1$", _INPUT, "'")
+        mask = ("'\"", *mask, '$#0"~"', *change, "\"'")
+        if slot == groups[number - 1][-1]:
+            statements.append((f":{number}<-", *mask))
+            mask = ("#1",)
+    span = 1 << len(groups[0])
+    nodes = []
+    for at in range(0, len(table), span):
+        bits = _by_place(table[at : at + span])
+        halves = [bits] if span < 32 else [bits[::2], bits[1::2]]
+        literals = [(f"#{int(''.join(half), 2)}", 0) for half in halves]
+        nodes.append(_selected(literals, 1))
+    for number, group in enumerate(groups[1:], 2):
+        span = 1 << len(group)
+        nodes = [
+            _selected(_by_place(nodes[at : at + span]), number)
+            for at in range(0, len(nodes), span)
         ]
-    return _polite([*statements, f'READ OUT "{words[0]}~.1"', "GIVE UP"])
+    return _polite([*statements, f"READ OUT {nodes[0][0]}", "GIVE UP"])
+
+
+def _by_place[T](rows: Sequence[T]) -> list[T]:
+    """Return ``rows`` from the mask's highest place down."""
+    if len(rows) < 32:
+        return [*rows]
+    return [rows[at ^ 1] for at in range(32)]
+
+
+def _selected(nodes: list[tuple[str, int]], number: int) -> tuple[str, int]:
+    """Mingle ``nodes``, the highest place first, and select one by ``:number``.
+
+    A node is an expression and how deep its quotes nest, which alternate.
+    """
+
+    def group(node: tuple[str, int]) -> str:
+        text, depth = node
+        quote = "'\""[depth % 2] if depth else ""
+        return f"{quote}{text}{quote}"
+
+    while half := len(nodes) // 2:
+        nodes = [
+            (f"{group(odd)}${group(even)}", odd[1] + 1)
+            for odd, even in zip(nodes[:half], nodes[half:], strict=True)
+        ]
+    return f"{group(nodes[0])}~:{number}", nodes[0][1] + 1
 
 
 def _walked(found: Machine, n: int, kept: Sequence[int]) -> TemplateLayout:

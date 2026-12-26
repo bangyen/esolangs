@@ -20,6 +20,7 @@ from functools import cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from esolangs.generation.decision import reduced_diagram
+from esolangs.languages.circuit_diagram.generator.canvas import _Canvas
 from esolangs.languages.circuit_diagram.interpreter._parse import _Grid, _Parser
 
 if TYPE_CHECKING:
@@ -94,10 +95,11 @@ def gates(table: str, used: Sequence[int], ports: int) -> tuple[list[_Gate], int
     return found, signals[root]
 
 
-class _Tracks:
+class _Tracks(_Canvas):
     """Cells drawn so far, and the row each signal holds."""
 
     def __init__(self, reads: Counter[int], ports: int) -> None:
+        super().__init__()
         self.left = reads
         self.cells = {(2 * port, 0): "-" for port in range(ports)}
         self.row = {port: 2 * port for port in range(ports) if reads[port]}
@@ -193,12 +195,7 @@ def gate_tree(
     at = {tracks.place(gate, out): out for out, gate in enumerate(planned, ports)}
     tracks.reach(root, tracks.row[root])
     tracks.cells[tracks.row[root], tracks.column] = ":"
-    lines: list[list[str]] = [
-        [] for _ in range(1 + max(row for row, _ in tracks.cells))
-    ]
-    for (row, col), char in sorted(tracks.cells.items()):
-        lines[row] += [" "] * (col - len(lines[row])) + [char]
-    text = "\n".join(map("".join, lines))
+    text = "\n".join(tracks.lines())
     _check(text, planned, root, ports, at)
     return text
 

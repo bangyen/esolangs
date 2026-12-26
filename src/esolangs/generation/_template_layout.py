@@ -21,18 +21,15 @@ from esolangs.runtime._validate import _has_backing_type
 from esolangs.settings import DialectSettings
 
 
-def _structured_template(
+def _template_bindings(
     layout: TemplateLayout,
     language_id: str,
     name: str,
     inputs: int,
-    settings: DialectSettings | None,
     catalog: Catalog,
-    *,
     probes: TemplateProbes | None = None,
-    generation_width: int | None = None,
-) -> TemplateArtifact:
-    """Preserve the backend's slot positions alongside its rendered source."""
+) -> TemplateBindings:
+    """Return how ``layout`` sets its inputs, asking a backend once a text."""
     if not _has_backing_type(layout, TemplateLayout):
         raise ProgramError(f"{name}'s template wrapper did not return slots")
     text = layout.source
@@ -51,7 +48,7 @@ def _structured_template(
         if bindings.inputs != inputs:
             raise ProgramError(f"{name}'s template must bind all {inputs} inputs")
     elif bindings is None:
-        text, char, pairs = call_backend(
+        _, char, pairs = call_backend(
             render_template, language_id, text, inputs, catalog=catalog
         )
         bindings = TemplateBindings(char=char, setters=pairs)
@@ -59,8 +56,24 @@ def _structured_template(
             raise ProgramError(f"{name}'s template must bind all {inputs} inputs")
         if probes is not None:
             probes.bindings[key] = bindings
+    return bindings
+
+
+def _structured_template(
+    layout: TemplateLayout,
+    language_id: str,
+    name: str,
+    inputs: int,
+    settings: DialectSettings | None,
+    catalog: Catalog,
+    *,
+    probes: TemplateProbes | None = None,
+    generation_width: int | None = None,
+) -> TemplateArtifact:
+    """Preserve the backend's slot positions alongside its rendered source."""
+    bindings = _template_bindings(layout, language_id, name, inputs, catalog, probes)
     return TemplateArtifact(
-        text,
+        layout.source,
         name,
         bindings,
         settings=settings,

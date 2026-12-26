@@ -17,5 +17,6 @@ ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("input_weights", _every_input),
     "weighted sums": ("signed_lookups", []),
+    "string table": ("_packed", ...),
     "state walk": ("walked", None),
 }

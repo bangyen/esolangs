@@ -17,7 +17,7 @@ from tests.support.witness_tables import narrow_automaton, parity
 @pytest.mark.parametrize("n", [11, 12])
 def test_the_shared_route_ships_and_answers(n: int) -> None:
     table = narrow_automaton(n, 4, 1)
-    layout = shared_emblema(table)
+    layout = shared_emblema(table, [*range(n)])
     assert layout is not None
     assert esolangs.generate("Emblema", table).source == layout.source
     assert evaluate_generated("Emblema", table) == table
@@ -48,7 +48,7 @@ def test_the_shared_routes_bounds_are_exact(
 def test_each_test_of_the_shared_route_counts() -> None:
     assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 580
     # Positive control: the last level's first test removed, parity misanswers.
-    layout = shared_emblema(parity(6))
+    layout = shared_emblema(parity(6), [*range(6)])
     assert layout is not None
     cut = layout.source.replace("+on", "+", 1)
     answers = ""

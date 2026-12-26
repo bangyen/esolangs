@@ -182,9 +182,10 @@ def test_large_catalog_metadata_and_backend_request_repr() -> None:
     touched = []
 
     def emit(request):
-        assert request.width == request.options.integer("mode") == huge
-        touched.append(repr(request))
-        return generate(replace(request, width=None))
+        # The program fits this width, so the backend is not asked for one.
+        assert (request.width, request.options.integer("mode")) == (None, huge)
+        touched.append(repr(replace(request, width=huge)))
+        return generate(request)
 
     schema = esolangs.DialectSchema(REFERENCE, {"mode": (1, huge)}, {"mode": huge})
     runtime = replace(

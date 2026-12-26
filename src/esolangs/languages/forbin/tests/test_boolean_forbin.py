@@ -144,9 +144,10 @@ def test_constants_read_every_input() -> None:
             assert machine.state.reads == 8 * n
             assert io.getvalue() == bit
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 38410
+    assert three_input_corpus_size("Forbin") == 32950
 
 
+@pytest.mark.medium
 def test_the_interpreter_accounts_for_its_workspace() -> None:
     check_constructor_error_observations()
     check_accounting_forbin()

@@ -10,14 +10,15 @@ Every input is read once and in order, and a character other than ``0`` or
     ^:std::io=z;s:x,y=u(z::next(),x,y);u:"0",x,_=x:"1",_,x=x;
     main:=z::debug s(s(0,0),s(0,1));
 
-From four essential inputs literals of four answers a byte, nested in the same
+From four essential inputs literals of six answers a byte, nested in the same
 selectors, race the tree (:func:`packed`).  A table that few states answer
 (:mod:`esolangs.generation.machine`) passes a state through one transition an
-input (:func:`_walk`; n=12 two adjacent ones: 144 chars against 356).
+input (:func:`_walk`; n=12 two adjacent ones: 144 chars against 356,
+2026-12-26).
 
 Size:
     O(T) text: the packed lookup caps the tree;
-    n=8 constant zero: 97 chars; n=4 parity: 108 chars, n=10 random 1847: 576 chars.
+    n=8 constant zero: 97 chars; n=4 parity: 108 chars, n=10 random 1847: 530 chars.
 """
 
 from collections import Counter
@@ -26,7 +27,7 @@ from collections.abc import Sequence
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, copied, machine
 from esolangs.generation.projection import essential_inputs
 from esolangs.generation.reflow import balance_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -61,14 +62,12 @@ def _walk(found: Machine, n: int) -> str:
     """
     codes = _codes(found.answers)
     branches = []
-    for state, (zero, one) in enumerate(zip(*found.moves, strict=True)):
-        if zero == one or None in (zero, one):
-            to = zero if one is None else one
-            if to is not None:
-                branches.append(f":{codes[state]},[..]={codes[to]}")
+    for state, (zero, one) in enumerate(copied(found)):
+        if zero is None or one is None:
+            continue
+        if zero == one:
+            branches.append(f":{codes[state]},[..]={codes[one]}")
         else:
-            assert zero is not None
-            assert one is not None
             branches.append(f':{codes[state]},"0"={codes[zero]}')
             branches.append(f':{codes[state]},"1"={codes[one]}')
     call = codes[found.start]

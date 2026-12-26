@@ -14,19 +14,19 @@ space before it.
 From seven inputs, where shorter, one ``InputNumber`` reads the inputs and the
 table is one constant (``_constant.py``), or a division tests a remainder of
 the number whose range the rows answering 1 are (``_remainder.py``; a < b at
-n=12: 69 chars, parity 87).
+n=12: 82 chars, parity 87).
 
 Size:
     O(T) size and build time: at most T - 1 diagram nodes, or 5 digits per
     16 rows;
-    n=8 constant zero: 87 chars; n=10 parity: 87 chars, n=10 random 1847: 1,153 chars.
+    n=8 constant zero: 87 chars; n=10 parity: 87 chars, n=10 random 1847: 1,009 chars.
 """
 
 from collections import Counter
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, _tokens, balance_score
@@ -60,12 +60,13 @@ def sendstuff(truth_table: str) -> str:
     # A short program reads its inputs one at a time.
     if n < 7:
         return tree
-    used = essential_inputs(truth_table, n)
-    inner = read_at(truth_table, used, n)
-    programs = [tree, remainder_test(inner, n, used), count_test(inner, n, used)]
-    # The constant's first four inputs have factors of their own.
-    if len(used) >= 5:
-        programs.append(constant_table(inner, n, used))
+    programs: list[str | None] = [tree]
+    for used in readings(truth_table, n):
+        inner = read_at(truth_table, used, n)
+        programs += remainder_test(inner, n, used), count_test(inner, n, used)
+        # The constant's first four inputs have factors of their own.
+        if len(used) >= 5:
+            programs.append(constant_table(inner, n, used))
     return min(filter(None, programs), key=len)
 
 

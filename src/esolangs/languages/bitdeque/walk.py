@@ -8,7 +8,7 @@ lane opens with a pop, so one falls into the lane under it.
 
 from __future__ import annotations
 
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, copied
 from esolangs.generation.template import InputSlot, TemplateToken
 
 
@@ -24,9 +24,9 @@ def walk(found: Machine, n: int, setter: InputSlot) -> list[TemplateToken]:
 def _lanes(found: Machine, order: list[int], at: int) -> list[str]:
     """Return the lanes in ``order`` and the two answers, from command ``at``."""
     lanes: list[list[str | tuple[str, int]]] = []
+    moves = copied(found)
     for state, after in zip(order, [*order[1:], -1], strict=True):
-        zero, one = (half[state] for half in found.moves)
-        zero, one = one if zero is None else zero, zero if one is None else one
+        zero, one = moves[state]
         answer = ("answer", int(bool(found.answers[state])))
         lane: list[str | tuple[str, int]] = ["EJECT", "INVERT", answer]
         if zero is not None and one is not None:

@@ -69,7 +69,7 @@ def test_fractran_shares_equal_subtables() -> None:
     # A root, two nodes a level below it: two fractions a node.
     assert len(parity.split()) - 1 == 2 * (2 * 5 - 1)
     tables = [format(i, "08b") for i in range(256)]
-    assert sum(len(boolean.fractran(t)) for t in tables) == 11_402
+    assert sum(len(boolean.fractran(t)) for t in tables) == 11_386
 
 
 def _fractran_steps(template: str, n: int) -> int:
@@ -172,7 +172,7 @@ def _check_native_constants() -> None:
 
     for n, bit, _options, template in constant_artifacts("FRACTRAN", range(1, 13)):
         assert len(runs(template.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n)) == n
-        assert len(template.source.split()) == n + 1
+        assert len(template.source.split()) == 2
         peak = 0
         sizes = set()
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
@@ -215,7 +215,7 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
     template = fractran(table)
     assert template.split()[0].split("*").count("1^$") == 3
     # The first two words are zeros, so their fraction only takes the address.
-    assert " 1/5^20 " in template
+    assert " 1/5^24 " in template
     for row, answer in enumerate(table):
         code = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * 9, _bits(row, 9))
         io = ScriptedIO()
@@ -227,12 +227,13 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.parametrize("repeat", [1, 2])
 def test_packed_words_answer_every_row(repeat: int) -> None:
     """Doubling each answer adds an ignored last input."""
+    from esolangs.generation.projection import essential_inputs
     from scripts.docs.evidence import TableWitness
 
     table = TableWitness(8, "random", 1847).table()
     table = "".join(answer * repeat for answer in table)
     n = len(table).bit_length() - 1
-    layout = boolean._addressed(table, n)
+    layout = boolean._addressed(table, essential_inputs(table, n), n)
     assert layout is not None
     assert fractran(table) == layout.source
     for row, answer in enumerate(table):

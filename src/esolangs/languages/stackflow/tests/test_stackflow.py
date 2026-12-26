@@ -6,7 +6,9 @@ import pytest
 
 from esolangs.exceptions import ProgramError
 from esolangs.languages.stackflow.interpreter import _Machine, run
+from esolangs.languages.stackflow.tests import stackflow_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _CYCLIC = Path(__file__).with_name("cyclic_tag.md")
 
@@ -53,6 +55,9 @@ def test_page_syntax_example_parses() -> None:
     # A rule may name each stack once.
     with pytest.raises(ProgramError, match="mentioned twice"):
         run(program.replace("push `D` on 2", "push `A` on 1"), ScriptedIO())
+    # Stacks are numbered from 1: `pop 0` is no stack, not a halt.
+    with pytest.raises(ProgramError, match="no stack 0"):
+        run(program.replace("pop 3", "pop 0"), ScriptedIO())
 
 
 def test_pushes_onto_an_unpopped_stack_print() -> None:
@@ -146,8 +151,9 @@ def test_mixed_input_reaches_peak_workspace(monkeypatch: pytest.MonkeyPatch) -> 
     from esolangs.languages.stackflow import generator
     from scripts.benchmark import WrittenState
 
-    # The peaks are the diagram's; this table also has a shorter walk.
+    # The peaks are the diagram's; this table also has a shorter walk and lookup.
     monkeypatch.setattr(generator, "machine", lambda _: None)
+    monkeypatch.setattr(generator, "_LOW", ())
     language = Language("StackFlow")
     template = language.generate("00100010011001011011000111110101")
     peaks = []
@@ -165,11 +171,12 @@ def test_mixed_input_reaches_peak_workspace(monkeypatch: pytest.MonkeyPatch) -> 
 def _check_column_grid(table: str) -> None:
     """The grid answers every row, whether or not it is the squarer layout."""
     from esolangs._bindings import TEMPLATE_CHAR
+    from esolangs.generation.projection import essential_inputs
     from esolangs.languages.stackflow.generator import _columns
 
-    layout = _columns(table)
-    assert layout is not None
     n = len(table).bit_length() - 1
+    layout = _columns(table, essential_inputs(table, n))
+    assert layout is not None
     for row, answer in enumerate(table):
         source = layout.source
         for bit in f"{row:0{n}b}":
@@ -212,3 +219,25 @@ def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
         bits = [int(b) for b in f"{row:012b}"]
         source = language.instantiate(balanced, bits).source
         assert _out(source) == f"{large[row]}\n"
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    examples = [
+        (Path(__file__).parents[1] / "stackflow.txt").read_text(),
+        _CYCLIC.read_text(),
+    ]
+    corpus = [*model.programs(70334, 1500, examples), *generated("StackFlow", 1, 60)]
+    # The page numbers stacks from 1; ours read `pop 0` as a halt until 2026-12-26.
+    corpus += [
+        (s.replace("pop 1", "pop 0", 1), i) for s, i in corpus[:300] if "pop 1" in s
+    ]
+    # Control: a copy that reads initial contents head first.
+    broken = broken_copy(
+        model,
+        "st = [list(init) for init, _ in stacks]",
+        "st = [list(reversed(init)) for init, _ in stacks]",
+    )
+    kinds = match_model("StackFlow", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

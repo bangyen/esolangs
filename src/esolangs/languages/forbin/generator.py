@@ -1,18 +1,19 @@
 """Forbin Boolean program generator: a tree of loops that run once or never.
 
-One assignment reads the low bit of every input byte.  ``for _:1..b`` runs once
-where ``b`` is 1 and ``for _:b..0`` where it is 0, so the pair is an if and an
-else (:func:`_tree`).
+One assignment calls a function for the low bit of every input byte.
+``for _:1..b`` runs once where ``b`` is 1 and ``for _:b..0`` where it is 0, so
+the pair is an if and an else (:func:`_tree`).
 
 From two inputs the last bits can first compute each distinct suffix mask once,
-so one argument supplies several rows (:func:`_mask_program`).  A table that few
+so one item of a list supplies several rows; a loop over the list counts the other
+inputs down to the row's item (:func:`_mask_program`).  A table that few
 states answer (:mod:`esolangs.generation.machine`) reads an input and steps the
 state in a loop (:func:`_walk`).  The shortest program wins.
 
 Size:
     O(T) characters;
-    n=8 constant zero: 80 chars; n=10 random 1847: 1,364 chars,
-    n=12 random 1847: 3,445 chars.
+    n=8 constant zero: 80 chars; n=10 random 1847: 886 chars,
+    n=12 random 1847: 2,460 chars.
 
 Decisions:
     The balanced spelling keeps a space only between two word tokens
@@ -33,7 +34,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.machine import Machine, machine
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
@@ -55,17 +56,21 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     """Build a Forbin program computing the given truth table.
 
     A width breaks lines at grammar tokens, with a four-column floor for
-    ``main``: only the tree does without the longer ``return``.
+    ``main``: only the tree with its reads inline does without the longer ``return``.
 
     ``truth_table`` is a binary string of length ``2**n`` indexed by the
     inputs (most significant first); the table length implies ``n``.
     """
     n = _validate_truth_table(truth_table)
-    weights, table = input_weights(truth_table, n)
-    programs = [_tree(weights, table)]
+    programs = []
     suffix = mask_inputs(n)
-    if len(table) >= 1 << suffix:
-        programs.append(_mask_program(weights, table, suffix))
+    for used in readings(truth_table, n):
+        weights, table = input_weights(truth_table, n, essential=used)
+        programs.append(_tree(weights, table))
+        if width is not None:
+            programs.append(_tree(weights, table, inline=True))
+        if len(table) >= 1 << suffix:
+            programs.append(_mask_program(weights, table, suffix))
     if (found := machine(truth_table)) is not None:
         programs.append(_walk(found, n))
     if constant_span_test(truth_table)(0, len(truth_table)):
@@ -83,9 +88,9 @@ def _constant(bit: str, n: int) -> str:
 
     The targets of ``a,a=(r 0)`` each call ``r``, which reads a byte.
     """
-    byte = _reads("a", "a").removesuffix(";")
+    byte = _bytes("a", "a")
     many = f"r{{{byte}}}{','.join('a' * n)}=(r 0)"
-    reads = min(_reads("a" * n, "a").removesuffix(";"), many, key=len)
+    reads = min(_bytes("a" * n, "a"), many, key=len)
     return f"main{{{reads};return(out 0,0,1,1,0,0,0,{bit})}}"
 
 
@@ -95,14 +100,14 @@ def _registers(weights: Sequence[int], junk: str, bits: Sequence[str]) -> list[s
     return [next(left) if weight else junk for weight in weights]
 
 
-def _tree(weights: Sequence[int], table: str) -> str:
+def _tree(weights: Sequence[int], table: str, *, inline: bool = False) -> str:
     """Return the program branching on each input that ``weights`` keeps.
 
     A subtree that repeats is one function, nested in ``main``, whose bits it
     reads.
     """
     names = _forbin_names()
-    junk = next(names)
+    reader, junk = islice(names, 2)
     bits = list(islice(names, len(table).bit_length() - 1))
     answer = next(names)
     constant = constant_span_test(table)
@@ -130,7 +135,8 @@ def _tree(weights: Sequence[int], table: str) -> str:
     body = branch(0, 0)
     end = "" if body.endswith("}") else ";"
     return (
-        f"main{{{_reads(_registers(weights, junk, bits), junk)}{answer}=0;"
+        f"{_reads(_registers(weights, junk, bits), junk, '' if inline else reader)}"
+        f"{answer}=0;"
         f"{''.join(functions)}{body}{end}out 0,0,1,1,0,0,0,{answer};}}"
     )
 
@@ -182,7 +188,7 @@ def _walk(found: Machine, n: int) -> str:
     cells, start, step = _states(found, x, names)
     return (
         f"main{{{','.join(cells)}={start};"
-        f"{function}{{{_reads([x], junk)}{step}}}{_times(n)}{{{function};}}"
+        f"{function}{{{_bytes([x], junk)};{step}}}{_times(n)}{{{function};}}"
         f"out 0,0,1,1,0,0,0,{cells[0]};}}"
     )
 
@@ -193,23 +199,36 @@ def _wrapped(program: str, width: int) -> str:
     return wrap_space_delimited(" ".join(tokens), width)
 
 
-def _reads(registers: Sequence[str], junk: str) -> str:
-    """Return the one assignment that reads every input's low bit.
+def _bytes(registers: Sequence[str], junk: str) -> str:
+    """Return the one assignment that reads the low bit of a byte per register.
 
-    An ignored input's register is the scratch name.
     ``in`` reads one bit, most significant first, so each input byte is 8
     reads and only the last (the LSB, which tells ``'0'`` from ``'1'``) is
     kept.  A single right-hand side is re-evaluated once per target, so
     ``a,a,a,a,a,a,a,b=(in 0)`` drops seven bits into a scratch name.
     """
     targets = [name for register in registers for name in [junk] * 7 + [register]]
-    return f"{','.join(targets)}=(in 0);"
+    return f"{','.join(targets)}=(in 0)"
+
+
+def _reads(registers: Sequence[str], junk: str, reader: str) -> str:
+    """Return ``main``'s head, which reads every input, an ignored one to ``junk``.
+
+    From three inputs a function ``reader`` is shorter, called once per target;
+    an empty name keeps the reads inline.
+    """
+    inline = f"main{{{_bytes(registers, junk)};"
+    called = (
+        f"{reader}{{{_bytes([junk], junk)};return {junk}}}"
+        f"main{{{','.join(registers)}=({reader} 0);"
+    )
+    return min(inline, called, key=len) if reader else inline
 
 
 def mask_inputs(n: int) -> int:
     """Largest k <= 6 with 2^k + 2k <= n, at least 2: at most 64 suffix rows.
 
-    Within 5.9% of the worst-case price's argmin at n=6..1024.
+    The best k on random tables at n=5..16 but 14, where 2 is shorter.
     """
     k = 2
     while k < 6 and (1 << (k + 1)) + 2 * (k + 1) <= n:
@@ -218,7 +237,10 @@ def mask_inputs(n: int) -> int:
 
 
 def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
-    """Pass the value of a suffix mask in place of its individual table rows."""
+    """Loop over the table's suffix masks, counting the other inputs down.
+
+    A mask's register holds its bit at the last ``suffix`` inputs.
+    """
     width = 1 << suffix
     values = [int(table[row : row + width], 2) for row in range(0, len(table), width)]
     needed = set(values)
@@ -230,7 +252,7 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
         needed = {child for pair in pairs.values() for child in pair}
 
     names = _forbin_names()
-    junk, register = next(names), next(names)
+    reader, junk = islice(names, 2)
     tail = list(islice(names, suffix))
     opposite = next(names)
     setup = [f"{opposite}=!{tail[-1]};"]
@@ -245,49 +267,16 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
         setup.append(f"for _:1..{tail[-depth]}{{{targets}={ones}}}")
         references = dict(zip(sorted(pairs), targets.split(","), strict=True))
 
-    remaining = len(values).bit_length() - 1
-    high = remaining // 2
-    prefix = list(islice(names, remaining))
-    size = 1 << (remaining - high)
-    cells = list(islice(names, size))
-    lines = [
-        "main{",
-        _reads(_registers(weights, junk, [*prefix, *tail]), junk),
-        *setup,
-        _register(register, cells, prefix[high:]),
-    ]
-
-    def branch(depth: int, index: int) -> None:
-        if depth == high:
-            start = index * size
-            arguments = ",".join(references[v] for v in values[start : start + size])
-            lines.append(f"return({register} {arguments})")
-            return
-        lines.append(f"for _:1..{prefix[depth]}{{")
-        branch(depth + 1, 2 * index + 1)
-        lines.append("}")
-        branch(depth + 1, 2 * index)
-
-    branch(0, 0)
-    lines.append("}")
-    return "\n".join(lines)
-
-
-def _register(table: str, cells: Sequence[str], bits: Sequence[str]) -> str:
-    """Return the function printing the cell of a block that ``bits`` index.
-
-    Each bit set slides the upper half of the live window over the lower, so
-    the first parameter ends up holding the entry.
-    """
-    body = []
-    live = len(cells)
-    for bit in bits:
-        half = live // 2
-        slide = f"{','.join(cells[:half])}={','.join(cells[half:live])}"
-        body.append(f"for _:1..{bit}{{{slide}}}")
-        live = half
-    body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
-    return f"{table} {','.join(cells)}{{{''.join(body)}}}"
+    prefix = list(islice(names, len(values).bit_length() - 1))
+    entry = next(names)
+    # Each pass takes one off the prefix, last bit first: a bit that turns 1
+    # borrows from the next, and the pass that borrows from all is the row's.
+    borrows = "".join(f"{bit}=!{bit};for _:1..{bit}{{" for bit in reversed(prefix))
+    return (
+        f"{_reads(_registers(weights, junk, [*prefix, *tail]), junk, reader)}"
+        f"{''.join(setup)}for {entry}:({','.join(references[v] for v in values)})"
+        f"{{{borrows}out 0,0,1,1,0,0,0,{entry}{'}' * len(prefix)}}}}}"
+    )
 
 
 def _is_word(char: str) -> bool:

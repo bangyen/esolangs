@@ -3,8 +3,10 @@
 `lookup(table)` emits `N STEP 0 B c E`, where:
 
 - `E` holds the T entries in row order, `S` for 1 and `K` for 0.
-- `N` is the Church numeral n, spelled `(S B)^(n-1) I`.
-- `STEP k p s = k (DBL p) (p (λu. p (λv. S u v) s) s)`.
+- `N` is the Church numeral n, from `1 = I` by successors `S B m` and powers
+  `b a` = a^b.
+- `STEP k p s = k (DBL p) (p (S p (K s)) (p S s))`, which is
+  `k (DBL p) (p (λu. p (S u) s) s)`.
 - `B = S(KS)K` is the absorber `P_1`.
 - `c = λx. x K`.
 
@@ -17,12 +19,13 @@ keeps one closure, and its selector repeats one level down. After n reads
 the chosen entry meets `c`. `K K` prints 0 and `S K` prints 1, then the
 remaining `K` halts.
 
-The size is T + 11n + 161 on every table using all inputs:
+The size is T + |N| + 152 on every table using all inputs. |N| is at most
+11n - 8, and less where a power is shorter (n = 8 to 12: 41, 41, 52, 63, 74):
 
 | Part | Chars |
 | --- | --- |
-| numeral | 11n - 8 |
-| `(STEP)` | 141 |
+| numeral | \|N\| |
+| `(STEP)` | 124 |
 | `(K(SKK))` | 8 |
 | `(S(KS)K)(S(SKK)(KK))` | 20 |
 | entries | T |

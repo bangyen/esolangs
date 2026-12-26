@@ -29,22 +29,22 @@ def test_every_row_prints_its_answer(monkeypatch) -> None:
 
 
 @pytest.mark.medium
-def test_each_code_reads_its_inputs_then_prints_its_row() -> None:
-    """Every four-row leaf, alone with its arguments."""
+def test_each_leaf_reads_its_input_then_prints_its_row() -> None:
+    """Every two-row leaf, alone with its arguments."""
     from esolangs.languages.one_866_025_4037.generator import _ARGUMENTS, _LEAVES
     from esolangs.languages.one_866_025_4037.interpreter import _Machine
     from esolangs.runtime.io import ScriptedIO
 
-    assert len(_LEAVES) == 16
+    assert len(_LEAVES) == 4
     for answers, leaf in _LEAVES.items():
         for row, answer in enumerate(answers):
-            io = ScriptedIO(f"{row:02b}")
+            io = ScriptedIO(str(row))
             machine = _Machine("`" * len(_ARGUMENTS) + leaf + "".join(_ARGUMENTS), io)
             while not machine.halted:
                 before = io.getvalue(), io.progress()
                 machine.step()
                 if io.getvalue() and not before[0]:
-                    assert before[1] == 2
+                    assert before[1] == 1
             assert io.getvalue() == answer, (leaf, row)
 
 
@@ -78,3 +78,34 @@ def _check_narrow_tables() -> None:
     for n, size in ((8, 117), (12, 125)):
         assert len(one_866_025_4037(mod3_narrow(n))) == size
         assert_every_row("1-866-025-4037", mod3_narrow(n))
+
+
+def test_an_ignored_input_moves_the_list_by_where_it_sits() -> None:
+    """At n=6, T/2+2n+95 = 139 plus 14 last, 8 first or next-to-last, 60 between.
+
+    The middle case passes T+2n+95 = 171, so the list of every input ships.
+    """
+    import random
+
+    from esolangs.languages.one_866_025_4037.generator import (
+        _listed,
+        one_866_025_4037,
+    )
+
+    n = 6
+    answers = [random.Random(0).getrandbits(1) for _ in range(1 << n)]
+    for ignored, size in ((None, 171), (0, 147), (2, 199), (4, 147), (5, 153)):
+        kept = [i for i in range(n) if i != ignored]
+        table = "".join(
+            str(
+                answers[
+                    sum(
+                        (row >> n - 1 - i & 1) << len(kept) - 1 - k
+                        for k, i in enumerate(kept)
+                    )
+                ]
+            )
+            for row in range(1 << n)
+        )
+        assert len(_listed(table, kept)) == size, ignored
+        assert len(one_866_025_4037(table)) <= 171

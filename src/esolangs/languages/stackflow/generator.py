@@ -15,11 +15,12 @@ between two read ones under the next read input's stack.  A leaf halts by
 popping an added stack holding only a halt symbol.
 
 Three others ship where shorter.  From four read inputs the table is the
-contents of one stack, popped down to the row by a Horner counter
-(``stored.py``).  A weighted sum of the inputs pops that many answers
-(:func:`.stored.summed_table`): majority at n=12, 509 chars.  A table few
-states answer is walked (:func:`_walk`): all inputs on one stack, one rule a
-state on stack 1 and on stack 2, whatever n: n=12 two adjacent ones, 758 chars.
+contents of one stack, two rows a symbol or four, popped down to the row by a
+Horner counter (``stored.py``).  A weighted sum of the inputs pops that many answers
+(:func:`.stored.summed_table`): majority at n=12, 509 chars (2026-12-26).  A table
+few states answer is walked (:func:`_walk`): all inputs on one stack, one rule a
+state on stack 1 and on stack 2, whatever n: n=12 two adjacent ones, 758 chars
+(2026-12-26).
 
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
@@ -29,16 +30,15 @@ Size:
     One rule per node per continuation stack it is pushed onto, about 45
     chars each, and one stack definition per read input; the stored table
     takes 4 chars per 4 rows and a rule a kind.
-    n=4 parity: 445 chars; n=10 random 1847: 3,407 chars.
+    n=4 parity: 445 chars; n=10 random 1847: 2,738 chars.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
-    WeightedLookup,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -52,6 +52,9 @@ from esolangs.languages.stackflow._text import (
     symbols,
 )
 from esolangs.languages.stackflow.stored import stored_table, summed_table
+
+#: Inputs that pick a row within a symbol of the stored table.
+_LOW = (1, 2)
 
 #: A subtable and its :func:`_place`; a leaf is its bit, at 0.
 type _Node = tuple[str, int]
@@ -117,10 +120,9 @@ def _stack_names(
     }
 
 
-def _layout(truth_table: str) -> TemplateLayout:
+def _layout(truth_table: str, used: list[int]) -> TemplateLayout:
     _validate_truth_table(truth_table)
     n = len(truth_table).bit_length() - 1
-    used = essential_inputs(truth_table, n)
     runs = input_runs(used)
     stack_of = {i: 3 + k for k, run in enumerate(runs) for i in run}
     root, order, kids = _diagram(read_at(truth_table, used, n))
@@ -200,25 +202,25 @@ def _walk(found: Machine, n: int) -> TemplateLayout:
 def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
     n = len(request.table).bit_length() - 1
-    used = essential_inputs(request.table, n)
-    candidates = [_layout(request.table)]
-    summed = signed_sums(WeightedLookup(*input_weights(request.table, n)))
-    candidates += [summed_table(lookup, used) for lookup in summed]
+    candidates = []
+    for used in readings(request.table, n):
+        candidates.append(_layout(request.table, used))
+        weighed = input_weights(request.table, n, essential=used)
+        candidates += [summed_table(lookup, used) for lookup in signed_sums(weighed)]
+        if len(used) >= 4:
+            candidates += [stored_table(request.table, n, used, low) for low in _LOW]
     # Execution takes the last input first, and so does the machine.
     if found := machine(read_at(request.table, list(range(n - 1, -1, -1)), n)):
         candidates.append(_walk(found, n))
-    if len(used) >= 4 and (stored := stored_table(request.table, n, used)):
-        candidates.append(stored)
     return min(candidates, key=lambda layout: len(layout.source))
 
 
-def _columns(truth_table: str) -> TemplateLayout | None:
+def _columns(truth_table: str, used: list[int]) -> TemplateLayout | None:
     """Lay the table out on column stacks, or None below four read inputs.
 
     R subtables of C entries take about 2R + 12C lines, least at C = sqrt(T/6).
     """
     n = len(truth_table).bit_length() - 1
-    used = essential_inputs(truth_table, n)
     if len(used) < 4:
         return None
     low = (len(used) - 2) // 2
@@ -290,9 +292,8 @@ def _columns(truth_table: str) -> TemplateLayout | None:
 
 def stackflow_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest of the emitted program, its diagram and its column grid."""
-    default = request.template_source()
-    grid = _columns(request.table)
-    if grid is None:
-        return default
-    layouts = (default, _layout(request.table), grid)
+    layouts = [request.template_source()]
+    for used in readings(request.table, len(request.table).bit_length() - 1):
+        if (grid := _columns(request.table, used)) is not None:
+            layouts += _layout(request.table, used), grid
     return min(layouts, key=lambda layout: balance_score(layout.source))

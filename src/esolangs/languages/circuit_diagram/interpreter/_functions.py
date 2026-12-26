@@ -5,12 +5,10 @@ from __future__ import annotations
 import re
 from collections import OrderedDict
 from contextvars import ContextVar
-from itertools import chain
 from threading import Lock
 from typing import TYPE_CHECKING
 
 from esolangs.languages.circuit_diagram.interpreter._hints import Hint
-from esolangs.runtime.io import ScriptedIO
 
 if TYPE_CHECKING:
     from esolangs.languages.circuit_diagram.interpreter import _Topology
@@ -157,6 +155,11 @@ _DIRECT_DEPTH = 24
 #: repeat, and a wide one would hold its whole bundle.
 _REMEMBERED_WIRES = 64
 
+
+def _is_narrow(inputs: tuple[tuple[int, ...], ...]) -> bool:
+    return sum(map(len, inputs)) <= _REMEMBERED_WIRES
+
+
 #: One recorded nested call: its width key, the inputs it saw, the output
 #: it produced, and how many clock reads the parent had served when it ran.
 type _FrameResult = tuple[_WidthKey, tuple[tuple[int, ...], ...], tuple[int, ...], int]
@@ -230,9 +233,10 @@ class _FunctionEvaluation:
                     raise RuntimeError("function replay changed its request")
                 frame.clock.skip(reads)
                 return output
-            remembered = self.outputs.get((gate.kind, inputs))
-            if remembered is not None:
-                return remembered
+            if _is_narrow(inputs):
+                remembered = self.outputs.get((gate.kind, inputs))
+                if remembered is not None:
+                    return remembered
             clock = frame.clock
             start = frame.clock.cursor
         if gate.kind in self.callers or any(
@@ -251,7 +255,7 @@ class _FunctionEvaluation:
 
     def _remember(self, request: _NeedFunctionError, output: tuple[int, ...]) -> None:
         """Keep a clock-free call's output when its inputs are narrow."""
-        if sum(map(len, request.inputs)) <= _REMEMBERED_WIRES:
+        if _is_narrow(request.inputs):
             self.outputs[request.gate.kind, request.inputs] = output
 
     def run(self) -> tuple[int, ...]:
@@ -267,8 +271,12 @@ class _FunctionEvaluation:
                 key = (gate.kind, tuple(map(len, inputs)))
                 if key not in self.bodies:
                     self.bodies[key] = _compile_function_body(gate, inputs)
-                output = _run_function_machine(
-                    gate, self.bodies[key], inputs, frame.clock
+                output = _run_function(
+                    gate,
+                    self.bodies[key],
+                    inputs,
+                    frame.clock,
+                    type_only=frame.request.type_only,
                 )
             except _NeedFunctionError as dependency:
                 dependency.__traceback__ = None
@@ -417,49 +425,25 @@ def _expand_function_body(
     return expanded
 
 
-class _BundleIO(ScriptedIO):
-    """Hand a body its input bits without spelling them as text."""
-
-    def __init__(self, inputs: tuple[tuple[int, ...], ...]) -> None:
-        super().__init__("")
-        self._bits = chain.from_iterable(inputs)
-
-    def input_bit(self, prompt: str = "") -> int:  # noqa: ARG002
-        return next(self._bits)
-
-
-def _run_function_machine(
+def _run_function(
     gate: _Gate,
     topology: _Topology,
     inputs: tuple[tuple[int, ...], ...],
-    clock: _ClockStream | None,
+    clock: _ClockStream,
+    *,
+    type_only: bool,
 ) -> tuple[int, ...]:
-    """Run the compiled body atomically and return its emitted bits."""
-    from esolangs.languages.circuit_diagram.interpreter import _emitted, _Machine
+    """Return a compiled body's bits, or as many of any where only a width counts."""
+    from esolangs.languages.circuit_diagram.interpreter import _run_firings
 
-    machine = _Machine(topology, _BundleIO(inputs), clock=clock)
-    seen: set[tuple[object, ...]] = set()
-    emitted: list[str] = []
-    while not machine.halted:
-        # Signal presence and filled latches alone determine future firing;
-        # clock data may change, but cannot make an activity cycle settle.
-        snapshot = (
-            tuple(value is not None for value in machine.values),
-            tuple(
-                tuple(slot is not None for slot in slots) for slots in machine.latches
-            ),
-        )
-        if snapshot in seen:
-            raise Hint.SETTLED_FUNCTION.error(f"function {gate.kind!r} does not settle")
-        seen.add(snapshot)
-        emitted.extend(_emitted(machine.values, machine.topology))
-        # Drive the atomic machine through the pure transition with the
-        # clock the caller passed; its shell ``step`` would read wall time.
-        machine._generate(machine.clock)  # noqa: SLF001 -- the function evaluation core
-    output = "".join(emitted)
-    if not output or set(output) - {"0", "1"}:
+    firings = topology.firings
+    if firings is None:
+        raise Hint.SETTLED_FUNCTION.error(f"function {gate.kind!r} does not settle")
+    if not firings.printed:
         raise Hint.RETURN_BITS.error(f"function {gate.kind!r} did not return bits")
-    return tuple(int(bit) for bit in output)
+    if type_only and tuple(map(len, inputs)) == firings.takes:
+        return (0,) * firings.width
+    return _run_firings(firings, inputs, clock)
 
 
 def _compile_function_body(
@@ -467,14 +451,24 @@ def _compile_function_body(
 ) -> _Topology:
     """Return one custom gate's diagram for inputs as wide as ``inputs``."""
     from esolangs.languages.circuit_diagram.interpreter import _compile
+    from esolangs.languages.circuit_diagram.interpreter._parse import _LABEL_NAME
 
     if gate.body is None:  # pragma: no cover - callers select custom gates
         raise Hint.FUNCTION_BODY.error(f"{gate.kind!r} has no function body")
     bindings = _bind_function_inputs(gate, gate.body, inputs)
     expanded = _expand_function_body(gate, gate.body, bindings)
-    declarations = [
+    # Only what the body can reach: a table function left in would be parsed
+    # again at every width, and would keep two tables from sharing a step.
+    declarations: dict[str, tuple[str, ...]] = {}
+    waiting = [gate.body]
+    while waiting:
+        for name in _LABEL_NAME.findall("\n".join(waiting.pop())):
+            if name in gate.definitions and name not in declarations:
+                declarations[name] = gate.definitions[name]
+                waiting.append(declarations[name])
+    lines = [
         line
-        for name, body in gate.definitions.items()
+        for name, body in declarations.items()
         for line in (f"{{{name}", *body, "}")
     ]
-    return _compile(tuple(declarations + expanded))
+    return _compile(tuple(lines + expanded))

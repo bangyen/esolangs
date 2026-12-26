@@ -8,10 +8,10 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_area
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.laserfuck import generator as boolean
 from esolangs.languages.laserfuck.tests.runners import run_laserfuck
-from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.generator_support import (
@@ -50,7 +50,7 @@ class TestLaserFuck:
         for witness in construction_boundaries("LaserFuck")["tree_to_weighted_lookup"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            snaked = module._laserfuck_lookup(table, n)
+            snaked = module._laserfuck_lookup(table, essential_inputs(table, n), n)
             assert artifact.source == snaked
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
@@ -66,30 +66,26 @@ class TestLaserFuck:
                 "".join(str((i * 73 + i // 3) & 1) for i in range(size)),
             )
             for table in tables:
-                program = module._laserfuck_lookup(table, n)
+                program = module._laserfuck_lookup(table, essential_inputs(table, n), n)
                 for combo in range(size):
                     bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
                     for heading in range(4):
                         assert run_laserfuck(program, bits, heading) == table[combo]
 
-    @staticmethod
-    def _assert_chunks(table: str, rows: range, headings: range) -> None:
-        from esolangs.languages.laserfuck._chunks import laserfuck_chunks
-        from esolangs.languages.laserfuck.interpreter import _Machine
-        from esolangs.runtime.randomness import FirstDraw
-        from tests.support.event_io import count_steps
+    @pytest.mark.parametrize("skipped", [(), (0,), (1, 4), (8,), (0, 2, 5)])
+    def test_runs_answer_with_inputs_skipped(self, skipped: tuple[int, ...]) -> None:
+        """Each stretch of read inputs draws a reader of its own."""
+        from esolangs.languages.laserfuck._runs import laserfuck_runs
 
-        n = len(table).bit_length() - 1
-        program = laserfuck_chunks(table, n)
-        assert program.startswith(" }}},")
-        for row in rows:
-            for heading in headings:
-                machine = _Machine(
-                    program.split("\n"), ScriptedIO(f"{row:0{n}b}"), FirstDraw(heading)
-                )
-                count_steps(machine, 100_000)
-                machine.step()
-                assert machine.io.getvalue() == table[row]
+        n = 8 + len(skipped)
+        used = [i for i in range(n) if i not in skipped]
+        rng = random.Random(n)
+        inner = f"{rng.getrandbits(256):0256b}"
+        rows = [f"{row:0{n}b}" for row in range(1 << n)]
+        table = "".join(inner[int("".join(row[i] for i in used), 2)] for row in rows)
+        program = laserfuck_runs(table, used, n)
+        for heading, row in enumerate(rng.sample(range(1 << n), 4)):
+            assert run_laserfuck(program, list(rows[row]), heading) == table[row]
 
     def test_a_dropping_beam_crosses_no_other_row_s_code(self) -> None:
         """A one-branch drops through the rows above its own catcher."""

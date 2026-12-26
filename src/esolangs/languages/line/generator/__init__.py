@@ -6,7 +6,7 @@ strand writes the table, a cell a row or two, and a loop scans back to the marke
 cell.  Weights whose
 sum decides the table, of either sign, leave a cell a sum.  A state machine drawn
 once and looped over the inputs, held on the tape (:mod:`.walk`), wins where few
-states answer: n=12 "two adjacent ones" 200,070 pixels.
+states answer: n=12 "two adjacent ones" 200,070 pixels (2026-12-26).
 
 ``balance=True`` races the same drawings by side, the lookups folded at growing
 heights and the walk at a few.
@@ -17,7 +17,7 @@ kept, none saved 10% on two of the 12 benchmark tables or on random ones.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    772,500 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
+    626,038 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
 """
 
 from __future__ import annotations
@@ -53,8 +53,8 @@ from .walk import state_walk
 type _Drawing = tuple[CanvasPlan, Node | Tape]
 
 #: Heights a balanced walk is tried at, in units: taller strands are fewer.  A
-#: parity of two inputs behind three is 427, 394 and 414 pixels wide at these,
-#: behind four 455, 428 and 404.
+#: parity of two inputs behind three is 442, 401 and 421 pixels wide at these,
+#: behind four 463, 435 and 411 (2026-12-26).
 _TALLS = (0, 5, 6)
 
 
@@ -83,6 +83,9 @@ def _smallest(projection: InputProjection, unit: int) -> _Drawing:
     """Return the drawing of least area."""
     root = tree_graph(projection)
     best: _Drawing = tree_plan(root, unit), root
+    # The walk first: a lookup gives up where it is past the least so far.
+    if walk := state_walk(projection, unit, _area(best)):
+        best = min(best, walk, key=_area)
     for lookup in tape_lookups(projection):
         height = tall(lookup, unit)
         try:
@@ -91,8 +94,7 @@ def _smallest(projection: InputProjection, unit: int) -> _Drawing:
         except TooWideError:
             continue
         best = min(best, (plan, lookup), key=_area)
-    walk = state_walk(projection, unit, _area(best))
-    return min(best, walk, key=_area) if walk else best
+    return best
 
 
 def _squarest(projection: InputProjection, unit: int) -> _Drawing:

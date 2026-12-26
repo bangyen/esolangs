@@ -1,8 +1,8 @@
-"""Executed deterministic chunk expansion for narrow Thue sources."""
+"""Generated Thue programs answer right in every order of their rewrites."""
 
 import random
 from collections.abc import Iterable
-from math import isqrt
+from itertools import pairwise
 from unittest.mock import patch
 
 import pytest
@@ -10,11 +10,9 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_width
 from esolangs.generation.projection import essential_inputs
-from esolangs.generation.token_balance import CELL_ASPECT
-from esolangs.generation.wrap import balance_score
 from esolangs.languages.thue import generator as boolean
 from esolangs.languages.thue.generator import thue
-from esolangs.languages.thue.interpreter import _Machine, _matches
+from esolangs.languages.thue.interpreter import _advance, _Machine, _matches, _parse
 from esolangs.languages.thue.interpreter import run as run_thue
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import Seeded
@@ -25,228 +23,188 @@ from tests.support.generator_support import (
     assert_saved_rows,
     constant_programs,
 )
-from tests.support.witness_tables import dense, parity, witnesses
+from tests.support.witness_tables import dense, parity
 from tests.support.witness_tables import row_bits as _bits
 
-
-def test_short_tree_interns_constant_residuals() -> None:
-    _check_constants()
-    program = boolean._thue_short_tree("0" * 8)
-    assert len(program.splitlines()) == 13
-    _execute_rows("0" * 8, 1, range(8))
+type _Rules = tuple[tuple[str, str], ...]
 
 
-def _execute_rows(table: str, width: int | None, rows: Iterable[int]) -> None:
+def _random(n: int, seed: int) -> str:
+    return f"{random.Random(seed).getrandbits(1 << n):0{1 << n}b}"
+
+
+def _tables(n: int) -> list[str]:
+    return [f"{value:0{1 << n}b}" for value in range(1 << (1 << n))]
+
+
+def _assert_apart(state: str, rules: _Rules) -> None:
+    """No two rewrites possible in ``state`` share a character, and one reads."""
+    present = set(state)
+    live = tuple(rule for rule in rules if present.issuperset(rule[0]))
+    spans = sorted((at, at + len(live[i][0])) for i, at in _matches(state, live))
+    assert all(end <= start for (_, end), (start, _) in pairwise(spans)), state
+    assert sum(state.count(lhs) for lhs, rhs in live if rhs == ":::") <= 1, state
+
+
+def _run_apart(program: str, table: str, rows: Iterable[int], seed: int = 0) -> None:
     n = len(table).bit_length() - 1
-    program = esolangs.generate("Thue", table, width=width).source
     for row in rows:
         io = ScriptedIO("\n".join(f"{row:0{n}b}"))
-        machine = _Machine(program, io, Seeded(row))
-        rules = [(rule, frozenset(rule[0])) for rule in machine.rules]
-        for _ in range(5 * len(table) + 4 * n + 10):
+        machine = _Machine(program, io, Seeded(row + seed))
+        for _ in range(8 * len(table) + 8 * n + 10):
             if machine.halted:
                 break
-            # A rule needs all its characters present: 8 of 70 at n=13, where
-            # searching for every rule was over half the row's 9 s.
-            present = set(machine.state)
-            live = tuple(rule for rule, needs in rules if needs <= present)
-            assert len(_matches(machine.state, live)) == 1
+            _assert_apart(machine.state, machine.rules)
             machine.step()
         assert machine.halted
-        assert io.getvalue() == table[row]
-        assert io.reads == n
+        assert (io.getvalue(), io.reads) == (table[row], n), (table, row)
+
+
+def test_overlapping_rewrites_are_caught() -> None:
+    """Controls: rules that share a character, and a marker that does not wait."""
+    with pytest.raises(AssertionError):
+        _run_apart("ab::=b\nba::=~0\n::=\naba", "00", (0,))
+    program = boolean._written(boolean._layouts("0110")[0], None)
+    _run_apart(program, "0110", range(4))
+    eager = program.replace("Ma::=Ia\nMb::=Ib\nI::=:::", "M::=:::")
+    assert eager != program
+    with pytest.raises(AssertionError):
+        _run_apart(eager, "0110", range(4))
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("width", [1, 9, 10, 13])
-def test_narrow_sources_execute_every_three_input_table(width: int) -> None:
-    if width == 1:
-        language = esolangs.Language("Thue")
-        cases = construction_boundaries(language.name)[
-            "narrow_constant_layout_arity_cutoff"
-        ]
-        for witness in cases:
-            table = witness.table()
-            with patch.object(boolean, "_tables", wraps=boolean._tables) as layouts:
-                artifact = language.generate(table, width=1)
-            assert layouts.call_count == int(witness.arity == 3)
-            assert_saved_rows(language, artifact, table, range(len(table)))
-
-        for witness in construction_boundaries(language.name)[
-            "narrow_constant_chunk_cutoff"
-        ]:
-            table = witness.table()
-            with patch.object(
-                boolean, "_chunk_marker", wraps=boolean._chunk_marker
-            ) as marker:
-                artifact = language.generate(table, width=8)
-            assert marker.called == (witness.arity == 7)
-            assert max(map(len, artifact.source.splitlines())) == 8
-            assert_saved_rows(language, artifact, table, (0, len(table) - 1))
-
-    for table in witnesses(3):
-        floor = max(map(len, thue(table, 1).splitlines()))
-        assert max(map(len, thue(table, width).splitlines())) <= max(width, floor)
-        _execute_rows(table, width, range(8))
+@pytest.mark.parametrize("width", [None, 1, 9, 10, 13])
+def test_rewrites_stay_apart_on_every_table_to_three_inputs(width: int | None) -> None:
+    for n in (1, 2, 3):
+        for table in _tables(n):
+            _run_apart(thue(table, width), table, range(1 << n))
 
 
-@pytest.mark.medium
-def test_chunk_bounds_stay_narrower_across_marker_digit_boundaries() -> None:
-    """Expansion needs T>=8; its bound max(width,9,3d+3) is below T+3."""
-    for n, floor in ((3, 7), (6, 9), (13, 12)):
-        table = parity(n) if n < 6 else dense(n)
-        natural = max(map(len, thue(table).splitlines()))
-        assert max(map(len, thue(table, 1).splitlines())) == floor
-        for width in (1, natural - 1):
-            assert max(map(len, thue(table, width).splitlines())) < natural
-        if n < 13:
-            _execute_rows(table, 1, (0, len(table) - 1))
+def _outcomes(program: str, lines: str) -> set[tuple[str, str]]:
+    """Return every final state and output, over all orders of rewrites."""
+    rules, start = _parse(program)
+    seen = {(start, 0, "")}
+    waiting, ends = list(seen), set()
+    while waiting:
+        state, read, output = waiting.pop()
+        matches = _matches(state, rules)
+        if not matches:
+            ends.add((state, output))
+        for match in matches:
+            reads = rules[match[0]][1] == ":::"
+            after, out = _advance(state, rules, match, lines[read] if reads else None)
+            then = after, read + reads, output + (out or "")
+            if then not in seen:
+                seen.add(then)
+                waiting.append(then)
+    return ends
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("row", [0, (1 << 13) - 1])
-def test_a_chunked_row_executes_at_thirteen_inputs(row: int) -> None:
-    """A test each: a row takes 4 s of CPU."""
-    _execute_rows(dense(13), 80, (row,))
-
-
-@pytest.mark.medium
-def test_short_tree_executes_one_and_two_input_tables() -> None:
-    """Every rewrite is unique, including constant tables, and reads in order."""
-    for n in (1, 2):
-        for value in range(1 << (1 << n)):
-            table = format(value, f"0{1 << n}b")
-            assert max(map(len, thue(table, 1).splitlines())) == 7
-            _execute_rows(table, 1, range(1 << n))
-    assert len(thue("0110", 1)) == 90
-
-
-@pytest.mark.medium
-def test_thue_contracted_heads_keep_a_unique_rewrite() -> None:
-    """Ready and waiting symbols leave exactly one rewrite before each read."""
-    assert max(map(len, boolean.thue("0110", 1).splitlines())) == 7
-    for n in range(1, 4):
-        for value in range(1 << (1 << n)):
-            table = format(value, f"0{1 << n}b")
-            program = boolean.thue(table, 1)
-            for row, expected in enumerate(table):
-                stdin = "".join(f"{bit}\n" for bit in _bits(row, n))
-                io = ScriptedIO(stdin)
-                machine = _Machine(program, io, Seeded(row))
-                while not machine.halted:
-                    assert len(_matches(machine.state, machine.rules)) == 1
-                    machine.step()
-                assert io.getvalue() == expected
-
-
-def test_narrow_layouts_drop_ignored_inputs() -> None:
-    """Chunked sources drop ignored inputs and stay deterministic."""
-    small = "0110"
-    table = "".join(small[r >> 1 & 2 | r & 1] for r in range(32))
-    full = "0110100110010110" + "0110100110010111"
-    for width in (1, 8):
-        assert len(thue(table, width)) < 0.8 * len(thue(full, width))
-        _execute_rows(table, width, (0, 5, 18, 31))
-
-
-def _swept_balance(table: str, default: str) -> str:
-    """The retired balance: every payload within CELL_ASPECT of each layout's root."""
-    plain = min(
-        (boolean._thue_layout(*layout, None) for layout in boolean._tables(table)),
-        key=len,
-    )
-    candidates = [default, plain, thue(table, 1)]
-    cap = max(grid_width(default), grid_width(plain))
-    for tab, rounds, depth in boolean._tables(table):
-        size = len(tab)
-        digits = boolean._marker_digits(size, len(boolean._alphabet(rounds, depth)))
-        base = boolean._RULES if rounds is None else boolean._QUEUED_RULES
-        rules = len(base.splitlines())
-        offset = CELL_ASPECT * rules - 2 * digits
-        root = (offset + isqrt(offset * offset + 4 * CELL_ASPECT * size)) // 2
-        overhead = digits + max(digits, 2) + 3
-        maximum = max(digits, cap - 1 - overhead)
-        candidates.extend(
-            boolean._thue_layout(
-                tab, rounds, depth, min(maximum, max(digits, payload)) + overhead
+def test_every_order_gives_the_answer() -> None:
+    cases = [(table, n) for n in (1, 2) for table in _tables(n)]
+    cases += [(_random(3, seed), 3) for seed in range(4)]
+    for table, n in cases:
+        for size in (1, 2, 3):
+            packed = boolean._packed(boolean._thue_entries(table), size)
+            layout = boolean._Layout(
+                boolean._RULES + packed.rules, f"L{'M' * n}{packed.state}"
             )
-            for payload in range(root - CELL_ASPECT, root + 2 * CELL_ASPECT + 1)
-        )
-    return min(candidates, key=balance_score)
+            for row in range(1 << n):
+                ends = _outcomes(boolean._written(layout, None), f"{row:0{n}b}")
+                assert [output for _, output in ends] == [table[row]]
+    # An ignored input's line is read and dropped.
+    table = "".join(_random(2, 1)[row >> 1] for row in range(8))
+    skipping = boolean._layouts(table)[len(boolean._SIZES)]
+    assert "S" in skipping.state
+    for row in range(8):
+        ends = _outcomes(boolean._written(skipping, None), f"{row:03b}")
+        assert [output for _, output in ends] == [table[row]]
 
 
-def test_balance_root_payload_matches_the_swept_side() -> None:
-    """Over 3..6 inputs the root payload loses under 1% side to the sweep."""
-    rng = random.Random(6)
-    new = old = 0
-    for n in (3, 4, 5, 6):
-        for _ in range(8):
-            table = format(rng.getrandbits(1 << n), f"0{1 << n}b")
-            new += balance_score(esolangs.generate("Thue", table, balance=True).source)[
-                0
-            ]
-            old += balance_score(
-                _swept_balance(table, esolangs.generate("Thue", table).source)
-            )[0]
-    assert old <= new < 1.01 * old
-
-
-@pytest.mark.parametrize(
-    ("table", "width", "size"),
-    [("00", 11, 36), ("00", 9, 36), ("00111011", 10, 119)],
-)
-def test_width_requests_keep_their_exact_size(
-    table: str, width: int, size: int
-) -> None:
-    """The nearest layout to the width, then the shortest, fixes the source size."""
-    assert len(esolangs.generate("Thue", table, width=width).source) == size
+def test_left_sides_never_overlap_in_any_string() -> None:
+    """The proof's first step, on every kind of table program."""
+    for table in (_random(6, 1), _random(9, 1), "0110" * 64, _random(8, 2) * 2):
+        for rules, state in boolean._layouts(table):
+            lefts = [rule.partition("::=")[0] for rule in rules]
+            assert len(set(lefts)) == len(lefts)
+            assert not {left[-1] for left in lefts if len(left) > 1} & {
+                left[0] for left in lefts
+            }
+            single = {left for left in lefts if len(left) == 1}
+            assert not single & set("".join(left for left in lefts if len(left) > 1))
+            assert not set(state) & set(boolean._NAMES)
 
 
 @pytest.mark.medium
-def test_an_exactly_repeated_block_builds_below_the_block_alone() -> None:
-    """Four copies of a 2^10-row block at n=12 build near the block's own lookup."""
-    rng = random.Random(7)
-    block = "".join(rng.choice("01") for _ in range(1 << 10))
-    table = block * 4
-    program = thue(table)
-    assert len(program) < 1.1 * len(thue(block))
-    for row in rng.sample(range(1 << 12), 16):
-        io = ScriptedIO("".join(f"{bit}\n" for bit in _bits(row, 12)))
-        run_thue(program, io, Seeded(0))
-        assert io.getvalue() == table[row], row
-
-
-@pytest.mark.medium
-def test_packed_layouts_expand_before_reading_and_stay_deterministic() -> None:
-    """Plain and queued layouts pack pairs yet draw nothing."""
-
+def test_sampled_larger_tables_answer_under_several_seeds() -> None:
     rng = random.Random(4)
-    plain = "".join(rng.choice("01") for _ in range(128))
-    x, y, z = ("".join(rng.choice("01") for _ in range(128)) for _ in range(3))
+    small = _random(7, 7)
     tables = (
-        plain,
-        "".join(c * 2 for c in plain[:64]),
-        plain[:64] + "0" * 64,
-        (x + y + x + z) * 2 + "0" * 1024,
+        _random(5, 1),
+        _random(8, 1),
+        _random(10, 1),
+        "".join(bit * 2 for bit in small),
+        small + "0" * 128,
+        "".join("01"[row in (3, 700)] for row in range(1024)),
     )
-    kinds = set()
     for table in tables:
         n = len(table).bit_length() - 1
-        programs = []
-        for layout in boolean._tables(table):
-            if layout[2]:
-                kinds.add(layout[1] is not None)
-                kinds.add(f"depth {min(layout[2], 2)}")
-                programs.append(boolean._thue_layout(*layout, None))
+        programs = {
+            thue(table),
+            thue(table, 9),
+            thue(table, 40),
+            boolean.balance_thue(table),
+        }
         for program in programs:
-            for row in rng.sample(range(len(table)), 6):
-                io = ScriptedIO("\n".join(f"{row:0{n}b}"))
-                machine = _Machine(program, io, Seeded(row))
-                while not machine.halted:
-                    assert len(_matches(machine.state, machine.rules)) == 1
-                    machine.step()
-                assert (io.getvalue(), io.reads) == (table[row], n)
-    assert kinds == {False, True, "depth 1", "depth 2"}
+            _run_apart(program, table, rng.sample(range(1 << n), 1), seed=n)
+            for row in rng.sample(range(1 << n), 4):
+                stdin = esolangs.encode_inputs("Thue", _bits(row, n))
+                for seed in (0, 1, 2):
+                    io = ScriptedIO(stdin)
+                    run_thue(program, io, Seeded(seed))
+                    assert io.getvalue() == table[row], (n, row, seed)
+
+
+@pytest.mark.medium
+def test_narrow_constants() -> None:
+    language = esolangs.Language("Thue")
+    boundaries = construction_boundaries(language.name)
+    for witness in boundaries["narrow_constant_layout_arity_cutoff"]:
+        table = witness.table()
+        with patch.object(boolean, "_layouts", wraps=boolean._layouts) as layouts:
+            artifact = language.generate(table, width=1)
+        assert layouts.call_count == int(witness.arity == 3)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+    for witness in boundaries["narrow_constant_chunk_cutoff"]:
+        table = witness.table()
+        with patch.object(
+            boolean, "_chunk_marker", wraps=boolean._chunk_marker
+        ) as marker:
+            artifact = language.generate(table, width=8)
+        assert marker.called == (witness.arity == 7)
+        assert max(map(len, artifact.source.splitlines())) == 8
+        assert_saved_rows(language, artifact, table, (0, len(table) - 1))
+
+
+def test_widths_are_met_down_to_the_rules() -> None:
+    """A rule takes seven columns, and a chunk's names more past 41 characters."""
+    for n, floor in ((1, 7), (3, 7), (6, 7), (13, 9)):
+        table = parity(n) if n < 6 else dense(n)
+        assert grid_width(thue(table, 1)) == floor
+        for width in (13, 20, 40, 80):
+            assert grid_width(thue(table, width)) <= width
+    for table, width, size in (("00", 11, 36), ("00", 9, 36), ("00111011", 10, 103)):
+        assert len(thue(table, width)) == size
+
+
+def test_ignored_inputs_and_repeats_cost_little() -> None:
+    small, full = _random(6, 3), _random(8, 3)
+    table = "".join(small[row >> 1 & 32 | row >> 1 & 31] for row in range(256))
+    for width in (1, 8):
+        assert len(thue(table, width)) < 0.7 * len(thue(full, width))
+        _run_apart(thue(table, width), table, (0, 5, 118, 255))
+    block = _random(10, 7)
+    assert len(thue(block * 4)) < 1.1 * len(thue(block))
 
 
 def _check_constants() -> None:
@@ -287,24 +245,6 @@ def _check_constants() -> None:
     assert io.getvalue() == "0"
     assert io.reads == n
     assert io.input_str() == "7"
-
-
-def test_single_entry_chunks_sweep_before_reading() -> None:
-    for n, width, bit in (
-        (n, w, b) for n, w in ((1, 1), (3, 7), (12, 13)) for b in "01"
-    ):
-        for limit in (None, width):
-            program = boolean._thue_layout(bit, "S" * n, 0, limit)
-            for input_bit in "01":
-                io = ScriptedIO(f"{input_bit}\n" * n + "7\n")
-                machine = _Machine(program, io, Seeded(0))
-                steps = 0
-                while not machine.halted:
-                    assert len(_matches(machine.state, machine.rules)) == 1
-                    machine.step()
-                    steps += 1
-                    assert steps < 1000
-                assert (io.getvalue(), io.reads, io.input_str()) == (bit, n, "7")
 
 
 def test_walks_answer_every_row() -> None:

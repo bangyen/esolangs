@@ -102,6 +102,15 @@ def walks(
         yield found, set(used)
 
 
+def unbroken_walks(table: str, n: int) -> list[tuple[Machine, set[int]]]:
+    """Return the :func:`walks` whose ignored inputs are all before or after them."""
+    return [
+        (found, used)
+        for found, used in walks(table, n)
+        if len(used) == max(used) - min(used) + 1
+    ]
+
+
 def walk_answer(found: Machine) -> str:
     """Add the final state's answer to the answer cell, and end there."""
     out, state, count = 0, 3, 4

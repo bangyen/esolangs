@@ -8,17 +8,18 @@ are spelled closed-form: a numeral m applied to n is n^m, so 257 is
 succ(16^2), 49 is 7^2 and 50 is 2*5^2.
 
 The table is pairs ``r L (r R)`` over leaves i and r, which one picker applied
-Church-n times halves per input ([ablations.pair_tree]), or over codes for four rows,
-which the last two inputs decode (:data:`_CODES`).  A skip reads each run of ignored
-inputs where that is shorter.  A constant table is skips and one leaf.  A table few
-states answer repeats one reading term instead (:func:`_walked`,
-[ablations.state_machine]).
+Church-n times halves per input ([ablations.pair_tree]), or over letters for two
+rows, which the last input decodes (:data:`_ARGUMENTS`).  From six inputs the
+leaves are arguments, which build that tree (:func:`_listed`).  A skip
+reads each run of ignored inputs where that is shorter.  A constant table is skips
+and one leaf.  A table few states answer repeats one reading term instead
+(:func:`_walked`, [ablations.state_machine]).
 
 Size:
-    The pair tree is 6T+26bl(n)+50bit_count(n)+947 chars, and at most 2T+26bl(m)+
-    50bit_count(m)+1243 for m = n-2 on four-row codes.
-    n=4 parity: 897 chars; n=8 random 1847: 1,889 chars;
-    n=12 random 1847: 8,967 chars; n=8 first input: 1,081 chars.
+    The pair tree is 6T+26bl(n)+50bit_count(n)+947 chars, and at most T+52bl(m)+
+    100bit_count(m)+1237 for m = n-1 on listed two-row letters.
+    n=4 parity: 897 chars; n=8 random 1847: 1,795 chars;
+    n=12 random 1847: 5,841 chars; n=8 first input: 1,081 chars.
 """
 
 from collections.abc import Sequence
@@ -27,7 +28,7 @@ from itertools import groupby
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -181,30 +182,34 @@ def _pick_done() -> _Term:
     return _lambda(_app("bit", arm0, arm1, "junk", "tail"), "bit", "junk", "tail")
 
 
+def _print_either() -> _Term:
+    """``b`` as i prints a 0 and as C a 1; the other digit joins the junk."""
+    ends = _app(_PAIR, _STOP, _app("stream", _app("other", "junk")))
+    show = _lambda(_app(_PAIR, "digit", ends), "digit", "other", "junk", "stream")
+    return _lambda(_app("b", show, *_DIGITS), "b")
+
+
 def _arm(bit: int, unused: int) -> _Term:
-    """Print ``bit``, putting a code's ``unused`` arguments in the junk."""
+    """Go on to the printer after ``unused`` arguments, putting them in the junk."""
     names = [f"x{i}" for i in range(unused)]
-    output = _app(_LEAF_TERMS[bit], _app(*names, "junk"), "stream")
-    return _lambda(output, *names, "junk", "stream")
+    output = _app("print", _C if bit else "i", _app(*names, "junk"))
+    return _lambda(output, *names, "print", "junk")
 
 
-def _coded_done(arguments: tuple[_Term, ...], reads: Sequence[str]) -> str:
-    """Read ``reads`` and apply the leaf's code to ``arguments``.
+def _coded_done(later: int) -> str:
+    """Read an input and ``later`` ignored ones; apply the leaf's code.
 
-    There ``s x y`` is ``x y`` where the input s is 0 and ``y x`` where it
-    is 1: s is C applied to T 49 or 50 times.  An input read as "" is
-    ignored: its digit joins the junk.
+    In :data:`_ARGUMENTS` ``s x y`` is ``x y`` where the input s is 0 and
+    ``y x`` where it is 1: s is C applied to T 49 or 50 times.  An ignored
+    input's digit joins the junk.
     """
-    used = [name for name in reads if name]
     junk: _Term = "junk"
-    for i, name in enumerate(reads):
-        if not name:
-            junk = _app(f"ch{i}", junk)
-    done = _lambda(_app("code", *arguments), *used)
-    done = _app(done, *(_app(f"ch{reads.index(x)}", _C, _T) for x in used))
+    for i in range(later):
+        junk = _app(f"ch{i}", junk)
+    done = _app(_lambda(_app("code", *_ARGUMENTS), "s"), _app("ch", _C, _T))
     done = _app(done, junk, "stream")
-    for i in reversed(range(len(reads))):
-        done = _app("stream", _lambda(done, f"ch{i}", "stream"))
+    for name in (*(f"ch{i}" for i in reversed(range(later))), "ch"):
+        done = _app("stream", _lambda(done, name, "stream"))
     return _text(_lambda(done, "code", "junk", "stream"))
 
 
@@ -220,28 +225,28 @@ _PICK = _text(_PICK_TERM)
 _PICK_DONE = _text(_pick_done())
 _PICK_SKIP = _text(_SKIP_TERM)
 #: How many of the last kept inputs a leaf may answer for.
-_HELD = 0, 2
-#: What a leaf for 2^h rows is applied to, with s and t the inputs it decodes,
-#: and the leaf for each answer list, by h.  The arguments were found by
-#: annealing: a code only rearranges and repeats them, since no combinator here
-#: drops one, so every code ends on its arm with the same number left over.
-_CODES: dict[int, tuple[tuple[_Term, ...], tuple[str, ...]]] = {
-    0: ((), ("i", "r")),
-    2: (
-        (
-            "s",
-            _app("h", _app("a", "a"), "t"),
-            _app("m", _app("r", "i")),
-            _app("r", _app("m", _app("m", _arm(1, 4)))),
-            _app("r", "a"),
-            _app("h", _arm(0, 4), "h"),
-        ),
-        (
-            *("^ei", "i", "m", "^ai", "^ar", "r", "^hh", "^rh"),
-            *("^ea", "^ha", "^am", "^ra", "^ri", "a", "h", "^er"),
-        ),
-    ),
-}
+_HELD = 0, 1
+#: What a leaf for two rows is applied to: L, the input s, C, D, E, F and the
+#: printer, where L x y z = z x y, C x = x U D, and D prints a 1 and U, E and F
+#: a 0.  No combinator drops an argument, so each arm takes those left over:
+#: U and D four, E three, F two.  A leaf goes on with these as
+#:
+#:     e  L s (C D E) F      F s (C D E)                    0 either way
+#:     m  L L s C D E F      C L s D E F = s U D s D E F    U on a 0, D on a 1
+#:     r  s C L D E F        C L D E F = D U D E F on a 0,
+#:                           L C D E F = E C D F on a 1
+#:     i  L s C D E F        D s C E F                      1 either way
+_ARGUMENTS = (
+    _lambda(_app("z", "x", "y"), "x", "y", "z"),
+    "s",
+    _lambda(_app("x", _arm(0, 4), _arm(1, 4)), "x"),
+    _arm(1, 4),
+    _arm(0, 3),
+    _arm(0, 2),
+    _print_either(),
+)
+#: The leaf for each answer list, by the inputs it answers for.
+_CODES = ("i", "r"), ("e", "m", "r", "i")
 
 
 def _church(k: int) -> _Term:
@@ -284,44 +289,64 @@ def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> st
 
     The tree holds the ``kept`` inputs, and a skip reads each run of the
     others; that costs more than it saves at small T.  A leaf answers
-    ``2^held`` rows, read by the last kept inputs (:data:`_CODES`).
+    ``2^held`` rows, read by the last kept input (:data:`_ARGUMENTS`).
     """
-    arguments, codes = _CODES[held]
+    codes = _CODES[held]
     table = read_at(truth_table, kept, n) if kept else truth_table[0]
-    picked = kept[-held] if held else n
-    reads = dict(zip(kept[-held:], "st", strict=False)) if held else {}
-    done = (
-        _coded_done(arguments, [reads.get(i, "") for i in range(picked, n)])
-        if held
-        else _PICK_DONE
-    )
+    picked = kept[-1] if held else n
+    done = _coded_done(n - 1 - picked) if held else _PICK_DONE
     runs = [
         (used, len(list(g))) for used, g in groupby(i in kept for i in range(picked))
     ]
     if sum(used for used, _ in runs) > 1:
         # Bind the picker once: that costs less than a second copy.
         text = _text(_app(_bound_runs(runs, "done"), _PICK_TERM))
-        tokens = ["^^", text.replace("done", done)]
+        reader = text.replace("done", done)
     else:
-        text = done
+        reader = done
         for used, run in reversed(runs):
-            text = "^^" + _text(_church(run)) + (_PICK if used else _PICK_SKIP) + text
-        tokens = ["^^", text]
-    pending: list[str | tuple[int, int]] = [(0, len(table))]
-    while pending:
-        task = pending.pop()
-        if isinstance(task, str):
-            tokens.append(task)
-            continue
-        start, stop = task
-        if stop - start == 1 << held:
-            tokens.append(codes[int(table[start:stop], 2)])
-            continue
-        middle = (start + stop) // 2
-        tokens.append("^^r")
-        pending.extend(((middle, stop), "^r", (start, middle)))
-    tokens.append("i")
-    return "".join(tokens)
+            count = _text(_church(run))
+            reader = f"^^{count}{_PICK if used else _PICK_SKIP}{reader}"
+    leaves = [
+        codes[int(table[at : at + (1 << held)], 2)]
+        for at in range(0, len(table), 1 << held)
+    ]
+    listed = _listed(reader, leaves)
+    while len(leaves) > 1:
+        pairs = zip(leaves[::2], leaves[1::2], strict=True)
+        leaves = [f"^^r{low}^r{high}" for low, high in pairs]
+    tree = f"^^{reader}{leaves[0]}i"
+    return min(tree, listed or tree, key=len)
+
+
+#: ``λT k. T (B T (λx y. k (r x (r y))))``: collect twice as many leaves as ``T``.
+_COLLECT = _text(
+    _lambda(
+        _app(
+            "T",
+            _app(
+                _B,
+                "T",
+                _lambda(_app("k", _app("r", "x", _app("r", "y"))), "x", "y"),
+            ),
+        ),
+        "T",
+        "k",
+    )
+)
+
+
+def _listed(reader: str, leaves: Sequence[str]) -> str | None:
+    """Apply a collector to the leaves, which builds their tree and reads it.
+
+    A leaf costs one ``^`` where a pair costs five characters.  ``i`` collects one
+    leaf, and each doubling pairs the leaves of two collectors.
+    """
+    if len(leaves) < 2:
+        return None
+    count = _text(_church(len(leaves).bit_length() - 1))
+    collect = f"^^^{count}{_COLLECT}i^^ri{reader}"
+    return "^" * len(leaves) + collect + "".join(leaves)
 
 
 _GO = _lambda(
@@ -415,16 +440,15 @@ def yayimhere_like_esolang_ii(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _constant(int(bit), n)
-    essential = tuple(essential_inputs(truth_table, n))
-    # Skipping an ignored input costs more than its pairs in a small table.
-    programs = [
-        _pairs(truth_table, n, kept, held)
-        for kept in (tuple(range(n)), essential)
-        for held in _HELD
-        if held == 0 or held < len(kept)
-    ]
-    walk = _walked(read_at(truth_table, essential, n), essential, n)
-    return min([*programs, *([walk] if walk else [])], key=len)
+    programs: list[str | None] = []
+    for kept in map(tuple, readings(truth_table, n)):
+        programs += [
+            _pairs(truth_table, n, kept, held)
+            for held in _HELD
+            if held == 0 or held < len(kept)
+        ]
+        programs.append(_walked(read_at(truth_table, kept, n), kept, n))
+    return min(filter(None, programs), key=len)
 
 
 def yayimhere_like_esolang_ii_request(request: GenerationRequest) -> Program:

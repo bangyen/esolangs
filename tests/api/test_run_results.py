@@ -127,7 +127,9 @@ def _replay_periodic(name, source, stdin, native):
     assert debugger.observation == replace(
         native, output="", completion=None, steps=end
     )
-    assert native.output
+    # Every productive pass here dumps something; an empty program's dump is
+    # its starting state, which for 67tag's empty queue is "".
+    assert native.output or not cycle.commands_per_pass
     bounded = esolangs.run(
         name, source, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=end)
     ).unwrap()
@@ -142,7 +144,7 @@ def test_periodic_result_retains_cycle_evidence_in_a_worker():
         # An exact-repeat language writes as it runs and replays in its own tests.
         and not language.runtime.capabilities.complete_on_exact_repeat
     ]
-    assert len(names) == 1
+    assert names
     cases = []
     for name in names:
         for inputs in (1, 2):
@@ -165,14 +167,14 @@ def test_periodic_result_retains_cycle_evidence_in_a_worker():
                     assert esolangs.read_answer(name, native.output) == expected
                     _replay_periodic(name, source, stdin, native)
                     cases.append((name, source, stdin, native))
-    assert len(cases) == 72
+    assert len(cases) == 72 * len(names)
     for name in names:
         source = esolangs.ProgramArtifact("", name)
         native = run_observed(name, source, timeout=5)
         assert native.completion.cycle.commands_per_pass == 0
         _replay_periodic(name, source, "", native)
         cases.append((name, source, "", native))
-    assert len(cases) == 73
+    assert len(cases) == 73 * len(names)
     name, source, stdin, native = cases[-1]
     bad = replace(
         native,

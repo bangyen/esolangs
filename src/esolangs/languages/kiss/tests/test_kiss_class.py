@@ -41,6 +41,7 @@ def test_compiled_machines_agree_at_a_constant_cost() -> None:
     # A step costs the same on a higher stack, and later in a run.
     first, second = extra_steps(compile_machine, "Kiss")
     assert second <= 2 * first
+    assert (first, second) == (1201, 2397)  # docs/proofs/efficiency.md
     earlier, later = long_steps(compile_machine, "Kiss")
     assert later < 1.01 * earlier
     # The control: a table given to itself.

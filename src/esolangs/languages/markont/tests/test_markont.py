@@ -2,6 +2,7 @@
 
 import re
 from itertools import pairwise
+from pathlib import Path
 from random import Random
 
 import pytest
@@ -20,8 +21,10 @@ from esolangs.languages.markont.generator import (
     _wrap,
 )
 from esolangs.languages.markont.interpreter import _Machine, run
+from esolangs.languages.markont.tests import markont_model as model
 from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.generator_support import row_bits
 
 _PAGE = """
@@ -104,41 +107,45 @@ def test_copies_are_placed_one_at_a_time() -> None:
     assert _out(code) == "Z 1\nA 4\n"
 
 
-def test_bulk_orders_pass_through_the_single_steps_states() -> None:
+def test_bulk_blocks_pass_through_the_single_steps_states() -> None:
     rng = Random(20261224)
-    fates = {"rest": 0, "trade": 0, "partial": 0, "halt": 0}
+    fates = {"pass": 0, "leap": 0, "halt": 0, "endless": 0}
     for _ in range(400):
-        # Block k runs once: a trade first sets its symbol's price to 1.
-        blocks = []
-        for name in "YZ":
+        # The first block rests many orders; the others trade them away.
+        once = "BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1"
+        rests = " ".join(
+            f"{rng.choice(('BUY', 'SELL'))} {rng.choice((1, 3, 40))} "
+            f"{rng.choice('AB')} LIMIT {rng.randrange(5)}"
+            for _ in range(5)
+        )
+        blocks = [f"when(Z<1){{{once} {rests}}}"]
+        for _ in range(3):
             orders = " ".join(
-                f"{rng.choice(('BUY', 'SELL'))} {rng.randrange(6)} {rng.choice('AB')} "
-                + rng.choice(("MARKET", *(f"LIMIT {p}" for p in range(5))))
-                for _ in range(8)
+                f"{rng.choice(('BUY', 'SELL'))} {rng.randrange(4)} {rng.choice('AB')} "
+                + rng.choice(("MARKET", *(f"LIMIT {p}" for p in range(7))))
+                for _ in range(rng.randrange(4))
             )
-            once = f"BUY 1 {name} LIMIT 1 SELL 1 {name} LIMIT 1"
-            blocks.append(f"when({name}<1){{{once} {orders}}}")
+            test = f"{rng.choice('AB')}{rng.choice('<>')}{rng.randrange(6)}"
+            blocks.append(f"when({test}){{{orders}}}")
         code = "".join(blocks)
         single, bulk = _Machine(code, ScriptedIO()), _Machine(code, ScriptedIO())
-        while not bulk.halted:
-            left = bulk.state[3]
-            prices = bulk.snapshot()[0]
-            if bulk.bulk():
-                after = bulk.state[3]
-                assert left is not None
-                partial = after is not None and after[:2] == left[:2]
-                halted = bulk.state[4]
-                traded = bulk.snapshot()[0] != prices
-                fate = "partial" if partial else "trade" if traded else "rest"
-                fates["halt" if halted else fate] += 1
-            else:
+        # Bulk states may skip chosen blocks, but each is one the steps reach.
+        for _ in range(60):
+            if bulk.halted:
+                break
+            if not bulk.bulk():
                 bulk.step()
-            for _ in range(8):
+            chosen = 0
+            for _ in range(3000):
                 if single.snapshot() == bulk.snapshot():
                     break
                 single.step()
-            assert single.snapshot() == bulk.snapshot(), code
-    assert min(fates.values()) > 50, fates
+                chosen += single.state[3] is None
+            if single.snapshot() != bulk.snapshot():
+                raise AssertionError(code)
+            fates["halt" if bulk.halted else "leap" if chosen > 1 else "pass"] += 1
+        fates["endless"] += not bulk.halted
+    assert min(fates.values()) > 20, fates
 
 
 def test_the_first_active_block_runs_and_repeats_while_active() -> None:
@@ -197,7 +204,7 @@ def test_packed_rows_answer_every_row(
     """Random, repeating and sparse chunks, whether or not the program ships."""
     monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
     for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        for q in _row_inputs(6):
+        for q in range(1, _row_inputs(6) + 1):
             assert _wrong(_packed(table, 0, 0, q), table) == []
     # An ignored input before and one after.
     padded = "".join(bit * 2 for bit in _random(5)) * 2
@@ -229,9 +236,9 @@ def test_a_count_off_by_one_misses_a_row() -> None:
     assert _wrong(parts, table) == []
     last = parts[-1]
     assert isinstance(last, str)
-    count = re.search(r"BUY (\d+) A", last)
+    count = re.search(r"BUY (\d+) O", last)
     assert count is not None
-    parts[-1] = last.replace(count[0], f"BUY {int(count[1]) + 1} A", 1)
+    parts[-1] = last.replace(count[0], f"BUY {int(count[1]) + 1} O", 1)
     assert _wrong(parts, table)
 
 
@@ -315,3 +322,25 @@ def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
     assert balance_score(str(artifact.source))[0] == 46
     for row in range(0, 256, 5):
         assert artifact.evaluate(row_bits(row, 8)).answer == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    page = """when ( A < 3 ) { BUY 3 A LIMIT 3 BUY 1 A LIMIT 4 BUY 4 A LIMIT 5
+        BUY 1 A LIMIT 6 BUY 5 A LIMIT 7 SELL 1 A MARKET } when ( A > 6 ) {
+        SELL 2 A LIMIT 7 SELL 7 A LIMIT 6 SELL 1 A LIMIT 5 SELL 8 A LIMIT 4
+        SELL 2 A LIMIT 3 BUY 1 A MARKET }"""
+    examples = [
+        " ".join(page.split()),
+        " ".join((Path(__file__).parents[1] / "markont.txt").read_text().split()),
+    ]
+    corpus = [*model.programs(138325, 1500, examples), *generated("Markont", 1, 60)]
+    # Control: a copy where a LIMIT order trades at its own price, not B's.
+    broken = broken_copy(
+        model,
+        "            last[sy] = b\n",
+        "            last[sy] = b if price is None else price\n",
+    )
+    kinds = match_model("Markont", model.run, corpus, 1000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 100

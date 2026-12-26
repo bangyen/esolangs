@@ -6,7 +6,7 @@ backlinks = 167
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "equal-width input programs leave one selector apiece; a drop list's selectors are repeated their weight over into r drops over the essential inputs, an entry holding one answer or the code of four; inputs the table cannot tell apart share a weight, and the answers are listed by sum; a table few states answer walks them from the last input, a state being its number of drops and one step's string repeated an input"
+qualification = "equal-width input programs leave one selector apiece; a drop list's selectors are repeated their weight over into r drops over the essential inputs, an entry holding one answer or the code of four; a marked list runs a command for two rows over empty strings, the inputs placing the marker one command meets; inputs the table cannot tell apart share a weight, and the answers are listed by sum; a table few states answer walks them from the last input, a state being its number of drops and one step's string repeated an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 33 }
@@ -44,7 +44,7 @@ plain_rewrite = 2026-10-29
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1138, unit = "chars" }
+source = { value = 959, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -68,7 +68,7 @@ notes = "Selectors were doubled up to binary places, or left single on a symmetr
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2233, after = 1138, unit = "chars" }
+source = { before = 2233, after = 959, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -76,11 +76,24 @@ audited = 2026-12-19
 construction = "esolangs.languages.underload.generator:underload_request"
 notes = "An entry held one answer, (0), (1) or : for a repeat, two chars on average. It now holds a program of at most three commands that, run between two fixed strings, leaves four answers on the stack; the last two inputs drop among those. Entries average 3.8 chars for four rows and the fixed strings cost 46 more. Random tables save 15.4, 32.1, 40.1 and 46.7% at n=6..9, 52.7% at n=12 and 54.0% at n=14; none of 500 sampled tables grew. The sixteen codes came from a search over the fixed strings."
 
+[ablations.marked_list]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 3964, after = 3271, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.underload.generator:underload_request"
+notes = "A coded entry spends two of its 3.8 chars on parentheses and holds four rows. The table is now commands, ^ * ~* ~^ for 00 01 11 10, each taking one empty string off the stack until one meets a marker under them; what it leaves there outlasts the rest, and a fixed tail prints it. Two markers, one a row of the pair, came from running pairs of short strings in order of length; from each command the stacks above the empty strings close at 13 or fewer and all print the right digit, so no length of table needs its own check (notes/underload-marks/closure.py). Three random tables at n=12: 4,023 -> 3,267, 3,953 -> 3,306, 3,924 -> 3,292; random 1847 at n=14: 15,207 -> 12,556. No benchmark table grew; 7,212 rows run, 0 wrong."
+
 [ablations.drop_list]
 kind = "replay"
 baseline_revision = "590a68dc999c5e6ee1c8ab64907793a3a081ef45"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6118, after = 1138, unit = "chars" }
+source = { before = 6118, after = 959, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -121,7 +134,7 @@ construction = "esolangs.languages.underload.generator:underload_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1138
+size = 959
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"
@@ -168,10 +181,10 @@ notes = "Below width 5 one-character !/* setters stand after ()(~!): a 0 drops t
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1138, unit = "chars" }
+source = { value = 959, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-25
 construction = "esolangs.languages.underload.generator:underload_request"
-notes = "On the 12 benchmark tables at n=8, 10 and 12 a drop list by place is the base; each kept route switched off alone: repeated entries 0.821 (9 tables shorter), signed weights 0.772 (5), coded entries 0.794 (5), the state walk 0.778 (4). Gone, priced beside those: the count of ones by class 0.987, the walk over two numbers in step 0.986, splits into lists in turn 0.997, the list tree 1.000, together 0.971."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 a drop list by place is the base; each kept route switched off alone: repeated entries 0.887 (7 tables shorter), signed weights 0.772 (5), coded entries 0.978 (3) and 0.847 of the steps, the marked list 0.967 (4) and 0.829 on three random tables at n=12, the state walk 0.778 (4). Gone, priced beside those: the count of ones by class 0.987, the walk over two numbers in step 0.986, splits into lists in turn 0.997, the list tree 1.000, together 0.971."

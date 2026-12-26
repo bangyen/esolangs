@@ -185,6 +185,9 @@ def test_the_repeat_check_catches_a_figure_said_twice() -> None:
         == []
     )
     assert measured("A.\n\nDecisions:\n    10% bar, 4.8%") == {"4.8%"}
+    # A measurement's date is not a figure, though two notes share it.
+    dated = "# 12 cells (2026-12-26)\n"
+    assert _repeats("A.\n\nDecisions:\n    9.61% (2026-12-26)", {"g.py": dated}) == []
 
 
 def test_a_module_docstring_figure_is_said_once() -> None:

@@ -179,6 +179,13 @@ def test_dependency_fallback_has_positive_control(monkeypatch) -> None:
     assert calls == []
 
 
+def test_readings_are_the_essential_inputs_then_all() -> None:
+    assert projection.readings("00110011", 3) == [[1], [0, 1, 2]]
+    assert projection.readings("0110", 2) == [[0, 1]]
+    assert projection.readings("0000", 2) == [[], [0, 1]]
+    assert projection.readings("1", 0) == [[]]
+
+
 def test_dependency_scan_has_linear_character_budget() -> None:
     class Metered(str):
         scanned = 0

@@ -31,7 +31,6 @@ ROUTES = {
         lambda table, n: WeightedLookup(tuple(1 << i for i in range(n))[::-1], table),
     ),
     "signed weights": ("signed_sums", []),
-    "plane": ("_plane", None),
-    "two rows a cell": ("_PAIRED", (False,)),
+    "junctions": ("junctions", None),
     "state walk": ("machine", None),
 }

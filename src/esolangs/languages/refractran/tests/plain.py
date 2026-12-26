@@ -75,6 +75,7 @@ ROUTES = {
     # Last, as both off leave the full tree.
     "shared subtrees": ("reduced_diagram", partial(_diagram, shared=False)),
     "input orders": ("named_orders", lambda inputs: [list(inputs)]),
+    "four rows a prime": ("_INSIDE", (1,)),
     "packed bank": ("_bank", ...),
     "positive weights": ("signed_sum", None),
 }

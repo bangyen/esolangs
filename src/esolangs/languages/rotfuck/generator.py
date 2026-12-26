@@ -1,8 +1,10 @@
 """ROTfuck Boolean program generator: a tape lookup spelled against the rotation.
 
 The strip holds one row a cell, or two (:func:`_paired`), which balanced tables
-ship from n = 4.  An input steps past half the strip left (:func:`_steps`), or
-five at a time add up to a digit that walks (:func:`_digits`).
+ship from n = 4; from ten inputs several cells share the zero one beside them
+(:func:`_shared`; n=12 random 1847: 7,371 -> 5,865 chars, 2026-12-26).  An input
+steps past half the strip left (:func:`_steps`), or five at a time add up to a
+digit that walks (:func:`_digits`).
 
 ROTfuck turns every command one step around its cycle after each executed
 command, so a character's meaning depends on how many commands have run.
@@ -23,11 +25,11 @@ Inputs the table cannot tell apart share a weight, each bit added that much
 over, and the walk is over the answers by sum while the index fits a byte
 ([ablations.class_weights]).  A table that few states answer races a loop over
 inputs already read, their halves in step (:mod:`~esolangs.generation.held_walk`;
-two 6-bit numbers sharing a bit: 6,072 -> 387 chars).
+two 6-bit numbers sharing a bit: 6,072 -> 387 chars, 2026-12-26).
 
 Size:
-    O(T): two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
-    rest O(n) plus walk strides; n=10 random 1847: 2,132 chars, n=10 and:
+    O(T): one or two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
+    rest O(n) plus walk strides; n=10 random 1847: 1,960 chars, n=10 and:
     291 chars.
     Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
 
@@ -49,9 +51,9 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     SignedSum,
-    essential_inputs,
     input_weights,
     read_at,
+    readings,
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -64,13 +66,12 @@ from esolangs.runtime._program import Program
 
 __all__ = ["rotfuck"]
 
-#: Net-zero pairs, tried in this order.  Every pad is a chain of these, a pair
-#: wrapped in its own inverse move or cell step, so a pad is net zero by
-#: construction.
-_UNITS = ("+-", "-+", "<>", "><")
-
-#: What undoes a pad command.
-_INVERSE = {"+": "-", "-": "+", "<": ">", ">": "<"}
+#: Two net-zero pairs a rotation.  The second command follows the first in the cycle,
+#: so a seek that would see one as a bracket sees both, and no seek sees both pairs.
+_PAIRS = {
+    ROTFUCK_CYCLES["backward"]: ("-+", "<>"),
+    ROTFUCK_CYCLES["forward"]: ("+-", "><"),
+}
 
 #: Inputs a digit of the index holds.
 _DIGIT = 5
@@ -82,9 +83,10 @@ _PRINT = "++++++[<++++++++>-]<."
 _STATES = 63
 
 #: Reads all ``n`` inputs and moves from the carrier of entry 0 to that of the
-#: entry the ``used`` ones select, two cells left each, passing only zeros left
-#: of it.  An ignored input lands on the entry just above, passed for good.
-type _Select = Callable[[int, list[int]], str]
+#: entry the ``used`` ones select, ``stride`` cells left each, passing only zeros
+#: on carriers left of it.  An ignored input lands on the entry just above, passed
+#: for good.
+type _Select = Callable[[int, list[int], int], str]
 
 #: A tree of brainfuck: commands, and nested lists for loop bodies.
 type _Tree = list[str | _Tree]
@@ -144,67 +146,43 @@ class _Builder:
         self.src.append(_rotfuck_rot(cmd, -self.rot, self.cycle))
         self.rot = (self.rot + 1) % 8
 
-    def _unit(self, rot: int) -> str | None:
-        """The first net-zero pair hidden at ``rot`` and ``rot + 1``, if any."""
-        return next(
-            (
-                unit
-                for unit in _UNITS
-                if self._hidden(unit[0], rot) and self._hidden(unit[1], rot + 1)
-            ),
-            None,
-        )
+    def _pair(self, rot: int) -> str | None:
+        """The pair for ``rot``: the first unless a seek sees it, then the second."""
+        steps, moves = _PAIRS[self.cycle]
+        if self._hidden(steps[0], rot):
+            return steps
+        return moves if self._hidden(moves[0], rot) else None
 
-    def _wrapped(self, rot: int) -> str | None:
-        """A pair at ``rot + 1`` inside a step and its inverse, hidden, if any."""
-        inner = self._unit(rot + 1)
-        return next(
-            (
-                step + inner + _INVERSE[step]
-                for step in "+-<>"
-                if inner
-                and self._hidden(step, rot)
-                and self._hidden(_INVERSE[step], rot + 3)
-            ),
-            None,
-        )
-
-    def _pad(self, length: int) -> str:
-        """Return a hidden net-zero run of ``length`` commands from here.
-
-        A chain of pairs.  A pair no unit fits (a start of one residue per
-        two-seek set, see :meth:`_pad_until`) is wrapped: its four commands
-        are a step, a pair at the odd alignment, which has no such start, and
-        the inverse step; ``length - 4`` when the dead pair is the last one.
-        """
-        wraps = {
-            min(at, length - 4)
-            for at in range(0, length, 2)
-            if self._unit(self.rot + at) is None
-        }
-        out = ""
-        while len(out) < length:
-            at = self.rot + len(out)
-            wrap = len(out) in wraps
-            piece = self._wrapped(at) if wrap else self._unit(at)
-            if piece is None:
-                raise _UnplaceableError("no neutral pad is hidden from every open seek")
-            out += piece
-        return out
+    def _wrapped(self) -> str:
+        """The pair for one command on, inside the other reversed."""
+        inner = self._pair(self.rot + 1)
+        first, second = _PAIRS[self.cycle]
+        outer = second if inner == first else first
+        if inner is None or not all(
+            self._hidden(cmd, self.rot + at)
+            for cmd, at in ((outer[1], 0), (outer[0], 3))
+        ):
+            raise _UnplaceableError("no neutral pad is hidden from every open seek")
+        return outer[1] + inner + outer[0]
 
     def _pad_until(self, done: Callable[[int], bool]) -> None:
         """Emit the shortest hidden padding after which ``done(rot)`` holds.
 
-        Pads are even, and of every even length except one case: a pair start
-        where no unit is hidden (two seeks an odd distance apart, one residue
-        of eight) cannot take two, and takes ten for what two would reach.
+        A pair at a time.  Two seeks an odd distance apart leave one rotation in eight
+        where neither pair is hidden, which four commands cross from there or from two
+        before; what two would reach from there takes ten.
         """
-        lengths = (0, 2, 4, 6) if self._unit(self.rot) else (0, 4, 6, 10)
-        length = next((n for n in lengths if done((self.rot + n) % 8)), None)
-        if length is None:
-            raise _UnplaceableError("no neutral pad reaches the target rotation")
-        for char in self._pad(length):
-            self._put(char)
+        length = 0
+        while not done(self.rot):
+            if length > 8:
+                raise _UnplaceableError("no neutral pad reaches the target rotation")
+            piece = self._pair(self.rot)
+            onward = (self.rot + 2) % 8
+            if piece is None or not (done(onward) or self._pair(onward)):
+                piece = self._wrapped()
+            for char in piece:
+                self._put(char)
+            length += len(piece)
 
     def _command(self, cmd: str) -> None:
         """Emit ``cmd``, padded past rotations at which it shows as a bracket."""
@@ -265,26 +243,33 @@ def _walk(stride: int) -> str:
     return f"[[-{left}+{right}]{left}-]"
 
 
-def _strip(cells: Sequence[str]) -> str:
-    """Brainfuck writing the cells two apart, ending past the last slot.
+def _strip(cells: Sequence[str], shared: int = 1) -> str:
+    """Brainfuck writing the cells from the last down, ending past cell 0.
 
-    Cell ``e`` sits at ``2 * (size - 1 - e)`` with a zero carrier above it;
-    the pointer starts on cell 0's carrier.
+    Each ``shared`` of them have a zero carrier above, and the pointer ends on
+    that of cell 0.
     """
-    size = len(cells)
-    out = []
-    at = 0  # the cell the pointer stands on
-    for slot in range(size):
-        if run := cells[size - 1 - slot]:
-            out.append(">" * (2 * slot - at) + run)
-            at = 2 * slot
-    out.append(">" * (2 * size - 1 - at))
-    return "".join(out)
+    text = "".join(
+        cells[at] + (">" if at % shared else ">>") for at in reversed(range(len(cells)))
+    )
+    return text[:-1].lstrip(">")
 
 
 def _units(table: str) -> list[str]:
     """One cell a row: an increment for a one."""
     return ["+" if bit == "1" else "" for bit in table]
+
+
+def _shared(n: int, used: list[int]) -> str:
+    """Read ``used`` of ``n`` inputs, each picking half the cells below a carrier.
+
+    A 1 clears the lower half and leaves on its last cell, now a carrier for the
+    other half.  The cell above is cleared first and stays zero.
+    """
+    out = [",[-]"] * n
+    for rank, at in enumerate(reversed(used)):
+        out[at] = "," + _unbias(1, up=1) + "[-" + "<[-]" * (1 << rank) + "]"
+    return ">[-]<" + "".join(out)
 
 
 def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
@@ -305,14 +290,20 @@ def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
         options.append((cost + int(word[0]), word, cell))
     _, word, cell = min(options, key=lambda option: option[:2])
     *high, last = used
+    # Halving the moves pays for longer picks each time the table grows by four.
+    picks = max(0, (len(used) - 8) // 2)
+    below = high[len(high) - picks :]
+    start = below[0] if below else last
+    up = 1 if picks else 2
     # Six trips move the read's ASCII bias from the cell to the answer.
-    unbias = ">>++++++[<<++++++++<-------->>>-]<<"
+    unbias = f"{'>' * up}++++++[{'<' * up}++++++++<-------->{'>' * up}-]{'<' * up}"
     flips = ("" if a == b else ">+<" if b == "1" else ">-<" for a, b in pairwise(word))
     walk = "".join("[-" + flip for flip in flips) + "]" * 4
     answer = "+" * int(word[0]) + "<+" + walk + ">"
     return (
-        _strip([cell[row] for row in rows])
-        + select(last, high)
+        _strip([cell[row] for row in rows], 1 << picks)
+        + select(start, high[: len(high) - picks], (1 << picks) + 1)
+        + (_shared(last - start, [at - start for at in below]) if picks else "")
         + ",[-<+>]"
         + unbias
         + answer
@@ -321,39 +312,41 @@ def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
     )
 
 
-def _unbias(weight: int, low: int = 0) -> str:
+def _unbias(weight: int, low: int = 0, up: int = 2) -> str:
     """Take ``weight`` ASCII biases and ``low`` off the carrier, mod 256.
 
-    Sixteen a trip, counted on the carrier above, which is zero.
+    Sixteen a trip, counted on the cell ``up`` above, which is zero.
     """
     change = (-_ASCII_ZERO * weight - low + 128) % 256 - 128
     step = "+" if change > 0 else "-"
     trips, rest = divmod(abs(change), 16)
-    loop = ">>" + "+" * trips + "[<<" + step * 16 + ">>-]<<" if trips else ""
+    there, back = ">" * up, "<" * up
+    loop = f"{there}{'+' * trips}[{back}{step * 16}{there}-]{back}" if trips else ""
     return loop + step * rest
 
 
-def _steps(n: int, used: list[int]) -> str:
+def _steps(n: int, used: list[int], stride: int = 2) -> str:
     """Step past the entries of a 0 at each input that is 1."""
     out = [">,<"] * n
     for rank, at in enumerate(reversed(used)):
-        out[at] = "," + "-" * _ASCII_ZERO + "[-" + "<<" * (1 << rank) + "]"
+        out[at] = "," + "-" * _ASCII_ZERO + "[-" + "<" * (stride << rank) + "]"
     return "".join(out)
 
 
-def _digits(n: int, used: list[int]) -> str:
+def _digits(n: int, used: list[int], stride: int = 2) -> str:
     """Add up to five inputs by Horner's rule and walk; the short digit goes last.
 
     A digit's walk takes ``count**2 / 2`` moves, so wider ones would trade text
     for quadratic run time.  Its bias leaves in one run ([ablations.raw_digits]).
     """
     out = [">,<"] * n
+    up, down = ">" * stride, "<" * stride
     for place, at in enumerate(used):
         rank = len(used) - 1 - place
         width = place % _DIGIT + 1
-        out[at] = "," if width == 1 else "[->>++<<],>>[-<<+>>]<<"
+        out[at] = "," if width == 1 else f"[-{up}++{down}],{up}[-{down}+{up}]{down}"
         if width == _DIGIT or not rank:
-            out[at] += _unbias((1 << width) - 1) + _walk(2 << rank)
+            out[at] += _unbias((1 << width) - 1, up=stride) + _walk(stride << rank)
     return "".join(out)
 
 
@@ -373,19 +366,19 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         text = "," * n + ">++++++[>++++++++<-]>" + ("+" if bit == "1" else "") + "."
         out.emit(_parse(text))
         return out.text()
-    # Ignored inputs are still read but do not enter the index.
-    used = essential_inputs(truth_table, n)
-    table = truth_table if len(used) == n else read_at(truth_table, used, n)
+    # An input left out is still read but does not enter the index.
     texts = []
-    for select in (_steps, _digits):
-        texts.append(_strip(_units(table)) + select(n, used) + _PRINT)
-        if len(used) >= 2:
-            texts.append(_paired(n, used, table, select))
-    texts += [
-        _strip(_units(summed.outputs)) + _summed(summed) + _PRINT
-        for summed in signed_sums(input_weights(truth_table, n))
-        if len(summed.outputs) <= 256  # The index must fit a byte.
-    ]
+    for used in readings(truth_table, n):
+        table = read_at(truth_table, used, n)
+        for select in (_steps, _digits):
+            texts.append(_strip(_units(table)) + select(n, used) + _PRINT)
+            if len(used) >= 2:
+                texts.append(_paired(n, used, table, select))
+        texts += [
+            _strip(_units(summed.outputs)) + _summed(summed) + _PRINT
+            for summed in signed_sums(input_weights(truth_table, n, essential=used))
+            if len(summed.outputs) <= 256  # The index must fit a byte.
+        ]
     programs = []
     for text in texts:
         out = _Builder(cycle)

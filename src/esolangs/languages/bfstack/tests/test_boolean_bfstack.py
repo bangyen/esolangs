@@ -1,15 +1,19 @@
 """Covers :mod:`esolangs.languages.bfstack.generator`."""
 
+import random
+
 import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.languages.bfstack import generator
 from esolangs.languages.bfstack.descriptor import LANGUAGE
 from esolangs.languages.bfstack.interpreter import _Machine
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
+from tests.support.evaluation import _evaluate
 from tests.support.generator_support import (
     assert_saved_rows,
 )
@@ -17,7 +21,7 @@ from tests.support.generator_support import (
 
 @pytest.mark.medium
 def test_the_byte_index_does_not_wrap() -> None:
-    """Eight inputs index at most 255, and ten and eleven branch or hold codes."""
+    """Eight inputs index at most 255, and ten and eleven pop codes."""
     language = esolangs.Language("BFStack")
     for witness in construction_boundaries(language.name)["eight_input_index"]:
         table = witness.table()
@@ -41,20 +45,43 @@ def test_the_byte_index_does_not_wrap() -> None:
 
 
 def test_every_pattern_of_four_rows_has_one_code() -> None:
-    cyclic = generator._PATTERNS + generator._PATTERNS[:3]
-    assert len({cyclic[at : at + 4] for at in range(16)}) == 16
+    places = [at for at in range(17) if at != 8]
+    assert len({generator._PATTERNS[at : at + 4] for at in places}) == 16
+
+
+@pytest.mark.medium
+def test_every_code_of_every_group_is_reached() -> None:
+    """Every row, the last codes of a group included, with an ignored input too."""
+    random_rows = random.Random(37)
+    for bits, ignored in ((6, 0), (8, 0), (8, 3)):
+        kept = "".join(random_rows.choice("01") for _ in range(1 << bits))
+        half = 1 << (bits - 3)
+        table = kept
+        if ignored:
+            table = "".join(
+                kept[at : at + half] * 2 for at in range(0, 1 << bits, half)
+            )
+        inputs = len(table).bit_length() - 1
+        program = generator._popped(*input_weights(table, inputs))
+        assert program is not None
+        assert "[<]<" in program
+        assert _evaluate("bfstack", program, inputs=inputs) == table
 
 
 def test_a_walk_past_a_byte_is_not_tried(monkeypatch: pytest.MonkeyPatch) -> None:
     """The states fit twice in a cell, or four times round an ignored input."""
     table = "".join(str(int(row % 5 == 0)) for row in range(1 << 6))
     split = "".join(table[row >> 4 << 3 | row & 7] for row in range(1 << 7))
+
+    def walk(rows: str, n: int) -> str | None:
+        return generator._walk(rows, essential_inputs(rows, n), n)
+
     for size, both in ((20, True), (19, False)):
         monkeypatch.setattr(generator, "_BYTE", size)
-        assert generator._walk(table, 6) is not None
-        assert (generator._walk(split, 7) is not None) == both
+        assert walk(table, 6) is not None
+        assert (walk(split, 7) is not None) == both
     monkeypatch.setattr(generator, "_BYTE", 9)
-    assert generator._walk(table, 6) is None
+    assert walk(table, 6) is None
 
 
 def test_the_certified_payload_drops_the_input_cursor() -> None:

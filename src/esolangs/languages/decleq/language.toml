@@ -7,7 +7,7 @@ admitted = 2026-08-14T08:52:07-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared decision trees race packed eight-row words in a binary de Bruijn cycle; a signed sum of the inputs, or the state of a small machine, is counted down in one cell"
+qualification = "shared decision trees race packed words of four or eight rows in a binary de Bruijn cycle; a signed sum of the inputs, or the state of a small machine, is counted down in one cell"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
@@ -57,7 +57,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1750
+size = 1597
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.decleq.generator:decleq_request"
@@ -94,21 +94,34 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1750 }
+source = { unit = "chars", value = 1597 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.decleq.generator:decleq_request"
-notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements. Eight-row words, a 263-cell cycle placed so that ASCII 48/49 address 1/2, race from four essential inputs. Chars of random 1847 at n=8 / 9 / 10 / 11 / 12: 1,132 / 1,464 / 1,750 / 2,273 / 3,280."
+notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements. Eight-row words, a 263-cell cycle placed so that ASCII 48/49 address 1/2, race from four essential inputs; four-row words, whose cycle is 45 cells, are shorter through n=10. Chars of random 1847 at n=8 / 9 / 10 / 11 / 12: 762 / 1,164 / 1,597 / 2,273 / 3,280."
+
+[ablations.four_row_words_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1132, after = 762, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.decleq.generator:decleq_request"
+notes = "Words of four rows race those of eight again, from three essential inputs: their cycle is 45 cells for 263, a word's pointer twice as many. Random tables: 0.673 at n=8 (48 tables), 0.917 at n=10 (12), the same programs from n=11; without the eight-row words n=12 is 1.24 times as long."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1750, unit = "chars" }
+source = { value = 1597, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.decleq.generator:decleq_request"
-notes = "On the 12 benchmark tables at n=8, 10 and 12 the shared tree is the base and three routes stay: packed eight-row words 0.882, and 0.295 on three random tables at n=12, signed weights 0.893, the state walk 0.783. Four-row words in their place are 0.4% shorter over the 12 and 24.7% longer on the three random tables; both together are 3.3% shorter over the 12 than these alone, for a second dictionary. Gone, each priced beside the three: class counts 0.983, threshold chains and the split of a table 1.000."
+notes = "On the 12 benchmark tables at n=8, 10 and 12 the shared tree is the base and three routes stay: packed eight-row words 0.882, and 0.295 on three random tables at n=12, signed weights 0.893, the state walk 0.783. Four-row words in their place are 0.4% shorter over the 12 and 24.7% longer on the three random tables; both together are 3.3% shorter over the 12 than these alone, and ship since random tables count at n=8 too (2026-12-25). Gone, each priced beside the three: class counts 0.983, threshold chains and the split of a table 1.000."

@@ -16,8 +16,6 @@ Size:
 """
 
 from collections.abc import Sequence
-from fractions import Fraction
-from itertools import count
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import machine
@@ -81,35 +79,21 @@ def _constant_table(table: str, n: int) -> str | None:
     return "?" * n + f"[{table[0]}]" if len(set(table)) == 1 else None
 
 
-def _value(code: str) -> Fraction:
-    """Return what a constant program pushes."""
-    stack: list[Fraction] = []
-    for command in code:
-        if command == "3":
-            stack.append(Fraction(3))
-        else:
-            a, b, c = stack[-3:]
-            stack[-3:] = [(c - b) / a]
-    return stack[0]
-
-
 def _codes(states: int) -> list[str]:
     """Return a constant a state, its answer's key and two move keys apart.
 
     State ``s`` keeps its move on bit ``x`` under ``(x - s) / 3`` and its
-    answer under ``s``; a constant whose keys another state holds is passed.
+    answer under ``s``.  Name ``k``'s value is in thirds to its count of digits, in
+    lowest terms, and move keys have one digit more, so a move key can only be
+    another's move key, where the two values differ by 1, or the value of a name a
+    digit longer.  Values are within 3/2 and over 1/2, below 0 where ``k`` ends
+    in a binary 0, so no two of a length differ by 1, and the other meets only
+    where the short name ends in 0 and the long one in 11.  Names ending in 11
+    are left out, and 1, 2 and 6, which meet themselves or the name 0; without
+    2, 3 and 7 meet none.
     """
-    codes: list[str] = []
-    taken: set[Fraction] = set()
-    for code in map(_constant, count()):
-        value = _value(code)
-        keys = {value, -value / 3, (1 - value) / 3}
-        if len(keys) == 3 and not keys & taken:
-            codes.append(code)
-            taken |= keys
-        if len(codes) == states:
-            break
-    return codes
+    names = [0, 3, 4, 5, 7, *(4 * at // 3 for at in range(6, states + 1))]
+    return [_constant(k) for k in names[:states]]
 
 
 def _walk(table: str, n: int) -> str | None:

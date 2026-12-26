@@ -17,9 +17,7 @@ def plain(table: str) -> str:
 ROUTES: dict[str, tuple[str, object]] = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
-    "two rows a cell": ("_ROWS", 1),
-    "raw digits summed": ("_SUMMED", 0),
-    "groups of eight": ("_GROUPS", (1,)),
+    "two rows a cell, none empty": ("_packed", ...),
     "weighted sums": ("signed_sums", ()),
     "state walk": ("machine", None),
 }

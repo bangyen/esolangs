@@ -129,7 +129,7 @@ class _Image:
                 else []
             )
             target = int(shape.group(3)) if shape else None
-            numbers = [s for s, _ in pushes] + ([target] if target else [])
+            numbers = [s for s, _ in pushes] + ([target] if target is not None else [])
             if len(set(numbers)) != len(numbers):
                 raise ProgramError(f"`{name}`: a stack is mentioned twice")
             rules[name] = (pushes, target)
@@ -149,7 +149,10 @@ class _Image:
         self.names: list[list[str]] = [list(rules) for _, rules in defined]
         ids = [{name: k for k, name in enumerate(names)} for names in self.names]
         popped = {
-            target for _, rules in defined for _, target in rules.values() if target
+            target
+            for _, rules in defined
+            for _, target in rules.values()
+            if target is not None
         }
         #: Output stacks: never popped, and not the first.
         self.output = tuple(s != 0 and s + 1 not in popped for s in range(count))
@@ -161,7 +164,10 @@ class _Image:
         for s, (contents, rules) in enumerate(defined):
             compiled: list[_Rule] = []
             for name, (pushes, target) in rules.items():
-                for t, sym in [*pushes, *([(target, "")] if target else [])]:
+                for t, sym in [
+                    *pushes,
+                    *([(target, "")] if target is not None else []),
+                ]:
                     if not 1 <= t <= count:
                         raise ProgramError(f"`{name}`: no stack {t}")
                     if sym and sym not in ids[t - 1]:
@@ -169,7 +175,7 @@ class _Image:
                 compiled.append(
                     (
                         tuple((t - 1, ids[t - 1][sym]) for t, sym in pushes),
-                        target - 1 if target else None,
+                        target - 1 if target is not None else None,
                     )
                 )
             self.rules.append(compiled)

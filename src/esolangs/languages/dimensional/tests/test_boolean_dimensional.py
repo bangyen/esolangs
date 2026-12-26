@@ -85,6 +85,25 @@ class TestDimensional:
             assert_saved_rows(language, artifact, table, range(len(table)))
 
 
+@pytest.mark.parametrize(
+    "skips", [["", "", "", "", "", ""], ["d", "", "d", "", "d", "d"]]
+)
+def test_a_chain_of_bytes_answers_every_row(skips: list[str]) -> None:
+    # The route ships from 13 inputs; a byte of 0 names dimension 0.
+    table = "00000000" + "0110100111010001" + "00000000"
+    program = boolean._chained(table, skips)
+    assert program is not None
+    for row, answer in enumerate(table):
+        bits = "".join(
+            "1" * len(s) + b for s, b in zip(skips, f"{row:05b}#", strict=True)
+        )
+        io = ScriptedIO("\n".join(bits.rstrip("#")) + "\n")
+        machine = _Machine(program, io)
+        while not machine.halted:
+            machine.step()
+        assert io.getvalue() == answer
+
+
 def _check_constants() -> None:
     for n, bit, options, program in constant_programs("Dimensional", range(1, 13)):
         if not options:

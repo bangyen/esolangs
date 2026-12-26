@@ -7,8 +7,6 @@ section and skips a package whose file or section is absent.
 registry id.  A generator left out gets the suite's default.  Section
 rationale, formerly the ledger's comments:
 
-- linearity: builds are measured in seconds; each override is the lowest
-  arity that still clears ``MIN_RUNGS`` past its last route change.
 - execution: a ceiling above the default reaches ``MIN_RUNGS`` past the
   last route change or a plateau the default window ends inside; one
   below it caps loading time.  It applies to the dense pass too.
@@ -18,8 +16,6 @@ rationale, formerly the ledger's comments:
   ``poly n`` fit (x1.49, x1.48) is steeper lower down.
 - generation_work: ``tests/generators/test_generation_work.py``'s larger
   arity; moved off a route change, or lowered where the count takes 20 s.
-- workspace_step_exempt: ``poly n`` rows whose dense increments may grow
-  past ``STEP_GROWTH`` at the measured arities; values are the reasons.
 """
 
 from __future__ import annotations
@@ -34,11 +30,8 @@ PACKAGES = ROOT / "src" / "esolangs" / "languages"
 #: The section of ``language.toml`` this suite aggregates.
 TABLE = "deep_arities"
 
-#: Sections whose values are arity ceilings.
-ARITY_SECTIONS = ("linearity", "execution", "workspace", "generation_work")
-#: Sections whose values are exemption reasons.
-REASON_SECTIONS = ("workspace_step_exempt", "linearity_exempt")
-SECTIONS = ARITY_SECTIONS + REASON_SECTIONS
+#: The sections; every value is an arity ceiling.
+SECTIONS = ("execution", "workspace", "generation_work")
 
 
 #: Aggregates by (packages, registry ids, fragment fingerprint):
@@ -84,14 +77,9 @@ def _aggregate_fragments(
         for column, value in table.items():
             if column not in SECTIONS:
                 raise ValueError(f"{path}: unknown section {column!r}")
-            if column in REASON_SECTIONS:
-                if not isinstance(value, str) or not value:
-                    raise ValueError(
-                        f"{path}: {column} must be a nonempty reason, got {value!r}"
-                    )
-            elif isinstance(value, bool) or not isinstance(value, int):
+            if isinstance(value, bool) or not isinstance(value, int):
                 raise ValueError(f"{path}: {column} must be an int, got {value!r}")
-            elif value < 1:
+            if value < 1:
                 raise ValueError(f"{path}: {column} must be positive")
             sections[column][language_id] = value
     if packages.is_dir():

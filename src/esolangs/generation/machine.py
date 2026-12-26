@@ -2,8 +2,7 @@
 
 The machine walks the inputs, the same moves at every input, and its last
 state is the answer.  A generator that can address a cell by the state and the
-input then spends a constant on each input and each state, whatever the table
-(Vines n=12 majority: 670 characters against 8,187).
+input then spends a constant on each input and each state, whatever the table.
 """
 
 from __future__ import annotations
@@ -268,6 +267,14 @@ def stays(found: Machine) -> list[list[int]]:
     """Return ``found``'s moves, one that no row makes leaving its state."""
     return [
         [at if to is None else to for at, to in enumerate(half)] for half in found.moves
+    ]
+
+
+def copied(found: Machine) -> list[tuple[int | None, int | None]]:
+    """Return each state's next on 0 and on 1, one no row makes copying the other."""
+    return [
+        (one if zero is None else zero, zero if one is None else one)
+        for zero, one in zip(*found.moves, strict=True)
     ]
 
 

@@ -16,7 +16,7 @@ def _names(size: int) -> list[str]:
         if len(found) == size:
             return found
         if (
-            c not in "NMRDLab01$猫"
+            c not in "NMRDLab01$猫^~"
             and c.isprintable()
             and not unicodedata.combining(c)
             and unicodedata.category(c) not in {"Co", "Cf"}
@@ -59,5 +59,7 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: tuple(range(n))),
     "shared subtrees": ("subtree_ids", _unshared),
     "stored table": ("_stored", None),
+    "two-answer blocks": ("_HELD", (2,)),
     "state walk": ("_walked", None),
+    "named parts": ("_named", lambda units: units),
 }

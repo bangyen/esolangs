@@ -215,7 +215,7 @@ def _check_coordinate_witness() -> None:
     table = resource_tables(n)[-1]
     assert len(a_painter_ant(table)) == 161
     # Its inputs interchange; the rest pins the scan by row number.
-    with _binary():
+    with _binary(), patch.object(boolean, "folded", lambda *_: None):
         template = a_painter_ant(table)
     assert len(template) == 295
     for row in (0, 1, 31, 32, 62, 63):

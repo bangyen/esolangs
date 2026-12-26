@@ -6,7 +6,9 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.bruijndejx.interpreter import run
+from esolangs.languages.bruijndejx.tests import bruijndejx_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.execution import assert_digit_cap_independent
 from tests.support.witness_tables import row_bits
 
@@ -55,10 +57,10 @@ def test_deep_lambda_declaration() -> None:
 
 
 @pytest.mark.medium
-def test_the_flat_list_answers_at_every_cut() -> None:
-    """Every row at one to three last inputs, with an ignored one at each place."""
+def test_the_list_answers_at_every_run() -> None:
+    """Every row at runs of three to six, with an ignored input at each place."""
     from esolangs.generation.projection import essential_inputs, read_at
-    from esolangs.languages.bruijndejx.generator import _BRANCH, _IGNORE, _list
+    from esolangs.languages.bruijndejx.generator import _list
 
     rng = random.Random(4)
     dense = "".join(rng.choices("01", k=1 << 4))
@@ -71,10 +73,24 @@ def test_the_flat_list_answers_at_every_cut() -> None:
     for table in ("".join(rng.choices("01", k=32)), *tables):
         kept = essential_inputs(table, 5)
         reads = [at in kept for at in range(5)]
-        for last in (1, 2, 3):
-            listed = _list(read_at(table, kept, 5), reads, last)
-            program = _BRANCH + _IGNORE + listed
+        for longest in (3, 4, 5, 6):
+            program = _list(read_at(table, kept, 5), reads, longest)
             answers = [
                 _out(program, "".join(map(str, row_bits(r, 5)))) for r in range(32)
             ]
             assert "".join(answers) == table
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = ["*", r"main = *main\.main/.?;"]
+    corpus = [*model.programs(139554, 1500, examples), *generated("Bruijndejx", 1, 60)]
+    # Control: a copy whose ``?`` swaps its zero and one branches.
+    broken = broken_copy(
+        model,
+        'nxt = args[0] if bits[ip] == "0" else args[1]',
+        'nxt = args[1] if bits[ip] == "0" else args[0]',
+    )
+    kinds = match_model("Bruijndejx", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 4, kinds["cap"], kinds["err"] // 10) > 50
+    assert kinds["caught"] > 60

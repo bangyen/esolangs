@@ -12,7 +12,7 @@ from esolangs.languages.slow_acv_mammalian.dialect import (
     DEFAULT_MODULI,
     MammalianModuli,
 )
-from esolangs.languages.slow_acv_mammalian.interpreter import run
+from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
 from esolangs.languages.slow_acv_mammalian.wrapping import (
     _balance_mammalian,
     _mammalian,
@@ -78,6 +78,7 @@ def test_inputs_past_eight_add_whole_moduli(moduli) -> None:
         _check(source, table, rows, moduli)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("n", "io"), [(14, 255), (15, 256)])
 def test_no_input_pops_more_cells_than_the_zeros_before_it(n: int, io: int) -> None:
     """The least arities where the pops ran past the zeros into the sum."""
@@ -86,6 +87,29 @@ def test_no_input_pops_more_cells_than_the_zeros_before_it(n: int, io: int) -> N
     source = boolean._doubled(input_weights(table, n), moduli)
     rows = random.Random(n).sample(range(1 << n - 1, 1 << n), 8)
     _check(source, table, [0, *rows], moduli)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("used", [[0, 1, 2], [1, 2, 3, 5], [*range(8)], [*range(10)]])
+def test_the_seed_count_finds_what_it_needs_after_the_table(used: list[int]) -> None:
+    """At the jump array 2 ends in 48, and a sum past every length holds SPRINT."""
+    n = used[-1] + 1
+    source = boolean._doubled(
+        input_weights(_on(used, n, _dense(len(used))), n), DEFAULT_MODULI
+    )
+    # Every set of the inputs past the eighth, which add a pool or go to another array.
+    high = range(1 << max(len(used) - 8, 0))
+    for row in {bits << 1 | low for bits in high for low in (0, 1, (1 << n) - 2)}:
+        machine = _Machine(source, ScriptedIO(f"{row:0{n}b}"))
+        while machine.tokens[machine.ind] != "LEAPFROG":
+            machine.step()
+        assert machine.lst[2][1:] == (3, 6, 12, 24, 48)
+        assert machine.ptr == 0
+        assert machine.acc >= len(machine.lst[0])
+        while machine.tokens[machine.ind] != "FISSION":
+            machine.step()
+        cells = machine.lst[0]
+        assert cells[(len(cells) - 1) // 2] in (0, 1)
 
 
 @pytest.mark.medium
@@ -138,9 +162,9 @@ def test_balancing_an_empty_program_returns_it() -> None:
 def test_symmetric_inputs_add_undoubled(io_modulus: int, leapfrog_resume: str) -> None:
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
-    for table in (parity(8), "0" * 255 + "1"):
+    for table, size in ((parity(8), 466), ("0" * 255 + "1", 482)):
         # The Horner arm's inputs are one undoubled run.
         program = language.generate(table, settings=settings)
-        assert len(program.source) == (634 if leapfrog_resume == "after" else 629)
+        assert len(program.source) == size - 5 * (leapfrog_resume == "at")
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]

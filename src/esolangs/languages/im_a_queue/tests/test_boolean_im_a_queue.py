@@ -46,8 +46,13 @@ def _bounded(table: str, rows) -> None:
     assert [answer for _, answer, _, _ in runs] == [table[row] for row in rows]
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [4, 5, 7, 9, 10])
+@pytest.mark.parametrize(
+    "n",
+    [
+        *(pytest.param(n, marks=pytest.mark.medium) for n in (4, 5, 7, 9)),
+        pytest.param(10, marks=pytest.mark.slow),
+    ],
+)
 def test_dense_and_sparse_tables_are_right_within_the_bounds(n: int) -> None:
     rng = random.Random(n)
     size = 1 << n

@@ -6,8 +6,6 @@ accumulator between the sum and 0, and the ending sends 0 to an array whose head
 is the character 1, anything else to one whose head is 0.
 """
 
-from esolangs.generation.projection import WeightedLookup
-
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
@@ -34,10 +32,8 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": (
-        "input_weights",
-        lambda table, n: WeightedLookup(tuple(1 << i for i in range(n))[::-1], table),
-    ),
+    "counted seeds": ("_counts_seeds", False),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "symmetric counts": ("symmetric_lookup", None),
     "ring": ("ringed", None),
     "state walk": ("machine", None),

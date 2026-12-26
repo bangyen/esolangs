@@ -12,6 +12,9 @@ from scripts.benchmark import WrittenState
 def execute(table, code, rows=None):
     n = len(table).bit_length() - 1
     maximum = 0
+    # A tree or an adder, else a queue.
+    steps = max(2 * n + 2, n + 10)
+    bits = max(7 * (1 << n) + 2 * n - 9, 4 * (1 << n) + 450)
     # Reparse avoidance: 21M-cell code took 8s/row, 290s for 36 rows.
     topology = _compile(tuple(code.splitlines()))
     expand = functions._expand_function_body
@@ -33,15 +36,15 @@ def execute(table, code, rows=None):
                 else None
             )
             commands = 0
-            while not vm.halted and commands <= 2 * n + 2:
+            while not vm.halted and commands <= steps:
                 vm.step()
                 commands += 1
                 if written is not None:
                     written.sample(vm.workspace_snapshot())
             assert vm.halted
             assert io.getvalue() == table[row], (row, io.getvalue())
-            assert commands <= 2 * n + 2
+            assert commands <= steps
             if written is not None:
-                assert written.bits <= 7 * (1 << n) + 2 * n - 9
+                assert written.bits <= bits
             maximum = max(maximum, commands)
     return maximum

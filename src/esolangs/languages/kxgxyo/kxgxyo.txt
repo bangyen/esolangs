@@ -1,6 +1,5 @@
-k -96 a x
-a x z k -1
-x z k -1 x
-k 49 g y z
-r r r k 48
-g y z r
+k -96 a x a
+x z k -1 x z
+k -1 x k 49
+g y z r r r
+k 48 g y z r

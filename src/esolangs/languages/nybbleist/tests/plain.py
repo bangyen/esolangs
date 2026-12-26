@@ -18,5 +18,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", _every_input),
     "packed nybbles": ("_PACKED", (False,)),
     "jump into the pushes": ("_JUMPS", (0,)),
+    "drops in a loop": ("_TALLIED", (0,)),
     "state walk": ("walked", None),
 }

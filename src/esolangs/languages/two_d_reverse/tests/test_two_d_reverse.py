@@ -1,6 +1,7 @@
 """Tests for the 2D-Reverse interpreter: the page's examples and commands."""
 
 import random
+from pathlib import Path
 
 import pytest
 
@@ -10,8 +11,10 @@ from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import essential_inputs
 from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
 from esolangs.languages.two_d_reverse.interpreter import _Machine, run
+from esolangs.languages.two_d_reverse.tests import two_d_reverse_model as model
 from esolangs.limits import ExecutionLimits
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 _SWITCH = "  /+X+\\\n $X \\..@\n  \\.../"
 _LEFT = "  /.\\\n $\\1\\@\n  \\./"
@@ -108,13 +111,13 @@ def test_every_route_answers_every_row() -> None:
     from esolangs.languages.two_d_reverse.generator import (
         _diagram,
         _lookup,
-        _paired,
+        _pairings,
         _render,
         _summed,
     )
 
     rng = random.Random(1847)
-    for n in range(1, 7):
+    for n in range(1, 8):
         for rule in (
             lambda _: rng.random() < 0.5,
             # Only the inputs between the first and the last are read.
@@ -126,7 +129,8 @@ def test_every_route_answers_every_row() -> None:
             if len(set(table)) == 1:
                 continue
             used = essential_inputs(table, n)
-            routes = [route(table, n, used) for route in (_lookup, _paired, _summed)]
+            routes = [route(table, n, used) for route in (_lookup, _summed)]
+            routes += _pairings(table, n, used)
             for canvas in filter(None, (*routes, _diagram(table, n, 1 << 30))):
                 _answers(str(_render(canvas).source).split("\n"), table)
 
@@ -179,17 +183,31 @@ def test_a_signed_sum_picks_the_answer(subtests: pytest.Subtests) -> None:
 
 def test_wide_sums_keep_their_steps_linear() -> None:
     """The answers fold: a ring crosses the grid's width, not the table's."""
-    weights = [256, 256, 128, 64, 32, 16, 8, 4, 2, 1, 1]
+    weights = [128, 128, 128, 64, 64, 32, 16, 8, 4, 2, 1, 1]
     rng = random.Random(3)
     answers = [rng.randint(0, 1) for _ in range(sum(weights) + 1)]
     table = "".join(
-        str(answers[sum(w for i, w in enumerate(weights) if row >> (10 - i) & 1)])
-        for row in range(1 << 11)
+        str(answers[sum(w for i, w in enumerate(weights) if row >> (11 - i) & 1)])
+        for row in range(1 << 12)
     )
     artifact = esolangs.generate("2D-Reverse", table)
     assert "+C+x" in artifact.source
-    assert max(map(len, artifact.source.split("\n"))) < 300
-    for row in (0, 1, 1023, 1024, 2047):
-        bits = [row >> (10 - i) & 1 for i in range(11)]
-        limits = ExecutionLimits(max_steps=20 << 11)
+    assert max(map(len, artifact.source.split("\n"))) < 150
+    for row in (0, 1, 2047, 2048, 4095):
+        bits = [row >> (11 - i) & 1 for i in range(12)]
+        limits = ExecutionLimits(max_steps=20 << 12)
         assert artifact.evaluate(bits, limits=limits).answer == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
+    page = (Path(__file__).parents[1] / "2d-reverse.txt").read_text()
+    examples = [_SWITCH, _LEFT, _LOOP, "$1@", page]
+    corpus = [*model.programs(68872, 1500, examples), *generated("2D-Reverse", 1, 60)]
+    # Control: a copy whose memory moves north and south are swapped.
+    broken = broken_copy(
+        model, '"N": (0, 1), "S": (0, -1)', '"N": (0, -1), "S": (0, 1)'
+    )
+    kinds = match_model("2D-Reverse", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 10
+    assert kinds["caught"] > 80

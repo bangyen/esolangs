@@ -67,37 +67,49 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1414
+size = 1150
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
+[ablations.row_of_ones]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 4271, after = 3388, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "The first third of the inputs set one cell of tape a out of a tree with a walk there and back a leaf. Half of them, up to a row of 4n cells, now each step the pointer by their weight and set every cell passed; one loop walks back, and a group tries its words from the far end, so the first over a one is the row's. That is two characters a cell in all, so each group holds more words, and with the most used words on the one-digit labels three random tables at n=12 go 4,280 -> 3,392, 4,288 -> 3,387, 4,288 -> 3,383; random 1847 at n=14 12,379 -> 11,541. No benchmark table grew. Without the 4n cap n=14 saves 1.5% more, in sqrt(T) cells."
+
 [ablations.word_banks]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1414, unit = "chars" }
+source = { value = 1150, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
-notes = "One-hot selector flags share a suffix decoder across prefix banks. On the 12 benchmark tables at n=8, 10 and 12 the banks save 32.8% and shorten 4; labels ranked by use saved 1.5% more there."
+notes = "A row of ones as long as the first inputs' number shares a suffix decoder across prefix banks. On the 12 benchmark tables at n=8, 10 and 12 the banks are 0.62 of the program without them and shorten 5; on three random ones at n=12 0.15."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
 [resource_evidence.execution]
-# Reads cost 8n; the bank's scan over its selector flags takes
-# 4 * 2^floor(n/3), and a sum steps at most sqrt(6T) answers: O(sqrt T).
+# Reads cost 8n; the bank's scan over its row of ones takes O(1) a cell, at
+# most 4n of them, and a sum steps at most sqrt(6T) answers: O(sqrt T).
 # The row's own weights ship only where the table uses few inputs.
 growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Tape B keeps the n input bits, tape A one set cell, a selector below
-# 2^(n/3): O(n) bits; the shared suffix words are read from the program.
+# Tape B keeps the n input bits, tape A a row of at most 4n ones: O(n) bits; the shared suffix words are read from the program.
 growth = "poly n"
 unit = "bits"
 

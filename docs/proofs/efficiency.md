@@ -81,7 +81,7 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 | `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
 | One stack is the back of the deque, the other that of a block, which gets back its deque at each call | Nybbleist |
 
-Five have a cost that falls due later, but only once for each step:
+Six have a cost that falls due later, but only once for each step:
 
 - Algebraic Programming Language, FALSE, Fargo and Forbin end the open calls after the halt, each in a fixed number of steps.
 - Bleh works out a pushed stack when it is first looked at, and keeps the result.
@@ -89,14 +89,15 @@ Five have a cost that falls due later, but only once for each step:
 
 Bruijndejx's [compiler for counters](../../src/esolangs/languages/bruijndejx/tests/test_bruijndejx_class.py) passes a table of
 states to itself, and its machine wraps a passed variable in a new closure without looking it up. So the table is one more link deep
-at each step. Moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the compiler by name. Yayimhere-like
+at each step. On the machine that moves up to 64 bits, moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the
+compiler by name. The table grows with the machine: on one whose top is 32 bits it takes 34,425. Yayimhere-like
 esolang II's table given to itself grows the same way, as its reduction does not update a shared argument.
 The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
 In 41 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
 counts one pass, of a fixed length, for each step. Blindfolded Arithmetic runs all of its program at each pass, and
-its test finds no more passes than steps. Hot and Kiss start one round of the chain more or less, and take 1,201 and 2,397 steps. Very logical esolang
+its test finds no more passes than steps. Hot and Kiss start one round of the chain more or less, and each take 1,201 and 2,397 steps more for the 2 and 4 bits. Very logical esolang
 takes too long for this, so its test counts up in bits: an increment with `k` carries takes 38,689 + 38,677 `k` steps, however late it comes. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
@@ -267,7 +268,7 @@ the same `n`, and one step moves each by less than the longest one's length.
 
 Suffolk's pointer goes back to the start at each `<` and `!`. So it stays within the first `n + 1` cells, or the program has neither
 and never changes one. `!` makes a cell at most 1 more. So after `t` steps each cell is at most `t`, and the accumulator
-at most `t^2`.
+at most `t^2 + C t`, as `,` adds at most `C = 1,114,111`, the largest character code: `,.` reading `1` holds 49 after one step.
 
 EGL's grid is declared in digits, so it can have exponentially many cells. The same argument one level up then gives
 2EXP = EXPSPACE.

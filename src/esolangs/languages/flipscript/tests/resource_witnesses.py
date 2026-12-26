@@ -51,11 +51,11 @@ def packed_witness(n: int) -> str:
 
 def wide_bit(n: int, row: int) -> str:
     """Read one row of the all-width witness without materializing its banks."""
-    position = (row >> (n - 60)) % 512
+    position = (row >> (n - 57)) % 512
     if position % 16 >= 13:
         return str(int(position % 16 != 15 or position // 48 % 2 or position >= 480))
-    prefix = row >> (n - 56)
-    selector = (row >> (n - 63)) % 128
-    tag = (prefix >> selector) & 1 if selector < 56 else int(selector == 56)
-    extra = row & ((1 << (n - 63)) - 1)
+    prefix = row >> (n - 53)
+    selector = (row >> (n - 60)) % 128
+    tag = (prefix >> selector) & 1 if selector < 53 else int(selector == 53)
+    extra = row & ((1 << (n - 60)) - 1)
     return str(tag ^ (extra.bit_count() % 2))

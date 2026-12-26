@@ -10,6 +10,8 @@ from esolangs.languages.rotfuck.generator import _Builder, _parse
 
 def plain(table: str) -> str:
     code = ">>".join("+" * int(entry) for entry in reversed(table)) + ">"
+    # A 0 before the first 1 needs no step.
+    code = code.lstrip(">")
     place = len(table) // 2
     while place:
         code += "," + "-" * 48 + "[-" + "<<" * place + "]"
@@ -22,7 +24,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "digits": ("_digits", "+" * 30000),
     "paired rows": ("_paired", "+" * 30000),
     "signed weights": ("signed_sums", ()),

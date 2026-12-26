@@ -7,7 +7,7 @@ admitted = 2026-08-30T07:59:49-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a factored expression; or, where inputs interchange, a word of answers halved once a set input; or calls that select among letters, each naming four rows"
+qualification = "a factored expression; or, where inputs interchange, a word of answers halved once a set input; or calls that select among letters, each naming two to six rows"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 22 }
@@ -75,7 +75,7 @@ construction = "esolangs.languages.fargo.generator:fargo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1100
+size = 926
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fargo.generator:fargo_request"
@@ -86,7 +86,8 @@ construction = "esolangs.languages.fargo.generator:fargo_request"
 
 [resource_evidence.execution]
 # Arguments are strict, so a named node costs its unfolded Davio tree, at most
-# T leaves of O(1) tokens: O(T).  The lookup calls one selector a block.
+# T leaves of O(1) tokens: O(T).  The lookup calls one
+# selector for every 8 to 192 rows, and a letter is under 63 halvings.
 growth = "linear"
 unit = "commands"
 

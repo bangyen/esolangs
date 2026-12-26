@@ -9,7 +9,7 @@ folding_constant = "a strip has no jump, so a row number must pass every pair of
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "two-row strips of packed pairs; a signed sum of the inputs read by one comparison or one remainder; or a loop to the input's end over a wheel of three cells a state on the stack, rolled by the input and then by the turn that brings up, the third cell the answer"
+qualification = "two-row strips of packed pairs, or three one-codel lanes of them, neighbours in opposite hue parities; a signed sum of the inputs read by one comparison or one remainder; or a loop to the input's end over a wheel of three cells a state on the stack, rolled by the input and then by the turn that brings up, the third cell the answer"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 18 }
@@ -18,7 +18,7 @@ qualification = "two-row strips of packed pairs; a signed sum of the inputs read
 "0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 22 }
 "01101001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 26 }
 "0110100110010110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 30 }
-"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 68 }
+"1101001101101101" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 31, "5" = 31, "6" = 31, "7" = 31, "8" = 31, "9" = 31, "10" = 31, "11" = 31, "12" = 31, "13" = 31, "14" = 31, "15" = 31 }, source_units = 70 }
 "11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 20 }
 
 [ablations]
@@ -44,16 +44,16 @@ archive_context = { audited = "2026-10-20" }
 plain_rewrite = 2026-10-28
 trick_prototype = 2026-11-02
 
-[ablations.two_row_strip]
+[ablations.three_lanes]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1644, unit = "codels" }
+source = { value = 1017, unit = "codels" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-25
 construction = "esolangs.languages.piet.generator:piet_request"
-notes = "Two rows instead of three, and a pair of table rows a push instead of three. Entries are pushed last first with their count below the row number, so one roll selects, and the last input is read after it, so no row number is kept. Packed lanes never beat the strip in 400 tables at n=1..10, so the default does not try them."
+notes = "A strip pays two codels for every command of one. On lanes a codel high a pair costs its commands: 1 to 3, a 0 as `1 not`, and one codel where it repeats the last. Push, duplicate, pop and not keep the hue's parity, so neighbour lanes in opposite parities never merge; the few odd codels of the ends are kept apart by where the ending stands, about one place in seven. Three random tables at n=12: 0.592 of the area; the 12 benchmark tables 0.783; random 1847 at n=14 24,846 -> 14,505. Pushing repeats again is 0.884 on random tables. The strip still ships where the lanes find no width or are larger, as on most tables below n=6."
 
 [interpreter_ablations]
 archive_refs = [
@@ -70,7 +70,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1644
+size = 1017
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"

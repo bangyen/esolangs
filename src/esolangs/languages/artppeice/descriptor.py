@@ -22,7 +22,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             no_wrap="each line is one instruction and a break splits it",
         ),
-        # One table word per entry of the essential inputs' table.
+        # A word per entry, or per four, of the essential inputs' table.
         shape=Shape.REDUCING,
     )
 

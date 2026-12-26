@@ -1,7 +1,7 @@
 name: Platforms
 
 # The wheel smoke and the platform-sensitive runtime tests, called per push
-# by ci.yml (Linux, Windows) and by weekly.yml and release.yml (macOS).
+# by ci.yml (Linux, Windows) and run on a Mac by `just platforms`.
 
 on:
   workflow_call:

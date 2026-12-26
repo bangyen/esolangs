@@ -7,7 +7,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.quassaunt import generator
-from esolangs.languages.quassaunt.generator import quassaunt
+from esolangs.languages.quassaunt.generator import _chunked, quassaunt
 from esolangs.languages.quassaunt.interpreter import _Machine, run
 from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
@@ -25,6 +25,18 @@ def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         assert_every_row("Quassaunt", table)
+
+
+@pytest.mark.parametrize("n", [7, 8])
+def test_a_symbol_answers_its_eight_rows(n: int) -> None:
+    """The route is the shortest from n=12; an ignored input is among the last three."""
+    rows = f"{random.Random(1847).getrandbits(1 << n):0{1 << n}b}"
+    table = "".join(rows[row >> 2 << 1 | row & 1] for row in range(2 << n))
+    program = _chunked(table, n + 1, [*range(n - 1), n], 3)
+    assert program is not None
+    for row in random.Random(n).sample(range(2 << n), 48):
+        output = esolangs.run("Quassaunt", program, stdin=f"{row:0{n + 1}b}")
+        assert output.unwrap().output == table[row]
 
 
 @pytest.mark.parametrize("ignored", [None, 0, 4])

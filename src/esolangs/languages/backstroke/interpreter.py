@@ -80,7 +80,7 @@ class _Image:
     def _parse(body: str) -> tuple[tuple[int, ...], int]:
         tokens = body.split()
         marked = [k for k, t in enumerate(tokens) if re.fullmatch(r"\(\d+\)", t)]
-        if len(marked) != 1 or not all(re.fullmatch(r"\(?\d+\)?", t) for t in tokens):
+        if len(marked) != 1 or not all(re.fullmatch(r"\d+|\(\d+\)", t) for t in tokens):
             raise ProgramError(f"[{body}] needs one parenthesized element")
         arr = tuple(int(t.strip("()")) for t in tokens)
         if sorted(arr) != list(range(len(arr))):

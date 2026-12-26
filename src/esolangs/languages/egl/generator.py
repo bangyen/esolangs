@@ -6,15 +6,18 @@ their counters, and folded into blocks of three (:func:`_columns`).  An input's
 down by its high one, with no branch.
 Inputs may weigh by a sum that decides the table, of either sign, over a row of
 answers by sum (:func:`_summed`).
-A cell can instead hold two rows, as 0, 1, 2 or -1 (:func:`_paired`): the last
-live input then adds 1 to the cell rather than walking, and a nest of four
-guards counts it down, writing the answer under the read cell.
+Two cells one above the other can instead hold four rows (:func:`_stacked`): the
+last two live inputs add to them rather than walk, and a nest of guards counts
+them down, writing the answer under the read cell.  An empty cell costs nothing,
+as the painting passes it by (n=12 random 1847: 4,619 -> 4,088 chars).
+Up to nine inputs a cell of two rows, as 0, 1, 2 or -1, is shorter
+(:func:`_paired`): the last live input adds 1 to it, and four guards count it down.
 A table that few states answer is one loop over the inputs (:func:`_walked`;
-two adjacent ones at n=12: 8,156 -> 115 chars).
+two adjacent ones at n=12: 8,156 -> 115 chars, 2026-12-26).
 
 Size:
     O(T) chars: at most one a row, the walks' T/2 and the decoder's, from n=6.
-    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,412 chars.
+    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,362 chars.
 
 Decisions:
     An indexed row is a cell or half of one, with no subtrees to fold or share.
@@ -25,10 +28,11 @@ Decisions:
 """
 
 from collections.abc import Sequence
+from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import WeightedLookup, input_weights, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -38,6 +42,42 @@ from esolangs.runtime._program import Program
 
 #: Read a bit into the cell, leaving the counter below it at 0.
 _SUB = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
+
+
+def _windows() -> str:
+    """Return a string with every four rows at one of the places 0, 4 to 17 and 20.
+
+    The de Bruijn cycle has 0000 first.  Counting from 0, its 14 words from
+    word 10 on stand at 4 to 17, 0000 at 10; word 8 starts with the digit that
+    run ends in, so it follows at 20, and word 9 goes ahead.
+    """
+    cycle = de_bruijn(4)[:16] * 2
+    return cycle[9:13] + cycle[10:27] + cycle[9:12]
+
+
+_WINDOWS = _windows()
+
+
+def _pairs() -> dict[str, tuple[int, int]]:
+    """Return the two cells for each four rows, whose place is ``a + 5 b + 10``.
+
+    ``b`` is a fifth of the place less 10, rounded, but 0 at 3: the places used
+    are those of the 16 cheapest pairs.
+    """
+    pairs = {}
+    for at in (0, *range(4, 18), 20):
+        place = at - 10
+        b = (abs(place) + 1) // 5 * (1 if place > 0 else -1)
+        pairs[_WINDOWS[at : at + 4]] = place - 5 * b, b
+    return pairs
+
+
+def _countdown() -> str:
+    """Count cell a down along the windows, the entry passed kept above it."""
+    steps = {"00": "", "11": "", "01": "^+v", "10": "^-v"}
+    nest = "".join("(-" + steps[a + b] for a, b in pairwise(_WINDOWS))
+    return nest + ")" * (len(_WINDOWS) - 1)
+
 
 #: A pair is the window at its cell's value of 0011, and the window at -1 is 10.
 _PAIRS = {"00": "", "01": "+", "11": "++", "10": "-"}
@@ -54,6 +94,7 @@ def egl(truth_table: str, width: int | None = None) -> str:
     programs = [
         _looked_up(lookup),
         _paired(lookup),
+        _stacked(lookup),
         _summed(lookup),
         _walked(truth_table, n),
     ]
@@ -94,10 +135,10 @@ def _columns(size: int) -> int:
     return 1 << min(levels, (levels + 3) // 2)
 
 
-def _move(weight: int, columns: int) -> str:
-    """Move right or left, or down three rows a block."""
+def _move(weight: int, columns: int, rows: int = 3) -> str:
+    """Move right or left, or down the ``rows`` of a block."""
     if weight >= columns:
-        return "vvv" * (weight // columns)
+        return "v" * rows * (weight // columns)
     return "<" * -weight + ">" * weight
 
 
@@ -128,6 +169,47 @@ def _paired(lookup: WeightedLookup) -> str | None:
         "vv+^^" if weight == 1 else _move(weight // 2, columns) for weight in weights
     ]
     return _grid(cells, columns, moves, _UNPAIR)
+
+
+def _stacked(lookup: WeightedLookup) -> str | None:
+    """Paint two cells a column for four rows; a cell of 0 is passed by for nothing.
+
+    The last two live inputs add 2 and 1 to the upper cell, and five times the
+    lower joins them.  None under four columns.
+    """
+    weights, table = lookup
+    if len(table) < 16:
+        return None
+    pairs = _pairs()
+    cells = [pairs[table[at : at + 4]] for at in range(0, len(table), 4)]
+    columns = _columns(len(cells))
+    paint, low = ["vv"], 0
+    for at in range(len(cells)):
+        if at and at % columns:
+            paint.append("<" if at // columns % 2 else ">")
+        elif at:
+            # Down to the next block's upper cell, or from upper to upper.
+            paint.append("vvv" if low else "vvvv")
+            low = 0
+        # Every other block is painted right to left.
+        pair = cells[at ^ (columns - 1) if at // columns % 2 else at]
+        for row in (low, 1 - low):
+            if value := pair[row]:
+                paint.append(("^" if low else "v") * (row != low))
+                paint.append(("+" if value > 0 else "-") * abs(value))
+                low = row
+    blocks = len(cells) // columns
+    home = "%<" if blocks % 2 else "_"
+    paint.append(home + "^" * (2 - low))
+    moves = [
+        "vv" + "+" * weight + "^^"
+        if weight in (1, 2)
+        else _move(weight // 4, columns, 4)
+        for weight in weights
+    ]
+    reads = "".join(f"x{_SUB}(-{move})" if move else "x" for move in moves)
+    answer = f"vvv++(-^+++++v)^{_countdown()}^="
+    return f"{columns},{4 * blocks}:{''.join(paint)}{reads}{answer}"
 
 
 def _summed(lookup: WeightedLookup) -> str | None:

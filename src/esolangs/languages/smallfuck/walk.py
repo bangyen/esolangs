@@ -4,7 +4,7 @@ A frame is a mark, one cell a state and the input's slot.  Frames are written
 rightward and walked leftward, so the slots' order reads the last input
 first; one loop flips the next frame's cell for the new state, and the frame
 past the first input is marked 0 on the answer's cell.  The step's text is
-stored once: n=12 two adjacent ones, 916 -> 204 chars.
+stored once: n=12 two adjacent ones, 916 -> 217 chars (2026-12-26).
 """
 
 from __future__ import annotations

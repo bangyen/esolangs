@@ -23,7 +23,7 @@ from collections import Counter
 from collections.abc import Iterator
 
 from esolangs.generation.grid import grid_rank
-from esolangs.generation.machine import Machine, numberings
+from esolangs.generation.machine import Machine, copied, numberings
 
 
 def walk(found: Machine, n: int) -> str | None:
@@ -63,14 +63,10 @@ class _Wires:
         self.lane = {state: 1 + 3 * at for at, state in enumerate(order)}
         #: Each edge's state by its row; row 0 is the way in.
         self.edges = {0: found.start}
+        moves = copied(found)
         for state, row in self.lane.items():
-            zero, one = (half[state] for half in found.moves)
-            # A move that no row makes goes where the other one does.
-            for down, to in (
-                (1, one if zero is None else zero),
-                (2, one),
-            ):
-                if (to := zero if to is None else to) is not None:
+            for down, to in enumerate(moves[state], 1):
+                if to is not None:
                     self.edges[row + down] = to
         self.rows: dict[int, list[int]] = {}
         for row, to in self.edges.items():

@@ -33,7 +33,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | Super SNUSP | [one cell](#super-snusp) and two items on the stack | one stack |
 | Whitespace | one number on the stack and one item above it, without the heap | [no data](#whitespace) |
 
-- **INTERCAL.** A variable has 16 or 32 bits and at most 79 `NEXT`s are open. So only what is stashed
+- **INTERCAL.** A variable has 16 or 32 bits and at most 80 `NEXT`s are open. So only what is stashed
   grows, a stack for each variable.
 - **FALSE.** Numbers have 32 bits. So `ø` reaches only so far down, and what it can read is part of the top.
   If calls nest to a fixed depth, only the stack grows. If the stack stays below a fixed height, only

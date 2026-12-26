@@ -4,7 +4,7 @@ admitted = 2026-11-15T17:46:39-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "packs four answers per pushed nybble, jumps to the block the first inputs name, drops half the front per zero and shifts by the last two essential inputs; a table few states answer walks a labelled block a state, counting the inputs in the deque"
+qualification = "packs four answers per pushed nybble, jumps to the block the first inputs name, drops half the front per zero, the largest drops through numbers pushed behind the table that one loop counts down, and shifts by the last two essential inputs; a table few states answer walks a labelled block a state, counting the inputs in the deque"
 
 [evidence]
 version = 1
@@ -21,7 +21,7 @@ construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 460
+size = 415
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
@@ -41,7 +41,7 @@ archive_context = {}
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 460, unit = "chars" }
+source = { value = 415, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -53,7 +53,7 @@ notes = "A table at most 127 states answer walks them: the deque holds a token a
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 876, after = 202, unit = "chars" }
+source = { before = 876, after = 190, unit = "chars" }
 rows = [0, 1, 2, 3, 252, 253, 254, 255]
 budget = 30
 band = "fast"
@@ -66,7 +66,7 @@ notes = "The deque carries four answers an element. Y holds the selected nybble 
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 311, after = 202, unit = "chars" }
+source = { before = 311, after = 190, unit = "chars" }
 rows = [0, 1, 2, 3, 252, 253, 254, 255]
 budget = 30
 band = "fast"
@@ -74,6 +74,19 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 notes = "A label read from a register lands inside the pushes, so one jump replaces the first trims and each later input drops on one branch only. 0.761 of the size over the 12 benchmark tables, seven of them shorter. The baseline trims either end at every input."
+
+[ablations.tally_20261225]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 4833, after = 4345, unit = "chars" }
+rows = [0, 5461, 16383]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
+notes = "Each input's drops were spelled out, two characters an entry. The inputs that drop most now push numbers behind the table, F for four passes, and one loop drops a few entries a pass until it pops a zero; the first pushes its own bit. Random tables at n=8 / 10 / 12 / 14 / 16: 0.941, 0.902, 0.899, 0.899, 0.894; the 12 benchmark tables at n=12 0.956, six shorter, none longer. Script: notes/six-second/nyb.py."
 
 [audits]
 trick_prototype = 2026-11-27
@@ -85,7 +98,8 @@ version = 3
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 
 [resource_evidence.execution]
-# An all-zero row runs every instruction: the pushes and at most as many drops.
+# At most every push and as many drops run, and the loop drops a unit in at most
+# two instructions more.
 # A walk runs at most six an input.
 growth = "linear"
 unit = "steps"
@@ -109,7 +123,7 @@ tests = [
 ]
 
 [catalogue]
-folding_constant = "the answers are pushed one an entry and half are dropped an input, so no branch skips a span; at n=8 a constant table is 36 chars and one with a constant half 202, as for random"
+folding_constant = "the answers are pushed one an entry and half are dropped an input, so no branch skips a span; at n=8 a constant table is 36 chars and one with a constant half 190, as for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 25, "1" = 24, "2" = 24, "3" = 23, "4" = 24, "5" = 23, "6" = 23, "7" = 22 }, source_units = 46 }

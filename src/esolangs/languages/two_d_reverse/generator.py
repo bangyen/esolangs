@@ -2,29 +2,31 @@ r"""2D-Reverse template: a lookup, a decision diagram or a sum, the smallest.
 
 Lookup: row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
 ``.`` for 0, a ``1`` after each, leaving memory pointer 1 on a zero cell.
-The pointer then climbs a serpentine that writes the table into memory 2,
-a memory row per program row: ``2`` steps memory pointer 2, and ``+s``
-makes a cell nonzero (the ``+`` on the zero cell under pointer 1, the swap
-moving it).  Every turn is at column 0, its ``2`` stepping pointer 2
-north: a row running east wraps onto its own ``/``, one running west
-starts by wrapping to the east edge, so no row is padded.  The top row
-exits north at the east edge and wraps to an index line below, heading
-west.
+The pointer then writes the table into memory 2: ``2`` steps memory pointer 2, and
+``+s`` makes a cell nonzero (the ``+`` on the zero cell under pointer 1, the swap
+moving it).  It climbs the even rows, turning at column 0, and descends the odd
+ones, turning at column 1.  A row running east wraps onto its own mirror, and one
+running west starts by wrapping to the east edge.  Between two rows of either set
+lies one of the other, and the ``2`` that steps pointer 2 north or south at the turn
+is there, where that row steps over it.  The path leaves south, runs back over the
+memory, and wraps onto an index line heading west.
 
 On the line, ``1`` steps pointer 1 back over the inputs, and each input
 the table reads has a block: ``X`` sends 1 north and 0 south, a path moves
 pointer 2 on one side only, and ``x`` joins the two paths again (the input
 is still under pointer 1, and ``x`` turns them the opposite ways).  The
 highest inputs' paths run west over 1, 2, 4, ... cells, the lowest
-inputs' run down columns of 1, 2, 4, ... cells for a 0, so pointer 2 ends
+inputs' run up columns of 1, 2, 4, ... cells for a 0, so pointer 2 ends
 on the row's cell.  ``s`` swaps it to memory 1; ``X`` sends nonzero to a
 ``+`` on a fresh cell, zero straight to ``@``.  Inputs the table ignores
 are embedded and stepped over but never tested; a constant table is the
 input row and its bit.
 
-Paired: a cell holds two rows, as a horizontal 0, 1 or 2 or a vertical 1.  The
-first input read is reached last on the line and picks one of two lanes, each
-swapping the pair in and testing its own answer out of it (:func:`_paired`).
+Paired: a cell of memory 1 holds two rows, as a horizontal 0, 1 or 2 or a vertical
+1, so a one needs no swap, and the inputs wait in memory 2.  The first input read is
+reached last on the line and picks one of two lanes, each testing its own answer out
+of the pair (:func:`_paired`).  Eight or nine rows hold the index line and the
+decoder: a walk of many rows is cut into short ones, its input tested for each.
 
 Diagram: the quasi-reduced diagram (:func:`subtree_ids`) flows east, level d
 testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
@@ -36,20 +38,20 @@ Edges into a constant halt where they branch.
 Sum: each run of inputs of one size of weight is counted on a cell, ``CC``
 between two of opposite signs, and two-row loops turn the counts into a move of
 pointer 2 along the answers by sum (:mod:`.counting`; ``a < b`` on six bits
-each: 1,677 cells).
+each: 1,677 cells, 2026-12-26).
 
 Size:
-    The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, its rows
-    as wide as the longest; paired, a ``2`` and at most three commands for two
-    rows; a diagram a few columns a level and three rows a node.
-    n=4 parity: 47 chars; n=10 random 1847: 2,589 chars, 6,020 cells.
-    n=14 random 1847: 26,578 chars, 66,483 cells.
+    The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, no line of
+    it spare, its rows as wide as the longest; paired, a ``1`` and at most two
+    commands for two rows; a diagram a few columns a level and three rows a node.
+    n=4 parity: 47 chars; n=10 random 1847: 1,676 chars, 2,352 cells.
+    n=14 random 1847: 19,812 chars, 22,248 cells.
 
 Decisions:
     All race on cells, then characters.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
@@ -70,52 +72,24 @@ _TOP = 2
 _PITCH = 3
 
 
-def _table(n: int, used: list[int]) -> tuple[list[int], list[int], list[list[int]]]:
-    """Vertical and horizontal inputs and the table row per memory cell.
-
-    Cell ``[r][c]`` sits ``c`` west of the table's east column and ``r``
-    rows up; a horizontal input j moves pointer 2 west 2^j for a 1, a
-    vertical input j moves it south 2^j for a 0.
-    """
-    # Within 1.4% of the best b on random tables at n = 4..12 (453 against
-    # 447 at n = 6, the best elsewhere).
-    b = max(1, (len(used) - 2) // 2)
-    vert, horiz = used[:b], used[b:]
-    cells = [
-        [
-            sum((r >> j & 1) << (n - 1 - i) for j, i in enumerate(vert))
-            + sum((c >> j & 1) << (n - 1 - i) for j, i in enumerate(horiz))
-            for c in range(1 << len(horiz))
-        ]
-        for r in range(1 << b)
-    ]
-    return vert, horiz, cells
-
-
 #: What writes a cell of the first input's two answers: (0, 0), (0, -1), (+-2, 0)
 #: and (+-1, 0), the sign being the row's heading.
-_CODES = {"00": "", "01": "+Cs", "10": "++s", "11": "+s"}
+_CODES = {"00": "", "01": "+C", "10": "++", "11": "+"}
 #: The paired decoder, from the row above the index line, left of its blocks.
-#: The last tested input's ``X`` sends 0 down column 3 and 1 down column 1; each
-#: lane swaps the pair in on a fresh cell and tests its own answer out of it.  The
-#: second tells +-1 from +-2 by adding 1 eastward, then 2 westward.  A lane ends on
-#: ``+`` or ``.``, east: the cell there is (0, 0).
+#: The first input's ``X``, in column 10 of the line, sends 0 down and 1 up and
+#: west to column 1; each lane swaps the input back out and tests its own answer in
+#: the pair.  The second tells +-1 from +-2 by adding 1 eastward, then 2 westward.
+#: A lane ends on ``+`` or a blank, east: the cell there is (0, 0).
 _DECODER = (
-    " / \\",
-    " 1 X1",
-    " s 1",
-    "   s",
-    "  /x1.@",
-    "  1",
-    "  \\+@",
-    "   /+@",
-    "   x++\\",
-    "  /  +x",
-    "/Xx1  \\+@",
-    "  1\\.@",
-    "  \\+@",
-    "\\.@",
+    " /+       \\",
+    " s /+@    Xs2",
+    "   x++\\   s",
+    "  /  +x  /xs@",
+    "@Xx\\s@\\+@s",
+    "  \\s+@   \\+@",
 )
+#: Rows a vertical block may run down: its own two, and one over the decoder's.
+_DEPTHS = (2, 3)
 
 
 def _put(canvas: _Canvas, x: int, y: int, text: str) -> None:
@@ -123,67 +97,17 @@ def _put(canvas: _Canvas, x: int, y: int, text: str) -> None:
         canvas[(x + k, y)] = ch
 
 
-def _write(canvas: _Canvas, stored: list[list[str]], width: int) -> int:
-    """Write the serpentine (rows 0..2B-2); return the top row's exit column.
-
-    Every turn is at column 0: a row running east wraps onto its own ``/``
-    and one running west starts by wrapping to the east edge, so a turn
-    row holds just its ``2`` and no row is padded.  The top row runs east
-    to the exit column instead, past every other row.
-    """
-    rows = []
-    for r, codes in enumerate(stored):
-        # Even memory rows run west from the east column, odd ones back east.
-        rows.append("2".join(codes if r % 2 == 0 else codes[::-1]))
-    count = len(stored)
-    right = max(max(map(len, rows)) + 1, width)
-    for r, seq in enumerate(rows):
-        y = 2 * count - 2 - 2 * r
-        if r % 2 == 0:
-            _put(canvas, 0, y, "\\" + seq[::-1])
-        else:
-            _put(canvas, 0, y, "/" + seq)
-        if r < count - 1:
-            canvas[(0, y - 1)] = "2"
-    # The row count is even, so the top row runs east.
-    _put(canvas, 1 + len(rows[-1]), 0, "." * (right - len(rows[-1])) + "/")
-    return right + 1
-
-
-def _index(
-    canvas: _Canvas, inputs: range, vert: list[int], horiz: list[int], x: int, line: int
-) -> None:
-    """The blocks of ``inputs`` on the index line, left to right from ``x``."""
-    for i in inputs:
-        if i in horiz:
-            span = 1 << horiz.index(i)
-            _put(canvas, x, line, "x" + " " * span + "X")
-            _put(canvas, x, line - 1, "/" + "2" * span + "\\")
-            _put(canvas, x, line + 1, "\\" + "." * span + "/")
-            x += span + 2
-        elif i in vert:
-            depth = 1 << vert.index(i)
-            _put(canvas, x, line, "xX")
-            _put(canvas, x, line - 1, "/\\")
-            for m in range(1, depth + 1):
-                _put(canvas, x, line + m, ".2")
-            _put(canvas, x, line + depth + 1, "\\/")
-            x += 2
-        _put(canvas, x, line, "1")
-        x += 1
-
-
 def _layout(
     truth_table: str, rank: Callable[[str], tuple[int, ...]] = grid_rank
 ) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
-    used = essential_inputs(truth_table, n)
+    used = essential_inputs(truth_table, n) or [0]
     lookup = _lookup(truth_table, n, used)
     area = (max(x for x, _ in lookup) + 1) * (max(y for _, y in lookup) + 1)
     raced = (
         _constant(truth_table, n),
         lookup,
-        _paired(truth_table, n, used),
+        *_pairings(truth_table, n, used),
         _diagram(truth_table, n, area),
         _summed(truth_table, n, used),
     )
@@ -219,64 +143,155 @@ def _drawn(rows: list[str]) -> _Canvas:
 
 
 def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
-    """The table in memory 2 and its index line."""
-    vert, horiz, cells = _table(n, used)
-    stored = [["+s" * int(truth_table[i]) for i in row] for row in cells]
-    canvas, line = _stored(stored, n, 3, range(n), vert, horiz)
-    # Exits: nonzero north to a + on a fresh cell, zero south to @.
-    _put(canvas, 1, line - 2, "+@")
-    canvas[(0, line - 1)] = "1"
-    _put(canvas, 0, line, "Xs1")
-    canvas[(0, line + 1)] = "@"
+    """The table in memory 2 and its index line.
+
+    Even rows climb by column 0 and odd ones descend by column 1, so each turn's
+    ``2`` lies in the row it crosses, which steps on over it.  The climb writes the
+    east half of the memory and the descent the west, and a row of ``2`` leads back
+    to the east end.
+    """
+    codes = ["+s" * int(bit) for bit in read_at(truth_table, used, n)]
+    canvas: _Canvas = {}
+    high = (len(used) - 1) // 2
+    vert, horiz = used[:high], used[high:]
+    wide = 1 << (len(horiz) - 1)
+    rows = 2 << high
+    _serpentines(canvas, _placed(codes, used, high), wide, "2")
+    _put(canvas, 0, rows, "/.$")
+    for i in range(n):
+        canvas[(3 + 2 * i, rows)] = _INPUT
+        canvas[(4 + 2 * i, rows)] = "1"
+    # A single climbing row leaves the descent at the west end, not the middle.
+    _put(canvas, 0, rows + 1, "\\\\" + "2" * (wide - 1 if high else 2 * wide - 1))
+    line = rows + 3
+    canvas[(0, line)] = "/"
+    x = 4
+    for i in range(n):
+        if i in horiz:
+            span = 1 << horiz.index(i)
+            _put(canvas, x, line, "x" + " " * span + "X")
+            _put(canvas, x, line - 1, "/" + "2" * span + "\\")
+            _put(canvas, x, line + 1, "\\" + "." * span + "/")
+            x += span + 2
+        elif i in vert:
+            depth = 1 << vert.index(i)
+            _put(canvas, x, line, "xX")
+            _put(canvas, x, line - 1, "/\\")
+            for m in range(1, depth + 1):
+                _put(canvas, x, line + m, "2.")
+            _put(canvas, x, line + depth + 1, "\\/")
+            x += 2
+        _put(canvas, x, line, "1")
+        x += 1
+    # Exits: zero north to @, nonzero south to a + on a fresh cell.
+    for row, text in enumerate(("@", "xs1", "1", "\\+@"), line - 1):
+        _put(canvas, 1, row, text)
     return canvas
 
 
-def _paired(truth_table: str, n: int, used: list[int]) -> _Canvas | None:
-    """The lookup with two rows a cell, which the first input read picks from.
+def _pairings(truth_table: str, n: int, used: list[int]) -> Iterator[_Canvas]:
+    """The paired tables whose index line may be the narrowest under its memory."""
+    square = (len(used) - 3) // 2
+    for high in range(max(square - 1, 1), square + 1):
+        for depth in _DEPTHS:
+            yield _paired(truth_table, n, used, high, depth)
 
-    The line reaches that input last.
+
+def _paired(truth_table: str, n: int, used: list[int], high: int, deep: int) -> _Canvas:
+    """The table in memory 1, two rows a cell, which the first input read picks from.
+
+    The inputs go to memory 2 before the table is written.  An ``s`` swaps one in
+    for its ``X``, back out for pointer 1 to walk, and in again for the ``x``.  The
+    last input read has no block on the index line: its ``X`` ends the table, and a
+    0 walks the row of ``1`` between the two halves of the memory.  The paths join
+    past the line's east end and turn onto it.  A vertical block runs down ``deep``
+    cells at most: a longer one tests its input again.
     """
-    if len(used) < 3:
-        return None
     first, *rest = used
-    half = 1 << (n - 1 - first)
-    vert, horiz, cells = _table(n, rest)
-    stored = [
-        [_CODES[truth_table[i] + truth_table[i | half]] for i in r] for r in cells
-    ]
-    canvas, line = _stored(stored, n, 5, range(first + 1, n), vert, horiz)
+    table = read_at(truth_table, used, n)
+    half = len(table) // 2
+    codes = [_CODES[table[at] + table[at + half]] for at in range(half)]
+    cells = _placed(codes, rest, high)
+    # The climb's half is the one walked to.
+    cells = cells[half // 2 :] + cells[: half // 2]
+    vert, horiz = rest[:high], rest[high:]
+    wide = 1 << (len(horiz) - 1)
+    rows = 2 << high
+    canvas: _Canvas = {}
+    # Pointer 2 returns to the last input read on the descent's first row.
+    _serpentines(canvas, cells, wide, "1", "2" * (n - used[-1]))
+    _put(canvas, 0, rows, "/s$")
+    for i in range(n):
+        canvas[(3 + 3 * i, rows)] = _INPUT
+        _put(canvas, 4 + 3 * i, rows, "s2")
+    line = rows + 3
     for y, text in enumerate(_DECODER, line - 1):
         canvas.update({(x, y): ch for x, ch in enumerate(text) if ch != " "})
+    x = len(_DECODER[1])
+    for i in range(first + 1, used[-1]):
+        if i in horiz:
+            span = 1 << horiz.index(i)
+            _put(canvas, x, line, "sx" + " " * (span + 2) + "Xs")
+            _put(canvas, x + 1, line - 1, "/s" + "1" * span + "s\\")
+            _put(canvas, x + 1, line + 1, "\\" + "." * (span + 2) + "/")
+            x += span + 6
+        elif i in vert:
+            left = 1 << vert.index(i)
+            canvas[(x, line)] = "s"
+            while left:
+                x, depth = x + 2, min(left, deep)
+                left -= depth
+                _put(canvas, x - 1, line, "xX")
+                _put(canvas, x - 1, line - 1, "/\\")
+                _put(canvas, x - 1, line + 1, "ss")
+                for m in range(2, depth + 2):
+                    _put(canvas, x - 1, line + m, "1.")
+                _put(canvas, x - 1, line + depth + 2, "\\/")
+            canvas[(x + 1, line)] = "s"
+            x += 2
+        _put(canvas, x, line, "2")
+        x += 1
+    _put(canvas, x, line, "1")
+    end = max(x + 1, wide + 4)
+    _put(canvas, 1, rows + 1, "Xs" + "1" * wide + "s")
+    for y, ch in enumerate("Xs/", rows + 1):
+        canvas[(end, y)] = ch
     return canvas
 
 
-def _stored(
-    stored: list[list[str]],
-    n: int,
-    start: int,
-    inputs: range,
-    vert: list[int],
-    horiz: list[int],
-) -> tuple[_Canvas, int]:
-    """Draw the cells, the input row, and the index line from column ``start``.
+def _placed(codes: list[str], used: list[int], high: int) -> list[str]:
+    """``codes``, one a setting of ``used``, in the order the memory holds them.
 
-    Return its row too.
+    The first ``high`` inputs pick the row; the first input of either half steps one
+    cell, and the last one of all picks the half the climb or the descent writes.
     """
-    canvas: _Canvas = {}
-    width = start + len(inputs) + 2 * (len(vert) + len(horiz)) + (1 << len(horiz))
-    edge = 3 if start == 3 else 1
-    right = _write(canvas, stored, max(width, 2 * n + 2 + edge))
-    line = 2 * len(stored) + 1
-    # The input row wraps onto the / at column 0, turning north into the
-    # serpentine's first row; its top row's exit wraps north from row 0 to the line.
-    canvas[(0, line - 2)] = "/"
-    _put(canvas, edge, line - 2, "$")
-    for i in range(n):
-        canvas[(edge + 1 + 2 * i, line - 2)] = _INPUT
-        canvas[(edge + 2 + 2 * i, line - 2)] = "1"
-    _put(canvas, start, line, "." * (right - start) + "\\")
-    _index(canvas, inputs, vert, horiz, start, line)
-    return canvas, line
+    vert, horiz = used[:high], used[high:]
+    order = [*horiz[:-1], *vert, horiz[-1]]
+    place = [1 << (len(used) - 1 - used.index(i)) for i in order]
+    return [
+        codes[sum(place[k] for k in range(len(order)) if at >> k & 1)]
+        for at in range(len(codes))
+    ]
+
+
+def _serpentines(
+    canvas: _Canvas, cells: list[str], wide: int, step: str, lead: str = ""
+) -> None:
+    """Two interleaved paths writing ``cells``, ``step`` moving to the next.
+
+    ``lead`` runs on the row the descent begins with.
+    """
+    for y in range(len(cells) // wide):
+        half, down = divmod(y, 2)
+        at = half * wide + down * len(cells) // 2
+        row = cells[at : at + wide]
+        west = half % 2 == 0
+        text = step.join(row)[::-1] if west else step.join(row[::-1])
+        if down:
+            turn = step + ("/" if west else "\\")
+        else:
+            turn = ("\\" if west else "/") + (step if y else "/")
+        _put(canvas, 0, y, turn + lead * (y == 1) + text)
 
 
 def _diagram(truth_table: str, n: int, most: int) -> _Canvas | None:
@@ -482,7 +497,7 @@ def two_d_reverse_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def two_d_reverse_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarest drawing: a paired lookup is smaller but 46 x 407 at n=12."""
+    """The squarest drawing, which the smallest need not be."""
     default = request.template_source()
     squarest = _layout(request.table, balance_score)
     return min(default, squarest, key=lambda layout: balance_score(layout.source))

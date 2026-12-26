@@ -38,9 +38,10 @@ Make focused commits with short imperative subjects. Use a full Git
 checkout for audit archives and replays that pin earlier commits. Extend a
 shallow checkout with `git fetch --unshallow`.
 
-Run `just test-full` before a release. CI also checks wheels on Linux,
-macOS, and Windows, including examples, CLI I/O, PNG execution, and
-installation with and without the image extra.
+Run `just test-full` before a release, and `just platforms` on a Mac at the
+release commit. CI also checks wheels on Linux and Windows, including
+examples, CLI I/O, PNG execution, and installation with and without the image
+extra; `just platforms` runs the same steps, since no workflow uses macOS.
 
 ## What makes a candidate worth adding
 
@@ -71,7 +72,7 @@ independently; generator audits do not remove languages.
 | `src/esolangs/registry/` | public integration |
 | `tests/` | shared contracts, infrastructure, proof runners |
 | `scripts/` / `checks/` | development tools / gate checks |
-| `snapshot.json` | collection dates and slow-test durations |
+| `snapshot.json` | collection dates and test durations |
 
 ### Language metadata
 
@@ -85,9 +86,9 @@ ordinary execution do not import certification modules.
 
 | Kind | Sections | Meaning |
 | --- | --- | --- |
-| Gates | `proof_status`, `evidence`, `resource_evidence`, `generator_sizes`, `construction_boundaries`, `catalogue`, `schemes`, `deep_arities` | claims consumed by checks; wrong data fails |
+| Gates | `proof_status`, `evidence`, `resource_evidence`, `generator_sizes`, `construction_boundaries`, `catalogue`, `schemes`, `deep_arities`, `semantic_evidence`, `balance_growth` | claims consumed by checks; wrong data fails |
 | Reference | `curation` | census facts; no gate |
-| Record | `ablations`, `interpreter_ablations` | pinned historical records or measured replays; source cites `[ablations.<key>]` rather than duplicating figures (tested) |
+| Record | `ablations`, `interpreter_ablations`, `audits` | pinned historical records or measured replays; source cites `[ablations.<key>]` rather than duplicating figures (tested) |
 
 Generator audits use `kind = "measurement"` for a first witness or `"replay"`
 for a pinned baseline comparison. Replay baselines use `to_json` with the current
@@ -198,10 +199,11 @@ Other size optimizations must meet all these rules:
 
 - **Saving:** at least 10% by geometric mean over the 12 `benchmark` tables of
   `scripts/plain_audit.py` at n=8, 10 and 12, and at least two of the 12
-  shorter; or at least 10% by geometric mean over its three random tables at
-  n=12.  Most tables look random, but only one of the 12 is, so a denser
-  encoding of any table barely moves their mean.  Score before building; never
-  edit either list to suit a change.
+  shorter; or at least 10% by geometric mean over its random tables (48 at n=8,
+  12 at 10, three at 12 and 14) at whichever of those sizes saves most.  Most
+  tables look random, but only one of the 12 is, so a denser encoding of any
+  table barely moves their mean, and it may pay only past n=12.  Score before
+  building; never edit either list to suit a change.
 - **Speed comes second:** an optimization that misses both still counts if
   it makes none of the 36 programs longer, cuts their steps to halt by at least
   10% by geometric mean, and at least two of the 12 tables run in fewer steps.
@@ -216,8 +218,8 @@ Other size optimizations must meet all these rules:
   names every optimization in `ROUTES`; with all of them off the generator
   writes that program, character for character.
 - **Metric:** the unit of the language's `[resource_evidence.scaling]`:
-  characters, or cells for rows × longest row. Every 2D language counts
-  cells, and its defaults race by `grid_rank`. Cite evidence beside the code
+  characters, or cells for rows × longest row. Every 2D text language counts
+  cells (raster ones pixels or codels), and its defaults race by `grid_rank`. Cite evidence beside the code
   or through its ablation record.
 - **Scaling:** no size-class breaks. Keep an old candidate only if the new
   build alone would leave the class. A fallback that only saves scattered
@@ -227,7 +229,8 @@ Other size optimizations must meet all these rules:
   changes.
 - **Construction:** follow [Boolean-generator conventions](limitations.md):
   input-order reads and template runs, one uniform `(zero, one)` fill pair,
-  at most four named reorder candidates, no search, O(T) size and generation
+  at most four named reorder candidates, no open-ended search ([Code shape](#code-shape)),
+  O(T) size and generation
   (`tests/proofs/deep/linearity.py`). Interpreter leniency, truncated keywords
   and missing operands cannot buy size savings.
 
@@ -238,6 +241,11 @@ Choose by size, then steps; bound each piece's upside before choosing it.
 - Prefer a named rule to a frozen table, and either to search. A searched
   table stays only if no rule reproduces it; its comment names the search
   ([search policy](limitations.md#searches)).
+- A generator may try candidates only from a list fixed in advance, or by a
+  standard bounded method such as first fit, and must always finish or fall back
+  to another route. No search without a fixed end, over programs, or by random
+  tuning. A short list probably has a rule: each one is a
+  [roadmap](roadmap.md#searches-to-replace-with-rules) item.
 - Keep one path per semantics. A parallel fast/plain path needs a reader
   the other cannot serve.
 - A race, candidate or arity branch cites its measured saving at its largest
@@ -285,7 +293,11 @@ Choose by size, then steps; bound each piece's upside before choosing it.
    `ExecutionLimits(execution_timeout=5)`.
 3. Use `just benchmark "Name" TABLE` to measure size and commands for a
    table and `just bounds "Name"` to collect resource bounds and witnesses.
-   Reserve “worst” for an exact maximum. Use “at most” for an upper bound.
+   A bound in the ledger is a growth class, its unit and its evidence
+   ([proofs](proofs/index.md)), never an exact, best or average figure.
+   A figure about generated output, in docs or comments, is pinned by a
+   test, derived in a proof, or dated as a measurement ("0.84 at n=12,
+   2026-12-26"); one that is none of these goes stale silently.
 4. A first implementation (no outside interpreter) gets a blind
    reimplementation: a clean-room interpreter written from the wiki page
    alone, diffed over the generated corpus with live controls. Fix a
@@ -325,7 +337,7 @@ covers state-dump and termination answers.
 
 Contract tests must check answers and consumption together, including asymmetric
 rows that expose input permutations. Fixed-frame readers leave a following record
-untouched. Caballo, Clockwise, Sonata and Suffolk
+untouched. Caballo, Clockwise, Lorry, SendStuff, Sonata and Suffolk
 receive one record when run as artifacts with an input arity. The runtime
 uses the Boolean input encoding to bound the read. Source alone keeps its
 native input behavior. EOF probes are limited to one.

@@ -5,8 +5,9 @@ backquote to the end of the line) are not lines.  The program counter
 ``;`` is a queue holding a line number, ``{1}`` at the start: each step runs
 the statement at the top of ``;``, then the end-of-line statement
 ``;+1 -> ;``.  The run halts once ``;`` is empty or its top is past the
-last line.  ``F name`` through a lone ``F`` declares a function whose body
-has its own line numbers and sub-program counter.  Attaching to ``f``
+last line; a top below 1 runs no statement.  ``F name`` declares a
+function; through a lone ``F`` it gives its body, which has its own line
+numbers and sub-program counter.  Attaching to ``f``
 appends to its input queue and runs its body in a new frame after the
 current line finishes; inside it ``in``, ``out`` and ``;`` are the
 function's own queues and other names fall back to the main program's.  It
@@ -37,16 +38,16 @@ Input/output:
     ``$x -> 'out``) prints its characters and a newline.
 
 Errors:
-    ProgramError: a malformed statement, an unterminated or nested ``F``
-    block, or a construct the page names but never exercises (see
+    ProgramError: a malformed statement, a lone ``F`` with no open block,
+    or a construct the page names but never exercises (see
     Decisions); raised as ValueError.
     InputExhaustedError: a read of ``in`` or ``'in`` at EOF; raised as
     EOFError.
     ArgumentError: an ``in`` line that is not a decimal integer.
     HaltError: an undeclared name, an empty queue in arithmetic, a value of
     the wrong queue type, division or remainder by zero, a negative
-    exponent, writing to ``in``, reading ``out``, a line number below 1, or
-    a non-character sent to ``'out``.
+    exponent, writing to ``in``, reading ``out``, or a non-character sent to
+    ``'out``.
 
 Decisions:
     * Declarations are lines: the queue-of-queues example's ``; - 3`` on
@@ -75,6 +76,17 @@ Decisions:
       expression or a prefixed queue (``x = 5``, ``x = *y``).
     * A literal is a queue, so attaching one attaches its top: ``{1,2} -> x``
       appends 1.  Appending every element is the other reading.
+    * ``F name`` takes a body only when a lone ``F`` closes it before the
+      next ``F name``; otherwise it declares a function with no code.  The
+      page declares one as "F func_name" and its code is "the only part
+      that can be initialized".
+    * A top below 1 runs no statement, then the end statement in force at
+      line 1: "0 -> ;" "will reset program execution to the beginning".
+    * The GCD rule between Q and QQ: "the excess is put onto the top of
+      the queue".  A number to or from a QQ goes to or from its top queue
+      (made if there is none); assigning between Q and QQ (``'out``
+      included) takes or replaces the top queue; ``$x`` attaches a QQ's top
+      queue's numbers to a Q.
 """
 
 from collections import deque
@@ -141,6 +153,8 @@ class _Effect(NamedTuple):
     declare: tuple[str, str, tuple[object, ...]] | None  # name, type, items
     call: _Func | None
     function_copy: tuple[_Ref, _Func] | None = None
+    # (queue of queues, numbers popped from its top queue, numbers appended)
+    tops: tuple[tuple[int, int, tuple[object, ...]], ...] = ()
 
 
 class _NeedInputError(Exception):
@@ -159,7 +173,9 @@ class _Eval:
     """One statement's reads: queue offsets popped so far and stdin used."""
 
     __slots__ = (
+        "added",
         "bodies",
+        "drawn",
         "frame",
         "heap",
         "inbox",
@@ -183,6 +199,17 @@ class _Eval:
         self.bodies = bodies
         self.offsets: dict[int, int] = {}
         self.used = 0
+        # A queue of queues' top queue, where a number goes (the GCD rule).
+        self.drawn: dict[int, int] = {}
+        self.added: dict[int, list[object]] = {}
+
+    def tops(self) -> tuple[tuple[int, int, tuple[object, ...]], ...]:
+        if not self.drawn and not self.added:
+            return ()
+        qids = sorted(self.drawn.keys() | self.added.keys())
+        return tuple(
+            (q, self.drawn.get(q, 0), tuple(self.added.get(q, ()))) for q in qids
+        )
 
     def resolve(self, ref: _Ref) -> tuple[str, object]:
         """Return ``(kind, target)``: a queue, a function or a stdio port."""
@@ -246,10 +273,26 @@ class _Eval:
         return self.heap[qid]
 
     def take(
-        self, ref: _Ref, *, peek: bool, queue: tuple[str, int] | None = None
+        self,
+        ref: _Ref,
+        *,
+        peek: bool,
+        queue: tuple[str, int] | None = None,
+        number: bool = False,
     ) -> object | None:
-        """Pop (or peek) ``ref``'s top; None when the queue is empty."""
+        """Pop (or peek) ``ref``'s top; None when the queue is empty.
+
+        With ``number``, a queue of queues gives its top queue's top.
+        """
         kind, qid = self.queue(ref) if queue is None else queue
+        if number and kind == "QQ":
+            outer = self.heap[qid]
+            drawn = self.drawn.get(qid, 0)
+            if not outer or drawn >= len(top := cast(tuple[object, ...], outer[0])):
+                return None
+            if not peek:
+                self.drawn[qid] = drawn + 1
+            return top[drawn]
         if kind == "in":
             return self.stdin("num", peek=peek)
         if kind == "'in":
@@ -284,7 +327,7 @@ class _Eval:
         assert isinstance(item, _Ref)
         if item.prefix.startswith("#"):
             return self.count(item)
-        got = self.take(item, peek=item.prefix.startswith("*"))
+        got = self.take(item, peek=item.prefix.startswith("*"), number=True)
         if got is None:
             raise HaltError(f"{item.name} is empty in arithmetic")
         if not isinstance(got, int):
@@ -379,7 +422,7 @@ def _advance(
     if stmt.kind == "decl":
         items: tuple[object, ...] = ()
         if stmt.src is not None:
-            typ, items = _assigned(ev, stmt.src)  # type: ignore[arg-type]
+            typ, items = _fit(*_assigned(ev, stmt.src), stmt.typ, ())  # type: ignore[arg-type]
             if typ != stmt.typ:
                 raise HaltError(f"a {stmt.typ} cannot hold a {typ}")
         declare = (stmt.name, stmt.typ, items)
@@ -388,7 +431,7 @@ def _advance(
     else:
         out, call = _attach(ev, stmt, pushes)
     pops = tuple(ev.offsets.items())
-    return _Effect(pops, ev.used, (), tuple(pushes), out, declare, call)
+    return _Effect(pops, ev.used, (), tuple(pushes), out, declare, call, tops=ev.tops())
 
 
 def _assignment(ev: _Eval, stmt: _Stmt) -> _Effect:
@@ -414,6 +457,8 @@ def _assignment(ev: _Eval, stmt: _Stmt) -> _Effect:
     out = ""
     if dst is not None:
         kind, qid = _destination(dst, ev.resolve(dst), assign=True)
+        current = tuple(ev.contents(qid)) if kind == "QQ" else ()
+        typ, items = _fit(typ, items, "Q" if kind == "'out" else kind, current)
         if kind == "'out":
             if typ not in ("Q", ""):
                 raise HaltError("'out prints a queue of numbers")
@@ -423,6 +468,17 @@ def _assignment(ev: _Eval, stmt: _Stmt) -> _Effect:
                 raise HaltError(f"a {kind} cannot hold a {typ}")
             sets = ((qid, items),)
     return _Effect(tuple(ev.offsets.items()), ev.used, sets, (), out, None, None)
+
+
+def _fit(
+    typ: str, items: tuple[object, ...], kind: str, current: tuple[object, ...]
+) -> tuple[str, tuple[object, ...]]:
+    """Assign across Q and QQ by the GCD rule: the longer side's top queue."""
+    if typ == "QQ" and kind == "Q":
+        return "Q", cast(tuple[object, ...], items[0]) if items else ()
+    if typ == "Q" and kind == "QQ":
+        return "QQ", (items, *current[1:])
+    return typ, items
 
 
 def _assigned(ev: _Eval, src: _Ref | _Lit | _Stmt) -> tuple[str, tuple[object, ...]]:
@@ -455,8 +511,13 @@ def _destination(
     return kind, (target if isinstance(target, int) else -1)
 
 
-def _attach_source(ev: _Eval, src: _Expr | None) -> tuple[list[object], str, bool]:
-    """Return the values an attachment moves, their queue type, and if whole."""
+def _attach_source(
+    ev: _Eval, src: _Expr | None, *, number: bool
+) -> tuple[list[object], str, bool]:
+    """Return the values an attachment moves, their queue type, and if whole.
+
+    ``number``: the destination holds numbers, so a queue of queues gives one.
+    """
     if src is None:
         return [], "Q", False
     if len(src) != 1 or not isinstance(item := src[0], (_Ref, _Lit, _Stmt)):
@@ -478,8 +539,10 @@ def _attach_source(ev: _Eval, src: _Expr | None) -> tuple[list[object], str, boo
         return [ev.count(item)], "Q", False
     queue = ev.queue(item)
     kind = queue[0]
-    got = ev.take(item, peek=item.prefix.startswith("*"), queue=queue)
-    return [] if got is None else [got], "Q" if kind in ("in", "'in") else kind, False
+    number = number and kind == "QQ"
+    got = ev.take(item, peek=item.prefix.startswith("*"), queue=queue, number=number)
+    typ = "Q" if number or kind in ("in", "'in") else kind
+    return [] if got is None else [got], typ, False
 
 
 def _attach(
@@ -490,7 +553,18 @@ def _attach(
     assert src is None or (
         isinstance(src, tuple) and not isinstance(src, (_Lit, _Stmt))
     )
-    values, typ, whole = _attach_source(ev, src)
+    # The source is read first, but a queue of queues moves a number to one
+    # that holds numbers: resolving the destination early only reorders errors.
+    item = src[0] if src is not None and len(src) == 1 else None
+    number = (
+        dst is not None
+        and isinstance(item, _Ref)
+        and "$" not in item.prefix
+        and "#" not in item.prefix
+        and ev.resolve(item)[0] == "QQ"
+        and _destination(dst, ev.resolve(dst), assign=False)[0] in ("Q", "out", "'out")
+    )
+    values, typ, whole = _attach_source(ev, src, number=number)
     if dst is None:
         return "", None
     resolved = ev.resolve(dst)
@@ -507,6 +581,11 @@ def _attach(
         return _text(tuple(values)) + "\n" * whole, call
     if whole and typ == "Q" and kind == "QQ":
         values = [tuple(values)]
+    elif whole and typ == "QQ" and kind == "Q":  # the top queue's numbers
+        values = list(cast(tuple[object, ...], values[0])) if values else []
+    elif not whole and typ == "Q" and kind == "QQ":  # into the top queue
+        ev.added.setdefault(qid, []).extend(values)
+        return "", call
     elif typ != kind and (whole or values):
         raise HaltError(f"a {kind} cannot take an element of a {typ}")
     pushes.extend((qid, v) for v in values)
@@ -697,6 +776,12 @@ class _Machine:
             q = self.heap[qid] if qid >= 0 else self._writable(qid)
             for _ in range(count):
                 q.popleft()
+        for qid, drawn, added in effect.tops:
+            outer = self.heap[qid]
+            if outer:
+                outer[0] = cast(tuple[object, ...], outer[0])[drawn:] + added
+            else:
+                outer.append(added)
         for qid, items in effect.sets:
             self._set_queue(qid, items)
         for qid, value in effect.pushes:
@@ -734,16 +819,16 @@ class _Machine:
         else:
             line = self.heap[frame.pc][0]
             assert isinstance(line, int)
-            if line < 1:
-                raise HaltError(
-                    f"line {format_integer(line)} does not exist; lines count from 1"
-                )
-            stmt = self.bodies[frame.body][line - 1]
-            assert isinstance(stmt, _Stmt)
-            call = self._apply(frame, stmt)
+            body = self.bodies[frame.body]
+            if line < 1:  # no statement; the end in force where the body starts
+                call, end = None, getattr(body[0], "end", None) if body else None
+            else:
+                stmt = body[line - 1]
+                assert isinstance(stmt, _Stmt)
+                call, end = self._apply(frame, stmt), stmt.end
             pc = self.heap[frame.pc]
-            if pc and stmt.end is not None:
-                self._pending_ends[frame.pc] = (line, stmt.end)
+            if pc and end is not None:
+                self._pending_ends[frame.pc] = (line, end)
             elif pc:
                 top = pc.popleft()
                 if not isinstance(top, int):

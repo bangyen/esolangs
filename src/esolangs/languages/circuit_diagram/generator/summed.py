@@ -20,10 +20,10 @@ from itertools import islice
 from typing import TYPE_CHECKING, NamedTuple
 
 from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.languages.circuit_diagram.generator.canvas import _Canvas, _define
 from esolangs.languages.circuit_diagram.generator.counted import (
     Drawn,
     _answer,
-    _Canvas,
     _increment,
     _staircase,
     _steer,
@@ -32,7 +32,6 @@ from esolangs.languages.circuit_diagram.generator.counted import (
 from esolangs.languages.circuit_diagram.generator.folded_table import (
     MAX_BLOCK,
     FoldedTable,
-    _define,
     _names,
 )
 
@@ -210,10 +209,9 @@ def _plans(summed: SignedSum) -> list[_Plan]:
                     read = essential_inputs(table, size)
                     odd = min("01", key=table.count)
                     gate = None
-                    if table.count(odd) == 1 and odd in (table[0], table[-1]):
+                    alone = table.count(odd) == 1 and odd in (table[0], table[-1])
+                    if alone and len(read) > 1:
                         gate = _ODD_GATES[odd, table[-1] == odd]
-                    if len(read) == 1:
-                        gate = None
                     end = 0 if len(read) == 1 else 1 if gate else 2
                     cost = (end, len(read), size)
                     plans.append(_Plan(cost, size, table, read, gate, negated, ones))

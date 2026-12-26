@@ -13,13 +13,12 @@ from esolangs.languages.clockwise import generator as boolean
 from esolangs.languages.clockwise.generator import (
     _balance,
     _clockwise_banded,
+    _shared_lanes,
+    _there_and_back,
 )
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import (
-    assert_saved_rows,
-)
 from tests.support.witness_tables import parity, row_bits, witnesses
 
 
@@ -128,35 +127,69 @@ class TestClockwise:
                 assert machine.inp == start, (n, combo)
 
 
-def _area(program: str) -> int:
-    return len(program.splitlines()) * max(map(len, program.splitlines()))
-
-
-@pytest.mark.medium
-def test_four_lane_cutoff() -> None:
-    language = esolangs.Language("Clockwise")
-    for witness in construction_boundaries(language.name)["four_lane_cutoff"]:
-        n, table = witness.arity, witness.table()
-        artifact = language.generate(table)
-        assert isinstance(artifact.source, str)
-        assert len(artifact.source.splitlines()) == (5 if n == 3 else 11)
-        assert _area(artifact.source) == (340 if n == 3 else 484)
-        assert_saved_rows(language, artifact, table, range(len(table)))
-    # Four-lane layout skips ignored middle (input 3) and trailing (input 6) inputs.
-    base = format(random.Random(1847).getrandbits(32), "032b")
-    projected = "".join(
-        base[
-            ((r >> 6) & 1) << 4
-            | ((r >> 5) & 1) << 3
-            | ((r >> 4) & 1) << 2
-            | ((r >> 2) & 1) << 1
-            | ((r >> 1) & 1)
-        ]
-        for r in range(128)
+def _on(kept: tuple[int, ...], n: int) -> str:
+    """Return a random table of the inputs ``kept``, among ``n``."""
+    base = random.Random(5).getrandbits(1 << len(kept))
+    return "".join(
+        str(base >> sum((r >> n - 1 - i & 1) << at for at, i in enumerate(kept)) & 1)
+        for r in range(1 << n)
     )
-    program = boolean.clockwise(projected)
-    assert len(program.splitlines()) == 11
-    for row, expected in enumerate(projected):
+
+
+@pytest.mark.parametrize(
+    "kept",
+    # Trailing, leading, middle and last alone; every second one; round the end.
+    [
+        (0, 1, 2, 3, 4),
+        (1, 2, 3, 4, 5),
+        (0, 2, 3, 4),
+        (0, 1, 2, 5),
+        (0, 2, 4, 5),
+        (1, 5),
+    ],
+)
+def test_one_countdown_serves_the_ring_and_the_table(kept: tuple[int, ...]) -> None:
+    """All inputs but the last read stand evenly round the end, in five rows."""
+    table = _on(kept, 6)
+    program = _there_and_back(table, 6, list(kept))
+    assert program is not None
+    assert len(program.splitlines()) == 5
+    for row, expected in enumerate(table):
+        assert run_clockwise(program, row_bits(row, 6)) == expected
+    assert _there_and_back("01" * 32, 6, [0, 1, 3, 4]) is None
+    assert _there_and_back("01" * 32, 6, [5]) is None
+
+
+@pytest.mark.parametrize("seed", [1847, 1848])
+def test_two_halves_share_the_lanes(seed: int) -> None:
+    """Half a table each side of the lanes, in eight rows; every input must count."""
+    table = format(random.Random(seed).getrandbits(128), "0128b")
+    program = _shared_lanes(table, 7, list(range(7)))
+    assert program is not None
+    assert len(program.splitlines()) == 8
+    for row, expected in enumerate(table):
+        assert run_clockwise(program, row_bits(row, 7)) == expected
+    assert _shared_lanes(_on((0, 1, 2, 3, 4, 6), 7), 7, [0, 1, 2, 3, 4, 6]) is None
+
+
+def test_one_entry_table_shares_the_lanes() -> None:
+    """The race test's crash: a 16-row table with one 1, its column loop forced."""
+    table = "0" * 15 + "1"
+    program = _shared_lanes(table, 4, [0, 1, 2, 3])
+    assert program is not None
+    for row, expected in enumerate(table):
+        assert run_clockwise(program, row_bits(row, 4)) == expected
+
+
+@pytest.mark.parametrize(("kept", "rows"), [((0, 1, 3, 4), 8), ((0, 2, 3, 4), 9)])
+def test_scattered_ignored_inputs_keep_the_gadgets(
+    kept: tuple[int, ...], rows: int
+) -> None:
+    """One ring where the reads before the last are alike, else a gadget an input."""
+    table = _on(kept, 7)
+    program = boolean.clockwise(table)
+    assert len(program.splitlines()) == rows
+    for row, expected in enumerate(table):
         assert run_clockwise(program, row_bits(row, 7)) == expected
 
 

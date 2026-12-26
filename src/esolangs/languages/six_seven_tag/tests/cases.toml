@@ -1,0 +1,14 @@
+language = "67tag"
+oldid = 208277
+
+[[spec_triggers]]
+program = "1 | 2 | 3"
+stdin = ""
+expect = "ProgramError"
+claim = "ProgramError: more than one |"
+
+[[spec_triggers]]
+program = "| /"
+stdin = ""
+expect = "ProgramError"
+claim = "ProgramError: / on an empty queue"

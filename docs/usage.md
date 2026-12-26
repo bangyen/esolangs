@@ -221,7 +221,7 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 
 The other 54 that read stdin take one `0`/`1` character per bit -- `'101'`.
-The remaining 29 embed their inputs and read no stdin: `instantiate` fills them.
+The remaining 30 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.
 
@@ -269,7 +269,8 @@ A timeout on a termination language remains undecided. Their
 ### Width
 
 `generate` and CLI `--width` request a column count, not a bound: a token
-longer than the width overruns it (a Quassaunt node body reaches 180).
+longer than the width overruns it (a Quassaunt token reaches 530 characters
+at 12 random inputs).
 `describe(language).width_effect` identifies the three behaviours,
 including the languages it does not affect (`"none"`).
 
@@ -291,7 +292,7 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
   codel grid (codels are its blocks of pixels) anchored at the origin.
   `run(..., scale=N)` or `--scale N` overrides detection; use `scale=1` for
   native images whose blocks also fit a larger grid. Its committed example
-  uses 80-pixel codels (480×240).
+  uses 80-pixel codels (560×160).
 
 ### Dialect settings
 

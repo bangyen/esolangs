@@ -14,8 +14,8 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
-    "list of trees": ("_LAST", ()),
+    "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
+    "list of leaves": ("_RUNS", ()),
     "signed weights": ("signed_sums", ()),
     "state walk": ("machine", None),
 }

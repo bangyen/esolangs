@@ -5,16 +5,16 @@ Three programs race.  The weighted list: a read is ``k`` on a 1 and ``i`` on a
 each drops that many outputs and a printer meets the one at the sum.  The
 weights are the row number's bits, or
 :func:`~esolangs.generation.projection.signed_lookups`' where few sums settle the
-answer; a negative one's read drops on a 0.  The pair list: ``K^j`` of a selector
-meets one character per two rows.  The walk: a table few states answer repeats
-one step by a numeral.  A state is a function that picks its own entry, so the
-step picks the next state by it.
+answer; a negative one's read drops on a 0.  The quad list: ``K^j`` of a selector
+meets one element of one to five characters per four rows.  The walk: a table few
+states answer repeats one step by a numeral.  A state is a function that picks its
+own entry, so the step picks the next state by it.
 
 An ignored input is read past for four characters.
 
 Size:
-    At most T+35n-2 characters from n=3, the pair list's length.
-    n=10 random 1847: 1,372 chars, n=12 random 1847: 4,514 chars.
+    At most 1.5T+35n+61 characters from n=3, the quad list's length.
+    n=10 random 1847: 1,232 chars, n=12 random 1847: 3,755 chars.
     n=11 majority: 252 chars.
     A constant takes 4n+2 chars and 14n+2 machine steps.
 """
@@ -49,12 +49,34 @@ _CHOOSE = "``s``s``s`k@`k`d``c``s`?0c?1k"
 _TWICE = "``s``s`kski"
 #: ``e -> e v``: run the printer ``e``, leaving ``v`` to absorb what follows.
 _PRINT = "``si`kv"
-#: ``e -> `kv (.0 (e (`?1 s) (`?0 i e) (s P e)))``, P printing 1 and exiting on
-#: any argument: else ``.0`` prints 0 and ``kv`` absorbs every later element.
-#: Both ``?`` tests settle while the selector is built, on the last bit.
-_PAIR_SELECT = "``s`k`kv``s`k.0``s``s``si`k`?1s`?0i`s``s`ke.1"
-#: The answer to rows 0 and 1 of a pair, as the element that gives it.
-_PAIR_ELEMENT = {"00": "k", "01": "i", "10": "c", "11": "s"}
+#: The answers to four rows, as the element that gives them.
+_QUAD_ELEMENT = {
+    "0000": "v",
+    "1000": "`ki",
+    "0100": "k",
+    "1100": "`kc",
+    "0010": "`kk",
+    "1010": "d",
+    "0110": "`ks",
+    "1110": "s",
+    "0001": "?z",
+    "1001": "`sv",
+    "0101": "?1",
+    "1101": "``ssk",
+    "0011": "?0",
+    "1011": "i",
+    "0111": "c",
+    "1111": "`sk",
+}
+#: ``?0`` and ``?1`` compare the last bit; past a trailing ignored input, which
+#: replaces the character, these answer the same without it.
+_QUAD_BLIND = {"0011": "``sik", "0101": "``s`skk"}
+#: The four tests: ``test e P v`` runs P if element ``e`` answers 1 in that row.
+#: The second holds a continuation of its own application, so ``d`` delays it.
+_QUAD_TESTS = ("``si`s``svc", "`d```sc`s`skk", "``s``scsk", "``s`k``sssk")
+#: ``test -> e -> kv (.0 (test e P v))``, the test written between: P prints 1
+#: and exits, else ``.0`` prints 0 and ``kv`` absorbs every later element.
+_QUAD_SELECT = ("``s`k`kv``s`k.0``s``s", "`k``s`ke.1`kv")
 
 
 def _times(count: int) -> str:
@@ -81,26 +103,32 @@ def _weighted_list(lookup: WeightedLookup) -> str:
     return "`" * len(lookup.table) + reads + _PRINT + outputs
 
 
-def _pair_list(rows: str, n: int, essential: Sequence[int]) -> str:
-    """Apply ``K^j`` of a pair selector to one element per row pair.
+def _quad_list(rows: str, n: int, essential: Sequence[int]) -> str:
+    """Apply ``K^j`` of a selector to one element per four rows.
 
-    j is the row with its last input dropped, doubled at each earlier bit:
+    j is the row with its last two inputs dropped, doubled at each earlier bit:
     ``j -> 2j + b`` is ``f -> f . f . K^b``.  ``K x y = x``, so each element
     peels one K until the selector meets element j.  Every element runs:
     O(T) steps.  ``rows`` indexes the ``essential`` inputs; every other one
     is read past, a trailing one in front of the first element.
+
+    The last two inputs choose one of four tests.  A read's ``k`` or ``i``
+    applied to ``k i`` is ``k`` or `` `ki ``, which picks the first or the second
+    of two; ``S (S i (K a)) (K b)`` hands it such a two.
     """
     gaps = [b - a - 1 for a, b in zip([-1, *essential], [*essential, n], strict=True)]
     index = ""
-    for gap in gaps[:-2]:
+    for gap in gaps[:-3]:
         step = _READ_PAST * gap + _READ_K
         index = f"``s`k`{_TWICE}{index}{step}" if index else step
-    elements = [_PAIR_ELEMENT[rows[r : r + 2]] for r in range(0, len(rows), 2)]
+    high, low = (f"``{_READ_PAST * gap}{_READ_K}ki" for gap in gaps[-3:-1])
+    tests = [f"``s``si`k{_QUAD_TESTS[r + 1]}`k{_QUAD_TESTS[r]}" for r in (2, 0)]
+    answers = _QUAD_ELEMENT | (_QUAD_BLIND if gaps[-1] else {})
+    elements = [answers[rows[r : r + 4]] for r in range(0, len(rows), 4)]
     return (
         "`" * len(elements)
-        + (f"`{index}" if index else "")
-        + _READ_PAST * (gaps[-2] + 1)
-        + _PAIR_SELECT
+        + f"`{index}"
+        + f"```{high}{''.join(tests)}{low}".join(_QUAD_SELECT)
         + _READ_PAST * gaps[-1]
         + "".join(elements)
     )
@@ -144,7 +172,8 @@ def unlambda(truth_table: str) -> str:
         )
         if len(lookup.table) <= len(truth_table)
     ]
-    routes.append(_pair_list(read_at(truth_table, used, n), n, used))
+    if len(used) > 2:
+        routes.append(_quad_list(read_at(truth_table, used, n), n, used))
     if found := machine(truth_table):
         routes.append(_walk(found, n))
     return min(routes, key=len)

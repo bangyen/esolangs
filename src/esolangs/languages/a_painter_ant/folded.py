@@ -2,11 +2,12 @@
 
 The first ``k`` inputs lift the ant to one of ``Y = 2^k`` levels, two rows
 apart, and the others set its column among ``X``.  The program then walks every
-ant through the table, a level a pass, west and east in turn, so an ant on
-level ``j`` crosses cell P on pass ``j``, at its own column's step.  There the
-one white cell A, just north of P, catches an ``N``: the program has one after
-the step of each row with the marked bit, so that ant hops up a row and walks
-on beside the rest.  A row with the other bit needs no letter.
+ant through the table, two levels a pass, west and east in turn, so an ant on
+level ``2j`` crosses the cell south of A on pass ``j``, and one on level ``2j+1``
+the cell north of it, each at its own column's step.  A is the one white cell
+there: after a step an ``N`` lifts the lower ant onto it if its row is a one, and
+an ``S`` drops the upper ant, and that ant walks on a row off beside the rest.
+Neither letter moves the other ant, and a row of a zero needs none.
 
 Ants now rest on even rows, or on odd ones if they hopped.  Two white walls, a
 cell a level each and one column apart, stop both kinds, and the last letters
@@ -16,7 +17,7 @@ first pass starts painting; each painted cell is entered by a pair such as
 ``nN``, which steps once whatever its colour, so a pass repaints the same cells.
 
 Size:
-    T chars for the steps and one a row of a one; 5X + 15Y to set
+    T/2 chars for the steps and one a row of a one; 5X + 15Y to set
     the index, paint and gather, near 17 sqrt T.
 """
 
@@ -35,14 +36,14 @@ def levels(essential: int) -> int:
 def folded(
     weights: Sequence[int], table: str, slot: InputSlot
 ) -> list[TemplateToken] | None:
-    """Lay the scan out, or None below three live inputs."""
+    """Lay the scan out, or None below five live inputs: the passes must be even."""
     u = sum(map(bool, weights))
-    if u < 3:
+    if u < 5:
         return None
     k = levels(u)
     rows, cols = 1 << k, 1 << (u - k)
     # Both kinds rest one column west of the walls' nearer one.  C lies west of
-    # the walls, and a wall cell above the top level holds its hops.
+    # the walls.
     start = "sw" + "s" * (2 * rows - 1) + "sSPe" + "nNP" + "neEPnwWP" * rows
     out: list[TemplateToken] = [start + "n" + "e" * (cols + 1)]
     # Paint A, then go to the lane, a row north of the top level's scan row and
@@ -63,12 +64,20 @@ def folded(
             out += ["nNPwWPEs", slot, "w" * step + "sn"]
         rank += 1
     out.append("s")
-    for level in range(rows):
-        east = level & 1
-        row = table[level * cols : (level + 1) * cols][:: -1 if east else 1]
-        walk = "we"[east]
-        out.append("".join(walk + "N" * (bit == "1") for bit in row))
+    for level in range(0, rows, 2):
+        east = level & 2
+        lower, upper = (
+            table[at * cols : (at + 1) * cols][:: -1 if east else 1]
+            for at in (level, level + 1)
+        )
+        walk = "we"[east >> 1]
+        out.append(
+            "".join(
+                walk + "N" * (low == "1") + "S" * (up == "1")
+                for low, up in zip(lower, upper, strict=True)
+            )
+        )
         # One step more, so that no ant comes down onto A.
-        out.append(walk * (level < rows - 1) + "ss")
+        out.append(walk + "ssss")
     out.append("w" * (2 * cols + 1) + "WnW")
     return out

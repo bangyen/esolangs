@@ -51,14 +51,27 @@ blind_reimplementation = 2026-11-01
 kind = "replay"
 baseline_revision = "c7e6a0885bb525892c9db8da0d3f05fb0ae9562d"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6794, after = 1938, unit = "chars" }
+source = { before = 6794, after = 1274, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
-notes = "A stored lookup races the tree and shared routes: the top max(1,(k-2)//2) essential inputs branch in code from prefix cells, each arm writing only its block and ending on a fresh cell marked 1 on the one-arm (the only cell its closing braces test); the rest walk 2^place cells with a move idiom that on a 1 moves and marks its fresh landing cell, so walk bits are prefix XORs of the inputs and the block is stored in Gray order. 200 seeded random tables (notes/rg/bar.py): 167,066 -> 70,203 chars at n=7 (58.0%), 333,393 -> 119,317 at n=8 (64.2%); n=16 random 1847 reaches 100,971. The depth is the shortest on 30 random tables an arity from n=3 to 16 (notes/rg/proto2.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; storing the block unpermuted fails 53/100 rows."
+notes = "A stored lookup races the tree and the signed sums: the first essential inputs branch in code from prefix cells, each arm writing only its block and ending on a fresh cell marked 1 on the one-arm, the only cell its closing braces test; the rest walk 2^place cells with a move idiom that on a 1 moves and marks its fresh landing cell, so walk bits are prefix XORs of the inputs and the block is stored in Gray order. Storing the block unpermuted fails 53/100 rows. Its cells hold two rows each since [ablations.two_rows_a_cell_20261225]."
+
+[ablations.two_rows_a_cell_20261225]
+kind = "replay"
+baseline_revision = "bb1ea50faa9941a9cad7cbff2a3e57267381a974"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1938, after = 1274, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.retrograde.generator:retrograde_request"
+notes = "The lookup stored a row a cell. An input now turns the program back over the blocks on a 1, so a cell written with nothing, *, / or \\ holds one row after one pass and another after two. 0.662 on three random tables at n=10, 0.621 at n=12, 0.602 at n=14, 0.592 at n=16, 0.841 over the 12 benchmark tables, none longer; every n=3 table 12,925 -> 13,072 chars. An n=12 run takes 994 steps, 567 before."
 
 [interpreter_ablations]
 archive_refs = [
@@ -77,7 +90,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1938
+size = 1274
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
@@ -87,14 +100,14 @@ version = 3
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 
 [resource_evidence.execution]
-# A lookup runs 8 commands a branch, its 2^(M+1)-command leaf and 8+2^k a
-# walked input, with M about n/2: O(sqrt T).
+# A lookup runs 8 commands a branch, its leaf of at most 2^(M+1) commands twice
+# and 8+2^k a walked input, with M about n/2: O(sqrt T).
 growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
 # Only cells 0..n write in the tree; a lookup's right mask ends below
-# 2^(M+1)+2B-1.
+# 2^(M+1)+2B+3.
 growth = "linear"
 unit = "bits"
 

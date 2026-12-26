@@ -55,5 +55,4 @@ ROUTES = {
     "shared subtrees": ("subtree_ids", _unshared),
     "chunks": ("_packed_back", None),
     "state walk": ("grid_walks", ()),
-    "paired ends": ("walk._paired_ends", lambda inputs: inputs[::-1]),
 }

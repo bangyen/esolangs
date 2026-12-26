@@ -27,8 +27,9 @@ Decisions:
 from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
-from esolangs.generation.projection import essential_inputs, read_at, signed_sum
+from esolangs.generation.projection import read_at, readings, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -145,16 +146,17 @@ def whitespace(truth_table: str) -> str:
     power by 1+x. Final line feeds are command tokens and must be preserved.
     """
     n = _validate_truth_table(truth_table)
-    essential = essential_inputs(truth_table, n)
-    if not essential:
-        literal = _push(int(truth_table[0]))
+    if (constant := constant_output(truth_table)) is not None:
+        literal = _push(int(constant))
         return literal + (_DUP + _READ_NUM) * n + _OUT_NUM + _END
-    table = read_at(truth_table, essential, n)
-    programs = [
-        _divided(table, dict.fromkeys(essential, _DUP + _MUL + _scaled(1)), n),
-        _summed(table, essential, n),
-        _walked(table, essential, n),
-    ]
+    programs: list[str | None] = []
+    for used in readings(truth_table, n):
+        table = read_at(truth_table, used, n)
+        programs += [
+            _divided(table, dict.fromkeys(used, _DUP + _MUL + _scaled(1)), n),
+            _summed(table, used, n),
+            _walked(table, used, n),
+        ]
     return min(filter(None, programs), key=len)
 
 

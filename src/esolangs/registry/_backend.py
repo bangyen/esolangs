@@ -30,7 +30,8 @@ class Shape(StrEnum):
 
     #: A decision tree: a table that ignores an input folds that subtree.
     TREE = "tree"
-    #: A sum over the essential inputs: a degenerate table is a smaller one.
+    #: No shared subtrees -- a sum, or a stored table: an ignored input is
+    #: dropped, so a degenerate table is a smaller one.
     REDUCING = "reducing"
     #: Branch-free: every table of one arity renders to about one length.
     LOOKUP = "lookup"

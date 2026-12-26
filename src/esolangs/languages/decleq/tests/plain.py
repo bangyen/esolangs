@@ -61,5 +61,7 @@ ROUTES = {
     "shared subtrees": ("subtree_ids", _unshared),
     "signed weights": ("signed_lookups", []),
     "packed words": ("Lookup.emit", ...),
+    "four-row words": ("_WORDS", (8,)),
+    "eight-row words": ("_WORDS", (4,)),
     "state walk": ("machine", None),
 }

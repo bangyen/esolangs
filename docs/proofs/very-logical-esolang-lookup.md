@@ -1,35 +1,42 @@
 # Very logical esolang: stored lookup
 
-`lookup(table)` emits, in CC syntax, `N STEP FINAL B I E`, where:
+`lookup(table)` emits, in CC syntax, `CHAIN STEP B I E (?C)C10?C`, where:
 
-- `E` holds the entries over the essential inputs in row order, `1`/`0`,
+- `E` holds an entry every two rows of the inputs that count, in row order,
   one char each.
-- `N` is the Church numeral n.
+- `CHAIN f = f (.. (f FINAL))`, n - 1 of `f`.
 - `STEP k p s = k (DBL p) (p (λu. p (λv. ? v u) s) s)`.
-- `DBL p k f = p (λg. p k g) f`.
+- `DBL p k = p (p k)`.
 - `FINAL p s = p I s`.
 
 The basis (C, G, I, L, O) has no K, so every term is λI: each bound
 variable is used. Only `?` discards, and it discards the unread half. The
 absorber `P_m k f x_1..x_m = k (f x_1..x_m)` starts as `P_1 = B`. Each
 level packs each half of its entries into a closure and reads with
-`? v u`. `FINAL` spends the last absorber, `P_T I s`, instead of dropping
-it. The chosen bare entry prints its bit.
+`? v u`. `FINAL` spends the last absorber, `P_m I s`, instead of dropping
+it.
 
-Church zero `λf x. x` would drop `f`, so numerals start from `I` (one) and
-`2 = W B`. `N` is the shortest spelling by successor, product `B a b` and
-power `a b = b^a`. No step shrinks a value, so intermediates stay at most
-n. At n=8 that is `B 2 (2 2)`, 105 chars.
+`CHAIN` is `CI FINAL` for one `f`, and `O m f = f (m f)` adds one.
 
-The size is T + |N| + 283 on every table using all inputs, against the
-tree's 4T - 1. The lookup wins from n = 8.
+The entry chosen heads `(?C) C 1 0 ? C`. It reads the last input as b, then
+prints, and one read past the end drops the bit not printed:
+
+- `I`: `?CC 1 0 ?C` is `C 1 0 ?C` for either b, then `1 ? 0 C`: 1.
+- `O`: `C (?CC) 1 0 ?C = ?CC 0 1 ?C`, then `0 ? 1 C`: 0.
+- `L`: `?C (CC) 1 0 ?C`. On 1 as `I`; on 0 `C C 1 0 ?C = C 0 1 ?C`: b.
+- `?`: on 0 `C 1 0 ?C`, as `I`; on 1 `?C 1 0 ?C`, whose read is past the
+  end, so `I 0 ?C`: not b.
+
+The size is T/2 + 3n + 265 on every table using all inputs, against the
+tree's 2T + 9 with the same entries for leaves. The lookup wins from n = 8.
 
 `? I I` reads a bit and continues as `I`, so ignored inputs fold as
 follows:
 
-- An ignored input before the first essential one is a `?II` prefix.
-- After ignored last inputs the entries are `I`/`C`, picking from `10` behind
-  a `?II` each, so nothing prints before the last read.  One read past the
-  input's end drops the bit not picked.  46 characters at one such input.
-- A middle ignored input is a level `IGN k p s = k p (p (? I I) s)`. The
-  chain is abstracted over STEP with C, B and `W (G N rest)`.
+- An ignored input before the first that counts is a `?II` prefix.
+- A later one is a level `IGN k p s = k p (p (? I I) s)`: `B IGN CHAIN` for
+  the chain so far.
+- If the last input is ignored, `E` holds `I`/`C` for every row, the chain
+  has a level for every input that counts, and `(?CC)10?C` follows, `?CC`
+  behind a `?II` for each further ignored last input. `I` heads
+  `C 1 0 ?C` after the reads and prints 1; `C` leaves `C 0 1 ?C`, 0.

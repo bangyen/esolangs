@@ -2,20 +2,20 @@ r"""B-tapemark Boolean program generator: a decision tree, a lookup or a walk.
 
 The tree has a halt a leaf.  The lookup leaves the table in the program and
 moves the program grid's marker over it from a program the stages write on the
-second grid (:mod:`.in_place`); in the default dialect a cell may hold two rows,
-the first input's both answers.  Under ``swap_marker='old'`` the tree serves one
+second grid (:mod:`.in_place`); in the default dialect a cell may hold four rows,
+as a letter.  Under ``swap_marker='old'`` the tree serves one
 and two inputs, where it is smaller, and the lookup the rest.  The default
 dialect takes the least area of the lookup from two inputs and a walk, else the
 tree: a table few states answer loops over a block of cells a state
-(:mod:`.walk`): n=12 two adjacent ones 368 cells against 4,860.  Constants read
-every input and print a literal.
+(:mod:`.walk`): n=12 two adjacent ones 368 cells against 3,836 (2026-12-26).
+Constants read every input and print a literal.
 
 Size:
     The default dialect (swap_marker='new'), in cells unless noted:
     O(T) for the lookup, O(n) for a fixed machine's walk, O(T log T) for the tree.
     Constants: 2n + 2 cells in one row.
-    n=8 and: 242 chars; n=10 parity: 297 chars; n=10 random 1847: 2,203 chars;
-    n=14 random 1847: 13,595 chars; n=16 random 1847: 39,327 chars
+    n=8 and: 242 chars; n=10 parity: 297 chars; n=10 random 1847: 2,093 chars;
+    n=14 random 1847: 7,248 chars; n=16 random 1847: 21,784 chars
     Under ``old`` too the lookup is O(T): 1.33 cells a row at n=14, the tree 154.
 
 Decisions:
@@ -28,7 +28,7 @@ from __future__ import annotations
 from esolangs.generation.grid import grid_area, grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, input_weights
+from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark.builder import Builder
@@ -100,10 +100,11 @@ def b_tapemark(
         return _constant(answer, n, width)
     candidates = []
     old = swap_marker == "old"
-    lookup = input_weights(truth_table, n, essential=essential_inputs(truth_table, n))
     # The tree is smaller at one input, and under ``old`` over all at two.
-    if n > 1 + old and (layout := placed(lookup, width, balance=balance, old=old)):
-        candidates.append(layout)
+    for used in readings(truth_table, n) if n > 1 + old else ():
+        lookup = input_weights(truth_table, n, essential=used)
+        if layout := placed(lookup, width, balance=balance, old=old):
+            candidates.append(layout)
     if not old:
         best = min(map(grid_area, candidates), default=1 << 30)
         candidates += walks(truth_table, n, best, balance=balance)

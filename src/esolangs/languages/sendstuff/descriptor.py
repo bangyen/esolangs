@@ -33,8 +33,9 @@ def _backend() -> BackendDefinition:
 #: A run of digits may come from several macros: no break falls between them, or
 #: at either end of their bodies.
 WORDS = (
-    r"@(?:S|[rp][0-9]+)\([^()]*\)|(?:[0-9%]*!(?:S|r0*%?)(?: [0-9%])?)+"
-    r"|![A-Za-z0-9]+(?: ?:;)|[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]"
+    r"@(?:S|p[0-9]+|[mn]?0*)\([^()]*\)"
+    r"|(?:[0-9%]*!(?:S|[mn]?(?:0+|%))(?: ?:[^;()]*;| [0-9%])?)+"
+    r"|![A-Za-z0-9]+ ?:[^;()]*;|[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]"
 )
 
 

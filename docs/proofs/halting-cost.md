@@ -193,8 +193,8 @@ into a cycle of `q` states where it falls by 1 a tick, has a crossing each round
 is 444 in 4,000 ticks. With the larger bound the copies meet. No COD program that does this is known.
 
 The test checks `decide` against runs of 140 random programs and 5 compiled ones, with
-inputs up to 8,000, also mostly with `S + 1` for `B`, as the answer is right for any `B`. The control jumps past crossings and gets 5 wrong. Five
-compiled programs take 18 loops at every input size from 10^10 to 10^300. Programs whose
+inputs up to 8,000, also mostly with `S + 1` for `B`, as the answer is right for any `B`. The control jumps past crossings and gets 5 wrong. Four
+compiled programs take at most 10 loops each at inputs near 10^10 and 10^300. Programs whose
 value cycles 0, 1, 2 take a loop per lap with `B = 1`. The loop count is also checked on
 random counter machines, with the two cycles above as the control.
 

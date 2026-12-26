@@ -6,7 +6,7 @@ import esolangs
 from esolangs.generation.machine import machine
 from esolangs.languages.shakespeare.generator import _HEAD, _cast_pool
 from esolangs.languages.shakespeare.interpreter import run
-from esolangs.languages.shakespeare.stored import stored_play
+from esolangs.languages.shakespeare.stored import PRIMES, stored_play
 from esolangs.languages.shakespeare.walk import walk_play
 from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
@@ -62,11 +62,14 @@ def test_words_skip_ignored_inputs() -> None:
     rng = random.Random(2)
     for n in (2, 4, 7):
         table = format(rng.getrandbits(1 << n) | 1, f"0{1 << n}b")
-        assert _wrong_rows(table, stored_play(table, [True] * n, _cast_pool())) == 0
         half = len(table) // 2
         doubled = table[:half] * 2 + table[half:] * 2
-        play = stored_play(table, [True, False, *[True] * (n - 1)], _cast_pool())
-        assert _wrong_rows(doubled, play) == 0
+        for size in PRIMES:
+            play = stored_play(table, [True] * n, _cast_pool(), size)
+            assert _wrong_rows(table, play) == 0
+            used = [True, False, *[True] * (n - 1)]
+            play = stored_play(table, used, _cast_pool(), size)
+            assert _wrong_rows(doubled, play) == 0
 
 
 def test_one_scene_walks_every_input() -> None:

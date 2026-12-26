@@ -1,11 +1,9 @@
 """Tests for the Caballo Boolean generator."""
 
-from itertools import pairwise
-
 import pytest
 
 import esolangs
-from esolangs.languages.caballo.generator import paired_lookup, walk
+from esolangs.languages.caballo.generator import segment_lookup, walk
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -43,26 +41,20 @@ def _check_constants() -> None:
 
     assert (
         sum(len(esolangs.generate("Caballo", f"{v:08b}").source) for v in range(256))
-        == 12385
+        == 13099
     )
 
 
 @pytest.mark.medium
-def test_the_paired_lookup_answers_with_inputs_ignored_anywhere() -> None:
-    """Every change of a pair, with pops before, among and after the reads."""
-    # 00 10 01 00 11 01 10 00, then 01 11 10 11 00 01 01 00: all eight changes.
+def test_the_segment_lookup_answers_with_inputs_ignored_anywhere() -> None:
+    """Two segments, with pops before, among and after the reads."""
     small = "00100100110110000111101100010100"
-    pairs = [small[i : i + 2] for i in range(0, 32, 2)]
-    changes = {
-        (int(b[0]) - int(a[0]), int(b[1]) - int(a[1])) for a, b in pairwise(pairs)
-    }
-    assert len(changes - {(0, 0)}) == 8
     for used, n in (((0, 1, 2, 3, 4), 5), ((1, 2, 4, 5, 7), 9)):
         table = "".join(
             small[int("".join(f"{row:0{n}b}"[i] for i in used), 2)]
             for row in range(1 << n)
         )
-        program = paired_lookup(table)
+        program = segment_lookup(table)
         assert program is not None
         for row in range(0, 1 << n, 1 if n == 5 else 5):
             stdin = esolangs.encode_inputs("Caballo", [int(c) for c in f"{row:0{n}b}"])

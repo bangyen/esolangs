@@ -6,10 +6,11 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
+from esolangs.generation.remainder import codes
 from esolangs.languages.super_snusp import generator as boolean
 from esolangs.languages.super_snusp.generator import super_snusp
 from esolangs.languages.super_snusp.interpreter import _Machine
-from esolangs.languages.super_snusp.walk import walked
+from esolangs.languages.super_snusp.walk import _STATES, walked
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
@@ -182,13 +183,13 @@ def test_stacked_operands_survive_every_layout() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 10835
+    assert three_input_corpus_size("Super SNUSP") == 10530
 
 
 def test_walks_run_the_loop_once_an_input() -> None:
     for rule, sizes in (
-        (lambda row: row & row >> 1 > 0, (47, 49)),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (68, 68)),
+        (lambda row: row & row >> 1 > 0, (48, 50)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (74, 74)),
     ):
         for n, size in zip((8, 12), sizes, strict=True):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
@@ -203,3 +204,11 @@ def test_walks_run_the_loop_once_an_input() -> None:
                 io = ReadFirstIO(f"{row:0{n}b}", expected=n)
                 measure_run(_Machine(code.splitlines(), io))
                 assert io.getvalue() == table[row]
+
+
+@pytest.mark.slow
+def test_every_machine_walked_gets_its_codes() -> None:
+    """The pass up the odd numbers ends at every count of states tried."""
+    for states in range(2, _STATES + 1):
+        for accepting in range(1, states):
+            assert len(codes(states, accepting, 48)) == states

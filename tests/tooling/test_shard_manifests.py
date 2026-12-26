@@ -52,6 +52,20 @@ def test_complete_shards_include_serial_exclusion(tmp_path) -> None:
     check(paths, ["a", "b", "serial"], "slow", 2)
 
 
+@pytest.mark.parametrize("key", ["attempt", "commit"])
+def test_a_shard_may_be_rerun_but_not_on_another_commit(tmp_path, key) -> None:
+    paths = evidence(tmp_path)
+    for path in (paths[1], paths[1].parent / "test-durations.json.meta.json"):
+        record = json.loads(path.read_text())
+        record["run"][key] = "2"
+        path.write_text(json.dumps(record))
+    if key == "attempt":
+        check(paths, ["a", "b", "serial"], "slow", 2)
+    else:
+        with pytest.raises(ValueError, match="mixed shard run identities"):
+            check(paths, ["a", "b", "serial"], "slow", 2)
+
+
 @pytest.mark.parametrize(
     "fault",
     [

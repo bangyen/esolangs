@@ -1,15 +1,15 @@
 """Shakespeare Boolean program generator: the table on a stack.
 
 Ford recalls the table's entries, pushed last row first, while Ajax counts the
-row down.  The shortest of that and three more plays ships: words of five rows
-on the stack (``stored.py``), and a scene for every input, or for every pair of
-two numbers' bits in step, that walks a state machine (``walk.py``).
+row down.  The shortest of that and four more plays ships: words of four rows
+or six on the stack (``stored.py``), and a scene for every input, or for every pair
+of two numbers' bits in step, that walks a state machine (``walk.py``).
 
 No space follows a full stop, and the cast take the shortest names.
 
 Size:
-    n=10 random 1847: 7,144 chars, n=12 random 1847: 16,682 chars.
-    O(T) characters: a word of five rows takes at most 111; n=4 parity: 564 chars.
+    n=10 random 1847: 5,021 chars, n=12 random 1847: 14,360 chars.
+    O(T) characters: a word of six rows takes at most 136; n=4 parity: 564 chars.
 """
 
 from __future__ import annotations
@@ -21,9 +21,9 @@ from pathlib import Path
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine, paired
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import read_at, readings
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.shakespeare.stored import LISTEN, reads, stored_play
+from esolangs.languages.shakespeare.stored import LISTEN, PRIMES, reads, stored_play
 from esolangs.languages.shakespeare.walk import halves_play, walk_play
 from esolangs.runtime._program import Program
 
@@ -49,12 +49,16 @@ def shakespeare(truth_table: str) -> str:
     if (answer := constant_output(truth_table)) is not None:
         noun = "joy" if answer == "1" else "zero"
         return f"{_HEAD}Ajax:{LISTEN * n}You are {noun}.Open your heart."
-    essential = essential_inputs(truth_table, n)
-    table = read_at(truth_table, essential, n)
-    used = [position in essential for position in range(n)]
-    plays = [_recalled(table, used), stored_play(table, used, _cast_pool())]
-    if (found := machine(table)) is not None:
-        plays.append(walk_play(found, n, essential, _HEAD))
+    plays = []
+    # Equal rows can make fewer words or a smaller machine: a random table of seven
+    # inputs, one ignored, takes 1,493 chars without it and 1,336 with it.
+    for kept in readings(truth_table, n):
+        table = read_at(truth_table, kept, n)
+        used = [position in kept for position in range(n)]
+        plays.append(_recalled(table, used))
+        plays += [stored_play(table, used, _cast_pool(), size) for size in PRIMES]
+        if (found := machine(table)) is not None:
+            plays.append(walk_play(found, n, kept, _HEAD))
     if (found := paired(truth_table, n)) is not None:
         plays.append(halves_play(found, n, _HEAD))
     return min(plays, key=len)

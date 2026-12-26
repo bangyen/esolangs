@@ -74,3 +74,26 @@ def test_every_route_answers_every_row() -> None:
         assert_every_row("Chicken", table, program=program)
     for wide in (table + table, "".join(bit * 2 for bit in table)):
         assert_every_row("Chicken", wide)
+
+
+@pytest.mark.medium
+def test_a_scanned_table_answers_from_either_first_row() -> None:
+    """The scan starts one row early when row 0 is a 1, and a short input reads 0s."""
+    from esolangs.languages.chicken.generator import _scan
+
+    used = list(range(10))
+    assert _scan("01" * 256, used[:9]) is None
+    assert _scan("01" * 512, [*used[1:], 10]) is None
+    table = "0110100110110010111" * 53 + "01101100011101001"
+    for rows in (table, "1" + table[1:]):
+        program = _scan(rows, used)
+        assert program is not None
+        program = program.removesuffix("\n")
+        for row in (0, 1, 2, 3, 511, 512, 513, 1022, 1023, *range(5, 1000, 97)):
+            text = f"{row:010b}"
+            result = run("Chicken", program, stdin=text, timeout=20)
+            assert result.output == rows[row]
+        for prefix in ("", "0", "1", "011"):
+            row = int(prefix.ljust(10, "0"), 2)
+            result = run("Chicken", program, stdin=prefix, timeout=20)
+            assert result.output == rows[row]

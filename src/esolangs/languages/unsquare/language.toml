@@ -7,7 +7,7 @@ admitted = 2021-05-25T18:40:26-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the first (n-3)//2 essential reads branch on a half of the table, each branch pushes one O/I per row, reversed, and the remaining reads pop their bit's weight in cells off the top of it"
+qualification = "the first essential read is doubled, the next (n-4)//2 branch on a half of the table, each branch pushes one cell per two rows, reversed, and the remaining reads pop their bit's weight in cells off the top of it"
 
 [schemes]
 folds_without_tree = true
@@ -25,6 +25,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.two_rows_a_cell_20261225]
+kind = "replay"
+baseline_revision = "a69f725f9f8223f597b40c7868194269c7878995"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1346, after = 920, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.unsquare.generator:unsquare_request"
+notes = "A row was a push. The accumulator now holds twice the first essential input while the table is pushed, so O, I, P and P after a - are the four pairs of answers, a cell being 1 where it is not 0. 0.686 on three random tables at n=10, 0.655 at n=12, 0.635 at n=14, 0.632 at n=16, 0.872 over the 36 benchmark tables, none longer, nor any table to n=3. An n=12 run takes 1,278 steps, 1,482 before."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -65,7 +78,7 @@ construction = "esolangs.languages.unsquare.generator:unsquare_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1346
+size = 920
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unsquare.generator:unsquare_request"
@@ -75,13 +88,13 @@ version = 3
 construction = "esolangs.languages.unsquare.generator:unsquare_request"
 
 [resource_evidence.execution]
-# A leaf of S cells pushes in at most 3S commands and pops in S, S about sqrt
+# A leaf of S cells pushes in at most 2S + 1 commands and pops in S, S about sqrt
 # T; each read costs a constant.
 growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A leaf and the next byte read peak at B+6 stack bits, B = 2^(n-d); offsets
+# A leaf of 2^(n-d-1) cells of at most 2 bits and a sign, and the byte read; offsets
 # fit n bits.
 growth = "linear"
 unit = "bits"
@@ -99,4 +112,4 @@ tests = [
 ]
 
 [catalogue]
-folding_constant = "there is no tree to fold; the table is one push an entry, so a constant half costs what random does (442 chars at n=8), and a constant table prints its answer (26 or 44)"
+folding_constant = "there is no tree to fold; the table is one push for two entries, so a constant half costs near what random does (299 chars against 330 at n=8), and a constant table prints its answer (26 or 44)"

@@ -47,7 +47,12 @@ far under $X/8.4$. It need not: the condition puts $q\alpha$ modulo one in an
 arc of length about $0.72q/X$. By equidistribution its solutions with $q$ in
 any fixed fraction of $(0,X/8.4]$ have positive density, and those with a
 common prime $\ell$ are at most $1/\ell^2$ of them, $\sum_\ell1/\ell^2<0.453$.
-The build takes the greatest; `test_slotted_walks_never_repeat` replays them.
+So the arc's first fraction on the Stern-Brocot tree, $p_0/q_0$, has
+$q_0\le X/8.4$. The build adds it to a neighbour on the tree as often as $q$
+stays under $X/8.4$. The sums are in lowest terms and pass half of $X/8.4$, or
+$q_0$ does. One lies $1/(qq_0)$ from $p_0/q_0$, on the side with half of the
+arc's $0.72/X$, so in the arc once $q_0\ge47$, which it is for all large $X$.
+`test_slotted_walks_never_repeat` replays them.
 
 ## Size
 
@@ -58,7 +63,7 @@ The build takes the least estimate over $m$, which is no
 larger than a constant times that. Every command runs once, so a run is
 $O(L)$ commands and jumps.
 
-A packed program races these two. Its words take $3T/4$ characters and
-$T/256$ commands, on a steered walk whose loop, met 64 times, builds a fixed
-number of arrays. Being raced, it ships only where it is shorter, so the bound
+A packed program races these two. Its words take at most $5T/8$ characters and
+$T/256$ commands, on a steered walk whose loop in a loop, met at most 8,192
+times, builds at most 32 arrays of 384 cells. Being raced, it ships only where it is shorter, so the bound
 stands.

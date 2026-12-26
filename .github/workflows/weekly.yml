@@ -258,6 +258,32 @@ jobs:
         if-no-files-found: ignore
         retention-days: 14
 
+  # The `by-hand` band: scaling, execution and workspace claims over every
+  # generator, too slow per push.  Local seconds are linearity 110 (CPU),
+  # workspace 140 and execution 300, and runners are ~2.5x slower, so the two
+  # large proofs get a leg each; the third takes whatever is left, new proofs
+  # included.
+  deep-proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        proofs:
+          - "--only execution"
+          - "--only workspace"
+          - "--skip execution --skip workspace"
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Set up Python
+      uses: ./.github/actions/setup
+      with:
+        python-version: "3.14"
+    - name: Run one part of the by-hand band
+      run: uv run python -m tests.proofs.deep by-hand ${{ matrix.proofs }}
+
   maintenance:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -390,10 +416,3 @@ jobs:
         test -f .coverage.deadcode-5
         uv run coverage combine .coverage.deadcode-0 .coverage.deadcode-1 .coverage.deadcode-2 .coverage.deadcode-3 .coverage.deadcode-4 .coverage.deadcode-5
         uv run python scripts/deadcode.py --data .coverage
-
-  # Off the per-push path: macOS runners stalled there (see ci.yml).
-  macos:
-    uses: ./.github/workflows/platforms.yml
-    with:
-      distribution-os: '["macos-latest"]'
-      execution-os: '["macos-latest"]'

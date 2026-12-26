@@ -360,6 +360,17 @@ class TestMachine:
             machine.step()
         return seen
 
+    def test_a_value_completes_any_number_of_calls_at_once(self) -> None:
+        """The last ``1`` completes 3,000 ``^`` in a step; 600 overflowed the stack."""
+        code = "% 0 " + "^ 1 " * 3000 + "1\n$\n"
+        machine = _Machine(code, ScriptedIO("0\n"))
+        while not machine.halted:
+            machine.step()
+        io = ScriptedIO("0\n")
+        run(code, io)
+        assert machine.output == 1
+        assert io.getvalue() == "1"
+
     def test_snapshot_separates_the_state_it_claims_to_carry(self, monkeypatch) -> None:
         """Each field matters, so a run's states are all distinct."""
         assert self._states("f x | x 0\nf 1\n$\n") != self._states(

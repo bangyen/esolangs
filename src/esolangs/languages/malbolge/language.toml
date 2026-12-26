@@ -22,18 +22,18 @@ output_size = "Linear"
 evidence = "docs/proofs/index.md#malbolge-bound"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8470, "1" = 8470, "2" = 8470, "3" = 8470, "4" = 8470, "5" = 8470, "6" = 8360, "7" = 8360 }, source_units = 9883 }
-"00001100" = { commands_by_row = { "0" = 8470, "1" = 8470, "2" = 8470, "3" = 8470, "4" = 8474, "5" = 8474, "6" = 8470, "7" = 8470 }, source_units = 9883 }
-"00110110" = { commands_by_row = { "0" = 8470, "1" = 8470, "2" = 8474, "3" = 8474, "4" = 8360, "5" = 8360, "6" = 8479, "7" = 8479 }, source_units = 9883 }
-"0110" = { commands_by_row = { "0" = 8410, "1" = 8410, "2" = 8529, "3" = 8529 }, source_units = 9883 }
-"01101001" = { commands_by_row = { "0" = 8360, "1" = 8360, "2" = 8479, "3" = 8479, "4" = 8479, "5" = 8479, "6" = 8360, "7" = 8360 }, source_units = 9883 }
-"0110100110010110" = { commands_by_row = { "0" = 8329, "1" = 8329, "2" = 8448, "3" = 8448, "4" = 8448, "5" = 8448, "6" = 8329, "7" = 8329, "8" = 8448, "9" = 8448, "10" = 8329, "11" = 8329, "12" = 8329, "13" = 8329, "14" = 8448, "15" = 8448 }, source_units = 9883 }
-"1101001101101101" = { commands_by_row = { "0" = 8443, "1" = 8443, "2" = 8329, "3" = 8329, "4" = 8439, "5" = 8439, "6" = 8443, "7" = 8443, "8" = 8329, "9" = 8329, "10" = 8448, "11" = 8448, "12" = 8443, "13" = 8443, "14" = 8329, "15" = 8329 }, source_units = 9883 }
-"11111110" = { commands_by_row = { "0" = 8474, "1" = 8474, "2" = 8474, "3" = 8474, "4" = 8474, "5" = 8474, "6" = 8479, "7" = 8479 }, source_units = 9883 }
+"00000001" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
+"00001100" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
+"00110110" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
+"0110" = { commands_by_row = { "0" = 1215, "1" = 1215, "2" = 1215, "3" = 1215 }, source_units = 1338 }
+"01101001" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
+"0110100110010110" = { commands_by_row = { "0" = 1124, "1" = 1124, "2" = 1124, "3" = 1124, "4" = 1124, "5" = 1124, "6" = 1124, "7" = 1124, "8" = 1124, "9" = 1124, "10" = 1124, "11" = 1124, "12" = 1124, "13" = 1124, "14" = 1124, "15" = 1124 }, source_units = 1265 }
+"1101001101101101" = { commands_by_row = { "0" = 1124, "1" = 1124, "2" = 1124, "3" = 1124, "4" = 1124, "5" = 1124, "6" = 1124, "7" = 1124, "8" = 1124, "9" = 1124, "10" = 1124, "11" = 1124, "12" = 1124, "13" = 1124, "14" = 1124, "15" = 1124 }, source_units = 1265 }
+"11111110" = { commands_by_row = { "0" = 1178, "1" = 1178, "2" = 1178, "3" = 1178, "4" = 1178, "5" = 1178, "6" = 1178, "7" = 1178 }, source_units = 1302 }
 
 [catalogue]
-folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (11,666 characters at n=12, 59,049 at n=17)"
-folding_ignored = "every nonconstant table takes 59,043 characters at n=15 and 16; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
+folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (4,375 characters at n=12, 59,049 at n=17)"
+folding_ignored = "every nonconstant table takes 32,806 characters at n=15 and 59,041 at n=16; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
 
 [ablations]
 archive_refs = [
@@ -52,6 +52,32 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-18" }
+
+[ablations.source_pointers]
+kind = "replay"
+baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 11666, after = 4375, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.malbolge.generator:malbolge_request"
+notes = "72 pointer cells were written with one of four hub addresses, 4,947 of the 7,927 code cells at n=12, and the hubs led to four stubs. The pointer cells now keep source characters that lead to four sinks (a cell holding its own address less 1), and one inline p prints for every row. Digit groups the inputs do not need are left out (three to ten inputs, four to thirteen), and rotations bring the digits down. Each group takes the constants whose cells lie lowest: for the lower table at n=10 the code ended at 1,212, against 1,575 with the hand-derived trit rule. The start walk runs j as well as o, so each cell it passes can hold either of two words: the working cells lie closer and lead back sooner, and at n=12 the code ends at 1,194, against 1,588. A readout may also be finished by p from all-2 and then p over all-1, which turns the last group's digits 3..6 into 2..5. So the table starts at 1,459, not 2,188 (n=12) or 8,749 (the baseline)."
+
+[ablations.code_around_the_table]
+kind = "replay"
+baseline_revision = "af37320a7c9ff9777556bf8a655cf3c0b85a1cf2"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 19675, after = 13605, unit = "chars" }
+rows = [0, 5461, 10922, 16383]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.malbolge.generator:malbolge_request"
+notes = "The code was one piece and the table lay past it, on a block of 729 cells at three and four digit groups and of 6,561 at n=13 to 15, where the code ended by cell 1,660. Now the code goes on past a stretch of the table by i, over a source character rotated into an address; it leaves only before a rotation or a read, as rotating overwrites A, and a walk that crosses the character before either rotates it for no command. A swap of 1 and 2 in an output of the last group with no held read makes the digit the gadget leaves out 0, so block 0 is the code's. Chars at n=3 to 15 of before: 0.972, 0.943, 0.993, 0.950, 0.940, 0.982, 0.802, 0.867, 0.972, 1, 0.548, 0.691, 0.833; n=1 0.980, n=2, 12, 16 and 17 unchanged. Every nonconstant table of an arity is one size. Steps at n=14 1,546 -> 1,781. Every row of a random table at n=1 to 13 and each third at n=14 and 15 right."
 
 [interpreter_ablations]
 archive_refs = [
@@ -75,7 +101,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 9883
+size = 1274
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
@@ -84,7 +110,7 @@ construction = "esolangs.languages.malbolge.generator:malbolge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 10200
+size = 1896
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
@@ -141,7 +167,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 9883 }
+source = { unit = "chars", value = 1302 }
 scale = 1
 budget = 10
 band = "fast"

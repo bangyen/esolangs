@@ -34,6 +34,22 @@ def _rational_run(value: int, program: list[str]) -> int:
     raise AssertionError("reference step cap")
 
 
+@pytest.mark.parametrize("inside", generator._INSIDE)
+def test_banks_answer_every_row(inside: int) -> None:
+    """Pairs and fours of rows a class, with an input ignored and sparse answers."""
+    rng = Random(3)
+    tables = [f"{rng.getrandbits(1 << n):0{1 << n}b}" for n in (3, 4, 6)]
+    tables += [tables[1] * 2, "0" * 40 + "1" + "0" * 23]
+    for table in tables:
+        n = len(table).bit_length() - 1
+        with patch.object(
+            generator, "_layouts", lambda t, n=n: [generator._bank(t, n, inside)]
+        ):
+            program = esolangs.generate("REFRACTRAN", table)
+        for row, bits in enumerate(product((0, 1), repeat=n)):
+            assert program.evaluate(bits).answer == table[row]
+
+
 @pytest.mark.medium
 def test_tables_and_reference() -> None:
     """Execute all small tables and every row of seeded larger tables."""

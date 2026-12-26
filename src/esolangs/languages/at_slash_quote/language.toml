@@ -12,12 +12,17 @@ admitted = 2026-12-10T20:00:00+00:00
 # differ. A command executing itself was a no-op there and a loop here.
 blind_reimplementation = 2026-12-10
 
+[deep_arities]
+# A letter passes up to 16 others on its way, each a changed cell: 479, 512, 604, 680,
+# 836 and 896 bits at n=9 to 14.  The default 12 reads that noise as growth.
+workspace = 14
+
 [catalogue]
 folding_constant_local = "constant_output"  # a constant half still takes a cell an answer
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; interchangeable inputs share an offset; past five inputs the last three pick one of eight cells in two rows; a table few states answer is walked by a block a state"
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; from six inputs the last two pick one of four table rows, and from about nine the cell is a letter for four rows, carried to a decoder where they pick one; a table few states answer is walked by a block a state"
 
 [evidence]
 version = 1
@@ -34,7 +39,7 @@ construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_reque
 arity = 10
 rule = "random"
 seed = 1847
-size = 2283
+size = 1216
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
@@ -43,38 +48,42 @@ construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_reque
 version = 1
 archive_context = {}
 
-[ablations.symmetric_walk]
-kind = "measurement"
-witness = { arity = 8, rule = "parity" }
-source = { value = 266, unit = "cells" }
-seed = 0
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
-notes = "The symmetric walk covers 432 cells at n=8 against the generic lookup's 1,328; both cover 208 at n=4."
-
-[ablations.block_walk]
+[ablations.letters_20261225]
 kind = "replay"
-baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4480, after = 2588, unit = "cells" }
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+rows = [0, 1365, 2730, 4095]
+source = { before = 5280, after = 2583, unit = "cells" }
 seed = 0
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-25
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
-notes = "Two rows of marks and one of code carried one table row. One row of marks is enough when headings join between equal blanks, and the last three reads, each compared with the digit before it, pick one of eight cells in two table rows. Full random tables save 7.5% of cells at n=6, 29.2% at n=8, 42.2% at n=10 and 47.5% at n=12. A code row beside the marks would save four characters a read, but no three-read block fits two adjacent table rows."
+notes = "A cell held one answer, on 16 of 20 rows at n=12. It now holds a letter for four rows. The pointer swaps the letter ahead of itself down to a row of quotes, where the three headings it may have join, and one loop carries it along that row to its like among sixteen, which turns it up into the wall that ends the loop. The last two inputs pick there. Random tables: 0.489 of the cells at n=12, 0.474 at n=13, 0.462 at n=14, 0.660 at n=10; the 12 benchmark tables 0.537 at n=12, none longer. The table folded in 4, 8 or 16 rows saved nothing at n=12 beside it and went; four rows came back for n=6 to 8 ([ablations.four_rows_20261225]). A row at n=12 takes some 2,400 steps. Script: notes/at-slash-letters/."
+
+[ablations.four_rows_20261225]
+kind = "replay"
+baseline_revision = "86ec05771220862246c066e3b11fb6b5ca6aa800"
+witness = { arity = 8, rule = "random", seed = 1847 }
+rows = [0, 85, 170, 255]
+source = { before = 828, after = 720, unit = "cells" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+notes = "The letters' walk without its decoder, a cell an answer. A layout's size depends on its inputs alone: 0.933, 0.830 and 0.870 of the cells at n=6, 7 and 8 on random tables, and 1.048 at n=9, where the letters win. Eight and sixteen rows are never the least beside both."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
 
 [resource_evidence.execution]
-# The instruction pointer crosses the first row once.  The state walk circles
-# its tile a few times an input and ships only below the lookup's area.
+# The instruction pointer crosses the code once and circles the decoder's loop
+# once a column.  The state walk circles its tile a few times an input and
+# ships only below the lookup's area.
 growth = "linear"
 unit = "commands"
 
@@ -90,11 +99,12 @@ unit = "cells"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_page_examples",
     "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_commands",
+    "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_random_programs_match_the_model",
 ]
 
 [generator_sizes]

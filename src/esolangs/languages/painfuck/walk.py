@@ -3,14 +3,14 @@
 One loop reads every input (:mod:`esolangs.generation.machine` finds the
 machine): a read 1 adds the state count to the state, nested loops then count
 it down, adding the move table's steps into a spare cell.  Two adjacent ones
-at n=12: 631 -> 74 chars.
+at n=12: 631 -> 74 chars (2026-12-26).
 """
 
 from collections.abc import Sequence
 from itertools import groupby, pairwise
 
 from esolangs.generation.machine import Machine
-from esolangs.generation.tape_walk import walks
+from esolangs.generation.tape_walk import _filled, walks
 
 #: The count of inputs, the next state, the state and the input read: the
 #: shortest of the 24 orders.
@@ -36,8 +36,7 @@ def _rungs(values: Sequence[int | None], index: int, into: int) -> str:
 
     An unreached entry repeats the one before it, which costs nothing.
     """
-    last = next((int(v) for v in values if v is not None), 0)
-    filled = [last := last if v is None else int(v) for v in values]
+    filled = _filled(values)
 
     def add(amount: int) -> str:
         if not amount:

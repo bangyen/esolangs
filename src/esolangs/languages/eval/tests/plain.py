@@ -7,7 +7,7 @@ def plain(table: str) -> str:
     # A 0 drops the top entries; a 1 reverses, drops the bottom ones and turns back.
     n = len(table).bit_length() - 1
     steps = "".join(f"~^=~?*{';' * (1 << k)}~=~?*" for k in range(n))
-    return "$$" * n + table.replace("1", "`") + steps + "."
+    return "$=" * n + table.replace("1", "`") + steps + "."
 
 
 ROUTES = {
@@ -18,7 +18,6 @@ ROUTES = {
             tuple(1 << k for k in reversed(range(n))), table
         ),
     ),
-    "drops in a string": ("_drop", lambda size: ";" * size),
     "signed weights": ("signed_lookups", ()),
     "two rows an entry": ("_paired", None),
     "state walk": ("_walk", None),

@@ -6,7 +6,7 @@ and counts.  Halting answers 0; ``[]`` on a nonzero cell loops forever and
 answers 1.  The identity is ``,[++]``, 56,471 zeros: adding 2 brings ``0``,
 code 48, to zero and never ``1``, code 49.
 
-A table of two or more inputs turns each read into a bit by taking 48 off,
+A table that two or more inputs decide turns each read into a bit by taking 48 off,
 and every such table is over the cap.  This construction unrolls all n
 reads, so its source has at least n commands and ``8**n`` zeros; it accepts
 at most nine inputs.

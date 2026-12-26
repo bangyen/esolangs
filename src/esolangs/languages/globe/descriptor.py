@@ -18,7 +18,12 @@ TEMPLATE_CHAR = "?"
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import BalanceRequest, GenerationRequest
     from esolangs.generation.template import TemplateLayout
-    from esolangs.registry._backend import BooleanBackend, SourceLayout, TemplateSpec
+    from esolangs.registry._backend import (
+        BooleanBackend,
+        Shape,
+        SourceLayout,
+        TemplateSpec,
+    )
     from esolangs.registry._operations import OperationRef
 
     return BooleanBackend(
@@ -31,6 +36,8 @@ def _backend() -> BackendDefinition:
                 "esolangs.languages.globe.generator", "globe_balance_request"
             ),
         ),
+        # Not a tree: one state halves the rows, and fewer inputs share out fewer `+`.
+        shape=Shape.LOOKUP,
         template=TemplateSpec(pair=PAIR, char=TEMPLATE_CHAR),
     )
 

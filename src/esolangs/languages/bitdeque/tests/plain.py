@@ -66,5 +66,6 @@ ROUTES = {
     "ignored inputs": ("_agree", False),
     "shared subtrees": ("decision_layers", _unshared),
     "word bank": ("bank", None),
+    "ten-row words": ("divided", None),
     "state walk": ("machine", None),
 }

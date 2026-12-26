@@ -66,15 +66,14 @@ from esolangs.runtime.combinators import Term, count, stack, unwind
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.source_hints import syntax_error
 
-#: How many arguments each combinator takes.
-ARITY = {"k": 2, "o": 2, "q": 3, "r": 3, "0": 1, "1": 1, "?": 2}
+_COMBINATORS = "koqr01?"
 _HINT = "use k, o, q, r, 0, 1, ?, backticks and whitespace"
 
 
 def _parse(code: str) -> Term:
     """Return the one term ``code`` spells; each backtick takes two terms."""
-    # Each frame is a backtick still waiting for terms: (function or None).
-    frames: list[list[Term]] = []
+    # A backtick still waiting for terms is None, then its function if it has one.
+    waiting: list[Term | None] = []
     done: Term | None = None
     for char in code:
         if char.isspace():
@@ -85,20 +84,19 @@ def _parse(code: str) -> Term:
                 "apply the extra terms with backticks, or remove them",
             )
         if char == "`":
-            frames.append([])
+            waiting.append(None)
             continue
-        if char not in ARITY:
+        if char not in _COMBINATORS:
             raise syntax_error(f"{char!r} is not a 1-866-025-4037 combinator", _HINT)
         term: Term = char
-        while frames:
-            frames[-1].append(term)
-            if len(frames[-1]) < 2:
-                break
-            function, argument = frames.pop()
-            term = (function, argument)
+        while waiting and (function := waiting[-1]) is not None:
+            del waiting[-2:]
+            term = (function, term)
+        if waiting:
+            waiting.append(term)
         else:
             done = term
-    if frames:
+    if waiting:
         raise syntax_error(
             "a 1-866-025-4037 backtick is missing a term",
             "give every backtick a function and an argument",
@@ -118,16 +116,13 @@ def _advance(state: _State, bit: int | None) -> tuple[_State | None, str | None]
     None at the end of input.
     """
     head, args = state
-    arity = ARITY[head]
-    depth = count(args, arity)
-    if depth < arity:
-        bare = head in "01" and depth == 0
-        return None, head if bare else None
-    assert args is not None
+    if args is None:
+        return None, head if head in "01" else None
     x, rest = args
     if head in "01":
         return unwind(x, rest), head
-    assert rest is not None
+    if rest is None:
+        return None, None
     y, rest = rest
     if head == "k":
         return unwind(y, rest), None
@@ -137,7 +132,8 @@ def _advance(state: _State, bit: int | None) -> tuple[_State | None, str | None]
         if bit is None:
             return None, None
         return unwind(x if bit else y, rest), None
-    assert rest is not None
+    if rest is None:
+        return None, None
     z, rest = rest
     if head == "q":
         return unwind(y, ((x, z), rest)), None

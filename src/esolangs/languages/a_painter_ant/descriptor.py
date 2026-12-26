@@ -32,7 +32,7 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             wrap=wrap_chars,
         ),
-        # Not a tree: one corridor cell per row, walked by the inputs' weights.
+        # Not a tree: a scan or a corridor of answers, walked by the inputs' weights.
         shape=Shape.LOOKUP,
         template=TemplateSpec(pair=PAIR),
     )

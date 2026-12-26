@@ -11,7 +11,9 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
 from esolangs.languages.emblema.generator import _broken, _held_lookup, _lookups, _Ruler
 from esolangs.languages.emblema.interpreter import _advance, _parse, run
+from esolangs.languages.emblema.tests import emblema_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 PAGE_MINSKY = """\
 init + i1
@@ -94,18 +96,24 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
                 bit = int(table[row])
                 assert _final(source, swap_values=False) == (bit, bit)
                 assert _final(source, swap_values=True) == (bit, bit)
-    # Two inputs held until after the count, at a size where no such lookup ships.
-    table = f"{random.Random(2).getrandbits(64):064b}"
-    lookup = _held_lookup(table, 6)
-    assert lookup is not None
-    layout = _broken(lookup)
-    for row in range(64):
-        source = layout.source
-        for k in reversed(range(6)):
-            source = source.replace("$$", PAIR[row >> k & 1], 1)
-        for swap_values in (False, True):
-            bit = int(table[row])
-            assert _final(source, swap_values=swap_values) == (bit, bit)
+    # Two and three inputs held until after the count, where no such lookup ships.
+    for held, (kind, table) in itertools.product(
+        (2, 3),
+        {
+            "dense": f"{random.Random(2).getrandbits(64):064b}",
+            "sparse": "0" * 37 + "1" + "0" * 26,
+        }.items(),
+    ):
+        lookup = _held_lookup(table, [*range(6)], 6, held)
+        assert lookup is not None, kind
+        layout = _broken(lookup)
+        for row in range(64):
+            source = layout.source
+            for k in reversed(range(6)):
+                source = source.replace("$$", PAIR[row >> k & 1], 1)
+            for swap_values in (False, True):
+                bit = int(table[row])
+                assert _final(source, swap_values=swap_values) == (bit, bit)
     # The readings differ on a program that leaves a and b apart.
     assert _final("st + ! hh\nhh hh", swap_values=True) == (0, 1)
     assert _final("st + ! hh\nhh hh", swap_values=False) == (1, 0)
@@ -140,3 +148,36 @@ def test_the_ruler_measures_what_is_laid_out() -> None:
             for width in (1, 9, 10, 11, 23, 60, 5000):
                 laid = balance_score(_broken(lookup, width).source)
                 assert ruler.score(width) == laid
+
+
+@pytest.mark.parametrize("held", [2, 3])
+def test_every_cell_of_held_answers_is_reached(held: int) -> None:
+    """Each of the 16 or 256 cells once: a place in the sequence for all."""
+    word = 1 << held
+    table = "".join(f"{cell:0{word}b}" for cell in range(1 << word))
+    n = word + held
+    lookup = _held_lookup(table, [*range(n)], n, held)
+    assert lookup is not None
+    layout = _broken(lookup)
+    for row in range(0, 1 << n, 1 if held == 2 else 37):
+        source = layout.source
+        for k in reversed(range(n)):
+            source = source.replace("$$", PAIR[row >> k & 1], 1)
+        assert _final(source, swap_values=False) == (int(table[row]),) * 2
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-03) agrees on random, mutated and generated programs."""
+    examples = [
+        PAGE_MINSKY,
+        "st { ! + + ! } * ! { ! + ! } st",  # the page's snippets
+        "st { ! + swp + ! } ! * ! { ! + r ! } st\nswp * ! fai\nfai fai",
+        "st + + + + + + { ! + r r ! } hh\nhh hh",
+        "st ! + ! no + no yy\nno no\nyy yy",
+    ]
+    corpus = [*model.programs(202346, 1500, examples), *generated("Emblema", 1, 60)]
+    # Control: a copy whose `!` keeps the current register.
+    broken = broken_copy(model, "cur ^= 1", "cur ^= 0")
+    kinds = match_model("Emblema", model.run, corpus, 2000, control=broken)
+    assert min(kinds["ok"], kinds["cap"], kinds["err"]) > 200
+    assert kinds["caught"] > 150

@@ -13,6 +13,7 @@ from esolangs.languages.piet.generator.operations import (
     _POINTER,
     _POP,
     Pixel,
+    _length,
     _next_colour,
     _Operation,
     _programs,
@@ -69,16 +70,12 @@ def _bounded_programs(table: str) -> list[list[_Operation]]:
         + [_push(2), _Operation(_POP)]
         for option in _programs(table, _validate_truth_table(table))
     ]
-    return sorted(bounded, key=_area)
+    return sorted(bounded, key=_length)
 
 
 def _bounded_operations(table: str) -> list[_Operation]:
     """Return the fewest codels of commands whose blocks take at most three."""
     return _bounded_programs(table)[0]
-
-
-def _area(operations: list[_Operation]) -> int:
-    return sum(operation.size for operation in operations)
 
 
 def _plan(
@@ -267,11 +264,11 @@ def balance(
         # takes side 18, its 40-codel lookup 17.
         best = default
         for option in _bounded_programs(table):
-            if _area(option) <= _raster_score(best)[0] ** 2:
+            if _length(option) <= _raster_score(best)[0] ** 2:
                 folds = balance(table, default, operations=option)
                 best = min(best, folds, key=_raster_score)
         return best
-    cells = sum(operation.size for operation in operations)
+    cells = _length(operations)
     default_score = _raster_score(default)
     old = _balanced_plan(operations, cells, default_score[0], compact=False)
     compact = _balanced_plan(operations, cells, default_score[0], compact=True)

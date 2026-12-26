@@ -5,15 +5,12 @@
 backlinks = 1
 admitted = 2026-10-27T10:54:26+00:00
 
-[deep_arities]
-workspace_step_exempt = "dense increments are 1-5 bits (46, 47, 51, 56, 59 at n=8..12): the 2n+25-bit literal and the bl(L) pointer, too small for an increment ratio to mean anything"
-
 [catalogue]
 folding_constant_local = "constant_output"  # one leaf reads the rest and prints the answer
 
 [proof_status]
 labels = ["tree"]
-qualification = "a stored lookup pushes the table as digits on line one, two rows each, whose blocks a loop drops while line two, in lockstep, hands it one zero a block, and the last input adds to a digit that is a position in 00110; a table few states answer reads every byte onto the stack, and a loop folds each into the state until it meets the 0 below them"
+qualification = "a stored lookup pushes the table as digits on line one, two rows a digit or eight rows three, whose blocks a loop drops while line two, in lockstep, hands it one zero a block, and the last input, or the last three, add to a digit that is a position in 00110 or in 00010111000; a table few states answer reads every byte onto the stack, and a loop folds each into the state until it meets the 0 below them"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 226, "1" = 238, "2" = 238, "3" = 250, "4" = 238, "5" = 250, "6" = 250, "7" = 244 }, source_units = 79 }
@@ -22,7 +19,7 @@ qualification = "a stored lookup pushes the table as digits on line one, two row
 "0110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 71, "3" = 71 }, source_units = 46 }
 "01101001" = { commands_by_row = { "0" = 196, "1" = 220, "2" = 220, "3" = 220, "4" = 220, "5" = 220, "6" = 220, "7" = 238 }, source_units = 73 }
 "0110100110010110" = { commands_by_row = { "0" = 250, "1" = 274, "2" = 274, "3" = 274, "4" = 274, "5" = 274, "6" = 274, "7" = 292, "8" = 274, "9" = 274, "10" = 274, "11" = 292, "12" = 274, "13" = 292, "14" = 292, "15" = 292 }, source_units = 74 }
-"1101001101101101" = { commands_by_row = { "0" = 232, "1" = 220, "2" = 201, "3" = 220, "4" = 189, "5" = 189, "6" = 200, "7" = 194, "8" = 175, "9" = 198, "10" = 180, "11" = 167, "12" = 178, "13" = 166, "14" = 147, "15" = 166 }, source_units = 136 }
+"1101001101101101" = { commands_by_row = { "0" = 178, "1" = 166, "2" = 149, "3" = 172, "4" = 147, "5" = 147, "6" = 160, "7" = 148, "8" = 143, "9" = 166, "10" = 148, "11" = 135, "12" = 154, "13" = 142, "14" = 125, "15" = 148 }, source_units = 108 }
 "11111110" = { commands_by_row = { "0" = 232, "1" = 244, "2" = 244, "3" = 250, "4" = 244, "5" = 250, "6" = 250, "7" = 238 }, source_units = 79 }
 
 [ablations]
@@ -42,7 +39,7 @@ archive_context = { audited = "2026-10-29" }
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10253, after = 2547, unit = "chars" }
+source = { before = 10253, after = 2041, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -50,6 +47,19 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.pilas.generator:pilas_request"
 notes = "The table is one digit for two rows on line one's stack, and {} drops a digit. Line two holds the count as zeros and runs in lockstep with line one's drop loop. Without it the 12 benchmark tables are 3.0 times as long (6 of them shorter with it); counting on line two, rather than dropping for every input, saves 28.0% (6 shorter)."
+
+[ablations.three_answers_a_digit]
+kind = "replay"
+baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2547, after = 2041, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-25
+construction = "esolangs.languages.pilas.generator:pilas_request"
+notes = "A digit was two rows. As a position in a string where every run of three differs it is three answers, and three inputs that each drop one digit read eight rows off three, as blocks overlap in one. What they add goes to line two, whose spin takes a value under its 0 every third turn, and which tests the sum. Every table that reads all its inputs costs the same: n=8 359, where two rows a digit still ship, 540 -> 499 at n=9, 842 -> 735 at n=10, 2,547 -> 2,041 at n=12, 9,003 -> 6,920 at n=14. On the 12 benchmark tables 6 are shorter and none longer."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -81,7 +91,7 @@ construction = "esolangs.languages.pilas.generator:pilas_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 2547
+size = 2041
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"
