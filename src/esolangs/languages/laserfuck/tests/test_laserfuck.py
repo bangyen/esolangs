@@ -449,3 +449,14 @@ def test_laserfuck_declines_a_reachable_input_command() -> None:
 def test_branching_search_leaves_an_unbounded_graph_undecided() -> None:
     with pytest.raises(TimeoutError, match="exceeds the outcome budget"):
         run_until_halt_or_all_branches_cycle(Laserfuck(["o*"], ScriptedIO()), limit=1)
+
+
+def test_byte_mode_past_unicode_halts_rather_than_rejecting() -> None:
+    """A cell above 0x10FFFF has no character: a runtime halt, not a bad program."""
+    from esolangs.exceptions import HaltError
+    from esolangs.runtime.persistent import chunked
+
+    machine = Laserfuck(["\u00ff", "o"], IO())
+    machine.tape = chunked(((0x110000, 1),))
+    with pytest.raises(HaltError):
+        machine.dump()

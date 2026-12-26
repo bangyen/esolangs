@@ -147,7 +147,7 @@ def test_a_failed_dump_does_not_repeat_its_output(
         drive = partial(complete_vm, vm, max_steps=5)
     saved = []
     for completed in (5, 0):
-        with pytest.raises(esolangs.ProgramError, match=r"chr\(\) arg") as stopped:
+        with pytest.raises(esolangs.HaltError, match="cannot print") as stopped:
             drive()
         assert vm.halted
         assert stopped.value.partial_output == vm.output == "\x01"
