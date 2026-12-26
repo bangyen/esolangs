@@ -21,7 +21,7 @@ kind = "replay"
 baseline_revision = "8304dfb41987b13d22dc7cc1329fe9a326ebe0b0"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9188, after = 8314, unit = "chars" }
+source = { before = 9188, after = 8144, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
@@ -29,17 +29,30 @@ band = "fast"
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
 notes = "A window took two cells, one that held its own address and one for the string's bit, 37% of a random n=12 program. Now the bit is the same cell: k while the table copies it, and k + 1 after for a 0. The end copies the picked cell's value, writes 1 to that cell and 0 to the next, and prints through the value; a cell left empty names cell 0, a 0 too. 0.899 on three random tables at n=12, 0.954 at n=14 and 0.974 over the 12 benchmark tables, none longer."
 
+[ablations.walk_past_48_20261226]
+kind = "replay"
+baseline_revision = "81a6bf3c2ffa3ad44f1b829ebca7110dcf5c56c8"
+audited = 2026-12-26
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 8314, after = 8144, unit = "chars" }
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
+notes = "Cells 0 and 1 took 48 and 49 by 48 increments of cell 0 before D walked from 50. D now starts at 48 less the walk's latest boundary up to 39 cells in, copies itself into cell 0 at 48 and into cell 1 at 49, and steps on: 9 to 39 increments of D for the 48. Paths it adds, each needed: a gap may cut the de Bruijn string, its last 2^b - 1 bits laid again past it, since the 263 cells of windows of eight leave no boundary within 39 (0.980 of the size without it on three random tables at n=12, 0.985 at n=14); with repeated chunks the array's start waits in cell 0 and moves to cell 49 at the gap when the array comes first, as cell 1 names 49 only past it; when D starts at 9 the empty cell is one past the walk and the cell the end writes. A bit of one cell a row is the windows' bit, its own address for a 1 and empty for a 0, so a 0 costs no copy and every route shares one end; chunks of bits race too, as that makes them pay (n=12 brackets 2,992 chars against 3,278). 0.893 over the 12 benchmark tables at n=8, 10 and 12, all 12 shorter (0.896 without chunks of bits); random 0.901 at n=8 (48 tables), 0.973 at 10, 0.979 at 12, 0.985 at 14. Longer only with one or two inputs kept, by 1.5% at most (4 chars). S waiting in cell 48 for weights under 5 shortens these to 0.973 over the 12 tables and 0.983 at n=8 random, under the bar alone, so it is not shipped."
+
 [ablations.layouts]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8314, unit = "chars" }
+source = { value = 8144, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
-notes = "A cell answers 2^b rows, and an array of chunks names the first cells. Off, by size over the 12 benchmark tables: windows of four 0.833, windows of eight 0.976 (0.896 on three random tables at n=12), chunks 0.867, signed weights 0.626. Mean chars on five random tables without and with the windows of eight: n=10 3190 / 3190, n=12 10352 / 9235, n=13 20705 / 14600, n=14 40273 / 25106. Chunks save because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. 256 windows cost about 2,500 chars since 2026-12-25, a cell each, and 3,400 before. Signed weights add no state: a negative weight swaps two cells."
+notes = "A cell answers 2^b rows, and an array of chunks names the first cells. Off, by size over the 12 benchmark tables (plain_audit, 2026-12-26): windows of four 0.909 (random 0.572), windows of eight 0.958 (random 0.801), chunks 0.876 (random 0.837), signed weights 0.606. Mean chars on five random tables without and with the windows of eight (2026-12-25): n=10 3190 / 3190, n=12 10352 / 9235, n=13 20705 / 14600, n=14 40273 / 25106. Chunks save because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. 256 windows cost about 2,500 chars since 2026-12-25, a cell each, and 3,400 before. Signed weights add no state: a negative weight swaps two cells."
 
 [audits]
 blind_reimplementation = 2026-12-23
@@ -50,7 +63,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 343
+size = 328
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
@@ -59,7 +72,7 @@ construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 8314
+size = 8144
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
@@ -91,11 +104,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 88, "1" = 88, "2" = 88, "3" = 88, "4" = 88, "5" = 88, "6" = 88, "7" = 88 }, source_units = 311 }
-"00001100" = { commands_by_row = { "0" = 82, "1" = 82, "2" = 82, "3" = 82, "4" = 82, "5" = 82, "6" = 82, "7" = 82 }, source_units = 285 }
-"00110110" = { commands_by_row = { "0" = 91, "1" = 91, "2" = 91, "3" = 91, "4" = 91, "5" = 91, "6" = 91, "7" = 91 }, source_units = 322 }
-"0110" = { commands_by_row = { "0" = 81, "1" = 81, "2" = 81, "3" = 81 }, source_units = 279 }
-"01101001" = { commands_by_row = { "0" = 88, "1" = 88, "2" = 88, "3" = 88, "4" = 88, "5" = 88, "6" = 88, "7" = 88 }, source_units = 311 }
-"0110100110010110" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 95, "3" = 95, "4" = 95, "5" = 95, "6" = 95, "7" = 95, "8" = 95, "9" = 95, "10" = 95, "11" = 95, "12" = 95, "13" = 95, "14" = 95, "15" = 95 }, source_units = 343 }
-"1101001101101101" = { commands_by_row = { "0" = 104, "1" = 104, "2" = 104, "3" = 104, "4" = 104, "5" = 104, "6" = 104, "7" = 104, "8" = 104, "9" = 104, "10" = 104, "11" = 104, "12" = 104, "13" = 104, "14" = 104, "15" = 104 }, source_units = 376 }
-"11111110" = { commands_by_row = { "0" = 88, "1" = 88, "2" = 88, "3" = 88, "4" = 88, "5" = 88, "6" = 88, "7" = 88 }, source_units = 311 }
+"00000001" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 84, "3" = 84, "4" = 84, "5" = 84, "6" = 84, "7" = 84 }, source_units = 299 }
+"00001100" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 281 }
+"00110110" = { commands_by_row = { "0" = 87, "1" = 87, "2" = 87, "3" = 87, "4" = 87, "5" = 87, "6" = 87, "7" = 87 }, source_units = 312 }
+"0110" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80 }, source_units = 280 }
+"01101001" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 85, "5" = 85, "6" = 85, "7" = 85 }, source_units = 304 }
+"0110100110010110" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 90, "3" = 90, "4" = 90, "5" = 90, "6" = 90, "7" = 90, "8" = 90, "9" = 90, "10" = 90, "11" = 90, "12" = 90, "13" = 90, "14" = 90, "15" = 90 }, source_units = 328 }
+"1101001101101101" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 95, "3" = 95, "4" = 95, "5" = 95, "6" = 95, "7" = 95, "8" = 95, "9" = 95, "10" = 95, "11" = 95, "12" = 95, "13" = 95, "14" = 95, "15" = 95 }, source_units = 347 }
+"11111110" = { commands_by_row = { "0" = 86, "1" = 86, "2" = 86, "3" = 86, "4" = 86, "5" = 86, "6" = 86, "7" = 86 }, source_units = 309 }

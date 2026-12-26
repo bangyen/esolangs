@@ -172,6 +172,9 @@ per fork (2026-12-12). Clockwise's descent through the countdown cut area
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
 Cyclic tag's table is 4,096 of its 5,077 characters at n = 12, so 10% needs half
 the rest gone: with no pads at all it is 0.96 (2026-12-25).
+cheeseburger's index waiting in cell 48 for weights under 5, `~0 1` and an
+increment of cell 48 or 49 a unit (5 + 4w characters against 10 + 3w), shortens
+programs to 0.973 over the 12 tables and 0.983 on random tables at n=8 (2026-12-26).
 CreativeScript v2 takes a number only in decimal and has no operator that both
 squares and doubles.  One-letter names and `2 - x` for `1 + x`, which needs no 1,
 come to 0.93 of the size on random tables at n = 8, 0.95 at n = 10, 0.98 at
