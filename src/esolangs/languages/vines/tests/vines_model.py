@@ -38,11 +38,7 @@ def _compile(source):
     lines = source.split("\n")
     while lines and not lines[-1].strip():
         lines.pop()
-    if (
-        not lines
-        or set("".join(lines)) & set("┐└│┌┘")
-        or set(lines[-1]) - set(_HEX + " ")
-    ):
+    if not lines or set(lines[-1]) - set(_HEX + " "):
         raise ValueError
     *rows, ground = lines
     width = max(map(len, lines)) + 2
@@ -63,6 +59,8 @@ def _compile(source):
         acts, leaving = [], {}
         for x, vine, came in vines:
             left = row[x - 1] if x else " "
+            if {row[x], left} & set("┐└│┌┘"):
+                raise ValueError  # a path character the page does not implement
             for k, (column, out, side, way) in enumerate(_enter(row[x], left, came)):
                 name = vine
                 if k:
