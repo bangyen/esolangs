@@ -11,8 +11,8 @@ Syntax and execution:
     multi-wire in half, ``>`` appends its second input to its first, and ``%``
     removes a leading slice.  Numeric and letter expressions label widths;
     ``(``, ``)``, and ``t`` source zeroes, ones, and the 32-bit clock.
-    A leading ``-`` reads input ("at the beginning of a line", read past
-    any indentation) and ``:`` prints the wire to its left.
+    A ``-`` in a line's first column reads input ("at the beginning of a
+    line") and ``:`` prints the wire to its left.
 
     A *wiring* is a group of wires connected without passing a gate and
     holds one value (Null, 0, 1, or a tuple).  Wires connect only when they
@@ -80,6 +80,13 @@ Decisions:
       draws the ``=`` crossovers where ``~c``'s diagonal would cross and
       omits only the ``/`` between them; ``b``'s horizontal run stops four
       columns short.
+    * A defined function's name written inside a wire (``-inv-``) calls it
+      on the wire to its left; any other letter word on a wire is a width
+      label, one wire wide when nothing fixes it.
+    * Input ports take bits in reading order, and ``:``s printing in one
+      generation print in reading order, concatenated.
+    * ``t`` counts UTC seconds since 2000-01-01, modulo 2**32: the page
+      names no time zone.
 """
 
 from collections import OrderedDict
@@ -161,10 +168,9 @@ class _Topology:
         """Return the wiring of each row with a leading dash, top to bottom."""
         wires = []
         for row, line in enumerate(self.grid.rows):
-            stripped = line.lstrip()
-            if stripped.startswith("-"):
-                wiring = self.by_cell[row, len(line) - len(stripped)]
-                wires.append(self.wire_index[id(wiring)])
+            # Page: "A - at the beginning of a line"; an indented - is a wire.
+            if line.startswith("-"):
+                wires.append(self.wire_index[id(self.by_cell[row, 0])])
         return wires
 
     @cached_property

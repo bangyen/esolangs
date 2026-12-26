@@ -892,3 +892,16 @@ def test_calls_nest_past_the_direct_depth() -> None:
     code[1] = f"-{names[-1]}-:"
     with pytest.raises(ValueError, match="recursively depends on itself"):
         run([*code, *main], ScriptedIO("0"))
+
+
+def test_only_a_dash_in_the_first_column_reads_input() -> None:
+    """Page: "A ``-`` at the beginning of a line signifies one bit of input."
+    The indented ``-`` is a wire into the lower ``:``, fed by nothing."""
+    code = "-.\n  a.-:\n-. |\n  -.-:"
+    result = esolangs.run(
+        "Circuit Diagram",
+        code,
+        stdin="111",
+        limits=esolangs.ExecutionLimits(max_steps=6),
+    ).unwrap()
+    assert (result.output, result.input_reads) == ("11", 2)

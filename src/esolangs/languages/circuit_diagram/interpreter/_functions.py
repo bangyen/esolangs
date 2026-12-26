@@ -371,7 +371,7 @@ def _bind_function_inputs(
     from esolangs.languages.circuit_diagram.interpreter._parse import _width_integer
 
     bindings: dict[str, int] = {}
-    input_rows = [line for line in body if line.lstrip().startswith("-")]
+    input_rows = [line for line in body if line.startswith("-")]
     if len(input_rows) != len(inputs):  # pragma: no cover - arity checked earlier
         raise Hint.FUNCTION_ARITY.error(
             f"function {gate.kind!r} input count changed while running"
