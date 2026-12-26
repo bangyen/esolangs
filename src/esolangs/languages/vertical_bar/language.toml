@@ -37,7 +37,7 @@ notes = "The table one cell an index took 4T+16n+14 cells: half were its writes,
 
 [ablations.whole_rows]
 kind = "replay"
-baseline_revision = "50a766568d0674b30a70586bfca5e70d4a98f7df"
+baseline_revision = "29a0d0b617ea533bbdb74fc79e179cf621aadab7"
 witness = { arity = 8, rule = "random", seed = 1847 }
 source = { before = 1250, after = 1166, unit = "chars" }
 budget = 30
