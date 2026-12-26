@@ -92,7 +92,14 @@ the gate and the stacks against 5,460 saved, 3.6% at n=14 and a loss at n=12; fi
 rows 6.5% at best.  Backstroke: a list names each
 of 1 to 2L+1 once, so a block is 92 characters for 64 rows (91% at n=12, 98% at n=14)
 whatever its bijections; L = 256 is 1.05 rows a character for 0.70, but each of the c
-routers' six lists is 1,944 characters.
+routers' six lists is 1,944 characters.  artppeice: a word of four rows is 2 characters, 43%
+of n=12 and 72% of n=14; every line opens with a 9-character timestamp (24% at n=12), and
+words of eight rows need 256 kinds with a decoder line or more each, against 4,096 saved
+at n=14.  Circuit Diagram: 76% at n=12 and 87% at n=14 is lines of letters; blocks of one
+to five bits race already, 0.4 characters a bit, and six bits need two-letter names, 0.5.
+bit~: 88% at n=12 and 95% at n=14 is the tape, a `>` a cell and a `~` a 1, 1.675 a row;
+a polarity flag a block of eight leaves 2.9 ones of 4 but costs 1.5 or more, 12.4 a block
+against 12.
 Three more, judged at the best of n=8, 10, 12 and 14 (2026-12-25, notes/best-size-6f/).
 !dragon!eater!67!loves!eating!children!: chunks of 32 or 128 items are longer than the
 64 shipped, and edits free to run sixteen items ahead are 0.957 at n=14, 0.99 at 8 and
