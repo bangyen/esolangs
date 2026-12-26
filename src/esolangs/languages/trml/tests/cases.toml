@@ -10,3 +10,9 @@ expected = "s"
 id = "s-rule"
 source = "s;k;`(a)(b);```s(a)(b)(c):``(a)(c)`(b)(c);$```sskk"
 expected = "``sk`kk"
+
+[[spec_triggers]]
+program = "a;;a:a;$a"
+stdin = ""
+expect = "ProgramError"
+claim = "ProgramError: an empty statement"
