@@ -20,7 +20,7 @@ syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
-| Line | 1,096 / 1,000 / 968 | | |
+| Line | 1,081 / 995 / 966 | | |
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
 | Clockwise | 18.3 / 17.5 / 17.2 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
@@ -422,7 +422,7 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 
 | Language | n=8 | n=12 | Setup |
 | --- | --- | --- | --- |
-| Line | 2,499 | 1,114 | 7% |
+| Line | 2,499 | 1,081 | 7% |
 | COD | 248 | 149 | 3% |
 | BrainIf | 86.3 | 21.1 | 21% |
 | Collatz Multiverse | 57.1 | 13.5 | 18% |

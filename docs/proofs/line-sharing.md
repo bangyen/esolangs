@@ -31,11 +31,18 @@ tests print entry $x+v_a$ of $0,1,1,0,0$. Its four neighbouring pairs are
 distinct, so $v_j$ names the two answers of address $j$. The cell behind, blank or
 scanned to zero, supplies the last 0.
 
-There the first $k=\min(5,\lfloor(m-1)/2\rfloor)$ address inputs are read one cell
-further left, each loop adding its weight of $2^{k-1}$ to 1 to cell $-1$. With
-$W=M/2^k$, a loop on the count $c$ subtracts 1, an inner loop carries what is left
-$W$ cells on, and the pointer follows. It ends $c$ strides left on a zero, as the
-$2^k-1$ strides of $k$ plain loops would.
+Every lookup is drawn a second time with a run of its inputs counted by doubling,
+and the race keeps the smaller. In the run each weight is $r_j\ge2$ times the next
+and the last is $W$, and the count $c=\sum_j x_j w_j/W$ is at most 31. The run's
+first input is read into the cell under the pointer; each later one is read into
+the cell left of the count, and a loop subtracts 1 from the count and adds $r_j$
+there until it is 0, so that cell holds $r_jc+x_j$ and the count has moved one cell
+left. After the run a loop on the count subtracts 1, an inner loop carries what is
+left $W$ cells on, and the pointer follows. It ends $c$ strides left of where the
+count ended, on a zero, as the plain loops would have moved it, and $k-1$ cells
+further left for the run's $k$ inputs; $k-1$ blank cells before the table give
+those back. Every cell the count used is left at zero, so the way back to cell 0
+is clear.
 
 An ignored input read before an essential one is overwritten by it. So every
 row reads each input once, in order, and prints its entry. Every loop jumps
@@ -85,7 +92,9 @@ of all earlier ink, so the width is at most the sum of the parts' own widths and
 gaps. A cell leans at most 60 pixels and a full strand holds at least one, so the
 table's strands take $O(T)$ columns. The moves of a weight take a strand for
 every few cells, and no sum has more cells than the $T$ of place values, whose
-weights add to $T-1$. The counter's hop, its way back and the pointer's take $3W<T/2$ moves.
+weights add to $T-1$. A run is counted only where its hop, the hop's way back and
+the pointer's $3W$ moves are fewer than the run's weights, and each of its inputs
+takes a loop of five commands.
 Each input adds a reading strand, a stem and at most two
 part-filled strands. So the area is $O(T)$, and the race keeps the least.
 
@@ -102,7 +111,8 @@ moves, at most one a cell, the eighth: at most $8T+O(n)$ commands.
 
 With two rows a cell an entry is written in at most two commands and passed in
 $v+1$ tests, $v$ decrements, a move and $v+1$ jumps: $3v+3$. With $v=3$
-everywhere that is 14 a cell, $7T$ in all. A count of $c$ hops carries
+everywhere that is 14 a cell, $7T$ in all. A doubling loop runs $c\le31$
+times, each at most $r_j+5\le36$ commands. A count of $c$ hops carries
 $c(c-1)/2$ units, each $2W+5$ commands. As $c\le31$ that is at most $465(2W+5)$,
 $O(T)$; counting half the inputs, however many, would take $T^{3/2}$.
 

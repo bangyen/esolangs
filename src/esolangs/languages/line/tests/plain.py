@@ -23,7 +23,7 @@ ROUTES = {
     "ignored inputs": ("project_inputs", lambda table: _every_input(table.bits)),
     "lookup": ("tape_lookups", ()),
     "two rows a cell": ("paired", None),
-    "counted address": ("tape._counted", lambda _inputs: 0),
+    "doubled address": ("tape._doubled", lambda _weights: None),
     "signed sums": ("signed_lookups", ()),
     "state walk": ("state_walk", None),
 }

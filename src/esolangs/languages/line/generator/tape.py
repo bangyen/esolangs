@@ -8,9 +8,15 @@ two decrements leave the answer.
 
 From six inputs a cell can hold two rows (:func:`paired`), as 0 to 3.  The last
 input ``x`` stays in the cell reached, which gains 4, so three decrements leave
-``x`` plus the entry, whose answer is ``_ANSWERS`` there.  The first half of the
-address inputs, at most five, are counted into one cell, which hops one stride a
-pass: at n=12 three runs of 64 moves drawn instead of 1,984 moves.
+``x`` plus the entry, whose answer is ``_ANSWERS`` there.
+
+Any lookup may instead count a run of its address inputs by doubling
+(:func:`doubling`): each weight in the run a multiple of the next, the count reads
+the first and takes ``r`` times itself onto each later one, so an input costs a
+loop of five commands whatever its weight, and the count, at most 31, hops the
+run's last weight a pass: at n=12 with two rows a cell, three runs of 64 moves
+drawn instead of 1,984 moves.  It is raced beside the moves
+([ablations.doubled_address]).
 
 A place value an input is the plain lookup.  Weights whose sum decides the
 table leave only the outputs by sum (n=12 majority 9,199,868 -> 175,272
@@ -77,6 +83,8 @@ class Tape(NamedTuple):
     cells: tuple[int, ...]
     #: Two rows a cell, the last input picking between them.
     paired: bool = False
+    #: A run of the address inputs is counted by doubling (:func:`_doubled`).
+    doubled: bool = False
 
 
 def one_row(lookup: WeightedLookup) -> Tape:
@@ -97,6 +105,13 @@ def paired(lookup: WeightedLookup) -> Tape | None:
     )
 
 
+def doubling(lookup: Tape) -> Tape | None:
+    """The same lookup with a run of its address counted by doubling, if one pays."""
+    if lookup.doubled or _doubled(lookup.weights) is None:
+        return None
+    return lookup._replace(doubled=True)
+
+
 def _gap(unit: int) -> int:
     """Columns from one stroke's ink to the next."""
     return _GAP if unit >= _UNIT else _CLEAR
@@ -107,12 +122,16 @@ def _straight(unit: int) -> int:
     return 3 * unit // 4 + 1
 
 
-def least_height(unit: int, *, paired: bool = False) -> int:
-    """Rows between the two lines that the scan needs."""
+def least_height(unit: int, *, paired: bool = False, doubled: bool = False) -> int:
+    """Rows between the two lines that the scan needs, and a doubled count's hop.
+
+    The hop's carry is a loop in a loop, each a line and a corner in from the last.
+    """
     straight = _straight(unit)
     if paired:
         return 9 * straight + 7 * unit + 2
-    return max(3 * straight + 3 * unit, 4 * straight + 2 * unit + 2)
+    least = max(3 * straight + 3 * unit, 4 * straight + 2 * unit + 2)
+    return max(least, 4 * straight + unit + 4 * _CLEAR) if doubled else least
 
 
 def _tokens(text: str) -> Iterator[Token]:
@@ -531,34 +550,60 @@ def reads(kept: tuple[int, ...]) -> Iterator[int]:
         yield at - before
 
 
-def _counted(inputs: int) -> int:
-    """How many of the first address inputs are counted into one cell.
+#: The most a doubled count holds: its hop carries it a cell a step, its square in all.
+_DOUBLED = 31
 
-    Six would draw 1% less at n=14, but carrying a count takes its square in passes.
+
+def _doubled(weights: tuple[int, ...]) -> tuple[int, int, int] | None:
+    """The run of inputs counted by doubling: its first, its length and its stride.
+
+    In a run each weight is a multiple of the next, the last ``stride``; the count
+    is their sum over the stride, at most ``_DOUBLED``.  A run's price is three
+    moves a stride for the hop and a move a unit of every weight outside it; the
+    least is taken where it saves 20 moves.  None where no run does.
     """
-    return min(5, inputs // 2)
+    moves = sum(map(abs, weights))
+    best = None
+    for first in range(len(weights)):
+        for stop in range(first + 2, len(weights) + 1):
+            run = weights[first:stop]
+            if min(run) <= 0 or any(a % b or a < 2 * b for a, b in pairwise(run)):
+                break
+            stride = run[-1]
+            if sum(weight // stride for weight in run) > _DOUBLED:
+                break
+            price = 3 * stride + moves - sum(run)
+            if price <= moves - 20 and (best is None or price < best[0]):
+                best = price, first, stop - first, stride
+    return best and best[1:]
 
 
 def _loops(lookup: Tape, kept: tuple[int, ...]) -> Iterator[tuple[str, str, int]]:
-    """What runs before each loop on an address input, its body and its carry."""
-    counted = _counted(len(lookup.weights)) if lookup.paired else 0
+    """What runs before each loop on an address input, its body and its carry.
+
+    An input moves the pointer its weight.  In a doubled run the first is read
+    into the cell the pointer is on, the count; each later one into the cell left
+    of it, onto which a loop moves the count times the ratio of their weights, so
+    the count moves a cell left an input.  The count then hops a stride left a pass.
+    """
+    weights = lookup.weights
+    first, length, stride = (lookup.doubled and _doubled(weights)) or (-1, 0, 0)
     # Cell 0 is set, and what the negative weights take off is left of it.
-    before = "+<" + "<" * -sum(weight for weight in lookup.weights if weight < 0)
-    if counted:
-        # The counter is the first address cell; its inputs land left of it.
-        before += "<"
-        stride = lookup.weights[counted - 1]
-    for at, (times, weight) in enumerate(
-        zip(reads(kept), lookup.weights, strict=False)
-    ):
-        before += "i" * times
-        if at < counted:
-            yield before, "->" + "+" * (weight // stride) + "<", 0
+    before = "+<" + "<" * -sum(weight for weight in weights if weight < 0)
+    for at, (times, weight) in enumerate(zip(reads(kept), weights, strict=False)):
+        read = "i" * times
+        if at == first:
+            before += read
+            continue
+        if first < at < first + length:
+            # Left of the count, which is a cell left of the pointer after the first.
+            before += "<" * (1 + (at > first + 1)) + read + ">"
+            yield before, "-<" + "+" * (weights[at - 1] // weight) + ">", 0
         else:
-            yield before, "-" + "<" * weight + ">" * -weight, 0
+            yield before + read, "-" + "<" * weight + ">" * -weight, 0
         before = ""
-        if at + 1 == counted:
-            yield ">", "-", stride
+        if at + 1 == first + length:
+            yield "<", "-", stride
 
 
 def _after(lookup: Tape, projection: InputProjection) -> tuple[str, str, str]:
@@ -568,6 +613,9 @@ def _after(lookup: Tape, projection: InputProjection) -> tuple[str, str, str]:
     mark = "i" * last + "+" * (4 if lookup.paired else 2) + ">"
     # Cell 0 has done its work, so the trailing ignored inputs land there.
     cells = "".join("<" + "+" * cell for cell in lookup.cells)
+    if lookup.doubled:
+        # A doubled count ends a cell left for each of its inputs after the first.
+        cells = "<" * (_doubled(lookup.weights)[1] - 1) + cells  # type: ignore[index]
     return mark, "i" * (n - 1 - kept[-1]), cells
 
 
@@ -606,7 +654,7 @@ def tall(lookup: Tape, unit: int) -> int:
     over: strands drawn down and up then have their sideways legs on different rows
     (n=12 random 1847: 4,502,132 pixels, 4,573,170 with nothing over, 2026-12-26).
     """
-    least = least_height(unit, paired=lookup.paired)
+    least = least_height(unit, paired=lookup.paired, doubled=lookup.doubled)
     least += (2 * unit // 5 + 2 * _straight(unit) - least) % unit
     if lookup.paired:
         return least
@@ -617,7 +665,7 @@ def squarer(
     lookup: Tape, projection: InputProjection, unit: int, square: int
 ) -> Iterator[CanvasPlan]:
     """Plan at growing heights until one is taller than wide, or than ``square``."""
-    least = least_height(unit, paired=lookup.paired)
+    least = least_height(unit, paired=lookup.paired, doubled=lookup.doubled)
     for half in count():
         height = isqrt(least * least << half)
         if height > square:
