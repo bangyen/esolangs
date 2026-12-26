@@ -8,6 +8,7 @@ from esolangs.languages.subleq.tests import plain
 from scripts import plain_audit
 
 
+@pytest.mark.medium
 def test_a_route_is_priced_with_it_switched_off() -> None:
     """The walk alone passes; a route that changes nothing does not."""
     with pytest.MonkeyPatch.context() as patch:

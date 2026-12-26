@@ -29,6 +29,7 @@ def test_packed_rows(n: int) -> None:
     assert steps == 12 * n + (2 << k) + joined
 
 
+@pytest.mark.medium
 def test_every_byte_of_a_literal_is_read_back() -> None:
     """The 64 values include the backslash, escaped, and DEL, written ``?``."""
     table = "".join(f"{value:06b}" for value in range(64)).ljust(512, "0")

@@ -70,6 +70,7 @@ def test_wider_rooms_shorten_the_drawing() -> None:
     assert len(set(heights)) == 3
 
 
+@pytest.mark.medium
 def test_worst_price_bounds_smaller_supports() -> None:
     def price(inputs: int, ports: int) -> int:
         sizes = []
