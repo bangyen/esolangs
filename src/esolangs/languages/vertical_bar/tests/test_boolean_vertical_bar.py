@@ -89,3 +89,13 @@ def test_marks_answer_every_four_rows() -> None:
         for row, answer in enumerate(answers):
             cells = [mark or str(row >> 1) for mark in marks]
             assert (cells[row & 1] == cells[(row & 1) + 1]) == (answer == "1")
+
+
+def test_banded_pages_pack_the_detours() -> None:
+    """Random n=8: four pages, the six other detours in two bands 68 wide."""
+    table = format(random.Random(1847).getrandbits(256), "0256b")
+    banded = generator._banded(table, list(range(8)), 8)
+    assert banded is not None
+    assert grid_area(banded.source) == grid_area(generator.vertical_bar(table)) == 952
+    for row in (0, 1, 85, 170, 254, 255):
+        assert _answer(table, row) == table[row]
