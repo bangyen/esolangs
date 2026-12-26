@@ -1,4 +1,4 @@
-"""Bifunge Boolean generator: a lookup of chunks, or a walk over few states.
+"""Bifunge Boolean generator: lookups of chunks, or a walk over few states.
 
 XOR-fold each essential ASCII digit and AND-fold each ignored digit to zero.
 OR discards that zero without changing the previous bit. A leading ignored
@@ -7,14 +7,18 @@ digit leaves its explicit zero below the routing bits.
 The lookup (:func:`_lookup`) routes the pointer by the first half of the
 essential inputs, last to first, through two interleaved combs. Each leaf pushes
 the table bits its row leaves open, and one shared mux picks among them by the
-other inputs, read as they are needed. The walk (:mod:`.walk`) loops over the
-inputs for a table few states answer. The smaller grid ships.
+other inputs, read as they are needed. One comb whose leaves run out and back
+(:mod:`.comb`) races it at three mux widths, its mux on a two-row ribbon. The walk
+(:mod:`.walk`) loops over the inputs for a table few states answer. The smallest
+grid ships.
 A constant table is one row: the reads, its digit and the tail.
 
 Size:
     O(T) characters, n=4 parity: 515 chars (walk),
-    n=10 random 1847: 7,831 chars, n=12 random 1847: 22,433 chars.
+    n=10 random 1847: 6,977 chars, n=12 random 1847: 20,861 chars.
 """
+
+from collections.abc import Iterator, Sequence
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table
@@ -23,6 +27,7 @@ from esolangs.generation.machine import machine
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
+from esolangs.languages.bifunge.comb import comb_lookup
 from esolangs.languages.bifunge.walk import rows, walk
 from esolangs.runtime._program import Program
 
@@ -72,24 +77,24 @@ def bifunge(truth_table: str) -> str:
         reads = _FIRST_DISCARD + _DISCARD * (n - 1)
         return _render([bytearray((*reads, _DIGITS[int(bit)], *_TAIL))])
     best = _render(rows(_lookup(truth_table)))
+    for cells in _comb_lookups(truth_table):
+        best = min(best, _render(rows(cells)), key=grid_rank)
     if (found := machine(truth_table)) is not None:
         best = min(best, _render(walk(found, n, _READ, _TAIL)), key=grid_rank)
     return best
 
 
-def _lookup(truth_table: str) -> _Cells:
-    """Push the chunk the first inputs pick; the rest select its bit."""
-    weights, table = input_weights(truth_table, _validate_truth_table(truth_table))
+def _reads(weights: Sequence[int], front: int) -> tuple[bytes, list[bytes], bytes]:
+    """Return the reads before the combs, each later input's stage and the tail.
+
+    Each later input is read on its stage before its branch; ignored ones between
+    are discarded there, trailing ones before the tail.
+    """
     reads = [bytes(_READ if weight else _DISCARD) for weight in weights]
     if not weights[0]:
         reads[0] = bytes(_FIRST_DISCARD)
     live = [at for at, weight in enumerate(weights) if weight]
-    cells: _Cells = {}
-    m = len(live) // 2
-    front = len(live) - m
     split = live[front - 1] + 1
-    # Each later input is read on its stage row before its branch; ignored
-    # ones between are discarded there, trailing ones before the tail.
     stages: list[bytes] = []
     pending = b""
     for at in range(split, len(reads)):
@@ -97,13 +102,52 @@ def _lookup(truth_table: str) -> _Cells:
         if weights[at]:
             stages.append(pending)
             pending = b""
+    return b"".join(reads[:split]), stages, pending + bytes(_TAIL)
+
+
+def _lookup(truth_table: str) -> _Cells:
+    """Push the chunk the first inputs pick; the rest select its bit."""
+    weights, table = input_weights(truth_table, _validate_truth_table(truth_table))
+    live = sum(1 for weight in weights if weight)
+    cells: _Cells = {}
+    m = live // 2
+    front = live - m
+    head, stages, tail = _reads(weights, front)
     lane = max(2 * front + 1 + (1 << m), _LANE)
-    base = _west(cells, b"".join(reads[:split]), 0, 1, lane) + 2
+    base = _west(cells, head, 0, 1, lane) + 2
     # The snake heads west along its last row: turn into the combs' first split.
     cells[base - 2, 1] = Command.DOWN
     _chunk_comb(cells, table, m, front, base, lane)
-    _chunk_mux(cells, stages, pending + bytes(_TAIL), base + (1 << front), lane)
+    _chunk_mux(cells, stages, tail, base + (1 << front), lane)
     return cells
+
+
+#: Where the first stage goes and which side a drop tries first.
+_VARIANTS = ((False, True), (True, True), (False, False))
+#: Switched off by the plain audit.
+_comb_lookup = comb_lookup
+
+
+def _comb_widths(live: int) -> range:
+    """Return the mux widths raced: ``live // 2`` and the two above, below ``live``.
+
+    Every width from 1 won only these on random and benchmark tables at n=4..13.
+    """
+    return range(max(1, live // 2), min(live, live // 2 + 3))
+
+
+def _comb_lookups(truth_table: str) -> Iterator[_Cells]:
+    """Yield one comb's lookups (:mod:`.comb`) at each width and variant."""
+    weights, table = input_weights(truth_table, _validate_truth_table(truth_table))
+    live = sum(1 for weight in weights if weight)
+    for m in _comb_widths(live):
+        head, stages, tail = _reads(weights, live - m)
+        for west, above_first in _VARIANTS:
+            cells = _comb_lookup(
+                table, head, stages, tail, m, west=west, above_first=above_first
+            )
+            if cells is not None:
+                yield cells
 
 
 def _chunk_comb(
