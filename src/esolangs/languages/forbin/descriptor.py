@@ -12,7 +12,7 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import BalanceRequest, GenerationRequest
-    from esolangs.registry._backend import BooleanBackend, Shape
+    from esolangs.registry._backend import BooleanBackend
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -21,7 +21,6 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.forbin.generator", "forbin_request"
         ),
         layout_width=True,
-        shape=Shape.LOOKUP,
         balance=OperationRef[BalanceRequest, Program](
             "esolangs.languages.forbin.generator", "forbin_balance_request"
         ),

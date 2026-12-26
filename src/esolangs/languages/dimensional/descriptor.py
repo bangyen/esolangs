@@ -27,8 +27,9 @@ def _backend() -> BackendDefinition:
                 "dimensional_balance_request",
             ),
         ),
-        # Not a tree: one painted cell per entry along dimension 1.
-        shape=Shape.LOOKUP,
+        # Its tree inlines both children, so nothing is shared; ignored inputs
+        # are dropped before any route.
+        shape=Shape.REDUCING,
     )
 
 
