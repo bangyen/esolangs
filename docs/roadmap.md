@@ -18,8 +18,8 @@ change of route between n=12 and n=14 distorts it):
 | Line | 1,114 / 1,018 / 986 | Suffolk | 8.4 / 7.7 / 7.5 |
 | COD | 149 / 144 / 143 | Markont | 8.1 / 7.8 / 7.7 |
 | SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | cheeseburger | 8.0 / 5.7 / 4.9 |
-| Clockwise | 23.9 / 23.8 / 23.8 | StackFlow | 7.9 / 6.2 / 5.6 |
-| BrainIf | 21.1 / 16.7 / 15.3 | Backstroke | 7.8 / 7.0 / 6.7 |
+| BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
+| Clockwise | 20.0 / 19.7 / 19.6 | Backstroke | 7.8 / 7.0 / 6.7 |
 | Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 5.4 / 4.9 |
 | Chicken | 13.6 / 11.7 / 11.0 | artppeice | 6.5 / 3.8 / 2.9 |
 | Collatz Multiverse | 13.5 / 9.3 / 8.6 | Tubes | 6.4 / 5.7 / 5.4 |
@@ -29,7 +29,7 @@ change of route between n=12 and n=14 distorts it):
 | Vines | 8.6 / 6.9 / 6.3 | Back | 5.4 / 4.9 / 4.8 |
 | OwO | 8.5 / 7.6 / 7.4 | bit~ | 5.3 / 4.9 / 4.7 |
 
-Five are above 20 at n=12, Line to BrainIf, and Shakespeare to Collatz Multiverse above 10.
+Four are above 20 at n=12, Line to BrainIf, and Clockwise to Collatz Multiverse above 10.
 Quassaunt's programs are no longer than before: since a character may name eight rows
 (2026-12-25) they use 306 characters, not 50, which lowers its floor and puts it here
 from 3.9.  Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
@@ -234,7 +234,7 @@ Gaps against floors that count only useful programs
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
-| Clockwise | 1,292 / 5,169 cells | 1x | 23.9 / 23.8 |
+| Clockwise | 1,292 / 5,169 cells | 1x | 20.0 / 19.7 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 3.9 / 3.2 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
@@ -334,15 +334,21 @@ its digits alone carry 3.3 bits a character.
   128 SEEDs apart, while each read needs array 0's head first on the pool and then
   on the idle array, a whole number of laps of 23 a read.  The 48 source is near its fewest hops: no SEED count and array
   beats array 2's 11 `SPRINT`s a bit (`notes/sacv-gap2/`).
-- **Clockwise 23.9 by area**: 5 rows, 7.5T cells for a random table.  One ring does
-  every doubling, a round an input, and its countdown is the table's too: the rounds
-  cross it going west and turn north, the last comes back east and turns south
-  (0.88 of the eight rows it was, 2026-12-25).  Both constant pairs share a lane, told
-  by its accumulator's parity.  A lane's count mod 16 would name a four-row word at 6.4T,
+- **Clockwise 20.0 by area**: 8 rows, 6.2T cells for a random table.  The first
+  input picks a half table each side of three lane rows both share: the upper on rows
+  0 to 4, the lower turned half a turn on rows 2 to 6, and row 7 brings the lower home
+  (0.84 of five rows at n=12 and 14, 2026-12-26).  Seven rows cannot do: every row west
+  to column 0 meets the upper's turn about, its tails or the lower's corner, and a lane
+  run east can only step down into one run west, so none reaches row 2.  In each half
+  one ring does every doubling, a round an input, and its countdown is the table's
+  too: the rounds cross it going west and turn north, the last comes back east and
+  turns south.  A pair is three columns: a round adds two a pair going east for
+  one going west, and needs a turn for each of P values, so units of two pairs on
+  rows of their own would be no narrower.  Both constant pairs share a lane, told
+  by its accumulator's parity; a read sets the parity, so `01` and `10` cannot.
+  A lane's count mod 16 would name a four-row word at 6.4T,
   but two pointers that are both nonzero never merge, so no loop can take the
-  count down and only its parity can be read.  Left: the
-  countdown, the row that doubles and three lanes; a sixth row would undo the gain.
-  Two inputs a lane needs 16 lanes over half
+  count down and only its parity can be read.  Two inputs a lane needs 16 lanes over half
   the columns, 22 rows or 11T again.  Priced on the 11-row layout: strips chosen by
   the first inputs need the gadget bands shared across strips.  Packed freely, two strips would save 12.0%
   at n=12 and 13.1% at n=14, and each wiring row costs 5%, but with none
@@ -378,9 +384,9 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Quassaunt | 28.7 | 5.7 | 26% |
 | Vines | 27.9 | 9.1 | 6% |
 | Circuit Diagram | 26.9 | 6.2 | 3% |
-| Clockwise | 25.8 | 23.9 | 10% |
+| Clockwise | 25.6 | 20.0 | 10% |
 
-From n=8 to 12 the table grows 16x.  Clockwise grows 15x, SLOW ACV MAMMALIAN 13x and COD
+From n=8 to 12 the table grows 16x.  SLOW ACV MAMMALIAN grows 13x, Clockwise 12x and COD
 9.6x; the other twelve 7.1x or less, so their gaps fall most.  Malbolge's n=8 is all setup:
 1,219 to 1,288 characters at each of n=5 to 8.  Collatz Multiverse's n=8 is 122 lines that end in
 the 11 characters of `,NOT PRINT.`, half the program.  At n=12 a line that
@@ -416,6 +422,11 @@ generator and the route still clears its bar.
   of fewest lines that can be left, 23 from line 65 and led into with the fewest
   jumps, are 6% shorter at n=8 and 0.1% at n=12, but the walk after them is walled in
   at n=18 and at 12 inputs and an ignored one, notes/search-rules/).
+- **Columns, first fit:** Clockwise's shared lanes, west to east over the two
+  halves' pairs, each column the first of four placements (both, upper, lower,
+  neither) whose rows clear the last `!` of each and its parity, with no
+  backtracking (2026-12-26). A rule would place each pair from its own pattern and
+  its neighbour's.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 

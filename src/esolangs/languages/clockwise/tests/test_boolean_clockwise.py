@@ -13,6 +13,7 @@ from esolangs.languages.clockwise import generator as boolean
 from esolangs.languages.clockwise.generator import (
     _balance,
     _clockwise_banded,
+    _shared_lanes,
     _there_and_back,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -157,6 +158,27 @@ def test_one_countdown_serves_the_ring_and_the_table(kept: tuple[int, ...]) -> N
         assert run_clockwise(program, row_bits(row, 6)) == expected
     assert _there_and_back("01" * 32, 6, [0, 1, 3, 4]) is None
     assert _there_and_back("01" * 32, 6, [5]) is None
+
+
+@pytest.mark.parametrize("seed", [1847, 1848])
+def test_two_halves_share_the_lanes(seed: int) -> None:
+    """Half a table each side of the lanes, in eight rows; every input must count."""
+    table = format(random.Random(seed).getrandbits(128), "0128b")
+    program = _shared_lanes(table, 7, list(range(7)))
+    assert program is not None
+    assert len(program.splitlines()) == 8
+    for row, expected in enumerate(table):
+        assert run_clockwise(program, row_bits(row, 7)) == expected
+    assert _shared_lanes(_on((0, 1, 2, 3, 4, 6), 7), 7, [0, 1, 2, 3, 4, 6]) is None
+
+
+def test_one_entry_table_shares_the_lanes() -> None:
+    """The race test's crash: a 16-row table with one 1, its column loop forced."""
+    table = "0" * 15 + "1"
+    program = _shared_lanes(table, 4, [0, 1, 2, 3])
+    assert program is not None
+    for row, expected in enumerate(table):
+        assert run_clockwise(program, row_bits(row, 4)) == expected
 
 
 @pytest.mark.parametrize(("kept", "rows"), [((0, 1, 3, 4), 8), ((0, 2, 3, 4), 9)])

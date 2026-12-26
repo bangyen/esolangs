@@ -14,7 +14,7 @@ labels = ["linear lookup"]
 qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit, one gadget an input or a ring of one entered an input a round"
 
 [catalogue]
-folding_constant = "the lookup is a grid of equal cells indexed by position, so dropping a span would move the entries after it; at n=8 a constant half takes 2,085 cells and a random table 2,085, a constant table 70"
+folding_constant = "the lookup is a grid of equal cells indexed by position, so dropping a span would move the entries after it; at n=8 a constant half takes 2,056 cells and a random table 2,072, a constant table 70"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 198, "1" = 198, "2" = 204, "3" = 204, "4" = 216, "5" = 216, "6" = 216, "7" = 216 }, source_units = 197 }
@@ -47,7 +47,7 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 57540, after = 30885, unit = "cells" }
+source = { before = 57540, after = 25808, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -60,7 +60,7 @@ notes = "The four lanes stood on alternate rows because a climb past a join must
 kind = "replay"
 baseline_revision = "eb60c95268c1e61ea8a987ee17cd7d9194d6e3f0"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 73998, after = 30885, unit = "cells" }
+source = { before = 73998, after = 25808, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -73,7 +73,7 @@ notes = "The four-lane lookup (two gadget bands, n-1 input countdown, four westb
 kind = "replay"
 baseline_revision = "b1c4da321532138874dd71b4fff3716f9d82bbea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 45232, after = 30885, unit = "cells" }
+source = { before = 45232, after = 25808, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -86,7 +86,7 @@ notes = "Six of eleven rows were gadgets. The last gadget, half of them, now sta
 kind = "replay"
 baseline_revision = "50a766568d0674b30a70586bfca5e70d4a98f7df"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 39456, after = 30885, unit = "cells" }
+source = { before = 39456, after = 25808, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -99,7 +99,7 @@ notes = "Every gadget returns to where it began, so each but the last needed a w
 kind = "replay"
 baseline_revision = "dcb79fca0fcce776844aa9eeda4b96eac930ac5d"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 35072, after = 30885, unit = "cells" }
+source = { before = 35072, after = 25808, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -107,6 +107,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 notes = "The table and the ring each had a countdown row, and the last gadget two more. Now the ring takes every input and its countdown is the table's: a round comes west and turns north where its number runs out, the last passes every entry, turns about and comes back east, so it turns south into the lanes. 8 rows of 1.07T columns to 5 of 1.5T. Entries stand three columns apart, so no two like constants need a blank column. Random tables: 0.90 of the area at n=8, 0.88 at n=9 to 14; the 12 tables 0.846 in all, 15 of 36 smaller and none larger. A round always reads as much, so all used inputs but the last read must stand evenly round the end: true of any one or two ignored among seven, of 130 of the 162 sets at n=8. The nested gadget and its ring stay for tables that ignore an input, where scattered ones would fall to the flat lookup, up to 2.2 times as large at n=8; with every input used they save nothing beside this and are not built. Over all 254 ignored-input sets at n=8 the area is 0.905 of what it was, none larger. Added state: none."
+
+[ablations.shared_lanes]
+kind = "replay"
+baseline_revision = "af37320a7c9ff9777556bf8a655cf3c0b85a1cf2"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 30885, after = 25808, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 2048, 4095]
+scale = 1
+audited = 2026-12-26
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "Each pair took three columns of five rows, two of them lanes that were mostly blank. Now the first input picks a half table: the upper as before on rows 0 to 4, the lower turned half a turn on rows 2 to 6, so both share the three lane rows, and row 7 takes the lower home. Pairs are placed west to east, a column taking the next of each half it can: the upper's lane must be above the lower's or the same, a + parts two ! unless the west is the upper's, and a constant keeps its parity. Random tables need a blank column one in 35. 7 rows cannot do: every row west to column 0 meets the upper's turn about, its tails or the lower's corner. It is the there-and-back route's at a larger size: two of its rings, so switched off with it; the one ring alone is 0.999 of the 12 tables beside it, and still wins below n=8 and where an input is ignored. Random tables (48/12/3/3): 1.000 at n=8, 0.875 at n=10, 0.838 at n=12, 0.829 at n=14, none larger; n=9 wins on 20 of 20. Added state: none."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -129,7 +142,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 2061
+size = 2004
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -138,7 +151,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7821
+size = 6716
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -147,7 +160,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 30861
+size = 25740
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -198,7 +211,7 @@ tests = [
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 7845, unit = "cells" }
+source = { value = 6784, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
@@ -209,7 +222,7 @@ notes = "Equal subtables merge in twos on the way to a shorter lookup. Chars at 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 30885, unit = "cells" }
+source = { value = 25808, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
