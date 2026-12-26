@@ -447,8 +447,10 @@ only from an idea those walls do not cover.
   asymptotically; whether the worst case is `O(T)` is open, and ruling it out
   needs a DNF-of-parities bound past Cohen–Shinkar's plus its extension to
   conditional reads.
-- **WII2D:** no near-optimal fold rule; open is a charge of about d^2 for a crossing at
-  distance d from earlier fold centres ([limitations](limitations.md#removed-languages)).
+- **WII2D:** no near-optimal fold rule.  The d^2 charge per crossing is false as posed and
+  proved only where the decode merges nothing.  Open is a bound once same-colour points
+  merge, i.e. what collapsing a finished region costs
+  ([limitations](limitations.md#removed-languages)).
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 

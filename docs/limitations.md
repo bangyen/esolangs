@@ -695,9 +695,18 @@ about R and leaves R^2; halving back merges the sqrt(R) points nearest its
 centre, and a Gray-ordered read that makes those merges harmless costs about
 (T/n)^2.  Crossings alone give no superlinear bound: on range(64) every string
 of up to 9 ops has at most one threshold crossing more than its `+`/`-` count
-(a bound of that count fails in 31 of 45 cells).  Open: a charge on where a
-crossing sits, about d^2 at distance d from earlier centres, which would rule
-out O(T) (2026-12-25, notes/siege/wii2d/).
+(a bound of that count fails in 31 of 45 cells).  A charge of d^2 for a
+crossing at distance d from earlier centres is false.  Halving makes one for
+log d ops by merging the d points next to the centre.  A domain kept A away
+from the centre makes one for about d^2/(2A), O(d), with no merging.  What
+holds exactly: every string without `s` is 2^b floor((v + tau)/2^a) + c, and
+a sign change at value v* costs more than v*/2^a `-` and `/`.  A triple of
+span S kept apart forces 2^a <= S - 1, which gives d^2/8 at the second fold
+when the centre's neighbours stay apart (all strings of up to 8 ops; tight
+within 2.01).  Keeping every point apart costs a doubly exponential amount
+over 14 centres, because the oldest centres cap the halvings.  Open: a bound
+once same-colour points may merge, e.g. on collapsing a finished region to
+one value per colour (2026-12-26, notes/siege/wii2d/lemma.md).
 Nopstacle's leveled tree needs `Omega(n 2^n)`, but the copy index is a
 counter: one read a bit into it and a decrement-and-test chain give about
 140 cells a row (every row through n = 6 on an independent interpreter,
