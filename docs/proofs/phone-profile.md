@@ -79,4 +79,4 @@ next O, the branch and its identity or tail have consumed the extra copy:
 the original O is gone and at most one pending $k$ replaces it. After all
 reads the list and selectors contain no O. Thus $4n+22$ atoms suffice,
 less than $T/2+n+48$ from five inputs. Multiplying the tree peak by
-eight and adding the counters gives the [workspace formula](index.md#generator-ledger).
+eight and adding the counters gives the ledger's [workspace class](index.md#generator-ledger), linear in bits.

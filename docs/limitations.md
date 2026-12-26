@@ -37,16 +37,6 @@ Exceptions and per-language notes:
   never frees a node, so its snapshot never repeats:
   `run_until_halt_or_cycle` does not return on `^mm`.
 
-- NQ ignores input whitespace; `R` reads through EOF. Empty-queue reads
-  and writes fail. The cyclic-tag example switches `>1` to `>0`.
-  The history does not settle ungrouped guard extent or skip wrapping.
-  `guard_binding="opcode"` (default) skips one opcode or whole grouped guard,
-  including across source wrap. `"recursive"` skips a complete guarded
-  instruction whose target must fit its lexical group or source.
-  `+0->1>0+2WH` prints `#` under opcode binding and underflows under recursive
-  binding. Neither choice establishes author intent; generated programs have
-  identical source, execution and state under both.
-
 ### Image-based languages
 
 <!-- RASTER-SOURCES:START -->
@@ -70,7 +60,7 @@ Text and image-based languages share the same VM and step rules.
 ## Source positions
 
 VM instruction positions declare `ip_shape`: `offset`, `grid`, `line`, or
-`opaque`. `tests/test_vm_protocol.py` checks every language and rejects
+`opaque`. `tests/runtime/test_vm_protocol.py` checks every language and rejects
 undeclared or misspelled values. Opaque positions have no source coordinate.
 
 - Line extraction accepts anti-aliased PNGs only when strokes retain a
@@ -90,8 +80,8 @@ at n=7..8 across these generators:
 - Unlambda was included in the trailing-input measurement.
 - brainfuck was included in the trailing-input measurement.
 
-Input reordering counts toward generation cost: at most four named candidates,
-with the generic greedy scorer stopping at n=10. Generators may not search with
+Input reordering counts toward generation cost: at most four named candidates.
+Generators may not search with
 no fixed end or over programs, by BFS, DFS or otherwise; walking a fixed
 structure is not a search ([Code shape](CONTRIBUTING.md#code-shape)). Test-only
 oracles may search.
@@ -211,11 +201,9 @@ than an index (2026-12-22).  A COD leaf whose answer is the
 bit it reads (`01`) still needs its split: an eastbound wire cod sends a
 copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
 and a trap's exit valve passes only 0, so one arm cannot carry two
-answers (2026-12-18). Qrain's lookup word keeps one empty scratch queue
-per two cells: the decoder's `[>>>]` jump exits only on an empty
-queue, and every group start is some address's landing.  A cell holds two rows
-since 2026-12-25; four cells a group would take 1.375 characters a row, not
-1.5, before their two-bit decoder.  Vines spent a `d`/`b` step a row and an
+answers (2026-12-18). Qrain's lookup word holds two rows a cell and no empty
+cells since 2026-12-25: written last row first and read from its right end,
+each read stands on a cell no read used.  Vines spent a `d`/`b` step a row and an
 `@` a one, 1.5 cells a row and 68% of a random n=12 program (83% at n=14).  Four rows
 now take three cells, each a value, its flip by `o` or nothing, at 1.28 a row; with
 the three reads, their look-up and digits kept in cells a random table is 0.916 of
@@ -442,10 +430,10 @@ one-dependency table and removal of ignored inputs. The canonical catalogue
 test checks the helpers and declared exceptions. Generators with
 `constant_span_test` race a fold of a constant half, and many of a constant
 quarter, shipping it where smaller. StackFlow, Dimensional, Trml, Turing
-Code, A Painter Ant and Slow ACV Mammalian fold natively
-(`folding_constant_local`);
-Lorry withdraws a run of rows that answer alike in one visit. Malbolge does not fold;
-`folding_constant` in its `language.toml` gives the measured reason.
+Code and A Painter Ant fold natively (`folding_constant_local`);
+Lorry withdraws a run of rows that answer alike in one visit. Malbolge and
+SLOW ACV MAMMALIAN do not fold; `folding_constant` in each `language.toml`
+gives the measured reason.
 
 #### Suffix banks
 
@@ -459,14 +447,8 @@ Execution counts exclude loading. The payload benchmark reports the
 simultaneous peak of data, control, cursor and machine flags, with signed
 integer widths and shared references charged each time. Python overhead,
 static parser indexes and I/O state are excluded. Sparse store keys can
-cost `T log T` bits. Sampled peaks and upper bounds have separate entries
-in the [generator ledger](proofs/index.md#generator-ledger).
-
-Route races, layout residues, address widths and noncoincident peaks
-can make upper bounds loose. For example, Slow ACV Mammalian's lists
-have fixed residues once the arity and essential set are known, so their
-individual maxima cannot all occur together. The archived notes retain the
-measurements, witnesses and reopening conditions for the older audits.
+cost `T log T` bits. The [generator ledger](proofs/index.md#generator-ledger)
+states each peak's growth class.
 
 - Bleh's workspace is linear in T, since pending arguments hold the unread
   literals.
@@ -539,7 +521,7 @@ crashes on large programs does (Polynomial's), and a translation scheme
 written in prose does not (Stun Step's Talk-page mapping to Reversible
 Brainfuck). Each package records the
 date as `admitted` in `[curation]`, and a known outside implementation as
-`outside_implementation`; `tests/tooling/test_language_toml.py` refuses a
+`outside_implementation`; `tests/api/test_interpreter_only_admissions.py` refuses a
 member whose outside implementation predates its admission. A first
 implementation also needs a generator: interpreter-only is the fame
 route's alone. Its inputs must arrive as the Boolean contract's fixed
@@ -617,10 +599,10 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | Ground | Languages |
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
-| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
+| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
-| scaling | Vandevelo, %^2^-1, WII2D |
+| scaling | Vandevelo, %^2^-1, WII2D, Interprogck8, What!? |
 | no generator | Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.

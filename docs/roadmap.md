@@ -268,7 +268,7 @@ longer reader (2026-12-25).  Cells written each on its own take 3.10 a row at le
 code is 3,599 of 18,594 characters at n=12 and 1,994 of 3,374 at n=8, where counting the
 inputs down saves about 120.  Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
-Vines 1.16x at n=12 (gap 7.7), as almost any character is useful where a vine passes, 3.23 bits a cell at
+Vines 1.16x at n=12 (gap 7.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
 most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
 its digits alone carry 3.3 bits a character.
 
@@ -382,7 +382,7 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Malbolge | 32.6 | 7.0 | 105% |
 | Bitdeque | 28.8 | 9.1 | 9% |
 | Quassaunt | 28.7 | 5.7 | 26% |
-| Vines | 27.9 | 9.1 | 6% |
+| Vines | 27.9 | 8.6 | 6% |
 | Circuit Diagram | 26.9 | 6.2 | 3% |
 | Clockwise | 25.6 | 20.0 | 10% |
 

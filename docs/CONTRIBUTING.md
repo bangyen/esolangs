@@ -72,7 +72,7 @@ independently; generator audits do not remove languages.
 | `src/esolangs/registry/` | public integration |
 | `tests/` | shared contracts, infrastructure, proof runners |
 | `scripts/` / `checks/` | development tools / gate checks |
-| `snapshot.json` | collection dates and slow-test durations |
+| `snapshot.json` | collection dates and test durations |
 
 ### Language metadata
 
@@ -86,9 +86,9 @@ ordinary execution do not import certification modules.
 
 | Kind | Sections | Meaning |
 | --- | --- | --- |
-| Gates | `proof_status`, `evidence`, `resource_evidence`, `generator_sizes`, `construction_boundaries`, `catalogue`, `schemes`, `deep_arities` | claims consumed by checks; wrong data fails |
+| Gates | `proof_status`, `evidence`, `resource_evidence`, `generator_sizes`, `construction_boundaries`, `catalogue`, `schemes`, `deep_arities`, `semantic_evidence`, `balance_growth` | claims consumed by checks; wrong data fails |
 | Reference | `curation` | census facts; no gate |
-| Record | `ablations`, `interpreter_ablations` | pinned historical records or measured replays; source cites `[ablations.<key>]` rather than duplicating figures (tested) |
+| Record | `ablations`, `interpreter_ablations`, `audits` | pinned historical records or measured replays; source cites `[ablations.<key>]` rather than duplicating figures (tested) |
 
 Generator audits use `kind = "measurement"` for a first witness or `"replay"`
 for a pinned baseline comparison. Replay baselines use `to_json` with the current
@@ -218,8 +218,8 @@ Other size optimizations must meet all these rules:
   names every optimization in `ROUTES`; with all of them off the generator
   writes that program, character for character.
 - **Metric:** the unit of the language's `[resource_evidence.scaling]`:
-  characters, or cells for rows × longest row. Every 2D language counts
-  cells, and its defaults race by `grid_rank`. Cite evidence beside the code
+  characters, or cells for rows × longest row. Every 2D text language counts
+  cells (raster ones pixels or codels), and its defaults race by `grid_rank`. Cite evidence beside the code
   or through its ablation record.
 - **Scaling:** no size-class breaks. Keep an old candidate only if the new
   build alone would leave the class. A fallback that only saves scattered
@@ -334,7 +334,7 @@ covers state-dump and termination answers.
 
 Contract tests must check answers and consumption together, including asymmetric
 rows that expose input permutations. Fixed-frame readers leave a following record
-untouched. Caballo, Clockwise, Sonata and Suffolk
+untouched. Caballo, Clockwise, Lorry, SendStuff, Sonata and Suffolk
 receive one record when run as artifacts with an input arity. The runtime
 uses the Boolean input encoding to bound the read. Source alone keeps its
 native input behavior. EOF probes are limited to one.

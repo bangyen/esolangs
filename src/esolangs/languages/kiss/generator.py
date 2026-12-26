@@ -11,7 +11,7 @@ answer (:mod:`esolangs.generation.machine`) repeats one reading term by a
 numeral (:func:`_walk`): n=12 two adjacent ones, 4,322 -> 267 chars.
 
 Size:
-    7T-5 chars at most as a tree, at most T+11n+138 stored; n=4 parity:
+    7T-5 chars at most as a tree, at most T+11n+144 stored; n=4 parity:
     107 chars, n=10 parity: 181 chars, n=10 majority: 520 chars.
 """
 

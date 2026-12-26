@@ -552,8 +552,8 @@ def _ledger_gaps(name: str) -> list[Gap]:
             Gap(
                 toml,
                 "add a [proof_status] section: "
-                f"`just bounds {shlex.quote(name)}` measures the worst cases "
-                "and prints one to paste; replace each FILL",
+                f"`just bounds {shlex.quote(name)}` prints measured maxima "
+                "and witness tables for its evidence; replace each FILL",
             )
         ]
     if "FILL" in repr(row):
@@ -741,12 +741,11 @@ def sources(name: str) -> list[str]:
 
 
 def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str]]:
-    """Return ``(n, worst steps, worst bits, size, steps' table, bits' table)``.
+    """Return ``(n, max steps, max bits, size, steps' table, bits' table)``.
 
-    Over the tables the formula tests use, so a stated bound that matches
-    these is one they accept, and the tables are the witnesses a ``worst``
-    bound needs. Size is characters or raster pixels per table row: flat for an O(T)
-    generator, growing for one that is not.
+    Maxima over ``tests.proofs.measurement.tables``; the two tables witness
+    them as evidence for a growth class. Size is characters or raster pixels
+    per table row: flat for an O(T) generator, growing for one that is not.
     """
     from source_units import source_units
 

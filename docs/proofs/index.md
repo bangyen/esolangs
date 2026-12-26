@@ -2,7 +2,7 @@
 
 Construction summaries use `T = 2**n` table entries; logarithms have a
 fixed base unless specified. Detailed derivations and research history are
-archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
+archived in Git at `0f581315a:docs/proofs/`. Executable proof tests remain.
 
 - FRACTRAN: <a id="fractran-bound"></a> worst-case Boolean source is `Theta(T)`.
   A packed exponent lookup handles dense tables and a shared decision diagram cheap
@@ -85,9 +85,8 @@ The ledger records coverage of every `2**n`-bit table for every finite `n`.
 line, tape, route-width, work and generation-time guards when lifting them
 leaves the construction unchanged; invalid tables are outside the domain.
 
-The exhaustive `n <= 3` and sampled `n <= 10` sweeps in
-`tests/generators/test_boolean_contract.py` seek counterexamples; they do not prove
-the coverage arguments.
+The sweeps in `tests/generators/` seek counterexamples; they do not prove the
+coverage arguments.
 
 In `tests/proofs/`, fast-band `test_ledger.py` checks registry consistency,
 and `test_schemes.py` checks lookup and parameterized rows (`tree` and
@@ -207,8 +206,7 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - bit~: Lands the pointer on one tape cell per entry and walks the bit home.
   Indexes the projected table it is handed.
 - Bitwise Cyclic Tag: Has no branch to fold a tree into: commands run in a fixed
-  cyclic sequence. Every table of a given arity whose inputs all matter emits
-  the same length.
+  cyclic sequence. Its blocks' length does not depend on the table's values.
   An ignored input costs a bare `0`.
 - brainfuck: Lays the table on the tape and moves the head by a sum of the inputs.
 - Circlefuck: Deletes entries before the indexed one and prints what remains
@@ -220,9 +218,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Cyclic tag: Alternating table-bit and empty productions select the indexed
   answer.
   An ignored input costs an empty rule.
-- ///: Through four inputs, one rewrite rule per row selects the indexed
-  entry; the rule naming each repeated subtable ships from five, past the
-  n=3 probe.
+- ///: One rewrite rule per row that answers 1 turns the inputs into its
+  answer, raced at every size; a repeated subtable gets a rule naming it once
+  its spelling outweighs the rule.
   An ignored input costs an `X`-deleted bit through `input_weights`.
 - Subleq: A packed decoder selects the indexed table bit.
 - EGL: Paints one cell per entry and walks a pointer to it.
@@ -240,7 +238,7 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   pick its entry; an instruction cannot be jumped over.
   An ignored input costs a bare `;`.
 - Inject: Halves one table string per input in a loop, 92 characters past the
-  table. From n=8 a symbol of the string holds five rows.
+  table. From seven inputs a symbol of the string holds up to eight rows.
 - Globe: Halves all the table's rows by one input at a time in one state, and
   prints from the row left.
 - INTERCAL: Takes a bit of each two sixteen-row literals, then one of 32 such
@@ -483,19 +481,10 @@ The remaining `cap` rows do have a uniform lift argument.
 ### Retired resource ceilings
 
 - 6-5 left when its walk stopped
-  spending a label per input.
-  `8n` names the n-th `4` of the program and the operand characters stop at
-  35, so a walk that branches every bit with its own jump ends at 35 inputs;
-  the looped walk (`_six_five_looped`) marks each row with its 2-adic
-  valuation in sixes, and a bit's advance is a loop to the first row past
-  the pointer whose mark reads zero — the first row whose valuation is
-  exactly `n-1-i`, which is the row `2**(n-1-i)` ahead, because the pointer
-  stands on an even multiple of that stride.  The marks are kept at
-  `6 * (v - (n-1-i))` by `n-1` decrement passes before the first bit and one
-  increment pass after each, so every loop tests a sentinel or a zero and
-  the label bill is the loop count, sixteen.  The marks sum to `2**n - n - 1`,
-  so the program is linear; every row of every table at seven inputs and
-  under has been executed, and the dispatch reaches the loop only past 35.
+  spending a label per input. Labels stop at 35 (`0..9A..Z`);
+  `_six_five_walk` uses none: an input steps `7V1` once a unit of its
+  weight, so the steps sum to under `T` and the program is linear at any
+  arity.
 
 <!-- PROOF-TOTALS:START -->
 
@@ -587,8 +576,8 @@ a command that reads an unbounded token, or data the source seeds without
 a command (Taglate). Rewriting
 has no such floor: one Sonata rule per row, `row->=answer`, answers in two
 steps from `(n+5)T - 1` characters, so its linear steps buy linear source.
-Thue ships these rules through n = 3. Sonata and /// write rules for
-the minority answer only, then default to the other, through n = 4.
+Sonata and /// write rules for the rows that answer 1 only, then default
+to 0, and race them at every size.
 
 ## Computational class
 

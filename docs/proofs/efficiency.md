@@ -81,7 +81,7 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 | `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
 | One stack is the back of the deque, the other that of a block, which gets back its deque at each call | Nybbleist |
 
-Five have a cost that falls due later, but only once for each step:
+Six have a cost that falls due later, but only once for each step:
 
 - Algebraic Programming Language, FALSE, Fargo and Forbin end the open calls after the halt, each in a fixed number of steps.
 - Bleh works out a pushed stack when it is first looked at, and keeps the result.

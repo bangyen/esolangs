@@ -291,7 +291,7 @@ layout. Rendering more than 2^28 pixels raises `ArgumentError`.
   codel grid (codels are its blocks of pixels) anchored at the origin.
   `run(..., scale=N)` or `--scale N` overrides detection; use `scale=1` for
   native images whose blocks also fit a larger grid. Its committed example
-  uses 80-pixel codels (480×240).
+  uses 80-pixel codels (560×160).
 
 ### Dialect settings
 
