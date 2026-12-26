@@ -45,9 +45,9 @@ def test_small_profiles(n: int) -> None:
             runs.append(steps)
             spaces.append(bits)
     if n <= 2:
-        assert max(sizes) == (39, 62)[n - 1]
-    assert max(runs) == (49, 87, 88, 125)[n - 1]
-    assert max(spaces) == (24, 41, 62, 87)[n - 1]
+        assert max(sizes) == (36, 56)[n - 1]
+    assert max(runs) == (38, 62, 85, 126)[n - 1]
+    assert max(spaces) == (28, 42, 61, 95)[n - 1]
 
 
 @pytest.mark.parametrize("n", [7, 8, 11, 16])

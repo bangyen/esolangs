@@ -13,12 +13,12 @@ qualification = "a decision tree over the inputs, a constant span a leaf; or the
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 61, "3" = 65, "4" = 61, "5" = 65, "6" = 65, "7" = 69 }, source_units = 66 }
-"00001100" = { commands_by_row = { "0" = 57, "1" = 57, "2" = 63, "3" = 63, "4" = 71, "5" = 71, "6" = 74, "7" = 74 }, source_units = 64 }
-"00110110" = { commands_by_row = { "0" = 75, "1" = 81, "2" = 92, "3" = 95, "4" = 96, "5" = 108, "6" = 110, "7" = 113 }, source_units = 90 }
-"0110" = { commands_by_row = { "0" = 52, "1" = 64, "2" = 66, "3" = 69 }, source_units = 59 }
-"01101001" = { commands_by_row = { "0" = 78, "1" = 82, "2" = 78, "3" = 82, "4" = 82, "5" = 86, "6" = 82, "7" = 86 }, source_units = 86 }
-"0110100110010110" = { commands_by_row = { "0" = 114, "1" = 118, "2" = 114, "3" = 118, "4" = 118, "5" = 122, "6" = 118, "7" = 122, "8" = 114, "9" = 118, "10" = 114, "11" = 118, "12" = 118, "13" = 122, "14" = 118, "15" = 122 }, source_units = 124 }
-"1101001101101101" = { commands_by_row = { "0" = 107, "1" = 112, "2" = 110, "3" = 115, "4" = 115, "5" = 117, "6" = 124, "7" = 129, "8" = 125, "9" = 130, "10" = 137, "11" = 133, "12" = 139, "13" = 171, "14" = 142, "15" = 177 }, source_units = 135 }
+"00001100" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 58, "3" = 58, "4" = 62, "5" = 62, "6" = 62, "7" = 62 }, source_units = 62 }
+"00110110" = { commands_by_row = { "0" = 69, "1" = 72, "2" = 76, "3" = 82, "4" = 75, "5" = 81, "6" = 85, "7" = 82 }, source_units = 81 }
+"0110" = { commands_by_row = { "0" = 48, "1" = 54, "2" = 58, "3" = 55 }, source_units = 55 }
+"01101001" = { commands_by_row = { "0" = 69, "1" = 75, "2" = 79, "3" = 76, "4" = 78, "5" = 78, "6" = 79, "7" = 85 }, source_units = 81 }
+"0110100110010110" = { commands_by_row = { "0" = 100, "1" = 106, "2" = 110, "3" = 107, "4" = 109, "5" = 109, "6" = 110, "7" = 116, "8" = 116, "9" = 113, "10" = 114, "11" = 120, "12" = 116, "13" = 122, "14" = 126, "15" = 123 }, source_units = 121 }
+"1101001101101101" = { commands_by_row = { "0" = 108, "1" = 114, "2" = 106, "3" = 112, "4" = 108, "5" = 111, "6" = 115, "7" = 121, "8" = 112, "9" = 118, "10" = 122, "11" = 119, "12" = 121, "13" = 127, "14" = 122, "15" = 128 }, source_units = 123 }
 "11111110" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 61, "3" = 65, "4" = 61, "5" = 65, "6" = 65, "7" = 69 }, source_units = 66 }
 
 [ablations]
@@ -50,14 +50,14 @@ notes = "The flat tape was jumped by binary places. It is now jumped by the weig
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 11151, after = 7377, unit = "chars" }
+source = { before = 11151, after = 7051, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
-notes = "The first inputs shift the pointer over as many cells as they weigh, setting them, and a tree over the last writes one word of rows from there; the 1s lead back to the start, so one fixed cell holds the row whatever the shift. No blank cells stand in the word, 1.5 chars a row on random tables, and what is left is five chars a shifted cell and 20 a node. Three random tables at n=12: 8,553, 8,586 and 8,584 with up to four rows a blank cell -> 7,392, 7,425 and 7,423; 11,166, 11,199 and 11,197 with one. n=14 0.867 of four rows a cell, n=10 0.848, the 12 benchmark tables 0.949; 3-input tables 4.6% longer in all. Steps at n=12 1,364 -> 886. 6,810 rows at n=1 to 14 right, ignored inputs among them; a shift one cell short is wrong on 22 rows of 80. Script: notes/mono-shift/."
+notes = "The first inputs shift the pointer over as many cells as they weigh, setting them, and a tree over the last writes one word of rows from there; the 1s lead back to the start, so one fixed cell holds the row whatever the shift. No blank cells stand in the word, 1.5 chars a row on random tables, and what is left is five chars a shifted cell and 20 a node. Three random tables at n=12: 8,553, 8,586 and 8,584 with up to four rows a blank cell -> 7,392, 7,425 and 7,423; 11,166, 11,199 and 11,197 with one. n=14 0.867 of four rows a cell, n=10 0.848, the 12 benchmark tables 0.949; 3-input tables 4.6% longer in all. Steps at n=12 1,364 -> 886. 6,810 rows at n=1 to 14 right, ignored inputs among them; a shift one cell short is wrong on 22 rows of 80. Script: notes/mono-shift/. 2026-12-26: the tree reads the first inputs and the last walk right over blank cells, so no ruler is set and none walked back: 7,377 -> 7,051; random n=8 0.892, n=10 0.926, n=12 0.956, n=14 0.976 against the shift, 12 tables 0.972, never longer (notes/size-round-4/monotonic_boolfuck/)."
 
 [audits]
 trick_prototype = 2026-11-01
@@ -79,7 +79,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 124
+size = 121
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -96,7 +96,7 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 arity = 12
 rule = "random"
 seed = 1847
-size = 7377
+size = 7051
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
