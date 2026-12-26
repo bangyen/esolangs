@@ -32,6 +32,8 @@ Decisions:
       it copies blank lines.
     * A label, blank line or non-command line is a no-op (the truth machine
       falls through a bare ``0``).
+    * Whitespace around a line is ignored, so an indented ``name;`` is still
+      a label.
     * Block structure is fixed at parse; a written-in ``foo;`` is inert.  The
       innermost block is the shortest span.
     * ``inject`` uses :mod:`re` line by line ("Replaces the label-block ...
