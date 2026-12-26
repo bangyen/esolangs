@@ -7,7 +7,7 @@ admitted = 2026-12-02T23:00:00+00:00
 
 [catalogue]
 folding_constant_local = "_changes"  # one guard withdraws a run of rows that answer alike
-folding_ignored = "a table of eight essential inputs takes the chunks, whose cost at n=8 is 5 chars over the seven-input lookup; one ignored input leaves seven and costs its test, 35 at most: at n=9 39 against 552 for a real one, at n=10 122 against 981"
+folding_ignored_read = "a table of eight essential inputs takes the chunks, whose cost at n=8 is 5 chars over the seven-input lookup; one ignored input leaves seven and costs its test, 35 at most: at n=9 39 against 552 for a real one, at n=10 122 against 981"
 
 [ablations]
 version = 1
