@@ -436,7 +436,8 @@ only from an idea those walls do not cover.
   asymptotically; whether the worst case is `O(T)` is open, and ruling it out
   needs a DNF-of-parities bound past Cohen–Shinkar's plus its extension to
   conditional reads.
-- **WII2D:** no near-optimal fold rule.
+- **WII2D:** no near-optimal fold rule; open is a charge of about d^2 for a crossing at
+  distance d from earlier fold centres ([limitations](limitations.md#removed-languages)).
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 

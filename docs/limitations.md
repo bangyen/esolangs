@@ -679,13 +679,25 @@ ignored inputs extend the witness to every wider arity
 `tests/proofs/deep/pct_squared_minus_one.py`).
 
 The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
-characters an entry at D = 12, 30631e3bc).  Each input is embedded once, so
-the accumulator carries all state; every op but `s` is monotone and `s`
-at most doubles the monotone laps, so reading an alternating colouring of
-D values takes at least log2(D/2) squarings (every string of up to 7 ops,
-97,655, notes/wii2d-return/laps.py); a fold rule's decode grows from 5.3
-ops a point at D = 24 to 40 at D = 128 (2026-12-20,
-notes/removed-reattempt/wii2d/decode_growth.py).
+characters an entry at D = 12, 30631e3bc).  No command reads the accumulator,
+and an input cell read twice repeats position and heading, so the run loops.
+A program is therefore a read-once branching program, one node per input, in
+a fixed order, with op strings on its edges; the accumulator carries all
+state.  A string of L ops with H halvings is nondecreasing on x >= 4L*2^H
+(every string of up to 7 ops, 97,655; a bound of 2^H fails 2,348).  Reads
+that only shift a table constant cost T - 1 characters, but the decode then
+sees only bit lengths and is the old decode again.  `s` at most doubles the
+monotone laps, so an alternating colouring of D values takes at least
+log2(D/2) squarings (notes/wii2d-return/laps.py); a fold rule's decode grows
+from 5.3 ops a point at D = 24 to 40 at D = 128
+(notes/removed-reattempt/wii2d/decode_growth.py).  A fold over range R costs
+about R and leaves R^2; halving back merges the sqrt(R) points nearest its
+centre, and a Gray-ordered read that makes those merges harmless costs about
+(T/n)^2.  Crossings alone give no superlinear bound: on range(64) every string
+of up to 9 ops has at most one threshold crossing more than its `+`/`-` count
+(a bound of that count fails in 31 of 45 cells).  Open: a charge on where a
+crossing sits, about d^2 at distance d from earlier centres, which would rule
+out O(T) (2026-12-25, notes/siege/wii2d/).
 Nopstacle's leveled tree needs `Omega(n 2^n)`, but the copy index is a
 counter: one read a bit into it and a decrement-and-test chain give about
 140 cells a row (every row through n = 6 on an independent interpreter,
