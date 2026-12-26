@@ -1,18 +1,33 @@
 """Bifunge walks a grid of 2x2 bit commands with a bit stack.
 
 Syntax and execution:
-    Source lines come in pairs with two ASCII characters per command across
-    each pair. Odd characters encode 1. The IP starts at the top left heading
-    right. Unwritten cells are NOPs with no wrapping. An empty stack pops 0.
+    Source lines come in pairs with two characters per command across each
+    pair. Characters with odd ASCII values encode 1. The IP starts at the top
+    left heading right. Unwritten cells are NOPs with no wrapping.
 
 Input/output:
-    Bytes map to Latin-1 code points, MSB first. EOF raises. A partial
-    output byte is dropped at halt.
+    Bit I/O through big-endian byte buffers (see Decisions).
 
 Errors:
     ProgramError: empty source or an incomplete or non-ASCII grid.
     InputExhaustedError: a byte read at EOF.
     ArgumentError: an input character outside Latin-1.
+
+Decisions:
+    * Popping an empty stack gives 0; a binary op on one bit pairs it with 0.
+    * An input character is one byte: its code point, read MSB first; a code
+      point above 255 raises ArgumentError.  Output bytes print as Latin-1.
+    * Reading a new byte at EOF raises InputExhaustedError; the page gives
+      EOF no value.
+    * A partly filled output byte is dropped at halt: the page prints only
+      when the buffer "is full".
+    * Lines must come in pairs, both lines of a pair the same even width;
+      an odd line count or a ragged pair is ProgramError.
+    * A non-ASCII character in the source is ProgramError: the page's bit
+      rule reads "ASCII values".
+    * Emptiness is checked on the first line only: an empty first line is
+      refused as an empty program (even when the second is not), while an
+      empty pair after the first is accepted as a row of NOPs.
 """
 
 from __future__ import annotations
