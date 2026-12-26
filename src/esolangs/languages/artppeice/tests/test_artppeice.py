@@ -4,7 +4,9 @@ import pytest
 
 from esolangs.exceptions import HaltError, InputExhaustedError, ProgramError
 from esolangs.languages.artppeice.interpreter import _Machine, run
+from esolangs.languages.artppeice.tests import artppeice_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 # The page's examples, verbatim.
 _XKCD = """00:00:00 -!- four has joined. (4)
@@ -245,3 +247,20 @@ def test_negative_weights_count_the_zeros() -> None:
     assert program is not None
     assert "1 has changed nick to 0" in program
     assert _evaluate("artppeice", program, inputs=6) == table
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    corpus = [
+        *model.programs(201757, 1500, [_XKCD, _HELLO, _CAT]),
+        *generated("artppeice", 1, 60),
+    ]
+    # Control: a copy whose join replaces a queue that already exists.
+    broken = broken_copy(
+        model,
+        "if a in vars_:\n                    continue\n                if b is None:",
+        "if b is None:",
+    )
+    kinds = match_model("artppeice", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"], kinds["cap"], kinds["err"], kinds["eof"]) > 30
+    assert kinds["caught"] > 100

@@ -9,8 +9,10 @@ import esolangs
 from esolangs.exceptions import ProgramError
 from esolangs.languages.moar_cheese_3.generator import _lookup, _tree, _walk
 from esolangs.languages.moar_cheese_3.interpreter import _Machine, run
+from esolangs.languages.moar_cheese_3.tests import moar_cheese_3_model as model
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
 def _out(code: str) -> str:
@@ -153,3 +155,26 @@ def test_a_table_past_its_names_spells_runs_by_their_halves() -> None:
     for row in (0, 1, 2730, 4095, 4096, 5461, 8191):
         bits = [row >> at & 1 for at in reversed(range(13))]
         assert artifact.evaluate(bits).answer == table[row]
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = [
+        "(4)",
+        "(H) (e) (l) (l) (o) (,) ( ) (w) (o) (r) (l) (d) (!)",
+        "l(l) l",
+        "(0) (1) l(1((0) (1)) () l) l",
+    ]
+    corpus = [
+        *model.programs(201115, 1500, examples),
+        *generated("moar cheese :3", 1, 60),
+    ]
+    # Control: a copy whose dequeue on an empty queue does nothing, not halt.
+    broken = broken_copy(
+        model,
+        'if not queue:\n                    return ("ok", "")',
+        "if not queue:\n                    continue",
+    )
+    kinds = match_model("moar cheese :3", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"]) > 20
+    assert kinds["caught"] > 100

@@ -10,13 +10,14 @@ admitted = 2026-11-17T17:00:00-05:00
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/moar_cheese_3/tests/test_moar_cheese_3.py::test_the_xkcd_random_number",
     "src/esolangs/languages/moar_cheese_3/tests/test_moar_cheese_3.py::test_hello_world",
     "src/esolangs/languages/moar_cheese_3/tests/test_moar_cheese_3.py::test_the_infinite_loop_revisits_its_state",
     "src/esolangs/languages/moar_cheese_3/tests/test_moar_cheese_3.py::test_the_cyclic_tag_encoding",
+    "src/esolangs/languages/moar_cheese_3/tests/test_moar_cheese_3.py::test_random_programs_match_the_model",
 ]
 
 [proof_status]

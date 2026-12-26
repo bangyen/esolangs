@@ -84,10 +84,11 @@ unit = "characters"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/bruijndejx/tests/test_bruijndejx.py::test_the_pages_examples_and_binding_rules",
+    "src/esolangs/languages/bruijndejx/tests/test_bruijndejx.py::test_random_programs_match_the_model",
 ]
 
 [generator_sizes]

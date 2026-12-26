@@ -6,7 +6,9 @@ import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.bruijndejx.interpreter import run
+from esolangs.languages.bruijndejx.tests import bruijndejx_model as model
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import broken_copy, generated, match_model
 from tests.support.execution import assert_digit_cap_independent
 from tests.support.witness_tables import row_bits
 
@@ -77,3 +79,18 @@ def test_the_list_answers_at_every_run() -> None:
                 _out(program, "".join(map(str, row_bits(r, 5)))) for r in range(32)
             ]
             assert "".join(answers) == table
+
+
+def test_random_programs_match_the_model() -> None:
+    """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
+    examples = ["*", r"main = *main\.main/.?;"]
+    corpus = [*model.programs(139554, 1500, examples), *generated("Bruijndejx", 1, 60)]
+    # Control: a copy whose ``?`` swaps its zero and one branches.
+    broken = broken_copy(
+        model,
+        'nxt = args[0] if bits[ip] == "0" else args[1]',
+        'nxt = args[1] if bits[ip] == "0" else args[0]',
+    )
+    kinds = match_model("Bruijndejx", model.run, corpus, 3000, control=broken)
+    assert min(kinds["ok"] // 4, kinds["cap"], kinds["err"] // 10) > 50
+    assert kinds["caught"] > 60
