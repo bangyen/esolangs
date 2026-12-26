@@ -42,16 +42,23 @@ Errors:
     value outside 32-bit signed.
 
 Decisions:
-    * Where the spec is silent this follows the C reference interpreter.
-    * Division truncates toward zero: the wiki says "rounded down", but
-      -7 / 2 is -3.
+    * Where the spec is silent this follows the C reference interpreter,
+      unless a Decision below says otherwise.
+    * Division rounds down, as the wiki says ("rounded down"): -7 / 2 is
+      -4, and ``%`` pairs with it, so -7 % 2 is 1.
     * A zero divisor reads the result from the user.
     * A pop off the empty stack yields 0, ``g`` outside the grid pushes 0,
       ``p`` outside is ignored.
     * Values are 32-bit signed, the wiki's "32-bit elements"; past that
       aborts.  The reference's C long varies by host.  Cells are bytes.
     * Spaces past column 80 are no content: the wiki's FizzBuzz and short 99
-      Bottles carry such padding.
+      Bottles carry such padding.  Other content past 80x25 is refused, not
+      truncated.
+    * Every character outside the table, space included, does nothing.
+    * ``,`` prints its value mod 256 as a byte.
+    * EOF on ``&`` or ``~`` raises rather than pushing -1 (the wiki's cats
+      test for -1, so they end with the error); a zero divisor with no input
+      left halts.  ``&`` takes only a decimal integer token.
 """
 
 from __future__ import annotations
@@ -71,7 +78,6 @@ from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._snapshot import named_tuple_codec
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
-from esolangs.runtime.memory import trunc_div, trunc_mod
 from esolangs.runtime.randomness import Randomness, draw
 from esolangs.runtime.source_hints import syntax_error
 
@@ -146,7 +152,7 @@ def _push(stack: _Stack, *values: int) -> _Stack:
 
 
 def _divide(a: int, b: int, command: str, number_input: int | None) -> int:
-    """Return ``b / a`` or ``b % a``, with the quotient truncated toward zero.
+    """Return ``b / a`` or ``b % a``, with the quotient rounded down.
 
     On a zero divisor the result is read from the user instead; with no
     input left that raises :class:`HaltError`.
@@ -158,7 +164,7 @@ def _divide(a: int, b: int, command: str, number_input: int | None) -> int:
                 hint="ensure the divisor is nonzero before dividing",
             )
         return number_input
-    return trunc_div(b, a) if command == "/" else trunc_mod(b, a)
+    return b // a if command == "/" else b % a
 
 
 def _values(stack: _Stack) -> tuple[int, ...]:

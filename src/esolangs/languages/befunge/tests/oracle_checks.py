@@ -168,7 +168,7 @@ def check_raw_befunge():
     with pytest.raises(AssertionError):
         agrees_memory(MissingPut, befunge, ['"@"60p1@'], grid=True)
 
-    class FloorDivision(_Machine):
+    class TruncatedDivision(_Machine):
         def step(self):
             before = self.state
             x, y, _dx, _dy = before.cursor
@@ -180,11 +180,11 @@ def check_raw_befunge():
                 and len(values) >= 2
                 and values[-1]
             ):
-                wrong = values[-2] // values[-1]
+                wrong = int(values[-2] / values[-1])
                 self.state = self.state._replace(stack=(wrong, self.state.stack[1]))
 
     with pytest.raises(AssertionError):
-        agrees_memory(FloorDivision, befunge, ["07-2/.@"], grid=True)
+        agrees_memory(TruncatedDivision, befunge, ["07-2/.@"], grid=True)
 
     for component, code, stdin in (
         ("x", ["@"], ""),

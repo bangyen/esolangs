@@ -422,8 +422,8 @@ claim = "a pop off the empty stack yields 0"
 program = "07-2/.@"
 stdin = ""
 expect = "output"
-output = "-3 "
-claim = "division truncates toward zero: -7 / 2 is -3"
+output = "-4 "
+claim = "division rounds down: -7 / 2 is -4"
 
 [[spec_triggers]]
 program = "88*88*g.@"
