@@ -212,5 +212,6 @@ input keeps its port row and loses half the table. `test_worst_price_bounds_smal
 through twenty inputs; past that the table rows alone decrease by half.
 
 Random tables attain $F$: the fixed `Random(0).getrandbits(T)` table does at
-every arity from four through sixteen in the ledger. The attained area is
+every arity from four through sixteen (`test_worst_rectangle_is_attained`
+checks it through twelve, and the three maxima above). The attained area is
 $1.02T$ at twelve inputs and $0.51T$ at sixteen, tending to at most $0.41T$.

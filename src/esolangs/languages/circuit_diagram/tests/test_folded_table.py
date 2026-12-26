@@ -88,3 +88,23 @@ def test_lookup_replaces_the_fold_on_random_tables_only() -> None:
     conjunction = "0" * 15 + "1"
     assert len(circuit_diagram(conjunction)) < 513
     execute(conjunction, circuit_diagram(conjunction))
+
+
+@pytest.mark.medium
+def test_worst_rectangle_is_attained() -> None:
+    """Exhaustive maxima 10, 44 and 270 cells; Random(0) attains F from n=4."""
+
+    def area(code: str) -> int:
+        return (code.count("\n") + 1) * grid_width(code)
+
+    for n, most in ((1, 10), (2, 44), (3, 270)):
+        size = 1 << n
+        tables = (f"{v:0{size}b}" for v in range(1 << size))
+        assert max(area(circuit_diagram(table)) for table in tables) == most
+    for n in range(4, 13):
+        bounds = []
+        for block in range(1, min(5, n) + 1):
+            room = best_room(n, n, block, queued=True)
+            height, width = worst_bounds(n, n, block, room, queued=True)
+            bounds.append(height * width)
+        assert area(circuit_diagram(_random(n, 0))) == min(bounds), n

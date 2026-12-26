@@ -166,7 +166,7 @@ def test_wide_jumps_fill_every_layer(n: int) -> None:
         assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
 
 
-def test_packed_witness_attains_the_race() -> None:
+def test_packed_witness_answers() -> None:
     from esolangs.languages.flipscript.generator import flipscript
     from esolangs.languages.flipscript.tests.resource_witnesses import packed_witness
 
@@ -175,15 +175,6 @@ def test_packed_witness_attains_the_race() -> None:
         program = flipscript(table)
         for row in (0, 47, 48, len(table) - 1):
             assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
-    lower = 0
-    for h in range(56):
-        parents = 1 << h
-        digits = parents
-        cut = 10
-        while cut < 2 * parents:
-            digits += parents - cut // 2
-            cut *= 10
-        lower += 24 * parents + digits
 
 
 def test_even_bank_jumps_at_binary64_boundary() -> None:

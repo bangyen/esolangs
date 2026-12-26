@@ -83,7 +83,9 @@ def check_compiler(
 ) -> None:
     """Require compiled machines to print what the simulator does.
 
-    The control is the same machine started with one more in counter 0.
+    The control is the same machine started with one more in counter 0: it
+    must change many answers, and the first three changed are compiled too, so
+    a compiler that ignores the start fails.
     """
     rng = random.Random(0)
     cases = [(DOUBLE, (12, 0)), *(_random(rng) for _ in range(count))]
@@ -95,7 +97,12 @@ def check_compiler(
             continue
         halted += 1
         assert run(compiler(machine, start)) == expected, (machine, start)
-        moved += simulate(machine, (start[0] + 1, start[1]), 300) != expected
+        later = (start[0] + 1, start[1])
+        other = simulate(machine, later, 300)
+        if other != expected:
+            if other is not None and moved < 3:
+                assert run(compiler(machine, later)) == other, (machine, later)
+            moved += 1
     assert halted > count // 3
     assert moved > count // 10
 

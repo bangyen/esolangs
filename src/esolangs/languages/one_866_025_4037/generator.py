@@ -15,8 +15,8 @@ step's text applied once an input (:func:`_walked`; two adjacent ones at n=12:
 123 chars against 2,491).
 
 Size:
-    Worst 4T-3 chars through n=5, then at most T+2n+95 (189 at
-    n=6, one input in the middle ignored). n=4 parity: 57 chars,
+    Worst 4T-3 chars through n=5, then at most T+2n+95, the list
+    of every input (a list without a middle input is 199 at n=6). n=4 parity: 57 chars,
     n=10 parity: 69 chars, n=10 random 1847: 1,139 chars.
     A list over the number of ones costs 8n+31 chars; a walk of k states
     O(k^2), plus 2 an input.

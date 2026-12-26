@@ -137,3 +137,35 @@ def test_a_value_meaning_needs_sixteen_characters() -> None:
 def test_the_planner_reaches_its_targets() -> None:
     """Routes with no landing on the way, one or two end where they should."""
     check_navigation()
+
+
+@pytest.mark.medium
+def test_one_input_takes_at_most_1254_commands() -> None:
+    """All eight table/row pairs at one input, as docs/proofs/index.md says."""
+    language = esolangs.Language("Malbolge")
+    steps = []
+    for table in ("00", "01", "10", "11"):
+        source = language.generate(table).source
+        for row in (0, 1):
+            stdin = language.encode_inputs([row], truth_table=table)
+            vm = language.make_vm(source, stdin=stdin)
+            count = 0
+            while not vm.halted:
+                vm.step()
+                count += 1
+            assert vm.output == table[row]
+            steps.append(count)
+    assert max(steps) == 1254
+
+
+def test_seventeen_inputs_spread_over_44352_words() -> None:
+    """The 131,072 (word, slot) pairs are distinct and use 44,352 words."""
+    from esolangs.languages.malbolge.generator.packed import _decoder
+
+    pairs = {
+        pair
+        for primary, spill, slot in _decoder().locations
+        for pair in ((primary, 0), (primary, 1), (primary, 2), (spill, slot))
+    }
+    assert len(pairs) == 1 << 17
+    assert len({word for word, _ in pairs}) == 44352

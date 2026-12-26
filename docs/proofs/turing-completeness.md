@@ -42,7 +42,8 @@ halts must use up its budget. Where languages share a way to write the machine a
 spell its steps, one of them does this for all.
 
 Every one agrees. The control is that starting counter 0 one higher changes the
-simulator's answer for over a tenth of the machines; swapping a test's exits was caught
+simulator's answer for over a tenth of the machines, and the first three are
+compiled from the higher start too; swapping a test's exits was caught
 on 43 of 45 machines in each of the first five languages (34ce1aaf4). [Most also run Turing machines fast](efficiency.md), and
 [some need only one number](fewest-resources.md). Line's and Unary's programs for a whole machine are too large to run,
 so [their tests](#bits-on-a-tape) differ.

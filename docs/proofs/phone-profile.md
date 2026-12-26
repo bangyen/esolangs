@@ -13,9 +13,9 @@ the last input, then print $0$, the input, its inverse or $1$. A leaf costs its
 letter and a backtick. The first $n-1$ inputs apply one step
 $n-1$ times by $o$, two characters each, and the rest is constant, so the
 program costs at most $T+2n+95$, less than $4T-3$ from six inputs. An
-ignored last input halves $T$ and adds 16 characters. One among the others
-halves $T$, adds nine and may repeat the step, which passes that bound only at
-six inputs, by 18.
+ignored input halves $T$ and adds 14 characters if last, 8 if first or next to
+last, and 60 between them, which passes that bound only at six inputs, by 28;
+the list of every input then ships.
 
 The step is $?\,(q\,E)\,(q\,F)$ with $F\,P\,f=P(P\,f)$ and
 $E\,P\,f=P(P(K\,f))$, so $P$, the identity at first, drops as many arguments as

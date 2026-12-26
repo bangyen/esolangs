@@ -97,7 +97,7 @@ The old compilers for Nybbleist and 3x pushed on one end of a queue and moved al
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
 In 41 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
 counts one pass, of a fixed length, for each step. Blindfolded Arithmetic runs all of its program at each pass, and
-its test finds no more passes than steps. Hot and Kiss start one round of the chain more or less, and take 1,201 and 2,397 steps. Very logical esolang
+its test finds no more passes than steps. Hot and Kiss start one round of the chain more or less, and each take 1,201 and 2,397 steps more for the 2 and 4 bits. Very logical esolang
 takes too long for this, so its test counts up in bits: an increment with `k` carries takes 38,689 + 38,677 `k` steps, however late it comes. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
