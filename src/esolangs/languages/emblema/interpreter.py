@@ -44,6 +44,13 @@ Decisions:
       below zero keeps running.  Ending at ``r <= 0`` is the other reading;
       generated programs never use ``r``.
     * The current register carries over from line to line.
+    * Both registers start at 0 with ``a`` current, and the run starts on
+      the first line; the page gives no start state.
+    * A block closes on its own line, and a mid-line label taken inside one
+      leaves it, dropping ``r`` (the page's divide snippets jump out this
+      way).
+    * The page names no errors; the ProgramError cases above and labels
+      that name no line or repeat are this package's.
     * The page has no I/O, so the registers printed at the halt are this
       package's output.
     * The page's Minsky example never halts: its doubling snippet leaves a
