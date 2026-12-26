@@ -53,6 +53,10 @@ Decisions:
     * Division floors, as the spec's mod does (npiet truncates).
     * A numeric read consumes a token that is not an integer and ignores it;
       npiet's scanf leaves it unread.
+    * A white slide that revisits a codel and direction halts, the
+      dangermouse rule; the page names only the black-block stop.
+    * A colour outside the 18 is white, and input at EOF is ignored; the
+      page fixes neither.
 """
 
 from __future__ import annotations
