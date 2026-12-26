@@ -90,6 +90,18 @@ def test_a_route_that_lengthens_one_program_is_found() -> None:
     assert plain_audit.lengthened({"": {**on, ("sparse", 8): 105}, "chunks": off}) == {}
 
 
+def test_a_route_whose_removal_lengthens_a_guard_program_stays() -> None:
+    """Under the bar, a route stays only if a guard program is over 5% longer off."""
+    on = {("parity", 8): 100, ("select", 8): 100}
+    guarded = {("random", 6): 100, ("ignored 0", 8): 100}
+    by_route = {"": on, "rows": dict(on), plain_audit.GUARDED: guarded}
+    assert plain_audit.failing(by_route) == ["rows"]
+    by_route[plain_audit.GUARDED + "rows"] = {**guarded, ("random", 6): 106}
+    assert plain_audit.failing(by_route) == []
+    by_route[plain_audit.GUARDED + "rows"] = {**guarded, ("random", 6): 105}
+    assert plain_audit.failing(by_route) == ["rows"]
+
+
 def test_every_grid_language_is_measured_by_area() -> None:
     by_area = {name for name in GENERATORS if plain_audit.by_area(name)}
     category = {name: LANGUAGES[name].runtime.category for name in GENERATORS}
