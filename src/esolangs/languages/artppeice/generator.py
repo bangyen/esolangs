@@ -18,18 +18,18 @@ halts on the empty counter.  The table is one queue, ``D`` per 0 entry and
 The weights are the essential inputs' binary place values, or others for which
 few sums decide the table.  A negative weight's words go to the counter on a
 0: queues ``0`` and ``1`` trade names around those inputs.
-From eight essential inputs the k = floor((m-2)/2) lowest instead offset the table
-by their index, and each pass dequeues a group of 2^k entries, so the
-counter shrinks to T/2^k words.  Or a table word holds four entries, naming the
-queue that expands it, which refills itself, and two inputs pick the entry
-(:func:`_packed`; shorter on random tables from n=10).
+Or a table word holds four entries, naming the queue that expands it, which
+refills itself, and two inputs pick the entry (:func:`_packed`; shorter on
+random tables from n=11), or two entries, one input picking, with no renames
+(:func:`_paired`; shorter from n=8 to 10: 0.897 of the grouped lookup on 48
+random tables at n=8, 0.861 of the four-entry words on 12 at n=10, 2026-12-26).
 A table a small state machine answers may
 instead read one input a pass (:mod:`.walk`): at n=12, "11 occurs" takes 1,089
 against 4,341.
 
 Size:
-    2 characters per entry or per four, about 60 per input: O(T) characters;
-    n=4 parity: 686 chars, n=10 random 1847: 3,115 chars,
+    2 characters per entry, per two or per four, about 60 per input: O(T) characters;
+    n=4 parity: 686 chars, n=10 random 1847: 2,681 chars,
     n=12 random 1847: 4,949 chars
 
 Decisions:
@@ -54,79 +54,54 @@ def _name(i: int) -> str:
     return letters[i] if i < 26 else f"{letters[i % 26]}{i // 26}"
 
 
-def _named(kind: str, before: str) -> list[str]:
-    """Rename queues for an input: ``0`` counts a 0, ``T`` is offset.
+#: Swap the queues ``0`` and ``1`` through ``Y``.
+_TRADE = (("0", "Y"), ("1", "0"), ("Y", "1"))
 
-    The words a 1 sends go to queue ``1``, those of a 0 to ``0``.
+
+def _named(kind: str, before: str) -> list[str]:
+    """Trade the names ``0`` and ``1`` where an input's sense changes.
+
+    The words a 1 sends go to queue ``kind``; a negative weight's go to ``0``.
     """
     if kind == before:
         return []
-    trade = {"0": [("0", "Y"), ("1", "0"), ("Y", "1")], "1": []}
-    leave = trade.get(before, [("1", before), ("Y", "1")])
-    enter = trade.get(kind, [("1", "Y"), (kind, "1")])
-    return [f"-!- {old} has changed nick to {new}." for old, new in leave + enter]
+    return [f"-!- {old} has changed nick to {new}." for old, new in _TRADE]
 
 
-def _reads(weights: Sequence[int], units: dict[str, int]) -> list[str]:
-    """Read each input, a 1 sending its weight in words to a queue of ``units``.
-
-    That is the last whose unit is not over the weight, and a word counts it.
-    """
+def _reads(weights: Sequence[int]) -> list[str]:
+    """Read each input, a 1 sending its weight in words to the counter ``1``."""
     lines: list[str] = []
     before = "1"
     for i, weight in enumerate(weights):
         lines.append(f"-!- {_name(i)} has joined.")
         if weight:
-            queue, unit = [q for q in units.items() if q[1] <= abs(weight)][-1]
-            kind = "0" if weight < 0 else queue
+            kind = "0" if weight < 0 else "1"
             lines += _named(kind, before)
             before = kind
             # Later passes find the sink's name in the queue.
             sink = "1" if weight < 0 else "0"
-            words = " ".join("0" * (abs(weight) // unit))
+            words = " ".join("0" * abs(weight))
             lines += [f"<{_name(i)}> {words}", f"<E> {sink}"]
     return [*lines, *_named("1", before), "<E> P"]
 
 
-def _digits(entries: str) -> str:
+def _digits(entries: str, sink: str = "0") -> str:
     """Name the queue that sends each entry's digit, ``D`` its defaults."""
-    return " ".join("D" if entry == "0" else "0" for entry in entries)
+    return " ".join("D" if entry == "0" else sink for entry in entries)
 
 
-def _lookup(weights: Sequence[int], table: str, k: int = 0) -> str:
-    """Dequeue ``2^k`` entries of ``table`` a pass, up to the sum of ``weights``.
-
-    The ``k`` inputs of the lowest place values, 1 to 2^(k-1), offset the table:
-    they route their weight in filler words into ``T``, standing in for the
-    counter, before the table: ``j`` fillers for low index ``j``.  Each pass
-    then dequeues a group and digests the last entry; each group is stored
-    reversed, so after ``r`` groups that last entry is entry ``j`` of group
-    ``r``.  The counter carries only the other inputs, at weight over ``2^k``.
-    A queue ``G``, named ``T`` in the first pass and refilled with ``0`` by
-    ``E``, appends the table once.
-    """
-    unit = 1 << k
+def _lookup(weights: Sequence[int], table: str) -> str:
+    """Dequeue one entry of ``table`` a pass, up to the sum of ``weights``."""
     weighted = "".join(f"{_name(i)} " for i, weight in enumerate(weights) if weight)
-    refill = "G D E" if k else "D E"
     lines = [
         "-!- 0 has joined. ()",
         "-!- 1 has joined. ()",
-        f"-!- E has joined. ({weighted}1 {refill})",
-    ]
-    if k:
-        lines.append("-!- T has joined. ()")
-    lines += _reads(weights, {"T": 1, "1": unit} if k else {"1": 1})
-    groups = (table[at : at + unit][::-1] for at in range(0, len(table), unit))
-    stored = _digits("".join(groups))
-    if k:
-        lines += ["-!- G has joined. (T)", f"<G> {stored}", "<E> 0"]
-    else:
-        lines.append(f"-!- T has joined. ({stored})")
-    lines += [
+        f"-!- E has joined. ({weighted}1 D E)",
+        *_reads(weights),
+        f"-!- T has joined. ({_digits(table)})",
         "-!- P has joined. ()",
         "-!- D has joined. ()",
         "<1> 0",
-        *["<T>"] * (unit - 1),
         "<T> P",
         "<E> 0 P",
         "<D> 0",
@@ -134,7 +109,7 @@ def _lookup(weights: Sequence[int], table: str, k: int = 0) -> str:
         "<P>",
         "-!- P has quit.",
         "-!- D has quit. ()",
-        f"<E> {weighted}0 {refill}",
+        f"<E> {weighted}0 D E",
         "-!- 0 has quit. ()",
     ]
     return "\n".join("00:00:00 " + line for line in lines)
@@ -237,15 +212,82 @@ def _packed(weights: Sequence[int], table: str) -> str | None:
     return "\n".join("00:00:00 " + line for line in lines)
 
 
-def _offsets(table: str) -> int:
-    """How many inputs offset the table: 2T/2^k words balance 2^k lines a pass.
+def _paired(weights: Sequence[int], table: str) -> str | None:
+    """Emit a lookup whose table words hold two entries each, with no renames.
 
-    Under eight inputs the counter is shorter than what the offset sets up,
-    whatever the answers: 1,311 characters against 1,380 at seven (random 1847,
-    2026-12-26).
+    As :func:`_packed`, but one input picks the entry, so a word names one of
+    four queues.  The queues keep their names: ``0`` is the counter, ``1`` the
+    words and ``Z`` the sink.  The counter and the picking input count their 0
+    bits, so each offset block of the table is stored reversed.  The first ``k``
+    inputs offset the words on a 1 and, on a 0, add as many passes to the
+    counter; the words are appended after them, so the 1 bits read later land
+    behind the words.  Group ``g``'s word ``r`` is then the one at counter
+    count ``g - r`` and offset ``2^k - 1 - r``.
     """
-    inputs = len(table).bit_length() - 1
-    return (inputs - 2) // 2 if inputs >= 8 else 0
+    m = len(table).bit_length() - 1
+    if m < 3:
+        return None
+    k = max(0, (m - 4) // 2)
+    unit = 1 << k
+    counts = 1 << (m - 1 - k)
+    block = 2 * counts
+    turned = "".join(table[at : at + block][::-1] for at in range(0, len(table), block))
+
+    def word(count: int, offset: int) -> str:
+        rows = (
+            offset * block + 2 * min(max(count - shift, 0), counts - 1) + shift
+            for shift in range(2)
+        )
+        return "".join(turned[row] for row in rows)
+
+    stream = [
+        word(group - r, unit - 1 - r)
+        for group in range(counts + unit)
+        for r in range(unit)
+    ]
+    inputs = [_name(i) for i, weight in enumerate(weights) if weight]
+    queues = dict(zip(sorted(set(stream)), [*inputs, *_WORDS], strict=False))
+    words = [" ".join("Z" * (1 << i)) for i in reversed(range(k))]
+    words += [" ".join("Z" * (1 << i)) for i in reversed(range(m - 1 - k))]
+    read = dict(zip(inputs, [*words, "M"], strict=True))
+    order = [*inputs[:k], "1", *inputs[k:], "0"]
+    lines = [
+        "-!- 0 has joined. ()",
+        "-!- 1 has joined. ()",
+        "-!- Z has joined. ()",
+        "-!- M has joined. ()",
+        f"-!- E has joined. ({' '.join(order)} E)",
+        "-!- D has joined. (D)",
+        *[f"-!- {q} has joined. ({q})" for q in queues.values() if q not in read],
+    ]
+    for i, weight in enumerate(weights):
+        name = _name(i)
+        if name == inputs[k]:
+            lines.append(f"<E> {' '.join(map(queues.__getitem__, stream))}")
+        lines.append(f"-!- {name} has joined.")
+        if weight:
+            feed = name if name in queues.values() else "Z"
+            lines += [f"<{name}> {read[name]}", f"<E> {feed}"]
+    lines += ["<E> P", "-!- P has joined. ()", "<0> Z", *["<1>"] * (unit - 1), "<1> M"]
+    for pattern, queue in queues.items():
+        expand = f"<{queue}> {_digits(pattern[::-1], 'Z')}"
+        lines += [f"<{queue}> Z {queue}", expand, f"<{queue}> {queue}"]
+        if queue in read:
+            lines.append(f"<{queue}> Z")
+    refill = " ".join("Z" if queue in "01" else queue for queue in order)
+    lines += [
+        "<M>",
+        "<M> Z",
+        "<D> P Z D",
+        "<D> 1",
+        "<D> 0",
+        "<D> D",
+        "<P>",
+        "-!- P has quit.",
+        f"<E> {refill} E",
+        "-!- Z has quit. ()",
+    ]
+    return "\n".join("00:00:00 " + line for line in lines)
 
 
 def _summed(weights: Sequence[int], table: str) -> str | None:
@@ -266,8 +308,9 @@ def artppeice(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     weights, table = input_weights(truth_table, n)
     logs = [
-        _lookup(weights, table, _offsets(table)),
+        _lookup(weights, table),
         _packed(weights, table),
+        _paired(weights, table),
         _summed(weights, table),
     ]
     if (found := machine(truth_table, STATES)) is not None:

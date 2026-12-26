@@ -22,7 +22,7 @@ tests = [
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the first pass routes w counter words per set input of weight w into a counter queue closed by P, beside a queue holding the essential inputs' table, a word an entry, or a word four, which names the queue that expands it, the last two inputs' words then being passes of their own that also pick the entry; each pass dequeues both in step, and only the closing P puts a word ahead of the entry's digit in the printed queue, whose first word is then dropped; an ignored input is a bare read"
+qualification = "the first pass routes w counter words per set input of weight w into a counter queue closed by P, beside a queue holding the essential inputs' table, a word an entry, or a word two or four, which names the queue that expands it, the last one or two inputs' words then being passes of their own that also pick the entry; each pass dequeues both in step, and only the closing P puts a word ahead of the entry's digit in the printed queue, whose first word is then dropped; an ignored input is a bare read"
 
 [evidence]
 version = 1
@@ -39,7 +39,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3115
+size = 2681
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -71,39 +71,40 @@ audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 notes = "A skip counter beside the table: 996 chars; the screening probe's loop-free gate tree emits 153,124 (32 sampled rows correct each under this interpreter; notes/ablations/art_probe_compare.py)."
 
-[ablations.grouped_lookup]
-kind = "measurement"
+[ablations.paired_words_20261226]
+kind = "replay"
+baseline_revision = "e768cf0a5dff1d71ed6d5dee822ad88fc3b14a3e"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1755, unit = "chars" }
+source = { before = 1755, after = 1575, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
-audited = 2026-12-25
+audited = 2026-12-26
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "From eight essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each pass dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. It saves 13.3% of the steps over the 36 benchmark tables, three of them faster, and 0.6% of their size; no program is longer. Under eight inputs the offset's setup costs more than the counter saves, whatever the answers (n=6 996 against 1,161 chars, n=7 1,311 against 1,380), so nothing is grouped there."
+notes = "A word holds two entries and one input picks it, so four queues expand words, not sixteen, and the queues keep their names: 0 counts the 0 bits, 1 holds the words, Z is the sink, and the inputs that offset the words add passes on a 0, costing 2^k(2^k-1) words where four renames cost 152 chars. 0.897 on the 48 random tables at n=8, 0.861 on the 12 at n=10, none longer at n=2 to 12 on the benchmark, constant and ignored-input tables (notes/size-round-3/artppeice/built.py, built_small.py). It took over every table the grouped lookup, k=floor((m-2)/2) offset inputs and 2^k entries a pass, won, so that is gone."
 
 [ablations.shared_queues_20261225]
 kind = "replay"
 baseline_revision = "5aaf6ab4d7ffa9c74e9634462fca4159f5bbb089"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3593, after = 3115, unit = "chars" }
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 5521, after = 4949, unit = "chars" }
 budget = 30
 band = "fast"
-rows = [0, 341, 682, 1023]
+rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "The 16 queues that expand a word of four entries each joined, quit and were named in both of E's refills. Each now holds its own name and puts it back in three lines, inputs' queues serve as word queues, and the last two inputs count in M, whose words are passes and fillers at once. 0.867 on three random tables at n=10, 0.896 at n=12, 0.955 at n=14, 0.988 at n=16, 0.975 over the 36 benchmark tables, none longer. An n=12 run takes 6,953 commands on average, 4,468 before."
+notes = "The 16 queues that expand a word of four entries each joined, quit and were named in both of E's refills. Each now holds its own name and puts it back in three lines, inputs' queues serve as word queues, and the last two inputs count in M, whose words are passes and fillers at once. 0.867 on three random tables at n=10, 0.896 at n=12, 0.955 at n=14, 0.988 at n=16, 0.975 over the 36 benchmark tables, none longer. An n=12 run takes 6,953 commands on average, 4,468 before. The witness moved from n=10 (3,593 to 3,115) to n=12 on 2026-12-26, when words of two entries took over n=10."
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 
 [resource_evidence.execution]
-# The grouped lookup runs 2^(n-k) passes of 3n+22+2^k lines, k =
-# floor((n-2)/2) from eight inputs: O(T); with four entries a word, at most 2^(n-2-k)+3 passes of
-# O(n+2^k) lines, k = floor((n-5)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
+# The one-entry lookup, shorter only under eight inputs, runs up to T passes of 3n+22
+# lines; with four entries a word, at most 2^(n-2-k)+3 passes of O(n+2^k) lines,
+# k = floor((n-5)/2), with two at most 2^(n-1-k)+2^k, k = floor((n-4)/2): O(T).  A weighted sum runs at most 4T/n passes of O(n).
 growth = "linear"
 unit = "commands"
 

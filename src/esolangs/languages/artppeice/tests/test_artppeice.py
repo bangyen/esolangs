@@ -196,23 +196,6 @@ def test_errors(code: str, error: type[Exception], message: str | None) -> None:
 
 
 @pytest.mark.medium
-def test_a_grouped_lookup_reads_the_offset_entry() -> None:
-    """Every row of grouped lookups at each k through n=8, both group edges."""
-    import random
-
-    from esolangs.generation.projection import input_weights
-    from esolangs.languages.artppeice import generator
-    from tests.support.evaluation import _evaluate
-
-    rng = random.Random(29)
-    for bits in (4, 6, 8):
-        table = "".join(rng.choice("01") for _ in range(1 << bits))
-        program = generator._lookup(*input_weights(table, bits), (bits - 2) // 2)
-        assert "<G>" in program
-        assert _evaluate("artppeice", program, inputs=bits) == table
-
-
-@pytest.mark.medium
 def test_a_packed_lookup_shares_the_inputs_queues() -> None:
     """Every row at 4 to 8 inputs, an ignored one between and few patterns too."""
     import random
@@ -232,6 +215,30 @@ def test_a_packed_lookup_shares_the_inputs_queues() -> None:
         bits = len(table).bit_length() - 1
         program = generator._packed(*input_weights(table, bits))
         assert program is not None
+        assert _evaluate("artppeice", program, inputs=bits) == table
+
+
+@pytest.mark.medium
+def test_a_paired_lookup_keeps_the_queues_names() -> None:
+    """Every row at 3 to 9 inputs, an ignored one between and few patterns too."""
+    import random
+
+    from esolangs.generation.projection import input_weights
+    from esolangs.languages.artppeice import generator
+    from tests.support.evaluation import _evaluate
+
+    rng = random.Random(37)
+    tables = [
+        "".join(rng.choice("01") for _ in range(1 << bits)) for bits in (3, 4, 6, 8, 9)
+    ]
+    # Input 2 of 7 is ignored; the last table has two patterns of two entries.
+    tables.append("".join(tables[2][at : at + 16] * 2 for at in range(0, 64, 16)))
+    tables.append("0110" * 7 + "1001" + "0110" * 8)
+    for table in tables:
+        bits = len(table).bit_length() - 1
+        program = generator._paired(*input_weights(table, bits))
+        assert program is not None
+        assert "changed nick" not in program
         assert _evaluate("artppeice", program, inputs=bits) == table
 
 
