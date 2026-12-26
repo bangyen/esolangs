@@ -30,6 +30,12 @@ Decisions:
       0 does too.
     * A blank line is no instruction, and a program with none halts at once:
       its loop has no step to run.
+    * A read at EOF raises: the page gives no EOF value.
+    * A read stores the character's code point, non-ASCII included, though
+      the page says "an ASCII character".
+    * A print writes ``chr(value % 256)``, so 128 to 255 print as Latin-1.
+    * The program splits on newlines, each line is stripped of surrounding
+      whitespace, and spaces or tabs separate ``a`` from ``b``.
 """
 
 import re
