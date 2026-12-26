@@ -1,7 +1,7 @@
 """Interpreter for EGL.
 
 Syntax and execution:
-    EGL stores unbounded integers in a declared rectangular grid.  A data pointer
+    EGL stores integers in a declared rectangular grid.  A data pointer
     moves between cells. ``x`` reads a character code and ``=`` prints a decimal
     integer.
     Parenthesized bodies repeat while the cell on which their opening parenthesis
@@ -30,6 +30,10 @@ Decisions:
       line, third column; the mirror ``height - 1 - r`` puts it on the ninth,
       which only the prose ("row 9, column 3", one-indexed) fits; the stated
       output wins.
+    * Cells are unbounded signed integers; the page gives no range.
+    * ``(`` on a zero cell skips its body (a while loop, not do-while).
+    * ``=`` prints decimal with no separator.
+    * Characters after the ``:`` that are no command are ignored.
 """
 
 from __future__ import annotations
