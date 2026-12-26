@@ -38,7 +38,7 @@ def corpus():
         for seq in itertools.product("><+-,.[]x", repeat=n)
     ]
     corpus += [">+[", ">[", ">+[]", ">+[>+<-]>.", ",[.<,]"]
-    corpus += [">[[+]]", ">+[[", ">+<]", ">[[]"]
+    corpus += [">[[+]]", ">+[[", ">+<]", ">[[]", ">]+.", ">+]"]
     corpus += [">" + "+" * 256 + ".", ">-."]
     rng = random.Random(20261102)
     corpus += [

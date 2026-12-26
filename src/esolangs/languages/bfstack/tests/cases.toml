@@ -10,7 +10,7 @@ claim = "< on an empty stack"
 program = "]"
 stdin = ""
 expect = "HaltError"
-claim = "] with no open loop"
+claim = "] with no open loop on an empty stack"
 
 [[spec_triggers]]
 program = ","
