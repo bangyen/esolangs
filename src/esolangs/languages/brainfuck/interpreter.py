@@ -18,8 +18,13 @@ Errors:
     InputExhaustedError: ``,`` at EOF.
 
 Decisions:
-    * The spec leaves EOF undefined. This interpreter raises on an
+    * EOF: the page leaves it to the implementation and recommends 0 or
+      an unchanged cell ("should normally"); this interpreter raises on an
       exhausted read.
+    * ``,`` stores the input character's code point mod 256; ``.`` writes
+      ``chr`` of the cell, so 128-255 print as Latin-1.
+    * Unbalanced brackets are refused before the run, even where the
+      unmatched bracket would never execute.
     * ``<`` at the leftmost cell adds a fresh zero cell to its left. The
       wiki permits cells left of the start ("an interpreter may provide
       some"), and its primo and KSab Hello Worlds need four and five.
