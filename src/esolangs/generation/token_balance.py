@@ -57,7 +57,7 @@ def balanced_token_width(
         trimmed += last_trim
         return height, widest, trimmed
 
-    def score(width: int) -> tuple[int, int, int]:
+    def score(width: int) -> tuple[int, int, int, int]:
         height, widest, trimmed = wrap(width)
         return (
             rendered_side(widest, height),
