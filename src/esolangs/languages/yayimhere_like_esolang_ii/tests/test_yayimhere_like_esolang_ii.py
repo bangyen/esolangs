@@ -255,6 +255,7 @@ def test_a_walk_repeats_one_step() -> None:
                 assert io.progress() == n
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     name = "Yayimhere-like esolang II"

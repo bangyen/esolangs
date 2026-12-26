@@ -324,6 +324,7 @@ def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
         assert artifact.evaluate(row_bits(row, 8)).answer == table[row]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     page = """when ( A < 3 ) { BUY 3 A LIMIT 3 BUY 1 A LIMIT 4 BUY 4 A LIMIT 5

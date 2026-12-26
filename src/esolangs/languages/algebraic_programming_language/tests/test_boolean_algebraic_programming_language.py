@@ -260,6 +260,7 @@ def _check_constants() -> None:
             assert io.input_num() == 7
 
 
+@pytest.mark.medium
 def test_a_mask_of_digits_answers_every_chunk() -> None:
     """Every digit, an ignored input, a chunk of zeros and rows of both kinds."""
     digits = "".join(f"{digit:05b}" for digit in range(32))
