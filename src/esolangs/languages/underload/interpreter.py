@@ -12,6 +12,9 @@ Errors:
 Decisions:
     * The spec's ``"`` quoting of ``[]<>"`` is not implemented: the wiki
       notes that no known interpreter, the reference included, implements it.
+    * Whitespace outside parentheses is a no-op, not an unknown command.
+    * Unbalanced parentheses halt when reached, after any earlier output,
+      rather than before the run.
 """
 
 from __future__ import annotations
