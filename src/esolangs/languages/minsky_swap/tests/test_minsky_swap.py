@@ -81,6 +81,7 @@ class TestMinskySwapReadableNotation:
             "inc(); +",
             "inc();\n+",
             "inc(1+2);\ninc();",
+            "inc(5);",  # the page's inc(); takes no argument
         ],
     )
     def test_readable_notation_requires_one_command_per_line(self, code: str) -> None:
@@ -94,6 +95,10 @@ class TestMinskySwapReadableNotation:
         assert run_printing(run, "inc();\ninc();") == run_printing(
             run, "inc();\n\n  \ninc();"
         )
+
+    def test_rmsn_text_inside_a_code_line_is_ignored(self) -> None:
+        """Only a first line starting ``inc(`` and the like is RMSN."""
+        assert _capture("+ comment inc( here\n") == "1 0"
 
     def test_a_bare_decnz_jumps_to_the_first_line(self) -> None:
         """``decnz();`` with no argument targets line 1."""
@@ -111,6 +116,10 @@ class TestMinskySwapProgramFlowAndEdges:
     def test_empty_line_and_out_of_range_jump(self) -> None:
         assert _capture("+\n") == "1 0"
         assert run_printing(run, "~\n999").strip() == "0 0"
+
+    def test_jump_numbers_are_ascii_digits(self) -> None:
+        with raises_message(ValueError, "unmatched '~' with no jump target"):
+            run("~\n\u0663", io=IO())
 
     def test_tilde_without_target_rejected(self) -> None:
         """A ~ with no matching jump-line number is malformed."""

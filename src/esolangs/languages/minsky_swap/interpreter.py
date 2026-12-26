@@ -3,12 +3,16 @@
 Syntax and execution:
     Two unbounded registers and a swappable register pointer.  The Nth ``~``
     jumps to the Nth number on the jump line, 1-based ("line N", per the wiki).
+    A source whose first non-blank line starts ``inc(``, ``swap(`` or
+    ``decnz(`` is RMSN: one ``inc();``, ``swap();`` or ``decnz(N);`` a line,
+    ``decnz(N);`` a ``~`` jumping to line N.
 
 Input/output:
     Both registers print once at the end, space-separated, no trailing newline.
 
 Errors:
-    ProgramError: ``~`` with no jump number; a malformed ``inc(n);`` line.
+    ProgramError: ``~`` with no jump number; an RMSN line that is not one
+    of its three commands.
 
 Decisions:
     * "The code line is split into characters, each character being a command",
@@ -16,6 +20,9 @@ Decisions:
     * Jump number ``0`` names no command: that ``~`` falls through.
       Generated programs use neither leniency (a clean-room reading
       rejected both, 2026-10-30).
+    * ``decnz();`` jumps to line 1; the page always gives ``decnz(N);``.
+    * A jump past the last command ends the run.  The jump line's numbers
+      are its runs of ASCII digits; anything else separates them.
     * The wiki defines no I/O; the end print is the repo's convention for
       interpreter-only languages, not the spec's; another spec pins newlines.
 """
@@ -38,8 +45,9 @@ from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import parse_integer
 from esolangs.runtime.source_hints import syntax_error
 
-_TRADITIONAL_START = re.compile(r"(inc|swap|decnz)\(")
-_NUMBERS = re.compile(r"\d+")
+_RMSN_START = re.compile(r"(?:inc|swap|decnz)\(")
+_RMSN = re.compile(r"inc\(\);|swap\(\);|decnz\(([0-9]*)\);")
+_NUMBERS = re.compile(r"[0-9]+")
 
 #: One instant of a run: ``(ind, ptr, reg, dumped)`` -- the cursor, the
 #: register pointer, both registers, and whether the end-of-run dump has
@@ -87,24 +95,22 @@ def _parse(code: str) -> tuple[str, list[int]]:
     prog = ""
     nums: list[int] = []
 
-    if _TRADITIONAL_START.search(code):
-        pattern = re.compile(r"(inc|swap|decnz)\((\d*)\);")
-        for line in code.splitlines():
-            if not (line := line.strip()):
-                continue
-            match = pattern.fullmatch(line)
+    lines = [line for raw in code.splitlines() if (line := raw.strip())]
+    if lines and _RMSN_START.match(lines[0]):
+        for line in lines:
+            match = _RMSN.fullmatch(line)
             if match is None:
                 raise syntax_error(
                     "RMSN requires one command per line",
-                    "put one inc(n);, swap(n); or decnz(n); command on each line",
+                    "put one inc();, swap(); or decnz(N); command on each line",
                 )
-            if (command := match[1]) == "inc":
+            if line[0] == "i":
                 prog += "+"
-            elif command == "swap":
+            elif line[0] == "s":
                 prog += "*"
             else:
                 prog += "~"
-                nums.append(parse_integer(match[2]) if match[2] else 1)
+                nums.append(parse_integer(match[1]) if match[1] else 1)
     else:
         first, *rest = code.split("\n")
         prog = re.sub("[^+~*]", "", first)
@@ -172,7 +178,7 @@ class _Machine:
 
     @property
     def reg(self) -> tuple[int, int]:
-        """Both registers, in pointer order."""
+        """Both registers, first then second."""
         return self.state[2]
 
     @property

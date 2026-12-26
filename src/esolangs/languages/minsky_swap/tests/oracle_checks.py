@@ -13,30 +13,30 @@ _WORKSPACE = workspace.workspace_model(
 )
 
 
+def _rmsn(text):
+    """One RMSN command as (name, target), or None."""
+    if text in ("inc();", "swap();"):
+        return text[:-3], 0
+    digits = text.removeprefix("decnz(").removesuffix(");")
+    if len(digits) + 8 == len(text) and set(digits) <= set("0123456789"):
+        return "decnz", int(digits or "1")
+    return None
+
+
 def _parse(source):
     commands = []
-    if any(name + "(" in source for name in ("inc", "swap", "decnz")):
-        for raw_text in source.splitlines():
-            text = raw_text.strip()
-            if not text:
-                continue
-            name, separator, rest = text.partition("(")
-            if (
-                name not in {"inc", "swap", "decnz"}
-                or not separator
-                or not rest.endswith(");")
-            ):
+    lines = [text for raw in source.splitlines() if (text := raw.strip())]
+    if lines and lines[0].startswith(("inc(", "swap(", "decnz(")):
+        for text in lines:
+            if (command := _rmsn(text)) is None:
                 raise ValueError("line")
-            number = rest[:-2]
-            if number and not number.isdecimal():
-                raise ValueError("number")
-            commands.append((name, int(number or "1") if name == "decnz" else 0))
+            commands.append(command)
     else:
         code, _, rest = source.partition("\n")
         numbers = [
             int("".join(group))
             for digits, group in itertools.groupby(
-                rest.partition("\n")[0], str.isdecimal
+                rest.partition("\n")[0], lambda c: c in "0123456789"
             )
             if digits
         ]
@@ -138,6 +138,8 @@ def check_raw_minsky():
         "~+\n-2",
         "+\n1\n~",
         "INC();",
+        "+ comment inc( here\n",
+        "inc();\ndecnz(\u0663);",
         "λ\n",
         "~+\n0",
     ]
