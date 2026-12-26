@@ -1,19 +1,30 @@
 """Interpreter for bit~.
 
 Syntax and execution:
-    An 8-cell bit pool with a pointer: ``~`` flips, ``>``/``<`` move (``>`` extends the
-    pool when the window would run past the end; ``<`` at cell 0 prepends a zero cell,
-    as the wiki's bare "move ... to the left" reads for every tape here), ``)`` reads a
-    byte and XORs it, MSB first, into the 8-bit window -- the spec says it "flip[s] the
-    current bit and the next 7 bits ... according to the ASCII character code" -- ``(``
-    prints that window ("the current bit and the next 7 bits"), ``{``/``}`` loop on the
-    current bit.  Other characters are ignored.  ``)`` reads newlines too.  A loop that
-    keeps extending the pool never repeats a state. Use
+    A bit pool with a pointer: ``~`` flips the current bit, ``>``/``<`` move
+    the pointer, ``)`` reads a character and flips "the current bit and the
+    next 7 bits ... according to the ASCII character code", ``(`` prints the
+    character those eight bits hold, and ``{``/``}`` loop on the current bit.
+    A loop that keeps extending the pool never repeats a state. Use
     ``ExecutionLimits(execution_timeout=...)`` to bound a run.
 
 Errors:
     ProgramError: an unmatched bracket, when it would jump (the Ruby port looped).
     InputExhaustedError: ``)`` at EOF (the cross-check exits 3).
+
+Decisions:
+    * The pool starts as eight zero cells; ``>`` extends it with a zero cell
+      when the eight-bit window would run past the end.
+    * ``<`` at cell 0 prepends a zero cell: the page's "move ... to the
+      left" names no left edge.
+    * The window is read MSB first: the current bit is the code's high bit.
+    * ``)`` XORs the character's code point mod 256 into the window (as
+      Boolfuck: a byte, not U+0100), and reads newlines too.
+    * ``(`` prints ``chr`` of the window, so 128-255 are Latin-1.
+    * A bracket's partner is found only when the bracket jumps; an unmatched
+      bracket that falls through runs on.
+    * ``)`` at EOF raises.
+    * Other characters are ignored.
 """
 
 from __future__ import annotations
