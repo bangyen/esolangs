@@ -13,7 +13,9 @@ from esolangs.generation.wrap import _six_five
 from esolangs.languages.six_five import generator as boolean
 from esolangs.languages.six_five.generator import (
     _LABELS,
+    _six_five_adjacent,
     _six_five_packed,
+    _six_five_spaced,
     _six_five_walk,
 )
 from esolangs.languages.six_five.walk import walked
@@ -30,6 +32,7 @@ def _full(n: int) -> tuple[int, ...]:
 @pytest.mark.parametrize("n", range(1, 8))
 def test_every_route_answers_every_row(n: int) -> None:
     rng = random.Random(n)
+    routes = (_six_five_walk, _six_five_packed, _six_five_spaced)
     rules = [
         lambda _: False,
         lambda _: True,
@@ -47,8 +50,9 @@ def test_every_route_answers_every_row(n: int) -> None:
         programs = [
             boolean.six_five(table),
             walked(table, n, 35, _LABELS),
-            *(route(_full(n), table) for route in (_six_five_walk, _six_five_packed)),
-            *(route(weights, read) for route in (_six_five_walk, _six_five_packed)),
+            *(route(_full(n), table) for route in routes),
+            *(route(weights, read) for route in routes),
+            *(_six_five_adjacent(weights, read, loops) for loops in range(n)),
             *(_six_five_walk(summed.weights, summed.outputs) for summed in sums),
         ]
         for program in filter(None, programs):
@@ -63,7 +67,8 @@ def test_the_plain_walk_takes_over_past_the_labels(
     table = _dense(6)
     monkeypatch.setattr(boolean, "signed_sums", lambda _: [])
     assert boolean.six_five(table) == _six_five_packed(_full(6), table)
-    monkeypatch.setattr(boolean, "_SIX_FIVE_MAX_LABEL", 11)
+    # The adjacent walk needs 8 labels here, the spaced one 12.
+    monkeypatch.setattr(boolean, "_SIX_FIVE_MAX_LABEL", 7)
     assert boolean.six_five(table) == _six_five_walk(_full(6), table)
     assert _six_five_walk(_full(6), table).count("4") == 0
 

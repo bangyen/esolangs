@@ -6,7 +6,8 @@ ignores is only read.  A constant table reads them all and prints.  Three progra
 race the walk:
 
 - One storing four rows a cell, whose first inputs run to a block's mark
-  (:func:`_six_five_packed`).
+  (:func:`_six_five_packed`); its cells adjacent, written leftward to where it
+  starts, race the ones spaced past a home mark.
 - One loop over the inputs, for a table a few states answer (:mod:`.walk`; two
   adjacent ones at n=12: 85 chars, 2026-12-26).
 - The same walk along the answers by a weighted sum of the inputs (``a < b`` at
@@ -14,7 +15,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,007 chars.
+    n=10 and: 70 chars, n=10 random 1847: 959 chars.
 """
 
 import string
@@ -131,6 +132,8 @@ def _six_five_loops(inputs: int) -> int:
     Seeking costs nine more than a step of no strides and a second label;
     ``2^h - 1`` blocks gain a mark.
     """
+    if not _MARK_LOOPS:
+        return 0
     best = 1 << inputs, 0
     for h in range(1, min(inputs, _SIX_FIVE_MAX_LABEL - _PACKED_LABELS - inputs) + 1):
         marks = sum(
@@ -140,7 +143,109 @@ def _six_five_loops(inputs: int) -> int:
     return best[1]
 
 
+#: Race the packed walk with its cells adjacent ([ablations.adjacent_cells_20261227]).
+_ADJACENT = True
+#: Let the first inputs seek a block's mark ([ablations.mark_loops]).
+_MARK_LOOPS = True
+
+#: The adjacent walk's marks, the commonest the shortest: 31 and 32 are reads.
+_ADJACENT_MARKS = sorted(
+    (mark for mark in (*_SIX_FIVE_MARKS, _SIX_FIVE_HOME) if mark not in (31, 32)),
+    key=lambda mark: len(_add(mark)),
+)
+
+
 def _six_five_packed(weights: Sequence[int], table: str) -> str:
+    """Race the packed walks: cells adjacent, by every count of loops, then spaced.
+
+    ``""`` where none fits the labels.
+    """
+    spaced = _six_five_spaced(weights, table)
+    if not _ADJACENT:
+        return spaced
+    live = sum(1 for weight in weights if weight)
+    counts = range(max(live - 1, 1)) if _MARK_LOOPS else (0,)
+    raced = [_six_five_adjacent(weights, table, loops) for loops in counts]
+    return min(filter(None, [*raced, spaced]), key=len, default="")
+
+
+def _six_five_adjacent(weights: Sequence[int], table: str, loops: int) -> str:
+    """Emit the packed walk with its cells adjacent, ``loops`` inputs seeking marks.
+
+    ``""`` past the labels, for under two inputs that matter, or over ``loops``.
+
+    The cells are written right to left, one ``3`` a cell, so the walk starts at the
+    table's left end and needs no home mark or home loop; the tape grows left.  A
+    ``1`` strides two cells, so strides cost half and a seek steps two cells.  Reads
+    take the cell left of the current block, which no later landing needs.  The
+    last input's 1 sets its scratch back to 31, and the output starts from it.
+    """
+    live = [i for i, weight in enumerate(weights) if weight]
+    if len(live) < 2 or loops > len(live) - 2:
+        return ""
+    if [weights[i] for i in live[-2:]] != [2, 1]:
+        return ""
+    stored = [[_PACKED_TEXT[table[j : j + 4]]] for j in range(0, len(table), 4)]
+    block = len(stored) >> loops
+    for j in range(1, 1 << loops):
+        level = (j & -j).bit_length() - 1
+        stored[j * block].insert(0, _add(_ADJACENT_MARKS[level]))
+    cells = [text for cell in stored for text in cell]
+    while cells and not cells[-1]:
+        cells.pop()
+    out = "3".join(reversed(cells)) + "3"
+    label = reads = 0
+    for at, weight in enumerate(weights):
+        if at == live[-1] + 1:
+            # Reads past the last that matters go left of the scratch, whose 31
+            # the output starts from.
+            out += "3"
+        out += "B"
+        if not weight:
+            continue
+        out += _SIX_FIVE_HELD
+        cells_on = weight // 4
+        if at in live[-2:]:
+            add = "5" if at == live[-2] else "6"
+            move, back = ("13", "3") if reads == 0 else ("1", "33")
+            fix = "95" if at == live[-1] else ""
+            label += 1
+            out += f"7W8{_LABELS[label]}{move}{add}{back}{fix}4"
+        elif cells_on >= block and loops:
+            level = (cells_on // block).bit_length() - 1
+            seek, past = _LABELS[label + 1], _LABELS[label + 2]
+            label += 2
+            odd = "3" * ((cells_on + (1 << level)) % 2)
+            mark = _LABELS[_ADJACENT_MARKS[level]]
+            out += f"7W8{past}{odd}417{mark}8{seek}4"
+        elif cells_on == 1:
+            out += "7W3"
+            reads += 1
+        else:
+            chain = "7V1" * (cells_on // 2)
+            jump = f"7W8{_LABELS[label + 1]}" + "1" * (cells_on // 2) + "4"
+            if len(chain) <= len(jump):
+                out += chain
+            else:
+                label += 1
+                out += jump
+    if live[-1] + 1 < len(weights):
+        out += "1" if reads == 0 else "113"
+    else:
+        out += "13" if reads == 0 else "1"
+    out += "".join(f"7{_LABELS[k]}{_TOKEN[a]}" for k, a in _PACKED_MERGES)
+    one = label + len(_PACKED_CLASSES)
+    for skip, key in enumerate(_PACKED_CLASSES[:-1], label + 1):
+        out += f"7{_LABELS[key]}8{_LABELS[skip]}8{_LABELS[one]}4"
+    zero, tail = one + 1, one + 2
+    if tail > _SIX_FIVE_MAX_LABEL:
+        return ""
+    back = "3" if reads == 0 else "33"
+    last = _LABELS[_PACKED_CLASSES[-1]]
+    return out + f"7{last}8{_LABELS[zero]}4{back}628{_LABELS[tail]}4{back}4566A"
+
+
+def _six_five_spaced(weights: Sequence[int], table: str) -> str:
     """Emit a positional walk storing four rows a cell.
 
     ``""`` past the labels, or for under two inputs that matter.

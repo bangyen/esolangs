@@ -27,6 +27,7 @@ ROUTES = {
     "ignored inputs": ("input_weights", _every_input),
     "signed weights": ("signed_sums", ()),
     "four rows a cell": ("_six_five_packed", ""),
-    "mark loops": ("_six_five_loops", 0),
+    "mark loops": ("_MARK_LOOPS", False),
+    "adjacent cells": ("_ADJACENT", False),
     "state walk": ("walked", ""),
 }
