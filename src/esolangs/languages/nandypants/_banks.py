@@ -2,7 +2,7 @@
 
 from collections import Counter
 from collections.abc import Sequence
-from itertools import count
+from itertools import count, product
 from typing import NamedTuple
 
 #: The answer byte (ASCII ``1`` / ``0``, low bit first) where a and b are both 1.
@@ -115,3 +115,132 @@ def bank_lookup(
         emit("v" + printer)
         emit(end)
     return "".join(out)
+
+
+def marker_lookup(table: str, inputs: Sequence[int], n: int) -> str | None:
+    """Return the bank program keeping one marker on tape a, or ``None``.
+
+    The selector steps a's pointer over empty cells, a 1 only under it for the
+    skip tests and a fixed 1 at a(0), so the leaf scan fires on a = 1 and the
+    words take even labels.  The words sit first, behind one odd skip label,
+    and land with a = 1; the halves and printers share the odd labels, so a
+    constant half jumps straight to its printer.  The inputs are stored leftward,
+    so nothing rewinds.  Only suffix-2 shapes.
+    """
+    m = len(inputs)
+    selector, prefix, suffix = bank_shape(m)
+    if suffix != 2:
+        return None
+    choices = 1 << selector
+    leaves = _leaf_words(table, selector, prefix)
+    freq = Counter(leaves)
+    top = {word: str(2 * i) for i, (word, _) in enumerate(freq.most_common())}
+    halves: Counter[str] = Counter()
+    for word in freq:
+        halves[word[:2]] += 1
+        if word not in ("0000", "1111"):
+            halves[word[2:]] += 1
+    xs = [half for half in ("01", "10") if halves[half]]
+    # Odd labels by use, one-digit to the most used.
+    names: Counter[str] = Counter()
+    names["P0"] = 2 + halves["00"] + sum(half.count("0") for half in xs)
+    names["P1"] = 1 + halves["11"] + sum(half.count("1") for half in xs)
+    for half in xs:
+        names[half] = 1 + halves[half]
+    names["END"] = names["J"] = 2
+    nodes = (1 << prefix) - 1
+    for j in range(selector):
+        names[f"S{j}"] = 2
+    for j in range(nodes):
+        names[f"T{j}"] = 2
+    odd = count(1, 2)
+    lab = {name: str(next(odd)) for name, _ in names.most_common()}
+    printer = {"0": lab["P0"], "1": lab["P1"]}
+    half_label = {"00": lab["P0"], "11": lab["P1"]} | {half: lab[half] for half in xs}
+    out: list[str] = []
+
+    def emit(token: str) -> None:
+        if out and out[-1][-1].isdigit() and token[0].isdigit():
+            out.append(" ")
+        out.append(token)
+
+    emit(lab["J"])
+    for word in freq:  # entered with a = b = 1
+        if word in ("0000", "1111"):  # b := 0, then the printer
+            emit(top[word])
+            emit("v")
+            emit(printer[word[0]])
+            continue
+        emit(top[word])
+        emit(">")
+        emit(half_label[word[:2]])
+        emit("v")
+        emit(half_label[word[2:]])
+    for half in xs:  # s1 or not s1
+        emit(lab[half])
+        emit(">")
+        emit(printer[half[0]])
+        emit("v")
+        emit(printer[half[1]])
+    emit(lab["J"])
+    emit("v^}^")  # b0 = 1, the marker a0 = 1, the first test cell a1 = 1
+    for i in range(n):
+        if i in inputs:
+            emit("/<///////")
+            if inputs.index(i) == 1:
+                emit("v<")
+        else:
+            emit("////////")
+    for j in range(selector):
+        label = lab[f"S{j}"]
+        emit(">")
+        emit(label)
+        emit("^" + "}" * (1 << (selector - 1 - j)) + "^")
+        emit(label)
+    node = iter(range(nodes))
+    leaf = iter(leaves)
+
+    def tree(depth: int) -> None:
+        emit(">")
+        if depth == prefix:
+            for _ in range(choices):
+                emit("{")
+                emit(top[next(leaf)])
+            return
+        label = lab[f"T{next(node)}"]
+        emit(label)
+        tree(depth + 1)
+        emit(label)
+        tree(depth + 1)
+
+    tree(0)
+    emit(lab["P0"])
+    emit("v" + ZERO)
+    emit(lab["END"])
+    emit(lab["P1"])
+    emit("v" + ONE)
+    emit(lab["END"])
+    return "".join(out)
+
+
+def _leaf_words(table: str, selector: int, prefix: int) -> list[str]:
+    """Return each group's words in tree order, a prefix bit 1 before 0.
+
+    A word lists the answers at (s0, s1) = 00, 01, 10, 11; s1 is the first
+    input stored, s0 the second, then the prefix and selector inputs.  Entry
+    e's selector bits weigh 2^j for bit selector-1-j of e: reversed.
+    """
+    m = selector + prefix + 2
+    reverse = [int(f"{e:0{selector}b}"[::-1], 2) for e in range(1 << selector)]
+    leaves = []
+    for bits in product((1, 0), repeat=prefix):
+        high = sum(bit << (selector + k) for k, bit in enumerate(bits))
+        leaves += [
+            "".join(
+                table[s1 << (m - 1) | s0 << (m - 2) | high | low]
+                for s0 in (0, 1)
+                for s1 in (0, 1)
+            )
+            for low in reverse
+        ]
+    return leaves

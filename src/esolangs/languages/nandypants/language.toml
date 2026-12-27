@@ -8,10 +8,10 @@ bf_derivative = true
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, scans the row of ones in from its end to a shared suffix word and prints at a forward label; a table few states answer loops a block a state"
+qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, scans the row of ones in from its end, or (raced, from eight) steps one marker over empty cells and scans for it, to a shared suffix word and prints at a forward label; a table few states answer loops a block a state"
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table steps nowhere (78 chars at n=10), and a constant half still takes its banks: 568 or 598 chars at n=8 against 612 for random"
+folding_constant = "there is no tree to fold; a constant table steps nowhere (75 chars at n=10), and a constant half still takes its banks: 332 chars at n=8 against 458 for dense"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 58, "1" = 60, "2" = 60, "3" = 62, "4" = 60, "5" = 62, "6" = 62, "7" = 64 }, source_units = 64 }
@@ -37,6 +37,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
+
+[ablations.marker_banks_20261227]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 451, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 170, 254, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "A bank route races the others last (_marker, suffix-2 shapes: eight to thirteen inputs, those read and, where some are ignored, all n): tape a keeps one marker, not a row of ones. The selector steps a's pointer over empty cells (} a unit, not }^), a 1 only under it for the skip tests and a fixed 1 at a(0), so the leaf scan fires on a = 1 and the words take even labels, first in the program behind one odd skip label. A word lands with a = 1 and drops its }; the halves and printers share the odd labels, one digit to the most used, so a 00 or 11 half jumps straight to its printer and a constant word is its label, v and a printer; the inputs are stored leftward, so the rewind goes. Off, n=8 random 1847 is 505 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.891 (48 shorter), n=10 0.937, n=12 0.973, n=14 1.000; the 12 tables 0.976, 9 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse 1/32 and 1/128 included), 0 wrong, every input read; one leaf's word label swapped fails. Overlaps the archived even_backward_edges (words first, even backward labels, an odd skip) on the old tree, but the marker cell is new and the route is raced; direct_print_bottom duplicated its print tails, here halves share the printers. The scan still walks at most 4n cells, so steps stay O(n + sqrt T) and the workspace O(n) bits. Prototype: notes/size-round-17/nandypants/ (r13-pricing worktree)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -67,7 +79,7 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1097
+size = 1033
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
@@ -76,7 +88,7 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4271, after = 3345, unit = "chars" }
+source = { before = 4271, after = 3262, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -88,7 +100,7 @@ notes = "The first third of the inputs set one cell of tape a out of a tree with
 [ablations.word_banks]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1097, unit = "chars" }
+source = { value = 1033, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -102,7 +114,7 @@ version = 3
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
 [resource_evidence.execution]
-# Reads cost 8n; the bank's scan over its row of ones takes O(1) a cell, at
+# Reads cost 8n; the bank's scan over its row of ones (or to its marker) takes O(1) a cell, at
 # most 4n of them, and a sum steps at most sqrt(6T) answers: O(sqrt T).
 # The row's own weights ship only where the table uses few inputs.
 growth = "sqrt T"
