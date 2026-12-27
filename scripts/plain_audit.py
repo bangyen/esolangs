@@ -153,10 +153,13 @@ def guard(n: int) -> dict[str, str]:
     """Return the tables no route nor its removal may make over 5% longer.
 
     The 12, both constants and ``random`` at ``n - 1`` with an input ignored
-    first, in the middle or last.
+    first, second, in the middle or last.
 
     Removing Vertical bar's whole rows, which the bar's tables no longer need,
     made random n=6 12.5% longer and ignored-input tables at n=8 12% and 31%.
+    Removing BFStack's popped codes, which its shared loop read covers elsewhere,
+    made the table with its second input ignored 1.13 times as long at n=10 and
+    1.27 at n=12.
     """
     rest, low = benchmark(n - 1)["random"], n // 2
     return (
@@ -166,7 +169,7 @@ def guard(n: int) -> dict[str, str]:
             f"ignored {at}": "".join(
                 rest[row >> at + 1 << at | row & (1 << at) - 1] for row in range(1 << n)
             )
-            for at in (0, low, n - 1)
+            for at in (0, low, n - 2, n - 1)
         }
     )
 
