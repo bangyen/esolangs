@@ -3,15 +3,15 @@
 Tape a holds the answers and each set input steps the pointer by its weight
 (:func:`_summed`): the row's, or a sum's a few of which decide the table.  From
 five inputs a banked layout keeps the input bits on tape b, and a row of ones
-on tape a dispatches to a shared suffix word by even label
-(:func:`esolangs.languages.nandypants._banks.bank_lookup`).  A table that few
+on tape a, scanned in from its end, dispatches to a shared suffix word by odd
+label (:func:`esolangs.languages.nandypants._banks.bank_lookup`).  A table that few
 states answer (:mod:`esolangs.generation.machine`) loops a block a state under
-a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 132 chars
+a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 121 chars
 (2026-12-26).  A constant table may just read its inputs and print.
 
 Size:
     About 5.5T characters as a row, Theta(T) in banks; n=4 parity: 80
-    chars. n=10 random 1847: 1,150 chars, n=12 random: 3,392 chars.
+    chars. n=10 random 1847: 1,097 chars, n=12 random: 3,349 chars.
 
 Decisions:
     A space separates adjacent labels, since any digit run is one number.
@@ -92,10 +92,12 @@ def _walk(table: str, n: int) -> str | None:
     states = len(found.answers)
     done = [2 * states + 1, 2 * states + 3]
     end = 2 * states + 5
-    text = ">v<" + "}^" * n + "}"
+    # Junk at the head: a block reads the last byte's seven junk bits into
+    # cell 0 first; the setup's odd 1 jumps past state 0's, as no byte is read.
+    text = ">v<" + "}^" * n + "}1 "
     for state, moves in enumerate(zip(*found.moves, strict=True)):
-        heads = f"{2 * state + 1} {2 * state + 2}"
-        text += f"{heads}{{>{done[bool(found.answers[state])]}</>>///////<<"
+        heads = f"{2 * state + 1} {2 * state + 2}///////" if state else "2///////1"
+        text += f"{heads}{{>{done[bool(found.answers[state])]}</"
         flipped = False
         for bit, move in enumerate(moves):
             to = move or 0  # A move no row makes may go anywhere.

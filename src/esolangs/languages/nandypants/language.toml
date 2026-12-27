@@ -8,7 +8,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, selects a shared suffix word by backward label and prints at a forward label; a table few states answer loops a block a state"
+qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, scans the row of ones in from its end to a shared suffix word and prints at a forward label; a table few states answer loops a block a state"
 
 [catalogue]
 folding_constant = "there is no tree to fold; a constant table steps nowhere (78 chars at n=10), and a constant half still takes its banks: 568 or 598 chars at n=8 against 612 for random"
@@ -67,7 +67,7 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1150
+size = 1097
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
@@ -76,19 +76,19 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4271, after = 3388, unit = "chars" }
+source = { before = 4271, after = 3345, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
-notes = "The first third of the inputs set one cell of tape a out of a tree with a walk there and back a leaf. Half of them, up to a row of 4n cells, now each step the pointer by their weight and set every cell passed; one loop walks back, and a group tries its words from the far end, so the first over a one is the row's. That is two characters a cell in all, so each group holds more words, and with the most used words on the one-digit labels three random tables at n=12 go 4,280 -> 3,392, 4,288 -> 3,387, 4,288 -> 3,383; random 1847 at n=14 12,379 -> 11,541. No benchmark table grew. Without the 4n cap n=14 saves 1.5% more, in sqrt(T) cells."
+notes = "The first third of the inputs set one cell of tape a out of a tree with a walk there and back a leaf. Half of them, up to a row of 4n cells, now each step the pointer by their weight and set every cell passed; one loop walks back, and a group tries its words from the far end, so the first over a one is the row's. That is two characters a cell in all, so each group holds more words, and with the most used words on the one-digit labels three random tables at n=12 go 4,280 -> 3,392, 4,288 -> 3,387, 4,288 -> 3,383; random 1847 at n=14 12,379 -> 11,541. No benchmark table grew. Without the 4n cap n=14 saves 1.5% more, in sqrt(T) cells. Since 2026-12-27 the scan runs in from the row's end, so the first 0 marks the selector: no walk back, no run of } and no prefix marker; the row's words take odd labels and their halves even ones. With the walk's junk read at a block's head, 36 benchmark programs take 0.835 of the steps (27 at least 10% faster) and 0.945 of the size, none longer."
 
 [ablations.word_banks]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1150, unit = "chars" }
+source = { value = 1097, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]

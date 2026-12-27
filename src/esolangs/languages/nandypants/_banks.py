@@ -57,7 +57,16 @@ def bank_lookup(
     names += [
         (level, word) for level in range(1, suffix) for word in sorted(levels[level])
     ]
-    labels = {name: str(2 * i) for i, name in enumerate(names)}
+    # Inward scan: the row's words take odd labels (landing after the leaves),
+    # most used first; the halves below take even ones, decoded before them.
+    top = [name for name in names if name[0] == suffix]
+    low = [name for name in names if name[0] != suffix]
+    labels = {name: str(2 * i + 1) for i, name in enumerate(top)}
+    labels.update({name: str(2 * i) for i, name in enumerate(low)})
+    odd = count(2 * len(top) + 1, 2)
+    zero_p, one_p, end = (str(next(odd)) for _ in range(3))
+    printers = {0: zero_p, 1: one_p}
+    assert prefix >= 1
     out: list[str] = []
 
     def emit(token: str) -> None:
@@ -65,38 +74,24 @@ def bank_lookup(
             out.append(" ")
         out.append(token)
 
-    # B stores the inputs with a one before the prefix and before the suffix.
+    # B stores the inputs with a one before the suffix.
     kept = set(inputs)
-    ones = {inputs[selector], inputs[selector + prefix]}
+    ones = {inputs[selector + prefix]}
     emit("v^")
     for i in range(n):
         if i in ones:
             emit("v>")
         emit("/>///////" if i in kept else "/" * 8)
-    emit("<" * (len(inputs) + 3))
-    odd = count(9, 2)
+    emit("<" * (len(inputs) + 2))
     for i in range(1, selector + 1):
         label = str(next(odd))
         emit(f">{label}{'}^' * (choices >> i)}{label}")
-    # Back over the ones, onto the empty cell left of the row.
-    back = 2 * len(names)
-    emit(f">{back}{{{back} 3")
-    for level in range(1, suffix + 1):
-        for word in sorted(levels[level]):
-            emit(labels[level, word] + ">")
-            left, right = divmod(word, 1 << (1 << (level - 1)))
-            # An odd printer jump takes a zero bit, an even word jump a one.
-            if level == 1:
-                emit(f"{5 + 2 * left}v{5 + 2 * right}")
-            else:
-                emit(f"{labels[level - 1, right]}v{labels[level - 1, left]}")
-    # A one past the row, from where each group starts.
-    emit("3" + "}" * (choices + 1) + "^")
 
     def tree(depth: int, group: int) -> None:
         emit(">")
         if depth == 0:
-            for index in reversed(range(choices)):
+            # Pointer on the row's end s, cells 0..s set: entry s meets cell -1.
+            for index in range(choices):
                 emit("{" + labels[suffix, words[index * groups + group]])
             return
         zero = str(next(odd))
@@ -106,9 +101,17 @@ def bank_lookup(
         tree(depth - 1, 2 * group)
 
     tree(prefix, 0)
-    # The last printer falls through to the end.
-    for label, printer in ("5", ZERO), ("7", ONE):
+    for level in range(1, suffix + 1):
+        for word in sorted(levels[level]):
+            # A row's word lands on cell -1: step back onto cell 0's one.
+            emit(labels[level, word] + ("}>" if level == suffix else ">"))
+            left, right = divmod(word, 1 << (1 << (level - 1)))
+            if level == 1:
+                emit(f"{printers[left]}v{printers[right]}")
+            else:
+                emit(f"{labels[level - 1, right]}v{labels[level - 1, left]}")
+    for label, printer in (zero_p, ZERO), (one_p, ONE):
         emit(label)
         emit("v" + printer)
-        emit("1")
+        emit(end)
     return "".join(out)
