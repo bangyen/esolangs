@@ -16,7 +16,8 @@ bits a character a valid program can carry, only where a script in
 overcount, never leave one out) and an audit found it sound (2026-12-26,
 `notes/size-fresh-eyes/floors/`). Measured 2026-12-26 with `notes/counting/gap_area.py`
 on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), and in size round 4
-on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), ranked by
+on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and in size
+round 5 on eight more (`notes/size-round-5/`, after its builds), ranked by
 the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
@@ -51,6 +52,14 @@ the syntax gap where there is one:
 | Lorry | 4.8 / 3.8 / 3.4 | | |
 | Boolfuck | 4.8 / 4.5 / 4.4 | | |
 | im a queue | 4.8 / 4.6 / 4.6 | | |
+| Emblema | 4.8 / 3.5 / 3.1 | | |
+| B-tapemark | 4.5 / 2.3 / 1.6 | | |
+| ZTOALC L | 4.5 / 3.6 / 3.4 | | |
+| Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
+| Container | 4.3 / 3.2 / 2.8 | | |
+| Dimensional | 4.3 / 3.6 / 3.4 | | |
+| A Painter Ant | 4.2 / 3.8 / 3.7 | | |
+| 6-5 | 4.1 / 3.8 / 3.7 | | |
 | SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | 3.9 / 3.2 / 2.9 | `slow_acv.py`, `slow_acv_check.py` |
 | Blindfolded Arithmetic | 9.1 / 8.9 / 8.8 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
 | BFStack | 3.8 / 3.3 / 3.1 | | |
@@ -86,10 +95,16 @@ row since its strands are cut to stand close (2026-12-25, notes/line-strands/); 
 best code on `+`, `-`, `<` and `>` in strands up to 112 rows high needs about 510
 a bit, on `+` and `<` 650. Under the same cuts a step a row, `+` for a 1 and `<`
 for a 0, saves 6% of the table at this height and 11% in strands half as high, and
-its reader has to count the ones before a row; signed entries and three rows a cell
-take 9% to 27% more. A look for more rows a cell found
+its reader has to count the ones before a row; signed entries cost 2% to 19% more
+(with all 12 axis op pairs joined; 9% to 27% was with four). A look for more rows a cell found
 nothing to build (2026-12-25): a strand run several times stores no more, since the
-drawing still holds one bit a row, and no reader that counts ones is known. Against grammar
+drawing still holds one bit a row, and no reader that counts ones is known. Four
+directions priced 2026-12-26 (notes/line-cross/, notes/line-ideas/): four-way crossings in
+the tape table 0.931 at n=12 (corner clear zones); a spine tree with merged prints 6.7-24.5
+(fork cost); strand packing 0.95-0.97, as strands with different counts of 1s lean
+differently; joining all 12 axis op pairs 0.995 at best. Strands on diagonal headings reach
+0.70-0.75 on random tables but are out: the page says ops "work in every 4 directions",
+and the route steers the extractor with 16 px off-unit legs. Against grammar
 floors StackFlow is 2.4 (2026-12-20) and BrainIf 5.8.
 Of 24 languages closed as "nothing clears", 14 had a saving when looked at again on
 2026-12-25, so a price below holds for the constructions it names, not for the language.
@@ -220,6 +235,25 @@ digit modulus of 6 to 8 at most 8% of the trips; chunk widths and stock units pa
 change nothing. Vertical bar: defaults a cell shared by the pages 4.5% at n=12, the best
 3-cell mark code 3%, any straight run of marks about 0.90 with the decoder free at n=12.
 67tag: the run-tree with relay exits 0.60 to 0.64.
+Size round 5 (2026-12-27, notes/size-round-5/): Emblema, Container, A Painter Ant,
+Dimensional, 6-5, Bitwise Cyclic Tag and Markont built (the first input read before the
+`+`, steps 0.874; the reader alternating itself, 0.947 on the 12; the walls under A, 0.880
+at n=8; every input read before the bytes are painted, 0.846 at n=8; nine merges and three
+tests for twelve keys, 0.887 at n=8; blocks read modulo B, 0.898 at n=10; halting with no
+block active, 0.899 at n=8). ZTOALC L: numbers of 16 rows are 0.877 at n=12 and 0.790 at
+n=14, but the fill takes 32 x 65,536 steps, 33 s a row at n=12, past every replay budget
+(branch r5-ztoalc_l). Ideas that do not clear, random geomeans at n=8 / 10 / 12 / 14
+unless named. Vines: a second slant feeding the writer pairs 0.915 / 0.968 / 0.987, the
+12 tables 0.963; writer pairs on the ground 0.978 / 1.000 / 0.997; every pair two rows
+above its own columns, stems free, 0.850 / 0.887 / 0.929, but the input fold and the digit
+vines block every middle stem; a feed carrying the pointer needs straight segments, some
+k^2/2 rows. B-tapemark: the stack in up to 8 columns 0.979 / 0.974 / 0.978 / 0.995, the 12
+tables 0.989; columns above the table 0.975 at n=12; climbs writing on their return lanes,
+12 mirror writes a stage, 0.921 at n=14 and 0.923 at n=12 with today's seven legs (0.875 at
+n=14 with eight, the other branch carried outside). Emblema: three held inputs take 3,514
+characters or more at n=12 to 3,186. Container: no sign and a digit fewer a line 0.947 at
+best at n=12, no threshold list at all 0.898, which no construction reaches. Markont 0.972
+and Bitwise Cyclic Tag 0.949 on the 12.
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
@@ -316,8 +350,8 @@ of four (0.895 at n=14, 2026-12-25).
 INTERCAL: a word of 32 rows is 18 characters, two numbers and a select, the least that
 fits its 16-bit operands; without the marks round each right operand, which C-INTERCAL
 groups anyway, the program is 0.921 at n=12, its best of n=8 to 14. A Painter Ant: 4,096 of 5,297 cells at
-n=12 are the scan, a step for two rows and a letter for a one, as only `N` and `S`
-single out one ant; scanning toward the start would save one of the five letters a
+n=12 were the scan (5,015 since its walls stand under A, 2026-12-27), a step for two rows
+and a letter for a one, as only `N` and `S` single out one ant; scanning toward the start would save one of the five letters a
 column, 0.947 at n=8 and 0.986 at n=14. ROTfuck: two rows a cell with four cells to a carrier are 4,587 of
 5,874 at n=12; eight to a carrier and strides walked in thirds come to 0.971,
 and no size is better
@@ -437,6 +471,11 @@ its digits alone carry 3.3 bits a character.
   that numbers the rows, and pass sixteen wires of `(` and `<`, each letting through the
   rows of one word. By estimate the leaves lose 19 cells a row, the sixteen wires add
   15.5 and the second wire 4.7: about zero (2026-12-25).
+  Four directions priced 2026-12-26, none clears (notes/cod-ideas/): a read overwrites a
+  cod's value and cods never interact, so any layout is a branching program over positions
+  (a lookup tree 122 cells a row to 45 shipped); 76-81% of the area is traps, arms and
+  splits, 0.765 of today's with every label op free. Traps a row up (10 rows) 0.966 on
+  random tables, at most 10/11; mirrored traps 0.991; taller risers 1.07-1.36.
 - **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 36,941 chars for a
   random table at n=12 and 431,318 at n=16, 6.6 a row of the six a slot takes on
   average. A `SEED` turns the answer since 2026-12-25 (0.89 at n=12), five
