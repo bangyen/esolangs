@@ -20,7 +20,8 @@ on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and
 round 5 on eight more (`notes/size-round-5/`, after its builds), and in size round 6 on
 ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine more
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
-(`notes/size-round-8/`, after its builds), ranked by the syntax gap where there is one:
+(`notes/size-round-8/`, after its builds), and in size round 9 on ten more
+(`notes/size-round-11/gap.jsonl`, after its builds), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -87,9 +88,19 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 | _@/" | 3.1 / 2.8 / 2.7 | | |
 | Retrograde | 3.0 / 2.8 / 2.7 | | |
 | Bruijndejx | 3.0 / 2.5 / 2.3 | | |
+| Flipscript | 2.9 / 2.4 / 2.3 | | |
+| Underload | 2.9 / 2.7 / 2.7 | | |
+| Cyclic tag | 2.9 / 2.6 / 2.6 | | |
+| SendStuff | 2.8 / 2.1 / 1.8 | | |
 | Eval | 2.7 / 2.7 / 2.6 | | |
+| Smu | 2.6 / 1.9 / 1.7 | | |
+| Unsquare | 2.4 / 2.3 / 2.3 | | |
 | Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
 | Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
+| Decleq | 2.2 / 1.6 / 1.4 | | |
+| Combientièm | 2.2 / 1.7 / 1.5 | | |
+| Kiss | 2.1 / 2.0 / 2.0 | | |
+| Pilas | 2.1 / 1.8 / 1.7 | | |
 | Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
 
 The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
@@ -328,6 +339,23 @@ equal counts of `[` and `]` before it, so each inner loop needs a second test. A
 chain `[A1[A2..[An]B1]..]Bn` leaves only by its last stage, so every pass runs every stage:
 five modes each need a trigger cell, a row step two stages and a second head lane, and a
 fired mode must park the head on zero cells, some 160-190 characters sketched, not run.
+Size round 9 (2026-12-27, notes/size-round-9/): Flipscript built (a word a line, num
+T(k)=word, read as T(Y), 0.806 at random n=8), Smu built (a four-row tree is two
+two-row macros, the most used named shortest, 0.826 at n=10), SendStuff built (from
+seven used inputs a letter names each place, no bar: nothing longer), Unsquare built
+(heavy pops by a counter, no read branches, 0.882 at n=10; steps sqrt T to T), Decleq
+built (words of sixteen rows held as numbers and counted down in chunks of 2**r replace
+the de Bruijn cycle words, 0.749 at n=12). Ideas that do not clear, decoder free unless
+named. Cyclic tag: the blocks route with one marker, the fewest pads, no trailing 0 and
+the shortest empty run, 0.952 at n=8; an answer bit still costs a character. Pilas:
+every digit 1 to 9 at log2 9 bits, 0.869 at n=8, but past three answers a digit needs
+radix blocks and division, which the page lacks; at three bits 0.883. Combientièm: a
+third macro for Mb, 0.991 on the 12 tables; a counter digit with one named state, 0.962
+at n=8; an eight-row symbol costs some 11 characters to define. Underload: three rows a
+command at 0.625 characters a row would be 0.844 at n=12, but *~ and ^~ find no markers
+(every Z and B up to four atoms), and without them it is 0.948. Kiss: entries
+Tunstall-coded as K, S and 11xy, 0.875 characters a bit, built with a 308-character
+expander: 0.903 at n=14, 0.978 at n=12.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
