@@ -17,7 +17,8 @@ reach is a macro of its own when that is shorter: defined once, named at
 each use.
 
 From ten inputs a tree without sharing races it, every four rows a macro
-(:func:`_packed`; random at n=12: 5,620 -> 2,016 chars, 2026-12-26).
+(:func:`_packed`; random at n=12: 5,620 -> 2,016 chars, 2026-12-26), each of two
+macros of two rows, the most used named shortest (random n=10 0.826, 2026-12-27).
 
 Where shorter, a state machine walks the inputs, each state a program in a
 variable, looping to the input's end (walk.py): two adjacent ones at n=12:
@@ -25,7 +26,7 @@ variable, looping to the input's end (walk.py): two adjacent ones at n=12:
 
 Size:
     O(T) worst case.  O(n) steps, one run per input bit.  n=10 parity: 152 chars,
-    n=10 and: 152 chars, n=10 random 1847: 1,016 chars. Constants: n=8: 109 chars;
+    n=10 and: 152 chars, n=10 random 1847: 838 chars. Constants: n=8: 109 chars;
     55n-1 commands.
 
 Decisions:
@@ -41,7 +42,7 @@ Decisions:
 
 import re
 from collections import Counter
-from itertools import count, product
+from itertools import product
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -160,23 +161,26 @@ def _shared_tree(truth_table: str) -> str:
 def _packed(truth_table: str) -> str | None:
     """The full tree with a macro for each four rows, from ten inputs.
 
-    ``n)`` and ``(`` come between two trees of four rows as often as levels end
-    there.  A tree has a macro with none of them, with one and with two, so 7 of
-    8 trees are one name; from three on they are a macro of their own.
+    A tree of four rows names two macros of two.  ``n)`` and ``(`` come between
+    two trees as often as levels end there.  A tree has a macro with none of
+    them, with one and with two, so 7 of 8 trees are one name; from three on
+    they are a macro of their own.
     """
     n = len(truth_table).bit_length() - 1
     if n < 10:
         return None
-    parts = [*_FIXED]
-    names = map(_name, count())
+    bodies: list[str] = []
 
     def macro(body: str) -> str:
-        name = next(names)
-        parts.append(name + body + name)
-        return name
+        bodies.append(body)
+        return f"<{len(bodies) - 1}>"
 
+    pairs = {
+        bits: macro("({})({})0u".format(*("zo"[bit] for bit in bits)))
+        for bits in product((0, 1), repeat=2)
+    }
     trees = [
-        "((({})({})0u)(({})({})0u)n)".format(*("zo"[bit] for bit in bits))
+        f"(({pairs[bits[:2]]})({pairs[bits[2:]]})n)"
         for bits in product((0, 1), repeat=4)
     ]
     ended = [[macro(tree) for tree in trees]]
@@ -191,7 +195,36 @@ def _packed(truth_table: str) -> str | None:
         ends = (~at & at + 1).bit_length() - 1 if at < last else 0
         rows = int(truth_table[4 * at : 4 * at + 4], 2)
         text += ended[0 if ends > 2 else ends][rows], between[ends]
-    return _delimited("".join([*parts, *text, "n", ")n" * (n - 3)]))
+    return _named(bodies, "".join([*text, "n", ")n" * (n - 3)]))
+
+
+_PLACEHOLDER = re.compile(r"<(\d+)>")
+
+
+def _named(bodies: list[str], main: str) -> str:
+    """Define ``<i>`` as ``bodies[i]``, the most used named shortest.
+
+    Definitions keep their order, so each follows those it names.
+    """
+    delimiters = []
+    whole = main + "".join(bodies)
+    for name, text in _DELIMITERS:
+        # A definition writes its name twice and its text once.
+        if whole.count(text) > len(text) + 2:
+            delimiters.append(f"{name}{text}{name}")
+            bodies = [body.replace(text, name) for body in bodies]
+            main = main.replace(text, name)
+    uses = Counter(_PLACEHOLDER.findall(main + "".join(bodies)))
+    ranked = sorted(range(len(bodies)), key=lambda at: -uses[str(at)])
+    names = {str(at): _name(rank) for rank, at in enumerate(ranked)}
+
+    def rename(text: str) -> str:
+        return _PLACEHOLDER.sub(lambda found: names[found[1]], text)
+
+    defined = [
+        names[str(at)] + rename(body) + names[str(at)] for at, body in enumerate(bodies)
+    ]
+    return _drop_unused("".join([*_FIXED, *delimiters, *defined, rename(main)]))
 
 
 def smu_request(request: GenerationRequest) -> Program:
