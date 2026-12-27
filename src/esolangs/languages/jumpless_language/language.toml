@@ -20,7 +20,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "e807cde5df1d3e20461dab21fd994cf58c651c62"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4583, after = 1137, unit = "chars" }
+source = { before = 4583, after = 1133, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -33,14 +33,14 @@ notes = "A table instruction answered one entry: a newline for the majority, Mov
 kind = "replay"
 baseline_revision = "0d8a9f51fee1bfbfc7f826e4397f126d3d474461"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1226, after = 1137, unit = "chars" }
+source = { before = 1226, after = 1133, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
-notes = "A line of 16 rows took 6 chars for Move and the newline and 5 for the window. One number now holds two windows: the pointer goes to the first and up by a hop past the string for each cell that the second is below 0, and a loop hops down until a cell is not 0, counting. 0.940 on three random tables at n=10, 0.829 at n=12, 0.782 at n=14, 0.981 over the 36 benchmark tables: 7 shorter, 6 longer, by 59 chars at most. Beside it a line of 16 rows saves 0.7% over the 36, so it went; random tables grow 16% at n=6 and 8% at n=8. Mean chars on five random tables before and after: n=6 457 / 528, n=8 643 / 695, n=10 1224 / 1151, n=12 3374 / 2799, n=14 11789 / 9239. A run takes up to 1,050,000 steps, 660,000 before, whatever n is; a line that fetches the second loop costs 16 chars and saves a sixth of the time. Three windows in a number would need 2^34 hops."
+notes = "A line of 16 rows took 6 chars for Move and the newline and 5 for the window. One number now holds two windows: the pointer goes to the first and up by a hop past the string for each cell that the second is below 0, and a loop hops down until a cell is not 0, counting. 0.940 on three random tables at n=10, 0.829 at n=12, 0.782 at n=14, 0.981 over the 36 benchmark tables: 7 shorter, 6 longer, by 59 chars at most. Beside it a line of 16 rows saves 0.7% over the 36, so it went; random tables grow 16% at n=6 and 8% at n=8. Mean chars on five random tables before and after: n=6 457 / 528, n=8 643 / 695, n=10 1224 / 1151, n=12 3374 / 2799, n=14 11789 / 9239. A run takes up to 1,050,000 steps, 660,000 before, whatever n is; a line that fetches the second loop costs 16 chars and saves a sixth of the time. Three windows in a number would need 2^34 hops. Since 2026-12-27 the second window is its last place in the string, not its first: fewer hops and a smaller Move, no program longer; random 0.997 / 0.990 / 0.980 / 0.969 at n=8 / 10 / 12 / 14, 36 benchmark programs 0.997 in size and 0.970 in steps, 10 faster."
 
 [ablations.state_machine]
 kind = "replay"
@@ -72,7 +72,7 @@ construction = "esolangs.languages.jumpless_language.generator:jumpless_language
 arity = 12
 rule = "random"
 seed = 1847
-size = 2808
+size = 2727
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"

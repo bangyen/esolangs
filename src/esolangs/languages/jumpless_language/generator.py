@@ -10,7 +10,7 @@ A table that few states answer walks them (:func:`_walked`).
 Size:
     O(T): up to 5n lines for the reads, then about 16 chars a block of 32 entries;
     a walk is about 30 chars a state and O(log^2 n) copying ones;
-    n=4 parity: 134 chars, n=12 random 1847: 2,808 chars.
+    n=4 parity: 134 chars, n=12 random 1847: 2,727 chars.
 
 Decisions:
     There is no branch to skip a subtree.  Retired for the 12 benchmark tables'
@@ -160,7 +160,11 @@ def _windowed(lookup: WeightedLookup) -> str | None:
         f"Set -{_LAG} ||-{_LAG}",
         f"Copy 1 ||-{_LAG + 1} 5",
     ]
-    at = [written.index(block) for block in blocks]
+    # The second window at its last place: the fewest hops, the least Move.
+    at = [
+        written.rindex(block) if k % 2 else written.index(block)
+        for k, block in enumerate(blocks)
+    ]
     moves = [
         f"Move {first - _LAG + (end - second) * hop}"
         for first, second in zip(at[::2], at[1::2], strict=True)
