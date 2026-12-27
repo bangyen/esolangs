@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Tubes | 6.4 / 5.7 / 5.4 | | |
 | Suffolk | 8.4 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
 | Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
-| 2D-Reverse | 6.0 / 5.2 / 5.0 | | |
+| 2D-Reverse | 5.5 / 4.6 / 4.3 | | |
 | IRC trench | 5.6 / 5.4 / 5.4 | | |
 | Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
 | BrainIf | 21.1 / 16.7 / 15.3 | 5.8 / 4.9 / 4.5 | `brainif.py`, `brainif_check.py` |
@@ -428,6 +428,17 @@ leaves input unread). Not clearing: artppeice 0.911; Suffolk 0.978; Bifunge 0.97
 Vines, a perfect code 0.858 at n=10 but a real one 4.8%; Backstroke, 0.865 needs a
 three-way bijection search; Malbolge, a 0.833 layout gives 12 residues three targets;
 Tubes 0.920, and a lead: stacked junctions bound 0.843, not priced.
+Size round 14 (2026-12-27, notes/size-round-14/): the next ten; two clear. 2D-Reverse:
+a memory-1 cell holds two answer pairs, `C` turns pair A vertical, so one cell answers
+four rows, 0.851 at n=14 (7f3f28abf). LaserFuck: inputs summed by one ring into an
+accumulator instead of ~49 `-` a '0', then a nested ring walks a table, 0.747 on the 12
+tables (514dde13e). Not clearing: Circuit Diagram 0.906; Quassaunt 1.000 (an inline t4
+0.978); REFRACTRAN 0.900, not buildable; bit~, entropy ceiling 0.909; Vertical bar,
+marked pages with the header folded to their width, built, 0.914 at n=10; Caballo, a split
+on any input j<=9, 0.977; Back, 0.93 at best, codes over several cells are no shorter,
+one cell for four rows reaches 6 of 16 patterns; Monotonic Boolfuck, 0.900 with the walk
+back free; dropping the `1` before the padding commas is 0.986 but rests on byte packing,
+an interpreter Decision.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
