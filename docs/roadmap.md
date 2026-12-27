@@ -56,11 +56,9 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 | im a queue | 4.8 / 4.6 / 4.6 | | |
 | Emblema | 4.8 / 3.5 / 3.1 | | |
 | B-tapemark | 4.5 / 2.3 / 1.6 | | |
-| ZTOALC L | 4.5 / 3.6 / 3.4 | | |
 | Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |
 | Turing Code | 4.3 / 3.6 / 3.3 | | |
-| kxgxyo | 4.3 / 2.8 / 2.3 | | |
 | A Painter Ant | 4.2 / 3.8 / 3.7 | | |
 | 3x | 4.2 / 4.1 / 4.0 | | |
 | EGL | 4.2 / 3.8 / 3.7 | | |
@@ -74,7 +72,6 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 | Piet | 3.8 / 3.8 / 3.7 | | |
 | ROTfuck | 3.7 / 3.4 / 3.3 | | |
 | Minsky Swap | 3.7 / 2.8 / 2.4 | | |
-| Fargo | 3.6 / 2.6 / 2.3 | | |
 | Forbin | 3.6 / 3.0 / 2.7 | | |
 | oBrainfuck | 3.5 / 3.3 / 3.2 | | |
 | Nandypants | 3.5 / 2.9 / 2.7 | | |
@@ -268,10 +265,7 @@ Dimensional, 6-5, Bitwise Cyclic Tag and Markont built (the first input read bef
 `+`, steps 0.874; the reader alternating itself, 0.947 on the 12; the walls under A, 0.880
 at n=8; every input read before the bytes are painted, 0.846 at n=8; nine merges and three
 tests for twelve keys, 0.887 at n=8; blocks read modulo B, 0.898 at n=10; halting with no
-block active, 0.899 at n=8). ZTOALC L: numbers of 16 rows are 0.877 at n=12 and 0.790 at
-n=14, but the fill takes 32 x 65,536 steps, about 33 s a row at n=12, so a sampled n=12
-table takes over an hour and the rare-row sweeps and weekly replays cannot keep checking
-it; dropped (patch notes/size-round-5/ztoalc_l/sixteen-rows.patch). Ideas that do not clear, random geomeans at n=8 / 10 / 12 / 14
+block active, 0.899 at n=8). Ideas that do not clear, random geomeans at n=8 / 10 / 12 / 14
 unless named. Vines: a second slant feeding the writer pairs 0.915 / 0.968 / 0.987, the
 12 tables 0.963; writer pairs on the ground 0.978 / 1.000 / 0.997; every pair two rows
 above its own columns, stems free, 0.850 / 0.887 / 0.929, but the input fold and the digit
@@ -287,8 +281,7 @@ Size round 6 (2026-12-27, notes/size-round-6/): !dragon!eater!67!loves!eating!ch
 built (item inputs rotate the queue, chunks start filled, 0.861 at n=8), ROTfuck built (up
 to seven inputs summed into one byte beside two rows a cell, digits of five gone, 0.862 at
 n=8 and 0.833 at n=10; an eighth index input was 0.853 at n=12 but made steps grow 2.17x an
-input), kxgxyo built (entries of sixteen rows by Chinese remainders over circles of 16, 17,
-19 and 21, from twelve inputs, 0.809 at n=14). Ideas that do not clear, decoder free unless
+input). Ideas that do not clear, decoder free unless
 named. Turing Code: 4-row halves written as 4-row blocks, so the 2-row level and its rules
 go, 0.931 at n=10, its best. 3x: all overhead free is 0.909 on the 12 and 0.933 at n=12; a
 counted outer loop for the guards is longer once its keys are real, about 0.95 at n=8.
@@ -308,9 +301,7 @@ its pass, the first between the table's halves, 0.883 at n=8, steps 0.795), Forb
 (banks scan in from the row's end, steps 0.835 on the 12), Jumpless Language's second
 window at its last place (no bar: nothing longer, 0.980 at n=12). Ideas that do not clear,
 decoder free unless named. Minsky Swap: the answer superstring at its floor with the
-frequent texts on the cheapest jump targets, both at once, 0.923 at n=12. Fargo: every
-chain number a plain halving line, 0.932 at n=12; tokens already carry six rows and there
-is no addition, so only the 337-character decoder is left. Unlambda: an element of eight
+frequent texts on the cheapest jump targets, both at once, 0.923 at n=12. Unlambda: an element of eight
 rows, every test of up to six leaves, splits the elements of five characters or fewer
 into 104 classes of 256, 0.927 at n=8. Jumpless Language: a line holds 32 rows (2^34 hops
 for a third window), so Move and ten digits leave 0.978 at n=12. oBrainfuck: a run-length
@@ -335,8 +326,6 @@ under 0.900 at n=8; no layout of copy, race, clear and shift with up to eight re
 of "k zeros then a 1" with known-value jumps (2,073 nodes, exhaustive): a flat `[X]` needs
 equal counts of `[` and `]` before it, so each inner loop needs a second test (open: a
 hand-built chain `[A1[A2..[An]B1]..]Bn`, one if/else a stage, estimated 130-170).
-Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
-leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
@@ -456,7 +445,7 @@ count. StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters
 each. Unbounded literals and names keep the rest near `T / log2(A)`:
-kxgxyo's integers 1.30x, Markont's numbers and symbols 1.13x (counted with jammed tokens, before 2026-12-22), and Collatz
+Markont's numbers and symbols 1.13x (counted with jammed tokens, before 2026-12-22), and Collatz
 Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
@@ -667,11 +656,6 @@ generator and the route still clears its bar.
   constants, three ways to finish a readout, the held reads and no swap or one of two, in
   order of the table's last cell until that alone is longer than the best (2026-12-25; one
   list an arity, none a table). No swap is best to n=9, `u` at n=10 and `v` from 13 to 15.
-- **Walks and padding:** ZTOALC L's loops at
-  line 379 (a constant picked offline from a list of starts and bands; the two loops
-  of fewest lines that can be left, 23 from line 65 and led into with the fewest
-  jumps, are 6% shorter at n=8 and 0.1% at n=12, but the walk after them is walled in
-  at n=18 and at 12 inputs and an ignored one, notes/search-rules/).
 - **Columns, first fit:** Clockwise's shared lanes, west to east over the two
   halves' pairs, each column the first of four placements (both, upper, lower,
   neither) whose rows clear the last `!` of each and its parity, with no
@@ -692,9 +676,6 @@ generator and the route still clears its bar.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
-- Painfuck's cell text, a shortest path: at most one half, square or zero and then the
-  nearest step each time leaves random programs 1.24, 1.30 and 1.36 of the size at n=8,
-  10 and 12; sums and zero, spelled as short as can be, are 5.97 characters a cell to 4.36.
 - Malbolge's lookup phase is computed, not tried: each instruction rules out the same
   five phases moved by its opcode (4, 5, 23, 39, 40, 62, 68, 81), a tap 15 more, and the
   first of the 40 left is taken. The opcodes are the specification's, so no formula.

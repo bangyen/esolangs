@@ -93,7 +93,6 @@ from esolangs.languages.intercal.interpreter._parse import (
     _Key,
     _load,
     _Node,
-    _parse_expression,
     _SelfAbstain,
     _Statement,
     _statements,

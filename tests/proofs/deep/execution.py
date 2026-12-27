@@ -153,8 +153,8 @@ def run_to_answer(
 
     The answer is a halt or a repeated pass-start state, found by Brent's
     over pass starts. EOF on a wrapped read is already spelled ``halted``.
-    A machine that does not self-halt and has no passes (kxgxyo's leaves
-    spin in ``z r``) answers at the first exact repeat of any state.
+    A machine that does not self-halt and has no passes answers at the
+    first exact repeat of any state.
     """
     inner = getattr(machine, "_machine", machine)
     by_pass = getattr(inner, "commands_per_pass", None) is not None

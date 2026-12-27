@@ -335,7 +335,7 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
     )
     budget = 20_000
     # A pass-based machine repeats at pass starts; one without passes
-    # (kxgxyo's spinning leaves) may repeat at any command.
+    # may repeat at any command.
     passes = getattr(vm._machine, "commands_per_pass", None) is not None
     boundaries = set()
     for _ in range(budget):

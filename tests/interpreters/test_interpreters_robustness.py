@@ -34,6 +34,16 @@ def _check_empty_program(language: str) -> None:
     if not message:
         try:
             esolangs.run(language, source, **options).unwrap()
+        except esolangs.ExecutionCapError as exc:
+            # An empty program that repeats a state forever (Jumpless
+            # Language's all-``None`` program) is the spec's answer, not a
+            # refusal: accept it only once the repeat is proven.
+            from esolangs._cycles import run_until_halt_or_cycle
+            from esolangs.vm import make_vm
+
+            if run_until_halt_or_cycle(make_vm(language, source), 10_000) is False:
+                return
+            pytest.fail(f"{language} neither halts nor repeats: {exc}")
         except esolangs.EsolangError as exc:
             pytest.fail(
                 f"{language} refuses an empty program; if the spec does, add "

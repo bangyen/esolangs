@@ -155,7 +155,7 @@ stacked, since their column 0 carries the lane merges
 lookup its weights shorten to `T/8` entries still wins on area and is linear.
 Of the jump and random-access
 generators, Whitespace moved to `poly n` steps; 1 + i, Subleq, S*bleq,
-3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
+3x, 6-5, FALSE, Shakespeare, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 
 Malbolge's cheapest closed-form navigation needs 11,364 commands at n = 1
@@ -362,7 +362,7 @@ distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits. Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-25, `notes/counting/gap_area.py`): Line
 1,018 (n=14, area over 2 colours), SLOW ACV MAMMALIAN 27, Fish 1.03, Taglate 1.04,
-Q-BAL 1.08, Befunge 1.18 (n=12), Super SNUSP 1.33.
+Befunge 1.18 (n=12).
 
 From above, an exhaustive search below the shipped length (89 tables at
 n=1, 2 in 20 languages, every string over the generator's alphabet,
@@ -373,12 +373,11 @@ at n=1, neither rule holding at n=2. Held and shipped: Circuit
 Diagram's constants end the last port's row below three inputs (4n cells
 against 3(n+1); by area, not the 2n+2 characters the search counted);
 1 + i's ignored reads that open a body keep their value (`B$` -> `B`);
-APL's reads line juxtaposes its names (`0&abc|`); BFStack's reads below a
+BFStack's reads below a
 projection or constant stay (`,<` -> `,`; the search's "n<=3" was wrong).
 The same keep-the-read rule then held for Quassaunt's opening reads; not Underload (every drop changed broke).
 The search scored the last printed character, so 12 of its 65 hits print
-a non-bit (`-1`, `10`, `01`); Painfuck's all do, or print before the last
-read (`itt` prints `-1` for NOT 0), leaving it no rule.
+a non-bit (`-1`, `10`, `01`).
 
 ### Scaling
 
@@ -461,11 +460,11 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 83 non-`poly n` workspace rows in the
+Of the 76 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
 `B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `SendStuff` and
 `Tubes` `T log T`, `A Painter Ant` `sqrt T`,
-74 `linear`), 42 are forced by mutable
+67 `linear`), 42 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
@@ -473,22 +472,22 @@ program/tape/grid state or string/term/queue rewriting (`///`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
-`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 41 (`1 + i`, `3x`, `6-5`,
-`Algebraic Programming Language`, `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 34 (`1 + i`, `3x`, `6-5`,
+`Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
 `cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
-`Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`,
-`Jumpless Language`, `kxgxyo`, `Line`, `Markont`, `Monotonic Boolfuck`,
-`Nybbleist`, `Pilas`, `Q-BAL`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
-`SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Super SNUSP`, `Unsquare`,
-`Whitespace`, `ZTOALC L`) ship packed lookups or
+`Decleq`, `Eval`, `FALSE`, `Forbin`, `FRACTRAN`,
+`Jumpless Language`, `Line`, `Markont`, `Monotonic Boolfuck`,
+`Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
+`SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Unsquare`,
+`Whitespace`) ship packed lookups or
 shared routes over a larger `poly n` tree.
 
 ## Curation
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 109 languages.
+The collection has 101 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -605,8 +604,7 @@ removed Dimensional on 2026-12-27: brainfuck runs in it with `>` as `>0` and
 Brainsmack, no fuck..., Brainfuck?, FastBrain, Brainfive and Brаinfuck
 (brainfuck). No other member is one: 107 languages' XOR and OR programs run
 in every member, and the renamed half read from each model; no member is a
-superset or subset of a page it cites (Super SNUSP renames SNUSP's `+ - $`
-but starts bottom-right where SNUSP starts top-left).
+superset or subset of a page it cites.
 
 First implementations must have a semantic constraint of their own that changes
 how any algorithm in the language is built, read from the page, not from this
@@ -645,8 +643,9 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | Ground | Languages |
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
-| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat; deferred: 大白话, BOOMOP, Semqain |
-| conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
+| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L; deferred: 大白话, BOOMOP, Semqain |
+| conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ, Fargo, Algebraic Programming Language, kxgxyo, Q-BAL, Nybbleist |
+| inherited semantics | Super SNUSP (SNUSP), Painfuck (brainfuck) |
 | token substitution | Trivial brainfuck substitution |
 | superset | Dimensional (brainfuck) |
 | translation | Yayimhere-like esolang II (Crazy J) |
@@ -663,12 +662,6 @@ was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
 at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
-ZTOALC L left on 2026-09-17, when its lookup was a table placed by search,
-and returned on 2026-12-21 with an `O(T)` build, two sweeps of `jump if`
-corridors. Its table is on a dense walk again since 2026-12-23, by
-[a rule](proofs/ztoalc-l-walk.md): evenly spaced slots on a log scale, visited
-in steps of p mod q, p/q just over log2(3/2), repeat no line and take `O(L)`
-lines for L commands.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. HuePrism's page has linked its author's implementation since its
 first revision (122623, 2024-01-29; the repository is gone by 2026-12-24),

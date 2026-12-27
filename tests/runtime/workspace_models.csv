@@ -8,7 +8,6 @@ language,boolean_backend,workspace,workspace_model
 6-5,yes,owned-adapter,six-five-v1
 67tag,yes,owned-adapter,67tag-v1
 A Painter Ant,yes,owned-adapter,a-painter-ant-v2
-Algebraic Programming Language,yes,owned-adapter,algebraic-programming-language-v1
 artppeice,yes,owned-adapter,artppeice-v1
 B-tapemark,yes,owned-adapter,b-tapemark-v1
 Back,yes,owned-adapter,back-v2
@@ -42,7 +41,6 @@ EGL,yes,owned-adapter,egl-v1
 Emblema,yes,owned-adapter,emblema-v1
 Eval,yes,owned-adapter,eval-v1
 FALSE,yes,owned-adapter,false-v1
-Fargo,yes,owned-adapter,fargo-v1
 Fish,yes,owned-adapter,fish-v1
 Flipscript,yes,owned-adapter,flipscript-v1
 Forbin,yes,owned-adapter,forbin-v1
@@ -58,7 +56,6 @@ cheeseburger,yes,owned-adapter,cheeseburger-v1
 Jumpless Language,yes,owned-adapter,jumpless-language-v1
 Kiss,yes,owned-adapter,kiss-v1
 Very logical esolang,yes,owned-adapter,very-logical-esolang-v1
-kxgxyo,yes,owned-adapter,kxgxyo-v1
 LaserFuck,yes,owned-adapter,laserfuck-v2
 Line,yes,owned-adapter,line-v1
 Lorry,yes,owned-adapter,lorry-v1
@@ -69,13 +66,10 @@ Monotonic Boolfuck,yes,inherited-adapter,monotonic-boolfuck-v1
 moar cheese :3,yes,owned-adapter,moar-cheese-3-v1
 Nandypants,yes,owned-adapter,nandypants-v1
 Nope.,no,owned-adapter,nope-v1
-Nybbleist,yes,owned-adapter,nybbleist-v1
 oBrainfuck,yes,inherited-adapter,brainfuck-v1
 OwO,yes,owned-adapter,owo-v1
-Painfuck,yes,owned-adapter,painfuck-v1
 Piet,yes,owned-adapter,piet-v1
 Pilas,yes,owned-adapter,pilas-v1
-Q-BAL,yes,owned-adapter,q-bal-v1
 Qrain,yes,owned-adapter,qrain-v1
 Quassaunt,yes,owned-adapter,quassaunt-v1
 REFRACTRAN,yes,owned-adapter,refractran-v1
@@ -92,7 +86,6 @@ StackFlow,yes,owned-adapter,stackflow-v1
 Stisp,yes,owned-adapter,stisp-v1
 Subleq,yes,owned-adapter,subleq-v1
 Suffolk,yes,owned-adapter,suffolk-v1
-Super SNUSP,yes,owned-adapter,super-snusp-v1
 Taglate,yes,owned-adapter,taglate-v1
 Thue,yes,owned-adapter,thue-v1
 Trml,yes,owned-adapter,trml-v1
@@ -107,4 +100,3 @@ Would you rather read IRC logs while dying in a trench or die in a trench while 
 "_@/""",yes,owned-adapter,at-slash-quote-v1
 Vines,yes,owned-adapter,vines-v2
 Vertical bar,yes,owned-adapter,vertical-bar-v1
-ZTOALC L,yes,owned-adapter,ztoalc-l-v1

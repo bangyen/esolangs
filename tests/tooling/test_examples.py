@@ -247,8 +247,8 @@ def _check_example(name: str) -> None:
         # An implicit loop with no halting state (A Painter Ant, 67tag): a
         # repeated pass boundary is its language-defined stop.  The public
         # interpreter dumps only there, so finish this already-proven
-        # periodic pass, then take the dump step.  kxgxyo prints as it runs
-        # and stops on any exact repeat: the common path.
+        # periodic pass, then take the dump step.  A machine that prints as
+        # it runs and stops on any exact repeat takes the common path.
         assert not run_until_halt_or_cycle(vm)
         while vm.ip != 0:
             vm.step()

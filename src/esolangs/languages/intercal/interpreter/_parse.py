@@ -468,11 +468,6 @@ class _Parser:
         return found
 
 
-def _parse_expression(text: str, at: int = 0) -> tuple[_Node, int]:
-    parser = _Parser(text, at)
-    return parser.expression(), parser.at
-
-
 _START = re.compile(
     r"(?:\(\s*\d[\d\s]*\)\s*)?(?P<id>PLEASE(?:\s*DO)?|DO)(?:\s*(?:NOT|N'T))?"
 )

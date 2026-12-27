@@ -1,10 +1,5 @@
 # Unreached generator code, triaged: see scripts/deadcode.py.
 
-"algebraic_programming_language/generator.py" = [
-    "arm: elif sign == \"-\" and len(takes) > 1: -> term = f\"({term})\"",
-    "line: term = f\"({term})\"",
-]
-
 "back/generator.py" = [
     "arm: if n not in borrowed.values(): -> units.extend(_back_pointer_walk(at, n))",
     "line: at = n",
@@ -111,10 +106,4 @@
     "arm: for j in range(slant): -> _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
     "line: _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
     "line: return _layout(truth_table).source.replace(\"$\", PAIR[0])",
-]
-
-"ztoalc_l/generator.py" = [
-    "arm: for size in count(1): -> <exit>",
-    "arm: if (found := looped_walk(len(before), len(after))) is None: -> return None",
-    "line: return None",
 ]
