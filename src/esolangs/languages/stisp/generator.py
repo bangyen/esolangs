@@ -5,13 +5,14 @@ answers 1, an ignored input a variable, then a variable default.  For AND:
 
     (1 1)->s[]=1;x->s[]=0;($ $)->s[]
 
-:func:`_lookup` stores the table as nested lists of four-answer atoms, four or
-sixteen a list (n=14 random 1847: 10,311 -> 9,231 chars), and
-:func:`_walk` gives a state machine an equation a move: contains 01011 at n=12
-2,879 -> 252 chars (2026-12-26).
+:func:`_indexed` stores the table as nested lists of four-answer atoms, 2**7
+a level, selected by one shared indexer (a random table at 14 inputs: 9,231
+chars as lists of four or sixteen with a select per level -> 8,651), and
+:func:`_walk` gives a state machine an equation a move: contains 01011 at
+n=12 2,879 -> 252 chars (2026-12-26).
 
 Size:
-    O(T): n=4 parity: 88 chars, n=10 random 1847: 1,015 chars.
+    O(T): n=4 parity: 88 chars, n=10 random 1847: 933 chars.
 """
 
 from string import ascii_uppercase
@@ -65,55 +66,38 @@ def _rows(table: str, n: int) -> TemplateLayout:
     return layout_fragments((f"{equations}x->s[]={default};", *slots, "->s[]"))
 
 
-def _select(bits: int, rest: str = "") -> str:
-    """Equations picking a list's element by a frame's bits; ``rest`` ends the list."""
-    names = "abcd"[: 1 << bits]
-    head = _dotted(rest) if rest else f"({' '.join(names)})"
-    return "".join(
-        f"{head}->s[{','.join(f'{i:0{bits}b}')}]={name};"
-        for i, name in enumerate(names)
-    )
-
-
-def _dotted(rest: str) -> str:
-    """Return the pattern of four elements before ``rest``."""
-    return f"(a . (b . (c . (d . {rest}))))"
-
-
-#: The fewest inputs that address a list of sixteen atoms.
-_WIDE = 6
-#: Drop four elements for each unit of a frame's two bits.
-_DROP = "x->h[0,0]=x;" + "".join(
-    f"{_dotted('x')}->h[{at}]=x{then};"
-    for at, then in (("0,1", ""), ("1,0", "->h[0,1]"), ("1,1", "->h[1,0]"))
+#: The most inputs a list level takes: a row's rewrites stay O(n * 2**7).
+_LEVEL = 7
+#: A frame ``->v[(b1 ... bk)]`` drops 2**len(rest) elements for each 1 bit,
+#: by doubling in ``u``, then takes the head.
+_INDEX = (
+    "x->v[(1.r)]=x->u[r]->v[r];x->v[(0.r)]=x->v[r];(a.x)->v[()]=a;"
+    "(a.x)->u[()]=x;x->u[(y.r)]=x->u[r]->u[r];"
 )
 
 
-def _lookup(table: str, n: int, *, wide: bool) -> TemplateLayout:
-    """Nest lists of atoms of four answers: a frame selects by two inputs.
+def _indexed(table: str, n: int) -> TemplateLayout:
+    """Nest lists of four-answer atoms, 2**7 a level under any remainder.
 
-    An odd input goes first; the atom spells its answers as a list and the last
-    two inputs select one.  ``wide`` puts sixteen atoms in a list, whose fours a
-    frame drops.
+    One shared indexer selects at every level and in the atom's spelt answers,
+    each by a frame holding a list of its inputs.  ``(1.r)`` needs no spaces:
+    the page asks for whitespace only between consecutive identifiers.
     """
-    levels = [1] * (n % 2) + [2] * (n // 2 - 1)
-    lists = [*levels[:-2], 4] if wide else levels
+    top, deep = divmod(n - 2, _LEVEL)[::-1]
+    levels = [top] * (top > 0) + [_LEVEL] * deep
     heads = [f"{int(table[at : at + 4], 2):X}" for at in range(0, len(table), 4)]
-    for bits in reversed(lists):
-        # Only atoms need spaces.
+    for bits in reversed(levels):
         space = "" if heads[0][0] == "(" else " "
         step = 1 << bits
         heads = [
             f"({space.join(heads[at : at + step])})"
             for at in range(0, len(heads), step)
         ]
-    select = _select(2, "e") + _DROP if wide else _select(2)
     masks = "".join(f"{v:X}->m[]=({' '.join(f'{v:04b}')});" for v in range(16))
-    tokens: list[TemplateToken] = [select + _select(1) * (n % 2) + masks + heads[0]]
-    for at, bits in enumerate(levels):
-        drops = wide and at == len(levels) - 2
-        tokens += ["->h[" if drops else "->s[", *_inputs(bits, ","), "]"]
-    return layout_fragments((*tokens, "->m[]->s[", *_inputs(2, ","), "]"))
+    tokens: list[TemplateToken] = [_INDEX + masks + heads[0]]
+    for bits in levels:
+        tokens += ["->v[(", *_inputs(bits, " "), ")]"]
+    return layout_fragments((*tokens, "->m[]->v[(", *_inputs(2, " "), ")]"))
 
 
 #: State names: a lower-case atom would be a variable.
@@ -144,10 +128,8 @@ def _layout(table: str) -> TemplateLayout:
     n = _validate_truth_table(table)
     layouts = [_rows(table, n)]
     if len(set(table)) > 1:
-        if n > 1:
-            layouts.append(_lookup(table, n, wide=False))
-        if n >= _WIDE:
-            layouts.append(_lookup(table, n, wide=True))
+        if n > 2:
+            layouts.append(_indexed(table, n))
         if (walk := _walk(table, n)) is not None:
             layouts.append(walk)
     return min(layouts, key=lambda layout: len(layout.source))

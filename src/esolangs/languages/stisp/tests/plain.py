@@ -18,7 +18,6 @@ def plain(table: str) -> str:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
-    "lists of sixteen": ("_WIDE", 99),
-    "packed lookup": ("_lookup", ...),
+    "shared indexer": ("_indexed", ...),
     "state walk": ("machine", None),
 }
