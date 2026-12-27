@@ -1,5 +1,9 @@
 """A Painter Ant folded scan: the table is read back and forth past one cell.
 
+The generator ships :func:`gathered`, the mirrored layout below whose last pass
+also gathers the ants; :func:`folded` is the layout it replaced, kept for the
+generator's switch.
+
 The first ``k`` inputs lift the ant to one of ``Y = 2^k`` levels, two rows
 apart, and the others set its column among ``X``.  The program then walks every
 ant through the table, two levels a pass, west and east in turn, so an ant on
@@ -72,4 +76,60 @@ def folded(
         )
         out.append(walk + "ssss")
     out.append("s" * drop + "w" * cols + "WnW")
+    return out
+
+
+def gathered(
+    weights: Sequence[int], table: str, slot: InputSlot, k: int
+) -> list[TemplateToken] | None:
+    """Lay the folded scan out so its last pass walks the ants into the walls, or None.
+
+    The mirror of :func:`folded`: column inputs walk west, A stands east of the
+    level column, so pass 0 runs east and the last (an even count) west, at a
+    second cell A' in the walls' rows.  The last pass reads its two levels at A'
+    and the same ``w`` steps walk every ant into the wall, so no gather walk
+    follows.  Ants step only onto white, so the wall is one solid white column
+    with pattern cells beside it on the rows a hopped ant stops on; ``Ww`` leaves
+    a hopped ant on the wall and steps the others onto black.  The next pass
+    starts with ``E`` and runs south down the wall to the origin.
+    """
+    u = sum(map(bool, weights))
+    if u < 4 or not 2 <= k < u:
+        return None
+    rows, cols = 1 << k, 1 << (u - k)
+    second = 3 - 2 * rows  # A's row
+    # Paint the wall north from the origin, a pattern cell west of each hop row.
+    paint = "".join(
+        "nNP" + "wWPeE" * ((y - second) % 4 == 0) for y in range(-1, second - 2, -1)
+    )
+    start = "E" + "S" * (2 * rows - 2) + "P" + paint
+    out: list[TemplateToken] = [start + "eEeEsSP" + "n" * (2 * rows - 1) + "nNPw"]
+    rank = 0
+    for weight in weights:
+        if not weight:
+            out += ["nNPs", slot, "sn"]
+            continue
+        if rank < k:
+            out += ["nNPs", slot, "p" + "n" * (2 * (rows >> (rank + 1)) - 1)]
+        else:
+            step = cols >> (rank - k + 1)
+            out += ["nNPwWPEs", slot, "w" * step + "sn"]
+        rank += 1
+    out.append("s")
+    for level in range(0, rows, 2):
+        east = not level & 2
+        lower, upper = (
+            table[at * cols : (at + 1) * cols][:: -1 if east else 1]
+            for at in (level, level + 1)
+        )
+        walk = "we"[east]
+        out.append(
+            "".join(
+                walk + "N" * (low == "1") + "S" * (up == "1")
+                for low, up in zip(lower, upper, strict=True)
+            )
+        )
+        if level + 2 < rows:
+            out.append(walk + "ssss" + ("s" * 2 * rows if level + 4 >= rows else ""))
+    out.append("wWw")
     return out

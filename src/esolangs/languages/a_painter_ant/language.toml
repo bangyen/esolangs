@@ -7,7 +7,7 @@ admitted = 2026-08-13T22:20:56-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "embedded inputs walk by weight; lookups scan the answers in source, one row or folded over rows and columns, or paint them beside a corridor"
+qualification = "embedded inputs walk by weight; lookups scan the answers in source, one row or folded over rows and columns, or paint them beside a corridor; the folded scan runs mirrored so its last pass, at a second white cell in the walls' rows, also walks every ant into one solid white wall, with no gather walk after it"
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 30 }
@@ -55,7 +55,7 @@ notes = "the scan at one column per row instead of two: the input marks move off
 [ablations.folded_scan_20261220]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3219, after = 1530, unit = "chars" }
+source = { before = 3219, after = 1396, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -68,7 +68,7 @@ notes = "the index over 2^k levels and 2^(n-k) columns, read back and forth past
 [ablations.two_levels_a_pass]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7359, after = 5002, unit = "chars" }
+source = { before = 7359, after = 4744, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -81,7 +81,7 @@ notes = "The folded scan walked one level a pass under the white cell, a step a 
 [ablations.walls_under_a]
 kind = "replay"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 619, after = 545, unit = "chars" }
+source = { before = 619, after = 473, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -90,6 +90,18 @@ audited = 2026-12-27
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 baseline_revision = "7eb38a6bd0fafae53bd892e949168cff9aae5bc0"
 notes = "The folded scan's walls moved under A, in rows no pass walks, and its column inputs east, away from A, so a pass walks the width twice, not five times; a level input that is a one erases its mark; raced at every count of level inputs from 2.  Random tables (48/12/3/3): 0.880 n=8, 0.912 n=10, 0.945 n=12, 0.969 n=14; the 12 tables 0.956, none longer (notes/size-round-5/a_painter_ant/)."
+
+[ablations.last_pass_gathers_20261227]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 473, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 170, 254, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
+notes = "The folded scan is laid out mirrored (_FOLDED = folded.py gathered), still raced at every count of level inputs: column inputs walk west and A stands east, so pass 0 runs east and the last pass (an even count) west at a second white cell A' in the walls' rows; the same w steps that read the last two levels walk every ant into the wall, so the gather walk of the width goes. Ants step only onto white, so the walls are one solid white column with pattern cells beside it on the hop rows; the readout Ww leaves a hopped ant on the wall, and the restart E plus a run south down the wall reaches the origin with no floor cell. Off (_FOLDED = folded), n=8 random 1847 is 545 chars; the old layout was never strictly shorter on the benchmark, guard and 20 random tables an arity, n=5..14, so it no longer races (the plain audit priced it 1.000). Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.868, n=10 0.912, n=12 0.949, n=14 0.972; the 12 tables 0.951, 17 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row of the 99 changed programs at n=5..8 (19,264 rows) and 128 sampled at each of n=10, 12, 14, 0 wrong; a readout Ww -> WW fails 692/1,088 at n=6 and 8,472/16,128 at n=8. The box stays O(cols) by O(rows), so workspace stays sqrt T and the program O(T) characters. Prototype: notes/size-round-16/a_painter_ant/ (r13-pricing worktree)."
 
 [audits]
 trick_prototype = 2026-11-02

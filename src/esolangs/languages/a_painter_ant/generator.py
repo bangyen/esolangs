@@ -3,8 +3,9 @@
 The scan holds the index in the ant's coordinate, one column per row, and
 reads it in one ``w`` and one letter a row.  Where shorter, the folded scan
 (folded.py) spreads the index over rows and columns, raced at every count of
-level inputs, and spends a letter only on the rows of ones; or a corridor holds a
-white cell an index (:func:`_corridor`).
+level inputs, and spends a letter only on the rows of ones, its last pass
+walking the ants into the walls; or a corridor holds a white cell an index
+(:func:`_corridor`).
 Scan and corridor also take the inputs' sums that decide the table, by weights of
 either sign or above 0, for the row.  Constant tables restore each input to one
 white origin, then leave it black or white.
@@ -34,11 +35,14 @@ from esolangs.generation.template import (
     layout_fragments,
 )
 from esolangs.languages.a_painter_ant.descriptor import PAIR
-from esolangs.languages.a_painter_ant.folded import folded
+from esolangs.languages.a_painter_ant.folded import gathered
 
 __all__ = ["a_painter_ant"]
 
 _INPUT = InputSlot(1, PAIR)
+#: The folded scan's layout: its last pass walks the ants into the walls
+#: (gathered), never longer on the tables measured, or a walk after it does (folded).
+_FOLDED = gathered
 
 
 def a_painter_ant(truth_table: str) -> str:
@@ -56,10 +60,15 @@ def _program(truth_table: str) -> TemplateLayout:
         return layout_fragments(("P", *((_INPUT, "S") * n), end))
     lookup = input_weights(truth_table, n)
     live = sum(map(bool, lookup.weights))
-    programs = [folded(*lookup, _INPUT, k) for k in range(2, live)]
+    programs = [_folded_scan(lookup, k) for k in range(2, live)]
     for index in _indexes(lookup):
         programs += [_scan(index.outputs, index.weights), _corridor(index, n)]
     return layout_fragments(min((p for p in programs if p is not None), key=_size))
+
+
+def _folded_scan(lookup: WeightedLookup, k: int) -> list[TemplateToken] | None:
+    """Lay the folded scan out with ``k`` level inputs, in the shipped layout."""
+    return _FOLDED(*lookup, _INPUT, k)
 
 
 def _size(parts: Sequence[TemplateToken]) -> int:
