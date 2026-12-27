@@ -18,8 +18,8 @@ overcount, never leave one out) and an audit found it sound (2026-12-26,
 on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), and in size round 4
 on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and in size
 round 5 on eight more (`notes/size-round-5/`, after its builds), and in size round 6 on
-ten more (`notes/size-round-6/`, after its builds), ranked by the syntax gap where there
-is one:
+ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine more
+(`notes/size-round-7/`, after its builds), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -72,7 +72,16 @@ is one:
 | BFStack | 3.8 / 3.3 / 3.1 | | |
 | Piet | 3.8 / 3.8 / 3.7 | | |
 | ROTfuck | 3.7 / 3.4 / 3.3 | | |
+| Minsky Swap | 3.7 / 2.8 / 2.4 | | |
+| Fargo | 3.6 / 2.6 / 2.3 | | |
+| Forbin | 3.6 / 3.0 / 2.7 | | |
+| oBrainfuck | 3.5 / 3.3 / 3.2 | | |
+| Nandypants | 3.5 / 2.9 / 2.7 | | |
+| Unlambda | 3.5 / 3.2 / 3.0 | | |
 | !dragon!eater!67!loves!eating!children! | 3.4 / 3.1 / 3.0 | | |
+| Jumpless Language | 3.4 / 2.8 / 2.6 | | |
+| moar cheese :3 | 3.4 / 2.6 / 2.3 | | |
+| Stisp | 3.1 / 2.7 / 2.6 | | |
 | Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
 | Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
 | Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
@@ -283,6 +292,23 @@ four ops on it, 0.931 at n=8. INTERCAL: shorter masks 0.955 at n=8; with bare ri
 the page. Piet: entries of a variable number of rows over a prefix code, repeats and t±1, 2t,
 t*t of the last entry cheap, 0.794 codels a row against 0.785 needed at n=12 before any
 decoder.
+Size round 7 (2026-12-27, notes/size-round-7/): Stisp built (one indexer selects at every
+level, lists of 2**7, 0.899 at n=12), moar cheese :3 built (each input a bare call before
+its pass, the first between the table's halves, 0.883 at n=8, steps 0.795), Forbin built
+(masks of equal halves are their half, a complement !name, 0.853 at n=8), Nandypants built
+(banks scan in from the row's end, steps 0.835 on the 12), Jumpless Language's second
+window at its last place (no bar: nothing longer, 0.980 at n=12). Ideas that do not clear,
+decoder free unless named. Minsky Swap: the answer superstring at its floor with the
+frequent texts on the cheapest jump targets, both at once, 0.923 at n=12. Fargo: every
+chain number a plain halving line, 0.932 at n=12; tokens already carry six rows and there
+is no addition, so only the 337-character decoder is left. Unlambda: an element of eight
+rows, every test of up to six leaves, splits the elements of five characters or fewer
+into 104 classes of 256, 0.927 at n=8. Jumpless Language: a line holds 32 rows (2^34 hops
+for a third window), so Move and ten digits leave 0.978 at n=12. oBrainfuck: a run-length
+table, a 1 and the zeros after it as a signed cell, 0.842 at n=8 with a decoder of up to
+160 characters; its flowchart is about 85 straight, but a `[` pairs with the same-numbered
+`]`, so loops cross and never nest, and no layout of it was found with up to two relays
+(open: one loop doing a step a pass).
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
@@ -374,8 +400,8 @@ random n=12 program is the tape, four rows a cell at 2.5 characters, and the res
 rules, two of eleven characters a symbol. Sixteen rows in three, four or five cells of
 as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
 2.4 (priced 2026-12-25). Stisp: an atom of four rows and the space or bracket after it
-are two characters at least, 2,048 of 2,759 at n=12, since lists of 16 race those
-of four (0.895 at n=14, 2026-12-25).
+are two characters at least, 2,048 of 2,479 at n=12 in lists of 2**7 under one indexer
+(2026-12-27).
 INTERCAL: a word of 32 rows is 18 characters, two numbers and a select, the least that
 fits its 16-bit operands; without the marks round each right operand, which C-INTERCAL
 groups anyway, the program is 0.921 at n=12, its best of n=8 to 14. A Painter Ant: 4,096 of 5,297 cells at
