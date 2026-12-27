@@ -30,8 +30,7 @@ _NAMES = """
     Super SNUSP; Taglate; Trml; Tubes; Underload; Unlambda; Unsquare;
     Vertical bar; Very logical esolang; Whitespace;
     Would you rather read IRC logs while dying in a trench
-    or die in a trench while reading IRC logs?;
-    Yayimhere-like esolang II
+    or die in a trench while reading IRC logs?
 """
 _LANGUAGES = [" ".join(name.split()) for name in _NAMES.split(";")]
 

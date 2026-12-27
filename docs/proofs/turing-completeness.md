@@ -677,8 +677,6 @@ call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
   [chain of copies](efficiency.md#copies-that-are-not-shared) instead of the table.
 - **Unlambda** evaluates arguments first. So an endless state or a print must wait for
   an argument, and the translation keeps them waiting.
-- **Yayimhere-like esolang II** has no combinator that drops an argument. What is not used goes into a
-  chain that is passed along and ends up behind the end of the output.
 - **Underload** has a stack as a program that takes three others off its own and runs one.
 - **Forbin** has a counter as a chain of functions `cell 1, (cell 1, ... (cell 0, 0))`. Each
   returns its flag for a 0 and the rest for a 1.

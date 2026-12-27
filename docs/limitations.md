@@ -33,9 +33,6 @@ Exceptions and per-language notes:
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
 - Forbin expression calls retain their documented host-recursion limit.
-- A repeated snapshot proves a hang. Yayimhere-like esolang II's graph
-  never frees a node, so its snapshot never repeats:
-  `run_until_halt_or_cycle` does not return on `^mm`.
 
 ### Image-based languages
 
@@ -464,11 +461,11 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 84 non-`poly n` workspace rows in the
+Of the 83 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
-`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `SendStuff`,
-`Tubes` and `Yayimhere-like esolang II` `T log T`, `A Painter Ant` `sqrt T`,
-74 `linear`), 43 are forced by mutable
+`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `SendStuff` and
+`Tubes` `T log T`, `A Painter Ant` `sqrt T`,
+74 `linear`), 42 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
@@ -476,8 +473,7 @@ program/tape/grid state or string/term/queue rewriting (`///`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
-`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`,
-`Yayimhere-like esolang II`), and the remaining 41 (`1 + i`, `3x`, `6-5`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 41 (`1 + i`, `3x`, `6-5`,
 `Algebraic Programming Language`, `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
 `cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
@@ -492,7 +488,7 @@ shared routes over a larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 110 languages.
+The collection has 109 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -564,7 +560,7 @@ Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML,
 Thing of Shock and thisthat. Fame admissions are exempt.
 
 Nor does the first-implementation route admit a token substitution of a
-collected language: a fixed bijection between command tokens (whitespace
+parent: a fixed bijection between command tokens (whitespace
 and comment conventions aside) under which every program behaves the same,
 both ways. An implementation of the original plus the renaming already
 implements it. Ook! (brainfuck) is the anchor and excludes Trivial
@@ -573,9 +569,28 @@ pairs found none among collected languages, each refuted by a run
 counterexample (S\*bleq reads 0 at EOF where Subleq raises; Piet++ has 32
 commands to Piet's 17). Between two renamings the language with the older
 page is the original, whichever was admitted first. Fame admissions are
-never excluded.
+never excluded. A parent, here and below, is a collected language or an
+older page the candidate's page cites; neither depends on the order of
+admission.
 
-Nor does it admit a superset or subset of a language admitted by fame: one
+Nor does it admit a translation of a parent: each command of either is a
+fixed expression in the other's commands, both ways, over the same data,
+so every program behaves the same once translated. Token substitution is
+the case of one command to one. The same data rules out re-encoding (brainfuck
+into Boolfuck, a byte as eight bits, is not one); a translation is shown by
+running each command's expression both ways, and without one the language is
+not a translation. It removed Yayimhere-like esolang II on 2026-12-27: its
+I/O "is exactly the same as Crazy J", and its basis and Crazy J's I and J
+each express exactly the terms that keep every argument (bracket
+abstraction over I, B, C and S, every compiled combinator reduced on
+variables). It excludes YASL, Methylmercury, Helo PkmnQ and Psychologist
+(Lazy K's I/O by reference; each basis builds S and K, Lazy K's builds
+any) and My cat predicted a rain of ash and dust (the I/O of a member whose
+page is 74 minutes older, and a complete basis, as that member's). No other member
+is one: each member's cited pages and its family's collected languages were
+read for a counterexample (notes/rejudge-derivative-20261227).
+
+Nor does it admit a superset or subset of a parent: one
 where every program of either behaves the same in the other, unchanged or
 after renaming commands one to one. A subset already runs on its parent's
 interpreter. A superset's only constraints on every algorithm are its
@@ -583,14 +598,15 @@ parent's, and inherited constraints do not count; this half needs a parent
 that can compute every Boolean function (Deadfish cannot; its superset ΙΧΘΥΣ
 gets its only branch by overflowing on purpose). A
 translation of one command into several is not a renaming (Befinde spells
-brainfuck's `+` as `*>&`). Only fame members count as parents, so no verdict
-depends on the order of admission. Fame admissions are exempt. The rule
+brainfuck's `+` as `*>&`). Fame admissions are exempt. The rule
 removed Dimensional on 2026-12-27: brainfuck runs in it with `>` as `>0` and
 `<` as `<0` (1,260 random programs, 0 differences). It excludes tag slop
 (Bitwise Cyclic Tag with `0` as `;` and `1x` as `?1 x`), and 2bfuc,
 Brainsmack, no fuck..., Brainfuck?, FastBrain, Brainfive and Brаinfuck
 (brainfuck). No other member is one: 107 languages' XOR and OR programs run
-in every member, and the renamed half read from each model.
+in every member, and the renamed half read from each model; no member is a
+superset or subset of a page it cites (Super SNUSP renames SNUSP's `+ - $`
+but starts bottom-right where SNUSP starts top-left).
 
 First implementations must have a semantic constraint of their own that changes
 how any algorithm in the language is built, read from the page, not from this
@@ -626,6 +642,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
 | superset | Dimensional (brainfuck) |
+| translation | Yayimhere-like esolang II (Crazy J) |
 | scaling | Vandevelo, %^2^-1, WII2D, Interprogck8, What!? |
 | no generator | Nopstacle (its blank and `#` spell no input embed) |
 

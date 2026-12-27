@@ -702,10 +702,5 @@ check across every revision. Screened through 2026-12-27 03:45 UTC (revision 208
 including uncategorized articles. Two candidates are open
 (notes/wiki-screen-next/2026-12-27/): Trill Gag (208658), with a linear generator on paper
 only, and merry christmas! (208647), with none, whose page leaves a `!` run inside another `!` open.
-Five combinator languages rejected as "derivative", a ground no rule states, are open
-too (notes/rejudge-derivative-20261227/): YASL, Methylmercury, Helo PkmnQ and Psychologist
-with Lazy K's I/O, and My cat predicted a rain of ash and dust with 1-866-025-4037's, whose
-generator must not depend on evaluation order. Each has a linear decision-tree generator on
-paper only. T^3 states no I/O and has no construction.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.

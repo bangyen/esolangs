@@ -22,7 +22,7 @@ cheeseburger, Chicken, Circlefuck, Collatz Multiverse, Combientièm, Eval, FALSE
 Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
 oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
-Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II, ZTOALC L.
+Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, ZTOALC L.
 
 Of these, 59 are tested with two stacks. The other 11 only spell the steps of a program that one of the 59
 runs, and their tests with counters check the spelling:
@@ -78,7 +78,6 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 | A copy costs nothing to pass on, as `C`, `G` and `O` hand over the last argument as it is | Very logical esolang |
 | Arguments are evaluated first, so the table a state passes on is a value | Unlambda |
 | One fixed program runs the machine from its input, and a step has no branch | ZTOALC L |
-| `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
 | One stack is the back of the deque, the other that of a block, which gets back its deque at each call | Nybbleist |
 
 Six have a cost that falls due later, but only once for each step:
@@ -90,8 +89,7 @@ Six have a cost that falls due later, but only once for each step:
 Bruijndejx's [compiler for counters](../../src/esolangs/languages/bruijndejx/tests/test_bruijndejx_class.py) passes a table of
 states to itself, and its machine wraps a passed variable in a new closure without looking it up. So the table is one more link deep
 at each step. On the machine that moves up to 64 bits, moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the
-compiler by name. The table grows with the machine: on one whose top is 32 bits it takes 34,425. Yayimhere-like
-esolang II's table given to itself grows the same way, as its reduction does not update a shared argument.
+compiler by name. The table grows with the machine: on one whose top is 32 bits it takes 34,425.
 The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
