@@ -14,7 +14,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,057 chars.
+    n=10 and: 70 chars, n=10 random 1847: 1,021 chars.
 """
 
 import string
@@ -103,6 +103,17 @@ _PACKED_ONES = [
     )
 ]
 
+#: The decoder: in each ``7k a`` the value k keeps and every other value adds a, so
+#: the one-keys merge into ``_PACKED_CLASSES``, then tested, and no zero-key joins
+#: them.  Found offline by a beam over such lists (45 chars against 81 for testing
+#: the twelve keys; ``notes/size-round-5/six_five/design.py``); a test checks every
+#: landing value.
+_PACKED_MERGES = (
+    (0, -6), (11, 5), (5, -6), (25, 5), (14, -5), (26, 6), (19, -6), (19, 5), (19, -6),
+)  # fmt: skip
+_PACKED_CLASSES = (1, 4, 19)
+_TOKEN = {5: "5", 6: "6", -5: "2", -6: "9"}
+
 
 #: The marks that head the later blocks, the commonest the shortest: no stored four
 #: is one.  The last ends the walk home.
@@ -118,7 +129,7 @@ _SIX_FIVE_HOME = _SIX_FIVE_MARKS.pop()
 
 
 #: Labels besides the walk's: the home loop's, the two last inputs' and the decoder's.
-_PACKED_LABELS = 5 + len(_PACKED_ONES)
+_PACKED_LABELS = 5 + len(_PACKED_CLASSES)
 
 
 def _six_five_loops(inputs: int) -> int:
@@ -147,8 +158,8 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
     between.  Marks head the blocks in ruler order, so the first
     inputs move a block's width by running right to the next mark of their level
     ([ablations.mark_loops]); the others step.  Then the last two are read
-    left of the landing cell and add to it, and the decoder jumps to the answer
-    by its value.
+    left of the landing cell and add to it, and the decoder merges the values
+    that answer 1 and tests the few left.
     """
     live = [i for i, weight in enumerate(weights) if weight]
     inputs = len(live) - 2
@@ -179,11 +190,13 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
             label += 1
             step = "1" * (weight // 4) or f"13{7 - weight}3"
             out += f"{_LABELS[label]}{step}4"
-    out += "13"
-    one = _LABELS[label + len(_PACKED_ONES)]
-    for skip, key in enumerate(_PACKED_ONES[:-1], label + 1):
-        out += f"7{key}8{_LABELS[skip]}8{one}4"
-    out += f"7{_PACKED_ONES[-1]}8{_LABELS[label + len(_PACKED_ONES) + 1]}"
+    out += "13" + "".join(f"7{_LABELS[k]}{_TOKEN[a]}" for k, a in _PACKED_MERGES)
+    one = _LABELS[label + len(_PACKED_CLASSES)]
+    for skip, key in enumerate(_PACKED_CLASSES[:-1], label + 1):
+        out += f"7{_LABELS[key]}8{_LABELS[skip]}8{one}4"
+    out += (
+        f"7{_LABELS[_PACKED_CLASSES[-1]]}8{_LABELS[label + len(_PACKED_CLASSES) + 1]}"
+    )
     return out + "413" + _six_five_const(49) + "A0413" + _six_five_const(48) + "A"
 
 
