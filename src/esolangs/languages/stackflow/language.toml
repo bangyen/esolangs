@@ -89,6 +89,18 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 baseline_revision = "7e693c1172a630dbfb4018669509a684bdbedd45"
 notes = "Blocks of two rows have four kinds to name, not sixteen, and one low input reads a half where two did. Random tables 0.790 of the size at n=6, 0.775 at n=7, 0.832 at n=8, 0.963 at n=9, none shorter from n=10. An ignored input could make a program longer: random with the first ignored, n=8, 1,697 and 1,712 chars where reading it took 1,356, now 1,360."
 
+[ablations.six_rows_20261227]
+kind = "measurement"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { value = 15598, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 5461, 8191, 8192, 10922, 16383]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+notes = "From twelve inputs a route races the others: a table symbol holds six rows, three halves of two, 64 kinds, each rule pushing its halves that are not 00 on three stacks A, B and C. The first input waits alone on stack 1 and picks inside a half; the others build the Horner count, and in the table phase each unit pops a gate of three states, the first laying 0 on A, B and C and popping the table, the other two only returning; each state pushes a marker on the input stack, so the last one picks the half of the final position. A and B are also the stacks the high inputs pop. Off, n=14 random 1847 is 18,130 chars. Random tables (scripts.plain_audit): n=14 0.860 (3 tables, 18,130 -> 15,598 each), n=12 and below 1.000 (n=12 1.27 alone); at n=12 prime 5,697 -> 5,054, product_bit 5,542 -> 5,232, sparse 5,583 -> 5,123. A row takes up to 43,500 steps at n=14 (0.05 s). Every input is read, ignored ones too."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-24
@@ -128,7 +140,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from four essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones; a table few states answer has a rule a state"
+qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from four essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones; a table few states answer has a rule a state; from twelve inputs a symbol may hold six rows, three halves of two on three stacks, the count over all inputs but the first popping the table every third unit through a three-state gate whose last marker picks the half, which the first input reads"
 
 [resource_evidence]
 version = 3
