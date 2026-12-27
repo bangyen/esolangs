@@ -15,12 +15,14 @@ rows, ``7.5T + 165`` cells, and wins from three essential inputs.
 rows, the first input picking one: 8 rows, about ``6.2T`` cells, and wins at n=8
 on some random tables and from n=9 on all.  :func:`_four_quarters` stacks two
 rings each side of four lane rows, the first two inputs picking a quarter: 13
-rows of about ``0.42T`` columns, and wins from n=11.  Where ignored ones scatter
+rows of about ``0.42T`` columns, and wins from n=11.  :func:`quads` indexes all but
+the last two inputs, which a one-row router a lane reads: 19 rows of about
+``0.23T`` columns, and wins from n=12.  Where ignored ones scatter
 :func:`_nested` may win: a last gadget under the table's countdown and the ring
 below (:func:`_doubling_ring`), 8 rows, ``8.6T + 200`` cells.
 Equal subtables may merge in twos on the way to a shorter lookup
 (:func:`_merged_rails`): ``a < b`` on six bits each takes 18,220 cells, a random
-table 23,595 (2026-12-26).
+table 23,142 (2026-12-27).
 
 Constants read a full input rotation, clear the accumulator and emit the seven
 answer bits on a closed two-column ring.  A ``width`` exceeded rotates a stack
@@ -30,7 +32,7 @@ table into strips the first inputs select (:func:`_clockwise_banded`): n=8
 random 272 -> 174 on a side, n=9 528 -> 270.
 Size:
     O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,004 chars,
-    n=10 random 1847: 6,716 chars, n=12 random 1847: 23,383 chars;
+    n=10 random 1847: 6,716 chars, n=12 random 1847: 22,069 chars;
     n=8 parity: 757 chars, n=8 and: 1,125 chars.
 """
 
@@ -51,6 +53,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.clockwise.quads import quads
 from esolangs.languages.clockwise.quarters import four_quarters
 from esolangs.runtime._program import Program
 
@@ -457,6 +460,7 @@ def _there_and_back(table: str, total: int, used: list[int]) -> str | None:
     found = [grid.render(), _shared_lanes(table, total, used)]
     least = min(grid_area(p) for p in found if p)
     found.append(_four_quarters(table, total, used, least))
+    found.append(_quads(table, total, used))
     return min(filter(None, found), key=lambda p: (grid_area(p), len(p)))
 
 
@@ -470,6 +474,18 @@ def _four_quarters(table: str, total: int, used: list[int], area: int) -> str | 
     if len(used) < total or total < 5 or 13 * (3 * len(table) // 8 + 100) >= area:
         return None
     return four_quarters(table)
+
+
+def _quads(table: str, total: int, used: list[int]) -> str | None:
+    """Return :func:`quads` where it can win.
+
+    19 rows at about 3.6 columns a quad and 270 for the ends: it wins from
+    n=12 on random tables (0.973 at n=12, 0.851 at n=14) and never below n=10
+    (1.36 to 1.41).  None unless every input is used, as :func:`_four_quarters`.
+    """
+    if len(used) < total or total < 10:
+        return None
+    return quads(table)
 
 
 # Lane rows of the two halves: the upper's as in :func:`_there_and_back`, the
