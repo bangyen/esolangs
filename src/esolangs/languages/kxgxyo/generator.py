@@ -11,7 +11,7 @@ follows the last read) and is then a leaf; a node whose halves agree reads its
 input untested.
 
 The stored lookup (lookup.py) pushes the table first and lets the inputs dig
-into it, four rows an entry or eight.  The weighted
+into it, four rows an entry, eight or sixteen.  The weighted
 lookup adds the inputs up where few sums decide the table.  A walk (walk.py)
 runs a table's state machine, one loop round an input.
 
@@ -19,7 +19,7 @@ Size:
     At most 3T/4 + O(sqrt T log T) chars, the stored lookup's; through n=4 the
     worst is 39, 87, 160 and 325.
     n=4 parity: 148 chars; n=10 random 1847: 1,702 chars;
-    n=12 random 1847: 4,053 chars.
+    n=12 random 1847: 4,046 chars.
 
 Decisions:
     The tree writes a repeated subtree once per place it is reached: a
@@ -29,7 +29,12 @@ Decisions:
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.kxgxyo.lookup import eight_rows, four_rows, weighted_kxgxyo
+from esolangs.languages.kxgxyo.lookup import (
+    eight_rows,
+    four_rows,
+    sixteen_rows,
+    weighted_kxgxyo,
+)
 from esolangs.languages.kxgxyo.walk import walked
 from esolangs.runtime._program import Program
 
@@ -45,6 +50,7 @@ def kxgxyo(truth_table: str) -> str:
     for used in readings(truth_table, n):
         lookup = input_weights(truth_table, n, essential=used)
         others += weighted_kxgxyo(*lookup), four_rows(*lookup), eight_rows(*lookup)
+        others.append(sixteen_rows(*lookup))
     return min([tree, *filter(None, others)], key=len)
 
 

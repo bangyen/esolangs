@@ -14,7 +14,9 @@ so the last two inputs add their own number to it and leave the place of the
 answer, which the countdown below prints.  From about ten inputs an entry of
 eight rows is shorter: under 272 it is two places, by its rest by 16 and by 17,
 for circles of those lengths; the first of the three inputs picks the circle to
-count round (:func:`_ring`).
+count round (:func:`_ring`).  From about 13 inputs an entry of sixteen rows is
+shorter still: one number under 108,528 whose rests by 16, 17, 19 and 21 are the
+places of its four rows' windows, and two inputs pick the circle.
 
 A table that few weighted sums decide adds its inputs up instead.  A nested
 countdown reads the sum: rung ``j`` is left, on a zero, by sum ``j``, which then
@@ -25,9 +27,10 @@ Every ``x`` after a zero test adds the zero the test left, so this route needs
 the interpreter's peeking ``z``.
 
 Size:
-    At most 5 chars an entry of four rows or 6 of eight, and 2 for a repeat of the
-    entry before; 2^p closing numbers; about 4 * 2^q chars that discard; and a
-    countdown of about 320 chars or two circles of 390.
+    At most 5 chars an entry of four rows, 6 of eight or 9 of sixteen, and 2 for a
+    repeat of the entry before; 2^p closing numbers; about 4 * 2^q chars that
+    discard; and a countdown of about 320 chars, two circles of 390 or four of
+    about 1,500 in all.
 """
 
 from __future__ import annotations
@@ -191,3 +194,45 @@ def eight_rows(weights: Sequence[int], table: str) -> str | None:
     zero, one = (f"{later} {_ring(circle)}" for circle in circles)
     pick = f"a {_shift(-_ZERO)} z o {one} r o {zero}"
     return f"{_dug(weights[:split], entries)} {pick}"
+
+
+#: The circles of sixteen rows an entry: coprime, each at least 16 long.
+_MODULI = (16, 17, 19, 21)
+
+
+def sixteen_rows(weights: Sequence[int], table: str) -> str | None:
+    """Look ``table`` up in entries of sixteen rows; None under twelve inputs.
+
+    An entry is the one number whose rest by each of :data:`_MODULI` is its
+    four rows' place in that circle (Chinese remainders).
+    """
+    marked = [at for at, weight in enumerate(weights) if weight]
+    # Its circles cost some 720 chars over eight rows', and its entries save
+    # about 0.19 a row: it won on none of 36 random tables at n=9 to 11 and on
+    # 6 of 12 at n=12 (2026-12-27).  Each row runs 6,800 ring rounds.
+    if len(marked) < 12:
+        return None
+    string = _circles()[0]
+    # A longer run of zeros keeps every window in a longer circle.
+    circles = ["0" * (length - 16) + string for length in _MODULI]
+    places = (_places(circle, table, 4 * k, 16) for k, circle in enumerate(circles))
+    product = 1
+    for length in _MODULI:
+        product *= length
+    units = [product // m * pow(product // m, -1, m) for m in _MODULI]
+    entries = [
+        sum(p * unit for p, unit in zip(at, units, strict=True)) % product
+        for at in zip(*places, strict=True)
+    ]
+    first, second = marked[-4], marked[-3]
+    later = _count_on(weights[second + 1 :], 1)
+    rings = [f"{later} {_ring(circle)}" for circle in circles]
+    skip = "a o " * (second - first - 1)
+
+    def pick(zero: str, one: str) -> str:
+        return f"a {_shift(-_ZERO)} z o {one} r o {zero}"
+
+    return (
+        f"{_dug(weights[:first], entries)} "
+        f"{pick(skip + pick(rings[0], rings[1]), skip + pick(rings[2], rings[3]))}"
+    )
