@@ -14,7 +14,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,011 chars.
+    n=10 and: 70 chars, n=10 random 1847: 1,007 chars.
 """
 
 import string
@@ -87,8 +87,7 @@ def _torus(a: int, b: int) -> str:
 
 #: What adds each four answers to a blank cell, five a row of the torus and six a
 #: column from (1, 1), where they are the window.  A 1 in the first of the last two
-#: inputs adds 5 and one in the second 6, so the cell and 5 is a key exactly where
-#: the answer is 1.
+#: inputs adds 5 and one in the second 6, so the cell's value tells the answer.
 _PACKED_TEXT = {
     _torus(a, b) + _torus(a, b + 1) + _torus(a + 1, b) + _torus(a + 1, b + 1): _add(
         5 * (a - 1) + 6 * (b - 1)
@@ -96,22 +95,16 @@ _PACKED_TEXT = {
     for a in range(4)
     for b in range(4)
 }
-_PACKED_ONES = [
-    _LABELS[key]
-    for key in sorted(
-        5 * a + 6 * b - 6 for a in range(5) for b in range(5) if _torus(a, b) == "1"
-    )
-]
 
 #: The decoder: in each ``7k a`` the value k keeps and every other value adds a, so
-#: the one-keys merge into ``_PACKED_CLASSES``, then tested, and no zero-key joins
-#: them.  Found offline by a beam over such lists (45 chars against 81 for testing
-#: the twelve keys; ``notes/size-round-5/six_five/design.py``); a test checks every
-#: landing value.
+#: the twelve values that answer 1 merge into ``_PACKED_CLASSES``, then tested, and
+#: no value that answers 0 joins them.  Found offline by a beam over such lists (45
+#: chars against 81 for testing the twelve; ``notes/size-round-5/six_five/design.py``);
+#: a test checks every landing value.
 _PACKED_MERGES = (
-    (0, -6), (11, 5), (5, -6), (25, 5), (14, -5), (26, 6), (19, -6), (19, 5), (19, -6),
+    (12, 5), (0, -6), (6, 6), (16, -5), (27, 5), (20, -6), (20, 5), (32, 6), (26, -6),
 )  # fmt: skip
-_PACKED_CLASSES = (1, 4, 19)
+_PACKED_CLASSES = (5, 8, 26)
 _TOKEN = {5: "5", 6: "6", -5: "2", -6: "9"}
 
 
@@ -176,8 +169,8 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
     out = f"{home}{''.join(stored)}437{_LABELS[_SIX_FIVE_HOME]}813"
     for at, weight in enumerate(weights):
         if at == live[-2]:
-            # From the last read's cell to the landing cell and the one before it.
-            out += f"113{_six_five_const(5)}3"
+            # To the cell before the landing cell.
+            out += "1"
         out += "B"
         if not weight:
             continue

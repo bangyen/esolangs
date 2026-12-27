@@ -324,7 +324,7 @@ and no size is better
 (`notes/gap/batch-41-75/`, 2026-12-25).
 Smallfuck: `<` a row and `*` a 1 are 6,139 of 6,482 at n=12, and the best code of those
 two symbols, with nothing else in the program, is 0.91. 6-5: a move and two
-characters a value hold four rows, 3,075 of 3,476 at n=12. Eight rows over two cells, on
+characters a value hold four rows, 3,075 of 3,426 at n=12 (2026-12-27). Eight rows over two cells, on
 the 256 cheapest pairs and with no more decoder than now, are 0.94, 0.90, 0.90 and 0.885 of the size
 at n=8, 10, 12 and 14. At n=14 that leaves 196 characters to tell the pairs apart, where a
 test takes six and names one value of one cell; with a decoder a cell it is 0.94

@@ -68,21 +68,13 @@ def test_the_plain_walk_takes_over_past_the_labels(
     assert _six_five_walk(_full(6), table).count("4") == 0
 
 
-def test_every_four_answers_have_a_value() -> None:
-    """A stored value plus 5 is a key where the last inputs' 5 and 6 find a 1."""
-    keys = [_LABELS.index(key) for key in boolean._PACKED_ONES]
+def test_no_mark_is_a_stored_value() -> None:
     add = {"5": 5, "6": 6, "2": -5, "9": -6}
     values = {
-        answers: sum(add[token] for token in text)
-        for answers, text in boolean._PACKED_TEXT.items()
+        sum(add[token] for token in text) for text in boolean._PACKED_TEXT.values()
     }
-    assert len(values) == 16
-    for answers, value in values.items():
-        found = [value + 5 + shift in keys for shift in (0, 6, 5, 11)]
-        assert found == [bit == "1" for bit in answers]
-    # No mark is a stored value.
-    marks = {boolean._SIX_FIVE_HOME, *boolean._SIX_FIVE_MARKS}
-    assert not marks & set(values.values())
+    assert len(boolean._PACKED_TEXT) == 16
+    assert not {boolean._SIX_FIVE_HOME, *boolean._SIX_FIVE_MARKS} & values
 
 
 def test_six_five_keeps_an_operand_with_its_command() -> None:
@@ -105,7 +97,7 @@ def test_the_merges_end_every_one_in_a_class() -> None:
     add = {"5": 5, "6": 6, "2": -5, "9": -6}
     for answers, text in boolean._PACKED_TEXT.items():
         for row, shift in enumerate((0, 6, 5, 11)):
-            value = sum(add[token] for token in text) + 5 + shift
+            value = sum(add[token] for token in text) + shift
             for key, step in boolean._PACKED_MERGES:
                 assert 0 <= key <= boolean._SIX_FIVE_MAX_LABEL
                 value += 0 if value == key else step
