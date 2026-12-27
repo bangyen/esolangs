@@ -6,7 +6,7 @@ backlinks = 2
 admitted = 2026-08-14T00:27:50-04:00
 
 [catalogue]
-folding_constant = "a constant table ignores its inputs and is one answer (19 chars at n=8); inside one the pointer walks every answer alike (a constant half costs 408 for zeros and 472 for ones against 438 for random at n=8), and the tree that folded one missed the 12-table bar beside mark loops"
+folding_constant = "a constant table ignores its inputs and is one answer (18 chars for zeros, 19 for ones at n=8); inside one the pointer walks every answer alike (the dense n=8 table with its first half constant costs 328 for zeros and 392 for ones against 362 for the dense table itself, 2026-12-27), and the tree that folded one missed the 12-table bar beside mark loops"
 sharing_exempt = "every walk stores the table in place, a cell each four rows or a cell a row, so a repeated quarter is stored again where its inputs land; naming it would need a second walk to the copy. The 0.84 at n=5 before was the spaced packed walk costing about 24 chars more on the distinct tables, not sharing: since the adjacent cells (2026-12-27) repeated/distinct is 0.92 to 1.01 at n=4 to 11 (0.836 at n=5 before)"
 
 [proof_status]
