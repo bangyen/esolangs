@@ -30,5 +30,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "four rows of answers": ("_climbed", ...),
     "four rows a letter": ("_lettered", ...),
+    "four code rows": ("FOUR_CODE_ROWS", False),
     "state walk": ("machine", None),
 }

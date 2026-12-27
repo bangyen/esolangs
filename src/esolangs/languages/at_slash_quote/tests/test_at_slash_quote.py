@@ -12,6 +12,7 @@ from esolangs.generation.projection import read_at
 from esolangs.languages.at_slash_quote.generator import (
     _climbed,
     _lettered,
+    _lettered4,
     at_slash_quote,
 )
 from esolangs.languages.at_slash_quote.interpreter import (
@@ -151,10 +152,16 @@ def test_answers_do_not_depend_on_where_a_write_shows() -> None:
 
 @pytest.mark.parametrize("n", [5, 6, 7])
 def test_four_rows_answer_as_digits_or_letters(n: int) -> None:
-    """Every row is read, and every letter carried, with inputs ignored around."""
+    """Every row is read, and every letter carried, with inputs ignored around.
+
+    The letters' code runs along two rows or four, as :func:`_lettered4` draws it.
+    """
     table = "".join(random.Random(n).choices("01", k=1 << n))
     used = [1, *range(3, n + 2)]
     code, digit_code = (f(table, used, n + 3) for f in (_lettered, _climbed))
+    four = _lettered4(table, used, n + 3)
+    assert four is not None
+    assert len(four.split("\n")) == 11
     # Letters the other way round answer other rows.
     letters = "ABCDEFGHIJKLMNOP"
     broken = code.replace(letters, letters[::-1])
@@ -165,6 +172,7 @@ def test_four_rows_answer_as_digits_or_letters(n: int) -> None:
             digits[stream] = digit
         assert _out(code, "".join(digits)) == table[row]
         assert _out(digit_code, "".join(digits)) == table[row]
+        assert _out(four, "".join(digits)) == table[row]
         wrong += _out(broken, "".join(digits)) != table[row]
     assert wrong
 
