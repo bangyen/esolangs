@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse and size round 15's three likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three and size round 16's six likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -56,24 +56,24 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Lorry | 4.8 / 3.8 / 3.4 | | |
 | Boolfuck | 4.4 / 4.3 / 4.2 | | |
 | im a queue | 4.8 / 4.6 / 4.6 | | |
-| Emblema | 4.8 / 3.5 / 3.1 | | |
+| Emblema | 4.8 / 3.1 / 2.6 | | |
 | B-tapemark | 4.5 / 2.3 / 1.6 | | |
 | Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
 | 67tag | 4.1 / 3.5 / 3.3 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |
 | Turing Code | 4.3 / 3.6 / 3.3 | | |
-| A Painter Ant | 4.2 / 3.8 / 3.7 | | |
+| A Painter Ant | 4.0 / 3.7 / 3.6 | | |
 | 3x | 3.4 / 3.2 / 3.2 | | |
 | EGL | 4.2 / 3.8 / 3.7 | | |
 | Qrain | 3.7 / 3.3 / 3.2 | | |
-| 6-5 | 4.1 / 3.8 / 3.7 | | |
+| 6-5 | 3.9 / 3.6 / 3.5 | | |
 | Smallfuck | 4.1 / 4.0 / 4.0 | | |
 | INTERCAL | 4.0 / 3.8 / 3.7 | | |
 | SLOW ACV MAMMALIAN | 31.2 / 30.5 / 30.2 | 3.3 / 3.2 / 3.2 | `slow_acv.py`, `slow_acv_check.py` |
 | Blindfolded Arithmetic | 9.1 / 8.9 / 8.8 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
-| BFStack | 3.8 / 3.3 / 3.1 | | |
+| BFStack | 3.6 / 3.2 / 3.1 | | |
 | Piet | 3.8 / 3.8 / 3.7 | | |
-| ROTfuck | 3.7 / 3.4 / 3.3 | | |
+| ROTfuck | 3.6 / 3.4 / 3.3 | | |
 | Minsky Swap | 3.7 / 2.8 / 2.4 | | |
 | Forbin | 3.6 / 3.0 / 2.7 | | |
 | oBrainfuck | 3.5 / 3.3 / 3.2 | | |
@@ -450,6 +450,16 @@ of 1s 0.897 at n=8 only with its phases free; Lorry, 0.95, a depot's +-1 a chara
 digit's bits; Container, no threshold list 0.916; Turing Code, boustrophedon sweeps cut steps
 to 0.751 but lengthen every lookup program; im a queue, a shared answer run 0.939 with free
 pointers; B-tapemark, ruler jumps built, 1.06 to 1.11 against shipped.
+Size round 16 (2026-12-27, notes/size-round-16/): the next ten; six clear, most by folding a
+per-input cost into one shared pass. Emblema: four doubling entry lines step the shared de Bruijn
+line one `+` an answer, 0.897 at n=14 (fc94869e1). INTERCAL: constant subtrees folded to literals,
+repeated subtrees raced into at most n variables, 12 tables 0.886 (0c8ca4ceb). ROTfuck: the byte
+index by ping-pong Horner, each cell unbiased by a raced trip, 0.857 at n=8 (eb3162d15). 6-5: table
+cells adjacent, written leftward, so the home mark and loop go, steps 0.679 (3ec64be6e). BFStack: the
+first inputs share one read inside a loop, 0.833 at n=8 (62df7bf5c; the guard gained a table with
+the second input ignored, 8f83bfc7a). A Painter Ant: the folded scan's last pass also gathers the
+ants, 0.868 at n=8 (181a966e5). Not clearing: Smallfuck, 0.953 priced; EGL, 0.99 and over; Piet,
+0.908; Minsky Swap, 0.931.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
