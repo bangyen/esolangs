@@ -19,7 +19,7 @@ n=12: 82 chars, parity 87).
 Size:
     O(T) size and build time: at most T - 1 diagram nodes, or 5 digits per
     16 rows;
-    n=8 constant zero: 87 chars; n=10 parity: 87 chars, n=10 random 1847: 1,009 chars.
+    n=8 constant zero: 87 chars; n=10 parity: 87 chars, n=10 random 1847: 944 chars.
 """
 
 from collections import Counter
@@ -120,7 +120,9 @@ def sendstuff_request(request: GenerationRequest) -> Program:
 def sendstuff_balance_request(request: BalanceRequest) -> Program:
     """Fold between words, a long constant first spelled in macros."""
     default = request.text_source()
-    source = split_constant(default) if "|_(Divide " in default else default
+    # The constant's node is ``_``, or ``_a`` where letters name the places.
+    big = "|_(Divide " in default or "|_a(Divide " in default
+    source = split_constant(default) if big else default
     tokens = _tokens(source, WORDS)
     folded = _join_tokens(tokens, balanced_token_width(tokens), "")
     return min(default, folded, key=balance_score)
