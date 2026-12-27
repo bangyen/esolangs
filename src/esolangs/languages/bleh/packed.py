@@ -1,4 +1,4 @@
-"""Bleh lookups: literals of six answers a byte under a lazy selector."""
+"""Bleh lookups: literals of six or seven answers a character under a lazy selector."""
 
 from itertools import pairwise
 
@@ -11,6 +11,11 @@ HEADER = '^:std::io=z;s:x,y=u(z::next(),x,y);u:"0",x,_=x:"1",_,x=x;'
 IGNORE = "o:x=s(x,x);"
 #: ``2`` drops the two high bits of every byte.
 _JOIN = "2:[_,_,a,b,c,d,e,f,t..]=[a,b,c,d,e,f,2 t]:x=x;"
+#: For seven answers ``2`` drops a byte starting 11, the lead byte of U+00C0
+#: to U+00FF, and keeps each other byte's first bit and last six.
+_JOIN_SEVEN = (
+    "2:[1,1,_,_,_,_,_,_,t..]=2 t:[x,_,a,b,c,d,e,f,t..]=[x,a,b,c,d,e,f,2 t]:x=x;"
+)
 
 #: Letters free for function names: the selectors and ``io`` hold the others.
 LETTERS = "abcdefghijklmnpqrtvwxyABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -21,21 +26,28 @@ def block_bits(n: int) -> int:
     return min(max(2, n - 3), (32 * n - 1).bit_length())
 
 
-def _literal(answers: str) -> str:
-    """Spell six answers a character, below two bits that ``2`` drops."""
-    rows = (answers[at : at + 6].ljust(6, "0") for at in range(0, len(answers), 6))
-    text = "".join(chr(64 + int(row, 2)) for row in rows)
+def _literal(answers: str, per: int) -> str:
+    """Spell ``per`` answers a character, six as ``@`` to DEL, seven up to ``ÿ``.
+
+    A seventh answer of 1 moves the character from ASCII to U+00C0 and on,
+    whose UTF-8 is ``11000011 10abcdef``.
+    """
+    rows = (
+        answers[at : at + per].ljust(per, "0") for at in range(0, len(answers), per)
+    )
+    values = (int(row, 2) for row in rows)
+    text = "".join(chr(value + 64 + (value & 64)) for value in values)
     return '"' + text.replace("\\", "\\\\").replace("\x7f", "?") + '"'
 
 
-def packed(table: str, n: int, bits: int | None = None) -> str | None:
+def packed(table: str, n: int, bits: int | None = None, per: int = 6) -> str | None:
     """Select a literal by the leading inputs, halve it, then spell four answers.
 
     A stage forces the text chosen so far, so the inputs are read in order,
     and keeps it or what follows its first half.  ``bits`` (2 up to
     :func:`block_bits`) sets the inputs a literal spans; balance races
-    shorter literals, since a literal cannot wrap.  None under four essential
-    inputs.
+    shorter literals, since a literal cannot wrap.  ``per`` (6 or 7) sets the
+    answers a character.  None under four essential inputs.
     """
     kept = essential_inputs(table, n)
     count = len(kept)
@@ -49,7 +61,9 @@ def packed(table: str, n: int, bits: int | None = None) -> str | None:
         return "o " * gaps[level] + f"s({zero},{one})"
 
     width = 1 << bits
-    heads = [_literal(table[at : at + width]) for at in range(0, len(table), width)]
+    heads = [
+        _literal(table[at : at + width], per) for at in range(0, len(table), width)
+    ]
     for level in reversed(range(count - bits)):
         halves = zip(heads[::2], heads[1::2], strict=True)
         heads = [choose(level, zero, one) for zero, one in halves]
@@ -70,7 +84,8 @@ def packed(table: str, n: int, bits: int | None = None) -> str | None:
     pairs = choose(count - 1, a, b), choose(count - 1, c, d)
     answer = choose(count - 2, *pairs)
     rules.append(f"{names[-1]}:[a,b,c,d,..]=z::debug {answer};")
-    return assemble(f"{_JOIN}{''.join(rules)}main:={names[0]} 2 {heads[0]};")
+    join = _JOIN_SEVEN if per == 7 else _JOIN
+    return assemble(f"{join}{''.join(rules)}main:={names[0]} 2 {heads[0]};")
 
 
 def assemble(rules: str) -> str:

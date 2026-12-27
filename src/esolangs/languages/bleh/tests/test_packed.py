@@ -15,10 +15,12 @@ from tests.support.generator_support import measure_run
 def test_packed_rows(n: int) -> None:
     table = workspace_witness(n)
     source = bleh(table)
-    assert source == packed(table, n)
+    per = 7 if "[1,1," in source else 6
+    assert source == packed(table, n, per=per)
     image = _prepare_source(source)
     k = block_bits(n)
-    joined = 16 * -(-(1 << k) // 6) + 6
+    # A seventh answer's character is two bytes, its lead dropped.
+    joined = (16 if per == 6 else 24) * -(-(1 << k) // per) + 6
     for row in range(1 << n) if n <= 6 else (0, 1, len(table) // 3, len(table) - 1):
         io = ReadFirstIO(f"{row:0{n}b}!", expected=n)
         steps, _written = measure_run(
@@ -26,7 +28,26 @@ def test_packed_rows(n: int) -> None:
         )
         assert io.getvalue() == table[row]
         assert io.input_char() == ord("!")
-    assert steps == 12 * n + (2 << k) + joined
+    if per == 6:
+        assert steps == 12 * n + (2 << k) + joined
+    else:
+        assert steps <= 12 * n + (2 << k) + joined
+
+
+@pytest.mark.medium
+def test_every_seven_answer_character_is_read_back() -> None:
+    """The 128 values include the backslash, escaped, DEL, written ``?``, and ``ÿ``."""
+    table = "".join(f"{value:07b}" for value in range(128)).ljust(1024, "0")
+    source = packed(table, 10, per=7)
+    assert source is not None
+    assert "\\\\" in source
+    assert "\x7f" not in source
+    assert "ÿ" in source
+    image = _prepare_source(source)
+    for row in range(1024):
+        io = ReadFirstIO(f"{row:010b}", expected=10)
+        measure_run(_Machine(image, io), limit=9999)
+        assert io.getvalue() == table[row]
 
 
 @pytest.mark.medium
