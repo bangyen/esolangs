@@ -140,7 +140,7 @@ notes = "Two column assignments per suffix level compute each mask once, and an 
 [ablations.looped_reads_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 156, unit = "chars" }
+source = { value = 158, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
