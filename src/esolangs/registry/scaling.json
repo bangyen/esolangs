@@ -52,7 +52,7 @@
   "line": "linear in pixels",
   "lorry": "linear in characters",
   "malbolge": "linear in characters",
-  "markont": "linear in characters",
+  "markont": "T log T in characters",
   "minsky_swap": "linear in characters",
   "moar_cheese_3": "linear in characters",
   "monotonic_boolfuck": "linear in characters",

@@ -1,7 +1,12 @@
-when (B < 1) {
- BUY  1 B LIMIT 101
- SELL 1 B LIMIT 0
-} when (B > 110) {
- SELL 1 O LIMIT 1
- BUY  2 O MARKET
+when (A < 1) {
+ BUY  1 O LIMIT 2
+ SELL 1 O LIMIT 0
+ BUY  1 O LIMIT 110
+ SELL 1 O LIMIT 011
+ BUY  1 O LIMIT 1
+ BUY  1 O LIMIT 0
+ BUY  1 A LIMIT 1
+ SELL 1 A LIMIT 0
+} when (O > 1) {
+ SELL 2 O LIMIT 0
 }

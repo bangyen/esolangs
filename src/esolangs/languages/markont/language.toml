@@ -2,7 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [catalogue]
-folding_constant_local = "_runs"  # a run of equal chunks is one block
+folding_constant_local = "_changes"  # a run of equal rows costs no bid
+sharing_exempt = "a bid prices a change of answer by its row, so a repeated quarter's changes are bid again at other prices; a bid a change, compared with the row's price, is the construction no choice of active block changes (2026-12-27): repeated/distinct is 0.98 to 1.03 at n=4 to 9"
 folding_ignored_read = "the inputs are the digits of prices in input order: those before the first essential one or after the last are one price no block looks at, one between is read as an essential one"
 
 [deep_arities]
@@ -66,7 +67,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 350
+size = 349
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -75,7 +76,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1906
+size = 13289
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -84,7 +85,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 6435
+size = 54745
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -104,33 +105,33 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the inputs are the digits of B's price, which picks the block of a run of equal rows; a larger table packs 2^q rows in an order's count: B picks the run whose block bids eight slots' counts on O, and a SELL's price on O absorbs every slot above the selected one; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; one block pops O's bids by twos, so O ends at their parity, and leaves half as many on X, which another copies back; X's bids at 11, as many as the row number r, are spent one a halving, so O ends at bit r, and two MARKET orders halt, or, with four inputs or fewer beside the row's, all slots of init's block, X ends at 1 with no block active; a table a weighted sum answers bids and sells the weights on one symbol, whose last trade price picks the run's block; a table few states answer walks them, O's price being the state's code"
+qualification = "a bid on O at each row where the answer changes, at its digits and a 0, then a sale of as many at the inputs' digits and a 1, which takes every bid above the row; the answers alternate between changes, and one block pops the bids left by twos down to bids at 1 and 0, so O ends at their parity; the two blocks are never active together, so the arbitrary choice of active block cannot change the answer"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# Each halving takes O(v) steps for v bids and leaves v / 2, and v is at most 8
-# slots of 2^(n+7): O(T).
+# The sale places at most T/2 copies and the pops take T/4 passes of two.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Counts and prices take O(n) bits and the O(T/n) blocks hold O(T) bits.
-growth = "linear"
+# Up to T/2 resting bids, each priced in n + 1 digits.
+growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
-growth = "linear"
+# Up to T/2 bids of n + 16 characters.
+growth = "T log T"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 10 }, source_units = 91 }
-"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 10, "5" = 10, "6" = 7, "7" = 7 }, source_units = 135 }
-"00110110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 10, "3" = 10, "4" = 7, "5" = 10, "6" = 10, "7" = 7 }, source_units = 224 }
-"0110" = { commands_by_row = { "0" = 5, "1" = 10, "2" = 10, "3" = 7 }, source_units = 132 }
-"01101001" = { commands_by_row = { "0" = 5, "1" = 10, "2" = 10, "3" = 7, "4" = 10, "5" = 7, "6" = 7, "7" = 10 }, source_units = 269 }
-"0110100110010110" = { commands_by_row = { "0" = 1171, "1" = 1441, "2" = 1578, "3" = 1652, "4" = 1691, "5" = 1716, "6" = 1734, "7" = 1745, "8" = 1906, "9" = 2547, "10" = 2873, "11" = 3038, "12" = 3126, "13" = 3172, "14" = 3197, "15" = 3215 }, source_units = 350 }
-"1101001101101101" = { commands_by_row = { "0" = 83, "1" = 84, "2" = 90, "3" = 94, "4" = 88, "5" = 89, "6" = 103, "7" = 104, "8" = 90, "9" = 94, "10" = 103, "11" = 101, "12" = 103, "13" = 104, "14" = 110, "15" = 114 }, source_units = 306 }
-"11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 7 }, source_units = 134 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 174 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 19, "7" = 19 }, source_units = 193 }
+"00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 23, "5" = 23, "6" = 23, "7" = 26 }, source_units = 230 }
+"0110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 19 }, source_units = 189 }
+"01101001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 25, "4" = 25, "5" = 28, "6" = 28, "7" = 28 }, source_units = 247 }
+"0110100110010110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 35, "4" = 35, "5" = 38, "6" = 38, "7" = 38, "8" = 38, "9" = 41, "10" = 41, "11" = 41, "12" = 44, "13" = 44, "14" = 44, "15" = 47 }, source_units = 349 }
+"1101001101101101" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 36, "3" = 36, "4" = 39, "5" = 39, "6" = 39, "7" = 39, "8" = 42, "9" = 42, "10" = 42, "11" = 45, "12" = 45, "13" = 45, "14" = 48, "15" = 48 }, source_units = 367 }
+"11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 18 }, source_units = 190 }

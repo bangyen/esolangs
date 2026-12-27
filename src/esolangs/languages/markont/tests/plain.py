@@ -1,40 +1,25 @@
-"""The simplest Markont template: the inputs are a price's digits, a block a row.
+"""The simplest Markont template: a bid where the answer changes, every input read.
 
-The blocks stand from the last row to the first, so the first active one is the
-row's; it trades O at 1 or not, and halts.
+The sale at the row's digits takes the bids above it, and one block pops the
+rest by twos, so O ends at their parity.
 """
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    out = "when(B<1){BUY 1 B LIMIT 1" + "$" * n + " SELL 1 B LIMIT 0}"
-    for row in reversed(range(len(table))):
-        body = "BUY 1 O MARKET SELL 1 O MARKET"
-        if table[row] == "1":
-            body = "SELL 1 O LIMIT 1 BUY 2 O MARKET"
-        elif not row:
-            # O starts at 0.
-            break
-        out += f"when(B>{int(f'1{row:0{n}b}') - 1}){{{body}}}"
-    return out
-
-
-def _each(table: str, size: int) -> list[tuple[int, str]]:
-    return [
-        (at, table[at * size : (at + 1) * size]) for at in range(len(table) // size)
-    ]
+    starts = [at for at in range(1, len(table)) if table[at] != table[at - 1]]
+    out = "when(A<1){BUY 1 O LIMIT 2 SELL 1 O LIMIT 0"
+    out += "".join(f" BUY 1 O LIMIT {int(f'{at:0{n}b}0')}" for at in starts)
+    out += (
+        f" SELL {len(starts)} O LIMIT {'$' * n}1"
+        if starts
+        else " BUY 1 N LIMIT " + "$" * n
+    )
+    out += " BUY 1 O LIMIT 2" * (table[0] == "1")
+    out += " BUY 1 O LIMIT 1 BUY 1 O LIMIT 0 BUY 1 A LIMIT 1 SELL 1 A LIMIT 0}"
+    return out + "when(O>1){SELL 2 O LIMIT 0}"
 
 
 ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
-    "shared subtrees": ("_runs", _each),
-    "packed rows": ("_packed", ...),
-    "every input a slot, halting by itself": ("_halted", ...),
-    "sixteen rows from eight digits": (
-        "_row_inputs",
-        lambda digits: {min(digits, (digits + 7).bit_length() - 1)},
-    ),
-    "eight counts a run": ("_SLOT_INPUTS", 0),
-    "signed weights": ("signed_lookups", ()),
-    "state walk": ("walk", None),
 }
