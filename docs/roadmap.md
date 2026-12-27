@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -30,8 +30,8 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
 | Clockwise | 17.8 / 15.0 / 14.0 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
-| cheeseburger | 8.0 / 5.7 / 4.9 | | |
-| StackFlow | 7.9 / 6.2 / 5.6 | | |
+| cheeseburger | 7.8 / 5.6 / 4.9 | | |
+| StackFlow | 9.1 / 6.1 / 5.1 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
 | Markont | 31.2 / 33.1 / 33.8 | 29.3 / 31.0 / 31.6 | `markont.v2.py`, `markont_check.v2.py` |
 | Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
@@ -42,6 +42,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Suffolk | 8.4 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
 | Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
 | 2D-Reverse | 6.0 / 5.2 / 5.0 | | |
+| IRC trench | 5.6 / 5.4 / 5.4 | | |
 | Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
 | BrainIf | 21.1 / 16.7 / 15.3 | 5.8 / 4.9 / 4.5 | `brainif.py`, `brainif_check.py` |
 | Quassaunt | 5.7 / 2.4 / 1.3 | | |
@@ -417,6 +418,16 @@ the output's 48 built free 0.831 at n=8, no cell holds it at X-1 for every index
 without their 48s 0.795, but each input needs a zero test, 0.974. Clockwise's other two
 angles: eighths, pitch 4 forced, 0.911 perfect packing; a placement rule, the lane band
 at a perfect 1.000x of 3P is 0.905 at n=12 and 0.898 at n=14, the beam's 1.075x 0.969.
+Size round 13 (2026-12-27, notes/size-round-13/ in the pricing worktree): the next ten
+n=12 alphabet gaps; three clear. cheeseburger: the window blocks in use overlapped into
+one run, 0.860 on the 12 tables (4f936169c). StackFlow: six rows a symbol from n=12,
+0.860 at n=14 (df4220969; its alphabet grew, 48 to 85, so the gap row rose at n=12).
+IRC trench: pair cells, blank 0, `~` 1, `1` x, `0` not x, through a frozen 15-cell
+decoder that reads x once, 0.771 at n=12 and 0.756 at n=14 (853689314; a `?` cell
+leaves input unread). Not clearing: artppeice 0.911; Suffolk 0.978; Bifunge 0.975;
+Vines, a perfect code 0.858 at n=10 but a real one 4.8%; Backstroke, 0.865 needs a
+three-way bijection search; Malbolge, a 0.833 layout gives 12 residues three targets;
+Tubes 0.920, and a lead: stacked junctions bound 0.843, not priced.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
