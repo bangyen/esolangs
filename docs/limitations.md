@@ -679,8 +679,13 @@ cutwidth W and depth d has at most (2dW)^W nodes, and at most W of a walk's
 pieces between events end at distinct lines over any cut, where
 W <= 257 * 256 * 259^256. A counting sketch built on them says most tables of
 more than n0 = O(W log W) inputs have no program at all. Its depth bound
-fails: once a residual stops depending on its next input, read-free passes
-can follow without limit (AND at n = 2: 8 passes). Even if it is repaired,
+failed as first stated, because once a residual stops depending on its next
+input, read-free passes can follow without limit (AND at n = 2: 8 passes).
+It holds in repaired form: a run of read-free passes walks one forward macro
+leg, read points strictly increase, and there are at most n + 1 read-free
+phases for every table, so the event depth is O(n^2) (2026-12-27, sketch; checked
+pass by pass on 1,008 rows, with two mutants, notes/scaling-removed/interprogck8/phases.py).
+Steps for reads inside a call and capture-block variants are not written out. Even so,
 n0 sits so far above anything buildable that the removal rests on the
 construction's 40. What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
@@ -704,7 +709,7 @@ and an input cell read twice repeats position and heading, so the run loops.
 The `(#, |)` and `(#, @)` input pairs keep `O(n)` control states too: a cell
 is crossed in at most four headings, and every 1-exit of a far `@` lands above
 its input cell (2026-12-26).
-A program is therefore a read-once branching program, one node per input, in
+With a one-cell input pair, a program is therefore a read-once branching program, one node per input, in
 a fixed order, with op strings on its edges; the accumulator carries all
 state. A string of L ops with H halvings is nondecreasing on x >= 4L*2^H
 (every string of up to 7 ops, 97,655; a bound of 2^H fails 2,348). Reads

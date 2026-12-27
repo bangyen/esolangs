@@ -668,8 +668,8 @@ Looked at and staying (2026-12-25, notes/search-rules/):
 ## Scaling-removed languages
 
 Vandevelo, WII2D and Interprogck8 could each return with an uncapped
-`O(T)` construction, but none has a lead: every approach tried so far failed,
-and [removed languages](limitations.md#removed-languages) records why. Start
+`O(T)` construction. WII2D has a lead; the other two have none, and
+[removed languages](limitations.md#removed-languages) records why. Start
 only from an idea those walls do not cover.
 
 - **Vandevelo:** its generator took `O(T log n)`. Random tables are `Theta(T)`
@@ -678,11 +678,16 @@ only from an idea those walls do not cover.
   conditional reads. This holds under the reading that `x :: y` takes only an
   expression, which stands on the page's "each line has zero or one statements"
   ([limitations](limitations.md#removed-languages)).
-- **WII2D:** no near-optimal fold rule. The d^2 charge per crossing is false as posed and
-  proved only where the decode merges nothing. Open is a bound once same-colour points
-  merge, i.e. what collapsing a finished region costs
-  ([limitations](limitations.md#removed-languages)). The `(#, |)` and `(#, @)`
-  input pairs keep `O(n)` control states.
+- **WII2D:** a lead (2026-12-27, notes/scaling-removed/wii2d/), not readmitted. An
+  input pair of width W = T/b, (`>v` x W/2, `#` x W), makes every even cell of a run a
+  branching node, so control holds a tree over n - log2 b inputs. Each leaf writes a
+  Horner constant naming its b-entry subtable, and one shared decoder, the map
+  floor(Y^2/2^(S-2)) - 2^(S-1) (angle doubling), reads the last log2 b inputs. With b
+  the largest power of two where (b-1) 4^(b-1) <= 2^n, it costs about 8 characters an
+  entry at n = 6 to 12, rising to 10 at n = 16 before b doubles. Every row checks at
+  n = 6 to 10 and n = 12, and two broken controls fail rows. Open: S = 2b - 1 is measured
+  only to b = 16, the layout is T/b wide (the balanced-layout rule), and the old capped
+  build is smaller (2.3 an entry at D = 12).
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 
