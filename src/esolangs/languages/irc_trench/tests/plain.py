@@ -21,6 +21,5 @@ ROUTES = {
         ),
     ),
     "signed weights": ("signed_sums", ()),
-    "wound table": ("_fold", None),
     "state walk": ("_walk", None),
 }

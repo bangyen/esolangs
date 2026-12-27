@@ -75,15 +75,15 @@ def _check_narrow_tables() -> None:
     from esolangs.languages.one_866_025_4037.generator import one_866_025_4037
     from tests.support.witness_tables import mod3_narrow
 
-    for n, size in ((8, 117), (12, 125)):
+    for n, size in ((8, 135), (12, 143)):
         assert len(one_866_025_4037(mod3_narrow(n))) == size
         assert_every_row("1-866-025-4037", mod3_narrow(n))
 
 
 def test_an_ignored_input_moves_the_list_by_where_it_sits() -> None:
-    """At n=6, T/2+2n+95 = 139 plus 14 last, 8 first or next-to-last, 60 between.
+    """At n=6, T/2+2n+101 = 145 plus 14 last, 8 first or next-to-last, 66 between.
 
-    The middle case passes T+2n+95 = 171, so the list of every input ships.
+    The middle case passes T+2n+101 = 177, so the list of every input ships.
     """
     import random
 
@@ -94,7 +94,7 @@ def test_an_ignored_input_moves_the_list_by_where_it_sits() -> None:
 
     n = 6
     answers = [random.Random(0).getrandbits(1) for _ in range(1 << n)]
-    for ignored, size in ((None, 171), (0, 147), (2, 199), (4, 147), (5, 153)):
+    for ignored, size in ((None, 177), (0, 153), (2, 211), (4, 153), (5, 159)):
         kept = [i for i in range(n) if i != ignored]
         table = "".join(
             str(
@@ -108,4 +108,4 @@ def test_an_ignored_input_moves_the_list_by_where_it_sits() -> None:
             for row in range(1 << n)
         )
         assert len(_listed(table, kept)) == size, ignored
-        assert len(one_866_025_4037(table)) <= 171
+        assert len(one_866_025_4037(table)) <= 177

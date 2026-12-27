@@ -460,11 +460,11 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 76 non-`poly n` workspace rows in the
+Of the 77 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
 `B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `SendStuff` and
 `Tubes` `T log T`, `A Painter Ant` `sqrt T`,
-67 `linear`), 42 are forced by mutable
+68 `linear`), 42 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
@@ -472,12 +472,12 @@ program/tape/grid state or string/term/queue rewriting (`///`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
-`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 34 (`1 + i`, `3x`, `6-5`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 35 (`1 + i`, `3x`, `6-5`,
 `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
 `cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
 `Decleq`, `Eval`, `FALSE`, `Forbin`, `FRACTRAN`,
-`Jumpless Language`, `Line`, `Markont`, `Monotonic Boolfuck`,
+`IRC trench`, `Jumpless Language`, `Line`, `Markont`, `Monotonic Boolfuck`,
 `Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
 `SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Unsquare`,
 `Whitespace`) ship packed lookups or

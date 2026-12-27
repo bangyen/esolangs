@@ -12,13 +12,13 @@ the number of ones where it is symmetric: each one read takes that many tails,
 then the selected head prints.  A negative weight takes them on a 0.
 A table few states answer (:mod:`esolangs.generation.machine`) is walked, one
 step's text applied once an input (:func:`_walked`; two adjacent ones at n=12:
-123 chars against 2,491, 2026-12-26).
+141 chars against 2,491).
 
 Size:
-    Worst 4T-3 chars through n=5, then at most T+2n+95, the list
-    of every input (a list without a middle input is 199 at n=6). n=4 parity: 57 chars,
-    n=10 parity: 69 chars, n=10 random 1847: 1,139 chars.
-    A list over the number of ones costs 8n+31 chars; a walk of k states
+    Worst 4T-3 chars through n=5, then at most T+2n+101, the list
+    of every input (a list without a middle input is 211 at n=6). n=4 parity: 61 chars,
+    n=10 parity: 81 chars, n=10 random 1847: 1,145 chars.
+    A list over the number of ones costs 8n+37 chars; a walk of k states
     O(k^2), plus 2 an input.
 
 Decisions:
@@ -44,12 +44,24 @@ _FIRST = "``rkr"  # r k r x y = x
 _K = _FIRST  # r k r x y = r x k y = k y x = x
 _SKIP = "````?kkk"  # ? k k k X -> X after a read
 
+
+def _read(one: str, zero: str) -> str:
+    """``λa. ? one zero a``: r zero (r (? one) r) a = ? one zero a.
+
+    ``? one zero`` itself is a read waiting to run.  Copied by ``o``, each copy
+    reads; shared, as lazy evaluation may, one read answers every copy (the
+    2026-12-27 audit: 67 wrong of 128 rows at n=6).  This form holds no read
+    until applied, so each application reads in nodes of its own.
+    """
+    return f"``r{zero}``r`?{one}r"
+
+
 # With T f p = p f and X f P = P (P f): _TWICE P f = P (P f), and
 # _TWICE_MORE P f = P (P (K f)), K dropping one argument.
 _TWICE = f"``r``q``r{_I}ror"
 _TWICE_MORE = f"``q{_TWICE}`q{_K}"
 #: Read an input and go on with the drop done twice, and once more on a 1.
-_INDEX = f"``?`q{_TWICE_MORE}`q{_TWICE}"
+_INDEX = _read(f"`q{_TWICE_MORE}", f"`q{_TWICE}")
 
 #: What a leaf is applied to: a read, then the terms that print.  With 1 and 0
 #: for the last two, a leaf ``s`` before them goes on as
@@ -184,7 +196,7 @@ def _step(weight: int) -> str:
     """Take a list's tail ``weight`` times on a 1, or its negative on a 0."""
     # tail x = x k, k b d = d, and r k t x = t x k repeats it.
     taken = "``rk" * abs(weight) + _I
-    return f"``?{_I}{taken}" if weight < 0 else f"``?{taken}{_I}"
+    return _read(_I, taken) if weight < 0 else _read(taken, _I)
 
 
 def _thrush(entries: Sequence[str]) -> str:
@@ -226,9 +238,7 @@ def _walked(truth_table: str, n: int) -> str:
     k = len(found.answers)
     codes = [_select(k, state) for state in range(k)]
     moves, answers, start = ranked(found, lambda state: len(codes[state]))
-    entries = [
-        f"``?{codes[one]}{codes[zero]}" for zero, one in zip(*moves, strict=True)
-    ]
+    entries = [_read(codes[one], codes[zero]) for zero, one in zip(*moves, strict=True)]
     step = "`q" + _thrush(entries)
     base = _thrush(["01"[answer] for answer in answers])
     chain = min(f"`{step}" * n + base, _repeated(step, base, n), key=len)

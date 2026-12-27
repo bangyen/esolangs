@@ -188,7 +188,7 @@ def _walk(found: Machine, n: int) -> str:
     cells, start, step = _states(found, x, names)
     return (
         f"main{{{','.join(cells)}={start};"
-        f"{function}{{{_bytes([x], junk)};{step}}}{_times(n)}{{{function};}}"
+        f"{function}{{{_bytes([x], junk)};{step}}}{_times(n)}{{{function} 0;}}"
         f"out 0,0,1,1,0,0,0,{cells[0]};}}"
     )
 
