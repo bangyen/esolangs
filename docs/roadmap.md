@@ -33,7 +33,7 @@ more (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax
 | cheeseburger | 8.0 / 5.7 / 4.9 | | |
 | StackFlow | 7.9 / 6.2 / 5.6 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
-| Markont | 10.9 / 16.4 / 29.9 | 10.1 / 15.0 / 27.3 | `markont.v2.py`, `markont_check.v2.py` |
+| Markont | 31.2 / 33.1 / 33.8 | 29.3 / 31.0 / 31.6 | `markont.v2.py`, `markont_check.v2.py` |
 | Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
@@ -562,7 +562,7 @@ code is 3,599 of 18,594 characters at n=12 and 1,994 of 3,374 at n=8, where coun
 inputs down saves about 120. Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
 Vines 1.16x at n=12 (gap 7.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
-most against 4.32; Markont 1.11x (gap 7.0 then, 27.3 since 6cb67a2ef), as an order's count is a number of any length and
+most against 4.32; Markont 1.11x (gap 7.0 then, 29.3 since 1f9d0aa93), as an order's count is a number of any length and
 its digits alone carry 3.3 bits a character.
 
 - **COD 149:** 45 cells an entry at n=12 since copies of the shared labels run
