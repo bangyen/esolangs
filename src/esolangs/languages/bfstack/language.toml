@@ -17,7 +17,7 @@ folding_constant = "there is no tree to fold; a constant table is its reads and 
 
 [proof_status]
 labels = ["minterms"]
-qualification = "zero-based byte index, where a guarded decrement ladder applies the differences of answers on unwind; or a push of a code for each 2 rows, of which each input pops its weight, by groups up to a marker for the first ones, and a ladder of fixed size turns the code on top into the answer"
+qualification = "zero-based byte index, where a guarded decrement ladder applies the differences of answers on unwind; or a push of a code for each 2 rows, of which each input pops its weight, by groups up to a marker for the first ones, and a ladder of fixed size turns the code on top into the answer; or the first inputs share one read in a loop over a tree of such codes, where a 1 pops one subtree and its header by a run or a search for the header, each cell popped or searched once"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 311, "1" = 330, "2" = 330, "3" = 349, "4" = 324, "5" = 343, "6" = 337, "7" = 342 }, source_units = 156 }
@@ -47,6 +47,18 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.shared_loop_read_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1625, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.bfstack.generator:bfstack_request"
+notes = "A route races the others last (_shared): the first m inputs share one read, a ',' and 48 '-', in a loop. Over a pass value t the stack holds a tree of two-row codes, each node the subtree for a 0, a header, the subtree for a 1. A 0 drops its flag and decrements t; a 1 climbs a ladder on t whose closes pop one subtree and its header each, by a run of '<' or a search to the header's value, and land on the header t - 1, the next t. A t of 0 ends the loop over the leaf, whose inputs are read as _coded reads them. Candidates: m = 1 to n - 1, a header shift 1, 0, -1 or -2, and the 8 cycle turns and offsets; the shortest ships, ties keep the others. An ignored input before the loop is read and dropped first, one after it in the leaf reads; none may come between the loop's inputs. Off, n=10 random 1847 is 1,800 chars. Random tables (scripts.plain_audit): n=8 0.833 (48, all shorter), n=10 0.903 (12), n=12 0.960 (3); the 12 benchmark tables 0.962, 12 of 36 shorter, none longer. Each cell is popped or searched once, so steps and size stay O(T); every input is read."
+
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
@@ -62,7 +74,7 @@ notes = "A table that few states answer walks them in one loop, so the 49 charac
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 1800, unit = "chars" }
+source = { before = 7786, after = 1625, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -74,7 +86,7 @@ notes = "The cell under the index held an answer, and every block of 256 rows re
 kind = "replay"
 baseline_revision = "0ac80d0f23a4adf0ffe01628aa5c7ad7c1dfd51e"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2517, after = 1800, unit = "chars" }
+source = { before = 2517, after = 1625, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -86,7 +98,7 @@ notes = "An input that is 1 popped its weight one code a character, 1 of the 6.5
 kind = "replay"
 baseline_revision = "6c9bf18a2bc31112d2f55708da55f0651bc2dc98"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2351, after = 1800, unit = "chars" }
+source = { before = 2351, after = 1625, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -130,7 +142,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1800
+size = 1625
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -145,7 +157,8 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# T / 2 cells of a byte each hold the codes, one more divides each group from the next.
+# T / 2 cells of a byte each hold the codes, one more divides each group from the next,
+# or, for a shared read, stands between two leaves: under T cells.
 growth = "linear"
 unit = "bits"
 
