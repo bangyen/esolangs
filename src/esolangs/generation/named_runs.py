@@ -11,8 +11,18 @@ def named_runs(
     A run of ``run`` answers used ``least`` times has a name, defined by its
     two halves; the others are spelled by their halves in place, and so on down.
     """
-    runs = [table[at : at + run] for at in range(0, len(table), run)]
-    uses = Counter(runs)
+    defined, (spelled,) = named_runs_apart((table,), run, names, least)
+    return defined, spelled
+
+
+def named_runs_apart(
+    parts: tuple[str, ...], run: int, names: str, least: int
+) -> tuple[dict[str, str], list[str]]:
+    """As :func:`named_runs`, one spelling a part: no run crosses a part's end."""
+    by_part = [
+        [part[at : at + run] for at in range(0, len(part), run)] for part in parts
+    ]
+    uses = Counter(row for runs in by_part for row in runs)
     often: list[str] = []
     for size in range(run, 1, -1):
         for row in [row for row in uses if len(row) == size]:
@@ -30,4 +40,4 @@ def named_runs(
         return row if len(row) == 1 else given.get(row) or halves(row)
 
     defined = {name: halves(row) for row, name in given.items()}
-    return defined, "".join(map(spelled, runs))
+    return defined, ["".join(map(spelled, runs)) for runs in by_part]
