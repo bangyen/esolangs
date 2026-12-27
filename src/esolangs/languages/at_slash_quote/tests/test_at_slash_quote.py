@@ -9,9 +9,9 @@ import esolangs
 from esolangs.exceptions import InputExhaustedError
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import read_at
+from esolangs.languages.at_slash_quote import interpreter
 from esolangs.languages.at_slash_quote.generator import (
     _climbed,
-    _lettered,
     at_slash_quote,
 )
 from esolangs.languages.at_slash_quote.interpreter import (
@@ -150,23 +150,49 @@ def test_answers_do_not_depend_on_where_a_write_shows() -> None:
 
 
 @pytest.mark.parametrize("n", [5, 6, 7])
-def test_four_rows_answer_as_digits_or_letters(n: int) -> None:
-    """Every row is read, and every letter carried, with inputs ignored around."""
+def test_four_rows_answer_with_inputs_ignored_around(n: int) -> None:
+    """Every row is read, with inputs ignored around."""
     table = "".join(random.Random(n).choices("01", k=1 << n))
     used = [1, *range(3, n + 2)]
-    code, digit_code = (f(table, used, n + 3) for f in (_lettered, _climbed))
-    # Letters the other way round answer other rows.
-    letters = "ABCDEFGHIJKLMNOP"
-    broken = code.replace(letters, letters[::-1])
+    code = _climbed(table, used, n + 3)
+    broken = _climbed(table[::-1], used, n + 3)
     wrong = 0
     for row in range(1 << n):
         digits = ["1"] * (n + 3)
         for stream, digit in zip(used, f"{row:0{n}b}", strict=True):
             digits[stream] = digit
         assert _out(code, "".join(digits)) == table[row]
-        assert _out(digit_code, "".join(digits)) == table[row]
         wrong += _out(broken, "".join(digits)) != table[row]
     assert wrong
+
+
+def _no_quote_through_backslash(state, cells, tile):  # type: ignore[no-untyped-def]
+    r"""Refuse ``\`` executing ``'``: the page does not say what that skips."""
+    command = interpreter._read(state.ip, cells, tile)
+    if command == "\\":
+        assert interpreter._read(state.dp, cells, tile) != "'"
+    return _command(state, cells, tile)
+
+
+_command = interpreter._command
+
+
+@pytest.mark.medium
+def test_no_answer_runs_a_quote_through_a_backslash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    r"""``\`` on ``'`` skips a cell or does nothing; no generated answer asks which."""
+    monkeypatch.setattr(interpreter, "_command", _no_quote_through_backslash)
+    with pytest.raises(AssertionError):
+        _out("'^\\_")
+    rng = random.Random(7)
+    tables = ["".join(rng.choices("01", k=1 << n)) for n in (3, 5, 6, 8, 9, 10)]
+    tables += ["0110" * 64, "".join("0110"[row.bit_count() % 4] for row in range(512))]
+    for table in tables:
+        n = len(table).bit_length() - 1
+        code = at_slash_quote(table)
+        for row in rng.sample(range(1 << n), min(1 << n, 24)):
+            assert _out(code, f"{row:0{n}b}") == table[row]
 
 
 def test_the_state_walk_reads_past_ignored_inputs() -> None:

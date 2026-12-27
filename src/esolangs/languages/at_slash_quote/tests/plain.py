@@ -29,6 +29,5 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "four rows of answers": ("_climbed", ...),
-    "four rows a letter": ("_lettered", ...),
     "state walk": ("machine", None),
 }

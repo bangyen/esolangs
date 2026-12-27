@@ -1,4 +1,4 @@
-"""``_@/"`` Boolean program generator: the data pointer walks to a table cell.
+r"""``_@/"`` Boolean program generator: the data pointer walks to a table cell.
 
 The instruction pointer runs once along the tile's first row.  A read test
 ``,|`` at an even column x of row 2 faces down-right at a ``0``, so a 0 turns
@@ -14,9 +14,7 @@ is the last too.  For 0110:
      0 0
 
 From six inputs the last two pick one of four table rows instead, and the code runs
-back along a second row (:func:`_climbed`).  From nine or so four rows share a letter
-there, which is carried to a decoder that compares it with all sixteen, and the last
-two inputs pick there (:func:`_lettered`).
+back along a second row (:func:`_climbed`).
 A table a small state machine answers is walked by one block a state
 (:func:`~esolangs.languages.at_slash_quote.walk.walked`).
 
@@ -24,13 +22,14 @@ An ignored input is read into a cell the next read overwrites, or after the
 last test.
 
 Size:
-    O(T) generic: 4(T+10n-4) cells from n=2, 9(T/16+31) from n=12; n=4 parity:
-    104 chars, n=10 random 1847: 1,216 chars.
+    O(T) generic: 4(T+10n-4) cells from n=2, 2T+32 from n=9; n=4 parity:
+    104 chars, n=10 random 1847: 2,083 chars.
 
 Decisions:
     A table has no subtrees to share.  The walk reads no cell of another tile
     that an earlier read changed, so it does not matter whether a write shows
-    in every tile.
+    in every tile.  No ``\`` executes a ``'``: the page says only "Skip the
+    next instruction.", not what a quote run through a backslash skips.
 """
 
 from itertools import pairwise
@@ -63,8 +62,7 @@ def at_slash_quote(truth_table: str) -> str:
     table = read_at(truth_table, kept, n)
     best = _binary(table, kept, n)
     if len(kept) > 4:
-        drawn = _climbed(table, kept, n), _lettered(table, kept, n)
-        best = min(best, *drawn, key=grid_rank)
+        best = min(best, _climbed(table, kept, n), key=grid_rank)
     # The last input is the machine's first: the pointer climbs from it.
     backwards = read_at(truth_table, kept[::-1], n)
     states = min(most_states(grid_rank(best)[0]), STATES)
@@ -158,68 +156,6 @@ def _climbed(table: str, inputs: list[int], n: int) -> str:
     for (x, y, _), answer in zip(_places(len(inputs) - 2, -3), table, strict=True):
         rows[y][x % width] = answer
     return _framed(rows, code)
-
-
-#: Every three digits stand somewhere in it, so in two copies taken turn about every
-#: three stand twice, the second time under the other fourth digit.
-_THREES = "0001011100"
-#: The decoder's columns, and the letter over each of the 16.
-_DECODER, _LETTERS = 21, "ABCDEFGHIJKLMNOP"
-#: A letter by the answers of its four rows, as the last two inputs find them.
-_LETTER = {
-    f"{at % 2}{_THREES[at // 2 + 2]}{_THREES[at // 2 + 1]}{_THREES[at // 2]}": letter
-    for at, letter in enumerate(_LETTERS)
-}
-
-
-def _lettered(table: str, inputs: list[int], n: int) -> str:
-    """Store four rows a letter, and carry the row's letter to one decoder.
-
-    All inputs but two find the letter: each steps left on rows 5 and 6, whose
-    alternate digits a test compares with, and the last two of them climb to one of
-    four rows.  The pointer leaves there on one of three headings, so the letter goes
-    down to row 7, where all three find it again.  A loop up the first column takes it
-    left along that row until it meets its like, which turns it up into the wall that
-    ends the loop.  There the last two inputs pick one of four answers.
-    """
-    steps = len(inputs) - 4
-    span = 1 << steps
-    reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
-    letters = [_LETTER[table[at : at + 4]] for at in range(0, len(table), 4)]
-    places = _places(steps)
-    # The letter's way down drifts a column a row, and the search takes two more.
-    right = max(x + (1 - turns) * (6 - y) for x, y, turns in places) + 4
-
-    code = f"~~~~{'^' * (right - 3)}~^^^^~~~~~{_walk_left(reads[:-2], 9)}~~"
-    # Down until the cell ahead is a quote, which skips every command after it.
-    code += "\\/\\^" * 6
-    # All headings turn left; then from two columns right, left to the letter.
-    code += "~||~~~~^~^~~~" + "\\'^" * 3
-    tail = f"`^~{reads[-2]}^^{reads[-1]}{',' * (n - 1 - inputs[-1])}^^._"
-
-    width = max(right + span + 1 + _DECODER, len(tail) + 2, (len(code) + 8) // 2)
-    rows = [[" "] * width for _ in range(9)]
-
-    def write(row: int, column: int, text: str) -> None:
-        rows[row][column : column + len(text)] = text
-
-    zeros, start = "0" * (_DECODER - 1), width - right
-    write(1, 1, tail)
-    write(2, 1, "".join(digit * 2 for digit in _THREES))
-    write(3, 1, zeros)
-    write(4, 1, "01" * len(_THREES))
-    write(5, 1, zeros)
-    write(6, 1, "`" * len(_LETTERS))
-    write(7, 1, _LETTERS + "'" * (width - 1 - len(_LETTERS)))
-    for x in range(-span - 1, 2):
-        rows[5][start + x], rows[6][start + x] = "01"[x % 2], "10"[x % 2]
-    for (x, y, _), letter in zip(places, letters, strict=True):
-        rows[y][start + x] = letter
-    # The loop runs up, and its quote skips the cell it was entered by.
-    for row, command in zip((0, 2, 3, 4, 7, 8), "^\\/|`'", strict=True):
-        rows[row][0] = command
-    rows[8][1] = "`"
-    return _framed(rows, code, 1, 2)
 
 
 def at_slash_quote_request(request: GenerationRequest) -> Program:

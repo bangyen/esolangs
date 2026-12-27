@@ -36,6 +36,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 | Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
+| _@/" | 6.9 / 6.9 / 6.9 | | |
 | artppeice | 6.5 / 3.8 / 2.9 | | |
 | Tubes | 6.4 / 5.7 / 5.4 | | |
 | Suffolk | 8.4 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
@@ -84,7 +85,6 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 | Trml | 3.2 / 2.3 / 2.0 | | |
 | Stisp | 3.1 / 2.7 / 2.6 | | |
 | FRACTRAN | 3.1 / 2.6 / 2.4 | | |
-| _@/" | 3.1 / 2.8 / 2.7 | | |
 | Retrograde | 3.0 / 2.8 / 2.7 | | |
 | Bruijndejx | 3.0 / 2.5 / 2.3 | | |
 | Eval | 2.7 / 2.7 / 2.6 | | |
@@ -317,8 +317,9 @@ fixed stride, 0.886 at n=10 before a decoder of some 100 characters; unpadded 0.
 carries a counter of several bytes, past linear steps. Trml: nodes over three or four bits
 above the one-bit levels, 0.946 at n=12; dropping node letters rests on shortest binding, a
 Decision. FRACTRAN: every packed word a one-digit prime, 0.927 at n=14. _@/": eight or
-sixteen letter rows, 0.926 at n=12 (0.754 at n=14); the letters route itself rests on `'`
-run through `\` skipping a cell, which the page does not state (3.18x without it at n=12).
+sixteen letter rows, 0.926 at n=12 (0.754 at n=14); the letters route rested on `'` run
+through `\` skipping a cell, which the page does not state, and went (2026-12-27,
+notes/at-slash-skip/): 3.18x at n=12. Open: a letter decoder no `'` is run through.
 Bruijndejx: an ideal dictionary code on the list stream, 0.908 at n=8 with digit/name pairs;
 drops of three steps 0.909 in steps. 1 + i: a value of eight rows, its bits the binary digits
 of arg G(x), 0.925 at n=10. oBrainfuck: the run-length decoder has some 158 characters
