@@ -9,6 +9,8 @@ A larger table packs its rows (:func:`_packed`): ``BUY 213 A LIMIT 2`` rests
 213 bids, so a decimal count holds the answers of ``2^q`` rows, bit r for row
 r.  B picks the run and a sale's price one of its eight counts, which one block
 halves r times.  :func:`_row_inputs` sets q; a run takes up to about 10^6 steps.
+With four inputs or fewer left, all are slots and no block outlasts the run
+(:func:`_halted`).
 
 Inputs a weighted sum answers bid and sell their weights on one symbol
 (:func:`_netted`).  A table few states answer races a walk, a block a state and
@@ -16,7 +18,7 @@ a block an input (:mod:`.walk`): n=12 two adjacent ones 3,036 -> 878 chars
 (2026-12-26).
 
 Size:
-    n=4 parity: 355 chars; n=10 random 1847: 1,906 chars,
+    n=4 parity: 350 chars; n=10 random 1847: 1,906 chars,
     n=12 random 1847: 6,435 chars.
 """
 
@@ -38,6 +40,9 @@ from esolangs.languages.markont.walk import walk
 
 #: Inputs picking one of a run's counts.  Each doubles the bids placed.
 _SLOT_INPUTS = 3
+
+#: Inputs :func:`_halted` reads as slots at most: a fifth makes prices of 6 digits.
+_HALTED_SLOTS = 4
 
 #: Rest one MARKET order and cross it.
 _HALT = "BUY1O MARKET SELL1O MARKET"
@@ -150,6 +155,11 @@ def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
         found.append(_priced(table, first, n - last))
         found += [_packed(table, first, n - last, q) for q in _row_inputs(last - first)]
         found += [
+            _halted(table, first, n - last, q)
+            for q in _row_inputs(last - first)
+            if 0 < last - first - q <= _HALTED_SLOTS
+        ]
+        found += [
             _netted(*sides)
             for signed in signed_lookups(input_weights(truth_table, n, essential=used))
             if (sides := _sided(signed)) is not None
@@ -245,6 +255,39 @@ def _packed(table: str, before: int, after: int, q: int) -> list[str | InputSlot
     for at, chunk in reversed(_runs(table, 1 << q + slot)):
         header = _selected(at, digits - q - slot)
         parts.append(f"{header}{{{_bids(chunk, slot)}}}")
+    return _spell(parts)
+
+
+def _halted(table: str, before: int, after: int, q: int) -> list[str | InputSlot]:
+    """:func:`_packed` with every other input a slot, and no block left at the end.
+
+    The bids go in the init block, ``when(X<1)``, last: the first halving
+    trades X at 12, which turns it off.  Input bids rest at 11 or 1, the last
+    one at 1, so X ends there with no block active, and the run ends without
+    B, a header or a MARKET halt: random n=8 0.8985 (2026-12-27).
+    """
+    digits = len(table).bit_length() - 1
+    slot = digits - q
+    most = ((1 << slot) - 1) * ((1 << (1 << q)) - 1)
+    again = order("SELL", "X", 12) + order("BUY", "O", 1) + order("SELL", "O", 2)
+    parts: list[str | InputSlot] = [
+        f"when(O>1){{{order('SELL', 'O', 0, 2)}{order('BUY', 'X', 12)}}}",
+        f"when(X>11){{{order('SELL', 'X', 0)}{order('BUY', 'O', 2)}}}",
+        f"when(X>10){{{again}}}",
+        "when(X<1){",
+        *unread(before),
+        f"SELL{most}O LIMIT",
+        *[INPUT] * slot,
+        "3",
+        order("SELL", "O", 2),
+        order("BUY", "O", 1),
+        order("BUY", "O", 0, 1 << q),
+        order("SELL", "X", 12),
+        order("BUY", "X", 1),
+    ]
+    for i in reversed(range(q)):
+        parts += [f"BUY{1 << i}X LIMIT", INPUT, "1"]
+    parts += [*unread(after), _bids(table, slot), "}"]
     return _spell(parts)
 
 

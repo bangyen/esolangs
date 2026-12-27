@@ -29,6 +29,7 @@ ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "shared subtrees": ("_runs", _each),
     "packed rows": ("_packed", ...),
+    "every input a slot, halting by itself": ("_halted", ...),
     "sixteen rows from eight digits": (
         "_row_inputs",
         lambda digits: {min(digits, (digits + 7).bit_length() - 1)},
