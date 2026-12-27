@@ -60,8 +60,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: [*range(n)]),
     "shared subtrees": ("subtree_ids", _unshared),
     "signed weights": ("signed_lookups", []),
-    "packed words": ("Lookup.emit", ...),
-    "four-row words": ("_WORDS", (8,)),
-    "eight-row words": ("_WORDS", (4,)),
+    "number words": ("_WordLookup.emit", ...),
     "state walk": ("machine", None),
 }
