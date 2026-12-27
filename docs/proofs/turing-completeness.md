@@ -644,7 +644,6 @@ loop on each flag.
 
 - **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants** and **Painfuck**
   spell this directly.
-- **Dimensional** has a tape for each stack and one for the flags, which its third pointer picks.
 - **Circlefuck**'s tape is its own source, which is a circle. It can put cells in, so the flags lie between the tops of
   the two stacks, which have a cell for each item.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a

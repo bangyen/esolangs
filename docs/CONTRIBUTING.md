@@ -47,8 +47,9 @@ extra; `just platforms` runs the same steps, since no workflow uses macOS.
 
 A candidate is admitted through the [fame threshold](limitations.md#how-a-language-is-admitted)
 or as the repo's first implementation (no qualifying public implementation
-at admission). Its spec must fix the core semantics, it must not be a token
-substitution of a collected language, and, on the second route, its
+at admission). Its spec must fix the core semantics, and, on the second route,
+it must not be a token substitution of a collected language or a [superset or
+subset](limitations.md#how-a-language-is-admitted) of a fame member, its
 generated answers may rest on no reading the page leaves open beyond the
 [edge cases](limitations.md#how-a-language-is-admitted), and it needs a
 linear generator and a page whose model constrains how any algorithm in it

@@ -94,7 +94,6 @@ Languages that operate on a tape (similar to Turing machines).
 - [Back](https://esolangs.org/wiki/Back) ([code](../src/esolangs/languages/back/interpreter.py))
 - [BrainIf](https://esolangs.org/wiki/BrainIf) ([code](../src/esolangs/languages/brainif/interpreter.py))
 - [Circlefuck](https://esolangs.org/wiki/Circlefuck) ([code](../src/esolangs/languages/circlefuck/interpreter.py))
-- [Dimensional](https://esolangs.org/wiki/Dimensional) ([code](../src/esolangs/languages/dimensional/interpreter.py))
 - [Line](https://esolangs.org/wiki/Line) ([code](../src/esolangs/languages/line/interpreter/__init__.py))
 - [Lorry](https://esolangs.org/wiki/Lorry) ([code](../src/esolangs/languages/lorry/interpreter.py))
 - [Monotonic Boolfuck](https://esolangs.org/wiki/Monotonic_Boolfuck) ([code](../src/esolangs/languages/monotonic_boolfuck/interpreter.py))

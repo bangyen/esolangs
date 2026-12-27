@@ -21,7 +21,7 @@ _NAMES = """
     Backstroke; Befunge; BFStack; Bitdeque; Bitwise Cyclic Tag; bit~; Bleh;
     Blindfolded Arithmetic; Boolfuck; brainfuck; BrainIf; Bruijndejx; Circlefuck;
     Clockwise; Collatz Multiverse; Container; CreativeScript v2; Cyclic tag; Decleq;
-    Dimensional; EGL; Emblema; Eval; FALSE; Fargo; Fish; Flipscript; Forbin; Globe;
+    EGL; Emblema; Eval; FALSE; Fargo; Fish; Flipscript; Forbin; Globe;
     Hot; IEBEL; im a queue; Inject; INTERCAL; Jumpless Language; Kiss; kxgxyo;
     LaserFuck; Line; Lorry; Markont; Minsky Swap; moar cheese :3;
     Monotonic Boolfuck; Nandypants; Nybbleist; oBrainfuck; OwO; Painfuck;

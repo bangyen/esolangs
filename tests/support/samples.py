@@ -140,7 +140,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Nope.": ("", ""),
     "Unary": ("0" * 108, "Z"),
     "Decleq": ("-2 5 9 9 9 65 0 0", ""),
-    "Dimensional": ("+.+.+.", ""),
     "EGL": ("1,1:+=", ""),
     "Eval": ("0+.", ""),
     "FALSE": ("'A,", ""),

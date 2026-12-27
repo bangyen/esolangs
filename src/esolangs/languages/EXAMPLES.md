@@ -56,7 +56,6 @@ don't edit by hand.
 | `creativescript_v2/creativescript-v2.txt` | CreativeScript v2 | `0001` | `01` | 0 1 | '0' |
 | `cyclic_tag/cyclic-tag.txt` | Cyclic tag | `0001` | `01` | embedded 01 | '0' |
 | `decleq/decleq.txt` | Decleq | `0001` | `01` | 01 | '0' |
-| `dimensional/dimensional.txt` | Dimensional | `0001` | `01` | 0 1 | '0' |
 | `egl/egl.txt` | EGL | `0001` | `01` | 01 | '0' |
 | `emblema/emblema.txt` | Emblema | `0001` | `01` | embedded 01 | '0 0' |
 | `eval/eval.txt` | Eval | `0001` | `01` | embedded 01 | '0' |

@@ -179,7 +179,6 @@ CreativeScript v2 takes a number only in decimal and has no operator that both
 squares and doubles. One-letter names and `2 - x` for `1 + x`, which needs no 1,
 come to 0.93 of the size on random tables at n = 8, 0.95 at n = 10, 0.98 at
 n = 12 and 0.99 at n = 14; an input takes three operations (2026-12-25).
-Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist
 within 8 rows, 8 columns and 14-step paths (notes/leads-20261220c, 2026-12-20).
@@ -432,7 +431,7 @@ Boolfuck and ROTfuck use lookups without decision-tree nodes.
 one-dependency table and removal of ignored inputs. The canonical catalogue
 test checks the helpers and declared exceptions. Generators with
 `constant_span_test` race a fold of a constant half, and many of a constant
-quarter, shipping it where smaller. StackFlow, Dimensional, Trml, Turing
+quarter, shipping it where smaller. StackFlow, Trml, Turing
 Code and A Painter Ant fold natively (`folding_constant_local`);
 Lorry withdraws a run of rows that answer alike in one visit. Malbolge and
 SLOW ACV MAMMALIAN do not fold; `folding_constant` in each `language.toml`
@@ -465,15 +464,15 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 85 non-`poly n` workspace rows in the
+Of the 84 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
-`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Dimensional`, `Globe`, `Line`, `SendStuff`,
+`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `SendStuff`,
 `Tubes` and `Yayimhere-like esolang II` `T log T`, `A Painter Ant` `sqrt T`,
-74 `linear`), 44 are forced by mutable
+74 `linear`), 43 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
-`Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`, `Dimensional`,
+`Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
@@ -493,7 +492,7 @@ shared routes over a larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 111 languages.
+The collection has 110 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -572,10 +571,29 @@ implements it. Ook! (brainfuck) is the anchor and excludes Trivial
 brainfuck substitution as a family. A 2026-10-29 screen of 13 nearest
 pairs found none among collected languages, each refuted by a run
 counterexample (S\*bleq reads 0 at EOF where Subleq raises; Piet++ has 32
-commands to Piet's 17). Fame admissions are never excluded.
+commands to Piet's 17). Between two renamings the language with the older
+page is the original, whichever was admitted first. Fame admissions are
+never excluded.
 
-First implementations must have a semantic constraint that changes how any
-algorithm in the language is built, read from the page, not from this
+Nor does it admit a superset or subset of a language admitted by fame: one
+where every program of either behaves the same in the other, unchanged or
+after renaming commands one to one. A subset already runs on its parent's
+interpreter. A superset's only constraints on every algorithm are its
+parent's, and inherited constraints do not count; this half needs a parent
+that can compute every Boolean function (Deadfish cannot; its superset ΙΧΘΥΣ
+gets its only branch by overflowing on purpose). A
+translation of one command into several is not a renaming (Befinde spells
+brainfuck's `+` as `*>&`). Only fame members count as parents, so no verdict
+depends on the order of admission. Fame admissions are exempt. The rule
+removed Dimensional on 2026-12-27: brainfuck runs in it with `>` as `>0` and
+`<` as `<0` (1,260 random programs, 0 differences). It excludes tag slop
+(Bitwise Cyclic Tag with `0` as `;` and `1x` as `?1 x`), and 2bfuc,
+Brainsmack, no fuck..., Brainfuck?, FastBrain, Brainfive and Brаinfuck
+(brainfuck). No other member is one: 107 languages' XOR and OR programs run
+in every member, and the renamed half read from each model.
+
+First implementations must have a semantic constraint of their own that changes
+how any algorithm in the language is built, read from the page, not from this
 repo's generator. Trace a worked example. Blindfolded Arithmetic qualifies
 because its fixed cycle forces termination to be encoded as a zero divisor;
 so do minimal models (IEBEL's one compare-load-or-jump instruction, Minsky
@@ -607,6 +625,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
+| superset | Dimensional (brainfuck) |
 | scaling | Vandevelo, %^2^-1, WII2D, Interprogck8, What!? |
 | no generator | Nopstacle (its blank and `#` spell no input embed) |
 

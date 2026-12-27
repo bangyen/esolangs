@@ -205,7 +205,6 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
 | Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Dimensional | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Fargo | `row_index` | `0`/`1` | `'5\n'` |
 | Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |

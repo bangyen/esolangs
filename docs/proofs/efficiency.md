@@ -18,7 +18,7 @@ compiler for them, whose programs take polynomially many steps for each one of t
 
 `///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5,
 `_@/"`, A Painter Ant, Algebraic Programming Language, B-tapemark, Back, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx,
-cheeseburger, Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE, Fargo, Fish,
+cheeseburger, Chicken, Circlefuck, Collatz Multiverse, Combientièm, Eval, FALSE, Fargo, Fish,
 Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
 oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
@@ -70,7 +70,7 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
 | A cell holds the place of the top | 3x, cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
-| Each stack has a tape of its own, and its top is under the head | Dimensional, Nandypants |
+| Each stack has a tape of its own, and its top is under the head | Nandypants |
 | `{` and `}` put cells in and take them out, so both tops stay beside a fixed number of cells | Circlefuck |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
 | A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx, Forbin |

@@ -210,13 +210,6 @@ def _join_tokens(tokens: list[str], width: int, separator: str) -> str:
     return "\n".join(lines)
 
 
-# Dimensional's operands, all of which a break would split.  ``_number``
-# takes an optional ``~`` and a digit run for ``<``, ``>``, ``$``, ``{``,
-# ``?`` and ``!``; ``=`` takes exactly two hex digits and ``:`` exactly one
-# character, newline included.  Binding a pair the interpreter would not
-# have read -- a ``:`` inside a ``*`` comment -- only costs a break.
-_DIMENSIONAL_COMMAND = r"[<>$?!{]~?\d*|=[\s\S]{0,2}|:[\s\S]?|[\s\S]"
-
 # 6-5's ``7``/``8`` take the next character, whatever it is (the
 # interpreter's tokenizer merges the pair blind), so this matches any
 # character, not ``[0-9A-Z]`` (``_operand("7\n")`` is -45).  ``7n`` skips the
@@ -310,7 +303,6 @@ class TokenWrapper:
         )
 
 
-_dimensional = TokenWrapper(_DIMENSIONAL_COMMAND)
 _six_five = TokenWrapper(_SIX_FIVE_COMMAND)
 _false = TokenWrapper(_FALSE_COMMAND)
 _unlambda = TokenWrapper(_UNLAMBDA_COMMAND)
