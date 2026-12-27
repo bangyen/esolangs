@@ -8,12 +8,13 @@ instead of walking (``_depth``), and each branch writes only its half.
 Inputs the table cannot tell apart share a weight, so a symmetric table stores
 its answers by count ([ablations.class_weights]); a negative weight walks on a
 0.  Where few states read the inputs one at a time, a loop walks them
-(:mod:`.walk`).
+(:mod:`.walk`).  From seven inputs a binary counter of the inputs usually
+swims through the table to the row's entry in fewer chars (:func:`_swim`).
 
 Size:
     At most 2T + 21*2^b + 2^(m+1) + 10m - 9 chars (b = max(0, (n-3)//2),
-    m = n - b), O(T); n=10 parity: 140 chars, n=10 random 1847: 2,023 chars,
-    n=16 random 1847: 101,657 chars.
+    m = n - b), O(T); n=10 parity: 140 chars, n=10 random 1847: 1,783 chars,
+    n=16 random 1847: 98,539 chars.
     n=12 majority: 172 chars, against 6,603 by row.
 
 Decisions:
@@ -36,6 +37,9 @@ _SKIP = ",,,,,,,,"
 
 #: Print the current cell as an ASCII digit, its low bit first.
 _PRINT = ";[+];;;+;;+;;"
+
+#: Race the swim (:func:`_swim`) after the other routes.
+_SWIM = True
 
 
 def _depth(m: int) -> int:
@@ -101,6 +105,30 @@ def _indexed(truth_table: str, n: int) -> list[str]:
     return [program.lstrip(">") for program in (lookup, *summed)]
 
 
+def _swim(table: str, n: int) -> str:
+    """Read the inputs into a binary counter that swims through the table.
+
+    The table is stored rightward from its last entry, then a dummy cell
+    after entry 0, then a run flag ``F``, the counter's bits MSB first and a
+    hole; each input's first bit lands on its counter cell and the other
+    seven on the next.  One loop carries the next table cell left of ``F``
+    across the counter into the hole, shifts flag and bits one cell left (the
+    old LSB cell is the new hole) and decrements the counter, returning to
+    the hole over the borrowed ones; the underflow borrow clears ``F``, so
+    after row+1 crossings the hole holds entry ``row``.  The head never goes
+    left of its start cell, so the opening moves stay.  Each row runs about
+    n*2^n commands: T log T.
+    """
+    entries = "".join("+>" if entry == "1" else ">" for entry in reversed(table))
+    reads = "+>" + ",>,,,,,,," * n
+    flag = "<" * (n + 1)
+    cross = "<[+" + ">" * (n + 2) + "+" + "<" * (n + 2) + "]"
+    shift = ">" + ">".join(["[+<+>]"] * (n + 1))
+    count = "<+[<+]>[>]"
+    loop = "[" + cross + shift + count + flag + "]"
+    return entries + ">" + reads + flag + loop + "<" + _PRINT
+
+
 def boolfuck(truth_table: str) -> str:
     """Return a native Boolfuck program for an MSB-first truth table."""
     n = _validate_truth_table(truth_table)
@@ -112,6 +140,8 @@ def boolfuck(truth_table: str) -> str:
     programs = _indexed(truth_table, n)
     if (walked := walk(truth_table, n)) is not None:
         programs.append(walked)
+    if _SWIM:
+        programs.append(_swim(truth_table, n))
     return min(programs, key=len)
 
 

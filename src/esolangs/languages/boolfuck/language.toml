@@ -13,7 +13,7 @@ folding_constant = "there is no tree to fold; a constant table never walks its i
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one tape cell a row, or a sum where inputs share weights; the first (n-3)//2 essential inputs branch on a half of the table and the rest walk to the answer over zeros past the entries, a byte read whole each; one loop walks a small state machine over the inputs if shorter"
+qualification = "one tape cell a row, or a sum where inputs share weights; the first (n-3)//2 essential inputs branch on a half of the table and the rest walk to the answer over zeros past the entries, a byte read whole each; one loop walks a small state machine over the inputs if shorter; or, from seven inputs where shorter, the inputs are read into a binary counter beside a hole and one loop carries the next table cell across the counter into the hole, shifts it a cell and counts it down until the borrow clears its run flag, so the hole holds the row's entry, about n*2^n commands a row"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 49, "2" = 49, "3" = 52, "4" = 49, "5" = 52, "6" = 52, "7" = 58 }, source_units = 54 }
@@ -51,6 +51,18 @@ archive_context = { audited = "2026-10-19" }
 trick_prototype = 2026-11-02
 plain_rewrite = 2026-10-30
 
+[ablations.swim_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1783, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
+notes = "A route races the others last (_SWIM): the inputs are read once into an n-bit binary counter, LSB beside a hole cell and a run flag past the MSB, and one loop carries the next table cell across the counter into the hole, shifts flag and counter one cell and decrements the counter, returning over the borrowed ones; the underflow borrow clears the flag, and a dummy cell before entry 0 leaves the row's entry in the hole. No walk weights, return or branch blocks: about 11n+30 fixed chars, one or two a table entry. Off, n=10 random 1847 is 2,023 chars. Random tables (scripts.plain_audit): n=8 0.911 (48), n=10 0.881 (12), n=12 0.910 (3), n=14 0.945 (3); 12 tables 0.961, 12 of 36 shorter, none longer; it first wins at n=7. A row takes about n*2^n commands (n=12 425,287 on the last row), so execution is restated T log T; it stores all 2^n entries, a 1 at a cell as its address bits, so workspace is restated T log T as well. The head never goes left of its start cell; every input is read."
+
 [ablations.class_weights]
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
@@ -67,14 +79,14 @@ notes = "The table was indexed by binary places, or walked by the count of ones 
 kind = "replay"
 baseline_revision = "a087f2dbff13b361f6df319b09f6a785e38cbb4e"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7353, after = 2023, unit = "chars" }
+source = { before = 7353, after = 1783, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-16
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
-notes = "A stored lookup replaced the tree, gates and streams it first raced: the top (k-3)//2 essential inputs branch in code and each branch writes only its block, one cell per entry; the rest walk 2^place cells per set input over a zero region one block past the entries. 200 seeded random tables (notes/bf/bar.py): 259,358 -> 77,065 chars at n=7 (70.3%), 420,353 -> 129,980 at n=8 (69.1%); n=16 random 1847 462,301 -> 101,731. The branch depth is the shortest on 40 random tables a arity from n=5 to 16 (notes/bf/proto3.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; swapping the branch halves fails 38/100 rows. Execution grows to O(2^(n/2)) commands from n=12 and workspace to O(2^(n/2) n) bits, both stated as upper bounds."
+notes = "A stored lookup replaced the tree, gates and streams it first raced: the top (k-3)//2 essential inputs branch in code and each branch writes only its block, one cell per entry; the rest walk 2^place cells per set input over a zero region one block past the entries. 200 seeded random tables (notes/bf/bar.py): 259,358 -> 77,065 chars at n=7 (70.3%), 420,353 -> 129,980 at n=8 (69.1%); n=16 random 1847 462,301 -> 101,731. The branch depth is the shortest on 40 random tables a arity from n=5 to 16 (notes/bf/proto3.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; swapping the branch halves fails 38/100 rows. The lookup's execution grows to O(2^(n/2)) commands from n=12 and workspace to O(2^(n/2) n) bits, both stated as upper bounds; since 2026-12-27 the raced swim route takes about n*2^n commands a row, so the generator's execution and workspace classes are T log T."
 
 [interpreter_ablations]
 archive_refs = [
@@ -100,7 +112,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2023
+size = 1783
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
@@ -109,7 +121,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 101657
+size = 98539
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
@@ -128,14 +140,16 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 
 [resource_evidence.execution]
 # A count takes O(n^2) steps; a lookup branches on about n/2 inputs and walks
-# the other half's 2^m entries: O(sqrt T).
-growth = "sqrt T"
+# the other half's 2^m entries: O(sqrt T).  The swim crosses up to 2^n cells,
+# each crossing, shift and count-down O(n) commands: O(T log T).
+growth = "T log T"
 unit = "commands"
 
 [resource_evidence.workspace]
 # A lookup stores a 1 at cell a as a's bits, so a leaf of 2^m entries takes
-# under 2^m(m+1); the state walk stays below it.
-growth = "linear"
+# under 2^m(m+1); the state walk stays below it.  The swim stores all 2^n
+# entries, a 1 at cell a as a's bits: O(T log T).
+growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]

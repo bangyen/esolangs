@@ -30,4 +30,5 @@ ROUTES = {
         lambda lookup: [s for s in signed_sums(lookup) if min(s.weights) >= 0],
     ),
     "sums": ("signed_sums", ()),
+    "swim": ("_SWIM", False),
 }
