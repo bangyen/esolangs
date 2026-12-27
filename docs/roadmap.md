@@ -19,7 +19,8 @@ on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), and in size ro
 on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and in size
 round 5 on eight more (`notes/size-round-5/`, after its builds), and in size round 6 on
 ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine more
-(`notes/size-round-7/`, after its builds), ranked by the syntax gap where there is one:
+(`notes/size-round-7/`, after its builds), and in size round 8 on eight more
+(`notes/size-round-8/`, after its builds), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -81,7 +82,15 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 | !dragon!eater!67!loves!eating!children! | 3.4 / 3.1 / 3.0 | | |
 | Jumpless Language | 3.4 / 2.8 / 2.6 | | |
 | moar cheese :3 | 3.4 / 2.6 / 2.3 | | |
+| 1 + i | 3.4 / 3.3 / 3.3 | | |
+| brainfuck | 3.2 / 3.1 / 3.1 | | |
+| Trml | 3.2 / 2.3 / 2.0 | | |
 | Stisp | 3.1 / 2.7 / 2.6 | | |
+| FRACTRAN | 3.1 / 2.6 / 2.4 | | |
+| _@/" | 3.1 / 2.8 / 2.7 | | |
+| Retrograde | 3.0 / 2.8 / 2.7 | | |
+| Bruijndejx | 3.0 / 2.5 / 2.3 | | |
+| Eval | 2.7 / 2.7 / 2.6 | | |
 | Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
 | Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
 | Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
@@ -309,6 +318,19 @@ table, a 1 and the zeros after it as a signed cell, 0.842 at n=8 with a decoder 
 160 characters; its flowchart is about 85 straight, but a `[` pairs with the same-numbered
 `]`, so loops cross and never nest, and no layout of it was found with up to two relays
 (open: one loop doing a step a pass).
+Size round 8 (2026-12-27, notes/size-round-8/): Eval built (an entry equal to the one
+before it is `^`, no bar: nothing longer, 0.917 at n=14), Retrograde built (the turned pass
+bounces forward to the slot, no walk back, 0.897 at n=8). Ideas that do not clear, decoder
+free unless named. brainfuck: a run-length table, zigzag runs of zeros, blocks padded to a
+fixed stride, 0.886 at n=10 before a decoder of some 100 characters; unpadded 0.839 at n=12
+carries a counter of several bytes, past linear steps. Trml: nodes over three or four bits
+above the one-bit levels, 0.946 at n=12; dropping node letters rests on shortest binding, a
+Decision. FRACTRAN: every packed word a one-digit prime, 0.927 at n=14. _@/": eight or
+sixteen letter rows, 0.926 at n=12 (0.754 at n=14); the letters route itself rests on `'`
+run through `\` skipping a cell, which the page does not state (3.18x without it at n=12).
+Bruijndejx: an ideal dictionary code on the list stream, 0.908 at n=8 with digit/name pairs;
+drops of three steps 0.909 in steps. 1 + i: a value of eight rows, its bits the binary digits
+of arg G(x), 0.925 at n=10.
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
