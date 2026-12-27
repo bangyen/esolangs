@@ -2,8 +2,9 @@
 
 The scan holds the index in the ant's coordinate, one column per row, and
 reads it in one ``w`` and one letter a row.  Where shorter, the folded scan
-(folded.py) spreads the index over rows and columns and spends a letter only on
-the rows of ones; or a corridor holds a white cell an index (:func:`_corridor`).
+(folded.py) spreads the index over rows and columns, raced at every count of
+level inputs, and spends a letter only on the rows of ones; or a corridor holds a
+white cell an index (:func:`_corridor`).
 Scan and corridor also take the inputs' sums that decide the table, by weights of
 either sign or above 0, for the row.  Constant tables restore each input to one
 white origin, then leave it black or white.
@@ -54,7 +55,8 @@ def _program(truth_table: str) -> TemplateLayout:
         end = "p" if bit == "0" else ""
         return layout_fragments(("P", *((_INPUT, "S") * n), end))
     lookup = input_weights(truth_table, n)
-    programs = [folded(*lookup, _INPUT)]
+    live = sum(map(bool, lookup.weights))
+    programs = [folded(*lookup, _INPUT, k) for k in range(2, live)]
     for index in _indexes(lookup):
         programs += [_scan(index.outputs, index.weights), _corridor(index, n)]
     return layout_fragments(min((p for p in programs if p is not None), key=_size))
