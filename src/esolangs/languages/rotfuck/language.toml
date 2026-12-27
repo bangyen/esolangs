@@ -61,7 +61,7 @@ notes = "The count summed the essential bits on the carrier only for a table sym
 [ablations.paired_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 12226, after = 5865, unit = "chars" }
+source = { before = 12226, after = 5068, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -93,7 +93,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1960
+size = 1630
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
@@ -134,10 +134,22 @@ tests = [
     "src/esolangs/languages/rotfuck/tests/oracle_checks.py::check_raw_rotfuck",
 ]
 
+[ablations.byte_index]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 5068, unit = "chars" }
+rows = [0, 1, 1365, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
+notes = "Beside two rows a cell, one more input than before picks cells sharing a carrier, and at most seven index it; they add up by Horner's rule on the carrier, the cell above the workspace, and the sum walks once, where digits of five took 773 characters at n=12 and their pads 514. Random tables: 0.862 at n=8 (48 tables), 0.833 at n=10 (12), 0.864 at n=12 (3), 0.918 at n=14. Racing the picks against one fewer saves nothing on random tables; eight index inputs were 0.853 at n=12, but the walk's count**2 / 2 moves made steps grow 2.17x an input at n=11. n=10 random 1847: 1,960 -> 1,630; n=12 5,865 -> 5,068. Digits of five inputs, which walked a digit at a time, went with it: switched off beside it they are 1.000 on the 12 tables and on random ones."
+
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1960, unit = "chars" }
+source = { value = 1630, unit = "chars" }
 rows = [0, 49, 151, 488, 846, 1023]
 budget = 30
 band = "fast"
