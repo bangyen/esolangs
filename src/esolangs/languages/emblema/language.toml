@@ -14,7 +14,7 @@ folds_without_tree = true
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit; the last two or three inputs may wait until after the count, whose jumps then name cells of 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps a code for the subtable in one register, adds 0 or 2 a level and counts the other up to it, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count"
+qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, the first before a + from two inputs on, so the index is 2^(m-1) + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-2); each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit; the last two or three inputs may wait until after the count, whose jumps then name cells of 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps a code for the subtable in one register, adds 0 or 2 a level and counts the other up to it, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count"
 
 [ablations]
 version = 1
@@ -24,7 +24,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 518, after = 420, unit = "chars" }
+source = { before = 518, after = 414, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -37,7 +37,7 @@ notes = "Each cell's line zeroed its register and counted up to the cell's place
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 12158, after = 9333, unit = "chars" }
+source = { before = 12158, after = 9327, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 5461, 10922, 16383]
@@ -49,18 +49,18 @@ notes = "A test names eight answers with three inputs held back; a place is then
 [ablations.in_place_doubling_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 420, unit = "chars" }
+source = { value = 414, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "{+} doubles a register in place, for the index and for the count's 2^m offset: 854 chars against 989 for the first version, which moved twice the index into the other register with {!++!}*! and ran + to the offset (n=8 random 1847), 3174 against 3697 at n=10; adding the first input before the leading + then saves 6 chars and was dropped"
+notes = "{+} doubles a register in place, for the index and for the count's 2^m offset: 854 chars against 989 for the first version, which moved twice the index into the other register with {!++!}*! and ran + to the offset (n=8 random 1847), 3174 against 3697 at n=10; since 2026-12-27 the first input is read before the leading +, 6 chars and 13% of the steps on the benchmark tables"
 
 [ablations.shared_codes]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 978, unit = "chars" }
+source = { value = 972, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -71,7 +71,7 @@ notes = "The shared route held 4 times the subtable index and copied 1 + 2 bit o
 [ablations.halved_index]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 978, unit = "chars" }
+source = { value = 972, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -82,7 +82,7 @@ notes = "{!+!r} halves the even index into the other register, so a row costs + 
 [ablations.held_inputs]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 978, unit = "chars" }
+source = { value = 972, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -93,7 +93,7 @@ notes = "The last 1, 2 or 3 inputs are read after the count, so a test of 3 char
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 978, unit = "chars" }
+source = { value = 972, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -155,12 +155,12 @@ tests = [
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 20 }, source_units = 38 }
-"00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 23, "5" = 23, "6" = 22, "7" = 22 }, source_units = 51 }
-"00110110" = { commands_by_row = { "0" = 65, "1" = 70, "2" = 73, "3" = 80, "4" = 97, "5" = 101, "6" = 112, "7" = 116 }, source_units = 64 }
+"00001100" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 34, "3" = 34, "4" = 44, "5" = 44, "6" = 48, "7" = 48 }, source_units = 48 }
+"00110110" = { commands_by_row = { "0" = 44, "1" = 49, "2" = 52, "3" = 59, "4" = 76, "5" = 80, "6" = 91, "7" = 95 }, source_units = 59 }
 "0110" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 14, "3" = 13 }, source_units = 32 }
 "01101001" = { commands_by_row = { "0" = 20, "1" = 16, "2" = 16, "3" = 20, "4" = 16, "5" = 20, "6" = 20, "7" = 21 }, source_units = 40 }
 "0110100110010110" = { commands_by_row = { "0" = 22, "1" = 18, "2" = 18, "3" = 22, "4" = 18, "5" = 22, "6" = 22, "7" = 23, "8" = 18, "9" = 22, "10" = 22, "11" = 23, "12" = 22, "13" = 23, "14" = 23, "15" = 22 }, source_units = 42 }
-"1101001101101101" = { commands_by_row = { "0" = 100, "1" = 107, "2" = 137, "3" = 124, "4" = 155, "5" = 160, "6" = 155, "7" = 162, "8" = 191, "9" = 187, "10" = 198, "11" = 210, "12" = 219, "13" = 226, "14" = 237, "15" = 243 }, source_units = 94 }
+"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 66, "2" = 96, "3" = 83, "4" = 114, "5" = 119, "6" = 114, "7" = 121, "8" = 150, "9" = 146, "10" = 157, "11" = 169, "12" = 178, "13" = 185, "14" = 196, "15" = 202 }, source_units = 87 }
 "11111110" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 20, "4" = 17, "5" = 20, "6" = 20, "7" = 19 }, source_units = 40 }
 
 [audits]

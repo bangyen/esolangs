@@ -2,17 +2,19 @@
 
 The first line builds an index in one register from the essential inputs,
 each ``!!`` (0) or ``++`` (1) after ``{+}``, a block that increments the
-register it counts and so doubles it.  A leading ``+`` keeps the register
-above 0 at every block: with m essential inputs the index is 2^m + 2 row.
+register it counts and so doubles it.  A ``+`` after the first essential
+input keeps the register above 0 at every block: with m >= 2 essential inputs
+the index is 2^(m-1) + 2 row (one leads with ``+``: 2 + 2 row).
 An ignored input is added to the other register and zeroed, ``!$*!``.
-``{!+!r}`` then leaves half the index, 2^(m-1) + row, in the other
+``{!+!r}`` then leaves half the index, 2^(m-2) + row, in the other
 register: ``r`` counts each pass twice.  The index register is zeroed and
-raised to the 2^(m-1) offset by ``+`` runs or by doubling ``+{+}...{+}``,
-whichever is shorter.  Each row then tests: a row that answers 1 names that
-halt line, taken when the registers are equal, and ``+`` moves the count to
-the next row.  An index that no jump catches ends on the halt line of 0.  A
-halt line leaves both registers at its bit, ``on*+!*+on`` or ``zr*!*zr``, so
-the answer does not depend on which register ``!`` makes current.
+raised to that offset (1 for one input) by ``+`` runs or by doubling
+``+{+}...{+}``, whichever is shorter.  Each row then tests: a row that
+answers 1 names that halt line, taken when the registers are equal, and ``+``
+moves the count to the next row.  An index that no jump catches ends on the
+halt line of 0.  A halt line leaves both registers at its bit, ``on*+!*+on``
+or ``zr*!*zr``, so the answer does not depend on which register ``!`` makes
+current.
 
 The last two or three inputs can be held back until after the count, so that a
 test names 4 or 8 answers ([ablations.held_inputs]).  Each distinct cell of
@@ -87,11 +89,19 @@ class _Lookup(NamedTuple):
 
 
 def _indexed(essential: list[int], inputs: int) -> _Line:
-    """Return the units leaving ``2^m + 2 row`` in ``a`` over ``m`` inputs."""
-    units: _Line = ["+"]
+    """Return the units leaving the index ``2^(m-1) + 2 row`` in ``a``.
+
+    From two inputs on, the first is read before the ``+``, so it is doubled
+    once fewer; with one input the ``+`` leads and the index is ``2 + 2 row``.
+    """
+    first = min(essential) if len(essential) >= 2 else None
+    units: _Line = [] if first is not None else ["+"]
     kept = set(essential)
     for i in range(inputs):
-        units += [_DOUBLE, _INPUT] if i in kept else ["!", _INPUT, "*!"]
+        if i == first:
+            units += [_INPUT, "+"]
+        else:
+            units += [_DOUBLE, _INPUT] if i in kept else ["!", _INPUT, "*!"]
     return units
 
 
@@ -99,7 +109,11 @@ def _tested(units: _Line, names: list[str], default: str) -> _Line:
     """Halve the index into ``b`` and count ``a`` up to it, a name a row."""
     if not (tests := _count(names, default)):
         return units
-    offset = re.findall(r"\{\+\}|\+", number(len(names) // 2))
+    # The index's offset, as _indexed leaves it: a quarter of the rows from
+    # two inputs on, else half.
+    offset = re.findall(
+        r"\{\+\}|\+", number(len(names) // (4 if len(names) >= 4 else 2))
+    )
     return [*units, _HALVE, "*", *offset, *tests]
 
 
