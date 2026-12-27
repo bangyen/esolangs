@@ -1,9 +1,11 @@
 """!dragon!eater!67!loves!eating!children! lookup: one chunk of answers, rewritten.
 
 The start queue holds Q = [X, items]: X holds as many empty queues as the
-chunk's index, and an item answers one row, empty for a 0.  Each loop of a nest
-drops one from X and, in one turn of Q, makes the last chunk's items the next
-one's (:func:`_turn`); X back in front and empty skips the rest.
+chunk's index, and an item answers one row, empty for a 0.  The first chunk is
+made from filled items; each loop of a nest drops one from X and, in one turn of
+Q, makes the last chunk's items the next one's (:func:`_turn`); X back in front
+and empty skips the rest.  An input picking an item rotates Q by half the items
+left for a 1, and the answer is Q's front item: nothing is dropped.
 Past the caps the first inputs fork into chains, so the steps stay polynomial.
 """
 
@@ -23,8 +25,12 @@ _SLACK = 4
 
 
 def widths(inputs: int) -> tuple[int, int, int]:
-    """Return the inputs that fork, count chunks and pick an item."""
-    item = min(_CAP, inputs // 2)
+    """Return the inputs that fork, count chunks and pick an item.
+
+    One item input more than half is 0.861 of half on random tables at n=8 and
+    0.892 at 10, rotations being cheaper than chunks; one chunk input stays.
+    """
+    item = min(_CAP, inputs // 2 + 1, inputs - 1)
     chunk = min(_CAP, inputs - item)
     return inputs - item - chunk, chunk, item
 
@@ -90,10 +96,14 @@ def _turn(old: str, new: str) -> str:
 def _chain(rows: str, items: int) -> str:
     """Turn ``Q = [X]`` into the items of the chunk X counts to."""
     chunks = [rows[at : at + items] for at in range(0, len(rows), items)]
-    turns = map(_turn, ["0" * items, *chunks], chunks)
+    # One filled item, doubled: no move fills an item cheaper than ``!.v!^``.
+    ones, count = "!.v!^", 1
+    while count < items:
+        ones += ":" * count + "."
+        count *= 2
+    turns = map(_turn, ["1" * items, *chunks], chunks)
     # Each later turn is a loop in the last one, which drops one from X.
-    nest = "[v,^.".join(turns)
-    return "!" * items + "." + nest + "]" * (len(chunks) - 1) + ","
+    return ones + "[v,^.".join(turns) + "]" * (len(chunks) - 1) + ","
 
 
 def fork(table: str, depth: int, leaf: Callable[[str], str]) -> str:
@@ -129,12 +139,12 @@ def _forks(table: str, forks: int, items: int) -> str:
     return f".v{chains}^,"
 
 
-#: Leave ``S = [Q]`` with Q empty for a filled item, else holding an empty queue.
-_ANSWER = "v![,],^"
+#: A filled front item pushes an empty queue ahead of Q, which ``[`` then sees.
+_ANSWER = "v[^!.]"
 
 
 def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
-    """Leave ``S = [Q]`` with Q the row's one item, and scan it.
+    """Rotate the row's item to Q's front, and read it.
 
     Needs an essential input.
     """
@@ -170,6 +180,6 @@ def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
         if drop(at):
             continue
         half //= 2
-        # A one turns the second half of the items in front of the first.
-        out += [*marker, f"[,v{'.' * half}^!.],v{'.' * half}{',' * half}^"]
+        # A one rotates the second half of the items in front of the first.
+        out += [*marker, f"[,v{'.' * half}^!.],"]
     return layout_fragments((*out, _ANSWER))
