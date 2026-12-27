@@ -20,8 +20,8 @@ on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and
 round 5 on eight more (`notes/size-round-5/`, after its builds), and in size round 6 on
 ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine more
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
-(`notes/size-round-8/`, after its builds), and in size rounds 9 and 10 on ten
-more each (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax gap where there is one:
+(`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
+more (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -111,7 +111,11 @@ more each (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the s
 | Thue | 1.8 / 1.3 / 1.1 | | |
 | Very logical esolang | 1.8 / 1.7 / 1.7 | | |
 | Hot | 1.8 / 1.5 / 1.4 | | |
+| Whitespace | 1.6 / 1.6 / 1.6 | | |
 | Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
+| S*bleq | 1.4 / 1.3 / 1.2 | | |
+| Subleq | 1.4 / 1.3 / 1.2 | | |
+| Circlefuck | 1.4 / 1.1 / 1.1 | | |
 
 The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
 (0.434 bits a character); Shakespeare, a play in its shortest words, no value
@@ -384,6 +388,16 @@ dictionary level paid, 1.000 at n=8 to 12 and 0.972 on the 12 tables: the pair a
 k-block packing sits at the dictionary optimum. Globe: five-row symbols are the optimum
 of 4096/k + 2^k(k+5); deleting the T check outright, which termination needs, gives
 0.899 at n=8.
+Size round 11 (2026-12-27, notes/size-round-11/): nothing clears, and no other
+generator lacks a gap row or a round. Whitespace: a number is binary digits, 97% of a
+program, so about 0.99 on random tables; summed weighted steps and walked moves through
+shared bodies, decoders paid, 0.911 on the 12 tables (greater and palindrome alone
+shrink by a quarter or more, 0.64 to 0.73). S*bleq: the whole table as one decimal
+literal, the shipped decoder free, 0.902 at n=14 and 0.989 on the 12 tables. Subleq:
+the same with the decoder's constants free, 0.888 at n=12 and 0.896 at n=14; building
+2^(T-1) costs about 30 more (about 0.907 at n=12). Circlefuck: every tail character at
+log2 94 bits, decoder free, 0.921 at n=14 and 0.963 on the 12 tables; bare characters
+stop at the 94 printable ones.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
