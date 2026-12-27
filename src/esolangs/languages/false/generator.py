@@ -5,13 +5,13 @@ The plain program pushes every answer, reads the row's index and picks with
 (:mod:`esolangs.generation.machine`) leaves their moves on the stack and a loop
 picks one an input (:func:`_walk`; two adjacent ones: 32 chars from n=4).
 Inputs of one weight pick among one answer a sum (:func:`_weighed`; majority at
-n=12: 54 chars, 2026-12-26), and 32 rows are one number, picked by the inputs above
-them and read at one bit (:func:`_chunked`; random 1847 at n=12: 1,494 chars, or 2,010
-with every pick a conditional, 2026-12-26).
+n=12: 54 chars, 2026-12-26), and 8 rows are one ``'c``, picked by the inputs above
+them and read at one bit (:func:`_chunked`; random 1847 at n=12: 1,114 chars,
+2026-12-27; random tables 0.751 of 32-row numbers at n=12, 0.663 at n=8).
 
 Size:
     O(1) for a small machine's tables, O(T) for random ones; n=10 parity:
-    28 chars, n=10 random 1847: 458 chars.
+    28 chars, n=10 random 1847: 328 chars.
 """
 
 from __future__ import annotations
@@ -107,52 +107,78 @@ def _alike(zero: int, one: int) -> bool:
     return zero == one
 
 
-#: How many inputs pick by ``O`` from numbers side by side: at most sixteen are
-#: pushed a level above them, so the steps stay O(n).
-_PICKED = 4
+#: How many inputs pick by ``O`` from bytes side by side, raced: a level pushes
+#: at most 64, so the steps stay O(n).
+_PICKED = (4, 5, 6)
+
+#: Bytes no ``'c`` quotes: whitespace and line breaks, which layout splits on.
+_SPLIT = frozenset(code for code in range(256) if chr(code).isspace())
 
 
 def _chunked(rows: str, n: int, ess: list[int]) -> str | None:
-    """Select 32 rows as one number and multiply the row's bit into its sign.
+    """Pick the shortest of :func:`_bytes` over :data:`_PICKED`."""
+    picks = (_bytes(rows, n, ess, picked) for picked in _PICKED)
+    return min(filter(None, picks), key=len, default=None)
 
-    The first inputs select sixteen numbers, and the next four pick one of them.
-    The product of the five factors wraps only at its exact 2**31 endpoint.
+
+def _bytes(rows: str, n: int, ess: list[int], picked: int) -> str | None:
+    """Push 8 rows a character, pick one by ``O`` and shift its bit to 128.
+
+    The inputs above the picked ones choose among the bytes through
+    conditionals; the picked and the last three are read where they are used.
     """
-    # Each input is held in a variable, and they are letters.
+    # The conditionals' inputs are held in variables, and they are letters.
     if ess[-1] >= len(ascii_lowercase):
         return None
-    low = min(len(ess), 5)
+    low = min(len(ess), 3)
     size = 1 << low
-    high = [ascii_lowercase[at] for at in ess[:-low]]
+    high = ess[:-low]
+    depth = max(0, len(high) - picked)
+    tree = high[:depth]
     ids = subtree_ids(rows)
-    depth = max(0, len(high) - _PICKED)
-    text = [f"^1&{ascii_lowercase[i]}:" if i in ess else "^%" for i in range(n)]
+    later = ess[depth]
+    text = [f"^1&{ascii_lowercase[i]}:" if i in tree else "^%" for i in range(later)]
+    last: list[int | None] = [None]
 
     def select(level: int, index: int) -> None:
         if level == depth:
             side = len(ids[-1]) // size >> depth
             for at in reversed(range(index * side, (index + 1) * side)):
-                value = int(rows[at * size : (at + 1) * size].ljust(32, "0"), 2)
-                space = " " * text[-1][-1].isdigit()
-                number = f"{value ^ 0xFFFFFFFF}~" if value >> 31 else str(value)
-                text.append(space + number)
+                value = int(rows[at * size : (at + 1) * size].ljust(8, "0"), 2)
+                text.append(_byte(value, last[0], "".join(text[-1:])))
+                last[0] = value
             return
         zero, one = ids[level + 1][2 * index : 2 * index + 2]
         select(level + 1, 2 * index)
         if not _alike(zero, one):
-            # A 1 leaves its numbers on the other's.
-            text.append(f"{high[level]};[")
+            # A 1 leaves its bytes on the other's.
+            text.append(f"{ascii_lowercase[tree[level]]};[")
+            last[0] = None
             select(level + 1, 2 * index + 1)
             text.append("]?")
+        last[0] = None
 
     select(0, 0)
-    for rank, name in enumerate(high[depth:]):
-        text.append(f"2*{name};+" if rank else f"{name};")
-    text.append("O" * (depth < len(high)))
-    for rank, at in enumerate(ess[-low:]):
-        weight = 1 << (low - 1 - rank)
-        text.append(f"{ascii_lowercase[at]};{(1 << weight) - 1}*1+*")
-    return "".join(text) + "0\\>1&."
+    picks = high[depth:]
+    for i in range(later, n):
+        if i not in ess:
+            text.append("^%")
+        elif i in picks:
+            rank = picks.index(i)
+            text.append(("2*^1&+" if rank else "^1&") + "O" * (i == picks[-1]))
+        else:
+            weight = 1 << (low - 1 - ess[-low:].index(i))
+            text.append(f"^1&{(1 << weight) - 1}*1+*".replace("^1&1*", "^1&"))
+    return "".join(text) + "128&0>_."
+
+
+def _byte(value: int, last: int | None, before: str) -> str:
+    """Push ``value``: a repeat by ``$``, else ``'c`` or its digits."""
+    if value == last:
+        return "$"
+    if value < 10 or value in _SPLIT:
+        return " " * before[-1:].isdigit() + str(value)
+    return f"'{chr(value)}"
 
 
 def _index(n: int, ess: list[int]) -> str:
