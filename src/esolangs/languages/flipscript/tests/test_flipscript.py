@@ -184,10 +184,13 @@ def test_packed_witness_answers() -> None:
             assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
 
 
-def test_even_bank_jumps_at_binary64_boundary() -> None:
-    from esolangs.languages.flipscript.generator import flipscript
+def test_even_bank_jumps_at_binary64_boundary(monkeypatch: pytest.MonkeyPatch) -> None:
+    from esolangs.languages.flipscript import generator
     from esolangs.languages.flipscript.tests.resource_witnesses import packed_witness
 
+    # A word a line wins this table; the banks are what is tested.
+    monkeypatch.setattr(generator, "_arrayed", lambda *_, **__: None)
+    flipscript = generator.flipscript
     # Exercise the emitted VM expressions at the far bank without allocating its prefix.
     lines = flipscript(packed_witness(10)).splitlines()
     dispatch = lines.index("jump H+1*2")

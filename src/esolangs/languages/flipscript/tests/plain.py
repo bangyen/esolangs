@@ -32,6 +32,7 @@ ROUTES = {
     "shared subtrees": ("subtree_ids", _unshared),
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "packed lookup": ("_packed", ...),
+    "word array": ("_arrayed", None),
     "counted sums": ("_counted", None),
     "state walk": ("machine", None),
     "loops": ("_rolled", list),

@@ -8,9 +8,10 @@ its parent and every jump runs down.  A constant answer is a run of
 ``num X = input`` lines ending in its ``output``: a constant child lands as
 many lines into the run as inputs remain, so every input is read once.
 
-Three programs race it.  A packed lookup, from five essential inputs, selects a
+Four programs race it.  A packed lookup, from five essential inputs, selects a
 bank of 512 answers and extracts one bit from a 48-bit numeric word
-(:func:`_packed`).  Sums of the inputs multiply ``D`` by a power of two an input
+(:func:`_packed`); smaller tables keep a word a line, read as ``T(Y)``
+(:func:`_arrayed`).  Sums of the inputs multiply ``D`` by a power of two an input
 and divide the answers by it (:func:`_counted`).  A table few states answer
 looks up the next state in a table of numbers (:func:`_walk`).
 
@@ -22,7 +23,7 @@ finds the answer in a forward pass.
 
 Size:
     O(T) characters for the diagram, direct banks or the Gray scan.
-    n=4 parity: 109 chars, n=10 random 1847: 864 chars
+    n=4 parity: 109 chars, n=10 random 1847: 799 chars
 
 Decisions:
     The screening probe's tree (zero child down, one child up through a
@@ -171,12 +172,12 @@ def _word_line(bank: str) -> str:
     return "num W=" + ("0" if expr.startswith("-") else "") + expr
 
 
-def _setup(n: int, kept: Sequence[int]) -> list[str]:
-    """Read every physical bit, then decode one bank using exact binary64 integers."""
-    r = len(kept)
-    g = min(r, _BANK_BITS)
-    high = r - g
-    names = ("H" if high else "Y") * (r - 4) + "D" * 4
+# The quadratic is 65536 to the R.
+_SPREAD = ["num R=Y%3", "num D=R*2147418112.5-2147352577.5*R+1*D"]
+
+
+def _reads(n: int, kept: Sequence[int], names: str) -> list[str]:
+    """Read every input into the kept inputs' names; ``D`` becomes 2 to its bits."""
     # Each name's inputs, an ignored one after the last name read before it.
     parts: dict[str, list[str]] = {name: [] for name in names}
     name = names[0]
@@ -190,11 +191,19 @@ def _setup(n: int, kept: Sequence[int]) -> list[str]:
     lines = ["start(0)"]
     for name, steps in parts.items():
         lines += [f"num {name}={int(name == 'D')}", *_rolled(steps)]
+    return lines
+
+
+def _setup(n: int, kept: Sequence[int]) -> list[str]:
+    """Read every physical bit, then decode one bank using exact binary64 integers."""
+    r = len(kept)
+    g = min(r, _BANK_BITS)
+    high = r - g
+    lines = _reads(n, kept, ("H" if high else "Y") * (r - 4) + "D" * 4)
     last = ((1 << g) - 1) // 48
     if high:
         lines += ["num Y=H%32", "num H=H-Y/32"]
-    # The quadratic is 65536 to the R.
-    lines += ["num R=Y%3", "num D=R*2147418112.5-2147352577.5*R+1*D"]
+    lines += _SPREAD
     if last:
         # N is less the word's index.
         lines.append("num N=R-Y/3")
@@ -232,6 +241,30 @@ def _packed(table: str, n: int, kept: list[int]) -> str:
     lines.extend(_banks(table, g, len(kept) - g))
     lines.append(_ANSWER)
     return "\n".join(lines)
+
+
+def _arrayed(table: str, n: int, kept: Sequence[int], low: int, *, spread: bool) -> str:
+    """Return the lookup with a word a line, ``num T(k)=word``, read as ``T(Y)``.
+
+    The last ``low`` kept inputs build D; with ``spread`` a word holds three
+    times the answers and ``R`` shifts D, the word's index ``(Y-R)/3``.
+    """
+    r = len(kept)
+    lines = _reads(n, kept, "Y" * (r - low) + "D" * low)
+    if spread:
+        lines += _SPREAD
+    width = (3 if spread else 1) << low
+    words = [int(table[i : i + width][::-1], 2) for i in range(0, len(table), width)]
+    if len(words) == 1:
+        return "\n".join([*lines, _ANSWER.replace("W", str(words[0]))])
+    # A repeated word names its first line where that is shorter.
+    first: dict[int, int] = {}
+    for k, word in enumerate(words):
+        at = first.setdefault(word, k)
+        text = str(word) if at == k else min(str(word), f"T({at})", key=len)
+        lines.append(f"num T({k})={text}")
+    index = "T(Y-R/3)" if spread else "T(Y)"
+    return "\n".join([*lines, _ANSWER.replace("W", index)])
 
 
 def _counted(truth_table: str, n: int) -> str | None:
@@ -293,6 +326,13 @@ def flipscript(truth_table: str) -> str:
     # The decoder needs four divisor bits and a word-selector bit.
     if 5 <= len(kept) <= _BANK_BITS + _MAX_HIGH_BITS:
         programs.append(_packed(read_at(truth_table, kept, n), n, kept))
+    # A fixed list of word widths: 8, 16 and 32 answers, or 48 spread.
+    # Every input read into the index can be shorter: its words may repeat.
+    for chosen in (kept, list(range(n))):
+        for low, spread in ((3, False), (4, False), (5, False), (4, True)):
+            if low + 2 * spread <= len(chosen) <= _BANK_BITS + _MAX_HIGH_BITS:
+                table = read_at(truth_table, chosen, n)
+                programs.append(_arrayed(table, n, chosen, low, spread=spread))
     shortest = min(filter(None, programs), key=len, default=None)
     # Each scanned row costs at least three lines.
     if len(kept) <= _BANK_BITS + _MAX_HIGH_BITS or (

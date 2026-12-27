@@ -8,6 +8,9 @@
 backlinks = 1
 admitted = 2026-11-17T14:05:00-05:00
 
+[catalogue]
+sharing_exempt = "the shared diagram loses to a word a line, num T(k)=word, on repeated tables too (n=6: 1,487 against its 1,774 over eight); a repeated word names its first line, so a repeated quarter saves only those lines: repeated/distinct is 0.91 to 1.00 at n=4 to 11 (0.808 at n=6 before, the diagram's)"
+
 [semantic_evidence]
 version = 1
 kind = "model"
@@ -21,7 +24,7 @@ tests = [
 [proof_status]
 labels = ["tree"]
 evidence = "docs/proofs/flipscript-size.md"
-qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words; a Gray-order scan answers above 57 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state"
+qualification = "shorter of the shared decision diagram, a word of 8 to 48 answers a line read as T(Y) by the higher inputs, and a projected lookup with 48-bit words; a Gray-order scan answers above 57 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state"
 
 [evidence]
 version = 1
@@ -38,7 +41,7 @@ construction = "esolangs.languages.flipscript.generator:flipscript_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 864
+size = 799
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
@@ -50,13 +53,13 @@ archive_context = {}
 [ablations.shared_diagram_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 864, unit = "chars" }
+source = { value = 799, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "The shared diagram measured 6,547 chars before the packed race; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py). Looping the reads later took it from 1,176 to 1,104, and flags of a line each to 864."
+notes = "The shared diagram measured 6,547 chars before the packed race; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py). Looping the reads later took it from 1,176 to 1,104, flags of a line each to 864, and a word a line to 799 (2026-12-27)."
 
 [ablations.one_line_flags]
 kind = "replay"
@@ -74,14 +77,14 @@ notes = "A flag that the word's index is at most j took three lines and a modulu
 [ablations.packed_lookup_20261203]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 864, unit = "chars" }
+source = { value = 799, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 57 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024. Looping the reads later took it from 1,176 to 1,104, and flags of a line each to 864."
+notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 57 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024. Looping the reads later took it from 1,176 to 1,104, flags of a line each to 864, and a word a line to 799 (2026-12-27)."
 
 [resource_evidence]
 version = 3
@@ -110,7 +113,7 @@ unit = "characters"
 "0110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7 }, source_units = 84 }
 "01101001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 109 }
 "0110100110010110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 109 }
-"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 145 }
+"1101001101101101" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 117 }
 "11111110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 107 }
 
 [audits]
