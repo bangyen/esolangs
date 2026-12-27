@@ -1,7 +1,10 @@
 """INTERCAL Boolean generator: the table as sixteen-row words.
 
 The last five inputs select a bit of each pair of words, the five before them one
-of 32 such bits mingled together, and so on (:func:`_words`).  Two more programs
+of 32 such bits mingled together, and so on (:func:`_words`); a constant subtree
+is its answer and two literals mingled one literal.  The same words with each
+repeated subtree defined once in a variable are raced
+([ablations.literal_folding_20261227]).  Two more programs
 are raced against it: a table
 symmetric in its essential inputs reads the answer off how many are set
 (:func:`_counted`), and where few states read the inputs one at a time an array
@@ -62,15 +65,24 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             forms.append(counted)
         if (found := machine(table)) is not None:
             forms.append(_walked(found, n, kept))
+        if _SHARED:
+            forms.append(_words(table, n, kept, shared=True))
         best = min(forms, key=lambda form: len(form.source))
     return best if width is None else _wrap_layout(best, width)
 
 
-def _words(table: str, n: int, kept: Sequence[int]) -> TemplateLayout:
+#: Repeated subtrees go into variables, raced against the words without them.
+_SHARED = True
+
+
+def _words(
+    table: str, n: int, kept: Sequence[int], *, shared: bool = False
+) -> TemplateLayout:
     """Select the answer's bit from every 32 rows, then one of 32 answers, and so on.
 
     ``table`` is over the inputs in ``kept``; an ignored one is set aside.  Each
     five of the others, from the last back, set one bit of the mask ``:number``.
+    A ``shared`` subtree that repeats is defined once (:func:`_shared`).
     """
     groups = [kept[max(0, end - 5) : end] for end in range(len(kept), 0, -5)]
     places = {
@@ -98,20 +110,85 @@ def _words(table: str, n: int, kept: Sequence[int]) -> TemplateLayout:
         if slot == groups[number - 1][-1]:
             statements.append((f":{number}<-", *mask))
             mask = ("#1",)
+    built: dict[str, _Node] = {}
     span = 1 << len(groups[0])
     nodes = []
     for at in range(0, len(table), span):
         bits = _by_place(table[at : at + span])
         halves = [bits] if span < 32 else [bits[::2], bits[1::2]]
-        literals = [(f"#{int(''.join(half), 2)}", 0) for half in halves]
-        nodes.append(_selected(literals, 1))
+        literals = [_literal(int("".join(half), 2), len(half), 16) for half in halves]
+        nodes.append(_selected(literals, 1, built))
     for number, group in enumerate(groups[1:], 2):
         span = 1 << len(group)
         nodes = [
-            _selected(_by_place(nodes[at : at + span]), number)
+            _selected(_by_place(nodes[at : at + span]), number, built)
             for at in range(0, len(nodes), span)
         ]
-    return _polite([*statements, f"READ OUT {nodes[0][0]}", "GIVE UP"])
+    root = nodes[0]
+    if not shared:
+        return _polite([*statements, f"READ OUT {root.text}", "GIVE UP"])
+    names, defined = _shared(root, [*built.values()], n, len(groups))
+    return _polite(
+        [*statements, *defined, f"READ OUT {root.spelled(names)}", "GIVE UP"]
+    )
+
+
+class _Node:
+    """A subtree of the words: its text, quote depth, value if a literal, and kids.
+
+    ``const`` is the answer every row under it gives, None if they differ, and
+    ``width`` the bits its value may take.
+    """
+
+    __slots__ = ("const", "depth", "kids", "literal", "number", "text", "width")
+
+    def __init__(
+        self,
+        text: str,
+        depth: int,
+        width: int,
+        *,
+        literal: int | None = None,
+        const: int | None = None,
+        kids: tuple["_Node", ...] = (),
+        number: int = 0,
+    ) -> None:
+        self.text, self.depth, self.width = text, depth, width
+        self.literal, self.const, self.kids, self.number = literal, const, kids, number
+
+    def grouped(self) -> str:
+        """Return the text as an operand: quoted, which alternate by depth."""
+        quote = "'\""[self.depth % 2] if self.depth else ""
+        return f"{quote}{self.text}{quote}"
+
+    def spelled(self, names: dict["_Node", str]) -> str:
+        """Return the text with each named subtree under it by its name."""
+        if not self.kids:
+            return self.text
+
+        def part(kid: _Node) -> str:
+            if kid in names:
+                return names[kid]
+            quote = "'\""[kid.depth % 2] if kid.depth else ""
+            return f"{quote}{kid.spelled(names)}{quote}"
+
+        if self.number:
+            return f"{part(self.kids[0])}~:{self.number}"
+        return f"{part(self.kids[0])}${part(self.kids[1])}"
+
+
+def _literal(value: int, bits: int, width: int) -> _Node:
+    """Return the literal ``#value`` of ``bits`` answers; all 0 or all 1 is constant."""
+    const = 0 if value == 0 else 1 if value == (1 << bits) - 1 else None
+    return _Node(f"#{value}", 0, width, literal=value, const=const)
+
+
+def _mingle(high: int, low: int) -> int:
+    """Return the page's ``high$low``: ``high``'s bits at the odd places."""
+    value = 0
+    for at in range(16):
+        value |= (high >> at & 1) << (2 * at + 1) | (low >> at & 1) << (2 * at)
+    return value
 
 
 def _by_place[T](rows: Sequence[T]) -> list[T]:
@@ -121,23 +198,101 @@ def _by_place[T](rows: Sequence[T]) -> list[T]:
     return [rows[at ^ 1] for at in range(32)]
 
 
-def _selected(nodes: list[tuple[str, int]], number: int) -> tuple[str, int]:
+def _selected(nodes: list[_Node], number: int, built: dict[str, _Node]) -> _Node:
     """Mingle ``nodes``, the highest place first, and select one by ``:number``.
 
-    A node is an expression and how deep its quotes nest, which alternate.
+    A constant subtree is the literal ``#0`` or ``#1``, and a mingle of two
+    literals that fits 16 bits one literal.  ``built`` holds every other
+    subtree by its text, so a repeated one is one node.
     """
-
-    def group(node: tuple[str, int]) -> str:
-        text, depth = node
-        quote = "'\""[depth % 2] if depth else ""
-        return f"{quote}{text}{quote}"
-
+    consts = {node.const for node in nodes}
+    if len(consts) == 1 and (const := consts.pop()) is not None:
+        return _Node(f"#{const}", 0, 1, literal=const, const=const)
     while half := len(nodes) // 2:
-        nodes = [
-            (f"{group(odd)}${group(even)}", odd[1] + 1)
-            for odd, even in zip(nodes[:half], nodes[half:], strict=True)
-        ]
-    return f"{group(nodes[0])}~:{number}", nodes[0][1] + 1
+        paired = []
+        for odd, even in zip(nodes[:half], nodes[half:], strict=True):
+            const = odd.const if odd.const == even.const else None
+            if odd.literal is not None and even.literal is not None:
+                value = _mingle(odd.literal, even.literal)
+                if value <= 65535:
+                    paired.append(_Node(f"#{value}", 0, 1, literal=value, const=const))
+                    continue
+            text = f"{odd.grouped()}${even.grouped()}"
+            paired.append(
+                built.setdefault(
+                    text,
+                    _Node(
+                        text,
+                        max(odd.depth, even.depth) + 1,
+                        2 * max(odd.width, even.width),
+                        const=const,
+                        kids=(odd, even),
+                    ),
+                )
+            )
+        nodes = paired
+    node = nodes[0]
+    text = f"{node.grouped()}~:{number}"
+    return built.setdefault(
+        text, _Node(text, node.depth + 1, 1, kids=(node,), number=number)
+    )
+
+
+def _shared(
+    root: _Node, nodes: list[_Node], n: int, masks: int
+) -> tuple[dict[_Node, str], list[str]]:
+    """Name the repeated subtrees, greedy by the characters each saves.
+
+    ``nodes`` come children first.  A subtree is a candidate while it repeats
+    and no named one lies under it; a name costs its statement and 4 more for
+    the PLEASE it may add.  At most ``n`` are named, so the variables and
+    statements stay O(n).  A name is ``.j``, or ``:j`` over 16 bits, after the
+    masks ``:1`` to ``:masks``; each is defined before the subtrees that use it.
+    """
+    names: dict[_Node, str] = {}
+    chosen: list[_Node] = []
+    var, wide = 2, masks + 1
+    while len(chosen) < n:
+        count = dict.fromkeys(nodes, 0)
+        count[root] = 1
+        for node in reversed(nodes):
+            weight = 1 if node in names else count[node]
+            for kid in node.kids:
+                if kid in count and kid not in names:
+                    count[kid] += weight
+        under: set[_Node] = set()
+        for node in nodes:
+            if node in names or any(kid in under for kid in node.kids):
+                under.add(node)
+        best: tuple[int, _Node, str] | None = None
+        for node in nodes:
+            if node is root or node in under or not count[node]:
+                continue
+            name = f":{wide}" if node.width > 16 else f".{var}"
+            quoted = len(node.text) + 2
+            save = count[node] * (quoted - len(name)) - (
+                len("DO <-") + len(name) + len(node.text) + 1
+            )
+            if best is None or save > best[0]:
+                best = (save, node, name)
+        if best is None or best[0] <= 4:
+            break
+        _, node, name = best
+        names[node] = name
+        chosen.append(node)
+        if name[0] == ":":
+            wide += 1
+        else:
+            var += 1
+    defined = [f"{names[node]}<-{_unnamed(node, names)}" for node in reversed(chosen)]
+    return names, defined
+
+
+def _unnamed(node: _Node, names: dict[_Node, str]) -> str:
+    """Return ``node``'s own text, the named subtrees under it by name."""
+    return node.spelled(
+        {other: name for other, name in names.items() if other is not node}
+    )
 
 
 def _walked(found: Machine, n: int, kept: Sequence[int]) -> TemplateLayout:

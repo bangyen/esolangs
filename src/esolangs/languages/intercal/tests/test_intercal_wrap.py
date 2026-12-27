@@ -7,11 +7,14 @@ import pytest
 import esolangs
 from esolangs import run, serialization
 from esolangs.generation.grid import grid_width
+from esolangs.generation.machine import machine
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.intercal.generator import (
     _intercal_tokens,
+    _walked,
     _wrap_layout,
+    balance_intercal,
     intercal,
 )
 from tests.support.evaluation import _evaluate
@@ -100,9 +103,12 @@ def test_balance_packs_short_statements_into_shared_rows(n: int, side: int) -> N
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("INTERCAL", table, balance=True)
     assert balance_score(balanced.source)[0] == side
-    # The walk of two adjacent ones, from n=8, stores a move a statement.
+    # The walk of two adjacent ones stores a move a statement; the words with
+    # shared subtrees are shorter, so the walk is balanced directly.
     moves = "".join(str(int("11" in f"{row:b}")) for row in range(1 << 9))
-    packed = esolangs.generate("INTERCAL", moves, balance=True).source
+    found = machine(moves)
+    assert found is not None
+    packed = balance_intercal(_walked(found, 9, range(9))).source
     assert any(
         row.count("DO ") + row.count("PLEASE ") > 1 for row in packed.splitlines()
     )
