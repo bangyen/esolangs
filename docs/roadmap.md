@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse and size round 15's three likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | LaserFuck | 4.9 / 4.1 / 3.9 | | |
 | Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
 | Lorry | 4.8 / 3.8 / 3.4 | | |
-| Boolfuck | 4.8 / 4.5 / 4.4 | | |
+| Boolfuck | 4.4 / 4.3 / 4.2 | | |
 | im a queue | 4.8 / 4.6 / 4.6 | | |
 | Emblema | 4.8 / 3.5 / 3.1 | | |
 | B-tapemark | 4.5 / 2.3 / 1.6 | | |
@@ -63,9 +63,9 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Container | 4.3 / 3.2 / 2.8 | | |
 | Turing Code | 4.3 / 3.6 / 3.3 | | |
 | A Painter Ant | 4.2 / 3.8 / 3.7 | | |
-| 3x | 4.2 / 4.1 / 4.0 | | |
+| 3x | 3.4 / 3.2 / 3.2 | | |
 | EGL | 4.2 / 3.8 / 3.7 | | |
-| Qrain | 4.2 / 4.1 / 4.1 | | |
+| Qrain | 3.7 / 3.3 / 3.2 | | |
 | 6-5 | 4.1 / 3.8 / 3.7 | | |
 | Smallfuck | 4.1 / 4.0 / 4.0 | | |
 | INTERCAL | 4.0 / 3.8 / 3.7 | | |
@@ -439,6 +439,17 @@ on any input j<=9, 0.977; Back, 0.93 at best, codes over several cells are no sh
 one cell for four rows reaches 6 of 16 patterns; Monotonic Boolfuck, 0.900 with the walk
 back free; dropping the `1` before the padding commas is 0.986 but rests on byte packing,
 an interpreter Decision.
+Size round 15 (2026-12-27, notes/size-round-15/): the next ten; three clear. Qrain:
+every word cell prefilled with 100 so a leaf may use `-` too, one cell for the 4 rows of the
+last two inputs, 0.806 at n=14 (371fb44e5). Boolfuck: swim, the inputs one binary counter
+and one loop carrying each table cell into a hole, 0.881 at n=10 (7c3c11b74; execution and
+workspace now T log T). 3x: one character a row, a run of ones one entry on a chain
+w(k+1) = 3w(k) + 3, walked to the row, 0.799 at n=12 (f0a1e20aa). Not clearing: IEBEL,
+0.94 built, one-digit bank registers run out at ten; Bitwise Cyclic Tag, a doubling cascade
+of 1s 0.897 at n=8 only with its phases free; Lorry, 0.95, a depot's +-1 a character caps a
+digit's bits; Container, no threshold list 0.916; Turing Code, boustrophedon sweeps cut steps
+to 0.751 but lengthen every lookup program; im a queue, a shared answer run 0.939 with free
+pointers; B-tapemark, ruler jumps built, 1.06 to 1.11 against shipped.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
@@ -764,6 +775,11 @@ generator and the route still clears its bar.
   the eighth (the same for every table; the pools it picks show no pattern, and the
   rules tried are 34% longer at n=9 for one pool filled by arithmetic, 3% at n=12 for
   one stop a lap).
+- **A codebook a language:** Qrain's 16-value `_QUAD` codebook (a BFS in
+  `notes/size-round-15/qrain/design.py`) and its 18-command clear `_QUAD_CLEAR`
+  (`notes/size-round-15/qrain/clear_search.py`); 3x's constants `_NEG1`, `_THIRD`,
+  `_HALF`, `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`). The same
+  for every table and n, checked on every row.
 - **An arity's layout:** Malbolge's table, the shortest program over the last group's
   constants, three ways to finish a readout, the held reads and no swap or one of two, in
   order of the table's last cell until that alone is longer than the best (2026-12-25; one
