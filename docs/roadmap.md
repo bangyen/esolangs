@@ -324,8 +324,10 @@ drops of three steps 0.909 in steps. 1 + i: a value of eight rows, its bits the 
 of arg G(x), 0.925 at n=10. oBrainfuck: the run-length decoder has some 158 characters
 under 0.900 at n=8; no layout of copy, race, clear and shift with up to eight relays, nor
 of "k zeros then a 1" with known-value jumps (2,073 nodes, exhaustive): a flat `[X]` needs
-equal counts of `[` and `]` before it, so each inner loop needs a second test (open: a
-hand-built chain `[A1[A2..[An]B1]..]Bn`, one if/else a stage, estimated 130-170).
+equal counts of `[` and `]` before it, so each inner loop needs a second test. A hand-built
+chain `[A1[A2..[An]B1]..]Bn` leaves only by its last stage, so every pass runs every stage:
+five modes each need a trigger cell, a row step two stages and a second head lane, and a
+fired mode must park the head on zero cells, some 160-190 characters sketched, not run.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
