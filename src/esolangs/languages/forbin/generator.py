@@ -12,8 +12,8 @@ state in a loop (:func:`_walk`).  The shortest program wins.
 
 Size:
     O(T) characters;
-    n=8 constant zero: 80 chars; n=10 random 1847: 886 chars,
-    n=12 random 1847: 2,460 chars.
+    n=8 constant zero: 80 chars; n=10 random 1847: 846 chars,
+    n=12 random 1847: 2,420 chars.
 
 Decisions:
     The balanced spelling keeps a space only between two word tokens
@@ -236,36 +236,83 @@ def mask_inputs(n: int) -> int:
     return k
 
 
+#: Uses under which ``!name`` beats a definition: about 8 characters against 1 a use.
+_NOT_USES = 8
+
+
+def _mask_plan(values: list[int], suffix: int) -> list[dict[int, tuple[str, int, int]]]:
+    """Return how each depth spells its masks, from the whole suffix down.
+
+    A mask whose halves are equal is its half; at two inputs it may be a
+    literal or the second-last register, plain or negated.  Of two defined
+    masks that complement each other, the less used is the other negated.
+    """
+    plan = []
+    uses = Counter(values)
+    for depth in range(suffix, 1, -1):
+        radix = 1 << (1 << (depth - 1))
+        full = (1 << (1 << depth)) - 1
+        step: dict[int, tuple[str, int, int]] = {}
+        for value in uses:
+            zero, one = divmod(value, radix)
+            if depth == 2 and (zero, one) == (0, 3):
+                step[value] = ("second", 0, 0)
+            elif depth == 2 and (zero, one) == (3, 0) and uses[value] < _NOT_USES:
+                step[value] = ("second", 1, 0)
+            else:
+                step[value] = ("same" if zero == one else "define", zero, one)
+        for value in sorted(uses, key=lambda v: (-uses[v], v)):
+            other = full ^ value
+            if (
+                step[value][0] == step.get(other, ("",))[0] == "define"
+                and uses[other] <= uses[value]
+                and uses[other] < _NOT_USES
+            ):
+                step[other] = ("not", value, value)
+        plan.append(step)
+        below: Counter[int] = Counter()
+        for value, (kind, zero, one) in step.items():
+            if kind == "define":
+                below.update((zero, one))
+            elif kind == "same":
+                below[zero] += uses[value]
+        uses = below
+    return plan
+
+
 def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
     """Loop over the table's suffix masks, counting the other inputs down.
 
-    A mask's register holds its bit at the last ``suffix`` inputs.
+    A mask's register holds its bit at the last ``suffix`` inputs; the page
+    lets a list item be any value, a use of the NOT operator too.
     """
     width = 1 << suffix
     values = [int(table[row : row + width], 2) for row in range(0, len(table), width)]
-    needed = set(values)
-    layers = []
-    for depth in range(suffix, 1, -1):
-        radix = 1 << (1 << (depth - 1))
-        pairs = {value: divmod(value, radix) for value in needed}
-        layers.append(pairs)
-        needed = {child for pair in pairs.values() for child in pair}
-
     names = _forbin_names()
     reader, junk = islice(names, 2)
     tail = list(islice(names, suffix))
     opposite = next(names)
     setup = [f"{opposite}=!{tail[-1]};"]
     references = {0: "0", 1: tail[-1], 2: opposite, 3: "1"}
-    for depth, pairs in enumerate(reversed(layers), 2):
-        rows = [
-            (next(names), references[zero], references[one])
-            for _, (zero, one) in sorted(pairs.items())
-        ]
-        targets, zeros, ones = (",".join(column) for column in zip(*rows, strict=True))
-        setup.append(f"{targets}={zeros};")
-        setup.append(f"for _:1..{tail[-depth]}{{{targets}={ones}}}")
-        references = dict(zip(sorted(pairs), targets.split(","), strict=True))
+    for depth, step in enumerate(reversed(_mask_plan(values, suffix)), 2):
+        spelt: dict[int, str] = {}
+        rows = []
+        for value, (kind, zero, one) in sorted(step.items()):
+            if kind == "second":
+                spelt[value] = "!" * zero + tail[-2]
+            elif kind == "same":
+                spelt[value] = references[zero]
+            elif kind == "define":
+                spelt[value] = next(names)
+                rows.append((spelt[value], references[zero], references[one]))
+        for value, (kind, of, _) in step.items():
+            if kind == "not":
+                spelt[value] = f"!{spelt[of]}"
+        if rows:
+            targets, zeros, ones = (",".join(c) for c in zip(*rows, strict=True))
+            setup.append(f"{targets}={zeros};")
+            setup.append(f"for _:1..{tail[-depth]}{{{targets}={ones}}}")
+        references = spelt
 
     prefix = list(islice(names, len(values).bit_length() - 1))
     entry = next(names)
