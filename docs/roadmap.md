@@ -330,7 +330,11 @@ sixteen letter rows, 0.926 at n=12 (0.754 at n=14); the letters route itself res
 run through `\` skipping a cell, which the page does not state (3.18x without it at n=12).
 Bruijndejx: an ideal dictionary code on the list stream, 0.908 at n=8 with digit/name pairs;
 drops of three steps 0.909 in steps. 1 + i: a value of eight rows, its bits the binary digits
-of arg G(x), 0.925 at n=10.
+of arg G(x), 0.925 at n=10. oBrainfuck: the run-length decoder has some 158 characters
+under 0.900 at n=8; no layout of copy, race, clear and shift with up to eight relays, nor
+of "k zeros then a 1" with known-value jumps (2,073 nodes, exhaustive): a flat `[X]` needs
+equal counts of `[` and `]` before it, so each inner loop needs a second test (open: a
+hand-built chain `[A1[A2..[An]B1]..]Bn`, one if/else a stage, estimated 130-170).
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
