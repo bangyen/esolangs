@@ -37,4 +37,5 @@ ROUTES = {
     "symmetric counts": ("symmetric_lookup", None),
     "ring": ("ringed", None),
     "state walk": ("machine", None),
+    "dispatch": ("_DISPATCH", False),
 }

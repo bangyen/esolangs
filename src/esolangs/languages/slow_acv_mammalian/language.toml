@@ -11,7 +11,7 @@ admitted = 2026-08-14T22:09:07-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for eight inputs; one past those moves the pointer to another array on a 0, so that a pool's sum, over 256 slots for each 256 rows in all, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input"
+qualification = "array 0's sum names the slot: `DIGEST EXCRETE` doubles it and `ACCEPT` at 48 adds the bit, for eight inputs; one past those moves the pointer to another array on a 0, so that a pool's sum, over 256 slots for each 256 rows in all, is added on a 1 alone; from its slot every later one runs, and the DIGESTs toggle the printed sum. A signed sum indexes modulo 255, and a small state machine is walked a pass an input. From ten to twelve inputs the high inputs instead pick how many SEEDs a jump passes; array 3 records that count and a second jump evens it out; a third jump enters a chain whose links each add one shared pool's sum to array 0, so a row's slot is its low byte plus twice that sum a high unit, and the slots run as before"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 45, "2" = 45, "3" = 44, "4" = 45, "5" = 44, "6" = 44, "7" = 43 }, source_units = 437 }
@@ -68,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 12794
+size = 11497
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -77,7 +77,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 36941
+size = 30696
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -110,7 +110,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 kind = "replay"
 baseline_revision = "29a0d0b617ea533bbdb74fc79e179cf621aadab7"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 60888, after = 36941, unit = "chars" }
+source = { before = 60888, after = 30696, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -123,7 +123,7 @@ notes = "An input past the eighth added cells solved from array 0's sum, so it c
 kind = "replay"
 baseline_revision = "dcb79fca0fcce776844aa9eeda4b96eac930ac5d"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 41535, after = 36941, unit = "chars" }
+source = { before = 41535, after = 30696, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -208,3 +208,15 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12 the doubled sum, symmetric counts, one ring and one walk stay: symmetric counts 0.832, the ring 0.694, the walk 0.818. The doubled sum now reaches any n in every dialect: an input before the last eight adds whole moduli. Gone, each 1.000 beside those: the read chain with its guarded and packed tables, class counts, the split, the constant half; undoubled runs of neighbours 0.999. The chain, tree and quarter fold for cell modulus 255 went with them. The 36 programs are 18.1% shorter in all, 2.9% longer to 59% shorter each; totals at n=2, 3 and 4 are 0%, 5.6% and 2.3% longer. Half the slots past eight inputs are idle at I/O 255, so a random table is longer from n=13: 115,760 -> 140,033, n=16 575,438 -> 1,059,692."
+
+[ablations.three_jump_dispatch_20261227]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 30696, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 255, 256, 1365, 2730, 3840, 4095]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "From ten to twelve inputs a route races the others: the high inputs are read first and pick how many SEEDs a jump passes, array 3 records the count and a second jump into units of two SEEDs evens it out, the low byte is doubled into a fresh array 0, and a third jump enters a chain of links that each add one pool's sum (130 or 132) to array 0, so the high blocks lie twice that sum apart. One pool replaces the pools of every input past eight. Off, n=12 random 1847 is 36,941 chars. Random tables (scripts.plain_audit): n=12 0.830 (3 tables), n=10 0.901 (12), n=8 1.000; the 12 benchmark tables 0.928 at n=12, 0.967 at n=10, no program longer. From 13 inputs the record wraps at 255 and the route stays off. The constants that place each part come from bounded searches run once (notes/size-round-12/slow_acv_mammalian/derive.py) and are kept per n; the build replays them on two rows a high pattern and checks each step. Default dialect only: cell 256, I/O 255, LEAPFROG resuming after."
