@@ -11,8 +11,8 @@ table, the program walks to one of the outputs by sum (:func:`_stepped`):
 n=12 majority 200 chars.
 
 Size:
-    at most T+13*2^b+3*2^m+11m+6b+4 for the lookup of n inputs from n=2
-    (b = max(1, (n-3)//2), m = n-b-1); n=10 random 1847: 1,274 chars.
+    at most T+13*2^b+2*2^m+11m+6b+4 for the lookup of n inputs from n=2
+    (b = max(1, (n-3)//2), m = n-b-1); n=10 random 1847: 1,198 chars.
 
 Decisions:
     A symmetric table counts in unary, by position: nesting the literal
@@ -69,21 +69,22 @@ def _tree(truth_table: str) -> TemplateLayout:
 _MOVE = "*{{*", "*}{*}}"
 
 #: What leaves a cell's two rows: the first after a pass forward, the second after
-#: one more backward, where ``/`` does nothing and ``\`` toggles.
-_ROWS = {"00": "", "11": "/", "10": "*", "01": "\\"}
+#: a pass back and a third forward, where ``/`` toggles only forward and ``\`` only
+#: backward.
+_ROWS = {"00": "", "11": "*", "10": "/", "01": "\\"}
 
 
 def _walked(block: str) -> list[str]:
     """Return the cells of ``block``, two rows each, in the order a walk lands on them.
 
     A walked input moves when its bit differs from the cell it lands on, which is
-    1 exactly after a move, and at first the input that picks the row: walk bit
-    ``i`` is the XOR of that one and the block's index bits through ``i``.
+    1 exactly after a move: walk bit ``i`` is the XOR of the block's index bits
+    through ``i``.  The input that picks the row picks the half.
     """
     half = len(block) // 2
     # Cell c holds the row whose prefix XOR is c: the Gray code of c.
     rows = [c ^ (c >> 1) for c in range(half)]
-    return [_ROWS[block[row] + block[half + (row ^ half // 2)]] for row in rows]
+    return [_ROWS[block[row] + block[half + row]] for row in rows]
 
 
 def lookup_layout(truth_table: str) -> TemplateLayout:
@@ -94,11 +95,11 @@ def lookup_layout(truth_table: str) -> TemplateLayout:
     cells (``m = k - b - 1``) and ends one fresh cell on, marked 1 on the one-arm,
     which is all its closing braces test.  The next input's slot sets the cell
     after.  On a 1 ``{\}`` turns back there, over the blocks a second time to the
-    0 before the prefix; that is toggled, so its brace jumps past the turn, and
-    :data:`_MOVE` returns to the slot's cell.  Each remaining input's slot then
+    ``{\}`` before the prefix, which bounces it forward over them a third time to
+    the slot's cell again, 0 either way.  Each remaining input's slot then
     toggles the cell under the pointer and :data:`_MOVE` moves ``2^place`` cells
     on a 1.  The program steps back over the block to the entry.  ``b`` is where
-    ``13*2^b``, the branches, and ``3*2^m``, the steps, are near equal.
+    ``13*2^b``, the branches, and ``2*2^m``, the steps, are near equal.
     """
     n = len(truth_table).bit_length() - 1
     kept = essential_inputs(truth_table, n)
@@ -127,9 +128,8 @@ def lookup_layout(truth_table: str) -> TemplateLayout:
     # The blocks' cells, a mark a branch, and the slot's.
     back = (1 << k - split - 1) + split
     parts: list[str | InputSlot] = [">", _INPUT] * turn
-    parts += ["<" * turn + "{\\" + arm(entries, 0, 0) + ">", _INPUT]
-    # The cell moved to holds a 1 already: its slot was passed twice.
-    parts.append("{\\}}" + _MOVE[0] + ">" * (first + back) + _MOVE[1][1:])
+    parts += ["<" * turn + "{\\}" + arm(entries, 0, 0) + ">", _INPUT]
+    parts.append("{\\}")
     for i in range(turn + 1, n):
         if i in kept:
             place = k - 1 - kept.index(i)
