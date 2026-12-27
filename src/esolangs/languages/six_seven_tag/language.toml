@@ -10,8 +10,8 @@ backlinks = 1
 admitted = 2026-12-26T00:00:00-05:00
 
 [catalogue]
-folding_constant = "a constant span still holds its inputs' encodings at the queue's front, and a jump out needs an empty queue: each read in it is a / whose skip the input sets, so the span is a full subtree; a constant half at n=8 costs 1,130 chars against 1,129 for random"
-folding_ignored = "every input leaves the queue only through a / whose skip it sets, so its 0 and 1 continue at different places; where they meet again one has run literals the other skipped, which sit in the queue ahead of the leaves' hops: an ignored input costs 522 to 532 units against 523 for a real one"
+folding_constant = "a constant span still holds its inputs' encodings at the queue's front, and a jump out needs an empty queue: each read in it is a / whose skip the input sets, so the span is a full subtree; the shared run of answer leaves holds a repeated sub-table once, but its pointers stay: a constant half at n=8 costs 509 chars against 513 for random (a constant table 230)"
+folding_ignored = "every input leaves the queue only through a / whose skip it sets, so its 0 and 1 continue at different places; where they meet again one has run literals the other skipped, which sit in the queue ahead of the leaves' hops: an ignored input costs 129 to 189 units against 189 for a real one at n=8"
 
 [evidence]
 version = 1
@@ -19,7 +19,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 130
+size = 105
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
@@ -28,7 +28,7 @@ construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 4239
+size = 1681
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
@@ -37,7 +37,7 @@ construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request
 arity = 12
 rule = "random"
 seed = 1847
-size = 16646
+size = 4392
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
@@ -49,7 +49,7 @@ archive_context = {}
 [ablations.next_zero_tree]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4239, unit = "chars" }
+source = { value = 1681, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -60,13 +60,24 @@ notes = "A node pops the skip of the first 0 at or past its input, so a run of 1
 [ablations.leaves_chain]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4239, unit = "chars" }
+source = { value = 1681, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
 notes = "A leaf hops to the next leaf of its answer, which enqueues and dequeues its own hop, against straight to the root's exits (a log T-digit hop a leaf, T log T): random 0.715 at n=8 (48 tables), 0.631 at 10, 0.589 at 12, 0.527 at 14; n=10 random 1847 6,733 -> 4,239, n=12 28,257 -> 16,646 chars."
+
+[ablations.shared_table]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1681, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.six_seven_tag.generator:six_seven_tag_request"
+notes = "The tree reads the first n-k inputs and each leaf enqueues an even skip into one shared run of answer leaves (de Bruijn of order 2**k or the distinct sub-tables overlapped greedily), the last k inputs' odd skips picking the leaf; raced over k = 1..4 with the full tree.  Random 0.452 at n=8 (48 tables), 0.395 at 10, 0.264 at 12, 0.229 at 14; 12 benchmark tables 0.316 / 0.188 / 0.140 at n=8 / 10 / 12, 36 of 36 shorter; n=10 random 1847 4,239 -> 1,681, n=12 16,646 -> 4,392 chars."
 
 [audits]
 blind_reimplementation = 2026-12-26
@@ -83,7 +94,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the inputs fill the starting queue; pass 1 turns each 0 into a skip fixed per input and drops each 1, pass 2 walks a next-zero tree by those skips, one read per run of 1s, and once the queue is empty each leaf enqueues and dequeues its own hop to the next leaf of its answer, so the hops' digits sum to O(T); the answer regions make [0] and [3] fixed points"
+qualification = "shorter of the tree below and the tree over the first n-k inputs (k = 1 to 4) whose leaves each enqueue an even skip into one shared run of answer leaves, a de Bruijn run or the distinct sub-tables overlapped, the last k inputs' skips picking the leaf; the inputs fill the starting queue; pass 1 turns each 0 into a skip fixed per input and drops each 1, pass 2 walks a next-zero tree by those skips, one read per run of 1s, and once the queue is empty each leaf enqueues and dequeues its own hop to the next leaf of its answer, so the hops' digits sum to O(T); the answer regions make [0] and [3] fixed points"
 
 [resource_evidence]
 version = 3
@@ -105,10 +116,10 @@ unit = "characters"
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 92 }
-"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 92 }
+"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 91 }
 "00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 91 }
 "0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 69 }
-"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 91 }
-"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 130 }
-"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 130 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 87 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 105 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 105 }
 "11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 92 }

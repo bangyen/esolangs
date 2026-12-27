@@ -40,4 +40,5 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "leaves chain to the next leaf of their answer": ("_CHAIN", False),
+    "pointers into one shared run of answer leaves": ("_SHARED", False),
 }
