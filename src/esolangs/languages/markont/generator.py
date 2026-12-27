@@ -6,6 +6,16 @@ takes every bid above the row.  The bids left are the changes up to the row,
 and the answers alternate between them.  ``when(O>1)`` sells two a pass down to
 bids at 1 and 0, so O ends at the parity of the bids left (:func:`_changes`).
 
+From two inputs, a bid holds a run of rows (:func:`_residues`): the loop sells
+``M`` a pass, a base and each of the last inputs' digit times its power of ten,
+so those inputs pick a modulus, and O ends at 1 exactly when the bids left are
+past a multiple of ``M`` by ``M`` less the one-bids or more.  A run is a number
+with the residue its answers need under each modulus, and the bids rise from run
+to run by the least step that reaches the next one.  Runs of eight rise about
+7,300 a run, of four about 42; every bid is a step, sold or popped, so eight
+rows a bid stop at :data:`_MOST`.  Sixteen rows a bid, moduli near 20,001, were
+28% shorter again on the 12 tables but rose about 10^8 a run (2026-12-27).
+
 The page runs "an arbitrary active 'when' block": the two blocks are never
 active together.  ``when(A<1)`` trades O at 2 first and A at 1 last, so it turns
 the other on and itself off; then O ends at 0 or 1, with no block active.  The
@@ -13,18 +23,38 @@ earlier routes chose among nested guards, ``when(B>t)``, and 18 of 140 rows at
 n<=3 ended at both answers by the block chosen (2026-12-27).
 
 Size:
-    Worst ``T/2`` bids of ``n + 16`` chars: ``T log T``.  n=4 parity: 349 chars;
-    n=10 random 1847: 13,289 chars, n=12 random 1847: 54,745 chars.
+    Worst ``T/4`` bids of ``n + 15`` chars or so: ``T log T``.  n=4 parity:
+    244 chars; n=10 random 1847: 3,359 chars, n=12 random 1847: 24,957 chars.
 """
 
 import re
+from itertools import accumulate
 from math import isqrt
+from operator import sub
 
 from esolangs.generation.projection import readings
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.markont.orders import INPUT, order, unread
+
+#: Each loop: its sale a pass before the inputs', the last inputs' powers of
+#: ten, and the one-bids under it.  Every pattern of answers has a number under
+#: each (``test_every_run_has_a_number``), though moduli share factors.
+_EIGHT: tuple[int, tuple[int, ...], int] | None = (67, (1, 0, 2), 50)
+_FOUR: tuple[int, tuple[int, ...], int] | None = (7, (1, 0), 5)
+#: Steps a run sells and pops, at most: 2.4 million took 20 s at n=10 in
+#: scripts/benchmark.py, which stops at 30 s.
+_MOST = 10**6
+
+
+def _moduli(base: int, powers: tuple[int, ...]) -> list[int]:
+    """The modulus each row of a run picks, its inputs read MSB first."""
+    q = len(powers)
+    return [
+        base + sum(row >> q - 1 - i & 1 and 10**z for i, z in enumerate(powers))
+        for row in range(1 << q)
+    ]
 
 
 def markont(truth_table: str) -> str:
@@ -122,13 +152,16 @@ def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
     n = len(truth_table).bit_length() - 1
     if len({*truth_table}) == 1:
         return [_changes(truth_table[:1], 0, n)]
-    found = []
+    found: list[list[str | InputSlot] | None] = []
     for used in readings(truth_table, n):
         # An ignored input among the others is one more digit.
         first, last = used[0], used[-1] + 1
         table = truth_table[: 1 << n - first : 1 << n - last]
         found.append(_changes(table, first, n - last))
-    return found
+        found += [
+            _residues(table, first, n - last, *loop) for loop in (_EIGHT, _FOUR) if loop
+        ]
+    return [each for each in found if each]
 
 
 def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
@@ -156,6 +189,78 @@ def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
     parts += [order("BUY", "A", 1), order("SELL", "A", 0), "}"]
     parts.append(f"when(O>1){{{order('SELL', 'O', 0, 2)}}}")
     return _spell(parts)
+
+
+def _residues(
+    table: str, before: int, after: int, base: int, powers: tuple[int, ...], ones: int
+) -> list[str | InputSlot] | None:
+    """A bid a run of rows, and a loop selling a modulus the inputs pick.
+
+    Run k's bid rests at its digits and a 0 and is the step from run k - 1's
+    number to k's; the sale at the inputs' digits and a 1 leaves the selected
+    run's number, the sum of the steps up to it.  None under ``len(powers)``
+    inputs, or past :data:`_MOST`.
+    """
+    digits = len(table).bit_length() - 1
+    high, run, moduli = digits - len(powers), 1 << len(powers), _moduli(base, powers)
+    if high < 0:
+        return None
+    numbers = list(
+        accumulate(
+            range(1, 1 << high),
+            lambda count, k: _number(
+                table[k * run : (k + 1) * run], count, moduli, ones
+            ),
+            initial=_number(table[:run], 0, moduli, ones),
+        )
+    )
+    if numbers[-1] > _MOST:
+        return None
+    parts: list[str | InputSlot] = ["when(A<1){", order("BUY", "O", 2)]
+    parts.append(order("SELL", "O", 0))
+    parts += [
+        order("BUY", "O", int(f"{k:0{high}b}0"), step)
+        for k, step in enumerate(map(sub, numbers[1:], numbers), 1)
+        if step
+    ]
+    parts += unread(before)
+    if sold := numbers[-1] - numbers[0]:
+        parts += [f"SELL{sold}O LIMIT", *[INPUT] * high, "1"]
+    else:
+        parts += unread(high)
+    if numbers[0]:
+        parts.append(order("BUY", "O", 2, numbers[0]))
+    # The loop's last pass sells at most M - 1 of these.
+    parts += [order("BUY", "O", 1, ones), order("BUY", "O", 0, max(moduli))]
+    parts += [order("BUY", "A", 1), order("SELL", "A", 0), "}"]
+    parts.append(f"when(O>1){{SELL{base}O LIMIT0")
+    for power in powers:
+        parts += ["SELL", INPUT, "0" * power + "O LIMIT0"]
+    return _spell([*parts, *unread(after), "}"])
+
+
+def _number(answers: str, start: int, moduli: list[int], ones: int) -> int:
+    """The least count from ``start`` the loop answers ``answers`` with.
+
+    O ends at 1 when ``r`` bids are left past a multiple of M and ``M - r`` is
+    at most the one-bids, else at 0.  Each step moves to the next count one
+    modulus allows, so no count in between is passed over.
+    """
+    count = start
+    while True:
+        moved = False
+        for modulus, answer in zip(moduli, answers, strict=True):
+            low, high = (
+                (modulus - ones, modulus - 1)
+                if answer == "1"
+                else (0, modulus - ones - 1)
+            )
+            if (left := count % modulus) < low:
+                count, moved = count + low - left, True
+            elif left > high:
+                count, moved = count + modulus - left + low, True
+        if not moved:
+            return count
 
 
 def _length(parts: list[str | InputSlot]) -> int:

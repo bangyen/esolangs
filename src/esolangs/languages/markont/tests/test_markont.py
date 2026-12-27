@@ -9,6 +9,7 @@ import pytest
 
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
+from esolangs.languages.markont import generator
 from esolangs.languages.markont import interpreter as machine
 from esolangs.languages.markont.generator import _shortest, _wrap
 from esolangs.languages.markont.interpreter import _Machine, run
@@ -220,7 +221,7 @@ def _fill(parts: list[str | InputSlot], row: int, n: int) -> str:
     return "".join(p if isinstance(p, str) else next(digits) for p in parts)
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, 4])
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6])
 def test_every_choice_of_block_gives_the_rows_answer(n: int) -> None:
     """Random, constant, sparse and alternating tables, every row."""
     size = 1 << n
@@ -230,6 +231,30 @@ def test_every_choice_of_block_gives_the_rows_answer(n: int) -> None:
         parts = _shortest(table)
         for row in range(size):
             assert _endings(_fill(parts, row, n)) == {table[row]}, (table, row)
+
+
+@pytest.mark.parametrize("loop", [generator._EIGHT, generator._FOUR])
+def test_every_run_has_a_number(loop: tuple[int, tuple[int, ...], int] | None) -> None:
+    """Every pattern from 0, so from any start: the counts repeat with the lcm.
+
+    _number would loop on a pattern no count answers; the moduli share factors.
+    """
+    assert loop
+    base, powers, ones = loop
+    moduli = generator._moduli(base, powers)
+    rng = Random(1847)
+    for pattern in range(1 << len(moduli)):
+        answers = f"{pattern:0{len(moduli)}b}"
+        for start in (0, rng.randrange(10**9)):
+            count = generator._number(answers, start, moduli, ones)
+            assert count >= start
+            assert [_answer(count, m, ones) for m in moduli] == list(map(int, answers))
+
+
+def _answer(count: int, modulus: int, ones: int) -> int:
+    """O's price after the loop sells ``modulus`` a pass from ``count`` bids."""
+    left = count % modulus
+    return int(bool(left) and modulus - left <= ones)
 
 
 def test_nested_guards_answer_by_the_block_chosen() -> None:

@@ -22,4 +22,6 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
+    "eight rows a bid": ("_EIGHT", None),
+    "four rows a bid": ("_FOUR", None),
 }

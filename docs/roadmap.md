@@ -33,7 +33,7 @@ more (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax
 | cheeseburger | 8.0 / 5.7 / 4.9 | | |
 | StackFlow | 7.9 / 6.2 / 5.6 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
-| Markont | 8.1 / 7.8 / 7.7 | 7.46 / 7.13 / 7.02 | `markont.v2.py`, `markont_check.v2.py` |
+| Markont | 10.9 / 16.4 / 29.9 | 10.1 / 15.0 / 27.3 | `markont.v2.py`, `markont_check.v2.py` |
 | Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
@@ -449,19 +449,15 @@ symbol; five rows a symbol save 452 of 583 at most, decoder free (2026-12-25). B
 random n=12 program is the table, two rows a cell at 2.5 characters since
 2026-12-25; a cell shows one input only, so it holds no more. Circuit Diagram:
 62% of a random n=12 program's 320 rows spell the table, 18% letters, 14% the steps
-that read it as a queue since 2026-12-25 and 6% the inputs. Markont: half of a random n=12
-program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps. A symbol a
-slot in place of prices, sixteen slots a block, saves 2,943 characters of 24,690 at n=14 and
-needs a block a symbol to move its bids, 688: 9.1% at most, and nothing at n=12 (2026-12-25).  bit~: 88% of a
+that read it as a queue since 2026-12-25 and 6% the inputs. Markont: with one block active at a time (6cb67a2ef), a bid holds four or eight rows as
+a residue under moduli the last inputs pick; sixteen rows a bid were 0.58 of eight at random n=12 but
+sell about 10^8 bids a run, and every bid is a step (2026-12-27).  bit~: 88% of a
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
 longer fold, and 0.990 with it at n=14. LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
 Looked at again on 2026-12-26 at the best of n=8, 10, 12 and 14, the 12 tables too
 (ratios priced on emitted programs, every row checked). Blindfolded Arithmetic: a
 fifth register free for the digits saves 5.6% of them at n=10 before its decoder; no
-three-statement step to 1 + bit was found. Markont: counts of 19 or 21 rows would save
-9.7% at n=12 and 15% at n=14, decoder free, but the halving reads translates of one set
-of 2^m rows, which they cannot tile; eight slots a block is already the cheapest.
-Suffolk: with no EOF flag, printing from cell 0, 0.866 at n=8 and 0.943 over the 12,
+three-statement step to 1 + bit was found. Suffolk: with no EOF flag, printing from cell 0, 0.866 at n=8 and 0.943 over the 12,
 correct only because the interpreter ends the run at EOF; on the page's rerun the flag
 is what keeps later passes quiet, so it stays. Bulk decrements in the counted sweep
 reach 0.926 over the 12 only with it; one input a pass saves under 2%, three levels a
@@ -566,7 +562,7 @@ code is 3,599 of 18,594 characters at n=12 and 1,994 of 3,374 at n=8, where coun
 inputs down saves about 120. Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
 Vines 1.16x at n=12 (gap 7.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
-most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
+most against 4.32; Markont 1.11x (gap 7.0 then, 27.3 since 6cb67a2ef), as an order's count is a number of any length and
 its digits alone carry 3.3 bits a character.
 
 - **COD 149:** 45 cells an entry at n=12 since copies of the shared labels run
