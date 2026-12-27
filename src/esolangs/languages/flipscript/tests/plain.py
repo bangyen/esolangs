@@ -36,4 +36,5 @@ ROUTES = {
     "counted sums": ("_counted", None),
     "state walk": ("machine", None),
     "loops": ("_rolled", list),
+    "one loop reads every input": ("_ONE_LOOP", False),
 }
