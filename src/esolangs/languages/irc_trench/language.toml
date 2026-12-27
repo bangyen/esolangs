@@ -25,13 +25,25 @@ archive_context = {}
 [ablations.one_line]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 549, unit = "cells" }
+source = { value = 540, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
-notes = "Layer 0 runs the table on one line as junk pushes and the `^` runs index every row. Folding it into rows of two entries a cell took 350 cells here, but only `!` turns layer 1 and the page leaves open which layer runs it; under the other reading `_` halts layer 0, 128 of 2,368 sampled rows wrong at n=7 (notes/reaudit-20261227/result6.md). One line meets only blank, 0, 1 and ~."
+notes = "Layer 0 runs the table on one line as junk pushes and the `^` runs index every row. Folding it into rows of two entries a cell took 350 cells here, but only `!` turns layer 1 and the page leaves open which layer runs it; under the other reading `_` halts layer 0, 128 of 2,368 sampled rows wrong at n=7 (notes/reaudit-20261227/result6.md). One line meets only blank, 0, 1 and ~. Since 2026-12-27 the pair cells win here (549 -> 540 cells)."
+
+[ablations.pair_cells_20261227]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 6360, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 2, 1365, 2730, 4094, 4095]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
+notes = "One row-0 cell answers both rows of the last input: a blank says 0, ~ 1, 1 the input and 0 its negation. Layer 0 resumes layer 1 and U-turns under the first two columns onto row 1, so it never runs the cells, and the ^ it passes twice puts layer 1 on the first cell; the other inputs index the cells by weight as on one line, and the suffix 011!#.#,0?,_#!~ prints the answer, reading the last input once in every case: a ~ cell prints 1 at the first ! and its pops leave layer 1 halted, so a later , resumes it and _ halts layer 0; on any other cell # runs it again only if the input is 1. ! meets only blank, 0, 1 and ~, the same whichever layer runs them. Three rows of 2^(n-1) + O(n): off, n=12 random 1847 is 8,233 cells. Random tables (scripts.plain_audit): n=8 0.991 (48), n=10 0.825 (12), n=12 0.771 (3), n=14 0.756 (3); the 12 benchmark tables 0.954, 8 shorter, none longer (raced). The suffix is the shortest found by a breadth-first search over the eight cases of cell and input (notes/size-round-13/irc_trench/suffix_bfs_tilde.py); a ? cell cannot read the input once in every case."
 
 [semantic_evidence]
 version = 1
@@ -49,19 +61,21 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the entry for `!` to push; the table is one line layer 0 runs as junk pushes; a table few states answer walks them, layer 0's row being the state and layer 1 counting the inputs"
+qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the entry for `!` to push; the table is one line layer 0 runs as junk pushes; a table few states answer walks them, layer 0's row being the state and layer 1 counting the inputs; or one cell on row 0 answers both rows of the last input (0, 1, the input or its negation, decoded by a fixed fifteen-cell suffix), the other inputs indexing the cells by weight while layer 0 runs row 1 under them"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 
 [resource_evidence.execution]
-# Layer 0 runs the whole table as junk pushes, then up to T - 1 `^`.
+# Layer 0 runs the whole table as junk pushes, then up to T - 1 `^`; the pair
+# cells run only row 1's code, up to T/2 `^`.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Every table bit layer 0 runs is pushed and never popped: T bits.
+# Every table bit layer 0 runs is pushed and never popped: T bits.  The pair
+# cells push at most n + 6 bits, under the same bound.
 growth = "linear"
 unit = "bits"
 

@@ -22,4 +22,5 @@ ROUTES = {
     ),
     "signed weights": ("signed_sums", ()),
     "state walk": ("_walk", None),
+    "pair cells": ("_PAIRS", False),
 }

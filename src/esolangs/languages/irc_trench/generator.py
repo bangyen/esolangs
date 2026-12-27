@@ -12,16 +12,23 @@ which layer runs what ``!`` executes.  Run by layer 0, a turn would deflect laye
 and ``_`` halt the run, so a fold read only one way (2026-12-27 audit: 128 errors
 in 2,368 sampled rows at n=7, notes/reaudit-20261227/result6.md).
 
+One cell can answer both rows of the last input (:func:`_pairs`): a blank says 0, ``~``
+1, ``1`` the input and ``0`` its negation.  Layer 0 turns under the first two columns
+onto row 1, so it never runs the cells; ``!`` meets only a blank, ``0``, ``1`` or
+``~``, and :data:`_DECODE` prints the row's answer.
+
 A table few states answer is walked: layer 0's row is the state, one round an input,
 and layer 1 counts the rounds (:func:`_walk`; n=12 two adjacent ones: 154 cells).
 
 Only the page's stated readings carry the answer: ``!`` meets only a blank, ``0``,
-``1`` or ``~``, which do the same whichever layer runs them.  Every skip is layer 0's.
+``1`` or ``~``, which do the same whichever layer runs them.  Every skip is
+layer 0's.
 
 Size:
-    ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs.  A constant table
-    is ``n + 2``.  n=4 parity: 31 chars, n=10 parity: 73 cells, n=10 random 1847:
-    2,097 cells.
+    ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs; the pair cells take
+    ``3(2^u + 4u + n + 16)`` cells, ``u`` inputs before the last indexing them.  A
+    constant table is ``n + 2``.  n=4 parity: 31 chars, n=10 parity: 73 cells, n=10
+    random 1847: 1,722 cells.
 """
 
 from collections.abc import Sequence
@@ -34,6 +41,23 @@ from esolangs.generation.projection import input_weights, signed_sums
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
+#: Race :func:`_pairs`, a cell for both rows of the last input.
+_PAIRS = True
+
+#: Print the answer of the cell layer 1 is on, running.  After ``011!`` a ``~`` cell
+#: has printed 1, and its ``##`` pops 1 then 0, skipping ``,``: layer 1 stays halted,
+#: so the later ``,`` resumes it and ``_`` halts layer 0.  Every other cell resumes
+#: layer 1 and leaves 0 0 under the input, or 0 1 for a ``0`` cell, whose first ``#``
+#: popped its own 0; ``#`` then runs the cell again only if the input is 1, and ``~``
+#: prints: 0 for a blank, the input for ``1``, its negation for ``0``.  The input is
+#: read once in every case.  The shortest such suffix, found once by a breadth-first
+#: search over the eight cases of cell and input
+#: (notes/size-round-13/irc_trench/suffix_bfs_tilde.py).
+_DECODE = "011!#.#,0?,_#!~"
+
+#: A cell for the row pair (answer with the input 0, with it 1).
+_CELL = {"00": " ", "11": "~", "01": "1", "10": "0"}
+
 
 def irc_trench(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` for the inputs read."""
@@ -45,6 +69,7 @@ def irc_trench(truth_table: str) -> str:
         _row(*lookup),
         *(_row(found.weights, found.outputs) for found in signed_sums(lookup)),
         _walk(truth_table, n),
+        _pairs(truth_table, n) if _PAIRS else "",
     ]
     return min((each for each in programs if each), key=grid_rank)
 
@@ -65,6 +90,38 @@ def _row(weights: Sequence[int], table: str) -> str:
         parts.append(f"{read}{'^' * abs(weight)}{',0' if i == last else '.0'}")
     parts.append("!~")
     return "".join(parts)
+
+
+def _pairs(table: str, n: int) -> str:
+    """Return three rows: the cells on row 0, layer 0's reads on row 1.
+
+    Each cell answers a row pair the last input picks between (:data:`_CELL`), and
+    the other inputs it depends on index them with weights in powers of two, as in
+    :func:`_row`.  Layer 0 starts on ``,``, resuming layer 1, and turns down, left,
+    up and right onto row 1; the ``^`` it passes twice puts layer 1 on the first
+    cell.  :data:`_DECODE` prints the answer, and layer 0 halts or leaves the grid.
+    """
+    m = n - 1
+    cells = [_CELL[table[2 * p : 2 * p + 2]] for p in range(1 << m)]
+    bits = [1 << (m - 1 - i) for i in range(m)]
+    used = [
+        i for i in range(m) if any(c != cells[p ^ bits[i]] for p, c in enumerate(cells))
+    ]
+    kept = [
+        cells[sum(bits[i] for k, i in enumerate(used) if q >> (len(used) - 1 - k) & 1)]
+        for q in range(1 << len(used))
+    ]
+    weight = {i: 1 << (len(used) - 1 - k) for k, i in enumerate(used)}
+    code = ["."] if used else []
+    for i in range(m):
+        if i not in weight:
+            code.append("?")
+            continue
+        last = ",0" if i == used[-1] else ".0"
+        code.append(f"?#,{'^' * weight[i]}{last}")
+    rows = [",`" + "".join(kept), "`^" + "".join(code) + _DECODE, "``"]
+    width = max(map(len, rows))
+    return "\n".join(row.ljust(width) for row in rows)
 
 
 def _walk(table: str, n: int) -> str | None:
