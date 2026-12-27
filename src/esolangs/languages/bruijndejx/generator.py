@@ -13,10 +13,13 @@ list by their weights (:func:`_counted`): majority at n=12 162 -> 84 chars
 (2026-12-26).
 A state machine declares each state once (:func:`_walk`): two adjacent ones at
 n=12 1,213 -> 94 chars (2026-12-26).
+From three inputs a block route races them (:func:`_blocks`): each four answers
+of the last two inputs are one argument of the selector, with no dots at all.
+Random n=10 tables 0.873 (2026-12-27).
 
 Size:
     O(T): the list takes about 2T/5 characters and its names.
-    n=4 parity: 44 chars, n=10 random 1847: 770 chars.  Constant
+    n=4 parity: 44 chars, n=10 random 1847: 682 chars.  Constant
     tables: 2n + 13.
 """
 
@@ -146,6 +149,62 @@ def _walk(table: str) -> str | None:
     return f"{go}=[[0]];{stop}=[[1]];{declared}{tokens}"
 
 
+#: A block's answers: its rows of the last two inputs, the first-read one high.
+_BLOCK = 4
+#: The constant blocks are bare primitives, applied to the reader of two inputs.
+_CONSTANT_BLOCKS = {"0000": "/", "1111": "\\"}
+#: The one-input function each two answers of the last input are.
+_HALVES = {"00": "Z", "11": "O", "01": "X", "10": "N"}
+_HALF_TERMS = {"Z": "Z=*/.I;", "O": "O=*\\.I;", "X": "X=*\\.*/.Q;", "N": "N=*/.*\\.Q;"}
+#: Bound blocks take digits, the most used first; the rest are named.
+_DIGITS = 10
+_BLOCK_NAMES = "abcdefghjklm"
+
+
+def _blocks(table: str) -> str | None:
+    r"""Pass each block of four answers as one argument of the selector.
+
+    The blocks stand before the selector, the last one first, with no ``.``:
+    the page applies the trailing dots, so the selector takes them all.  It
+    is STEP over the first n-2 inputs, from ``[*I.I.0]``, which reads the last
+    two inputs and goes on to the block picked, so a constant block is a bare
+    ``/`` or ``\``.  A block is ``[lo hi Q]``, its halves' functions of the
+    last input, read by ``Q``; the ten most used are digits, the arguments of
+    binders round the stream (ties by the blocks' text), and the rest names.
+    A name needs a space before a name or digit, a digit before a digit.
+    """
+    n = len(table).bit_length() - 1
+    if n < 3:
+        return None
+    blocks = [table[row : row + _BLOCK] for row in range(0, len(table), _BLOCK)]
+    uses = Counter(block for block in blocks if block not in _CONSTANT_BLOCKS)
+    ranked = sorted(uses, key=lambda block: (-uses[block], block))
+    bound, named = ranked[:_DIGITS], ranked[_DIGITS:]
+    tokens = dict(_CONSTANT_BLOCKS)
+    tokens.update((block, str(digit)) for digit, block in enumerate(bound))
+    tokens.update(zip(named, _BLOCK_NAMES, strict=False))
+
+    def term(block: str) -> str:
+        return f"[{_HALVES[block[2:]]} {_HALVES[block[:2]]} Q]"
+
+    halves = {_HALVES[block[2:]] for block in ranked}
+    halves |= {_HALVES[block[:2]] for block in ranked}
+    head = _BRANCH + _IGNORE + f"s={_implicit_dots(_STEP)};"
+    head += "".join(_HALF_TERMS[half] for half in "ZOXN" if half in halves)
+    head += "".join(f"{tokens[block]}={term(block)};" for block in named)
+    stream = ""
+    for token in (tokens[block] for block in reversed(blocks)):
+        if stream and (
+            (stream[-1].isalpha() and token.isalnum())
+            or (stream[-1].isdigit() and token.isdigit())
+        ):
+            stream += " "
+        stream += token
+    stream += "[*I.I.0][[1]][[0]]" + ".".join("s" * (n - 2))
+    k = len(bound)
+    return head + "".join(map(term, bound)) + "[" * k + stream + "]" * k
+
+
 def bruijndejx(truth_table: str) -> str:
     """Return the shortest program that prints ``truth_table[row]``."""
     n = _validate_truth_table(truth_table)
@@ -160,7 +219,9 @@ def bruijndejx(truth_table: str) -> str:
             texts += map(_counted, signed_sums(weighed))
     if n:
         texts += filter(None, [_walk(truth_table)])
-    return min(map(_implicit_dots, texts), key=len)
+    shipped = min(map(_implicit_dots, texts), key=len)
+    blocks = _blocks(truth_table)
+    return blocks if blocks is not None and len(blocks) < len(shipped) else shipped
 
 
 #: The page adds "sufficient trailing ``.``" to an expression short of them,
