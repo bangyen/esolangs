@@ -22,7 +22,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a tree nests each input's two calls, the last enqueuing the answer; or the queue holds the answers, written as calls that re-enqueue themselves, with names for runs of four to six, and doubling calls count dequeues while each input keeps one half; or a small state machine's states are named calls that redefine the inputs' own"
+qualification = "a tree nests each input's two calls, the last enqueuing the answer; or the queue holds the answers once, written as calls that re-enqueue themselves, with names for runs of two to seven, and two states alternate keeping and dropping an answer, which needs no count, while a marker queued behind the table ends each pass and calls the next input; or a small state machine's states are named calls that redefine the inputs' own"
 
 [evidence]
 version = 1
@@ -39,7 +39,7 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 835
+size = 775
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -64,19 +64,31 @@ notes = "An input is a call of n or y, and a state's name redefines both and o, 
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 446, after = 215, unit = "chars" }
+source = { before = 446, after = 176, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "The answers are queued as calls that enqueue themselves again, and each input keeps one half, counted by names that double. 0.494 of the size over the 12 benchmark tables against the tree and the walk, six of them shorter. Since 2026-12-27 each input is a bare call just before its pass, not a byte queued a pass early, and the first input's pass runs between the table's halves as they are queued: random 0.883 at n=8 (48 tables), 0.930 at n=10, 0.968 at n=12; 36 benchmark programs 0.960 in size, 0.795 in steps, none longer."
+notes = "The answers are queued as calls that enqueue themselves again, and each input keeps one half, counted by names that double. 0.494 of the size over the 12 benchmark tables against the tree and the walk, six of them shorter. Since 2026-12-27 each input is a bare call just before its pass, not a byte queued a pass early, and the first input's pass runs between the table's halves as they are queued: random 0.883 at n=8 (48 tables), 0.930 at n=10, 0.968 at n=12; 36 benchmark programs 0.960 in size, 0.795 in steps, none longer. Since 2026-12-27 the marker lookup (marker_lookup_20261227) replaces it."
+
+[ablations.marker_lookup_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 775, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "The lookup (_lookup) is rebuilt: the table is queued once, the inputs' bits interleaved, and a pass needs no count. State n re-enqueues an answer and turns y, y drops one and turns n, and each ends by calling C, undefined while the table is queued, so the first input's pass runs then; C(()) makes the states drive the queue. A marker queued behind the table ends a pass: it queues the next marker and calls the next input. No K, Z, F or doubling names, and runs of two to seven answers get names. The old lookup, which counted dequeues by names that double, was 835 chars at n=10 random 1847. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.872, n=10 0.928, n=12 0.964, n=14 0.958; the 12 tables 0.938, 6 shorter. Raced with the new one, the old lookup won one table (n=10 greater, 627 against 643 chars) and no random or other guard table at n=5..12, so the plain audit retired it (0.999, 1 table shorter); that program is the only one longer. A size route: 1.49x the steps on the 36 benchmark programs. Passes cost T + T/2 + ... and markers O(n), and the queue holds at most T answers with every redefining call a tail call, so steps and workspace stay linear. Prototype: notes/size-round-17/moar_cheese_3/ (r13-pricing worktree)."
 
 [ablations.shared_runs]
 kind = "replay"
 baseline_revision = "54db2a24a3e1d5ad7c5680839cbf196c00816d5a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1632, after = 835, unit = "chars" }
+source = { before = 1632, after = 775, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -89,7 +101,7 @@ notes = "K runs before the table, so an answer is its bare call, and four in a r
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 2510, after = 2105, unit = "chars" }
+source = { before = 2510, after = 2032, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -104,13 +116,14 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 
 [resource_evidence.execution]
 # A pass over two halves of L answers costs O(L) commands, and queueing the table
-# O(T).  The tree and the walk take O(n).
+# O(T); the passes cost T/2 + T/4 + ... and the markers O(n).  The tree and
+# the walk take O(n).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The queue holds the T answers and an input's byte; the doubling names' pending
-# frames are O(n).
+# The queue holds at most the T answers and the markers, and every call that
+# redefines is a tail call, so no frames pile up.
 growth = "linear"
 unit = "bits"
 
@@ -119,16 +132,16 @@ growth = "linear"
 unit = "characters"
 
 [catalogue]
-folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other; at n=8 a constant table is 19 chars and one with a constant half 421 or 420, against 453 for random"
+folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other, its runs named; at n=8 a constant table is 19 chars and random 1847 with either half constant 275, against 349 for random 1847"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
-"00001100" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37 }, source_units = 71 }
-"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 79 }
+"00001100" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 54, "3" = 54, "4" = 54, "5" = 54, "6" = 54, "7" = 54 }, source_units = 71 }
+"00110110" = { commands_by_row = { "0" = 98, "1" = 98, "2" = 98, "3" = 98, "4" = 98, "5" = 98, "6" = 98, "7" = 98 }, source_units = 76 }
 "0110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8 }, source_units = 37 }
 "01101001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
 "0110100110010110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 51 }
-"1101001101101101" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 111 }
+"1101001101101101" = { commands_by_row = { "0" = 198, "1" = 198, "2" = 198, "3" = 198, "4" = 198, "5" = 198, "6" = 198, "7" = 198, "8" = 198, "9" = 198, "10" = 198, "11" = 198, "12" = 198, "13" = 198, "14" = 198, "15" = 198 }, source_units = 100 }
 "11111110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
 
 [audits]
