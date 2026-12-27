@@ -7,10 +7,11 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
-from esolangs.generation.grid import grid_area
+from esolangs.generation.grid import grid_area, grid_rank
 from esolangs.generation.projection import essential_inputs
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.laserfuck import generator as boolean
+from esolangs.languages.laserfuck._accumulate import accumulated
 from esolangs.languages.laserfuck.tests.runners import run_laserfuck
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
@@ -30,13 +31,20 @@ class TestLaserFuck:
 
     @pytest.mark.medium
     def test_sparse_tables_race_the_tree(self) -> None:
-        """Sparse tables take the smaller tree; the row gate never skips it."""
+        """Sparse tables take the tree over the lookups; the row gate never skips it.
+
+        The accumulator lookup, raced after them, wins these tables outright.
+        """
 
         language = esolangs.Language("LaserFuck")
         for witness in construction_boundaries(language.name)["sparse_tree_race"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            assert artifact.source == boolean._laserfuck_pool(table, None)
+            shipped = boolean._laserfuck_shipped(table, n)
+            assert shipped == boolean._laserfuck_pool(table, None)
+            assert artifact.source == min(
+                shipped, accumulated(table, n) or shipped, key=grid_rank
+            )
             assert_saved_rows(language, artifact, table, range(len(table)))
             # The gate's bound: every tree path ends in a 2n+1-cell leaf run.
             tree = boolean._laserfuck_pool(table, None)
@@ -158,7 +166,10 @@ def test_vertical_tree_preserves_fitting_public_layouts(width: int) -> None:
         legacy = boolean._laserfuck_raise_funnel(legacy)
     source = esolangs.generate("LaserFuck", table, width=width).source
     if max(map(len, legacy.splitlines())) <= width:
-        assert source == legacy
+        # The accumulator lookup is the default program here, kept where it fits.
+        default = boolean.laserfuck(table)
+        fits = max(map(len, default.splitlines())) <= width
+        assert source == (default if fits else legacy)
     for heading in range(4):
         for row, expected in enumerate(table):
             assert run_laserfuck(source, list(f"{row:02b}"), heading) == expected
@@ -201,3 +212,34 @@ def test_balance_squares_the_snake(n: int, side: int) -> None:
     assert _evaluate("LaserFuck", balanced, 60, inputs=n, max_rows=None) == table
     wrong = table[:-1] + str(1 - int(table[-1]))
     assert _evaluate("LaserFuck", balanced, 60, inputs=n, max_rows=None) != wrong
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        "0110100110010110" * 4,  # parity: a sum mod 2
+        "".join("1" if r.bit_count() >= 4 else "0" for r in range(128)),
+        "0001" * 16,  # AND of the last two inputs, four ignored
+        "".join("1" if r % 3 == 0 else "0" for r in range(64)),  # divisible by 3
+    ],
+)
+def test_the_accumulator_answers_every_row_and_heading(table: str) -> None:
+    """Every row, at a random first heading, prints its answer alone."""
+    n = len(table).bit_length() - 1
+    program = accumulated(table, n)
+    assert program is not None
+    rng = random.Random(n)
+    for row in range(len(table)):
+        bits = list(format(row, f"0{n}b"))
+        assert run_laserfuck(program, bits, rng.randrange(4)) == table[row]
+
+
+def test_the_accumulator_stays_within_linear_walks() -> None:
+    """Off by its switch the lookups ship; a row number past 4T sums is refused."""
+    table = "0110100110010110" * 16
+    with patch.object(boolean, "_ACCUMULATE", new=False):
+        off = boolean.laserfuck(table)
+    assert grid_rank(boolean.laserfuck(table)) < grid_rank(off)
+    rng = random.Random(1847)
+    dense = "".join(rng.choice("01") for _ in range(64))
+    assert accumulated(dense, 6) is None

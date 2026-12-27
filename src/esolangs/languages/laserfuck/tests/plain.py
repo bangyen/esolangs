@@ -59,4 +59,5 @@ ROUTES = {
     "weighted lookup": ("_laserfuck_lookup", ...),
     "runs": ("laserfuck_runs", ...),
     "ranked codes": ("_runs._variants", _fixed_code),
+    "accumulator lookup": ("_ACCUMULATE", False),
 }
