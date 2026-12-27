@@ -12,13 +12,13 @@ An ignored input is ``?II X``, which reads a bit and continues as X: 3
 atoms against ``W ? X``'s 8 (n=8 x1 173 -> 81 chars).  A leaf may also be one of
 four atoms for two rows, which reads the last input itself (:data:`_ENTRIES`).
 A dense table instead stores its entries once (:func:`lookup`).  A state machine
-is walked where shorter (:func:`walk`): two adjacent ones at n=12, 403 chars
-(both figures measured 2026-12-26).
+is walked where shorter (:func:`walk`): two adjacent ones at n=12, 267 chars
+(first figure measured 2026-12-26, second 2026-12-27).
 
 Size:
     Linear in T = 2^n: the plain tree is 2T + 9 chars and races every
-    binding depth; the lookup's T/2 + 3n + 265 wins from n=8.
-    n=8 parity: 262 chars; n=16 parity: 286 chars.
+    binding depth; the lookup's T/2 + 3n + 169 wins from n=7.
+    n=8 parity: 190 chars; n=16 parity: 214 chars.
 
 Decisions:
     Unlambda syntax, 2 chars an atom less one; CC syntax's parentheses cost
@@ -43,8 +43,10 @@ type _Term = str | int | tuple[_Term, _Term]
 #: The number of each subtree, a level at a time.
 type _Levels = tuple[tuple[int, ...], ...]
 
-#: ``B x y z = x (y z)``, the page's derivation.
-_B: _Term = ("C", (("G", ("C", "C")), ("G", "I")))
+#: ``B x y z w = x (y z) w``: O C G C, 4 atoms against the page's derivation
+#: C (G (CC) (GI))'s 6, as O C G = G (C G) and C G y (C x) = G (C x) y.  Every
+#: B here is applied past its third argument (benchmark 0.811, 2026-12-27).
+_B: _Term = ((("O", "C"), "G"), "C")
 #: ``W f x = f x x``: C (G (C (L I)) (C C)).
 _W: _Term = ("C", (("G", ("C", ("L", "I"))), ("C", "C")))
 
@@ -308,7 +310,7 @@ def very_logical_esolang(truth_table: str) -> str:
 
 #: CC spellings of λI terms (each variable used, as the basis has no K),
 #: by the bracket abstraction above with ``B`` written out.
-_CC_B = "C(G(CC)(GI))"
+_CC_B = "OCGC"
 #: ``FINAL p s = p I s``: the last absorber takes every entry and hands them
 #: to the selector, so nothing is dropped.
 _FINAL = "CII"

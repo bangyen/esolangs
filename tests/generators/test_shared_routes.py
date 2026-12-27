@@ -38,7 +38,7 @@ _SIZES = {
     121; oBrainfuck: 165; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
     ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata: 130; StackFlow: 758; Subleq: 133;
     Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
-    403; Would you rather read IRC logs while dying in a trench or die in a trench
+    267; Would you rather read IRC logs while dying in a trench or die in a trench
     while reading IRC logs?: 119
     """,
     "weights": """

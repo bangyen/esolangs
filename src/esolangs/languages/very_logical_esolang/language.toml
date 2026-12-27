@@ -17,7 +17,8 @@ blind_reimplementation = 2026-12-10
 execution = 12
 
 [catalogue]
-folding_ignored_read = "the lookup makes a real input cheap before it can fold a middle ignored one: at n=8 dense the eighth real input adds 162 chars to the n=7 tree's 255, while an ignored input 3 adds 48 to it by the tree's shared fold; in the lookup it needs an IGN level (84 chars) and splits the chain"
+sharing_exempt = "the stored lookup, T/2 + 3n + 169 chars, beats the shared tree on repeated tables too from n=7 (n=8: 2,568 against its 2,816 over eight), and its entries, one for every two rows, are never shared: repeated/distinct is 0.99 to 1.00 at n=4 to 11 (0.844 at n=8 before, when the lookup cost T/2 + 3n + 265)"
+folding_ignored_read = "the lookup makes a real input cheap before it can fold a middle ignored one: at n=8 dense the eighth real input adds 67 chars to the n=7 lookup's 254, while an ignored input 3 adds 59 by the tree's shared fold (2026-12-27); in the lookup it needs an IGN level and splits the chain"
 
 [proof_status]
 labels = ["tree"]
@@ -29,7 +30,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 262
+size = 190
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -37,7 +38,7 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 286
+size = 214
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -49,19 +50,19 @@ archive_context = {}
 [ablations.lookup]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 807, unit = "chars" }
+source = { value = 711, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
-notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax CHAIN STEP B I, then an entry every two rows, one char each, then (?C)C10?C. O m f = f (m f), so CHAIN, O(O(..(CI FINAL))), applies STEP once a level at 3 chars each, where a Church numeral took 119 to 215. STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) starts from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. An entry is I, O, L or ?, which on the terms after it read the last input and then print one of its four functions. A leading ignored input is a ?II read; a middle one is a level of the chain; the last ones are ?II reads after I/C entries, one a row. T/2 + 3n + 265 chars on every table using all inputs; the tree, whose leaves may be the same entries, wins to n=7. Random n=12 was 4,561 chars with an entry a row and the numeral, and is 2,349."
+notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax CHAIN STEP B I, then an entry every two rows, one char each, then (?C)C10?C. O m f = f (m f), so CHAIN, O(O(..(CI FINAL))), applies STEP once a level at 3 chars each, where a Church numeral took 119 to 215. STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) starts from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. An entry is I, O, L or ?, which on the terms after it read the last input and then print one of its four functions. A leading ignored input is a ?II read; a middle one is a level of the chain; the last ones are ?II reads after I/C entries, one a row. T/2 + 3n + 169 chars on every table using all inputs (265 before B was O C G C); the tree, whose leaves may be the same entries, wins to n=6 (19 of 20 random n=7 tables go to the lookup). Random n=12 was 4,561 chars with an entry a row and the numeral, and is 2,253."
 
 [ablations.root_bindings]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 262, unit = "chars" }
+source = { value = 190, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
