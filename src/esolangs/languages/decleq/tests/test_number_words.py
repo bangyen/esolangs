@@ -10,7 +10,7 @@ from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import measure_run
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 @pytest.mark.parametrize("n", [5, 6, 8])
 def test_number_words_read_past_ignored_inputs(n: int) -> None:
     """Inputs 1 and ``n`` of ``n + 2`` are ignored; a word counts down in a constant."""

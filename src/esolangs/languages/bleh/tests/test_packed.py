@@ -34,7 +34,7 @@ def test_packed_rows(n: int) -> None:
         assert steps <= 12 * n + (2 << k) + joined
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_every_seven_answer_character_is_read_back() -> None:
     """The 128 values include the backslash, escaped, DEL, written ``?``, and ``ÿ``."""
     table = "".join(f"{value:07b}" for value in range(128)).ljust(1024, "0")
