@@ -36,6 +36,13 @@ Errors:
 Decisions:
     * ``?`` peeks its functions and takes the top one on nonzero, and ``(``
       and ``)`` roll as above: the wiki's truth machine and cat need both.
+      The page's Underload table (``!`` is ``[]i?``) reads ``?`` as a pop,
+      so it does not run here.
+    * ``A`` and ``o`` take characters where the page says bytes, as every
+      character interface here; ``B``, ``C`` and ``D`` read the formats
+      above, the page giving none.
+    * Underflow, a zero reciprocal, ``l`` of 0 and overflow halt; the page
+      names only type errors.
     * Arithmetic is exact over Gaussian rationals; ``l``, ``e`` and powers
       other than integer powers of exact numbers use floating point.
     * ``p`` prints a non-integer real as Python's shortest float text,

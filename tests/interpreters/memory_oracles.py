@@ -188,10 +188,8 @@ class _Befunge:
                 return self.number()
             except EOFError:
                 raise RuntimeError from None
-        quotient = abs(b) // abs(a)
-        if (a < 0) != (b < 0):
-            quotient = -quotient
-        return quotient if command == "/" else b - a * quotient
+        # The wiki: "the result of b/a, rounded down".
+        return b // a if command == "/" else b % a
 
     def direction(self, command):
         if command == "?":

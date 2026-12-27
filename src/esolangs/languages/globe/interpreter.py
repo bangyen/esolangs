@@ -44,6 +44,9 @@ Decisions:
       first "undefined behaviour" and has ``?`` read "one byte".
     * The swap after ``?`` covers symbol and state rules alike: the page
       swaps "``0`` and ``1`` replacements" with no exception.
+    * ``?`` reads one character and uses its code point, and ``!`` prints
+      the character whose code point is the counter; the page's bytes agree
+      on ASCII.
     * Blank lines are skipped like comments; the first other line is the
       header.  A rule line's surrounding spaces are dropped.
 """

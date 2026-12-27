@@ -6,6 +6,7 @@ import random
 import pytest
 
 from esolangs.languages.qrain.interpreter import _Machine
+from esolangs.runtime._state import WorkspaceVariant
 from tests.support import workspace_oracle as workspace
 
 _WORKSPACE = workspace.workspace_model(
@@ -13,13 +14,13 @@ _WORKSPACE = workspace.workspace_model(
 )
 
 
-def _read_bits(stdin, consumed):
-    """A byte's bits, low first; none at EOF."""
-    return (
-        [ord(stdin[consumed]) % 256 >> i & 1 for i in range(8)]
-        if consumed < len(stdin)
-        else []
-    )
+def _read(stdin, consumed, pending, queue):
+    """Enqueue the next UTF-8 byte's bits, low first; none at EOF."""
+    if not pending and consumed < len(stdin):
+        pending, consumed = list(stdin[consumed].encode()), consumed + 1
+    if pending:
+        queue.extend(pending[0] >> i & 1 for i in range(8))
+    return consumed, pending[1:]
 
 
 def _model(source, stdin):
@@ -31,6 +32,7 @@ def _model(source, stdin):
     if level:
         return "syntax", [(None, False, "", 0, 0)]
     pc, pointer, queues, outgoing, consumed, output, error = 0, 0, {}, [], 0, "", None
+    pending = []  # UTF-8 bytes of the last character read, not yet enqueued
 
     def view():
         occupied = {*queues, 0, pointer}
@@ -39,7 +41,7 @@ def _model(source, stdin):
         )
         live = tuple(sorted((i, tuple(q)) for i, q in queues.items() if q))
         return (
-            (pc, pointer, live, tuple(outgoing), memory, pc),
+            (pc, pointer, live, tuple(outgoing), memory, pc, tuple(pending)),
             pc == len(source),
             output,
             consumed,
@@ -65,8 +67,7 @@ def _model(source, stdin):
             else:
                 error = "halt"
         elif command == ",":
-            queue.extend(_read_bits(stdin, consumed))
-            consumed = min(consumed + 1, len(stdin))
+            consumed, pending = _read(stdin, consumed, pending, queue)
         elif command == ".":
             outgoing.extend(queue[:8])
             del queue[:8]
@@ -90,15 +91,21 @@ def _model(source, stdin):
     return error, trace
 
 
+def _cursor(row):
+    pending = row[0][-1]
+    return WorkspaceVariant("pending_bytes", (row[-1], pending)) if pending else row[-1]
+
+
 _agrees = workspace.checker(
     _model,
-    (_WORKSPACE, lambda r: (r[0][:2], frozenset(r[0][2]), r[0][3], r[-1])),
+    (_WORKSPACE, lambda r: (r[0][:2], frozenset(r[0][2]), r[0][3], _cursor(r))),
     lambda m: (
         *m.state,
         tuple(sorted(((i, tuple(q)) for i, q in m.queues.items() if q))),
         tuple(m.out),
         tuple(m.memory),
         m.ip,
+        m.pending,
     ),
 )
 
@@ -133,7 +140,7 @@ def check_raw_qrain():
     ]
     assert {error for error, _ in results} == {None, "syntax", "halt"}
     assert any(not trace[-1][1] for error, trace in results if error is None)
-    assert _model(",.", "λ")[1][-1][2] == chr(ord("λ") % 256)
+    assert _model(",.", "λ")[1][-1][2] == chr("λ".encode()[0])
     assert _model("+.+++++++.", "")[1][-1][2] == "\x01"
     _agrees(_Machine, "+.>,", "\x81")
     workspace.check_erasures(_WORKSPACE, _agrees, _Machine, "+.>,", "\x81")

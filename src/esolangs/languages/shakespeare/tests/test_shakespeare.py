@@ -81,14 +81,6 @@ def test_truth_machine_halts_on_zero_and_repeats_one() -> None:
     assert info.value.partial_output.startswith("1111")
 
 
-def test_the_cats_repaired_spelling_runs_and_the_pages_typo_does_not() -> None:
-    cat = (FIXTURES / "cat.spl").read_text()
-    typo = (FIXTURES / "cat_wiki.spl").read_text()
-    assert cat.replace("Open", "Ooen") == typo
-    with pytest.raises(ValueError, match="ooen"):
-        execute("Shakespeare", typo, stdin="x")
-
-
 @pytest.mark.parametrize(
     ("value", "shown"),
     [

@@ -33,6 +33,9 @@ Decisions:
     * A program with no commands halts: the loop has nothing to execute.
     * Non-command characters are ignored; generated programs emit only the
       six command characters.
+    * The tape has the page's default 7 cells; its Turing-completeness
+      section's 5 is not selectable.  ``,`` at EOF raises: the page gives no
+      end value.
 """
 
 from __future__ import annotations

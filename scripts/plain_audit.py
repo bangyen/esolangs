@@ -14,8 +14,9 @@ geometric mean, and at least two of the tables shorter; or at least 10% shorter
 on random tables, which most tables look like and one in 12 is, at the best of
 n=8, 10, 12 and 14, the last built only where the others miss. A
 route that fails both but makes no program longer is timed too, and stays if it
-saves as much in steps to halt. Routes that cover for each other all read 0, so
-drop one and price the rest again.
+saves as much in steps to halt. A route under both stays too if switching it off
+alone makes a ``guard`` program over 5% longer. Routes that cover for each other
+all read 0, so drop one and price the rest again.
 """
 
 from __future__ import annotations
@@ -62,11 +63,14 @@ CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
 #: The most a route may lengthen a benchmark program: 3 of 547 routes lengthened
 #: any, by 3.8% at most (2026-12-25).
 LONGER = 1.05
+#: The arities of the tables no route may lengthen, nor its removal.
+GUARD = (5, 6, 8, 10, 12)
 #: Processor seconds a program may take without a route before it counts as lost.
 SECONDS = 30
 #: The labels that ask ``_job`` for steps, and for the sizes at ``PEAK``.
 STEPS = "steps: "
 AT_PEAK = "peak: "
+GUARDED = "guard: "
 
 
 class _Unwinnable(str):
@@ -143,6 +147,28 @@ def benchmark(n: int) -> dict[str, str]:
         name: "".join("01"[rule(row)] for row in range(1 << n))
         for name, rule in rules.items()
     }
+
+
+def guard(n: int) -> dict[str, str]:
+    """Return the tables no route nor its removal may make over 5% longer.
+
+    The 12, both constants and ``random`` at ``n - 1`` with an input ignored
+    first, in the middle or last.
+
+    Removing Vertical bar's whole rows, which the bar's tables no longer need,
+    made random n=6 12.5% longer and ignored-input tables at n=8 12% and 31%.
+    """
+    rest, low = benchmark(n - 1)["random"], n // 2
+    return (
+        benchmark(n)
+        | {"zero": "0" * (1 << n), "one": "1" * (1 << n)}
+        | {
+            f"ignored {at}": "".join(
+                rest[row >> at + 1 << at | row & (1 << at) - 1] for row in range(1 << n)
+            )
+            for at in (0, low, n - 1)
+        }
+    )
 
 
 def random_tables(n: int) -> dict[str, str]:
@@ -254,12 +280,18 @@ def steps(name: str, program: esolangs.Artifact, table: str) -> int:
 
 
 def measure(
-    name: str, routes: Routes, *, timed: bool = False, peak: bool = False
+    name: str,
+    routes: Routes,
+    *,
+    timed: bool = False,
+    peak: bool = False,
+    guarded: bool = False,
 ) -> Sizes:
     """Return the benchmark programs' sizes, ``routes`` off; those lost are left out.
 
     ``timed`` returns their steps instead, nothing for an interpreter without them;
-    ``peak`` the random tables' sizes at ``PEAK``, nothing past the input limit.
+    ``peak`` the random tables' sizes at ``PEAK``, nothing past the input limit;
+    ``guarded`` the ``guard`` tables' sizes.
     """
     if timed and not esolangs.describe(name).steppable_to_answer:
         return {}
@@ -267,9 +299,9 @@ def measure(
     found: Sizes = {}
     signal.signal(signal.SIGVTALRM, _expire)
     with without(name, routes):
-        for n in (PEAK,) if peak else ARITIES:
-            tables = {} if peak else benchmark(n)
-            if not timed:
+        for n in GUARD if guarded else (PEAK,) if peak else ARITIES:
+            tables = guard(n) if guarded else {} if peak else benchmark(n)
+            if not timed and not guarded:
                 tables |= random_tables(n)
             for family, table in tables.items():
                 signal.setitimer(signal.ITIMER_VIRTUAL, SECONDS)
@@ -368,7 +400,12 @@ def _job(job: tuple[str, str, tuple[str, ...]]) -> tuple[str, str, Sizes | str]:
     try:
         chosen = {route: routes[route] for route in off}
         timed, peak = label.startswith(STEPS), label.startswith(AT_PEAK)
-        return name, label, measure(name, chosen, timed=timed, peak=peak)
+        guarded = label.startswith(GUARDED)
+        return (
+            name,
+            label,
+            measure(name, chosen, timed=timed, peak=peak, guarded=guarded),
+        )
     except Exception as exc:
         return name, label, repr(exc)[:90]
 
@@ -380,7 +417,8 @@ def _under(by_route: Mapping[str, Sizes | str]) -> list[str]:
         route
         for route, off in by_route.items()
         if isinstance(on, dict) and isinstance(off, dict)
-        if route and route not in CANONICAL and not route.startswith(STEPS)
+        if route and route not in CANONICAL
+        if not route.startswith((STEPS, GUARDED))
         if not clears(on, off)
     ]
 
@@ -396,9 +434,23 @@ def faster(by_route: Mapping[str, Sizes | str], route: str) -> bool:
     return isinstance(on, dict) and isinstance(off, dict) and hastens(on, off)
 
 
+def guards(by_route: Mapping[str, Sizes | str], route: str) -> bool:
+    """Say whether switching ``route`` off loses or lengthens a ``guard`` program."""
+    on, off = by_route.get(GUARDED), by_route.get(GUARDED + route)
+    return (
+        isinstance(on, dict)
+        and isinstance(off, dict)
+        and any(key not in off or off[key] > LONGER * on[key] for key in on)
+    )
+
+
 def failing(by_route: Mapping[str, Sizes | str]) -> list[str]:
-    """Return the routes that stay neither for their size nor for their steps."""
-    return [route for route in _under(by_route) if not faster(by_route, route)]
+    """Return the routes that stay neither for their size, their steps nor a guard."""
+    return [
+        route
+        for route in _under(by_route)
+        if not faster(by_route, route) and not guards(by_route, route)
+    ]
 
 
 def price(names: list[str], jobs: int) -> dict[str, dict[str, Sizes | str]]:
@@ -439,6 +491,13 @@ def price(names: list[str], jobs: int) -> dict[str, dict[str, Sizes | str]]:
                 (name, STEPS + r, (r,) if r else ()) for r in slow and ["", *slow]
             ]
         run(timed)
+        guarding: list[tuple[str, str, tuple[str, ...]]] = []
+        for name, by_route in found.items():
+            low = failing(by_route)
+            guarding += [
+                (name, GUARDED + r, (r,) if r else ()) for r in low and ["", *low]
+            ]
+        run(guarding)
         together = []
         for name, by_route in found.items():
             under = tuple(failing(by_route))
@@ -514,14 +573,19 @@ def main(argv: list[str] | None = None) -> int:
         on = by_route.pop("")
         print(name)
         for route, off in by_route.items():
-            if route.startswith(STEPS) and isinstance(off, dict):
+            if route.startswith((STEPS, GUARDED)) and isinstance(off, dict):
                 continue
             if isinstance(on, str) or isinstance(off, str):
                 print(f"  {route:32} ERROR {off if isinstance(off, str) else on}")
                 bad = True
                 continue
             ratio, shorter = compare(on, off)
-            kept = route in CANONICAL or clears(on, off) or faster(by_route, route)
+            kept = (
+                route in CANONICAL
+                or clears(on, off)
+                or faster(by_route, route)
+                or guards(by_route, route)
+            )
             bad |= not kept
             gone = len(lost(on, off))
             print(
@@ -529,6 +593,7 @@ def main(argv: list[str] | None = None) -> int:
                 + f"; random {randomly(on, off):.3f}"
                 + f", {gone} programs lost" * bool(gone)
                 + _speed(by_route, route)
+                + "; off, a guard program over 5% longer" * guards(by_route, route)
                 + ("" if kept else ": UNDER THE BAR")
             )
         tables = [f"{i:0{1 << n}b}" for n in (1, 2) for i in range(1 << (1 << n))]

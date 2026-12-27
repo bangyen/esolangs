@@ -99,9 +99,13 @@ class TestBFStack:
         from esolangs.languages.bfstack.tests.oracle_checks import check_raw_bfstack
 
         check_raw_bfstack()
-        for code in (".", ">]", "<", "+", "-"):
+        for code in (".", "]", ">+]", "<", "+", "-"):
             with pytest.raises(HaltError):
                 run_and_capture(code)
+
+    def test_an_unopened_close_falls_through_on_a_zero_top(self) -> None:
+        """Page: "] jumps to corresponding [ if the top of the stack isn't 0"."""
+        assert run_and_capture(">]+.") == "\x01"
 
     def test_cells_wrap_at_a_byte(self) -> None:
         """+ and - wrap modulo 256, in both directions."""

@@ -52,6 +52,12 @@ Decisions:
       modifiers may additionally not be error checked"), so a failing guard
       hides a modified ``start`` or a misordered modifier; only the 4000
       character limit is checked first.
+    * A number literal is digits with an optional ``.digits``; ``0-5``
+      writes a negative, as the page's brainfuck interpreter does.
+    * Division or remainder by zero, and any result that is not finite,
+      halt: the page gives nums no infinity or NaN.
+    * A num prints as an integer when whole, else as the shortest
+      round-tripping decimal; ``N(e)`` names use the same text.
     * ``||`` and ``&&`` evaluate every comparison; the page names no
       short circuit.
     * Lines are stripped of surrounding whitespace; the page's code blocks

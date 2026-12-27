@@ -13,12 +13,14 @@ lane for each kind of pair the last input picks from, both constants sharing one
 rows, ``7.5T + 165`` cells, and wins from three essential inputs.
 :func:`_shared_lanes`, two such rings, lays half a table each side of three lane
 rows, the first input picking one: 8 rows, about ``6.2T`` cells, and wins at n=8
-on some random tables and from n=9 on all.  Where ignored ones scatter
+on some random tables and from n=9 on all.  :func:`_four_quarters` stacks two
+rings each side of four lane rows, the first two inputs picking a quarter: 13
+rows of about ``0.42T`` columns, and wins from n=11.  Where ignored ones scatter
 :func:`_nested` may win: a last gadget under the table's countdown and the ring
 below (:func:`_doubling_ring`), 8 rows, ``8.6T + 200`` cells.
 Equal subtables may merge in twos on the way to a shorter lookup
 (:func:`_merged_rails`): ``a < b`` on six bits each takes 18,220 cells, a random
-table 25,808 (2026-12-26).
+table 23,595 (2026-12-26).
 
 Constants read a full input rotation, clear the accumulator and emit the seven
 answer bits on a closed two-column ring.  A ``width`` exceeded rotates a stack
@@ -28,7 +30,7 @@ table into strips the first inputs select (:func:`_clockwise_banded`): n=8
 random 272 -> 174 on a side, n=9 528 -> 270.
 Size:
     O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,004 chars,
-    n=10 random 1847: 6,716 chars, n=12 random 1847: 25,740 chars;
+    n=10 random 1847: 6,716 chars, n=12 random 1847: 23,383 chars;
     n=8 parity: 757 chars, n=8 and: 1,125 chars.
 """
 
@@ -49,6 +51,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.clockwise.quarters import four_quarters
 from esolangs.runtime._program import Program
 
 # The ring's own columns: 3 descends at the start, 2 climbs into the first
@@ -450,9 +453,23 @@ def _there_and_back(table: str, total: int, used: list[int]) -> str | None:
     grid.lay(east + 3, 2, "RS" + skipped)
     for row in range(3):
         grid.lay(corner, row, "R")
-    # Two such rings, a half table each, may share their lanes.
+    # Two such rings, a half table each, may share their lanes, or four.
     found = [grid.render(), _shared_lanes(table, total, used)]
+    least = min(grid_area(p) for p in found if p)
+    found.append(_four_quarters(table, total, used, least))
     return min(filter(None, found), key=lambda p: (grid_area(p), len(p)))
+
+
+def _four_quarters(table: str, total: int, used: list[int], area: int) -> str | None:
+    """Return :func:`four_quarters` unless it cannot beat ``area``.
+
+    Its 13 rows need 3 columns a pair of a quarter and about 100 for the ends,
+    so it is not placed below n=10.  None unless every input is used: a round
+    always reads as much.
+    """
+    if len(used) < total or total < 5 or 13 * (3 * len(table) // 8 + 100) >= area:
+        return None
+    return four_quarters(table)
 
 
 # Lane rows of the two halves: the upper's as in :func:`_there_and_back`, the

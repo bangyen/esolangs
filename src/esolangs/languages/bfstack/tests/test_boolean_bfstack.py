@@ -44,9 +44,9 @@ def test_the_byte_index_does_not_wrap() -> None:
             assert io.getvalue() == table[row]
 
 
-def test_every_pattern_of_four_rows_has_one_code() -> None:
-    places = [at for at in range(17) if at != 8]
-    assert len({generator._PATTERNS[at : at + 4] for at in places}) == 16
+def test_every_pattern_of_two_rows_has_one_code() -> None:
+    for cycle in generator._CYCLES:
+        assert len({cycle[at : at + 2] for at in range(4)}) == 4
 
 
 @pytest.mark.medium
@@ -64,7 +64,7 @@ def test_every_code_of_every_group_is_reached() -> None:
         inputs = len(table).bit_length() - 1
         program = generator._popped(*input_weights(table, inputs))
         assert program is not None
-        assert "[<]<" in program
+        assert "++[<++]<" in program or "--[<--]<" in program
         assert _evaluate("bfstack", program, inputs=inputs) == table
 
 

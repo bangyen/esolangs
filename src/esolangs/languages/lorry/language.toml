@@ -7,6 +7,7 @@ admitted = 2026-12-02T23:00:00+00:00
 
 [catalogue]
 folding_constant_local = "_changes"  # one guard withdraws a run of rows that answer alike
+folding_ignored_read = "a table of eight essential inputs takes the chunks, whose cost at n=8 is 5 chars over the seven-input lookup; one ignored input leaves seven and costs its test, 35 at most: at n=9 39 against 552 for a real one, at n=10 122 against 981"
 
 [ablations]
 version = 1
@@ -15,7 +16,7 @@ archive_context = {}
 [ablations.change_rides_guard_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1519, unit = "chars" }
+source = { value = 1338, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -26,7 +27,7 @@ notes = "each answer change rides the first guard past its row: the guard carrie
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3201, unit = "chars" }
+source = { value = 2907, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
@@ -38,7 +39,7 @@ notes = "the 16-row chunked lookup races the unary chain from e = 9 (it was alon
 [ablations.gray_levels_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 17362, after = 7948, unit = "chars" }
+source = { before = 17362, after = 7612, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -64,7 +65,7 @@ notes = "Every table paid its full row index, 2^e values. Inputs the table canno
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14130, after = 7948, unit = "chars" }
+source = { before = 14130, after = 7612, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -77,7 +78,7 @@ notes = "Each chunk was written on a round trip whose way back did nothing, two 
 kind = "replay"
 baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10972, after = 7948, unit = "chars" }
+source = { before = 10972, after = 7612, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -90,14 +91,14 @@ notes = "A trip loaded a unit of fuel at home for each step, and moved each digi
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 8988, after = 7948, unit = "chars" }
+source = { before = 8988, after = 7612, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "A trip started at home or on a depot of fuel past the far end, and paid 11 characters for its test and first fuel. It now starts on the index: a unit there is also the trip's fuel, 6 characters with the brackets, so a trip of 16 digits is 46 characters for 50. The index was added at both ends by every input; it is added at depot 1 and one loop carries half of it across. Three random tables at n=12: 9,019, 9,016 and 8,963 -> 7,952, 7,966 and 7,886 (0.882, 0.884, 0.880), n=14 0.912, n=10 0.866; the 12 benchmark tables 0.959, none longer. 940 rows of the route at n=8 to 14 right, 520 of them with ignored inputs. Script: notes/lorry-units/."
+notes = "A trip started at home or on a depot of fuel past the far end, and paid 11 characters for its test and first fuel. It now starts on the index: a unit there is also the trip's fuel, 6 characters with the brackets, so a trip of 16 digits is 46 characters for 50. The index was added at both ends by every input; it is added at depot 1 and one loop carries half of it across. Three random tables at n=12: 9,019, 9,016 and 8,963 -> 7,952, 7,966 and 7,886 (0.882, 0.884, 0.880), n=14 0.912, n=10 0.866; the 12 benchmark tables 0.959, none longer. 940 rows of the route at n=8 to 14 right, 520 of them with ignored inputs. Script: notes/lorry-units/. 2026-12-26: the tank counts the stock passes, a pass spending exactly the fuel it takes, so no depot holds the count: 7,948 -> 7,612; random n=8 0.883, n=10 0.906, n=12 0.959; never longer (notes/size-round-4/lorry/)."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -119,7 +120,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3201
+size = 2907
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -128,7 +129,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 7948
+size = 7612
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"

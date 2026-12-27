@@ -27,8 +27,9 @@ from tests.support.generator_support import assert_proved_resource_cap, generato
 from tests.support.witness_tables import dense, parity
 
 #: Arities probed, smallest first; routes switch with size (Inject shares
-#: only through n=4, Back only from n=6).
-_ARITIES = (4, 5, 6, 8, 11)
+#: only through n=4, Back only from n=6, Markont only where its 128-row chunk
+#: is a quarter of the table, n=9).
+_ARITIES = (4, 5, 6, 8, 9, 11)
 _BAR = 0.90
 
 

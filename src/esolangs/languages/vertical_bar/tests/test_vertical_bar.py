@@ -95,6 +95,7 @@ def _ours(code: str, steps: int) -> tuple[int, tuple[int, ...]]:
     return ran, (y, x, heading, pointer, ones)
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     rng = random.Random(1221)
     caught = 0

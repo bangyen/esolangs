@@ -9,7 +9,12 @@ from typing import IO, TYPE_CHECKING, cast
 
 from esolangs.artifacts import Artifact, ProgramArtifact, TemplateArtifact
 from esolangs.compressed import CompressedText, _freeze_compressed
-from esolangs.exceptions import ArgumentError, EsolangError, ProgramError
+from esolangs.exceptions import (
+    ArgumentError,
+    EsolangError,
+    ExecutionBudgetError,
+    ProgramError,
+)
 from esolangs.outcomes import (
     _is_acquisition_failure,
     _remember_acquisition_failure,
@@ -153,7 +158,9 @@ def _read_container(
         if _has_backing_type(value, bytes):
             return bytes.__bytes__(value), None
     except (OSError, TypeError, ValueError) as exc:
-        if _is_acquisition_failure(exc):
+        # A timeout is a TimeoutError: one that lands mid-read was wrapped as
+        # "cannot read the program" (weekly run 51896846788).
+        if _is_acquisition_failure(exc) or isinstance(exc, ExecutionBudgetError):
             raise
         if reading_stream and isinstance(exc, EsolangError):
             _remember_acquisition_failure(exc)

@@ -29,6 +29,10 @@ Decisions:
     history. An odd final output nybble is padded with a low zero. The
     wiki's shorter ASCII decrement tests X, so input @ prints O under
     the stated instructions. The longer example prints the preceding ?.
+    ``?`` at EOF and removing from an empty deque are errors; the page
+    gives neither a value. A label is its nybble string (``1`` and ``01``
+    differ), defined once per scope, and a named bracket is called only
+    from its own scope; the page forbids only jumps "into or out of" one.
 """
 
 from __future__ import annotations

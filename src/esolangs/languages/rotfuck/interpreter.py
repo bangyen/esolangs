@@ -29,6 +29,13 @@ Decisions:
     * ``<`` at the leftmost cell grows the tape a zero cell on the left (the
       spec says nothing about the left edge, so a cell left of the start is
       allowed).
+    * A jump resumes at partner + 1, not on the partner, which would rotate
+      once more: ``+[-.`` prints 1 then 0, not 1 then 1.  The page says only
+      "jump back to the matching ``[``".
+    * The tape is plain Brainfuck's, 8-bit, so ``,`` stores a code point
+      mod 256 though the page prints "the Unicode character"; ``,`` at EOF
+      raises; an unbalanced source runs until a partnerless bracket fires.
+      The page fixes none of these.
 """
 
 from collections.abc import Mapping

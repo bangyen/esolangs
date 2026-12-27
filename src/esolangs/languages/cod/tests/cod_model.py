@@ -86,6 +86,8 @@ class _Pond:
             return None, [(at, heading, int(tokens.pop(0)))], []
         if char == "+":
             ways = self.around(at, heading)
+            if len(ways) == 1:
+                ways.append(-heading)
             # Copies act in compass order from north, which orders their prints.
             copies = [(at, d, value) for d in _NAMES if d in ways]
             return (None if len(ways) == 2 else "syntax"), copies, []

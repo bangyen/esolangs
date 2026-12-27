@@ -18,6 +18,7 @@ Decisions:
       answer is the last bit removed, as for Bitwise Cyclic Tag.
     * ``0x`` on an empty queue enqueues nothing: no first bit is 1.
     * A program with no instruction halts at once; its loop has no step to run.
+    * Whitespace is ignored anywhere, even inside an instruction.
 """
 
 from __future__ import annotations

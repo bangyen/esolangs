@@ -11,7 +11,7 @@ from esolangs.generation.projection import signed_sums
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
     entries = "".join("+>" if entry == "1" else ">" for entry in table)
-    reads = "".join(",[+" + ">" * (1 << k) + "],,,,,,," for k in reversed(range(n)))
+    reads = "".join(",[" + ">" * (1 << k) + "],,,,,,," for k in reversed(range(n)))
     back = "<" * (len(table) + 1)
     # An opening move only relabels cells.
     return (entries + ">" + reads + back + ";[+];;;+;;+;;").lstrip(">")

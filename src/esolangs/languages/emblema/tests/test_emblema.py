@@ -166,6 +166,7 @@ def test_every_cell_of_held_answers_is_reached(held: int) -> None:
         assert _final(source, swap_values=False) == (int(table[row]),) * 2
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-03) agrees on random, mutated and generated programs."""
     examples = [

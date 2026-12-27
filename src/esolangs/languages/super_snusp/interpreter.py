@@ -21,6 +21,14 @@ Errors:
     ArgumentError: An ``@`` token that is not an integer.
     HaltError: Invalid stack/arithmetic operations (an empty stack read,
         zero divisor, negative shift, bad root).
+
+Decisions:
+    * Leaving the grid halts quietly.
+    * Of several ``"``, the first in row-major order starts.
+    * ``=`` draws from the inclusive range.
+    * ``]`` shifts right by the stack top, flooring for negatives.
+    * Characters outside the command table are no-ops.
+    * Cells are unbounded signed integers.
 """
 
 from __future__ import annotations

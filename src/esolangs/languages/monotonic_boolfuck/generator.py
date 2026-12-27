@@ -15,9 +15,9 @@ whose halves are equal is consumed untested; both read the 1 on the entry
 cell's left, ``<`` then eight ``,`` a byte then ``>``.
 A constant table from two inputs loops over a 1 an input instead.
 
-The first inputs can instead shift the pointer, from where a tree over the last
-writes one word of rows; the row's cell is then the same for every shift
-(:func:`_words`): n=12 random 1847 11,151 -> 7,377 chars.
+A tree over the first inputs can instead write one word of rows, which the last
+inputs walk to the row's cell (:func:`_words`): n=12 random 1847 11,151 -> 7,377
+chars; walked over blank cells, with no ruler set and none walked back, 7,051.
 A sum of the inputs, of either sign, that decides the table jumps over a flat
 tape of the outputs (n=12 majority 8,096 -> 224 chars, 2026-12-26).  A negative weight
 jumps on a 0, each such input ``_SHIFT`` entries further on both.
@@ -25,8 +25,8 @@ Where few states read the inputs one at a time, a loop walks them
 (:mod:`.walk`): n=12 two adjacent ones 10,229 -> 306 chars (2026-12-26).
 
 Size:
-    at most 2T + O(sqrt T) chars in T = 2^n (words); n=4 parity: 124 chars,
-    n=12 random 1847: 7,377 chars, n=16 parity: 276 chars.
+    at most 2T + O(sqrt T) chars in T = 2^n (words); n=4 parity: 121 chars,
+    n=12 random 1847: 7,051 chars, n=16 parity: 276 chars.
 """
 
 from collections.abc import Sequence
@@ -128,35 +128,38 @@ def _flat_tape(weights: Sequence[int], indexed: str) -> str:
 
 
 def _words(table: str, used: Sequence[int], total: int) -> str:
-    """Shift a word of rows by the first inputs, and read it where it is fixed.
+    """Write a word of rows by a tree over the first inputs; the last move to the row.
 
-    ``table`` is over the ``used`` of ``total`` inputs.  An input 1 of the first
-    ``k`` moves right over as many cells as it weighs and sets them, so 1s lead
-    back to the start.  From there a tree over the others writes the ``2**k`` rows
-    they leave open, the last first, on blank cells.  Its arms stop as far right of
-    their words, so one path goes back to those 1s, along them to the 0 before the
-    start, and to the cell every shift leaves the row on.
+    ``table`` is over the ``used`` of ``total`` inputs.  A tree over the first
+    ``h = n - k`` writes its leaf's ``2**k`` rows in order on blank cells: every
+    word starts ``2h`` cells right of the root and every arm ends ``2**k + h``
+    cells past that.  An input 1 of the last ``k`` then moves right over blank
+    cells as far as it weighs, so one fixed path left lands on the row's cell.
     """
     n = len(used)
-    # Balance the tree's 20 or so characters a node against five a shifted cell.
-    k = min(n, (n + 3) // 2)
+    # Balance the tree's 20 or so characters a node against the rail's per input.
+    k = min(n, n // 2 + 2)
     size, high = 1 << k, n - k
     ignored = ["," * (8 * (b - a - 1)) for a, b in pairwise([-1, *used, total])]
     # The cell left of each read is a 1, which swallows bits.
     gaps = [f"<{commas}>" if commas else "" for commas in ignored]
 
-    def arm(depth: int, low: int) -> str:
+    def arm(depth: int, index: int) -> str:
         if depth == high:
-            rows = table[low :: 1 << high]
-            return rows[::-1].replace("0", ">").replace("1", "1>")
-        zero, one = arm(depth + 1, 2 * low), arm(depth + 1, 2 * low + 1)
-        return f"{gaps[k + depth]}{_READ}[>>{one}]>[>{zero}>]"
+            rows = table[index * size : (index + 1) * size]
+            return rows.replace("0", ">").replace("1", "1>")
+        zero, one = arm(depth + 1, 2 * index), arm(depth + 1, 2 * index + 1)
+        return f"{gaps[depth]}{_READ}[>>{one}]>[>{zero}>]"
 
-    shift = "".join(
-        f"{gaps[i]},<,,,,,,,>[>{'1>' * ((size >> i + 1) - 1)}]" for i in range(k)
+    # A read's padding bits set the cell left of the rail, which only moves
+    # right; with no tree that cell would be the last row's.
+    text = "1>" + arm(0, 0) + (">" if high == 0 else "")
+    text += "".join(
+        f"{gaps[high + i]},<,,,,,,,>[{'>' * (size >> i + 1)}]" for i in range(k)
     )
-    back = "<" * (size + 3 * high + 1) + "[<]>" + ignored[-1]
-    text = f"1>{shift}{arm(0, 0)}{back}{'>' * (size + 2 * high)}{_WORD_PRINT}"
+    if ignored[-1]:
+        text += f"<{ignored[-1]}>"
+    text += "<" * (size + high + (high == 0)) + _WORD_PRINT
     while "><" in text:
         text = text.replace("><", "")
     return text

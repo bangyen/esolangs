@@ -43,7 +43,10 @@ def bfstack(code: str, stdin: str, cap: int = 64) -> list[StackObservation]:
         if pc == len(code):
             break
         command = code[pc]
-        if (command in "<+-.[" and not stack) or (command == "]" and not loops):
+        # An unopened ] falls through on a zero top: it jumps only "if the
+        # top of the stack isn't 0".
+        unopened = command == "]" and not loops and not (stack and not stack[-1])
+        if (command in "<+-.[" and not stack) or unopened:
             error = "halt"
         elif command == "," and consumed == len(stdin):
             error = "input"
@@ -69,7 +72,7 @@ def bfstack(code: str, stdin: str, cap: int = 64) -> list[StackObservation]:
                         error = "syntax"
                     else:
                         pc += span
-            elif command == "]":
+            elif command == "]" and loops:
                 pc = loops.pop() - 1
             if not error:
                 pc += 1

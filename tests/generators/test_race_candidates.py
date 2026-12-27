@@ -141,7 +141,6 @@ def test_forced_race_candidates_answer(name: str) -> None:
                 keyed = site in races.keyed
                 with forced(races, site, index):
                     for table in spread(reached, _KEYED) if keyed else reached:
-                        races.clear()
                         rows = _KEYED_ROWS if keyed else None
                         row = _wrong_row(name, table, options, rng, rows)
                         assert row is None, (name, options, site, index, row, table)

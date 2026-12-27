@@ -31,9 +31,10 @@ Decisions:
     * The page's truth machine ``?(LO(LO)1)0`` prints ``0`` and halts on
       ``0`` and prints ``1`` forever on ``1``; its infinite loop ``LI(LI)``
       never halts.
-    * A bare ``1`` or ``0`` heading the expression prints its bit and
-      continues as ``I``: the truth machine's 0 branch reaches a bare ``0``,
-      and a truth machine prints ``0`` there.
+    * A bare ``1`` or ``0`` prints its bit and continues as ``I`` wherever
+      the reduction reaches it, an argument of a stuck head included
+      (``C10`` prints ``10``): the truth machine's 0 branch reaches a bare
+      ``0``, and a truth machine prints ``0`` there.
     * At EOF ``? x y`` continues as ``I``, as the page states from revision
       206092.
     * Once the head has too few arguments, its arguments are normalized left
@@ -42,6 +43,9 @@ Decisions:
     * Only the special-combinator I/O is implemented; the page lets the user
       choose it over Crazy J-style I/O, and its examples use it.
     * Bits are ``0``/``1`` characters; the page gives no framing.
+    * The page gives no way to pick a syntax: a backtick or a lowercase
+      letter selects Unlambda syntax, and whitespace is ignored in both.
+    * A newline ends the input, so bits after it are never read.
 """
 
 from __future__ import annotations

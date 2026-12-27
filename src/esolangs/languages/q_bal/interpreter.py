@@ -53,6 +53,12 @@ Decisions:
     * Declarations are lines: the queue-of-queues example's ``; - 3`` on
       line 5 returns to ``y = 'in``, line 3, after ``QQ x`` and ``Q y``.  A
       function block is one line of the program it sits in.
+      ``.P`` directives are not lines; the page excludes only blank lines
+      and comments.
+    * The run halts once the main ``;``'s top passes the last line, though
+      other line numbers may wait behind it.
+    * The page gives ``in`` and ``out`` "a number" in "numerical format":
+      one decimal integer a line.
     * The order of operations is taken literally, "^ \ / | + -", one level
       each, so ``a - b + c`` is ``a - (b + c)``; equal operators group left.
       Comparisons bind loosest, as the relative-branch examples parenthesize
@@ -76,10 +82,13 @@ Decisions:
       expression or a prefixed queue (``x = 5``, ``x = *y``).
     * A literal is a queue, so attaching one attaches its top: ``{1,2} -> x``
       appends 1.  Appending every element is the other reading.
-    * ``F name`` takes a body only when a lone ``F`` closes it before the
-      next ``F name``; otherwise it declares a function with no code.  The
-      page declares one as "F func_name" and its code is "the only part
-      that can be initialized".
+    * ``F name`` takes a body only when a lone ``F`` closes it; otherwise it
+      declares a function with no code.  The page declares one as "F
+      func_name" and its code is "the only part that can be initialized".
+    * Blocks nest, as "Any statement valid outside a function is valid
+      inside a function"; the page does not say how they close, so a lone
+      ``F`` closes the nearest open ``F name`` before it.  A function
+      declared in a function is local to that call, like its variables.
     * A top below 1 runs no statement, then the end statement in force at
       line 1: "0 -> ;" "will reset program execution to the beginning".
     * The GCD rule between Q and QQ: "the excess is put onto the top of
@@ -720,7 +729,9 @@ class _Machine:
         if _code_id(body) not in self.heap:
             return
         if any(frame.body == body for frame in self.frames) or any(
-            isinstance(obj, _Func) and obj.body == body for obj in self.main.values()
+            isinstance(obj, _Func) and obj.body == body
+            for frame in self.frames
+            for obj in frame.names.values()
         ):
             return
         del self.heap[_code_id(body)]
@@ -735,8 +746,6 @@ class _Machine:
         """Bind ``name`` afresh, reusing its old queues when the kind matches."""
         old = frame.names.get(name)
         if typ == "F":
-            if frame.func is not None:
-                raise HaltError("a function cannot declare another function")
             if self.heap.pop(_code_id(body), None) is not None:
                 self.bodies[body] = self.templates[body]
             if isinstance(old, _Func):
@@ -851,6 +860,9 @@ class _Machine:
             for obj in top_frame.names.values():
                 if isinstance(obj, _Queue):
                     del self.heap[obj.qid]
+                else:
+                    del self.heap[obj.inp], self.heap[obj.out]
+                    self._discard_body(obj.body)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

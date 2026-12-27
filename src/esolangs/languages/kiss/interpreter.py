@@ -33,6 +33,8 @@ Decisions:
       Hakerh400's other I/O calculus, frames its bits the same way.
     * The single-bit cat ``S (K K) (S K)`` echoes its bit and exits 0.
     * The nonzero exit code is 1.
+    * A read past the end of input raises: the page gives no EOF rule, and
+      no bit value can stand for one.
 """
 
 from __future__ import annotations

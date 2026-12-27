@@ -225,6 +225,7 @@ def test_output_retry_uses_the_same_number() -> None:
     [
         (".M ONE 1", ProgramError),  # directives are never exercised
         ("Q x\nF", ProgramError),  # a lone F with no open block
+        ("F f\nF g\nF\nF\n-> f\n-> g", HaltError),  # g is local to f's call
     ],
 )
 def test_errors(code: str, error: type[Exception]) -> None:
@@ -241,6 +242,9 @@ def test_errors(code: str, error: type[Exception]) -> None:
         # "F func_name" declares a function; a body needs its closing F.
         ("F f\n9 -> out", "", "9\n"),
         ("F f\n1 -> out\nF g\n2 -> out\nF\n7 -> g\ng -> out", "", "1\n2\n"),
+        # "Any statement valid outside a function is valid inside a function";
+        # a lone F closes the nearest open block, and a nested one is local.
+        ("F f\nF g\n5 -> :out\nF\n-> g\n6 -> :out\nF\n-> f\n-> f", "", "5\n6\n" * 2),
         # The GCD rule's "excess is put onto the top of the queue".
         ("QQ x\nQ y = {1}\n*$y -> x\nx -> out", "", "1\n"),
         ("QQ x\n5 -> x\n{6} -> x\nx \\ 2 -> out\nQ y = x\ny -> out", "", "10\n6\n"),
@@ -292,6 +296,7 @@ def test_the_string_table_answers_every_row() -> None:
         assert _out(code, "\n".join(f"{row:09b}") + "\n").strip() == table[row]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
     examples = [_STRINGS, _SQUARE + "7 -> square\nsquare -> out"]

@@ -84,6 +84,7 @@ def test_whitespace_is_ignored_and_parse_errors_are_named() -> None:
         run("`kkk", ScriptedIO())
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-03) agrees on random, mutated and generated programs."""
     examples = [

@@ -5,87 +5,161 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Counting-gap size work
 
-Worst of three random tables' size over `T / log2(A)`
-([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
-generator emits; 2D languages and images count area.  Measured 2026-12-25 with
-`notes/counting/gap_area.py` on 106 generators, median 3.8 at n=12.  The top 26,
-n=12 / n=14 / a row added between them (the growth in size over the growth in the
-floor: fixed overhead drops out, so this is what a better table layout can lower; a
-change of route between n=12 and n=14 distorts it):
+Worst of three random tables' size over a counting floor, n=12 / n=14 / a row added
+between them (the growth in size over the growth in the floor: fixed overhead drops
+out, so this is what a better table layout can lower; a change of route between n=12
+and n=14 distorts it). Alphabet: the floor `T / log2(A)`
+([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the generator
+emits; 2D languages and images count area. Syntax: `max(T / log2(A), T / C)`, C the
+bits a character a valid program can carry, only where a script in
+`notes/counting/grammar/` counts every program that could compute the table (it may
+overcount, never leave one out) and an audit found it sound (2026-12-26,
+`notes/size-fresh-eyes/floors/`). Measured 2026-12-26 with `notes/counting/gap_area.py`
+on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), and in size round 4
+on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and in size
+round 5 on eight more (`notes/size-round-5/`, after its builds), and in size round 6 on
+ten more (`notes/size-round-6/`, after its builds), ranked by the syntax gap where there
+is one:
 
-| Language | Gap | Language | Gap |
+| Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
-| Line | 1,114 / 1,018 / 986 | Suffolk | 8.4 / 7.7 / 7.5 |
-| COD | 149 / 144 / 143 | Markont | 8.1 / 7.8 / 7.7 |
-| SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | cheeseburger | 8.0 / 5.7 / 4.9 |
-| BrainIf | 21.1 / 16.7 / 15.3 | StackFlow | 7.9 / 6.2 / 5.6 |
-| Clockwise | 20.0 / 19.7 / 19.6 | Backstroke | 7.8 / 7.0 / 6.7 |
-| Shakespeare | 20.0 / 16.1 / 14.9 | Malbolge | 7.0 / 5.4 / 4.9 |
-| Chicken | 13.6 / 11.7 / 11.0 | artppeice | 6.5 / 3.8 / 2.9 |
-| Collatz Multiverse | 13.5 / 9.3 / 8.6 | Tubes | 6.4 / 5.7 / 5.4 |
-| Blindfolded Arithmetic | 9.6 / 9.0 / 8.7 | Circuit Diagram | 6.2 / 3.9 / 3.2 |
-| Bifunge | 9.3 / 7.7 / 7.2 | 2D-Reverse | 6.0 / 5.2 / 5.0 |
-| Bitdeque | 9.1 / 7.1 / 6.5 | Quassaunt | 5.7 / 2.4 / 1.3 |
-| Vines | 8.6 / 6.9 / 6.3 | Back | 5.4 / 4.9 / 4.8 |
-| OwO | 8.5 / 7.6 / 7.4 | bit~ | 5.3 / 4.9 / 4.7 |
+| Line | 1,081 / 995 / 966 | | |
+| COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
+| Clockwise | 18.3 / 17.5 / 17.2 | | |
+| 67tag | 15.5 / 15.4 / 15.4 | | |
+| Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
+| cheeseburger | 8.0 / 5.7 / 4.9 | | |
+| StackFlow | 7.9 / 6.2 / 5.6 | | |
+| Backstroke | 7.8 / 7.0 / 6.7 | | |
+| Markont | 8.1 / 7.8 / 7.7 | 7.46 / 7.13 / 7.02 | `markont.v2.py`, `markont_check.v2.py` |
+| Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
+| Malbolge | 7.0 / 5.4 / 4.9 | | |
+| OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
+| artppeice | 6.5 / 3.8 / 2.9 | | |
+| Tubes | 6.4 / 5.7 / 5.4 | | |
+| Suffolk | 8.4 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
+| Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
+| 2D-Reverse | 6.0 / 5.2 / 5.0 | | |
+| Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
+| BrainIf | 21.1 / 16.7 / 15.3 | 5.8 / 4.9 / 4.5 | `brainif.py`, `brainif_check.py` |
+| Quassaunt | 5.7 / 2.4 / 1.3 | | |
+| Back | 5.4 / 4.9 / 4.8 | | |
+| bit~ | 5.3 / 4.9 / 4.7 | | |
+| Vertical bar | 5.1 / 4.2 / 4.0 | | |
+| REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
+| Caballo | 4.9 / 4.7 / 4.7 | | |
+| LaserFuck | 4.9 / 4.1 / 3.9 | | |
+| Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
+| Lorry | 4.8 / 3.8 / 3.4 | | |
+| Boolfuck | 4.8 / 4.5 / 4.4 | | |
+| im a queue | 4.8 / 4.6 / 4.6 | | |
+| Emblema | 4.8 / 3.5 / 3.1 | | |
+| B-tapemark | 4.5 / 2.3 / 1.6 | | |
+| ZTOALC L | 4.5 / 3.6 / 3.4 | | |
+| Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
+| Container | 4.3 / 3.2 / 2.8 | | |
+| Dimensional | 4.3 / 3.6 / 3.4 | | |
+| Turing Code | 4.3 / 3.6 / 3.3 | | |
+| kxgxyo | 4.3 / 2.8 / 2.3 | | |
+| A Painter Ant | 4.2 / 3.8 / 3.7 | | |
+| 3x | 4.2 / 4.1 / 4.0 | | |
+| EGL | 4.2 / 3.8 / 3.7 | | |
+| Qrain | 4.2 / 4.1 / 4.1 | | |
+| 6-5 | 4.1 / 3.8 / 3.7 | | |
+| Smallfuck | 4.1 / 4.0 / 4.0 | | |
+| INTERCAL | 4.0 / 3.8 / 3.7 | | |
+| SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | 3.9 / 3.2 / 2.9 | `slow_acv.py`, `slow_acv_check.py` |
+| Blindfolded Arithmetic | 9.1 / 8.9 / 8.8 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
+| BFStack | 3.8 / 3.3 / 3.1 | | |
+| Piet | 3.8 / 3.8 / 3.7 | | |
+| ROTfuck | 3.7 / 3.4 / 3.3 | | |
+| !dragon!eater!67!loves!eating!children! | 3.4 / 3.1 / 3.0 | | |
+| Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
+| Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
+| Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
 
-Four are above 20 at n=12, Line to BrainIf, and Clockwise to Collatz Multiverse above 10.
+The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
+(0.434 bits a character); Shakespeare, a play in its shortest words, no value
+overwritten unread, two on stage (0.67 at most); Chicken, a line of k words is 8k
+characters; COD, local rules of a reached corridor counted on worst-case strips;
+BrainIf, `if V CMD` lines with V 0 to 255 and gotos past the end merged; Bifunge, a
+character's parity alone; OwO, a stretch between jumps as one clamp function a cell;
+Vines, paths that do not depend on values, unreached cells blank; Blindfolded
+Arithmetic, statements by effect up to swapping independent neighbours (1.50 bits a
+character); Bitdeque, tokens at their shortest spelling, a GOTO by its target clamped
+past the end; Suffolk, a run cut at its (n+1)-th `,`, dead dots deleted; Markont,
+tokens rejoined canonically, each charged its length (v2 scripts, sound by an
+exhaustive check at small lengths with controls caught, `notes/floor-repair/`). Chicken's and
+BrainIf's floors are one less than their scripts', which charge a last newline the
+parser does not need. Kept on the alphabet floor: Line (drawings whose strokes touch
+go uncounted), Clockwise (its count is the alphabet's), Collatz Multiverse (0.93x, below
+it), and StackFlow, whose script the audit found unsound (rules named 0, 1 or `$` keep
+their names, an unchecked allowance) and whose v2's claim that one encoding fixes every
+row is checked on samples only.
+
 Quassaunt's programs are no longer than before: since a character may name eight rows
 (2026-12-25) they use 306 characters, not 50, which lowers its floor and puts it here
-from 3.9.  Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below.  Line: the
+from 3.9. Line, COD, SLOW ACV MAMMALIAN and Clockwise are priced out below. Line: the
 20-pixel unit is fixed (the wiki's two examples read no ops at unit 8, which would
-draw 79% smaller, notes/gap-reattempt/line/).  The table takes some 900 pixels a
+draw 79% smaller, notes/gap-reattempt/line/). The table takes some 900 pixels a
 row since its strands are cut to stand close (2026-12-25, notes/line-strands/); the
 best code on `+`, `-`, `<` and `>` in strands up to 112 rows high needs about 510
-a bit, on `+` and `<` 650.  Under the same cuts a step a row, `+` for a 1 and `<`
+a bit, on `+` and `<` 650. Under the same cuts a step a row, `+` for a 1 and `<`
 for a 0, saves 6% of the table at this height and 11% in strands half as high, and
-its reader has to count the ones before a row; signed entries and three rows a cell
-take 9% to 27% more.  A look for more rows a cell found
+its reader has to count the ones before a row; signed entries cost 2% to 19% more
+(with all 12 axis op pairs joined; 9% to 27% was with four). A look for more rows a cell found
 nothing to build (2026-12-25): a strand run several times stores no more, since the
-drawing still holds one bit a row, and no reader that counts ones is known.  Against grammar
+drawing still holds one bit a row, and no reader that counts ones is known. Four
+directions priced 2026-12-26 (notes/line-cross/, notes/line-ideas/): four-way crossings in
+the tape table 0.931 at n=12 (corner clear zones); a spine tree with merged prints 6.7-24.5
+(fork cost); strand packing 0.95-0.97, as strands with different counts of 1s lean
+differently; joining all 12 axis op pairs 0.995 at best. Strands on diagonal headings reach
+0.70-0.75 on random tables but are out: the page says ops "work in every 4 directions",
+and the route steers the extractor with 16 px off-unit legs. Against grammar
 floors StackFlow is 2.4 (2026-12-20) and BrainIf 5.8.
 Of 24 languages closed as "nothing clears", 14 had a saving when looked at again on
 2026-12-25, so a price below holds for the constructions it names, not for the language.
 Caballo: 85% of a random n=12 program is the table, a character a row, and text
-without brackets approaches one bit a character (`notes/caballo-data/price.py`).  The
+without brackets approaches one bit a character (`notes/caballo-data/price.py`). The
 swaps, the forks or all the rest for free would save 5.5%, 3.6% or 5.5% (2026-12-25).
 Bitdeque: 84% of a random n=12 program is the jumps of the eight-row words, 13
-characters each, which land in their own run since 2026-12-25 (0.85 at n=10).  From n=13
+characters each, which land in their own run since 2026-12-25 (0.85 at n=10). From n=13
 a word holds ten rows since 2026-12-26: seven inputs are counted and popped in tens, 0.882
-on the random tables at n=14 and 0.968 on one at n=13.  At n=14 91% is still the jumps, 13 or 14
-characters each, and 4% the zeros the counted inputs inject.  At n=12 nine rows price at
+on the random tables at n=14 and 0.968 on one at n=13. At n=14 91% is still the jumps, 13 or 14
+characters each, and 4% the zeros the counted inputs inject. At n=12 nine rows price at
 0.95 and ten have too few places to land on.
 BrainIf: 62% of a random n=12 program is the jumps, 13 characters for four rows, 12%
-the lines that pick a group and 12% the words (`notes/brainif-data/`).  A jump lands
+the lines that pick a group and 12% the words (`notes/brainif-data/`). A jump lands
 with the kept value still in the cell, so a word needs a line for each value: words of
-eight rows would take 2,048.  A second value at its least cost saves 6.5% (2026-12-25).
+eight rows would take 2,048. A second value at its least cost saves 6.5% (2026-12-25).
 Counting only the values that reach a word, eight-row jumps and words take 18,971
 characters to 11,280 for today's jumps at n=12 and 52,001 to 42,921 at n=14 (2026-12-25).
 IEBEL: a load holds
 twelve rows since 2026-12-25, eight in its value and four in the jump it takes when
-its register was marked (notes/iebel-jumps/).  Eight in the jump would take 256
-lines to land on, 1,792 characters of some 5,000 at n=12.  Through n=10 eight rows a
+its register was marked (notes/iebel-jumps/). Eight in the jump would take 256
+lines to land on, 1,792 characters of some 5,000 at n=12. Through n=10 eight rows a
 load with no jump after a bank are shorter (0.85 at n=8).
 Monotonic Boolfuck: a
 word has had no blank cells since 2026-12-25, 1.5 characters a row, and no word
-at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/); the rest at n=12 is 1,250
-characters, five a shifted cell and 20 a node.
-Tubes: the table is junctions in the code since 2026-12-25, two rows a cell.  The margin
+at one character a 0 and two a 1 goes below 1.44 (notes/mono-shift/). Since 2026-12-26 the
+tree reads the first inputs and the last walk right over blank cells, with no ruler set
+or walked back (0.892 at n=8, 0.956 at n=12).
+Tubes: the table is junctions in the code since 2026-12-25, two rows a cell. The margin
 round it is 23% of the area at n=12 and 57% at n=8, where 10% off takes three lines; the
-start's row and the right-hand column are two, 0.92, and no third is known.  The lanes
+start's row and the right-hand column are two, 0.92, and no third is known. The lanes
 between junctions cannot hold answers, as a character that turns one pointer aside turns
 those that pass through too.
-2D-Reverse: at n=12 the table is 80% of the area.  Rows all as long as their mean, 146.5
+2D-Reverse: at n=12 the table is 80% of the area. Rows all as long as their mean, 146.5
 to the longest's 160, would save 8%, and three rows a cell 7% of the table before a larger
-decoder.  At n=10 the index line is 98 wide over a table of 83; matching them is 0.85, but
-takes 15 columns out of its blocks (2026-12-25).
+decoder. A line wider than the drawing folds into bands since 2026-12-26 (0.774 at n=8,
+0.839 at n=10, 0.995 at n=12).
 Malbolge: the code has run around the table since 2026-12-25, 0.69 at n=14 and 0.55 at
-n=13; a random n=12 stays, its table's last cell being the end.  Three rows a cell would
+n=13; a random n=12 stays, its table's last cell being the end. Three rows a cell would
 need the eight characters of every cell to lead to eight places, and eight does not
 divide the 94 characters.
 Suffolk: seven counters have moved the two levels since 2026-12-25, 0.884 of the
-size at random n=12 and 0.878 at n=14.  Their moves follow a rule; the best set a
-random search found was 0.879 at n=12 (notes/suffolk-counters).  A cell gains at
+size at random n=12 and 0.878 at n=14. Their moves follow a rule; the best set a
+random search found was 0.879 at n=12 (notes/suffolk-counters). A cell gains at
 most 1 a write, so no literal holds many rows.
 The countdown is 7% to 7.5% of the program from n=12 on, a character a row group, and a first pass
 with cell 1 still zero would raise it for nothing: that is all it saves, as the inputs
@@ -93,26 +167,26 @@ of the second pass then cost two characters a unit (2026-12-25).
 Priced together at random n=12 (2026-12-25, notes/ranks-16-25/).  bit~: blocks of
 sixteen rows are 1.03 of the eight shipped, as folding one outgrows the sentinel it
 saves.  cheeseburger: 83% is table entries, each two bare lines for eight rows;
-sixteen would need 65,536 windows.  Tubes: a junction is left by one side, single or
-double, so two rows are all it can tell.  Back: 76% is cells of two rows, and lines
-all as long as their mean would save 7%.  Backstroke: 78% is blocks, 64 rows in two
+sixteen would need 65,536 windows. Tubes: a junction is left by one side, single or
+double, so two rows are all it can tell. Back: 76% is cells of two rows, and lines
+all as long as their mean would save 7%. Backstroke: 78% is blocks, 64 rows in two
 orders of 16 indices; an index of 256 for eight times the rows makes its routers'
-lists longer than the program.  StackFlow: a symbol is four rows in four characters,
+lists longer than the program. StackFlow: a symbol is four rows in four characters,
 its shortest; one of eight needs up to 256 rules of 27 to 42 characters.
 Looked at again on 2026-12-25 (notes/siege/gaps-8d8c/), at n=12 and 14.  cheeseburger:
 `~a b` writes only through b's pointer and nothing writes and steps, so a cell is `+4` and
 `~k 4`, 7 characters and 2.2 digits for 5.6 rows (81% at n=12, 91% at n=14); windows
-renumbered by use save 1%.  StackFlow: 90% at n=14 is 4,097 symbols.  Six rows a symbol
+renumbered by use save 1%. StackFlow: 90% at n=14 is 4,097 symbols. Six rows a symbol
 need a gate that pops the table every sixth token of a count of all the inputs, and a rule
 a kind pushing its 1s onto six stacks: 64 rules of about 62 characters and some 840 for
 the gate and the stacks against 5,460 saved, 3.6% at n=14 and a loss at n=12; five
-rows 6.5% at best.  Backstroke: a list names each
+rows 6.5% at best. Backstroke: a list names each
 of 1 to 2L+1 once, so a block is 92 characters for 64 rows (91% at n=12, 98% at n=14)
 whatever its bijections; L = 256 is 1.05 rows a character for 0.70, but each of the c
 routers' six lists is 1,944 characters.  artppeice: a word of four rows is 2 characters, 43%
 of n=12 and 72% of n=14; every line opens with a 9-character timestamp (24% at n=12), and
 words of eight rows need 256 kinds with a decoder line or more each, against 4,096 saved
-at n=14.  Circuit Diagram: 76% at n=12 and 87% at n=14 is lines of letters; blocks of one
+at n=14. Circuit Diagram: 76% at n=12 and 87% at n=14 is lines of letters; blocks of one
 to five bits race already, 0.4 characters a bit, and six bits need two-letter names, 0.5.
 bit~: 88% at n=12 and 95% at n=14 is the tape, a `>` a cell and a `~` a 1, 1.675 a row;
 a polarity flag a block of eight leaves 2.9 ones of 4 but costs 1.5 or more, 12.4 a block
@@ -120,111 +194,217 @@ against 12.
 Three more, judged at the best of n=8, 10, 12 and 14 (2026-12-25, notes/best-size-6f/).
 !dragon!eater!67!loves!eating!children!: chunks of 32 or 128 items are longer than the
 64 shipped, and edits free to run sixteen items ahead are 0.957 at n=14, 0.99 at 8 and
-10.  Container: 64% is a line for 32 rows, 26% the two lists of powers that strip the
+10. Container: 64% is a line for 32 rows, 26% the two lists of powers that strip the
 word and mark the row; the shipped word is the best size at n=8, 10 and 12, and words
-of 64 rows are 0.97 at n=14.  Whitespace: 97% is one binary number, and at n=8, where
+of 64 rows are 0.97 at n=14. Whitespace: 97% is one binary number, and at n=8, where
 it is least, only 96 of 357 characters are anything else.
 
+Size round 3 (2026-12-26, notes/size-round-3/), ideas that do not clear, random geomeans
+at n=8 / 10 / 12 unless named. Vines: a pair's prelude padded to its own climb, not the
+longest, 0.89999986 / 0.954 / 0.967, but with it on, climbs down past a digit saves only
+0.911 and fails its bar, and without that route it nets 0.988 (patch in
+notes/size-round-3/vines/); digits sown right 1.000 / 1.068 / 1.102; ground pairs side by
+side 0.989 / 1.000. OwO: cells mod 3 hold 1.5 bits but are 0.886 at n=12 with
+the decoder free; mod 5 or 6 fall faster; the height raised in both passes 0.958 / 0.938 /
+0.925 at most; cells 5 and 6 as data give 12 rows a lap, not a power of two. Back: the
+chunk route at m0-2..m0+2 0.990 / 0.982 / 0.976; codes for two chunk cells are 2.5
+characters a cell, as now; a polarity a row 1% to 2%; two columns a tree level 2.6% at
+most. Tubes: the start row and outer column 0.920 / 0.952 / 0.973, with a bottom row 0.928
+at n=10; one climb side's detour shared with its down column cannot be built (a 0 entering
+from the right always goes down); the ◉ lane row and a pass-on-0 descent cannot go.
+Circuit Diagram: a function cannot take no input, and a second set of 16 sources is 1.07
+at n=12; step and choice in 11 columns 0.896 at n=8 before the rows they add; the choice
+inlined 0.97; 5- and 6-bit letters 0.99 at n=14. Quassaunt: (high, within) raced 0.955 /
+1.000; `%%Evaluate` for `%%Evaluatereplace` 0.989 / 0.992 / 0.995; both 0.945 / 0.992;
+names and items trimmed about 0.93 at n=8 at best.  artppeice: four-entry words without
+renames save 0.8% at n=12 only.  bit~: printing in place with the group slots kept 0.937 /
+0.958 / 0.987; (low, group bits) raced 0.976 / 1.000.
+Size round 4 (2026-12-26, notes/size-round-4/), the 10 largest gaps of the 82 generators
+not above: 67tag, Monotonic Boolfuck, Lorry, BFStack, Vertical bar and LaserFuck built
+(a next-zero tree whose leaves chain, 0.425 at n=12; the tree first and a rail of blank cells, 0.892
+at n=8; the tank counting the stock passes, 0.883 at n=8; a code for two rows, 0.744 at
+n=14; plain pages with banded detours, 0.815 at n=8;
+odd chunks back on the row above and a run code ranked for each table, 0.872 on the 12), Boolfuck's base two and one
+characters shorter a node and a read (steps 574 -> 172 on div3 n=12). Ideas that do not
+clear, random geomeans at n=8 / 10 / 12 / 14 unless named. Caballo: segments folded by
+the low inputs, the constant after the fold, gaps coded mod 3 to 6 and five smaller
+changes, 0.908 / 0.961 / 0.988 / 0.996, the 12 tables 0.905; the walk's last `pq` and the
+summed lookup's pops 0.987 and 0.989 on the 12; all together 0.883 on the 12, none alone.
+A dense table cannot go below a character a row: values are read only by counting them
+down. REFRACTRAN: primes ranked by use 0.961 / 0.955 / 0.973 / 0.931 (the 12 tables
+0.976); with a free pattern a group 0.951 / 0.941 / 0.941 / 0.923; a prime in the root
+and every decoder numerator so the last scan leaves backward, with the ranking, cuts 14
+of 36 benchmark programs' steps to 0.82-0.83 but 0.929 by geomean, under the speed bar
+(patch notes/size-round-4/refractran/). im a queue: a two-cell marker whose windows tile
+the table, no line-up zeros, 0.996 / 0.950 / 0.922 / 0.906, the 12 tables 0.981; every
+split of the rows of words raced 1.000 / 1.000 / 0.971 / 0.945. Boolfuck: no size idea
+reaches 0.92 at any n even with a 1.34-a-row table and a free decoder; a branch depth of
+(m-2)//2 to m=8 steps 0.897 but a piecewise rule. Monotonic Boolfuck: a polarity flag a
+leaf 1%, leaves ended at their last 1 under 1%. BFStack: codes of two rows without 0
+about 0.91 of the payload; zero-allowed codes of four rows 1.25 a row, worse. Lorry: a
+digit modulus of 6 to 8 at most 8% of the trips; chunk widths and stock units past 8
+change nothing. Vertical bar: defaults a cell shared by the pages 4.5% at n=12, the best
+3-cell mark code 3%, any straight run of marks about 0.90 with the decoder free at n=12.
+67tag: the run-tree with relay exits 0.60 to 0.64.
+Size round 5 (2026-12-27, notes/size-round-5/): Emblema, Container, A Painter Ant,
+Dimensional, 6-5, Bitwise Cyclic Tag and Markont built (the first input read before the
+`+`, steps 0.874; the reader alternating itself, 0.947 on the 12; the walls under A, 0.880
+at n=8; every input read before the bytes are painted, 0.846 at n=8; nine merges and three
+tests for twelve keys, 0.887 at n=8; blocks read modulo B, 0.898 at n=10; halting with no
+block active, 0.899 at n=8). ZTOALC L: numbers of 16 rows are 0.877 at n=12 and 0.790 at
+n=14, but the fill takes 32 x 65,536 steps, about 33 s a row at n=12, so a sampled n=12
+table takes over an hour and the rare-row sweeps and weekly replays cannot keep checking
+it; dropped (patch notes/size-round-5/ztoalc_l/sixteen-rows.patch). Ideas that do not clear, random geomeans at n=8 / 10 / 12 / 14
+unless named. Vines: a second slant feeding the writer pairs 0.915 / 0.968 / 0.987, the
+12 tables 0.963; writer pairs on the ground 0.978 / 1.000 / 0.997; every pair two rows
+above its own columns, stems free, 0.850 / 0.887 / 0.929, but the input fold and the digit
+vines block every middle stem; a feed carrying the pointer needs straight segments, some
+k^2/2 rows. B-tapemark: the stack in up to 8 columns 0.979 / 0.974 / 0.978 / 0.995, the 12
+tables 0.989; columns above the table 0.975 at n=12; climbs writing on their return lanes,
+12 mirror writes a stage, 0.921 at n=14 and 0.923 at n=12 with today's seven legs (0.875 at
+n=14 with eight, the other branch carried outside). Emblema: three held inputs take 3,514
+characters or more at n=12 to 3,186. Container: no sign and a digit fewer a line 0.947 at
+best at n=12, no threshold list at all 0.898, which no construction reaches. Markont 0.972
+and Bitwise Cyclic Tag 0.949 on the 12.
+Size round 6 (2026-12-27, notes/size-round-6/): !dragon!eater!67!loves!eating!children!
+built (item inputs rotate the queue, chunks start filled, 0.861 at n=8), ROTfuck built (up
+to seven inputs summed into one byte beside two rows a cell, digits of five gone, 0.862 at
+n=8 and 0.833 at n=10; an eighth index input was 0.853 at n=12 but made steps grow 2.17x an
+input), kxgxyo built (entries of sixteen rows by Chinese remainders over circles of 16, 17,
+19 and 21, from twelve inputs, 0.809 at n=14). Ideas that do not clear, decoder free unless
+named. Turing Code: 4-row halves written as 4-row blocks, so the 2-row level and its rules
+go, 0.931 at n=10, its best. 3x: all overhead free is 0.909 on the 12 and 0.933 at n=12; a
+counted outer loop for the guards is longer once its keys are real, about 0.95 at n=8.
+Qrain: three rows a leaf 0.980 / 0.973 / 0.970 / 0.968; with every clear free too 0.812 at
+n=8 only, and no clear of the queues it needs is under 11 characters, about 0.92 built.
+EGL: k rows in c stacked cells, travel solved exactly, 0.806 codes a row at best against
+0.87 now, 0.929 at n=12. Smallfuck: two rows a `<`, the answer cell holding an input and
+four ops on it, 0.931 at n=8. INTERCAL: shorter masks 0.955 at n=8; with bare right operands
+0.890 at n=8, but those rest on the interpreter's right-grouping decision (183f6ead7), not
+the page. Piet: entries of a variable number of rows over a prefix code, repeats and t±1, 2t,
+t*t of the last entry cheap, 0.794 codels a row against 0.785 needed at n=12 before any
+decoder.
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
-And two (2026-12-25, notes/gap-ba20/), counts on today's programs.  Circlefuck:
+And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
-unescaped, so perfect packing saves about 6%.  Unary: it stops at nine inputs, so it
+unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
 has no n=12 program.
 B-tapemark: the one-input fold that 0d94dc20e removed is 0.8995 of the area on the three
 random tables at n=8 and 1 from n=10, but 0.921 on 100 tables at n=8; four columns are
 0.979 and two folds 1.
 Shakespeare: a
 push of six rows costs ten characters and a name since 2026-12-25, each character
-doubling the one before him modulo 67 (notes/shk-push/).  A name costs about 50
-characters to bring on, so seven rows take 17% more at n=12 and as much at n=14.  Words of
+doubling the one before him modulo 67 (notes/shk-push/). A name costs about 50
+characters to bring on, so seven rows take 17% more at n=12 and as much at n=14. Words of
 four rows race them below n=12 (0.758 at n=8), and the inputs are read in a loop
 (0.859 at n=8).
 At n=12 the 683 pushes take 10,522 of 14,360 characters and the 63 names 3,142; 10% off
 by the names needs 27 characters each, and the shortest entrance found takes 50
-(2026-12-25).  Names for part of the words and `twice` for the rest save nothing, and a second name in
-a push costs 21 characters against 16 for a push of its own.  Bifunge: 68% of a
+(2026-12-25). Names for part of the words and `twice` for the rest save nothing, and a second name in
+a push costs 21 characters against 16 for a push of its own. Bifunge: 68% of a
 random n=12 grid is the table at a cell a row, and no command pushes more than one
-bit, so only the other 32% can shrink.  A chute that pops the row's first half in
+bit, so only the other 32% can shrink. A chute that pops the row's first half in
 unary, two columns for a comb of five, is 0.956; forks two rows high, not three,
-0.956; one comb whose chunks run out and back 0.959; the best together 0.909, and
-0.958 at n=14, before the joins between them (priced 2026-12-25,
-notes/bifunge-cells/).  A leaf that works out a two-input part from read bits takes about
+0.956 (priced 2026-12-25, notes/bifunge-cells/). One comb whose leaves run out and back,
+its mux on a two-row ribbon, races since 2026-12-26: 0.798 at n=8, 0.899 at n=12, 0.944
+at n=14. A leaf that works out a two-input part from read bits takes about
 0.9 cells a row before its routing, no more than 7% of the table, as with no dup or swap
 the bit read first cannot be dropped (2026-12-25).
 Blindfolded Arithmetic: 93% of a random n=12 program is 1,680 statements `b=b op r`, 6
 characters and 2.44 bits each, a multiply by one of four registers and nearly always an
 add; one accumulator has 17 effects, 4.09 bits at most, and three statements a digit give
-2.33.  Only a search over several remainders a step reached 2.8 bits (2026-12-25,
-notes/siege/gaps-8d8c/).  Vertical bar: three cells
-hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols.  Lorry: trips write both ways
+2.33. Only a search over several remainders a step reached 2.8 bits (2026-12-25,
+notes/siege/gaps-8d8c/). Vertical bar: three cells
+hold four rows since 2026-12-25, a 0, a 1 or no mark being three symbols. Lorry: trips write both ways
 since 2026-12-25, on digits of two rows whose
-reserve is the fuel, and an index unit starts a trip.  Of a random n=12 program 35% is
-changes, 27% steps, 10% tests and 28% the rest.  Piet: 97% of a random n=12 image is the
+reserve is the fuel, and an index unit starts a trip. Of a random n=12 program 35% is
+changes, 27% steps, 10% tests and 28% the rest. Piet: 97% of a random n=12 image is the
 table, 1.75 codels a push of two rows; three, four or five rows an entry take 1.01,
-1.07 and 1.10 times that at least (2026-12-25).  OwO: a cell holds two
-rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index.  A lap costs 10 fixed
+1.07 and 1.10 times that at least (2026-12-25). OwO: a cell holds two
+rows mod 4 since 2026-12-25, eight rows a lap; a dry pass counts half the index. A lap costs 10 fixed
 characters of its 16; a fifth cell saves 9.1% at most at n=12 and
 some 13% at n=14, but an input read before the laps would have to pick it, and all seven
 cells are in use: holding it in the seventh takes a character a lap and the count of the
 dry pass, about 1.02 in all (2026-12-25).
 OwO's cells fall half a unit a lap: the height they start at is 15% of a random n=12
-or 14 program and the ladder that counts them down 7%.  Raising them between laps does
+or 14 program and the ladder that counts them down 7%. Raising them between laps does
 away with the ladder, but takes a `-` a unit off the index: 5% at most (2026-12-25).
 cheeseburger: a random n=12 program is 60% copies of windows into the table and 30%
-the windows, a cell each since 2026-12-25.  The best savings left are 732
-characters of the 832 it takes.  StackFlow: 70% is the stored table, four characters a
-symbol; five rows a symbol save 452 of 583 at most, decoder free (2026-12-25).  Back: 76% of a
+the windows, a cell each since 2026-12-25. The best savings left are 732
+characters of the 832 it takes. StackFlow: 70% is the stored table, four characters a
+symbol; five rows a symbol save 452 of 583 at most, decoder free (2026-12-25). Back: 76% of a
 random n=12 program is the table, two rows a cell at 2.5 characters since
-2026-12-25; a cell shows one input only, so it holds no more.  Circuit Diagram:
+2026-12-25; a cell shows one input only, so it holds no more. Circuit Diagram:
 62% of a random n=12 program's 320 rows spell the table, 18% letters, 14% the steps
-that read it as a queue since 2026-12-25 and 6% the inputs.  Markont: half of a random n=12
-program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps.  A symbol a
+that read it as a queue since 2026-12-25 and 6% the inputs. Markont: half of a random n=12
+program is the words of its 256 orders, one a count of sixteen rows; a longer count is too many steps. A symbol a
 slot in place of prices, sixteen slots a block, saves 2,943 characters of 24,690 at n=14 and
 needs a block a symbol to move its bids, 688: 9.1% at most, and nothing at n=12 (2026-12-25).  bit~: 88% of a
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
-longer fold, and 0.990 with it at n=14.  LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
+longer fold, and 0.990 with it at n=14. LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
+Looked at again on 2026-12-26 at the best of n=8, 10, 12 and 14, the 12 tables too
+(ratios priced on emitted programs, every row checked). Blindfolded Arithmetic: a
+fifth register free for the digits saves 5.6% of them at n=10 before its decoder; no
+three-statement step to 1 + bit was found. Markont: counts of 19 or 21 rows would save
+9.7% at n=12 and 15% at n=14, decoder free, but the halving reads translates of one set
+of 2^m rows, which they cannot tile; eight slots a block is already the cheapest.
+Suffolk: with no EOF flag, printing from cell 0, 0.866 at n=8 and 0.943 over the 12,
+correct only because the interpreter ends the run at EOF; on the page's rerun the flag
+is what keeps later passes quiet, so it stays. Bulk decrements in the counted sweep
+reach 0.926 over the 12 only with it; one input a pass saves under 2%, three levels a
+round cost 4.3 characters a row to 3.2. StackFlow: no halt stack in the stored route of
+two rows a symbol and in the walk, 0.962 at n=8 and 0.978 over the 12; a stack a run of
+adjacent inputs read by the diagram 1.000; a mode symbol for weighted sums about 0.99.
+Backstroke: block selection free is 0.884 at n=12 and 0.889 at n=14, about 0.92 at one
+index a block; the step-over merged into the first router under 1%; w = 8 at n=14
+1.03; bools ordered to halve a router's window 3% at n=8. Malbolge: jump pads walked
+from the start are 0.938 at n=8 at most; the fill moved into spare pointer cell 114,
+three cells a return, needs stride 61 and gives 0.954 at n=8, 0.961 at 10 and 1.0 from
+12; the n=12 table moved down to 730 is 0.981 at most. Bitdeque: the halves read in
+step beside the ends are 0.924 (greater 3,878 -> 965); cheeseburger: S waiting in cell
+48 0.973 (limitations.md).
 REFRACTRAN: four rows a prime race two since 2026-12-25 (0.887 at n=14); eight are longer.
 The removed bank of a prime a row is 0.894 at n=8 only with its three widths, ranked primes
-and rarer answers together, and unmarked edges are 0.933 over the 36 benchmark tables.  Best table
+and rarer answers together, and unmarked edges are 0.933 over the 36 benchmark tables. Best table
 texts at n=12, decoder free (`notes/gap/five-20261225/price.py`, 2026-12-25): 3x 0.941 with four
 rows an entry and 0.925 with eight over four, 0.922 at n=14, and 0.883 there with
 16 over eight, which leaves 360 characters to tell 65,536 words apart; Vertical bar 1.09 cells a row for eight
-rows, 1.17 now.  Turing Code: 79% of a
+rows, 1.17 now. Turing Code: 79% of a
 random n=12 program is the tape, four rows a cell at 2.5 characters, and the rest its
-rules, two of eleven characters a symbol.  Sixteen rows in three, four or five cells of
+rules, two of eleven characters a symbol. Sixteen rows in three, four or five cells of
 as few symbols as hold them come to 1.03, 0.97 and 0.99 at least, eight rows a cell to
-2.4 (priced 2026-12-25).  Stisp: an atom of four rows and the space or bracket after it
+2.4 (priced 2026-12-25). Stisp: an atom of four rows and the space or bracket after it
 are two characters at least, 2,048 of 2,759 at n=12, since lists of 16 race those
 of four (0.895 at n=14, 2026-12-25).
 INTERCAL: a word of 32 rows is 18 characters, two numbers and a select, the least that
 fits its 16-bit operands; without the marks round each right operand, which C-INTERCAL
-groups anyway, the program is 0.921 at n=12, its best of n=8 to 14.  A Painter Ant: 4,096 of 5,297 cells at
-n=12 are the scan, a step for two rows and a letter for a one, as only `N` and `S`
-single out one ant; scanning toward the start would save one of the five letters a
-column, 0.947 at n=8 and 0.986 at n=14.  ROTfuck: two rows a cell with four cells to a carrier are 4,587 of
+groups anyway, the program is 0.921 at n=12, its best of n=8 to 14. A Painter Ant: 4,096 of 5,297 cells at
+n=12 were the scan (5,015 since its walls stand under A, 2026-12-27), a step for two rows
+and a letter for a one, as only `N` and `S` single out one ant; scanning toward the start would save one of the five letters a
+column, 0.947 at n=8 and 0.986 at n=14. ROTfuck: two rows a cell with four cells to a carrier are 4,587 of
 5,874 at n=12; eight to a carrier and strides walked in thirds come to 0.971,
 and no size is better
 (`notes/gap/batch-41-75/`, 2026-12-25).
 Smallfuck: `<` a row and `*` a 1 are 6,139 of 6,482 at n=12, and the best code of those
-two symbols, with nothing else in the program, is 0.91.  6-5: a move and two
-characters a value hold four rows, 3,075 of 3,476 at n=12.  Eight rows over two cells, on
+two symbols, with nothing else in the program, is 0.91. 6-5: a move and two
+characters a value hold four rows, 3,075 of 3,426 at n=12 (2026-12-27). Eight rows over two cells, on
 the 256 cheapest pairs and with no more decoder than now, are 0.94, 0.90, 0.90 and 0.885 of the size
-at n=8, 10, 12 and 14.  At n=14 that leaves 196 characters to tell the pairs apart, where a
+at n=8, 10, 12 and 14. At n=14 that leaves 196 characters to tell the pairs apart, where a
 test takes six and names one value of one cell; with a decoder a cell it is 0.94
 (`notes/table-floors/price.py`, 2026-12-25).
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
-and count canonical programs by length.  BrainIf's (lines `if V CMD`, V in
+and count canonical programs by length. BrainIf's (lines `if V CMD`, V in
 0..255, goto targets up to the line count) is 3.65x `T / log2(A)` at n=12
 (3,143 characters against 861; `notes/counting/grammar/brainif.py`,
 checked against `_parse`, brute-force counts and 672 canonicalized shipped
-rows, 2026-12-19).  A template adds its n input slots' positions to the
-count.  StackFlow's is 4.22x (2,676 against 634): a symbol
+rows, 2026-12-19). A template adds its n input slots' positions to the
+count. StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters
-each.  Unbounded literals and names keep the rest near `T / log2(A)`:
+each. Unbounded literals and names keep the rest near `T / log2(A)`:
 kxgxyo's integers 1.30x, Markont's numbers and symbols 1.13x (counted with jammed tokens, before 2026-12-22), and Collatz
 Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
@@ -236,39 +416,42 @@ Gaps against floors that count only useful programs
 | Language | Floor n=12 / n=14 | Over `T / log2(A)` | Gap n=12 / n=14 |
 | --- | --- | --- | --- |
 | COD | 1,412 / 5,652 cells | 1.15x | 130 / 126 |
-| Clockwise | 1,292 / 5,169 cells | 1x | 20.0 / 19.7 |
+| Clockwise | 1,292 / 5,169 cells | 1x | 18.3 / 17.5 |
 | SLOW ACV MAMMALIAN | 9,435 / 37,736 characters | 9.6x | 3.9 / 3.2 |
 | Line, strokes that do not cross | 18,292 / 73,169 pixels | 4.5x | 249 / 228 |
 | Shakespeare | 6,357 / 23,929 characters | 8.8x | 2.26 / 1.94 |
 | Chicken | 12,688 / 50,761 characters | 9.3x | 1.46 / 1.25 |
-| Blindfolded Arithmetic | 3,787 / 15,150 characters | 3.3x | 2.89 / 2.71 |
-| Bitdeque | 3,515 / 13,076 characters | 4.0x | 2.24 / 2.15 |
-| Suffolk | 2,846 / 11,678 characters | 1.6x | 5.22 / 4.68 |
+| Blindfolded Arithmetic | 2,725 / 10,923 characters | 2.4x | 3.83 / 3.71 |
+| Bitdeque | 3,525 / 13,091 characters | 4.0x | 2.24 / 1.90 |
+| Suffolk | 2,387 / 9,698 characters | 1.35x | 6.22 / 5.64 |
 | Bifunge | 4,084 / 16,370 cells | 1.6x | 5.88 / 4.86 |
 
+Blindfolded Arithmetic's, Bitdeque's and Suffolk's rows are the v2 scripts' (2026-12-26,
+`notes/floor-repair/`), which replace the floors the audit found unsound.
+
 COD: unreached cells become waves, ops slide together, and a reached corridor cell
-has at most two open neighbours.  Four-column grids set the floor; for grids of 12
-rows it is 1,644, and 11 ship.  Clockwise gains nothing: runs can
+has at most two open neighbours. Four-column grids set the floor; for grids of 12
+rows it is 1,644, and 11 ship. Clockwise gains nothing: runs can
 join only at a cell entered in two headings, and in a grid crossed everywhere any
-character is useful.  A gain needs a bound on how many cells runs can share; shipped
-programs share a quarter.  SLOW ACV MAMMALIAN: its programs are strings of ten words, 0.434
+character is useful. A gain needs a bound on how many cells runs can share; shipped
+programs share a quarter. SLOW ACV MAMMALIAN: its programs are strings of ten words, 0.434
 bits a character; commands that commute are not merged, since a jump may land
-between them.  Line: strokes counted by their pixels, one blank pixel apart.  The floor
+between them. Line: strokes counted by their pixels, one blank pixel apart. The floor
 is partial: strokes that touch are not counted, and strokes that cross bring it to
-4,573 (gap 998).  A table written by moves and adds alone, as shipped, needs 157,091
+4,573 (gap 998). A table written by moves and adds alone, as shipped, needs 157,091
 pixels at n=12 (38 a row, gap 29), before kinks have to fit side by side.
 
 Shakespeare: a play in its shortest words, no value overwritten unread, two on
-stage; at most 0.67 bits a character.  Blindfolded Arithmetic: 654 statements by
-effect, up to swapping neighbours that do not see each other, 1.08 bits.  Bitdeque: a
-GOTO names one of the commands, 1.13 to 1.24 bits.  Suffolk: a step adds cells in any order,
-1.39 bits; at 8 characters the count is still 1.8 times the distinct effects.  Bifunge:
-only a character's parity counts, one bit.  Chicken:
-a line of k words costs 8k characters.  Its rows take 3.67 each at n=12; four rows as a run
+stage; at most 0.67 bits a character. Blindfolded Arithmetic: 654 statements by
+effect, up to swapping neighbours that do not see each other, 1.08 bits. Bitdeque: a
+GOTO names one of the commands, 1.13 to 1.24 bits. Suffolk: a step adds cells in any order,
+1.39 bits; at 8 characters the count is still 1.8 times the distinct effects. Bifunge:
+only a character's parity counts, one bit. Chicken:
+a line of k words costs 8k characters. Its rows take 3.67 each at n=12; four rows as a run
 of blanks take 3.54 and a flip shared by a block 3.83 to 3.97, and neither pays for its
-longer reader (2026-12-25).  Cells written each on its own take 3.10 a row at least; the
+longer reader (2026-12-25). Cells written each on its own take 3.10 a row at least; the
 code is 3,599 of 18,594 characters at n=12 and 1,994 of 3,374 at n=8, where counting the
-inputs down saves about 120.  Three move too little to matter: OwO 1.23x
+inputs down saves about 120. Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
 Vines 1.16x at n=12 (gap 7.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
 most against 4.32; Markont 1.11x (gap 7.3), as an order's count is a number of any length and
@@ -279,21 +462,21 @@ its digits alone carry 3.3 bits a character.
   (2026-12-25), from 53, and from 68 when the shared blocks'
   codes fell from 12..27 to 6..21 (2026-12-20), and from
   127 since subtables of two inputs stand once, at most 16 blocks
-  (2026-12-19).  Each three-input node is a tap, a read, two arms and two
-  labels.  Sharing three inputs needs up to 256 blocks and loses through
-  n=16 (10.2M cells to 4.8M).  Half the columns are traps: 2,115 at n=12, three
-  columns and a wall each, one an arm and one a tap.  They stay: a T sends every passing cod up
+  (2026-12-19). Each three-input node is a tap, a read, two arms and two
+  labels. Sharing three inputs needs up to 256 blocks and loses through
+  n=16 (10.2M cells to 4.8M). Half the columns are traps: 2,115 at n=12, three
+  columns and a wall each, one an arm and one a tap. They stay: a T sends every passing cod up
   the arm, only `_` turns one back, and only when it swims up, so a loop needs
-  two valves side by side.  No U-trap is shorter than 5 ops
+  two valves side by side. No U-trap is shorter than 5 ops
   (notes/cod-leaves/trap.py), and a split-free `01` leaf is a
-  [wall](limitations.md#optimizations-not-shipped).  Under the bar
+  [wall](limitations.md#optimizations-not-shipped). Under the bar
   (2026-12-20, notes/cod-merged/gen_ma3.py): a leaf's two arms share one
   join and riser, and wire folds rise into rows the corridors leave clear
   (13 rows to 11): 6.3/6.4/9.3/9.2/9.55% at n=8/10/12/13/14, every checked
-  row right.  Re-priced on 2026-12-20 against main: it levels off at 9.3-9.4%
-  through n=16.  Folding the taps' row-4 runs into the rows below as well
+  row right. Re-priced on 2026-12-20 against main: it levels off at 9.3-9.4%
+  through n=16. Folding the taps' row-4 runs into the rows below as well
   reaches only 9.53/9.95/9.78% at n=12/14/16 (exact area model,
-  notes/cod-price/tapfold.py).  Reading raw bits into an index saves nothing: each of the T/4
+  notes/cod-price/tapfold.py). Reading raw bits into an index saves nothing: each of the T/4
   values still needs its own tap and arm.
   Two lanes on one wire, the second reading from the bottom edge, net
   about 0% (2026-12-20, notes/cod-construction/): the wire already holds
@@ -302,22 +485,34 @@ its digits alone carry 3.3 bits a character.
   the wire, so its arm's 3-10 ops run sideways (~30% wider lane).
   On today's wire the taps, joins and kills need some 8,400 cells at n=12, and two
   lanes in 19 rows clear 10% only under 8,319 columns; the best schedule takes
-  12,151.  One lane with every join and tap at its best offset is 0.905 at most, a
+  12,151. One lane with every join and tap at its best offset is 0.905 at most, a
   leaf's arms on one join 0.95, and both 0.891, before the rules on returning
-  copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py).  Traps
+  copies (dynamic programs, 2026-12-25, notes/gap/cod4m.py). Emitted and run (2026-12-26,
+  notes/size-fresh-eyes/cod/dpemit.py) those offsets are wrong programs: with the
+  shipped free flags 22 of 30 rows at n=8 are wrong; with every join guarded they
+  price 0.966 / 0.940 / 0.928 / 0.931 at n=8 / 10 / 12 / 14 and 14 of 20 rows still
+  fail at n=10, two cods meeting in a trap, as a stray circles it longer than the DP
+  allows. So that set is 0.93 at best. Also priced: a node sending its bit-1 child
+  back down its own tap needs a two-way trap, 7 ops at least, 1.7%; arms' row-4 runs
+  dipped as the taps' 0.998 on today's offsets. Traps
   above the read row would give 8 + rise rows, but a south arm cannot
   reach the wire without crossing the bit-0 run on row 2.
   A tap a value is not forced: a leaf could keep its bit, join a second wire of steps
   that numbers the rows, and pass sixteen wires of `(` and `<`, each letting through the
-  rows of one word.  By estimate the leaves lose 19 cells a row, the sixteen wires add
+  rows of one word. By estimate the leaves lose 19 cells a row, the sixteen wires add
   15.5 and the second wire 4.7: about zero (2026-12-25).
+  Four directions priced 2026-12-26, none clears (notes/cod-ideas/): a read overwrites a
+  cod's value and cods never interact, so any layout is a branching program over positions
+  (a lookup tree 122 cells a row to 45 shipped); 76-81% of the area is traps, arms and
+  splits, 0.765 of today's with every label op free. Traps a row up (10 rows) 0.966 on
+  random tables, at most 10/11; mirrored traps 0.991; taller risers 1.07-1.36.
 - **SLOW ACV MAMMALIAN:** array 0's sum names the slot, 36,941 chars for a
   random table at n=12 and 431,318 at n=16, 6.6 a row of the six a slot takes on
-  average.  A `SEED` turns the answer since 2026-12-25 (0.89 at n=12), five
+  average. A `SEED` turns the answer since 2026-12-25 (0.89 at n=12), five
   characters where `DIGEST` took seven, and the tail prints from their parity.
   Blocks of 256 rows have abutted since 2026-12-25 (0.68 at n=12): an input past the
   eighth adds another array's sum, which does not depend on the row, where it added
-  whole I/O moduli of array 0's own.  So only fewer slots than rows would shrink the
+  whole I/O moduli of array 0's own. So only fewer slots than rows would shrink the
   table: two rows a slot, the last input read after it, is 5.75 a row at best, 2% off
   the program (priced, 2026-12-25).
   Rows cannot share a slot (2026-12-20): `SEED`s between `DIGEST`s
@@ -326,53 +521,60 @@ its digits alone carry 3.3 bits a character.
   for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
   of Fibonacci numbers, so this holds for every t.
   Setup, not the table, is 45% of a random n=10 program and 31% at n=12; the pools for
-  inputs past eight are 34% and 27% (2026-12-25).  Priced: the bit read at acc 48 and
+  inputs past eight are 34% and 27% (2026-12-25). Priced: the bit read at acc 48 and
   hopped by cells 6 and 7 of array 0, so no 48-cell pad and a short way to the middle,
   0.93 at n=10 at most, since the code it saves becomes fill under the same sum; and
   `SEED`s between the last `DIGEST` and `LEAPFROG`, which take the jump a token back
   each, halve the fill, 0.955 / 0.973 / 0.993 at n=8 / 10 / 12, built and every row right.
-  Together about 0.91 at n=10.  One pool of a power-of-two sum for every input
+  Together about 0.91 at n=10. One pool of a power-of-two sum for every input
   cannot hold that sum: its head moves (P+1) a SEED, so uses would have to be 16 to
   128 SEEDs apart, while each read needs array 0's head first on the pool and then
-  on the idle array, a whole number of laps of 23 a read.  The 48 source is near its fewest hops: no SEED count and array
+  on the idle array, a whole number of laps of 23 a read. The 48 source is near its fewest hops: no SEED count and array
   beats array 2's 11 `SPRINT`s a bit (`notes/sacv-gap2/`).
-- **Clockwise 20.0 by area**: 8 rows, 6.2T cells for a random table.  The first
+- **Clockwise 18.3 by area**: from n=10, where it is smaller, the first two inputs
+  pick a quarter table: each side stacks two countdowns over four shared lane rows,
+  13 rows of about 3T/8 columns (0.910 on the random tables at n=12, 0.888 at n=14,
+  2026-12-26, [ablations.four_quarters]). A's last round comes down through A'
+  where A' has a `+` over a `-`, and lane rows alternate `+` and `-` between their
+  `!`, so a way down may cross one of each. Its placement packs 1.115 of the least
+  width; a 48-state beam packs 1.075, 0.883 at n=12. Below it, 8 rows, 6.2T cells
+  for a random table. The first
   input picks a half table each side of three lane rows both share: the upper on rows
   0 to 4, the lower turned half a turn on rows 2 to 6, and row 7 brings the lower home
-  (0.84 of five rows at n=12 and 14, 2026-12-26).  Seven rows cannot do: every row west
+  (0.84 of five rows at n=12 and 14, 2026-12-26). Seven rows cannot do: every row west
   to column 0 meets the upper's turn about, its tails or the lower's corner, and a lane
-  run east can only step down into one run west, so none reaches row 2.  In each half
+  run east can only step down into one run west, so none reaches row 2. In each half
   one ring does every doubling, a round an input, and its countdown is the table's
   too: the rounds cross it going west and turn north, the last comes back east and
-  turns south.  A pair is three columns: a round adds two a pair going east for
+  turns south. A pair is three columns: a round adds two a pair going east for
   one going west, and needs a turn for each of P values, so units of two pairs on
-  rows of their own would be no narrower.  Both constant pairs share a lane, told
+  rows of their own would be no narrower. Both constant pairs share a lane, told
   by its accumulator's parity; a read sets the parity, so `01` and `10` cannot.
   A lane's count mod 16 would name a four-row word at 6.4T,
   but two pointers that are both nonzero never merge, so no loop can take the
-  count down and only its parity can be read.  Two inputs a lane needs 16 lanes over half
-  the columns, 22 rows or 11T again.  Priced on the 11-row layout: strips chosen by
-  the first inputs need the gadget bands shared across strips.  Packed freely, two strips would save 12.0%
+  count down and only its parity can be read. Two inputs a lane needs 16 lanes over half
+  the columns, 22 rows or 11T again. Priced on the 11-row layout: strips chosen by
+  the first inputs need the gadget bands shared across strips. Packed freely, two strips would save 12.0%
   at n=12 and 13.1% at n=14, and each wiring row costs 5%, but with none
   each run of gadgets starts in the column where the last ended: the best
   such layout of up to four runs a strip saves 2.5%/2.8% at n=12/14, the
   same with or without the clockwise rule (2026-12-21,
   notes/clockwise-strips/spiral.py; unchained, the same runs save
-  10.3%/10.8%).  That ceiling is the wall: free packing tops out at
+  10.3%/10.8%). That ceiling is the wall: free packing tops out at
   -0.8/3.5/9.0/12.0/13.1/13.2% at n=7/8/10/12/14/16 (notes/clockwise-strips/model.py),
   a wiring row costs 1/19 (5.3%), and travel inside a bin takes the bin's
-  columns, so it is a chained piece made wider (2026-12-21).  No doubling gadget has pitch 2: 0
+  columns, so it is a chained piece made wider (2026-12-21). No doubling gadget has pitch 2: 0
   of 7.56M 3- and 4-row patterns double (the pitch-3 control does).
 
 ## Small-n counting gap
 
 The same ratio at n=8, with A the alphabet of the n=8 programs alone (2026-12-25,
-`notes/counting/r1225e/`): median 8.3 over 106 generators.  Fifteen are at 25 or more, all
-of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 one:
+`notes/counting/r1225e/`): median 8.3 over 106 generators. Fifteen are at 25 or more, all
+of them in the n=12 table above. Setup is the largest n=2 program over the n=8 one:
 
 | Language | n=8 | n=12 | Setup |
 | --- | --- | --- | --- |
-| Line | 2,499 | 1,114 | 7% |
+| Line | 2,499 | 1,081 | 7% |
 | COD | 248 | 149 | 3% |
 | BrainIf | 86.3 | 21.1 | 21% |
 | Collatz Multiverse | 57.1 | 13.5 | 18% |
@@ -386,12 +588,12 @@ of them in the n=12 table above.  Setup is the largest n=2 program over the n=8 
 | Quassaunt | 28.7 | 5.7 | 26% |
 | Vines | 27.9 | 8.6 | 6% |
 | Circuit Diagram | 26.9 | 6.2 | 3% |
-| Clockwise | 25.6 | 20.0 | 10% |
+| Clockwise | 25.6 | 18.3 | 10% |
 
-From n=8 to 12 the table grows 16x.  SLOW ACV MAMMALIAN grows 13x, Clockwise 12x and COD
-9.6x; the other twelve 7.1x or less, so their gaps fall most.  Malbolge's n=8 is all setup:
-1,219 to 1,288 characters at each of n=5 to 8.  Collatz Multiverse's n=8 is 122 lines that end in
-the 11 characters of `,NOT PRINT.`, half the program.  At n=12 a line that
+From n=8 to 12 the table grows 16x. SLOW ACV MAMMALIAN grows 13x, Clockwise 12x and COD
+9.6x; the other twelve 7.1x or less, so their gaps fall most. Malbolge's n=8 is all setup:
+1,219 to 1,288 characters at each of n=5 to 8. Collatz Multiverse's n=8 is 122 lines that end in
+the 11 characters of `,NOT PRINT.`, half the program. At n=12 a line that
 set a table cell held 14.6 rows, as it named two of 350 values; some 2,000 values, whose
 constants cost 19 characters and not 28, took 12% off at n=14 (2026-12-25).
 
@@ -413,7 +615,7 @@ generator and the route still clears its bar.
 - **An arity's layout:** Malbolge's table, the shortest program over the last group's
   constants, three ways to finish a readout, the held reads and no swap or one of two, in
   order of the table's last cell until that alone is longer than the best (2026-12-25; one
-  list an arity, none a table).  No swap is best to n=9, `u` at n=10 and `v` from 13 to 15.
+  list an arity, none a table). No swap is best to n=9, `u` at n=10 and `v` from 13 to 15.
 - **Walks and padding:** ZTOALC L's loops at
   line 379 (a constant picked offline from a list of starts and bands; the two loops
   of fewest lines that can be left, 23 from line 65 and led into with the fewest
@@ -423,7 +625,19 @@ generator and the route still clears its bar.
   halves' pairs, each column the first of four placements (both, upper, lower,
   neither) whose rows clear the last `!` of each and its parity, with no
   backtracking (2026-12-26). A rule would place each pair from its own pattern and
-  its neighbour's.
+  its neighbour's. The four quarters' lanes: first fit over a fixed list of
+  moves a column, the one that places most entries in two more columns, taken only
+  if three can follow (2026-12-26); a rule would place each column from its pairs'
+  kinds.
+
+- **Fixed candidate lists:** BFStack's two-row codes, the shortest of four turns of
+  0011 times offsets 1 and 2; Vertical bar's banded pages, fronts 1..n-2 by widths from
+  the least that holds a page to the one where the first band holds every detour, cut at
+  the first whose two-band area cannot beat the best (2026-12-26); LaserFuck's run codes,
+  m = 4, 5, 6, 7, 8, 10, 12 lengths by split shifts -2..2, and the shipped code.  A rule would pick
+  the turn from the pairs' counts and the width from the detours' sum, and m from the
+  runs' lengths.
+- **A constant found offline:** 6-5's nine merges that bring the twelve one-keys to three tested values (a beam over `7k a` lists, 45 chars against 81; a test checks every landing value, 2026-12-27); a rule would gather the torus's ones along its rows.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
@@ -462,11 +676,14 @@ only from an idea those walls do not cover.
 - **Vandevelo:** its generator took `O(T log n)`. Random tables are `Theta(T)`
   asymptotically; whether the worst case is `O(T)` is open, and ruling it out
   needs a DNF-of-parities bound past Cohen–Shinkar's plus its extension to
-  conditional reads.
-- **WII2D:** no near-optimal fold rule.  The d^2 charge per crossing is false as posed and
-  proved only where the decode merges nothing.  Open is a bound once same-colour points
-  merge, i.e. what collapsing a finished region costs
+  conditional reads. This holds under the reading that `x :: y` takes only an
+  expression, which stands on the page's "each line has zero or one statements"
   ([limitations](limitations.md#removed-languages)).
+- **WII2D:** no near-optimal fold rule. The d^2 charge per crossing is false as posed and
+  proved only where the decode merges nothing. Open is a bound once same-colour points
+  merge, i.e. what collapsing a finished region costs
+  ([limitations](limitations.md#removed-languages)). The `(#, |)` and `(#, @)`
+  input pairs keep `O(n)` control states.
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 
@@ -477,7 +694,10 @@ gadget does not compose, and half-selection costs about `6^n`.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-24 16:20 UTC (revision 208390),
-including uncategorized articles.
+check across every revision. Screened through 2026-12-27 03:45 UTC (revision 208740),
+including uncategorized articles. Three candidates are open
+(notes/wiki-screen-next/2026-12-27/): tag slop (208645), with a linear generator at 22
+characters a row; Trill Gag (208658), with one on paper only; and merry christmas! (208647),
+with none, whose page leaves a `!` run inside another `!` open.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.

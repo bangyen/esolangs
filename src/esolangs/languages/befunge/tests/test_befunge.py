@@ -139,9 +139,10 @@ def test_arithmetic_prints_with_the_reference_trailing_space() -> None:
     assert run_befunge("78*1+.@") == "57 "
 
 
-def test_division_and_modulo_truncate_toward_zero() -> None:
-    assert run_befunge("07-2 /.@") == "-3 "
-    assert run_befunge("07-2 %.@") == "-1 "
+def test_division_and_modulo_round_down() -> None:
+    """Page: "push the result of b/a, rounded down"."""
+    assert run_befunge("07-2 /.@") == "-4 "
+    assert run_befunge("07-2 %.@") == "1 "
 
 
 def test_an_empty_stack_is_a_zero_divisor_like_any_other() -> None:

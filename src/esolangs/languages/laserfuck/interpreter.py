@@ -18,6 +18,7 @@ Input/output:
 
 Errors:
     InputExhaustedError: ``,`` at EOF.
+    HaltError: byte mode reaching a cell above 0x10FFFF.
 
 Decisions:
     * "Used cells" are the cells a command wrote.
@@ -27,12 +28,21 @@ Decisions:
     * Writes wrap in two's-complement order.
     * The spec leaves input representation unspecified; ``,`` reads a
       Unicode character code.
+    * Decimal mode puts one newline between values and none after the last.
+    * The tape is printed only when the lasers run out, so a ``,`` at EOF
+      prints nothing; the page's cat stops on a supplied NUL.
+    * A laser that leaves the grid is deleted, as at ``x``.
+    * All lasers share one tape and pointer; each live laser moves one step
+      in turn, and a split's new laser joins the end of the order.
+    * ``_`` reverses only vertical lasers and ``|`` only horizontal ones;
+      others pass, as at ``(``/``)`` on a zero cell.
 """
 
 from collections.abc import Mapping
 from functools import partial
 from typing import Any, NamedTuple, cast
 
+from esolangs.exceptions import HaltError
 from esolangs.languages.laserfuck.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -524,6 +534,10 @@ class _Machine:
         shown = [val for val, touched in flatten(self.tape) if touched and val >= 0]
         if byte_mode:
             for index in range(self._dump_prefix, len(shown)):
+                if shown[index] > 0x10FFFF:
+                    raise HaltError(
+                        f"LaserFuck byte mode cannot print cell value {shown[index]}"
+                    )
                 char = chr(shown[index])
                 self._writer.write(
                     self.io, char, first=partial(self.io.print_char, char)

@@ -6,7 +6,7 @@ from tests.support.prepared_support import check_split_factory_rejections
 
 
 def test_factory_shares_source_with_private_tape(monkeypatch):
-    source = ["if 0 input", "if 65 output", "if 0 left", "if 0 increment"]
+    source = ["if 0 input", "if 65 output", "if 0 move left", "if 0 increment"]
     parse = interpreter._parse
     parsed = []
 

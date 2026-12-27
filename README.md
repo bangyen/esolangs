@@ -124,7 +124,7 @@ lists all of them.
 <!-- BOOLEAN-COUNT:START -->
 
 The truth table is a binary string of length `2**n`, most-significant input
-first; its length implies `n`, so it isn't passed separately.  108 of the
+first; its length implies `n`, so it isn't passed separately. 108 of the
 languages have such a generator, some covering only a documented subset of
 tables.
 

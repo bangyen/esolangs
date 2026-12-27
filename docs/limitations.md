@@ -33,7 +33,7 @@ Exceptions and per-language notes:
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
 - Forbin expression calls retain their documented host-recursion limit.
-- A repeated snapshot proves a hang.  Yayimhere-like esolang II's graph
+- A repeated snapshot proves a hang. Yayimhere-like esolang II's graph
   never frees a node, so its snapshot never repeats:
   `run_until_halt_or_cycle` does not return on `^mm`.
 
@@ -140,11 +140,11 @@ scans when their factors outgrew the prime index. Forbin and EGL saved a
 declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
-n = 14 (2026-11-28).  The pads cost about `D**2/2` in any one-marker layout
+n = 14 (2026-11-28). The pads cost about `D**2/2` in any one-marker layout
 (each block's read is delayed by its index, so the `D` pads differ), but
 `a = max((m+2)//3, m//2 - c)` keeps `O(sqrt T)` steps for `T/2**(2c+1)`: with
 `c = 3` byte-identical through n = 22, +0.75% at most beyond, worst steps
-halved at n = 24 (2026-12-22, notes/cyclic-tag-sqrt/).  Size wins, so the
+halved at n = 24 (2026-12-22, notes/cyclic-tag-sqrt/). Size wins, so the
 third split ships. Clockwise and Back also ship linear steps
 against their [`sqrt T` floors](proofs/index.md#execution-locality).
 Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
@@ -172,8 +172,11 @@ per fork (2026-12-12). Clockwise's descent through the countdown cut area
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
 Cyclic tag's table is 4,096 of its 5,077 characters at n = 12, so 10% needs half
 the rest gone: with no pads at all it is 0.96 (2026-12-25).
+cheeseburger's index waiting in cell 48 for weights under 5, `~0 1` and an
+increment of cell 48 or 49 a unit (5 + 4w characters against 10 + 3w), shortens
+programs to 0.973 over the 12 tables and 0.983 on random tables at n=8 (2026-12-26).
 CreativeScript v2 takes a number only in decimal and has no operator that both
-squares and doubles.  One-letter names and `2 - x` for `1 + x`, which needs no 1,
+squares and doubles. One-letter names and `2 - x` for `1 + x`, which needs no 1,
 come to 0.93 of the size on random tables at n = 8, 0.95 at n = 10, 0.98 at
 n = 12 and 0.99 at n = 14; an input takes three operations (2026-12-25).
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
@@ -185,83 +188,83 @@ back at the digits, takes 12 rows: 0.636 of the 16-row table on random n = 12,
 but the shipped letter for four rows is 0.769 of that (2026-12-25).
 REFRACTRAN cannot take FRACTRAN's packed bank: its fractions are decimal
 integer pairs, so the bank's `3^w/5^k` exponents are spelled out
-(2026-12-16).  Its own bank spells an address as a product of input primes,
+(2026-12-16). Its own bank spells an address as a product of input primes,
 and what two rows answer as one of three primes or none (2026-12-25).
 Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
 0 fit (exhaustive at w = 2: 64 of 256); one spare cell frees the parity
 and ships; trading a false of D2 for D1's odd cell instead saves 2.6% at
-n=12 (2026-12-25).  Its first-input table cannot drain
+n=12 (2026-12-25). Its first-input table cannot drain
 once: an input swaps only the two instructions after it, so x1's router
 pair sits beside it, and the one that runs carries the answer past every
 later input and its two nops, one index a cell (`[1 23 (0) 2 .. 22]` at
-n = 8, 255 chars against 199 for the last input).  A relay costs more
-than an index (2026-12-22).  A COD leaf whose answer is the
+n = 8, 255 chars against 199 for the last input). A relay costs more
+than an index (2026-12-22). A COD leaf whose answer is the
 bit it reads (`01`) still needs its split: an eastbound wire cod sends a
 copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
 and a trap's exit valve passes only 0, so one arm cannot carry two
 answers (2026-12-18). Qrain's lookup word holds two rows a cell and no empty
 cells since 2026-12-25: written last row first and read from its right end,
-each read stands on a cell no read used.  Vines spent a `d`/`b` step a row and an
-`@` a one, 1.5 cells a row and 68% of a random n=12 program (83% at n=14).  Four rows
+each read stands on a cell no read used. Vines spent a `d`/`b` step a row and an
+`@` a one, 1.5 cells a row and 68% of a random n=12 program (83% at n=14). Four rows
 now take three cells, each a value, its flip by `o` or nothing, at 1.28 a row; with
 the three reads, their look-up and digits kept in cells a random table is 0.916 of
-the area at n=12 and 0.882 at n=14 (2026-12-25).  A vine that writes four rows a
+the area at n=12 and 0.882 at n=14 (2026-12-25). A vine that writes four rows a
 memory cell needs a column for its leaves: at least 1.35 cells a row, or 1.36 for two
 vines sharing one.
 Counting on the pointer's overflow (with 30 cells `^` appends mod 15)
 answers a symmetric table of up to 14 inputs, majority in 566 characters at
 n = 12 (`notes/vines-count/price.py`), but the page (rev. 203360) says "Going
 too far along the memory plane will cause it to wrap around" only beside the
-`b`/`d` buds, so the wrap on `^` is this interpreter's reading.  A walk by a
+`b`/`d` buds, so the wrap on `^` is this interpreter's reading. A walk by a
 machine of up to 15 states needs no such wrap; it is 0.942 over the 12 fixed tables
 since the look-up shrank, under the bar, and is gone (2026-12-25).
 Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
 most one, and a byte gives its bit only against a cell at 48, which the
-write consumes, so each input costs 47-48 writes and the print 46.  Its
+write consumes, so each input costs 47-48 writes and the print 46. Its
 pointer walks (1,063 of n = 8's 2,175 chars) are near optimal: cells
 renumbered by use save 1.7% and 1.2% (2026-12-21).
 Blindfolded Arithmetic takes an input's bit in three instructions, its
-divisor in one, a square a place of its weight and a division.  A divisor
+divisor in one, a square a place of its weight and a division. A divisor
 `1 + bit * (Q - 1)` with Q squared an input saves under 3% over the 12
-benchmark tables.  Of a random n = 12 program 92% spells the table's integer, 6
-characters a statement and 2.45 bits.  Its four registers multiply as well as
+benchmark tables. Of a random n = 12 program 92% spells the table's integer, 6
+characters a statement and 2.45 bits. Its four registers multiply as well as
 add; keeping several numbers a step instead of one quotient gave 2.8 bits, but
-that is a breadth-first search.  A sparse table was shorter in windows of
+that is a breadth-first search. A sparse table was shorter in windows of
 powers of two (n = 12, one row in sixteen: 7,211 characters, now 10,781), 0.957
-over the 12 tables if both raced (2026-12-25).  A string that a loop writes does
+over the 12 tables if both raced (2026-12-25). A string that a loop writes does
 not help: the pointers into it would be spelled in the same statements, at as
 many bits.
 Bitwise Cyclic Tag spends two characters a bit of a production, 85% of a
-random n = 12 program.  A table in the data costs less, 1.25 a row at best: a
+random n = 12 program. A table in the data costs less, 1.25 a row at best: a
 1 there appends the production of its phase, so where it stands picks two
-answers.  Picking the row then takes a pass an input, and each input's phase is
+answers. Picking the row then takes a pass an input, and each input's phase is
 one the table cannot use: priced, not built, at 1.11 of the size on random
 n = 12 and 0.92 at n = 14, both too low as they leave some phases out
 (2026-12-25).
 A bit costs two characters in im a queue as well, 83% of a random n = 12
-program.  In both each character runs once a pass, so a shorter entry needs more
+program. In both each character runs once a pass, so a shorter entry needs more
 deletions: a deletion costs one character and two for the zero that reaches it,
 and with a word of 0 to q bits behind each the best is 1.875 characters a row
 (q = 6), 6%, before its decoder; what is not table is 15% (2026-12-25).
 Boolfuck's table, `>` or `+>` an entry, takes 86% of a random n = 12 program at
-1.5 characters a row.  A sweep to the right cannot go below 1.44, and all programs of
+1.5 characters a row. A sweep to the right cannot go below 1.44, and all programs of
 up to 17 characters reach 1.675 times more tapes a character, so at best 1.34; the
-other 960 characters are the branches and the walk.  Both at their limits are 11%,
+other 960 characters are the branches and the walk. Both at their limits are 11%,
 with no room for a decoder (2026-12-25).
 Reading every input inverted by swapping the embed pair breaks the uniform
-pair: the filler, not the program, does the NOT.  It cut Emblema's AND
+pair: the filler, not the program, does the NOT. It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
-(2026-12-22).  A NOT inside the program is fine: Vines' `o`, Retrograde's `/`.
+(2026-12-22). A NOT inside the program is fine: Vines' `o`, Retrograde's `/`.
 Where the language branches on one bit value only, that NOT costs what the
-asymmetry saves.  Minsky Swap's embed leaves a 0 input empty and a 1 as
+asymmetry saves. Minsky Swap's embed leaves a 0 input empty and a 1 as
 `++`: one `~` jumps on a 0, a 1 needs two, so OR and threshold-2 pay a `~`
 and a jump number an input over AND (109 against 81 chars at n = 8).  im a
 queue's one conditional, `0x`, fires on a front 1, so an input can only add
 on a 1 and a count of zeros (threshold-2's reversed word, 79 against 64 at
 n = 8) has no reader; its complement half ships as the negated pick
-(2026-12-22).  BrainIf's NAND and NOR are OR plus the 758-char climb: on the all-ones row
+(2026-12-22). BrainIf's NAND and NOR are OR plus the 758-char climb: on the all-ones row
 every read leaves 49, and a cell reaches 48 only through 48 increments
 guarded by 0..47, so any table answering 0 there pays it.
 Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
@@ -360,7 +363,7 @@ See the [coverage proofs](proofs/index.md).
 
 Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
-A the generator emits.  Worst random-table size over that floor, at n=16
+A the generator emits. Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-25, `notes/counting/gap_area.py`): Line
 1,018 (n=14, area over 2 colours), SLOW ACV MAMMALIAN 27, Fish 1.03, Taglate 1.04,
 Q-BAL 1.08, Befunge 1.18 (n=12), Super SNUSP 1.33.
@@ -368,9 +371,9 @@ Q-BAL 1.08, Befunge 1.18 (n=12), Super SNUSP 1.33.
 From above, an exhaustive search below the shipped length (89 tables at
 n=1, 2 in 20 languages, every string over the generator's alphabet,
 `notes/shortest/enumerate.py`) found shorter programs that read every
-input before printing for 20.  All are constant slack on a constant,
+input before printing for 20. All are constant slack on a constant,
 projection or ignored input: Very logical esolang 7 -> 3 and Hot 7 -> 1
-at n=1, neither rule holding at n=2.  Held and shipped: Circuit
+at n=1, neither rule holding at n=2. Held and shipped: Circuit
 Diagram's constants end the last port's row below three inputs (4n cells
 against 3(n+1); by area, not the 2n+2 characters the search counted);
 1 + i's ignored reads that open a body keep their value (`B$` -> `B`);
@@ -619,7 +622,7 @@ at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
 ZTOALC L left on 2026-09-17, when its lookup was a table placed by search,
 and returned on 2026-12-21 with an `O(T)` build, two sweeps of `jump if`
-corridors.  Its table is on a dense walk again since 2026-12-23, by
+corridors. Its table is on a dense walk again since 2026-12-23, by
 [a rule](proofs/ztoalc-l-walk.md): evenly spaced slots on a log scale, visited
 in steps of p mod q, p/q just over log2(3/2), repeat no line and take `O(L)`
 lines for L commands.
@@ -638,16 +641,16 @@ for k lines of padding, but the one-byte accumulator still caps it near
 linear construction, but not from flights: `{values/=/=X/=X}` tests the
 accumulator and the slot can carry a flight's identity, yet a flight
 crossing a stretch of main-program lines is fixed by its landing line, its
-accumulator and its slot, which acts only as a byte-to-byte map.  Finitely
+accumulator and its slot, which acts only as a byte-to-byte map. Finitely
 many flights can cross one stretch distinguishably, and a path of near
-children nests n flights over its deepest stop.  The only unbounded state,
-`z`'s deletions and a body's call stack, holds no counter.  A pass's walk up
+children nests n flights over its deepest stop. The only unbounded state,
+`z`'s deletions and a body's call stack, holds no counter. A pass's walk up
 to its first read touches only lines above that read and the pass deletes at
 or below it, so once a pass reads every later pass reads there: `z` leaves at
-most n - 1 input-chosen deletions.  A call restarts the body at its first
+most n - 1 input-chosen deletions. A call restarts the body at its first
 line with only the accumulator, and a frame resumes only a line the walk
-already passed.  Whether the language itself is capped is open (2026-12-25,
-notes/siege/interprogck8/).  These hold, run on the old interpreter with a
+already passed. Whether the language itself is capped is open (2026-12-25,
+notes/siege/interprogck8/). These hold, run on the old interpreter with a
 mutant control for each:
 - a pass changes the lines above a cut only if it stops above it;
 - a pass that crosses a cut without reading above it is repeated there in the
@@ -655,12 +658,12 @@ mutant control for each:
 These are proved, with a brute force at W <= 3, d <= 5: a forward tree with
 cutwidth W and depth d has at most (2dW)^W nodes, and at most W of a walk's
 pieces between events end at distinct lines over any cut, where
-W <= 257 * 256 * 259^256.  A counting sketch built on them says most tables of
-more than n0 = O(W log W) inputs have no program at all.  Its depth bound
+W <= 257 * 256 * 259^256. A counting sketch built on them says most tables of
+more than n0 = O(W log W) inputs have no program at all. Its depth bound
 fails: once a residual stops depending on its next input, read-free passes
-can follow without limit (AND at n = 2: 8 passes).  Even if it is repaired,
+can follow without limit (AND at n = 2: 8 passes). Even if it is repaired,
 n0 sits so far above anything buildable that the removal rests on the
-construction's 40.  What!? left because its nonconstant generator needs a
+construction's 40. What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
 cannot return: the page caps both tapes at 256 slots, integers at 16 bits
 and strings at 256 characters, and every false `[` skips to the next `]` and
@@ -677,59 +680,65 @@ ignored inputs extend the witness to every wider arity
 `tests/proofs/deep/pct_squared_minus_one.py`).
 
 The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
-characters an entry at D = 12, 30631e3bc).  No command reads the accumulator,
+characters an entry at D = 12, 30631e3bc). No command reads the accumulator,
 and an input cell read twice repeats position and heading, so the run loops.
+The `(#, |)` and `(#, @)` input pairs keep `O(n)` control states too: a cell
+is crossed in at most four headings, and every 1-exit of a far `@` lands above
+its input cell (2026-12-26).
 A program is therefore a read-once branching program, one node per input, in
 a fixed order, with op strings on its edges; the accumulator carries all
-state.  A string of L ops with H halvings is nondecreasing on x >= 4L*2^H
-(every string of up to 7 ops, 97,655; a bound of 2^H fails 2,348).  Reads
+state. A string of L ops with H halvings is nondecreasing on x >= 4L*2^H
+(every string of up to 7 ops, 97,655; a bound of 2^H fails 2,348). Reads
 that only shift a table constant cost T - 1 characters, but the decode then
 sees only bit lengths and is the old decode again.  `s` at most doubles the
 monotone laps, so an alternating colouring of D values takes at least
 log2(D/2) squarings (notes/wii2d-return/laps.py); a fold rule's decode grows
 from 5.3 ops a point at D = 24 to 40 at D = 128
-(notes/removed-reattempt/wii2d/decode_growth.py).  A fold over range R costs
+(notes/removed-reattempt/wii2d/decode_growth.py). A fold over range R costs
 about R and leaves R^2; halving back merges the sqrt(R) points nearest its
 centre, and a Gray-ordered read that makes those merges harmless costs about
-(T/n)^2.  Crossings alone give no superlinear bound: on range(64) every string
+(T/n)^2. Crossings alone give no superlinear bound: on range(64) every string
 of up to 9 ops has at most one threshold crossing more than its `+`/`-` count
-(a bound of that count fails in 31 of 45 cells).  A charge of d^2 for a
-crossing at distance d from earlier centres is false.  Halving makes one for
-log d ops by merging the d points next to the centre.  A domain kept A away
-from the centre makes one for about d^2/(2A), O(d), with no merging.  What
+(a bound of that count fails in 31 of 45 cells). A charge of d^2 for a
+crossing at distance d from earlier centres is false. Halving makes one for
+log d ops by merging the d points next to the centre. A domain kept A away
+from the centre makes one for about d^2/(2A), O(d), with no merging. What
 holds exactly: every string without `s` is 2^b floor((v + tau)/2^a) + c, and
-a sign change at value v* costs more than v*/2^a `-` and `/`.  A triple of
+a sign change at value v* costs more than v*/2^a `-` and `/`. A triple of
 span S kept apart forces 2^a <= S - 1, which gives d^2/8 at the second fold
 when the centre's neighbours stay apart (all strings of up to 8 ops; tight
-within 2.01).  Keeping every point apart costs a doubly exponential amount
-over 14 centres, because the oldest centres cap the halvings.  Open: a bound
+within 2.01). Keeping every point apart costs a doubly exponential amount
+over 14 centres, because the oldest centres cap the halvings. Open: a bound
 once same-colour points may merge, e.g. on collapsing a finished region to
 one value per colour (2026-12-26, notes/siege/wii2d/lemma.md).
 Nopstacle's leveled tree needs `Omega(n 2^n)`, but the copy index is a
 counter: one read a bit into it and a decrement-and-test chain give about
 140 cells a row (every row through n = 6 on an independent interpreter,
-2026-12-20, notes/removed-reattempt/nopstacle/).  The embed ground stands:
+2026-12-20, notes/removed-reattempt/nopstacle/). The embed ground stands:
 cells are blank or `#`, so two spellings differ on a blank, and moving a
 line break only moves that blank into padding. Vandevelo's source stays near 8 characters an entry through
 n = 15, but no linear construction is known and its cover-based leads
-failed (e22642ded); a fresh-read-only chain reaches 61 of the 256
+failed (e22642ded). The wall rests on the reading that `x :: y` takes only an
+expression (b94d270ed): with an assignment as `y`, a Gray-order tree measures
+about 17.4 characters and 2.1 lines a row at n = 8 to 14, but the page's "each
+line has zero or one statements" is why the expression reading stands; a fresh-read-only chain reaches 61 of the 256
 three-input functions and 293 of 65,536 at four (2026-12-20,
-notes/removed-reattempt/vandevelo/fresh_tail.py).  Conditional reads add no table state: `==`, `!=` and
+notes/removed-reattempt/vandevelo/fresh_tail.py). Conditional reads add no table state: `==`, `!=` and
 negation bind affine values, `::` ANDs only within a statement whose value
 is dropped, and a read under a guard only shifts later reads, an offset of
-at most n + 1 values seen only through input bits.  A program is a DNF of
-parity guards over shifted inputs.  An `omega(T)` bound would beat the best
+at most n + 1 values seen only through input bits. A program is a DNF of
+parity guards over shifted inputs. An `omega(T)` bound would beat the best
 known DNF-of-parities lower bound (Cohen–Shinkar, ITCS 2016, still open), but
 it blocks only a build without conditional reads: a pure guard of
 codimension c needs c distinct part texts, about c log c characters, so a
 pure O(T) build for every table would put every f whose 1-flats have
 dimension at most n/2 at O(2^n/(n log n)) parity terms, past their
-O(2^n/n).  Shifts beat covers exponentially.
+O(2^n/n). Shifts beat covers exponentially.
 On n = 2k + 1 inputs, k selector reads each followed by `s? :: Inp?` and a
 final `Inp? :: L?` hang exactly on x[k + 1 + wt(x_1..x_k)] in 21k + 18
 characters, while every parity cover needs 2^(k/log2(k+1)) terms
 (polynomial-method distance bound; all rows k <= 4, 300 rows at k = 10
-and 20, removed interpreter, 2026-12-19).  No build is known to use them
+and 20, removed interpreter, 2026-12-19). No build is known to use them
 for every table; gating fresh-read guards does not: a halting row reads at
 most n bits, so T/n such guards need named gates passing 2^-k of rows with
 k >= n - 2 log n, n log n characters each.
@@ -745,6 +754,11 @@ asymptotically: their 1-sets are unions of `O(2^n/(n log n))` flats of
 dimension `O(log n)` (n_0 uncomputed). Every table is `O(T log n)`. An
 `omega(T)` table needs `chars(f) >= c n log n W(f)` with conditional reads for
 a disperser-like f, together with a cover bound past Cohen–Shinkar's.
+
+Ideas tried on 2026-12-26 (notes/scaling-removed-2/), each failing at a recorded wall:
+- WII2D 1, re-reads: with `(#, |)` or a data pair such as `#`/`+`, a cell is crossed in up to four headings, so an input can be read again after a fold and T0's monochrome blocks are not forced. On 8 points one re-read a bit decodes 126 of 127 colourings within 9 ops, against 54 within 11 without (reread.py, control: k = 4 gives retire.py's 5). But the only rule that scales re-reads a bit to select half a residual table, and that is round 2's class map per level, C^2 log C at C ~ T/n.
+- Interprogck8 1, a sacrificed read that deletes r, to start read-free work passes: the pass that deletes r loses every bit it read (L3). So only rows whose last residual is constant get those passes, and the rest still finish in a reading pass, which the ply bound caps.
+- Vandevelo 1, reading EOF as the page's ε (nil; the interpreter raises): F1's padded run no longer models the end, so the read offset becomes visible. But the offset still has at most n + 1 values, one counter per row rather than a flag per tree level. It would also be a spec change.
 
 ### Notes on individual languages
 
@@ -776,11 +790,11 @@ BOOMOP leaves the brightness metric, edge collisions and teleport
 ties open. Semqain leaves scheduling, empty-queue reads and several
 subcommands open. The table above records the rejected candidates.
 Re-read 2026-12-21 (notes/removed-reattempt/spec/): every spec ground
-stands.  Examples pin two partial readings only: Self-replicating
+stands. Examples pin two partial readings only: Self-replicating
 marbles' Cat, truth machine and NAND fix travel-order sections and
 merge-before-execute, but collision timing stays open (a skewed-gap
 program prints [0], [1] or [1, 1], [1, 0]); Semqain's Hello fixes the
-dequeue-compensating pointer, not scheduling.  Minifuck's Cat echoes
+dequeue-compensating pointer, not scheduling. Minifuck's Cat echoes
 127 of 255 bytes under every reading; BOOMOP, 大白话 and Gifunk have no
 example with an output.
 

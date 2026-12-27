@@ -220,6 +220,7 @@ def _modeled(seed: int, source: str, stdin: str, cap: int) -> tuple[str, str, in
     return *model.run(source, stdin, cap, coin=coin), drawn[0]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs.
 

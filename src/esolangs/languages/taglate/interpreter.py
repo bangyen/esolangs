@@ -22,9 +22,14 @@ Errors:
 Decisions:
     * An empty queue reads as 0 for loop conditions: the wiki's two
       empty-seed examples disagree -- its URL example (``tgyigz``) needs
-      ``gy`` to exit on an empty queue, while its cat (``gyhigz``) only
+      ``gz`` to exit on an empty queue, while its cat (``gyhigz``) only
       works if ``gy`` enters on one.  Reading empty as 0 follows the URL
       example, so the cat prints nothing.
+    * A character above U+FFFF (seed or ``h``) is one value, its code
+      point mod 65536, not a UTF-16 surrogate pair ("typically
+      represented as UTF-16" leaves it open).
+    * ``c`` and ``d`` pop both operands like ``a`` and ``b``; ``d`` floors.
+    * Command lines are joined, so a token may span a line break.
 """
 
 import re

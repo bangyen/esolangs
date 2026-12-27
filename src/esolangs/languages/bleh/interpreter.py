@@ -28,7 +28,8 @@ Errors:
     ProgramError: a token or construct outside the grammar, a call to an
     undefined function, an unbound variable, a second function of one name,
     an import other than ``std::io``, and a program with no ``main``.
-    HaltError: a call no branch matches, ``io::print`` of bits that are not
+    HaltError: a call no branch matches (a function with no branches
+    always), ``io::print`` of bits that are not
     UTF-8 bytes, and ``io::next`` or ``io::hasNext`` given an argument.
 
 Decisions:
@@ -43,6 +44,12 @@ Decisions:
       variable, and the page writes every zero-argument call with ``()``.
     * Modules other than ``std::io`` are refused: one source has no other
       files to import.
+    * ``io`` functions exist only under the name an ``^: std::io`` import
+      gives them.
+    * ``/* */`` comments do not nest: the first ``*/`` closes.
+    * A second function of one name is refused rather than merged, a
+      program needs ``main``, and ``io::print`` of bits that are not whole
+      UTF-8 bytes halts; the page says none of these.
 """
 
 from __future__ import annotations
@@ -327,6 +334,9 @@ def _advance(state: _State, heap: _Heap, funcs: _Funcs) -> tuple[_State, _Writes
         return _return(control.value, kont, fresh), ()
     assert isinstance(control, _Try)
     branches = funcs[control.func]
+    if not branches:
+        # Page: "Function with 0 patterns, this always crashes."
+        raise HaltError(f"Bleh function {control.func} has no branches")
     patterns, body = branches[control.branch]
     try:
         env = _match(patterns, control.args, heap)

@@ -33,6 +33,7 @@ Decisions:
       one example spaces every token.  Two words or numbers in a row need
       whitespace between them (``BUY 1 A``, not ``BUY1A``); punctuation
       needs none (``when(A<3){``).
+    * Numbers are runs of ASCII digits; the page's are all ASCII.
 """
 
 from __future__ import annotations
@@ -76,7 +77,7 @@ class _Image:
     def __init__(self, source: str) -> None:
         self.symbols: list[str] = []
         index: dict[str, int] = {}
-        found = list(re.finditer(r"[a-z]+|[A-Z]+|\d+|\S", source))
+        found = list(re.finditer(r"[a-z]+|[A-Z]+|[0-9]+|\S", source))
         for left, right in pairwise(found):
             if left.end() == right.start() and (
                 left.group()[-1].isalnum() and right.group()[0].isalnum()
@@ -107,16 +108,18 @@ class _Image:
         while at < len(tokens):
             take("when")
             take(r"\(")
-            sym, less, num = symbol(), take("[<>]") == "<", int(take(r"\d+"))
+            sym, less, num = symbol(), take("[<>]") == "<", int(take(r"[0-9]+"))
             take(r"\)")
             take(r"\{")
             instrs: list[_Instr] = []
             while at < len(tokens) and tokens[at] != "}":
                 buy = take("BUY|SELL") == "BUY"
-                count = int(take(r"\d+"))
+                count = int(take(r"[0-9]+"))
                 s = symbol()
                 limit = take("MARKET|LIMIT") == "LIMIT"
-                instrs.append(((buy, s, int(take(r"\d+")) if limit else None), count))
+                instrs.append(
+                    ((buy, s, int(take(r"[0-9]+")) if limit else None), count)
+                )
             take("}")
             blocks.append((sym, less, num, tuple(instrs)))
         self.blocks = tuple(blocks)

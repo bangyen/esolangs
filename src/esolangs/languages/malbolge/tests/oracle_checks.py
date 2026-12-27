@@ -36,7 +36,7 @@ def _mix(left, right):
 
 @cache
 def _image(code):
-    memory = [ord(c) for c in code if not c.isspace()]
+    memory = [ord(c) for c in code if c not in " \t\n\v\f\r"]
     if any(
         not 33 <= word <= 126 or (word + i) % 94 not in _OPS
         for i, word in enumerate(memory)
@@ -85,7 +85,7 @@ def _model(code, stdin):
             case "mix":
                 a = memory[d] = _mix(a, memory[d])
             case "in":
-                a = ord(stdin[cursor]) if cursor < len(stdin) else 59048
+                a = ord(stdin[cursor]) % 59049 if cursor < len(stdin) else 59048
                 cursor += cursor < len(stdin)
             case "out":
                 output += chr(a % 256)
@@ -113,6 +113,8 @@ def check_raw_malbolge(hello, cat):
 
     # Output masks the accumulator, but input must retain the full code point.
     compare(_Machine, "ubO", "Ā")
+    # A holds one word: a code point above 59048 is reduced mod 59049.
+    compare(_Machine, "ubO", "\U0001f600")
 
     class WrongCipher(_Machine):
         def step(self):

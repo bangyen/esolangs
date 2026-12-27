@@ -134,8 +134,11 @@ def test_a_dense_lookup_answers_every_row() -> None:
     # The rest go by signed sums, a cell each.
     lookups = list(tape_lookups(projection))[:2]
     assert [lookup.paired for lookup in lookups] == [False, True]
+    # Each again with a run of its address counted by doubling.
+    lookups += [twice for lookup in lookups if (twice := tape.doubling(lookup))]
+    assert len(lookups) == 4
     for lookup in lookups:
-        height = least_height(8, paired=lookup.paired)
+        height = least_height(8, paired=lookup.paired, doubled=lookup.doubled)
         frames = _read(tape_plan(lookup, projection, height, 8), 8)
         assert "".join(_answer(frames, f"{row:08b}") for row in range(256)) == table
     # Positive control: one more in the table's strand, a wrong row.

@@ -25,8 +25,8 @@ def plain(table: str) -> str:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
-    "digits": ("_digits", "+" * 30000),
     "paired rows": ("_paired", "+" * 30000),
+    "byte index": ("_byte", "+" * 30000),
     "signed weights": ("signed_sums", ()),
     "held walk": ("held_walks", ()),
 }

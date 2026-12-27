@@ -22,13 +22,14 @@ Input/output:
 
 Errors:
     ProgramError: an empty grid, or a character other than ``><10?``, space
-        and newline.
+        and a line break.
 
 Decisions:
     * The tape starts all 0 (unstated).  A generated program writes every
       cell before it reads it, so it answers the same from a tape of 1s.
     * Space is the padding of a short row and does nothing; the page lists
-      five instructions and no filler.  A final newline adds no row.
+      five instructions and no filler.  A final newline adds no row, and
+      any line break Python knows (CR, form feed, U+2028 ...) ends a row.
     * A turn takes effect on the move of the same step: the page runs the
       instruction, "then moves 1 step in its direction".
     * The answer is read at a repeat because the page gives neither a halt

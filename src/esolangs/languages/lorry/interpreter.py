@@ -35,6 +35,8 @@ Decisions:
       the six commands as valid, so anything else is rejected.
     * The page outputs "the (first few)" depots; this prints every
       allocated depot from 1 on, so the first is always present.
+    * The input is "a sequence of non-negative integers" with no text
+      format; it is whitespace-separated decimal tokens.
 """
 
 from __future__ import annotations

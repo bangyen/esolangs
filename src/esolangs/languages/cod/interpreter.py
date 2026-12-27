@@ -3,8 +3,7 @@
 Syntax:
     A grid of waves ``~`` (walls) and water.  ``>`` is a cod (an
     instruction pointer) carrying an unbounded signed integer, starting at
-    0; every ``>`` is one cod, and a grid with none halts at once.  Rows are
-    padded with ``~`` to the widest.
+    0; every ``>`` is one cod, and a grid with none halts at once.
 
 Commands:
     ``+`` duplicate, ``-`` remove, ``)``/``(`` increment/decrement,
@@ -38,23 +37,31 @@ Decisions:
     * The truth-machine example fixes three moves: a cod passing its read
       dot goes straight past the open dot above it, a ``+`` met with two
       forward branches sends one copy down each (its stated ``1`` loop
-      needs both), and a dead end turns a cod around.  The error example
+      needs both), and a dead end turns a cod around.  So the page's
+      branch counts include the way in: a ``+`` with one forward branch
+      ("two branches") sends one copy on and one back.  The error example
       fixes a forced turn ("the cod turns to the left") and swimming off
       the grid ("into nothing") as an error.
     * The page leaves these open, and none of its examples reaches them, so
       each raises ProgramError rather than picking a reading: a junction
       with two or more ways out ("random"), straight on included except at
-      a read dot with one side open, a ``+`` with other than two forward
-      branches ("one will continue and one will go back", "otherwise
-      random"), and two cods meeting ("cods can move freely through
-      everything but waves and other cods" says nothing of what a blocked
-      cod does).  A meeting is
-      a cod moving onto a cell another cod held, or two cods not split
-      from one ``+`` landing on one cell.
-    * In a longer run of dashes or dots the three touching the edge are the
-      command: nothing stands between them and the side.
-    * A ``>`` with several open neighbours in the grid heads east, the way its glyph
-      points; the advanced infinite-loop example loops either way.
+      a read dot with one side open, a ``+`` with no or three forward
+      branches ("otherwise random"), and two cods meeting ("cods can move
+      freely through everything but waves and other cods" says nothing of
+      what a blocked cod does).  A meeting is a cod moving onto a cell
+      another cod held, or two cods not split from one ``+`` landing on
+      one cell.
+    * Rows are padded with ``~`` to the widest, so an edge command must
+      touch the padded grid's side.  In a longer run of dashes or dots the
+      three touching the edge are the command: nothing stands between them
+      and the side.  A cod landing on any of a ``---``'s three dashes
+      prints ("one of the side dashes" names none).
+    * Every cod moves once per tick, all together; characters outside the
+      page's commands raise ProgramError.
+    * A read takes one whitespace-delimited decimal integer ("input a
+      number"), and prints have no separator.
+    * A ``>`` with several open neighbours in the grid heads east, the way
+      its glyph points; the advanced infinite-loop example loops either way.
     * Cods act in reading order of their ``>``, and a ``+`` puts its copies in
       its place in the order north, east, south, west; the page orders
       neither, and it shows only when two print or read on one tick.
@@ -283,6 +290,9 @@ def _advance(
             continue
         elif ch == "+":
             ways = _ways(image.grid, r, c, exclude=_OPP[d])
+            if len(ways) == 1:
+                # Two branches counting the way in: one copy goes back.
+                ways = [w for w in _DIRS if w in (ways[0], _OPP[d])]
             if len(ways) != 2:
                 raise _unsettled(f"the + at {(r, c)} has {len(ways)} forward branches")
             nxt.extend((r, c, w, v) for w in ways)

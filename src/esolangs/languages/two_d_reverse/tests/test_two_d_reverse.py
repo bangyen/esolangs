@@ -199,6 +199,7 @@ def test_wide_sums_keep_their_steps_linear() -> None:
         assert artifact.evaluate(bits, limits=limits).answer == table[row]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     page = (Path(__file__).parents[1] / "2d-reverse.txt").read_text()

@@ -36,6 +36,9 @@ Decisions:
     * A dequeue from an empty queue and a skip past the end are unstated
       (wrap, clamp or halt?) and raise; generated programs reach neither.
     * The page has no example program.
+    * Which queue of a longer cycle prints depends on where Brent's rule
+      meets it: ``0 1 | / 0 2`` prints ``0 2``, while ``0 2 | / 0 2``, the
+      same cycle entered at its other member, prints ``2 0 2``.
 """
 
 from __future__ import annotations

@@ -37,8 +37,7 @@ Errors:
     InputExhaustedError: EOF while binding a variable.
     HaltError: an input line that is not a number; division or modulo by
     zero; ``0 ** -1``; printing a function rather than calling it (only
-    numbers are printable); a nonfinite result; one line's evaluation
-    exceeding 2**20 nodes.
+    numbers are printable); a nonfinite or non-real result.
 
 Decisions:
     * Input binding is a pre-scan.  The spec says variables are "set
@@ -72,6 +71,18 @@ Decisions:
       nullary function, called as ``F()``.  The wiki only writes
       ``F() = 123``, but its bare-variable-assignment rule is restricted to
       *lowercase* names, so this reading gives the uppercase case a meaning.
+    * Only executed lines read input: a free variable in a function or
+      operator body is an unknown name, and an assignment inside ``{}`` is a
+      syntax error.  Input numbers may carry a sign or a trailing ``.``;
+      the literal grammar binds only source text.
+    * A body statement containing ``$`` anywhere never prints, even when the
+      ``$`` is not reached (the page: ``x & $0`` "will never output x").
+    * A custom infix operator groups to the right (``5 ~ 2 ~ 1`` is 4); the
+      page's "standard order of operations" covers only the built-ins.
+    * ``%`` takes the divisor's sign, so the page's ``FLOOR`` holds for
+      negatives; ``,`` is reserved, separating call arguments.
+    * No evaluation is cut off: the page's language is Turing-complete, and
+      the shell's step limits and hang checks bound a run.
 """
 
 from __future__ import annotations
@@ -177,7 +188,6 @@ class _State:
     globals: Mapping[str, object]
     frames: tuple[_Frame, ...]
     line: int
-    steps: int = 0
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -193,12 +203,6 @@ class _Machine:
     executed line binds its free variables from input, then evaluates on
     the frame stack, printing the result when the stack empties.
     """
-
-    #: The wiki gives no bound; this caps *one* line's evaluation so a
-    #: runaway expression cannot allocate without limit while still
-    #: leaving the hang detectors room to prove a loop.  Reset per line,
-    #: so a long program of short lines is not cut off.
-    _WORK_LIMIT = 1 << 20
 
     def __init__(self, code: str | tuple[str, ...], io: IO) -> None:
         self.io = io
@@ -266,7 +270,6 @@ class _Machine:
         """Capture live values and continuations independently of cycle keys."""
         # Definition installation is determined by source and the line cursor.
         # Its compiled code and location tables are read-only schema, not payload.
-        # Evaluation-budget ticks belong to the shell, like VM step limits.
         line: int | WorkspaceVariant = self.line
         if self._line_inputs or self._pending_token is not None:
             line = WorkspaceVariant(
@@ -378,7 +381,7 @@ class _Machine:
         inputs = self._line_inputs
         while True:
             try:
-                state, out = _advance(self.state, self.lines, inputs, self._WORK_LIMIT)
+                state, out = _advance(self.state, self.lines, inputs)
             except _NeedInput:
                 inputs.append(self._read_number())
                 self._pending_token = None
@@ -443,7 +446,6 @@ def _advance(
     state: _State,
     lines: Sequence[str],
     inputs: Sequence[_Number] = (),
-    work_limit: int = 1 << 20,
 ) -> tuple[_State, str | None]:
     """Return the state after one step, and the text to print, if any.
 
@@ -452,7 +454,7 @@ def _advance(
     explicit ``inputs`` does not hold raises :data:`_NeedInput`.
     """
     if state.frames:
-        return _step_frame(state, work_limit)
+        return _step_frame(state)
     return _start_line(state, lines, inputs)
 
 
@@ -480,7 +482,6 @@ def _start_line(
                 globals=globals_,
                 frames=(*state.frames, frame),
                 line=line,
-                steps=0,
             ),
             None,
         )
@@ -500,7 +501,7 @@ def _start_line(
             assign=name,
         )
         return (
-            replace(state, frames=(*state.frames, frame), line=line, steps=0),
+            replace(state, frames=(*state.frames, frame), line=line),
             None,
         )
     # The name is registered *before* its body is parsed, so a
@@ -514,7 +515,7 @@ def _start_line(
     parse_defs = _frozen({**state.defs, name: _Definition(name, params, [])})
     definition = _Definition(name, params, _body(rhs, parse_defs), site=state.line)
     defs = _frozen({**state.defs, name: definition})
-    return replace(state, defs=defs, line=line, steps=0), None
+    return replace(state, defs=defs, line=line), None
 
 
 def _bind_inputs(
@@ -538,15 +539,8 @@ def _bind_inputs(
     return _frozen(out)
 
 
-def _step_frame(state: _State, work_limit: int) -> tuple[_State, str | None]:
+def _step_frame(state: _State) -> tuple[_State, str | None]:
     """Resolve one node of the innermost frame's current expression."""
-    steps = state.steps + 1
-    if steps > work_limit:
-        raise HaltError(
-            "expression exceeded the evaluation budget",
-            hint="reduce nesting or repeated evaluation to fit the budget",
-        )
-    state = replace(state, steps=steps)
     frame = state.frames[-1]
     if not frame.work:
         return _next_statement(state)

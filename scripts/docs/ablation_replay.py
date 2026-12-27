@@ -25,6 +25,7 @@ from esolangs.registry import LANGUAGES
 from esolangs.results import ExecutionResult
 from esolangs.runtime._source import text_source
 from esolangs.runtime.io import ScriptedIO
+from tests.support.duration_policy import FAST_LIMIT, limits
 from tests.support.execution import run_guard as _run
 from tests.support.execution import termination_observed
 
@@ -343,7 +344,11 @@ def _observe(
 
 def verify_replay(language: str, record: ReplayRecord, scratch: Path) -> None:
     """Execute declared rows before accepting any measured source figures."""
-    deadline = time.monotonic() + record.budget
+    # The budget is seconds on the machine that set it; CI runs slower, and
+    # under coverage: Shakespeare's 9.7 s replay of 30 s and Bleh's 2.4 s of
+    # 10 s both ran out there (weekly run 51896846788).  Bands scale the same.
+    fast, _ = limits()
+    deadline = time.monotonic() + record.budget * fast / FAST_LIMIT
     scratch.mkdir(parents=True, exist_ok=True)
     checkout = None
     try:

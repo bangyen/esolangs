@@ -163,6 +163,19 @@ def test_input_is_a_character_stream() -> None:
     assert io.getvalue().startswith("Hi!")
 
 
+def test_a_read_above_a_word_is_reduced() -> None:
+    """A holds "one machine word": U+1F600 is 128512, 10414 mod 59049."""
+    assert run_program(native.run, "ubO", "\U0001f600") == chr(10414 % 256)
+
+
+@pytest.mark.parametrize("space", ["\x1c", "\xa0", "\u2028"])
+def test_only_c_whitespace_is_skipped(space: str) -> None:
+    """The reference skips C isspace; other Unicode whitespace is a character."""
+    assert native._initial_memory(" \t\n\v\f\rQ")[0] == ord("Q")
+    with pytest.raises(ValueError, match="does not decipher"):
+        native._initial_memory(space + "Q")
+
+
 def test_a_non_instruction_source_character_is_rejected() -> None:
     # 'x' at cell 0 deciphers to something outside the eight instructions.
     assert native._op(ord("x"), 0) not in "ji*p</vo"

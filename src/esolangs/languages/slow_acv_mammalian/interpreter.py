@@ -33,6 +33,13 @@ Decisions:
     * A CONFLAGRATE pair with a zero divisor is left alone.
     * Cells default to modulus 256 ("any value from 0-255"), I/O to 255 (the
       page says EXCRETE and PRONOUNCE are "modulo 255").
+    * SPRINT reads the 0-based xth cell, as the H example needs, so x at or
+      past the length is a NOP.
+    * CONFLAGRATE pairs mirror cells, first with last; the page's
+      ``a(n - i)`` names no partner for one end under either indexing.
+    * FISSION on an even count takes the first central cell, CONSUME's rule.
+    * "The top" of an array is its end, the side LEAPFROG calls "last".
+    * ACCEPT at EOF raises: the page gives EOF no value.
 """
 
 from collections.abc import Mapping

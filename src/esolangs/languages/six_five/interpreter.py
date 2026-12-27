@@ -21,6 +21,14 @@ Errors:
 Decisions:
     * The wiki names no failures: an ``8n`` with no n-th marker falls
       through, and an ignored character is no instruction for ``7n`` to skip.
+      ``A`` out of range and ``B`` at EOF raise, as above.
+    * Characters the page does not list are ignored; it shows only spaces
+      and newlines between instructions.
+    * An operand is the next raw character: a digit, a letter of either case
+      (``A``/``a`` = 10), any other character its code minus 55; a ``7`` or
+      ``8`` last in the program reads 0.
+    * Cells are unbounded integers and ``A``/``B`` use code points, where
+      the page says ASCII and "1 byte".
     * ``3`` at the leftmost cell grows the tape a zero cell on the left: the
       spec says nothing about the left edge, and cells left of the start are
       allowed.

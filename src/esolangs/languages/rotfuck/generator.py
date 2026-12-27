@@ -3,8 +3,8 @@
 The strip holds one row a cell, or two (:func:`_paired`), which balanced tables
 ship from n = 4; from ten inputs several cells share the zero one beside them
 (:func:`_shared`; n=12 random 1847: 7,371 -> 5,865 chars, 2026-12-26).  An input
-steps past half the strip left (:func:`_steps`), or five at a time add up to a
-digit that walks (:func:`_digits`).
+steps past half the strip left (:func:`_steps`), or, beside two rows a cell, up
+to eight add up to one byte that walks once (:func:`_byte`).
 
 ROTfuck turns every command one step around its cycle after each executed
 command, so a character's meaning depends on how many commands have run.
@@ -29,7 +29,7 @@ two 6-bit numbers sharing a bit: 6,072 -> 387 chars, 2026-12-26).
 
 Size:
     O(T): one or two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
-    rest O(n) plus walk strides; n=10 random 1847: 1,960 chars, n=10 and:
+    rest O(n) plus walk strides; n=10 random 1847: 1,630 chars, n=10 and:
     291 chars.
     Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
 
@@ -72,9 +72,6 @@ _PAIRS = {
     ROTFUCK_CYCLES["backward"]: ("-+", "<>"),
     ROTFUCK_CYCLES["forward"]: ("+-", "><"),
 }
-
-#: Inputs a digit of the index holds.
-_DIGIT = 5
 
 #: Add 48 to the entry left of a zero carrier and print it.
 _PRINT = "++++++[<++++++++>-]<."
@@ -272,7 +269,9 @@ def _shared(n: int, used: list[int]) -> str:
     return ">[-]<" + "".join(out)
 
 
-def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
+def _paired(
+    n: int, used: list[int], table: str, select: _Select, picks: int | None = None
+) -> str:
     """Brainfuck holding two rows a cell, as -1, 0, 1 or 2.
 
     A pair is the window at v + 1 of a de Bruijn word, so the last input
@@ -290,8 +289,9 @@ def _paired(n: int, used: list[int], table: str, select: _Select) -> str:
         options.append((cost + int(word[0]), word, cell))
     _, word, cell = min(options, key=lambda option: option[:2])
     *high, last = used
-    # Halving the moves pays for longer picks each time the table grows by four.
-    picks = max(0, (len(used) - 8) // 2)
+    if picks is None:
+        # Halving the moves pays for longer picks each time the table grows by four.
+        picks = max(0, (len(used) - 8) // 2)
     below = high[len(high) - picks :]
     start = below[0] if below else last
     up = 1 if picks else 2
@@ -333,21 +333,26 @@ def _steps(n: int, used: list[int], stride: int = 2) -> str:
     return "".join(out)
 
 
-def _digits(n: int, used: list[int], stride: int = 2) -> str:
-    """Add up to five inputs by Horner's rule and walk; the short digit goes last.
+def _byte(n: int, used: list[int], stride: int) -> str:
+    """Add ``used`` by Horner's rule on the carrier and walk once.
 
-    A digit's walk takes ``count**2 / 2`` moves, so wider ones would trade text
-    for quadratic run time.  Its bias leaves in one run ([ablations.raw_digits]).
+    The cell above is the workspace, so the sum costs no stride; an input left
+    out is read three above, which nothing reads after.
     """
-    out = [">,<"] * n
-    up, down = ">" * stride, "<" * stride
+    out = [">>>,<<<"] * n
     for place, at in enumerate(used):
-        rank = len(used) - 1 - place
-        width = place % _DIGIT + 1
-        out[at] = "," if width == 1 else f"[-{up}++{down}],{up}[-{down}+{up}]{down}"
-        if width == _DIGIT or not rank:
-            out[at] += _unbias((1 << width) - 1, up=stride) + _walk(stride << rank)
-    return "".join(out)
+        out[at] = "," if place == 0 else "[->++<],>[-<+>]<"
+    return "".join(out) + _unbias((1 << len(used)) - 1, up=1) + _walk(stride)
+
+
+def _byte_picks(inputs: int) -> int:
+    """Inputs ``_shared`` picks beside :func:`_byte`: one more than :func:`_paired`'s.
+
+    At least all but eight: the walk takes ``count**2 / 2`` moves, and an eighth
+    index input made steps grow 2.17x an input at n=11 dense (linear allows 2.15);
+    seven cost 1.3% at n=12 and 3.5% at n=14 (2026-12-27).
+    """
+    return max(0, inputs - 8, (inputs - 6) // 2)
 
 
 def rotfuck(truth_table: str, *, rotation: str = "backward") -> str:
@@ -367,13 +372,13 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         out.emit(_parse(text))
         return out.text()
     # An input left out is still read but does not enter the index.
-    texts = []
+    texts, unplaced = [], []
     for used in readings(truth_table, n):
         table = read_at(truth_table, used, n)
-        for select in (_steps, _digits):
-            texts.append(_strip(_units(table)) + select(n, used) + _PRINT)
-            if len(used) >= 2:
-                texts.append(_paired(n, used, table, select))
+        texts.append(_strip(_units(table)) + _steps(n, used) + _PRINT)
+        if len(used) >= 2:
+            texts.append(_paired(n, used, table, _steps))
+            unplaced.append(_paired(n, used, table, _byte, _byte_picks(len(used))))
         texts += [
             _strip(_units(summed.outputs)) + _summed(summed) + _PRINT
             for summed in signed_sums(input_weights(truth_table, n, essential=used))
@@ -384,6 +389,12 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         out = _Builder(cycle)
         out.emit(_parse(text))
         programs.append(out.text())
+    for text in unplaced:
+        out = _Builder(cycle)
+        # A byte route no padding places is left out of the race.
+        with suppress(_UnplaceableError):
+            out.emit(_parse(text))
+            programs.append(out.text())
     walked = [
         cancelled(f"{walk}>{_PRINT}")
         for numbered in held_walks(truth_table, n, states=_STATES)

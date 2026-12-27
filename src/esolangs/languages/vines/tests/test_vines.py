@@ -152,6 +152,14 @@ def test_the_right_vine_wins_a_shared_flower() -> None:
     assert _out(" @\n |\\\n | | \\\n F 7  1") == "70"
 
 
+def test_a_box_character_off_the_path_is_a_comment() -> None:
+    # "any characters that are not on the vine path, even if they are path
+    # characters themselves, will be ignored and treated as comments".
+    assert _out("         │ c\n @\n |\\\n | | \\\n F 7  1") == "70"
+    with pytest.raises(ValueError, match="box-drawing"):
+        _out("@\n│\n5")
+
+
 @pytest.mark.parametrize(
     ("code", "message"),
     [

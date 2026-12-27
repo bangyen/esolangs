@@ -166,6 +166,7 @@ def test_the_first_active_block_runs_and_repeats_while_active() -> None:
         "when(A=1){}",
         "BUY 1 A",
         "when(A<1){BUY1A LIMIT 1}",
+        "when(A<\u0663){BUY 1 A LIMIT 3 SELL 1 A LIMIT 3}",  # numbers are ASCII
     ],
 )
 def test_text_outside_the_grammar_is_rejected(code: str) -> None:
@@ -204,7 +205,7 @@ def test_packed_rows_answer_every_row(
     """Random, repeating and sparse chunks, whether or not the program ships."""
     monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
     for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        for q in range(1, _row_inputs(6) + 1):
+        for q in range(1, max(_row_inputs(6)) + 1):
             assert _wrong(_packed(table, 0, 0, q), table) == []
     # An ignored input before and one after.
     padded = "".join(bit * 2 for bit in _random(5)) * 2
@@ -324,6 +325,7 @@ def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
         assert artifact.evaluate(row_bits(row, 8)).answer == table[row]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     page = """when ( A < 3 ) { BUY 3 A LIMIT 3 BUY 1 A LIMIT 4 BUY 4 A LIMIT 5

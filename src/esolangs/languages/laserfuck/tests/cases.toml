@@ -33,3 +33,9 @@ program = " , \n,o,\n , "
 stdin = ""
 expect = "InputExhaustedError"
 claim = "InputExhaustedError: , at EOF (every heading reaches a comma)"
+
+[[spec_triggers]]
+program = "\u00ff},+x\n}o,+x\n },+x"
+stdin = "\U0010FFFF"
+expect = "HaltError"
+claim = "HaltError: byte mode reaching a cell above 0x10FFFF (every heading reads U+10FFFF and adds 1, in four steps; no command adds more than 1 a step, so a loop needs over 1.1M)"

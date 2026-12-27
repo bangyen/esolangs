@@ -221,6 +221,7 @@ def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
         assert _out(source) == f"{large[row]}\n"
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     examples = [

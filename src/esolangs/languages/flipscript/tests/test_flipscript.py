@@ -250,6 +250,7 @@ def test_rolled_runs_match_their_lines() -> None:
     assert _rolled(["num X=input"] * 2) == ["num X=input"] * 2
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-25) agrees on random, mutated and generated programs."""
     examples = [_PARITY, _PASSWORD, _JUMP, _ARRAY]

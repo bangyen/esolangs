@@ -35,8 +35,9 @@ Decisions:
     * The page never says what a new array holds; its cells read 0.  The
       generator writes every cell it reads.
     * "put the value of rhs into lhs": an array is stored by reference, so
-      ``b = a`` then ``b[0] = 1`` changes ``a[0]``, as the interpreter the page
-      links (bangyen/esolangs, 2026-09) did.
+      ``b = a`` then ``b[0] = 1`` changes ``a[0]``, as this repo's
+      interpreter of 2026-09 did; the pinned page links none.
+    * Subscripts count from 0; an index outside 0..size-1 halts.
     * ``lhs += rhs`` evaluates lhs's subscripts once, so ``a[input] += 1``
       reads one character.
     * ``jump`` must be followed by the word ``if``, as every use on the page

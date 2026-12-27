@@ -137,7 +137,7 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                         assert steps + 1 == 3 * n + 3 + int(bit)
                         cursor = 3 * n + 2 + int(bit)
                         assert written.bits == n + 2 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 43_214
+    assert three_input_corpus_size("Bitdeque") == 41_683
 
 
 def test_balanced_rows_hold_equal_commands() -> None:

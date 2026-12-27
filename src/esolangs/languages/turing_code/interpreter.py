@@ -46,6 +46,9 @@ Decisions:
       ``!!DTMset stateA`` reads as ``!!DTM``, ``set state A``.  The page
       refuses whitespace only before a ``{`` and requires none.
     * A ``set`` may not repeat for one side of the tape or the state.
+    * No ``set state`` is refused rather than halting at once.
+    * A state's rules come in one block; a second block is refused.
+    * Comments and whitespace may precede the header.
 """
 
 from __future__ import annotations

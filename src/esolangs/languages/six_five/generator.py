@@ -14,7 +14,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,057 chars.
+    n=10 and: 70 chars, n=10 random 1847: 1,007 chars.
 """
 
 import string
@@ -87,8 +87,7 @@ def _torus(a: int, b: int) -> str:
 
 #: What adds each four answers to a blank cell, five a row of the torus and six a
 #: column from (1, 1), where they are the window.  A 1 in the first of the last two
-#: inputs adds 5 and one in the second 6, so the cell and 5 is a key exactly where
-#: the answer is 1.
+#: inputs adds 5 and one in the second 6, so the cell's value tells the answer.
 _PACKED_TEXT = {
     _torus(a, b) + _torus(a, b + 1) + _torus(a + 1, b) + _torus(a + 1, b + 1): _add(
         5 * (a - 1) + 6 * (b - 1)
@@ -96,12 +95,17 @@ _PACKED_TEXT = {
     for a in range(4)
     for b in range(4)
 }
-_PACKED_ONES = [
-    _LABELS[key]
-    for key in sorted(
-        5 * a + 6 * b - 6 for a in range(5) for b in range(5) if _torus(a, b) == "1"
-    )
-]
+
+#: The decoder: in each ``7k a`` the value k keeps and every other value adds a, so
+#: the twelve values that answer 1 merge into ``_PACKED_CLASSES``, then tested, and
+#: no value that answers 0 joins them.  Found offline by a beam over such lists (45
+#: chars against 81 for testing the twelve; ``notes/size-round-5/six_five/design.py``);
+#: a test checks every landing value.
+_PACKED_MERGES = (
+    (12, 5), (0, -6), (6, 6), (16, -5), (27, 5), (20, -6), (20, 5), (32, 6), (26, -6),
+)  # fmt: skip
+_PACKED_CLASSES = (5, 8, 26)
+_TOKEN = {5: "5", 6: "6", -5: "2", -6: "9"}
 
 
 #: The marks that head the later blocks, the commonest the shortest: no stored four
@@ -118,7 +122,7 @@ _SIX_FIVE_HOME = _SIX_FIVE_MARKS.pop()
 
 
 #: Labels besides the walk's: the home loop's, the two last inputs' and the decoder's.
-_PACKED_LABELS = 5 + len(_PACKED_ONES)
+_PACKED_LABELS = 5 + len(_PACKED_CLASSES)
 
 
 def _six_five_loops(inputs: int) -> int:
@@ -147,8 +151,8 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
     between.  Marks head the blocks in ruler order, so the first
     inputs move a block's width by running right to the next mark of their level
     ([ablations.mark_loops]); the others step.  Then the last two are read
-    left of the landing cell and add to it, and the decoder jumps to the answer
-    by its value.
+    left of the landing cell and add to it, and the decoder merges the values
+    that answer 1 and tests the few left.
     """
     live = [i for i, weight in enumerate(weights) if weight]
     inputs = len(live) - 2
@@ -165,26 +169,34 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
     out = f"{home}{''.join(stored)}437{_LABELS[_SIX_FIVE_HOME]}813"
     for at, weight in enumerate(weights):
         if at == live[-2]:
-            # From the last read's cell to the landing cell and the one before it.
-            out += f"113{_six_five_const(5)}3"
+            # To the cell before the landing cell.
+            out += "1"
         out += "B"
         if not weight:
             continue
-        out += _SIX_FIVE_HELD + "7W8"
+        out += _SIX_FIVE_HELD
         if weight >= 4 * block:
             mark = _LABELS[_SIX_FIVE_MARKS[(weight // 4 // block).bit_length() - 1]]
-            out += _LABELS[label + 2] + f"3417{mark}8" + _LABELS[label + 1] + "34"
+            seek, past = _LABELS[label + 1], _LABELS[label + 2]
+            out += f"7W8{past}3417{mark}8{seek}34"
             label += 2
+        elif weight // 4 in (1, 2):
+            # A 32 moves onto blank cells, where the next test lets its move by.
+            out += "7V1" * (weight // 4)
         else:
             label += 1
             step = "1" * (weight // 4) or f"13{7 - weight}3"
-            out += f"{_LABELS[label]}{step}4"
-    out += "13"
-    one = _LABELS[label + len(_PACKED_ONES)]
-    for skip, key in enumerate(_PACKED_ONES[:-1], label + 1):
-        out += f"7{key}8{_LABELS[skip]}8{one}4"
-    out += f"7{_PACKED_ONES[-1]}8{_LABELS[label + len(_PACKED_ONES) + 1]}"
-    return out + "413" + _six_five_const(49) + "A0413" + _six_five_const(48) + "A"
+            out += f"7W8{_LABELS[label]}{step}4"
+    out += "13" + "".join(f"7{_LABELS[k]}{_TOKEN[a]}" for k, a in _PACKED_MERGES)
+    one = _LABELS[label + len(_PACKED_CLASSES)]
+    for skip, key in enumerate(_PACKED_CLASSES[:-1], label + 1):
+        out += f"7{_LABELS[key]}8{_LABELS[skip]}8{one}4"
+    out += (
+        f"7{_LABELS[_PACKED_CLASSES[-1]]}8{_LABELS[label + len(_PACKED_CLASSES) + 1]}"
+    )
+    # A 1 adds 1 on the cell right of the landing cell and joins a 0's 48.
+    tail = _LABELS[label + len(_PACKED_CLASSES) + 2]
+    return out + f"413628{tail}4134" + _six_five_const(48) + "A"
 
 
 def _six_five_const(value: int) -> str:

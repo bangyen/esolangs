@@ -7,7 +7,7 @@ admitted = 2026-10-16T16:30:03-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its inputs' weights is one integer built from the top by multiplying by a register and adding signed ones, and each weighted bit of the row divides it by 1 + bit squared up to its weight, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step"
+qualification = "the table read at its inputs' weights is one integer built from the top by multiplying by a register and adding signed ones, and each weighted bit of the row divides it by 1 + bit squared up to its weight, or by 2 to the used bits read by Horner, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step"
 
 [catalogue]
 folding_constant = "the table is one number built digit by digit in straight-line code, so no branch skips a span; at n=8 a constant table is 11 chars and one with a constant half 881 to 1,031, against 1,163 for random"
@@ -16,7 +16,7 @@ folding_constant = "the table is one number built digit by digit in straight-lin
 "00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 167 }
 "00001100" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 137 }
 "00110110" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32 }, source_units = 191 }
-"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 137 }
+"0110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22 }, source_units = 131 }
 "01101001" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29 }, source_units = 173 }
 "0110100110010110" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35, "8" = 35, "9" = 35, "10" = 35, "11" = 35, "12" = 35, "13" = 35, "14" = 35, "15" = 35 }, source_units = 209 }
 "1101001101101101" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38, "8" = 38, "9" = 38, "10" = 38, "11" = 38, "12" = 38, "13" = 38, "14" = 38, "15" = 38 }, source_units = 227 }
@@ -75,7 +75,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 arity = 10
 rule = "random"
 seed = 1847
-size = 3233
+size = 2891
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -122,7 +122,7 @@ notes = "A bit's 1 + bit squares up to its weight, a square a place and a divisi
 kind = "replay"
 baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 12407, after = 10871, unit = "chars" }
+source = { before = 12407, after = 10397, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -130,6 +130,18 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 notes = "The rows were cut into windows of 1, 4 or 6, each summed from the signed registers 5, 16 and 25 with a carry out. A power of two always reads the same low bits; 27, 30, 32 and 41 each leave their own remainder, so a step takes the one with the shortest digit, and all four add as well. A block multiplies four times by each in the cheapest order, found by one pass over the multiplications made and the carry. Instructions for 4,096 random rows: 1,930 before, 1,672 now, 1,713 at three times. The registers are among the cheapest of 30,146 sets an eight-instruction setup reaches between 12 and 100."
+
+[ablations.horner_lookup]
+kind = "measurement"
+audited = 2026-12-26
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 10397, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
+notes = "The lookup squared each input's divisor up to its weight, n(n-1)/2 squarings, 36% of a random n=8 program. The counter now stays the bits unread plus one, d = 1 - bit in three instructions, and e squares, doubling on a 0, so b divides once by 2 to the used bits complemented and reversed: 6n + 2 instructions. Raced with the weighted lookup and the walk. Characters: 0.850 on 48 random tables at n=8, all shorter; 0.913 on 12 at n=10, 0.956 on three at n=12, 0.984 at n=14; 0.953 over the 12 benchmark tables, four shorter (prime 10,841 -> 8,033 at n=12: its even rows fall in the top half). This table took 10,871 characters. A fifth register free for the digits saves 5.6% of them at n=10 before its decoder."
 
 [ablations.state_machine]
 kind = "replay"

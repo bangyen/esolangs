@@ -125,7 +125,7 @@ class _Model:
                 if self.grid and self.grid[0].startswith("ÿ"):
                     for value in values[len(self.output) :]:
                         if value > 0x10FFFF:
-                            return "syntax"
+                            return "halt"
                         self.output += chr(value)
                 else:
                     self.output = "\n".join(map(str, values))

@@ -1,13 +1,12 @@
 """Interpreter for Container.
 
 Syntax and execution:
-    Headers declare containers (``name = initial:`` or a bare ``name:``);
-    following indented lines attach conditional deltas (``n cond``) to the
+    Headers declare containers (``name=initial:`` or a bare ``name:``);
+    following lines attach conditional deltas (``n cond``) to the
     most recent container.  Each tick updates every container from the *old*
     values; PRINT outputs OUT mod 128 (an ASCII character) when it turns on
-    (nothing if OUT is undeclared, as an undeclared container has no value), the
-    empty-named container reads a character into IN when it fires, and EXIT
-    halts.  An empty program halts at once.  ``run`` returns the EXIT code
+    the empty-named container reads a character into IN when it fires, and
+    EXIT halts.  ``run`` returns the EXIT code
     (``None`` if EXIT never fired) rather than exiting.
 
 Input/output:
@@ -16,7 +15,18 @@ Input/output:
 Errors:
     ProgramError: A rule before any declaration; a condition on an
     undeclared container (the page gives undeclared names no value); a
-    negative initial value; ``<=`` against a non-constant.
+    negative initial value; ``<=`` against anything but a nonnegative
+    decimal.
+
+Decisions:
+    * PRINT prints nothing while OUT is undeclared, as an undeclared
+      container has no value; an empty program halts at once.
+    * A number on the left of a condition is a constant, and ``>=`` also
+      takes a negative constant.
+    * A read into an undeclared IN is discarded, and a read replaces IN's
+      computed value for that tick.
+    * A later header of a name replaces the earlier one, value and rules.
+    * Spaces are part of names, and a line holding ``:`` is a header.
 """
 
 from __future__ import annotations

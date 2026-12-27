@@ -16,7 +16,8 @@ Errors:
     ProgramError: ``?`` reads anything but an integer or fraction (nonzero
     denominator), and any other malformed program.
     InputExhaustedError: ``?`` at EOF.
-    HaltError: underflow, an unmatched ``(``, a stray ``)``, division by zero.
+    HaltError: underflow, an unmatched ``(``, a stray ``)`` that jumps,
+        division by zero.
 
 Decisions:
     * ``[`` with no ``]`` prints nothing (the rest runs as code) and a stray
@@ -24,6 +25,12 @@ Decisions:
     * The page's multiply, marked "Potentially incorrect", prints 0 for 3 and
       4, as it does under an independent reading of the command table; the
       Talk page's corrected multiply prints 12.
+    * ``!`` prints with no separator, a non-integer as ``n/d`` in lowest
+      terms; ``?`` reads a signed integer or ``n/d``, not a decimal.
+    * A stray ``)`` halts only when it would jump (``333x)!`` prints 0).
+    * Other characters are ignored.
+    * A literal ends at its first ``]``, and brackets inside it do not count
+      for loop matching.
 """
 
 from __future__ import annotations

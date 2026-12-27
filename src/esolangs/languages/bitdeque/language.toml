@@ -7,17 +7,17 @@ admitted = 2020-07-13T15:19:36-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them; from five inputs a tree over some of them may lead into a run of jumps, four or eight rows each, that land in the run itself: the pops left from there count out the rows as a number, halved down to the row; from ten inputs a word may hold ten rows, seven inputs counted at the head and popped in tens, a ten moving the run a block of words on and the pops past the last ten the row"
+qualification = "the load stores each input on the deque; each node pops its bit from either end and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them; from five inputs a tree over some of them may lead into a run of jumps, four or eight rows each, that land in the run itself: the pops left from there count out the rows as a number, halved down to the row; from ten inputs a word may hold ten rows, seven inputs counted at the head and popped in tens, a ten moving the run a block of words on and the pops past the last ten the row"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 20, "7" = 17 }, source_units = 146 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 18, "5" = 18, "6" = 18, "7" = 17 }, source_units = 144 }
 "00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 15, "5" = 15, "6" = 18, "7" = 18 }, source_units = 133 }
-"00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 20, "5" = 18, "6" = 20, "7" = 18 }, source_units = 199 }
-"0110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 15 }, source_units = 135 }
+"00110110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 20, "5" = 18, "6" = 20, "7" = 20 }, source_units = 187 }
+"0110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 15 }, source_units = 131 }
 "01101001" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 34, "4" = 32, "5" = 34, "6" = 34, "7" = 34 }, source_units = 181 }
 "0110100110010110" = { commands_by_row = { "0" = 41, "1" = 41, "2" = 41, "3" = 43, "4" = 41, "5" = 43, "6" = 43, "7" = 43, "8" = 41, "9" = 43, "10" = 43, "11" = 43, "12" = 43, "13" = 43, "14" = 43, "15" = 45 }, source_units = 205 }
-"1101001101101101" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 25, "4" = 21, "5" = 21, "6" = 21, "7" = 21, "8" = 25, "9" = 27, "10" = 23, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 27 }, source_units = 306 }
-"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 20, "7" = 16 }, source_units = 139 }
+"1101001101101101" = { commands_by_row = { "0" = 25, "1" = 21, "2" = 23, "3" = 21, "4" = 25, "5" = 23, "6" = 25, "7" = 23, "8" = 23, "9" = 25, "10" = 23, "11" = 23, "12" = 27, "13" = 23, "14" = 25, "15" = 23 }, source_units = 297 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 18, "5" = 18, "6" = 18, "7" = 16 }, source_units = 137 }
 
 [ablations]
 archive_refs = [
@@ -135,6 +135,18 @@ scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 notes = "A word of ten rows needs 1,024 places to land on, which the run has from n=14, and a jump holds ten rows, not eight.  Seven inputs leave up to 127 zeros at the head; a loop of ten EJECTs takes them, putting 2 ** low zeros at the tail for each ten, so the run starts 13 blocks further on at most; where the head's 1 ends the loop, a chain puts back two ones a pop past the last ten, the row the halving reads.  Random tables, three at n=14: 28,120, 28,110, 28,117 -> 24,800, 24,784, 24,806 (0.882); seed 1847 at n=13 0.968, n=15 0.864; no table shorter below n=13, none longer anywhere (raced).  Nine rows (0.95) and eleven (0.91) price worse."
+
+[ablations.both_ends]
+kind = "measurement"
+audited = 2026-12-26
+witness = { arity = 12, rule = "majority" }
+source = { value = 614, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
+notes = "The tree ejected the inputs in order, where a comparison or a palindrome is wide. Taking them from both ends, EJECT and POP in turn, reads first, last, second and so on: palindrome 4,975 -> 677 and product_bit 7,935 -> 4,164 characters at n=12, select and prime a little shorter. 0.831 over the 12 benchmark tables at n=8, 10 and 12, 17 of the 36 programs shorter, none longer (raced: random and parity trees are up to twice the bank). A second reading, the last half moved to the head as it loads and the halves popped in step (greater 3,878 -> 965 at n=12), is 0.924 beside it, one table shorter: not shipped. Every row run of the trees of both readings at n=1 to 9 on random, constant, ignored-input and benchmark tables (378 programs, 56,932 rows) and of the 36 benchmark programs to n=10. The witness pins today's size; majority keeps the tree in order."
 
 [ablations.state_machine]
 kind = "replay"

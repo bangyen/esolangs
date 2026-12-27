@@ -2,19 +2,26 @@
 
 Syntax and execution:
     Brainfuck commands on a stack: ``>`` pushes 0, ``<`` pops, ``+``/``-``
-    adjust the top (mod 256; the wiki gives no width), ``.`` prints it,
-    ``,`` pushes a Unicode code point, and ``[ ]`` loop while the top is nonzero.
-    A ``[`` needs no partner while entered, as in the original's forward scan
-    (``>+[`` runs and halts).
+    adjust the top, ``.`` prints it, ``,`` pushes input, ``[`` skips past
+    its ``]`` on a zero top and ``]`` jumps back on a nonzero one.
 
 Input/output:
-    ``,`` reads one raw Unicode character and ``.`` writes one.
+    ``,`` reads one Unicode character and ``.`` writes one.
 
 Errors:
     ProgramError: an unmatched ``[`` when skipped (top zero).
     InputExhaustedError: ``,`` at EOF.
     HaltError: ``<``, ``+``, ``-``, ``.`` or ``[`` on an empty stack (pop or
-    output); ``]`` with no open loop.
+    output); ``]`` with no open loop on an empty stack or a nonzero top.
+
+Decisions:
+    * ``+``/``-`` wrap mod 256 (the page gives no width); ``,`` pushes the
+      character's code point unreduced ("ASCII input"), so a value above 255
+      lasts until ``+`` or ``-`` reduces it.
+    * A ``[`` needs no partner while entered, as in the original's forward
+      scan (``>+[`` runs and halts); an unopened ``]`` on a zero top falls
+      through, having nothing to jump to.
+    * Characters other than the eight commands are comments.
 """
 
 from __future__ import annotations
@@ -84,10 +91,14 @@ def _forward_table(code: str) -> dict[int, int | None]:
 
 
 def _advance(
-    ind: int, char: str, top: int, opener: int, jumps: Mapping[int, int | None]
+    ind: int, char: str, top: int, opener: int | None, jumps: Mapping[int, int | None]
 ) -> int:
-    """Return the next cursor after the shell validates operands and loop partners."""
-    if char == "]":
+    """Return the next cursor after the shell validates operands and loop partners.
+
+    An unopened ``]`` (``opener`` None) on a zero top falls through: it jumps
+    only "if the top of the stack isn't 0".
+    """
+    if char == "]" and opener is not None:
         return opener
     if char == "[" and not top:
         target = jumps[ind]
@@ -205,7 +216,7 @@ class _Machine:
                 f"the stack is empty",
                 hint="push a value before reading or removing the stack top",
             )
-        if char == "]" and not lst:
+        if char == "]" and not lst and not (stk and not stk[-1]):
             raise HaltError(
                 f"']' at position {ind} closes a loop that never opened",
                 hint="add the matching loop opener before this closing instruction",
@@ -240,7 +251,7 @@ class _Machine:
             ind,
             char,
             stk[-1] if stk else 0,
-            lst.pop() if char == "]" else 0,
+            lst.pop() if char == "]" and lst else None,
             self._jumps,
         )
 

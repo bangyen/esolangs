@@ -45,7 +45,7 @@ ROUTES = {
         lambda table, n: ([1 << place for place in reversed(range(n))], table),
     ),
     "weighted sums": ("_summed", None),
-    "groups of entries": ("_offsets", 0),
     "words of four entries": ("_packed", None),
+    "words of two entries": ("_paired", None),
     "walk": ("machine", None),
 }

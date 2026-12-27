@@ -16,14 +16,14 @@ labels = ["linear lookup"]
 qualification = "one tape cell a row, or a sum where inputs share weights; the first (n-3)//2 essential inputs branch on a half of the table and the rest walk to the answer over zeros past the entries, a byte read whole each; one loop walks a small state machine over the inputs if shorter"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 46, "1" = 50, "2" = 50, "3" = 54, "4" = 50, "5" = 54, "6" = 54, "7" = 61 }, source_units = 57 }
-"00001100" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 50, "3" = 50, "4" = 54, "5" = 54, "6" = 55, "7" = 55 }, source_units = 55 }
-"00110110" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 58, "3" = 62, "4" = 54, "5" = 61, "6" = 62, "7" = 63 }, source_units = 62 }
-"0110" = { commands_by_row = { "0" = 37, "1" = 44, "2" = 44, "3" = 45 }, source_units = 45 }
-"01101001" = { commands_by_row = { "0" = 49, "1" = 56, "2" = 56, "3" = 57, "4" = 56, "5" = 57, "6" = 57, "7" = 64 }, source_units = 60 }
-"0110100110010110" = { commands_by_row = { "0" = 60, "1" = 67, "2" = 67, "3" = 68, "4" = 67, "5" = 68, "6" = 68, "7" = 75, "8" = 67, "9" = 68, "10" = 68, "11" = 75, "12" = 68, "13" = 75, "14" = 75, "15" = 76 }, source_units = 74 }
-"1101001101101101" = { commands_by_row = { "0" = 84, "1" = 88, "2" = 76, "3" = 83, "4" = 86, "5" = 90, "6" = 84, "7" = 88, "8" = 76, "9" = 83, "10" = 74, "11" = 75, "12" = 84, "13" = 88, "14" = 76, "15" = 83 }, source_units = 88 }
-"11111110" = { commands_by_row = { "0" = 54, "1" = 58, "2" = 58, "3" = 62, "4" = 58, "5" = 62, "6" = 62, "7" = 63 }, source_units = 62 }
+"00000001" = { commands_by_row = { "0" = 46, "1" = 49, "2" = 49, "3" = 52, "4" = 49, "5" = 52, "6" = 52, "7" = 58 }, source_units = 54 }
+"00001100" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 49, "3" = 49, "4" = 53, "5" = 53, "6" = 53, "7" = 53 }, source_units = 53 }
+"00110110" = { commands_by_row = { "0" = 50, "1" = 53, "2" = 57, "3" = 60, "4" = 53, "5" = 59, "6" = 60, "7" = 60 }, source_units = 59 }
+"0110" = { commands_by_row = { "0" = 37, "1" = 43, "2" = 43, "3" = 43 }, source_units = 43 }
+"01101001" = { commands_by_row = { "0" = 49, "1" = 55, "2" = 55, "3" = 55, "4" = 55, "5" = 55, "6" = 55, "7" = 61 }, source_units = 57 }
+"0110100110010110" = { commands_by_row = { "0" = 60, "1" = 66, "2" = 66, "3" = 66, "4" = 66, "5" = 66, "6" = 66, "7" = 72, "8" = 66, "9" = 66, "10" = 66, "11" = 72, "12" = 66, "13" = 72, "14" = 72, "15" = 72 }, source_units = 70 }
+"1101001101101101" = { commands_by_row = { "0" = 82, "1" = 85, "2" = 75, "3" = 81, "4" = 83, "5" = 86, "6" = 82, "7" = 85, "8" = 75, "9" = 81, "10" = 74, "11" = 74, "12" = 82, "13" = 85, "14" = 75, "15" = 81 }, source_units = 84 }
+"11111110" = { commands_by_row = { "0" = 54, "1" = 57, "2" = 57, "3" = 60, "4" = 57, "5" = 60, "6" = 60, "7" = 60 }, source_units = 59 }
 
 [ablations]
 archive_refs = [
@@ -55,7 +55,7 @@ plain_rewrite = 2026-10-30
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 112, after = 85, unit = "chars" }
+source = { before = 112, after = 81, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -67,7 +67,7 @@ notes = "The table was indexed by binary places, or walked by the count of ones 
 kind = "replay"
 baseline_revision = "a087f2dbff13b361f6df319b09f6a785e38cbb4e"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7353, after = 2044, unit = "chars" }
+source = { before = 7353, after = 2023, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -100,7 +100,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2044
+size = 2023
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
@@ -109,7 +109,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 101793
+size = 101657
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
@@ -117,7 +117,7 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 [[evidence.anchors]]
 arity = 12
 rule = "majority"
-size = 184
+size = 172
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"

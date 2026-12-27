@@ -3,10 +3,12 @@
 The tree (:mod:`.tree`) reads an input on each test's stem.  From three inputs
 the tape lookup (:mod:`.tape`) mostly wins: the inputs move the pointer, one
 strand writes the table, a cell a row or two, and a loop scans back to the marked
-cell.  Weights whose
-sum decides the table, of either sign, leave a cell a sum.  A state machine drawn
-once and looped over the inputs, held on the tape (:mod:`.walk`), wins where few
-states answer: n=12 "two adjacent ones" 200,070 pixels (2026-12-26).
+cell.  Weights whose sum decides the table, of either sign, leave a cell a sum.
+Each lookup is raced again with a run of its address inputs counted by doubling,
+which spares the moves of their weights (:func:`.tape.doubling`,
+[ablations.doubled_address]).  A state machine drawn once and looped over the
+inputs, held on the tape (:mod:`.walk`), wins where few states answer: n=12 "two
+adjacent ones" 200,070 pixels (2026-12-26).
 
 ``balance=True`` races the same drawings by side, the lookups folded at growing
 heights and the walk at a few.
@@ -17,7 +19,7 @@ kept, none saved 10% on two of the 12 benchmark tables or on random ones.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    626,038 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
+    534,276 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ from .render import _UNIT, CanvasPlan, _check_unit
 from .tape import (
     Tape,
     TooWideError,
+    doubling,
     one_row,
     paired,
     squarer,
@@ -59,14 +62,19 @@ _TALLS = (0, 5, 6)
 
 
 def tape_lookups(projection: InputProjection) -> Iterator[Tape]:
-    """Yield the lookups by place value, then those by a sum that decides the table."""
+    """Yield the lookups by place value, then those by a sum that decides the table.
+
+    Each is yielded again with a run of its address counted by doubling, after them all.
+    """
     if len(projection.kept) > 1:
         weights = tuple(1 << i for i in reversed(range(len(projection.kept))))
         placed = WeightedLookup(weights, projection.table)
-        yield one_row(placed)
+        found = [one_row(placed)]
         if two := paired(placed):
-            yield two
-        yield from map(one_row, signed_lookups(placed))
+            found.append(two)
+        found += map(one_row, signed_lookups(placed))
+        yield from found
+        yield from filter(None, map(doubling, found))
 
 
 def _area(drawing: _Drawing) -> int:

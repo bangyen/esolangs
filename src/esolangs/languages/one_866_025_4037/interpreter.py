@@ -45,6 +45,10 @@ Decisions:
       nothing on input 0.
     * Bits are ``0``/``1`` characters, the page giving no framing, as Kiss.
     * Whitespace is ignored between characters.
+    * Reduction is weak-head, as above: `` `k`0k `` prints nothing, where
+      normal order would print 0.  The page does not say.
+    * A newline ends input and any other character but ``0``/``1`` is an
+      ArgumentError: ``?`` "inputs a bit".
 """
 
 from __future__ import annotations

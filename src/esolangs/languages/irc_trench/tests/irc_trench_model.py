@@ -30,6 +30,16 @@ DIRS = [(0, 1), (1, 0), (0, -1), (-1, 0)]  # right, down, left, up (clockwise)
 
 def run(source, stdin, max_steps):
     """Return ``ok``, ``err`` or ``cap`` and the bits printed so far."""
+    # The raised limit is restored: left at 10,000 it let the next test's
+    # 3,000-deep Shakespeare expression parse (weekly run 51896846788).
+    old = sys.getrecursionlimit()
+    try:
+        return _run(source, stdin, max_steps)
+    finally:
+        sys.setrecursionlimit(old)
+
+
+def _run(source, stdin, max_steps):
     out = []
     try:
         lines = source.split("\n")

@@ -68,6 +68,14 @@ Decisions:
       non-integer line halts (it exited 3); a ``t`` run walking before the
       program repeats NUL in both; out-of-program reads are NUL, so an
       unmatched ``a`` on zero halts.
+    * Reads at EOF raise, so the wiki cat ``jhdec`` echoes its input and
+      then fails; the page gives ``j`` no end value.
+    * Decryption is by source position, not by count of commands executed
+      ("encrypt the ENTIRE rest of the code"): the page's examples run only
+      this way.
+    * ``w``/``q`` copy the neighbour into the selected cell ("Clone the
+      value to the right of selected"); ``h`` floors ("Half"); ``u`` prints
+      ``chr(cell & 0xFF)``.  The page fixes none of these.
 """
 
 from collections.abc import Mapping

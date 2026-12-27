@@ -13,8 +13,8 @@ adjacent ones at n=12: 2,235 -> 189 chars, 2026-12-26).  Constants use a two-sta
 pulse and countdown.
 
 Size:
-    A threshold sum is one line per table step; n=8 constant zero: 88 chars;
-    n=6 random 1847: 466 chars, n=10 parity: 182 chars, n=10 random 1847: 1,483 chars.
+    A threshold sum is one line per table step; n=8 constant zero: 65 chars;
+    n=6 random 1847: 466 chars, n=10 parity: 158 chars, n=10 random 1847: 1,483 chars.
 """
 
 from collections.abc import Iterable, Iterator, Sequence
@@ -204,8 +204,8 @@ def _narrow_rules(program: str, width: int) -> str:
 def _walked(found: Machine, used: set[int], n: int) -> str:
     """Return containers holding a state machine's state, whatever ``n``.
 
-    ``P`` alternates 1, 0 and the reader copies it, so input ``k`` sits in
-    ``IN`` on tick ``2k + 1``.  ``J`` is ``2S + bit + 1`` for the one tick
+    The reader alternates 0, 1 on its own (``1 <=0``, ``-1 >=1``), so input
+    ``k`` sits in ``IN`` on tick ``2k + 1``.  ``J`` is ``2S + bit + 1`` for the one tick
     after and 0 otherwise, and each of ``S``'s rules is the change in the
     move as ``J`` passes it, so ``S`` moves once a read.  The last ``J`` is
     ``2K`` higher, and ``OUT`` takes the answer of the move it names, so the
@@ -215,9 +215,8 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
     states, size = len(found.answers), len(found.moves)
     pairs = list(product(range(states), range(size)))
     crash = 4 * size * (states + 1)
-    lines = ["T:", "1 T>=", "P=1:", "-1 P>=1", "1 P<=0"]
-    lines += [":", "1 P>=1", "-1 P<=0", f"-2 T>={2 * n}", "IN:"]
-    lines += ["J:", "1 P<=0", "1 IN>=49", f"-{crash} P>=1"]
+    lines = ["T:", "1 T>=", ":", "1 <=0", "-1 >=1", f"-2 T>={2 * n}", "IN:"]
+    lines += ["J:", "1 >=1", "1 IN>=49", f"-{crash} <=0"]
     lines += [f"{size} S>={state}" for state in range(1, states)]
     for skipped, run in groupby(range(n - 1), lambda k: k not in used):
         if skipped:
@@ -310,8 +309,7 @@ def _constant(truth_table: str, n: int) -> str | None:
     if len(set(truth_table)) > 1:
         return None
     return (
-        f"T={n}:\n-1 P>=1\nP=1:\n-1 P>=1\n1 P<=0\n:\n"
-        "1 P>=1\n-1 P<=0\n"
+        f"T={n}:\n-1 <=0\n:\n1 <=0\n-1 >=1\n"
         f"IN:\nOUT={_ASCII_ZERO + int(truth_table[0])}:\n"
         "PRINT:\n1 T<=0\nEXIT:\n1 T<=0"
     )

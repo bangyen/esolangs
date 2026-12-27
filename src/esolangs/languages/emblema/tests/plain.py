@@ -5,10 +5,14 @@ from esolangs._bindings import TEMPLATE_CHAR
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    line = "st+" + ("{+}" + TEMPLATE_CHAR * 2) * n
+    # From two inputs on the first is read before the +, halving the index.
+    early = n >= 2
+    line = "st" + (TEMPLATE_CHAR * 2 + "+" if early else "+")
+    line += ("{+}" + TEMPLATE_CHAR * 2) * (n - early)
     if "1" in table:
         # Doubled where that is shorter than a run.
-        offset = min("+" * (1 << n - 1), "+" + "{+}" * (n - 1), key=len)
+        k = n - 1 - early
+        offset = min("+" * (1 << k), "+" + "{+}" * k, key=len)
         tests = "+".join({"0": "", "1": "on"}[bit] for bit in table.rstrip("0"))
         line += "{!+!r}*" + offset + tests
     space = " " * line.endswith("on")

@@ -20,7 +20,9 @@ majority 284 cells, 2026-12-26), or of the row number (:func:`_whole`; random n=
 0.87 of the rest, 2026-12-26).  A long table is read in pages (:func:`_paged`):
 inputs pick the one page of rows that is marked on cells set to the first input,
 three cells to four rows, and the others weigh their places in it (n=12 random
-171,720 -> 7,290 cells, 2026-12-26).
+171,720 -> 7,290 cells, 2026-12-26), or a page writes its rows and the other
+detours are packed into bands the grid's width (:func:`_banded`; n=8 random 1,168
+-> 952 cells, 2026-12-26).
 
 A decision tree folded square (:func:`_tree`) serves small tables, and balances
 the rows.
@@ -29,7 +31,7 @@ A walk's state is a row of the grid (:mod:`.walk`; n=12 two adjacent ones
 480 cells).
 
 Size:
-    O(T) cells: 112 at n=4 parity, 2,726 at n=10 random 1847; n=4 parity: 110 chars.
+    O(T) cells: 112 at n=4 parity, 2,584 at n=10 random 1847; n=4 parity: 110 chars.
 """
 
 from collections.abc import Sequence
@@ -72,6 +74,8 @@ def _layout(truth_table: str) -> TemplateLayout:
             drawn.append(_drawn(weights, summed.outputs))
         if (paged := _paged(table, used, n)) is not None:
             drawn.append(paged)
+        if (banded := _banded(table, used, n)) is not None:
+            drawn.append(banded)
         if (walk := grid_walk(table, used, n, _INPUT)) is not None:
             drawn.append(layout_fragments(walk))
     return min(drawn, key=lambda layout: grid_rank(layout.source))
@@ -337,6 +341,171 @@ def _page_grid(
     put(10, stem - 1, blank + _ENDS[0], -1)
     # The first row is full: the counter starts on its last cell.
     return "\n".join("".join(row).rstrip() for row in grid)
+
+
+#: A detour: its place in the pages' read order, its top row and the one under it.
+type _Item = tuple[int, str, str]
+
+#: A band's turn down to the next, leftward over its row above, and the last
+#: band's end: a 0 turns up into a leaf as the tree's; a 1 is written by the square.
+#: The end first clears the scratch cell, which a bend set to 1 where no detour
+#: follows it (1111001011111111 answered rows 4, 5 and 7 wrong, 2026-12-26).
+_BEND = ("1?", "??")
+_ENDING = ("0?  ? <??1?", " ?10?0 ??1?")
+
+
+def _banded(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
+    """Write the one page the first inputs pick, the other detours in bands.
+
+    As :func:`_paged` before its marks (03c816a39): row 1 reads the first inputs
+    into a strip, a stem climbs to the row pair of the page they pick, which writes
+    its rows, and the pages leave up column stem + 1.  The other detours, each as
+    long as its weight, are packed first fit into two-row bands the grid's width:
+    band 1 runs right on rows 2 and 3, each later one left on the next pair, from
+    the column the last turned down in.  None where an input is ignored: the
+    reading of every input draws it.
+    """
+    if len(used) < n:
+        return None
+    best, area = None, 0
+    for front in range(1, n - 1):
+        pages = 1 << front
+        size = len(table) >> front
+        weights = [pages >> i for i in range(1, front + 1)]
+        weights += [size >> i for i in range(1, n - front + 1)]
+        detours = [(at, *_text(_reads([weight]))) for at, weight in enumerate(weights)]
+        head, items = detours[:front], detours[front:]
+        least = max(size + 4, pages + sum(len(top) for _, top, _ in head) + 4)
+        # From here band 1 holds every detour, two bands are the fewest, and a wider
+        # grid only grows.
+        most = max(least, sum(len(top) for _, top, _ in items) + 4)
+        for width in range(least, most + 1):
+            # Two bands at least: no wider grid of these pages is smaller.
+            if best and width * (6 + 2 * pages) >= area:
+                break
+            bands = _bands(items, width)
+            if bands is None or (best and width * (2 + len(bands) + pages) * 2 >= area):
+                continue
+            if drawn := _band_grid(table, width, head, bands):
+                best, area = drawn, grid_rank(drawn.source)[0]
+    return best
+
+
+def _bands(items: Sequence[_Item], width: int) -> list[list[_Item]] | None:
+    """Pack ``items`` first fit, longest first, into the fewest bands that hold them.
+
+    Band 1 holds ``width`` - 4 cells, band 2 as many and each later one a cell
+    more, less a bend's 2, or on the last band the ending's 11.
+    """
+    ranked = sorted(items, key=lambda item: -len(item[1]))
+    for many in range(2, len(items) + 2):
+        ends = [0, *[len(_BEND[0])] * (many - 2), len(_ENDING[0])]
+        rooms = [width - 4 - end for end in ends[:2]]
+        rooms += [width - 3 - end for end in ends[2:]]
+        if min(rooms) < 0:
+            return None
+        bands: list[list[_Item]] = [[] for _ in rooms]
+        for item in ranked:
+            for band, room in zip(bands, rooms, strict=True):
+                if sum(len(top) for _, top, _ in band) + len(item[1]) <= room:
+                    band.append(item)
+                    break
+            else:
+                break
+        else:
+            return bands
+    return None
+
+
+def _band(
+    items: Sequence[_Item], end: tuple[str, str], width: int, start: int, held: int
+) -> tuple[str, str]:
+    """Lay ``items`` and ``end`` leftward from column ``start``, two rows.
+
+    Column ``held`` stays blank: an item steps over it, and ``end`` with a margin
+    clears it whole.  ``held`` -1 holds none.
+    """
+    path = under = ""
+    for _, top, low in items:
+        for char, below in zip(top, low, strict=True):
+            if (start - len(path)) % width == held:
+                path, under = path + " ", under + " "
+            path, under = path + char, under + below
+    margin = range(-1, len(end[0]) + 2)
+    while held in {(start - len(path) - at) % width for at in margin}:
+        path, under = path + " ", under + " "
+    return path + end[0], under + end[1]
+
+
+def _band_grid(
+    table: str, width: int, head: Sequence[_Item], bands: Sequence[Sequence[_Item]]
+) -> TemplateLayout | None:
+    """Draw the pages and bands ``width`` wide, or None where a band would not fit."""
+    pages = 1 << len(head)
+    size = len(table) // pages
+    height = 2 * (1 + len(bands) + pages)
+    grid = [[" "] * width for _ in range(height)]
+    #: Each slot's row, column and place in the read order.
+    slots: list[tuple[int, int, int]] = []
+
+    def put(
+        row: int, column: int, text: str, step: int = 1, at: Sequence[_Item] = ()
+    ) -> None:
+        places = (place for place, *_ in at)
+        for offset, char in enumerate(text):
+            cell = (column + step * offset) % width
+            if char == "$":
+                slots.append((row, cell, next(places)))
+            if char != " ":
+                grid[row][cell] = char
+
+    # As in :func:`_drawn`: half the strip on row 0, the rest back along row 1.
+    strip = _writes("1" * (pages - 1) + "0")
+    put(0, 0, strip[:pages] + "1?")
+    put(1, pages + 1, "?" + strip[pages:], -1)
+    head_top = "".join(top for _, top, _ in head)
+    put(1, -1, head_top + "1?", -1, head)
+    put(0, -1, "".join(low for *_, low in head), -1)
+    stem = width - len(head_top) - 2
+    up = stem + 1
+    first, *others = bands
+    put(3, up, "1")
+    put(2, up, "?" + "".join(top for _, top, _ in first), 1, first)
+    put(3, up + 1, "".join(low for *_, low in first))
+    put(2, stem - 1, "1?")
+    start = stem - 1
+    for at, band in enumerate(others, 1):
+        # The turn down of the band above lands on a ``?`` over this one's start;
+        # every band after the first that heads left steps over column ``up``.
+        end = _ENDING if at == len(others) else _BEND
+        path, under = _band(band, end, width, start, -1 if at == 1 else up)
+        if len(path) >= width:
+            return None
+        put(2 * at + 3, start + 1, "?")
+        put(2 * at + 3, start, path, -1, band)
+        put(2 * at + 2, start, under, -1)
+        start = (start - len(path) + 1) % width
+    if any(grid[row][up] != " " for row in range(4, 2 * len(bands) + 2)):
+        return None
+    # Slot k of the template is input k: the inputs take the read order's places
+    # in the order the grid's rows read them.
+    places = [place for *_, place in sorted(slots)]
+    rows = read_at(
+        table, sorted(range(len(places)), key=places.__getitem__), len(places)
+    )
+    for page in range(pages):
+        # The fewest steps down the strip are the most to its 1.
+        begin = len(rows) - (page + 1) * size
+        writes = _writes(rows[begin : begin + size])
+        low = height - 1 - 2 * page
+        put(low - 1, stem, "?0" + writes[:size] + "1?")
+        put(low, stem + size + 3, "?" + writes[size:] + "1?<", -1)
+    lead, *rest = "\n".join(
+        ["".join(grid[0]), *("".join(row).rstrip() for row in grid[1:])]
+    ).split("$")
+    return layout_fragments(
+        (lead, *(token for text in rest for token in (_INPUT, text)))
+    )
 
 
 def vertical_bar(truth_table: str) -> str:

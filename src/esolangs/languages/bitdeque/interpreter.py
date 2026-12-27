@@ -17,6 +17,13 @@ Decisions:
       HaltError (the wiki leaves both open).
     * The wiki has no I/O, so the deque is printed at the end -- the repo's
       convention.
+    * Commands are case-sensitive: only the upper-case spellings the page
+      uses are commands, and any other word is refused.
+    * ``GOTO``'s operand is the next whitespace-separated word, unsigned
+      decimal digits (leading zeros allowed); ``GOTO4`` or ``GOTO +4`` is
+      refused.
+    * The ``[H] 100 1000:`` prefixes in the page's Hello, world! are
+      annotations, not code; a program that keeps them is refused.
 """
 
 from __future__ import annotations

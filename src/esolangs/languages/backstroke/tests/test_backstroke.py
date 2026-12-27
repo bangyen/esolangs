@@ -90,6 +90,7 @@ def test_text_outside_the_grammar_is_rejected(code: str) -> None:
         run(code, ScriptedIO())
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-19) agrees on random, mutated and generated programs."""
     examples = [

@@ -108,6 +108,7 @@ def test_parity_random_and_constant_tables_at_n4() -> None:
             assert result.observation.output == table[row]
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-19) agrees on random, mutated and generated programs."""
     examples = [

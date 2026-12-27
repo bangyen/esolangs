@@ -44,7 +44,7 @@ Size:
     The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, no line of
     it spare, its rows as wide as the longest; paired, a ``1`` and at most two
     commands for two rows; a diagram a few columns a level and three rows a node.
-    n=4 parity: 47 chars; n=10 random 1847: 1,676 chars, 2,352 cells.
+    n=4 parity: 47 chars; n=10 random 1847: 1,638 chars, 1,978 cells.
     n=14 random 1847: 19,812 chars, 22,248 cells.
 
 Decisions:
@@ -190,14 +190,21 @@ def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
 
 
 def _pairings(truth_table: str, n: int, used: list[int]) -> Iterator[_Canvas]:
-    """The paired tables whose index line may be the narrowest under its memory."""
+    """The paired tables whose index line may be the narrowest under its memory.
+
+    Unfolded at the square's two heights, then folded at those and one more.
+    """
     square = (len(used) - 3) // 2
-    for high in range(max(square - 1, 1), square + 1):
-        for depth in _DEPTHS:
-            yield _paired(truth_table, n, used, high, depth)
+    for fold in (False, True):
+        top = min(square + fold, (len(used) - 1) // 2)
+        for high in range(max(square - 1, 1), top + 1):
+            for depth in _DEPTHS:
+                yield _paired(truth_table, n, used, high, depth, fold=fold)
 
 
-def _paired(truth_table: str, n: int, used: list[int], high: int, deep: int) -> _Canvas:
+def _paired(
+    truth_table: str, n: int, used: list[int], high: int, deep: int, *, fold: bool
+) -> _Canvas:
     """The table in memory 1, two rows a cell, which the first input read picks from.
 
     The inputs go to memory 2 before the table is written.  An ``s`` swaps one in
@@ -205,7 +212,8 @@ def _paired(truth_table: str, n: int, used: list[int], high: int, deep: int) -> 
     last input read has no block on the index line: its ``X`` ends the table, and a
     0 walks the row of ``1`` between the two halves of the memory.  The paths join
     past the line's east end and turn onto it.  A vertical block runs down ``deep``
-    cells at most: a longer one tests its input again.
+    cells at most: a longer one tests its input again.  Folded, the line is cut into
+    bands no wider than the drawing above them (:func:`_bands`).
     """
     first, *rest = used
     table = read_at(truth_table, used, n)
@@ -224,39 +232,83 @@ def _paired(truth_table: str, n: int, used: list[int], high: int, deep: int) -> 
     for i in range(n):
         canvas[(3 + 3 * i, rows)] = _INPUT
         _put(canvas, 4 + 3 * i, rows, "s2")
-    line = rows + 3
-    for y, text in enumerate(_DECODER, line - 1):
-        canvas.update({(x, y): ch for x, ch in enumerate(text) if ch != " "})
-    x = len(_DECODER[1])
-    for i in range(first + 1, used[-1]):
-        if i in horiz:
-            span = 1 << horiz.index(i)
-            _put(canvas, x, line, "sx" + " " * (span + 2) + "Xs")
-            _put(canvas, x + 1, line - 1, "/s" + "1" * span + "s\\")
-            _put(canvas, x + 1, line + 1, "\\" + "." * (span + 2) + "/")
-            x += span + 6
-        elif i in vert:
-            left = 1 << vert.index(i)
-            canvas[(x, line)] = "s"
-            while left:
-                x, depth = x + 2, min(left, deep)
-                left -= depth
-                _put(canvas, x - 1, line, "xX")
-                _put(canvas, x - 1, line - 1, "/\\")
-                _put(canvas, x - 1, line + 1, "ss")
-                for m in range(2, depth + 2):
-                    _put(canvas, x - 1, line + m, "1.")
-                _put(canvas, x - 1, line + depth + 2, "\\/")
-            canvas[(x + 1, line)] = "s"
-            x += 2
-        _put(canvas, x, line, "2")
-        x += 1
-    _put(canvas, x, line, "1")
-    end = max(x + 1, wide + 4)
     _put(canvas, 1, rows + 1, "Xs" + "1" * wide + "s")
+    width = max(x for x, _ in canvas) + 1 if fold else None
+    blocks = [_block(i, horiz, vert, deep) for i in range(first + 1, used[-1])]
+    end = _bands(canvas, [*blocks, (1, {(0, 0): "1"})], rows + 3, width)
     for y, ch in enumerate("Xs/", rows + 1):
-        canvas[(end, y)] = ch
+        canvas[(max(end, wide + 4), y)] = ch
     return canvas
+
+
+type _Block = tuple[int, dict[tuple[int, int], str]]
+
+
+def _block(i: int, horiz: list[int], vert: list[int], deep: int) -> _Block:
+    """Input ``i``'s block on the index line, if read, and its ``2``: width, cells."""
+    cells: dict[tuple[int, int], str] = {}
+
+    def put(x: int, y: int, text: str) -> None:
+        cells.update({(x + k, y): ch for k, ch in enumerate(text)})
+
+    x = 0
+    if i in horiz:
+        span = 1 << horiz.index(i)
+        put(x, 0, "sx" + " " * (span + 2) + "Xs")
+        put(x + 1, -1, "/s" + "1" * span + "s\\")
+        put(x + 1, 1, "\\" + "." * (span + 2) + "/")
+        x += span + 6
+    elif i in vert:
+        left = 1 << vert.index(i)
+        cells[(x, 0)] = "s"
+        while left:
+            x, depth = x + 2, min(left, deep)
+            left -= depth
+            put(x - 1, 0, "xX")
+            put(x - 1, -1, "/\\")
+            put(x - 1, 1, "ss")
+            for m in range(2, depth + 2):
+                put(x - 1, m, "1.")
+            put(x - 1, depth + 2, "\\/")
+        cells[(x + 1, 0)] = "s"
+        x += 2
+    cells[(x, 0)] = "2"
+    return x + 1, cells
+
+
+def _bands(canvas: _Canvas, blocks: list[_Block], line: int, width: int | None) -> int:
+    """Draw the index line from row ``line``; return its east end's column.
+
+    The decoder's band takes blocks eastward while they fit in ``width``, then the
+    band above it, and so on (one band if ``width`` is None).  The pointer runs
+    west: ``/`` in column 0 turns it south to the next band's line, and ``/`` there
+    turns it west, wrapping to the east edge and walking blanks to the first block.
+    """
+    bands: list[list[_Block]] = [[]]
+    x = len(_DECODER[1])
+    for block in blocks:
+        if width is not None and bands[-1] and x + block[0] > width - 1:
+            bands.append([])
+            x = 1
+        bands[-1].append(block)
+        x += block[0]
+    end = 0
+    for b, band in enumerate(reversed(bands)):
+        last = b == len(bands) - 1
+        if last:
+            for y, text in enumerate(_DECODER, line - 1):
+                canvas.update({(x, y): ch for x, ch in enumerate(text) if ch != " "})
+        if b or not last:
+            canvas[(0, line)] = "/"
+        x, low = (len(_DECODER[1]), 4) if last else (1, 1)
+        for w, cells in band:
+            canvas.update({(x + dx, line + dy): ch for (dx, dy), ch in cells.items()})
+            low = max(low, *(dy for _, dy in cells))
+            x += w
+        if not b:
+            end = x
+        line += low + 2
+    return end
 
 
 def _placed(codes: list[str], used: list[int], high: int) -> list[str]:

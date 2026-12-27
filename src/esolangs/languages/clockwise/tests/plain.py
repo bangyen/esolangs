@@ -40,6 +40,7 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "constants": ("constant_output", None),
+    "four quarters": ("_four_quarters", None),
     "ignored inputs": ("essential_inputs", lambda _, n: [*range(n)]),
     "merged rails": ("_merged", None),
     "there and back": ("_there_and_back", None),

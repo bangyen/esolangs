@@ -20,10 +20,9 @@ Syntax:
     ``* N comment``             nothing.
 
 Input/output:
-    A join without parentheses reads one input line; its words are the
-    whitespace-separated runs.  A quit prints its words joined by single
-    spaces, or its parenthesized text as written, with nothing between
-    quits.
+    A join without parentheses reads input (see Decisions).  A quit prints
+    its words joined by single spaces, or its parenthesized text as written,
+    with nothing between quits.
 
 Errors:
     ProgramError: a line matching no form, or no lines.
@@ -48,6 +47,14 @@ Decisions:
       occur in it; the page restricts no name.
     * The empty program is refused: the page's loop over no instructions
       never halts and does nothing.
+    * A join without parentheses reads one input line; its words are the
+      line's whitespace-separated runs.
+    * A route with no words (``<N>``) still dequeues, and halts like any
+      route when the dequeued word names no queue.
+    * The page's cyclic-tag line ``-!- 0 has joined.`` has no parentheses,
+      so it reads input, as the table says, though an empty queue looks meant.
+    * Lines split on LF only; a CR stays in the line, so CRLF lines match
+      no form (a route's words drop it as whitespace).
 """
 
 import re

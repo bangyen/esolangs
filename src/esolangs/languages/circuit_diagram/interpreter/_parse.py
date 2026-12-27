@@ -602,7 +602,7 @@ class _Parser:
         if gate.kind in (_ZERO, _ONE, _CLOCK):
             wanted_in = 0
         elif gate.body is not None:
-            wanted_in = sum(line.lstrip().startswith("-") for line in gate.body)
+            wanted_in = sum(line.startswith("-") for line in gate.body)
         elif gate.kind in ("~", _SPLIT, _OUTPUT):
             wanted_in = 1
         else:

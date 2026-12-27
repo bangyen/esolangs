@@ -59,6 +59,7 @@ def test_removing_from_an_empty_continuation_halts(code: str) -> None:
         run(code, ScriptedIO())
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-10) agrees on random, mutated and generated programs."""
     examples = [

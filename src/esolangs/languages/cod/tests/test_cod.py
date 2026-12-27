@@ -79,7 +79,6 @@ def test_a_pond_without_cods_halts_at_once() -> None:
         ("~~~~~~\n~~~ ~~\n~>   -\n~~~ ~~\n~~~~~~", "2 open sides"),
         # A T beside plain water is the page's "random"; only a read dot is settled.
         ("~~~~~~\n~>   -\n~~~ ~~\n~~~~~~", "1 open sides"),
-        ("~~~~~~\n~>+  -\n~~~~~~", "forward branches"),
         ("~~~~~~~\n~~~ ~~~\n~> +  -\n~~~ ~~~\n~~~~~~~", "forward branches"),
         ("~~~~~~~\n~~    ~\n~>+~~ ~\n~~    ~\n~~~~~~~", "meet"),
     ],
@@ -87,6 +86,13 @@ def test_a_pond_without_cods_halts_at_once() -> None:
 def test_cases_the_page_leaves_open_raise(code: str, message: str) -> None:
     with pytest.raises(ProgramError, match=message):
         _ticks(code, "", 20)
+
+
+def test_a_plus_in_a_corridor_sends_one_copy_back() -> None:
+    """Page: "if there are two branches, one of them will continue and one of
+    them will go back"; the truth machine's ``+`` counts the way in."""
+    out, halted = _ticks("~~~~~~~\n~>)+ ---\n~~~~~~~", "", 40)
+    assert (out[:5], halted) == ("13579", False)
 
 
 def test_random_ponds_match_the_reference_model() -> None:

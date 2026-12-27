@@ -1,8 +1,7 @@
 a=i/i;c=a+a;b=b+b;
-b=b+a;b=b+b;b=b+b;
-i=i-a;d=i/c;i=i-d;
-i=i-d;i=i+a;b=b/i;
-i=d/c;d=d-i;d=d-i;
-d=d+a;b=b/d;e=b/c;
-e=e*c;i=b-e;e=e-e;
-e=e/e
+b=b+b;b=b+b;b=b+b;
+b=b+a;d=i/c;i=i-d;
+d=i-d;e=d+a;d=c-i;
+e=e*e;d=d*e;e=e+d;
+b=b/e;e=b/c;e=e*c;
+i=b-e;e=e-e;e=e/e

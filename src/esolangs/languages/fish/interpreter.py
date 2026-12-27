@@ -2,12 +2,9 @@ r"""Fish (``><>``): a fish swims a codebox, with a stack of stacks.
 
 The fish starts top left swimming right and wraps at the edges of the box.
 Each cell it swims through is a command.  This is the current non-threaded
-language.  Cells hold raw Unicode codepoints; counts and coordinates must be
-integral.  ``p`` may grow the box's positive bounds and use negative
-coordinates as storage.  Division is Python's true division, matching the
-spec's floating result.  ``o`` needs an integral codepoint.  Only a space and
-an empty cell are no-ops: a tab, or a control character ``p`` writes, is an
-invalid instruction.
+language.  Cells hold raw Unicode codepoints.  ``p`` may grow the box's
+positive bounds and use negative coordinates as storage.  Division is
+Python's true division, matching the spec's floating result.
 
 Syntax:
     ``> < ^ v``: set the heading.
@@ -20,7 +17,7 @@ Syntax:
     ``+ - * , %``: pop ``a``, then ``b``, and push ``b op a`` (``,`` divides).
     ``= ( )``: push ``b == a``, ``b < a``, ``b > a`` as 1 or 0.
     ``'`` or ``"``: start string mode, pushing each cell's codepoint until
-    the same quote ends it.
+    a closing quote ends it.
     ``:``: duplicates.
     ``~``: drops.
     ``$``: swaps the top two.
@@ -54,6 +51,15 @@ Decisions:
       column -1 to land on column 0, which fish.py refuses.
     * A string pushes an empty cell (past a short row) as 0, its ``g`` value;
       fish.py pushes a space, as it stores spaces as 0.
+    * A count, coordinate, ``p`` value or ``o`` codepoint that is not a whole
+      number is an error.  Only a space and an empty cell are no-ops: a tab,
+      or a control character ``p`` writes, is invalid.
+    * A string ends only at the quote that opened it.
+    * ``%`` is floored (Python's, as fish.py): ``-1 3 %`` is 2.
+    * ``n`` prints a whole-valued float as an integer and any other float in
+      Python's shortest form.
+    * No stack pre-population (fish.py's ``--value``): input comes by ``i``.
+    * An empty program is refused: the codebox has no cell to start on.
 """
 
 from __future__ import annotations

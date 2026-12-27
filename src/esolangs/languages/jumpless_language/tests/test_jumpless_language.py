@@ -210,6 +210,7 @@ def _ours(source: str, stdin: str, cap: int) -> tuple[str, str]:
     return ("ok" if machine.halted else "cap"), io.getvalue()
 
 
+@pytest.mark.medium
 def test_random_programs_match_the_model() -> None:
     """A blind model (2026-12-22) agrees on 600 random and generated programs.
 

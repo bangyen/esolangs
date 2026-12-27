@@ -38,9 +38,9 @@ Input/output:
 
 Errors:
     ProgramError: a last line holding anything but spaces and ``0-9A-F``, a
-        box-drawing path character, a ``^`` entered from one side only, a
-        path character with a leaf on each side, and an odd number of
-        entanglement seeds.
+        box-drawing character a vine may enter, a ``^`` entered from one
+        side only, a path character with a leaf on each side, and an odd
+        number of entanglement seeds.
 
 Decisions:
     * The run halts after a generation that ends on the plane it started
@@ -65,12 +65,21 @@ Decisions:
       columns, matched digit by digit; its other two headings read as the
       patterns.  A batch run holds no key.
     * The page lists ``┐ └ │ ┌ ┘`` as path characters its interpreter does not
-      implement and never says how corners connect; they raise.
+      implement and never says how corners connect; one raises when a
+      vine reaches it (either character it could enter), and elsewhere it
+      is a comment, as off-path characters are "even if they are path
+      characters themselves".
+    * A ``^`` nudge past the plane wraps modulo the cell count, as buds do.
+    * A character acts before its leaf shifts the value.
+    * A trailing blank line is skipped to find the ground line.
+    * Source is read as text, one column per character; the reference's
+      CP437 byte reading is not reproduced.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+from functools import lru_cache
 from operator import itemgetter
 from typing import Any
 
@@ -111,11 +120,6 @@ class _Image:
             raise syntax_error(
                 "a Vines program needs a ground line", "sow seeds on the last line"
             )
-        if any(ch in _BOX for line in lines for ch in line):
-            raise syntax_error(
-                "box-drawing path characters are not implemented on the page",
-                "draw vines with | / \\",
-            )
         ground = lines[-1]
         bad = sorted({ch for ch in ground if ch not in _HEX and ch != " "})
         if bad:
@@ -144,6 +148,12 @@ class _Image:
             )
         self.seeds = tuple(seeds)
         self.cells = 2 * int("".join(digits), 16) if digits else 0
+
+
+@lru_cache(maxsize=256)
+def _boxed(row: str) -> bool:
+    """Whether a row holds a box-drawing character (rows repeat every generation)."""
+    return not _BOX.isdisjoint(row)
 
 
 def _entries(row: str, x: int, way: str) -> list[tuple[int, int, str, str]]:
@@ -238,6 +248,11 @@ def _advance(
     Pure: ``memory`` is only read.  Characters act left to right, so a read
     sees a write further left in the same row.
     """
+    if _boxed(row) and any(_BOX & {_at(row, x), _at(row, x - 1)} for x, *_ in vines):
+        raise syntax_error(
+            "box-drawing path characters are not implemented on the page",
+            "draw vines with | / \\",
+        )
     # Vines come in point order, so a stable sort keeps a shared character's
     # left vine first.
     moves = sorted(

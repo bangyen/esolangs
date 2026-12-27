@@ -9,9 +9,8 @@ Syntax and execution:
 
 Input/output:
     ``in`` reads the next bit and raises at EOF (as the Brainfuck interpreter
-    does); the wiki's cat example is not reproduced because its range-loop
-    "while" (``for _:0..1`` runs twice) doubles every byte -- it was never
-    run, Forbin being unimplemented.
+    does), so the wiki's cat example prints its input and stops at EOF: its
+    second ``for _:0..1`` pass runs only after a NUL byte.
 
 Errors:
     ProgramError: Malformed syntax; no ``main`` function.
@@ -42,6 +41,13 @@ Decisions:
     * ``f;``, and ``(f)`` inside an expression, call with no arguments (as a
       statement, ``(f);`` calls ``f``'s result), though the wiki says
       "something has to be passed to call it" (generated code passes ``0``).
+    * A ``return`` in a function literal exits the literal, so ``{code} 0;``
+      equals ``code`` only when ``code`` has no ``return``.
+    * A call used as a value is written ``(f args)``, as every page example
+      does; a function literal is called only as a statement or passed as
+      an argument.
+    * Values are not checked to be bits: a variable, argument or return may
+      hold a function, as the page's ``while c, f`` passes functions.
     * The page's ``while`` runs its body twice per pass: its test
       ``for _:!r..r`` is the range 0..1, two passes by the page's own rule.
 """

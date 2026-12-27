@@ -32,6 +32,7 @@ Decisions:
     * ``-`` followed by ``>`` ends an identifier, so ``x->f[]`` is ``x``,
       the arrow and ``f``: identifiers may contain ``-``, and the page only
       requires whitespace between two identifiers.
+    * Identifier letters are ASCII.
     * ``(a b . c)`` is refused: the grammar dots only a single head.
     * A trailing comma in a frame is allowed, as ``{<expr> ","} [<expr>]``
       reads.

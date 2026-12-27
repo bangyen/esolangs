@@ -200,18 +200,21 @@ Other size optimizations must meet all these rules:
 - **Saving:** at least 10% by geometric mean over the 12 `benchmark` tables of
   `scripts/plain_audit.py` at n=8, 10 and 12, and at least two of the 12
   shorter; or at least 10% by geometric mean over its random tables (48 at n=8,
-  12 at 10, three at 12 and 14) at whichever of those sizes saves most.  Most
+  12 at 10, three at 12 and 14) at whichever of those sizes saves most. Most
   tables look random, but only one of the 12 is, so a denser encoding of any
-  table barely moves their mean, and it may pay only past n=12.  Score before
+  table barely moves their mean, and it may pay only past n=12. Score before
   building; never edit either list to suit a change.
 - **Speed comes second:** an optimization that misses both still counts if
   it makes none of the 36 programs longer, cuts their steps to halt by at least
   10% by geometric mean, and at least two of the 12 tables run in fewer steps.
   Generation time never counts.
 - **Kept only while it pays:** each optimization, switched off alone, has to
-  clear one of the three, the canonical set apart.  Two that cover for each other
-  both fail: drop one and price the other again.  Formatting for readability
-  is not an optimization.
+  clear one of the three, the canonical set apart. Two that cover for each other
+  both fail: drop one and price the other again. One that fails all three stays
+  if switching it off alone makes a program over 5% longer at n=5, 6, 8, 10 or
+  12 among the 12 tables, both constants and three ignored-input tables
+  (`guard` in `scripts/plain_audit.py`). Formatting for readability is not an
+  optimization.
 - **No exceptions by name:** no optimization or language is let off by a
   ruling. A rule that gives a wrong verdict is changed for every language.
 - **Listed:** the package's `tests/plain.py` holds the simplest program and

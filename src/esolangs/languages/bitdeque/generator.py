@@ -4,8 +4,10 @@ The load pushes each bit as the fixed pair ``PUSH INVERT`` / ``INVERT PUSH``
 (``2n`` commands); narrow short loads use 15n commands with jumps.  Each node
 ejects one bit and ``GOTO``s its one-subtree; a repeated subtree is reached by
 ``GOTO``, and one leaf an answer drains the deque and pushes it.  Split order
-is input order.  A table few states answer races a loop over the inputs
-(:mod:`.walk`): two adjacent ones at n=12 761 -> 432 chars (2026-12-26).
+is input order, or races a reading from both ends of the deque, first, last,
+second (:func:`_ends`): n=12 palindrome 4,975 -> 677 chars (2026-12-26).
+A table few states answer races a loop over the inputs (:mod:`.walk`): two
+adjacent ones at n=12 761 -> 432 chars (2026-12-26).
 From five inputs a tree over some of them, into a run of jumps that land in the run
 and so count out a word of rows, races both (:mod:`.bank`): n=12 random 17,810 ->
 7,878 chars (2026-12-26).  From ten inputs words of ten rows race them, seven inputs
@@ -87,6 +89,8 @@ def _routes(truth_table: str, *, short: bool) -> list[TemplateLayout]:
     """Return the one-line layouts, without a walk sure to be longer."""
     routes = [layout_tokens(_tree(truth_table, short=short))]
     n = len(truth_table).bit_length() - 1
+    if not short and (reading := _ends(n)) is not None:
+        routes.append(layout_tokens(_tree(truth_table, reading=reading)))
     routes += [
         layout_tokens(banked)
         for kept in readings(truth_table, n)
@@ -165,15 +169,40 @@ def bitdeque_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
     return setters
 
 
-def _pushed(table: str) -> str:
-    """Return ``table`` indexed by the bits the load pushes.
+#: A tree's reading: each level's input and the command that takes it.
+type _Reading = tuple[list[int], list[str]]
+
+
+def _front(n: int) -> _Reading:
+    """Eject the inputs in order."""
+    return list(range(n)), ["EJECT"] * n
+
+
+def _ends(n: int) -> _Reading | None:
+    """Take the inputs from both ends, first, last, second, ...
+
+    A comparison or a palindrome is narrow read this way and wide in order.
+    """
+    order = [n - 1 - level // 2 if level % 2 else level // 2 for level in range(n)]
+    return order, ["POP" if level % 2 else "EJECT" for level in range(n)]
+
+
+def _pushed(table: str, order: Sequence[int]) -> str:
+    """Return ``table`` indexed by the bits the tree reads, level by level.
 
     The register flips after every load block, so odd load positions push
     complemented.
     """
     n = _validate_truth_table(table)
-    mask = sum(1 << (n - 1 - level) for level in range(1, n, 2))
-    return "".join(table[row ^ mask] for row in range(len(table)))
+    return "".join(
+        table[
+            sum(
+                ((index >> n - 1 - level & 1) ^ k % 2) << n - 1 - k
+                for level, k in enumerate(order)
+            )
+        ]
+        for index in range(1 << n)
+    )
 
 
 def _agree(zero: int, one: int) -> bool:
@@ -181,13 +210,17 @@ def _agree(zero: int, one: int) -> bool:
     return zero == one
 
 
-def _tree(truth_table: str, *, short: bool = False) -> list[TemplateToken]:
+def _tree(
+    truth_table: str, *, short: bool = False, reading: _Reading | None = None
+) -> list[TemplateToken]:
     """Emit the load and the tree, each distinct subtree once.
 
-    Level ``i`` ejects input ``i``, and jumps if it is one.
+    Level ``i`` takes the reading's input ``i`` (in order by default), and
+    jumps if it is one.
     """
     n = _validate_truth_table(truth_table)
-    diagram = decision_layers(truth_table if short else _pushed(truth_table))
+    order, takes = reading or _front(n)
+    diagram = decision_layers(truth_table if short else _pushed(truth_table, order))
     load = _bitdeque_short_load(n) if short else [_SETTER] * n
     # Commands count from 1.
     start = 1 + (_SHORT_BLOCK if short else 2) * n
@@ -208,7 +241,7 @@ def _tree(truth_table: str, *, short: bool = False) -> list[TemplateToken]:
             out.append("")
             return
         zero, one = diagram.children[level][key]
-        out.append("EJECT")
+        out.append(takes[level])
         if _agree(zero, one) and zero not in placed:
             draw(level + 1, zero)
             return

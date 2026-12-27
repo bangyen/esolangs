@@ -1,7 +1,7 @@
 """Interpreter for FRACTRAN.
 
 Syntax and execution:
-    John Conway's 1987 language: a program is an ordered list of positive
+    John Conway's 1986 language: a program is an ordered list of positive
     fractions and a starting value.  A step multiplies the value by the first
     fraction that leaves an integer, and the run ends when none does.  The
     value is the whole machine -- no registers, instruction pointer or I/O --
@@ -26,6 +26,9 @@ Input/output:
 Errors:
     ProgramError: An empty source, a token that is not a fraction or a product
     of powers, a zero or negative value, and a zero denominator.
+
+Decisions:
+    * A token without ``/`` is an integer, read as ``n/1``.
 """
 
 from __future__ import annotations

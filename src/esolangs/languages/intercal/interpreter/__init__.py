@@ -66,6 +66,17 @@ Decisions:
       ``COME FROM`` when it fires); a computed ``COME FROM`` is checked at
       every labelled statement, a gerund one after every statement of that
       kind.
+    * Select takes its right operand's width, as some compilers do by the
+      page; its main rule (16 bits when fewer than 16 are selected) is not
+      followed.
+    * An ungrouped chain of binary operators groups to the right
+      (``#1 $ #2 ~ #3`` is ``#1 $ (#2 ~ #3)``), though the page says
+      operators must be grouped.
+    * A unary operator may also come before its operand (``V.1``).
+    * Two ``COME FROM`` statements aimed at one label are E555 at load: one
+      thread.
+    * A ``COME FROM`` fires after its labelled statement even when that
+      statement is abstained or loses its ``%`` draw.
 """
 
 from __future__ import annotations

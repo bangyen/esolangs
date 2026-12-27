@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import re
 import signal
+import sys
 
 import pytest
 
@@ -285,6 +286,26 @@ class TestATimeoutCannotKillTheProcess:
                 run_observed(REFERENCE, program, stdin=stdin, timeout=bound)
             assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
 
+    def test_an_alarm_while_the_program_is_read_is_a_timeout(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Not a ProgramError: the timeout is a TimeoutError, so an OSError."""
+        from esolangs.runtime import _source
+        from esolangs.runtime._validate import _has_backing_type as checked
+
+        program = esolangs.generate(REFERENCE, "0110")
+        stdin = esolangs.encode_inputs(REFERENCE, [0, 1], truth_table="0110")
+
+        def alarm(value: object, kind: type) -> bool:
+            if sys._getframe(1).f_code.co_name != "_read_container":
+                return checked(value, kind)
+            monkeypatch.setattr(_source, "_has_backing_type", checked)
+            raise esolangs.ExecutionTimeoutError("execution exceeded the timeout")
+
+        monkeypatch.setattr(_source, "_has_backing_type", alarm)
+        with pytest.raises(esolangs.ExecutionTimeoutError):
+            run_observed(REFERENCE, program, stdin=stdin, timeout=5)
+
     @pytest.mark.slow
     def test_many_runs_at_the_floor_neither_die_nor_leak(self) -> None:
         """The stress the floor was chosen against, in process."""
@@ -428,6 +449,7 @@ def test_default_caller_alarm_keeps_its_termination_behavior() -> None:
 
     code = """
 import signal
+import sys
 import time
 from tests.support.execution import run_guard as _run
 from tests.support.execution import run_observed

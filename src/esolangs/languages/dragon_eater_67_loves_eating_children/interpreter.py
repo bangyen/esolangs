@@ -35,6 +35,7 @@ Decisions:
       leaves two ones, Fibonacci halts after one pass.  A+B adds with ``^``
       before its loop and its body's last two ``,`` as ``.``.
     * The page has no I/O, so the final dump is this package's output.
+    * An unmatched bracket rejects the program; the page is silent.
 """
 
 from __future__ import annotations

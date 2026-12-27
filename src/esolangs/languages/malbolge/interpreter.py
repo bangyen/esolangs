@@ -8,8 +8,9 @@ Syntax and execution:
     is a nop and ``v`` halts.  The run halts when the cell at ``c`` leaves 33-126.
 
 Input/output:
-    Input consumes consecutive Unicode characters, including newlines.  EOF is
-    the value 59048, not an error.
+    Input consumes consecutive Unicode characters, including newlines, each
+    reduced mod 59049.  EOF is the value 59048, not an error.  ``<`` prints
+    the character of code ``A mod 256``.
 
 Errors:
     ProgramError: A source character that does not decipher to an instruction.
@@ -18,11 +19,18 @@ Decisions:
     * The reference interpreter hangs forever when the cell at ``c`` leaves
       33-126; this one halts instead, the behaviour the wiki attributes to the
       specification.
-    * When ``i`` lands ``c`` on such a cell, the cell is left as it is rather
+    * When an instruction leaves the cell at ``c`` outside 33-126 (``i``
+      landing there, or ``p`` writing it), the cell is left as it is rather
       than encrypted: the spec's table has no entry for it (the reference
       indexes outside its array), and the next instruction runs at ``c + 1``.
     * The reference loader admits non-graphic bytes unvalidated; this one
       rejects them, as the spec allows only instructions and whitespace.
+      Whitespace is what the reference's C ``isspace`` skips: space, tab,
+      newline, vertical tab, form feed and carriage return.
+    * ``A`` holds one machine word, so a character above 59048 is reduced
+      mod 59049; the reference reads one byte, which never exceeds a word.
+    * ``<`` writes a character, encoded as UTF-8 like all output here; the
+      reference writes the raw byte, so codes 128-255 differ on the wire.
     * The spec gives no fill seeds for a source under two characters, where the
       reference reads out of bounds; the missing cells count as 0.
     * The spec does not define input encoding or framing.
@@ -73,6 +81,7 @@ _CRAZY = (
 _WORDS = 3**10
 _ROTATE = 3**9
 _EOF = _WORDS - 1
+_SPACE = frozenset(" \t\n\v\f\r")  # C isspace, as the reference loader skips
 #: The commands that act; ``o`` is the no-op the loader also admits.
 _ACTIVE_OPS = "ji*p</v"
 _NOP = "o"
@@ -138,7 +147,7 @@ def _advance(
     elif op == "<":
         effect = a & 0xFF
     elif op == "/":
-        a = _EOF if char_input is None else char_input
+        a = _EOF if char_input is None else char_input % _WORDS
     elif op == "v":
         return (a, c, d, True), (), None
     value = writes.get(c, memory[c])
@@ -155,7 +164,7 @@ def _initial_memory(code: str) -> tuple[int, ...]:
     memory = [0] * _WORDS
     index = 0
     for char in code:
-        if char.isspace():
+        if char in _SPACE:
             continue
         cell = ord(char)
         # 59049 cells each deciphering to an instruction cannot be built: the

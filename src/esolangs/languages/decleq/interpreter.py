@@ -2,11 +2,10 @@
 
 Syntax and execution:
     An OISC: ``a b c`` sets ``b = a - 1`` and jumps to ``c`` if the new ``b``
-    is ``<= 0``.  The source is whitespace-separated integers (``#``
-    comments) forming self-modifying memory; ``x x next`` is the countdown
-    idiom.  Unbounded cells; no instruction cap (a decrementing cell never
-    repeats a state). Use ``ExecutionLimits(execution_timeout=...)`` to bound
-    a run.
+    is ``<= 0``.  The source is whitespace-separated integers forming
+    self-modifying memory; ``x x next`` is the countdown idiom.  Unbounded
+    cells; no instruction cap (a decrementing cell never repeats a state).
+    Use ``ExecutionLimits(execution_timeout=...)`` to bound a run.
 
 Input/output:
     ``a = -2`` prints ``memory[b]`` as a byte, ``a = -1`` reads one Unicode
@@ -25,6 +24,10 @@ Decisions:
       uses, jumps to ``c``.  Generated I/O sets ``c`` to the next
       instruction, so both readings run it (a clean room taking SUBBIG's
       looped on every row, 2026-10-30).
+    * ``#`` starts a comment to the end of the line; the page shows only
+      bare integers.
+    * ``-2`` prints the value of cell ``b`` mod 256 as a character ("Outputs
+      b"), and ``-1`` stores the next character's code point in it.
     * The pointer halts off the end of the store as it has grown (not of the
       source).  A read out of range is zero; a write past the end grows the
       store; a negative write indexes from the right (an error is the other

@@ -34,6 +34,9 @@ Decisions:
       which the shell reaches by catching the port's ``EOFError`` (as other
       interpreters here do); letting it escape would make ``@``'s failure
       branch unreachable and every read-until-EOF program a crash.
+    * Text after the one expression is refused, not ignored.
+    * A continuation restores control only; ``@``'s current character is not
+      rolled back.
 """
 
 from __future__ import annotations

@@ -9,6 +9,12 @@ there: after a step an ``N`` lifts the lower ant onto it if its row is a one, an
 an ``S`` drops the upper ant, and that ant walks on a row off beside the rest.
 Neither letter moves the other ant, and a row of a zero needs none.
 
+The column inputs walk east, away from A, and A stands ``2Y - 2`` rows north
+of the walls, so no pass walks the walls' rows and the ants drop onto them after
+the last: the width is walked twice a pass (to A and back), where walls beside A
+took five.  A level input that is a one erases its mark (``p``), so the level
+column blocks no pass.
+
 Ants now rest on even rows, or on odd ones if they hopped.  Two white walls, a
 cell a level each and one column apart, stop both kinds, and the last letters
 put one kind on white and leave the other on black.  The next pass starts by
@@ -17,8 +23,8 @@ first pass starts painting; each painted cell is entered by a pair such as
 ``nN``, which steps once whatever its colour, so a pass repaints the same cells.
 
 Size:
-    T/2 chars for the steps and one a row of a one; 5X + 15Y to set
-    the index, paint and gather, near 17 sqrt T.
+    T/2 chars for the steps and one a row of a one; O(X + Y) to set the
+    index, paint and gather, raced at every k.
 """
 
 from __future__ import annotations
@@ -28,46 +34,33 @@ from collections.abc import Sequence
 from esolangs.generation.template import InputSlot, TemplateToken
 
 
-def levels(essential: int) -> int:
-    """The level inputs: a level costs 15 characters and a column 5."""
-    return (essential - 1) // 2
-
-
 def folded(
-    weights: Sequence[int], table: str, slot: InputSlot
+    weights: Sequence[int], table: str, slot: InputSlot, k: int
 ) -> list[TemplateToken] | None:
-    """Lay the scan out, or None below five live inputs: the passes must be even."""
+    """Lay the scan out with ``k`` level inputs, or None: a pass needs two."""
     u = sum(map(bool, weights))
-    if u < 5:
+    if u < 4 or not 2 <= k < u:
         return None
-    k = levels(u)
     rows, cols = 1 << k, 1 << (u - k)
-    # Both kinds rest one column west of the walls' nearer one.  C lies west of
-    # the walls.
+    drop = 2 * rows - 2
     start = "sw" + "s" * (2 * rows - 1) + "sSPe" + "nNP" + "neEPnwWP" * rows
-    out: list[TemplateToken] = [start + "n" + "e" * (cols + 1)]
-    # Paint A, then go to the lane, a row north of the top level's scan row and
-    # a column east of the scan, along P's row: no pass paints that.
-    out.append("eEPs" + "e" * (cols + 1) + "n")
+    out: list[TemplateToken] = [start + "n" * (drop + 1) + "eEPe"]
     rank = 0
     for weight in weights:
         if not weight:
             out += ["nNPs", slot, "sn"]
             continue
         if rank < k:
-            # A one climbs onto the mark and on up; a zero is under it.
-            out += ["nNPs", slot, "n" * (2 * (rows >> (rank + 1)) - 1)]
+            out += ["nNPs", slot, "p" + "n" * (2 * (rows >> (rank + 1)) - 1)]
         else:
-            # A one is held on the mark by the one beside it; a zero walks.
             step = cols >> (rank - k + 1)
-            out += ["w"] * (rank == k)
-            out += ["nNPwWPEs", slot, "w" * step + "sn"]
+            out += ["nNPeEPWs", slot, "e" * step + "sn"]
         rank += 1
     out.append("s")
     for level in range(0, rows, 2):
         east = level & 2
         lower, upper = (
-            table[at * cols : (at + 1) * cols][:: -1 if east else 1]
+            table[at * cols : (at + 1) * cols][:: 1 if east else -1]
             for at in (level, level + 1)
         )
         walk = "we"[east >> 1]
@@ -77,7 +70,6 @@ def folded(
                 for low, up in zip(lower, upper, strict=True)
             )
         )
-        # One step more, so that no ant comes down onto A.
         out.append(walk + "ssss")
-    out.append("w" * (2 * cols + 1) + "WnW")
+    out.append("s" * drop + "w" * cols + "WnW")
     return out
