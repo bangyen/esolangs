@@ -102,7 +102,7 @@ class TestContainer:
             for combo in range(2**n):
                 bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
                 assert run_container(program, bits) == table[0]
-        assert len(boolean.container("0" * 8)) == 88  # 856 unpruned
+        assert len(boolean.container("0" * 8)) == 65  # 856 unpruned
 
     @pytest.mark.parametrize("table", ["11111110", "11111111", "1110", "0111"])
     def test_complemented_tables_still_compute(self, table: str) -> None:
@@ -219,7 +219,7 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
 
     for n, bit, options, program in constant_programs("Container", range(1, 13)):
         if not options:
-            assert len(program) == 88 + (n > 9)
+            assert len(program) == 65 + (n > 9)
         rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
         for row in rows:
             stdin = esolangs.encode_inputs(
@@ -235,7 +235,7 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert io.getvalue() == bit
             assert steps == 2 * n
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Container") == 51607
+    assert three_input_corpus_size("Container") == 45617
 
 
 @pytest.mark.parametrize("n", [2, 4, 6])
