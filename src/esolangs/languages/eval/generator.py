@@ -14,7 +14,7 @@ input, O(k 2^w) commands a run for k states of w bits (:func:`_walk`; n=12 two
 adjacent ones: 159 chars, 2026-12-26).
 
 Size:
-    At most T + O(n) chars: n=10 random 1847: 805 chars, n=16 and: 122 chars.
+    At most T + O(n) chars: n=10 random 1847: 803 chars, n=16 and: 122 chars.
     Constants: n + 2 chars, n + 3 commands including frame completion.
 """
 
@@ -106,22 +106,29 @@ def _summed(outputs: str, weights: Sequence[int]) -> TemplateLayout:
 #: The value v holding a pair's rows: on v plus the input picking one, 0 and 1
 #: answer 1, and -1, 2 and 3 answer 0.
 _PAIRS = {"01": "0-", "11": "0", "10": "`", "00": "`+"}
-#: Move the top entry to the bottom, drop the next, and run a copy of this string
-#: again unless -2 is on top.  The string itself waits on the other stack.
-_ALTERNATE = "^~=*~=~*;^++=~?!"
-#: Keep every second entry, the odd ones from the bottom on a 0 and the others on a
-#: 1: that turns the table over, which -2 goes under.  Ends on the table.
-_HALVE = f"~?*0--*~`{_ALTERNATE}`^!;;~;"
+#: Move the top entry to the bottom, then drop the next and run a copy of this
+#: string again unless that entry was -2: the marker is dropped as it is found.
+#: The string itself waits on the other stack.
+_ALTERNATE = "^~=*~=~*++=~?!"
+#: Keep every second entry, the even ones from the bottom on a 1 and the others on a
+#: 0: that turns the table over, which -2 goes under.  The first drop comes before
+#: the string, so the marker lands on a dropped entry.  Ends on the table.
+_HALVE = f"~?*0--*;~`{_ALTERNATE}`^!;;~"
 
 
 def _spread(rows: Sequence[str]) -> list[str]:
-    """Order ``rows`` for halving by each input in turn, the first one first."""
+    """Order ``rows`` for halving by each input in turn, the first one first.
+
+    A 1 keeps the even places from the bottom in order, a 0 the odd ones turned
+    over: the upper half goes to the even places, the lower one turned over to the
+    odd ones.
+    """
     if len(rows) == 1:
         return list(rows)
     spread = [""] * len(rows)
     middle = len(rows) // 2
-    spread[::2] = reversed(_spread(rows[:middle]))
-    spread[1::2] = _spread(rows[middle:])
+    spread[::2] = _spread(rows[middle:])
+    spread[1::2] = reversed(_spread(rows[:middle]))
     return spread
 
 
