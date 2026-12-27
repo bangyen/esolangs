@@ -213,7 +213,7 @@ Other size optimizations must meet all these rules:
 - **Kept only while it pays:** each optimization, switched off alone, has to
   clear one of the three, the canonical set apart. Two that cover for each other
   both fail: drop one and price the other again. One that fails all three stays
-  if switching it off alone makes a program over 5% longer at n=5, 6, 8, 10 or
+  if switching it off alone makes a program over 5% longer at any n from 5 to
   12 among the 12 tables, both constants and three ignored-input tables
   (`guard` in `scripts/plain_audit.py`). Formatting for readability is not an
   optimization.

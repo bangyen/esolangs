@@ -64,7 +64,7 @@ CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
 #: any, by 3.8% at most (2026-12-25).
 LONGER = 1.05
 #: The arities of the tables no route may lengthen, nor its removal.
-GUARD = (5, 6, 8, 10, 12)
+GUARD = tuple(range(5, 13))
 #: Processor seconds a program may take without a route before it counts as lost.
 SECONDS = 30
 #: The labels that ask ``_job`` for steps, and for the sizes at ``PEAK``.
