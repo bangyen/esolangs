@@ -617,7 +617,14 @@ Swap's two counters, Kiss's combinators) and models without general control
 or data (CreativeScript v2 has no jump, Forbin only bits). Conventional
 variables, arithmetic and control flow fail however they are spelled:
 Freestajlo's if/while stack, Grapheme's letter commands, BracketOnly's
-bracket-counted calls. Example size is not an admission threshold. This rule
+bracket-counted calls. Control that can travel only through space is a
+constraint of its own: where the pointer moves cell to cell and every branch
+and loop is a path laid in a plane, with no jump by name, number or offset,
+building an algorithm means routing it. Line qualifies so (brainfuck's tape,
+its flowchart drawn as curves and junctions); Alight does not, because its
+arithmetic and lists compute any table in a straight line that routes
+nothing, and a plane inherited from a cited page is not the language's own.
+Example size is not an admission threshold. This rule
 applies retroactively and exempts fame admissions. This reading replaced a
 generator-level one on 2026-12-03, readmitting IEBEL, Minsky Swap, Forbin and
 CreativeScript v2.
