@@ -22,4 +22,5 @@ ROUTES = {
     "two rows an entry": ("_pair_lookup", None),
     "blocks popped whole": ("_block_inputs", 0),
     "state walk": ("_walk", None),
+    "run walk": ("_RUN_WALK", False),
 }
