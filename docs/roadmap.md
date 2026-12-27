@@ -20,8 +20,8 @@ on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and
 round 5 on eight more (`notes/size-round-5/`, after its builds), and in size round 6 on
 ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine more
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
-(`notes/size-round-8/`, after its builds), and in size round 9 on ten more
-(`notes/size-round-11/gap.jsonl`, after its builds), ranked by the syntax gap where there is one:
+(`notes/size-round-8/`, after its builds), and in size rounds 9 and 10 on ten
+more each (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -99,8 +99,18 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 | Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
 | Decleq | 2.2 / 1.6 / 1.4 | | |
 | Combientièm | 2.2 / 1.7 / 1.5 | | |
+| FALSE | 2.2 / 2.1 / 2.0 | | |
 | Kiss | 2.1 / 2.0 / 2.0 | | |
 | Pilas | 2.1 / 1.8 / 1.7 | | |
+| CreativeScript v2 | 2.1 / 1.6 / 1.5 | | |
+| /// | 2.1 / 1.3 / 1.1 | | |
+| Sonata | 2.0 / 1.3 / 1.1 | | |
+| Inject | 2.0 / 1.4 / 1.2 | | |
+| Globe | 1.9 / 1.4 / 1.2 | | |
+| Bleh | 1.8 / 1.3 / 1.1 | | |
+| Thue | 1.8 / 1.3 / 1.1 | | |
+| Very logical esolang | 1.8 / 1.7 / 1.7 | | |
+| Hot | 1.8 / 1.5 / 1.4 | | |
 | Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
 
 The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
@@ -356,6 +366,24 @@ command at 0.625 characters a row would be 0.844 at n=12, but *~ and ^~ find no 
 (every Z and B up to four atoms), and without them it is 0.948. Kiss: entries
 Tunstall-coded as K, S and 11xy, 0.875 characters a bit, built with a 308-character
 expander: 0.903 at n=14, 0.978 at n=12.
+Size round 10 (2026-12-27, notes/size-round-10/): Bleh built (a literal character holds
+seven answers, from U+00C0 for a seventh 1, raced with six, 0.887 at n=14), FALSE built
+(eight rows are one 'c literal, picked through conditionals, 0.663 at n=8), Very
+logical esolang built (B is O C G C, four atoms against the page's six, 0.811 on the 12
+tables). Ideas that do not clear, decoder free unless named. ///: entries qA and qB as
+A and B, 0.911 on the 12 tables; the plain swap makes greater at n=11 longer (348 to
+358), and racing the two namings is a route. Hot: a stored atom has seven behaviours,
+so a list takes at least T/2.81 characters, 0.885 at n=14 and 1.000 at n=8 and 10.
+Inject: at n=12 the data, seven rows a symbol, is 848 of 952 characters; 24 off every
+program would be needed (0.892 on the 12 tables), and the best lever, dropping the
+first and halving in one rewrite, saves about 10 and rests on regex behaviour the page
+does not state. CreativeScript v2: one-letter names and 2-x again, 0.930 at n=8, 0.933
+on the 12 tables. Sonata: with no back-references each symbol of 2^k pays its own
+9-character rule, 0.932 at n=10 at best. Thue: one rule a distinct block with every
+dictionary level paid, 1.000 at n=8 to 12 and 0.972 on the 12 tables: the pair and
+k-block packing sits at the dictionary optimum. Globe: five-row symbols are the optimum
+of 4096/k + 2^k(k+5); deleting the T check outright, which termination needs, gives
+0.899 at n=8.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
