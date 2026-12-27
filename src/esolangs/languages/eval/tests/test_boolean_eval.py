@@ -43,10 +43,10 @@ def test_constants_print_with_their_inputs_staged() -> None:
 
 
 def test_the_queue_answers_every_row() -> None:
-    """From n=5 it holds a random table; ignored inputs drain."""
+    """From n=4 it holds a random table; ignored inputs drain."""
     for n in (3, 4, 5, 6, 7):
         table = f"{random.Random(n + 40).getrandbits(1 << n):0{1 << n}b}"
-        assert ('"' in esolangs.generate("Eval", table).source) == (n >= 5)
+        assert ('"' in esolangs.generate("Eval", table).source) == (n >= 4)
         _every_row(table)
         _every_row(table + table)
         _every_row("".join(bit * 2 for bit in table))
