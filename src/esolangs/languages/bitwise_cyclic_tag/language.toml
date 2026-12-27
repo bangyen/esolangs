@@ -6,10 +6,10 @@ backlinks = 179
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum"
+qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets a production that appends a 1, one every B phases, so no block pads to align; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum"
 
 [catalogue]
-folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (11 chars at n=8), and a constant half costs 774 against 774 for random"
+folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (11 chars at n=8), and a constant half costs 688 or 708 against 700 for random"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 15, "4" = 14, "5" = 15, "6" = 15, "7" = 15 }, source_units = 27 }
@@ -41,13 +41,13 @@ archive_context = { audited = "2026-10-29" }
 [ablations.compiled_blocks]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2682, unit = "chars" }
+source = { value = 2409, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-27
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
-notes = "Cyclic tag's block layout, compiled one 1c a production bit and a 0 a production, costs two characters a row against the walk's six and a half. Random tables, old to new: 11.2% at n=4, 31.2%, 42.0%, 46.8% and 54.0% at n=5 to 8 (200 tables each), 59.8% at n=10, 64.0% at n=12 and 67.2% at n=16; exhaustively through n=3 no table grew. Worst steps fall from 1,226 to 423 at n=8."
+notes = "Cyclic tag's block layout, compiled one 1c a production bit and a 0 a production, costs two characters a row against the walk's six and a half. Random tables, old to new: 11.2% at n=4, 31.2%, 42.0%, 46.8% and 54.0% at n=5 to 8 (200 tables each), 59.8% at n=10, 64.0% at n=12 and 67.2% at n=16; exhaustively through n=3 no table grew. Worst steps fall from 1,226 to 423 at n=8. Read modulo B (two fires B apart, no D - Y pad a block; 2026-12-27): random 0.898 at n=10 (12 tables), 0.901 at n=8, 0.927 at n=12, 0.948 at n=14; 0.949 over the 12 benchmark tables, 19 of 36 shorter, none longer; n=10 seed 1847 2,682 -> 2,409."
 
 [ablations.shared_weights]
 kind = "measurement"
@@ -79,7 +79,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2682
+size = 2409
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
@@ -88,7 +88,7 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 arity = 12
 rule = "random"
 seed = 1847
-size = 9598
+size = 8895
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
@@ -114,8 +114,8 @@ version = 3
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
 
 [resource_evidence.execution]
-# The blocks are read in one pass: n+3+D+2B deletions and an append a
-# production bit. A sum appends its weights in zeros, each spelled in a
+# The blocks are read in one pass: about n+2D+2B deletions and an append
+# a production bit. A sum appends its weights in zeros, each spelled in a
 # production, and passes one production a zero.
 growth = "linear"
 unit = "commands"

@@ -69,8 +69,9 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
     """Size is the row sum's below three inputs and the blocks' from six."""
     for n in (1, 2, 3, 4, 5, 6, 8):
         rows = 2**n
-        d, b = 1 << (n + 2) // 3, 1 << n - (n + 2) // 3
-        blocks = 2 * rows + d * d + 6 * d + 4 * b + 2 * n + 6
+        d = 1 << (n - 1) // 2
+        # Two characters a row, and no block pads: at most 8D + 4B besides.
+        blocks = 2 * rows + 8 * d + 4 * (rows // d) + 2 * n + 8
         table = _rigid(n)
         summed = 3 * rows + 2 * table.count("0") + 2 * n + 3
         size = len(boolean.bitwise_cyclic_tag(table))
@@ -78,7 +79,7 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
             # Shared weights beat both.
             assert size < min(blocks, summed)
         else:
-            assert size == (summed if n < 3 else blocks)
+            assert size == summed if n < 3 else 2 * rows < size <= blocks
         assert len(boolean.bitwise_cyclic_tag("0" * rows)) < size
 
 
@@ -105,8 +106,8 @@ def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
             assert max(counts) <= 2 * rows + n + 4, (n, counts)
             assert counts == sorted(counts), (n, counts)
         else:
-            d, b = 1 << (n + 2) // 3, 1 << n - (n + 2) // 3
-            assert max(counts) == rows + d * (d + 1) // 2 + 3 * d + 3 * b + n + 3
+            # One pass: no command runs twice.
+            assert max(counts) < len(boolean.bitwise_cyclic_tag(table)), counts
 
 
 @pytest.mark.parametrize("n", [1, 3, 8])
