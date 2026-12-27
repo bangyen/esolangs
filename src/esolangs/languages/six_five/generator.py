@@ -14,7 +14,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,021 chars.
+    n=10 and: 70 chars, n=10 random 1847: 1,015 chars.
 """
 
 import string
@@ -197,7 +197,9 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
     out += (
         f"7{_LABELS[_PACKED_CLASSES[-1]]}8{_LABELS[label + len(_PACKED_CLASSES) + 1]}"
     )
-    return out + "413" + _six_five_const(49) + "A0413" + _six_five_const(48) + "A"
+    # A 1 adds 1 on the cell right of the landing cell and joins a 0's 48.
+    tail = _LABELS[label + len(_PACKED_CLASSES) + 2]
+    return out + f"413628{tail}4134" + _six_five_const(48) + "A"
 
 
 def _six_five_const(value: int) -> str:
