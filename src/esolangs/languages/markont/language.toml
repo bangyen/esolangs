@@ -23,13 +23,13 @@ archive_context = {}
 kind = "measurement"
 audited = 2026-12-27
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 933, unit = "chars" }
+source = { value = 901, unit = "chars" }
 rows = [0, 1, 127, 255]
 scale = 1
 budget = 60
 band = "medium"
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A bid holds a run of eight rows, a number with the residue each row's answer needs under the modulus its last three inputs pick (67 plus their digits times 10, 1, 100), or of four rows (7 plus 10, 1). Characters against a bid a change of answer: 12 tables 0.411, 32 of 36 shorter; random n=8 0.306, n=10 0.332, n=12 0.453, n=14 0.453. scripts/plain_audit.py: eight rows 0.756, 11 tables shorter, random 0.626; four rows 0.880, 6 shorter, random 0.450. Sixteen rows (moduli near 20,001) were 0.266 but sold about 10^8 bids a run; runs of eight stop at 10^6 bids (2.4 million took 20 s at n=10). Every choice of block gave each row's answer on 1,020 rows, n<=7."
+notes = "A bid holds a run of rows, a number with the residue each row's answer needs under the modulus its last inputs pick (7 plus their digits times 10 and 1). For runs of eight, one more input read in the init block adds 100 bids, so a modulus answers two rows (26 plus 10 and 1, 16 one-bids): about 760 bids a run, where a third modulus input (67 plus 10, 1, 100) took about 7,300; moduli a power of ten apart repeat their residues over about M^2 / 10^z. Characters against the third-modulus loop: 12 tables 0.881, 29 of 36 shorter; random n=10 0.768, n=12 0.542 (2026-12-27). scripts/plain_audit.py: eight rows 0.667, 11 tables shorter, random 0.537; four rows random 0.451, from n=14, where eight rows pass 10^6 bids. Every choice of block gave each row's answer on 1,020 rows, n<=7."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -51,7 +51,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3359
+size = 3253
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -60,7 +60,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 24957
+size = 13504
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -80,7 +80,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a bid on O at each row where the answer changes, at its digits and a 0, then a sale of as many at the inputs' digits and a 1, which takes every bid above the row; the answers alternate between changes, and one block pops the bids left by twos down to bids at 1 and 0, so O ends at their parity; the two blocks are never active together, so the arbitrary choice of active block cannot change the answer; from two or three inputs a bid holds a run of four or eight rows: the loop sells a base a pass plus the last inputs' digits times powers of ten, a modulus each row, and O ends at 1 when the bids left are past a multiple of M by M less the one-bids or more; a run's number has the residue its answers need under each modulus, the bids rise by the least step to the next run's, and runs of eight stop at a million bids"
+qualification = "a bid on O at each row where the answer changes, at its digits and a 0, then a sale of as many at the inputs' digits and a 1, which takes every bid above the row; the answers alternate between changes, and one block pops the bids left by twos down to bids at 1 and 0, so O ends at their parity; the two blocks are never active together, so the arbitrary choice of active block cannot change the answer; from two inputs a bid holds a run of four rows: the loop sells a base a pass plus the last inputs' digits times powers of ten, a modulus each row, and O ends at 1 when the bids left are past a multiple of M by M less the one-bids or more; a run's number has the residue its answers need under each modulus, and the bids rise by the least step to the next run's; runs of eight add an input in the init block that adds 100 bids, so each modulus answers two rows, and stop at a million bids"
 
 [resource_evidence]
 version = 3
@@ -88,7 +88,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
 # A step a bid sold or popped: runs of eight stop at 10^6 bids, and runs of four
-# rise about 42 a run, so O(T).
+# rise about 42 a run, so O(T).  Repeated passes are skipped in bulk.
 growth = "linear"
 unit = "steps"
 
@@ -105,9 +105,9 @@ unit = "characters"
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 174 }
 "00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 19, "7" = 19 }, source_units = 193 }
-"00110110" = { commands_by_row = { "0" = 8413, "1" = 8465, "2" = 8405, "3" = 8321, "4" = 8399, "5" = 8359, "6" = 8373, "7" = 8382 }, source_units = 212 }
+"00110110" = { commands_by_row = { "0" = 144, "1" = 146, "2" = 127, "3" = 128, "4" = 352, "5" = 330, "6" = 338, "7" = 342 }, source_units = 208 }
 "0110" = { commands_by_row = { "0" = 99, "1" = 95, "2" = 95, "3" = 97 }, source_units = 188 }
-"01101001" = { commands_by_row = { "0" = 4229, "1" = 4205, "2" = 4190, "3" = 4217, "4" = 4217, "5" = 4325, "6" = 4243, "7" = 4158 }, source_units = 212 }
+"01101001" = { commands_by_row = { "0" = 935, "1" = 924, "2" = 920, "3" = 932, "4" = 1116, "5" = 1136, "6" = 1131, "7" = 1108 }, source_units = 209 }
 "0110100110010110" = { commands_by_row = { "0" = 167, "1" = 163, "2" = 163, "3" = 165, "4" = 167, "5" = 172, "6" = 181, "7" = 165, "8" = 167, "9" = 172, "10" = 181, "11" = 165, "12" = 207, "13" = 199, "14" = 199, "15" = 203 }, source_units = 244 }
-"1101001101101101" = { commands_by_row = { "0" = 65707, "1" = 65679, "2" = 65742, "3" = 65693, "4" = 65745, "5" = 65819, "6" = 65697, "7" = 65654, "8" = 96579, "9" = 96255, "10" = 96516, "11" = 96282, "12" = 96477, "13" = 96257, "14" = 96507, "15" = 96263 }, source_units = 255 }
+"1101001101101101" = { commands_by_row = { "0" = 4498, "1" = 4498, "2" = 4503, "3" = 4468, "4" = 4706, "5" = 4710, "6" = 4677, "7" = 4682, "8" = 5281, "9" = 5254, "10" = 5243, "11" = 5266, "12" = 5462, "13" = 5466, "14" = 5454, "15" = 5442 }, source_units = 249 }
 "11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 18 }, source_units = 190 }

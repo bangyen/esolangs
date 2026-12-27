@@ -11,10 +11,14 @@ From two inputs, a bid holds a run of rows (:func:`_residues`): the loop sells
 so those inputs pick a modulus, and O ends at 1 exactly when the bids left are
 past a multiple of ``M`` by ``M`` less the one-bids or more.  A run is a number
 with the residue its answers need under each modulus, and the bids rise from run
-to run by the least step that reaches the next one.  Runs of eight rise about
-7,300 a run, of four about 42; every bid is a step, sold or popped, so eight
-rows a bid stop at :data:`_MOST`.  Sixteen rows a bid, moduli near 20,001, were
-28% shorter again on the 12 tables but rose about 10^8 a run (2026-12-27).
+to run by the least step that reaches the next one.  Runs of four rise about 42.
+Runs of eight have one more input, read in ``when(A<1)``, that adds 100 bids:
+a modulus answers two rows, at the count and 100 past it, and the window holds
+all four pairs.  They rise about 760 a run, where a third modulus input rose
+about 7,300, since moduli a power of ten apart repeat their residues over about
+``M^2 / 10^z``.  Every bid is a step, sold or popped, so they stop at
+:data:`_MOST`.  Sixteen rows a bid, moduli near 20,001, rose about 10^8 a run
+(2026-12-27).
 
 The page runs "an arbitrary active 'when' block": the two blocks are never
 active together.  ``when(A<1)`` trades O at 2 first and A at 1 last, so it turns
@@ -24,7 +28,7 @@ n<=3 ended at both answers by the block chosen (2026-12-27).
 
 Size:
     Worst ``T/4`` bids of ``n + 15`` chars or so: ``T log T``.  n=4 parity:
-    244 chars; n=10 random 1847: 3,359 chars, n=12 random 1847: 24,957 chars.
+    244 chars; n=10 random 1847: 3,253 chars, n=12 random 1847: 13,504 chars.
 """
 
 import re
@@ -39,22 +43,28 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.markont.orders import INPUT, order, unread
 
 #: Each loop: its sale a pass before the inputs', the last inputs' powers of
-#: ten, and the one-bids under it.  Every pattern of answers has a number under
-#: each (``test_every_run_has_a_number``), though moduli share factors.
-_EIGHT: tuple[int, tuple[int, ...], int] | None = (67, (1, 0, 2), 50)
-_FOUR: tuple[int, tuple[int, ...], int] | None = (7, (1, 0), 5)
+#: ten, the one-bids under it, and the power of ten an input before them adds to
+#: the count, if any.  Every pattern of answers has a number under each
+#: (``test_every_run_has_a_number``), though moduli share factors.
+_Loop = tuple[int, tuple[int, ...], int, int | None]
+_EIGHT: _Loop | None = (26, (1, 0), 16, 2)
+_FOUR: _Loop | None = (7, (1, 0), 5, None)
 #: Steps a run sells and pops, at most: 2.4 million took 20 s at n=10 in
 #: scripts/benchmark.py, which stops at 30 s.
 _MOST = 10**6
 
 
-def _moduli(base: int, powers: tuple[int, ...]) -> list[int]:
-    """The modulus each row of a run picks, its inputs read MSB first."""
+def _rows(
+    base: int, powers: tuple[int, ...], shift: int | None
+) -> list[tuple[int, int]]:
+    """Each row's modulus and the bids its inputs add, inputs read MSB first."""
     q = len(powers)
-    return [
+    moduli = [
         base + sum(row >> q - 1 - i & 1 and 10**z for i, z in enumerate(powers))
         for row in range(1 << q)
     ]
+    adds = [0] if shift is None else [0, 10**shift]
+    return [(modulus, add) for add in adds for modulus in moduli]
 
 
 def markont(truth_table: str) -> str:
@@ -192,26 +202,31 @@ def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
 
 
 def _residues(
-    table: str, before: int, after: int, base: int, powers: tuple[int, ...], ones: int
+    table: str,
+    before: int,
+    after: int,
+    base: int,
+    powers: tuple[int, ...],
+    ones: int,
+    shift: int | None,
 ) -> list[str | InputSlot] | None:
     """A bid a run of rows, and a loop selling a modulus the inputs pick.
 
     Run k's bid rests at its digits and a 0 and is the step from run k - 1's
     number to k's; the sale at the inputs' digits and a 1 leaves the selected
-    run's number, the sum of the steps up to it.  None under ``len(powers)``
-    inputs, or past :data:`_MOST`.
+    run's number, the sum of the steps up to it.  None under the run's inputs,
+    or past :data:`_MOST`.
     """
+    rows = _rows(base, powers, shift)
     digits = len(table).bit_length() - 1
-    high, run, moduli = digits - len(powers), 1 << len(powers), _moduli(base, powers)
+    high, run = digits - (len(rows).bit_length() - 1), len(rows)
     if high < 0:
         return None
     numbers = list(
         accumulate(
             range(1, 1 << high),
-            lambda count, k: _number(
-                table[k * run : (k + 1) * run], count, moduli, ones
-            ),
-            initial=_number(table[:run], 0, moduli, ones),
+            lambda count, k: _number(table[k * run : (k + 1) * run], count, rows, ones),
+            initial=_number(table[:run], 0, rows, ones),
         )
     )
     if numbers[-1] > _MOST:
@@ -230,8 +245,10 @@ def _residues(
         parts += unread(high)
     if numbers[0]:
         parts.append(order("BUY", "O", 2, numbers[0]))
+    if shift is not None:
+        parts += ["BUY", INPUT, "0" * shift + "O LIMIT2"]
     # The loop's last pass sells at most M - 1 of these.
-    parts += [order("BUY", "O", 1, ones), order("BUY", "O", 0, max(moduli))]
+    parts += [order("BUY", "O", 1, ones), order("BUY", "O", 0, max(rows)[0])]
     parts += [order("BUY", "A", 1), order("SELL", "A", 0), "}"]
     parts.append(f"when(O>1){{SELL{base}O LIMIT0")
     for power in powers:
@@ -239,23 +256,24 @@ def _residues(
     return _spell([*parts, *unread(after), "}"])
 
 
-def _number(answers: str, start: int, moduli: list[int], ones: int) -> int:
+def _number(answers: str, start: int, rows: list[tuple[int, int]], ones: int) -> int:
     """The least count from ``start`` the loop answers ``answers`` with.
 
-    O ends at 1 when ``r`` bids are left past a multiple of M and ``M - r`` is
-    at most the one-bids, else at 0.  Each step moves to the next count one
-    modulus allows, so no count in between is passed over.
+    A row adds its bids to the count; O ends at 1 when ``r`` bids are left past
+    a multiple of M and ``M - r`` is at most the one-bids, else at 0.  Each step
+    moves to the next count one row allows, so no count in between is passed
+    over.
     """
     count = start
     while True:
         moved = False
-        for modulus, answer in zip(moduli, answers, strict=True):
+        for (modulus, add), answer in zip(rows, answers, strict=True):
             low, high = (
                 (modulus - ones, modulus - 1)
                 if answer == "1"
                 else (0, modulus - ones - 1)
             )
-            if (left := count % modulus) < low:
+            if (left := (count + add) % modulus) < low:
                 count, moved = count + low - left, True
             elif left > high:
                 count, moved = count + modulus - left + low, True

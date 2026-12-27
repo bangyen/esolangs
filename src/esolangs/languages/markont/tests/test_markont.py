@@ -234,21 +234,22 @@ def test_every_choice_of_block_gives_the_rows_answer(n: int) -> None:
 
 
 @pytest.mark.parametrize("loop", [generator._EIGHT, generator._FOUR])
-def test_every_run_has_a_number(loop: tuple[int, tuple[int, ...], int] | None) -> None:
+def test_every_run_has_a_number(loop: generator._Loop | None) -> None:
     """Every pattern from 0, so from any start: the counts repeat with the lcm.
 
     _number would loop on a pattern no count answers; the moduli share factors.
     """
     assert loop
-    base, powers, ones = loop
-    moduli = generator._moduli(base, powers)
+    base, powers, ones, shift = loop
+    rows = generator._rows(base, powers, shift)
     rng = Random(1847)
-    for pattern in range(1 << len(moduli)):
-        answers = f"{pattern:0{len(moduli)}b}"
+    for pattern in range(1 << len(rows)):
+        answers = f"{pattern:0{len(rows)}b}"
         for start in (0, rng.randrange(10**9)):
-            count = generator._number(answers, start, moduli, ones)
+            count = generator._number(answers, start, rows, ones)
             assert count >= start
-            assert [_answer(count, m, ones) for m in moduli] == list(map(int, answers))
+            got = [_answer(count + add, m, ones) for m, add in rows]
+            assert got == list(map(int, answers))
 
 
 def _answer(count: int, modulus: int, ones: int) -> int:

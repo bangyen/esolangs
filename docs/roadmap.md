@@ -33,7 +33,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | cheeseburger | 7.8 / 5.6 / 4.9 | | |
 | StackFlow | 9.1 / 6.1 / 5.1 | | |
 | Backstroke | 7.8 / 7.0 / 6.7 | | |
-| Markont | 31.2 / 33.1 / 33.8 | 29.3 / 31.0 / 31.6 | `markont.v2.py`, `markont_check.v2.py` |
+| Markont | 16.7 / 33.1 / 38.6 | 15.7 / 31.0 / 36.1 | `markont.v2.py`, `markont_check.v2.py` |
 | Vines | 8.6 / 6.9 / 6.3 | 7.3 / 5.7 / 5.2 | `vines.py`, `vines_check.py` |
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
@@ -537,9 +537,7 @@ symbol; five rows a symbol save 452 of 583 at most, decoder free (2026-12-25). B
 random n=12 program is the table, two rows a cell at 2.5 characters since
 2026-12-25; a cell shows one input only, so it holds no more. Circuit Diagram:
 62% of a random n=12 program's 320 rows spell the table, 18% letters, 14% the steps
-that read it as a queue since 2026-12-25 and 6% the inputs. Markont: with one block active at a time (6cb67a2ef), a bid holds four or eight rows as
-a residue under moduli the last inputs pick; sixteen rows a bid were 0.58 of eight at random n=12 but
-sell about 10^8 bids a run, and every bid is a step (2026-12-27).  bit~: 88% of a
+that read it as a queue since 2026-12-25 and 6% the inputs. Markont: with one block active at a time (6cb67a2ef), a bid holds four or eight rows as a residue under moduli the last inputs pick, eight with an input that adds 100 bids; every bid is a step, and eight rows pass the 10^6-bid cap at n=14, which four rows take, 33.1 against 16.7 at n=12 (2026-12-27).  bit~: 88% of a
 random n=12 program is the tape; sixteen rows beside a zero, not eight, are 0.957 before a
 longer fold, and 0.990 with it at n=14. LaserFuck: a cell holds a run; two runs a cell take a quarter more characters.
 Looked at again on 2026-12-26 at the best of n=8, 10, 12 and 14, the 12 tables too
@@ -650,7 +648,7 @@ code is 3,599 of 18,594 characters at n=12 and 1,994 of 3,374 at n=8, where coun
 inputs down saves about 120. Three move too little to matter: OwO 1.23x
 (gap 6.9 / 6.3), as most stretches of `>` and `-` between two jumps do different things;
 Vines 1.16x at n=12 (gap 7.4), as almost any character is useful where a vine passes, 3.23 bits a cell at
-most against 4.32; Markont 1.11x (gap 7.0 then, 29.3 since 1f9d0aa93), as an order's count is a number of any length and
+most against 4.32; Markont 1.11x (gap 7.0 then, 15.7 since the offset runs), as an order's count is a number of any length and
 its digits alone carry 3.3 bits a character.
 
 - **COD 149:** 45 cells an entry at n=12 since copies of the shared labels run
