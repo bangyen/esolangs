@@ -21,14 +21,14 @@ round 5 on eight more (`notes/size-round-5/`, after its builds), and in size rou
 ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine more
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
-more (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax gap where there is one:
+more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
 | Line | 1,081 / 995 / 966 | | |
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
-| Clockwise | 18.3 / 17.5 / 17.2 | | |
-| 67tag | 15.5 / 15.4 / 15.4 | | |
+| Clockwise | 17.8 / 15.0 / 14.0 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
 | cheeseburger | 8.0 / 5.7 / 4.9 | | |
 | StackFlow | 7.9 / 6.2 / 5.6 | | |
@@ -58,6 +58,7 @@ more (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax
 | Emblema | 4.8 / 3.5 / 3.1 | | |
 | B-tapemark | 4.5 / 2.3 / 1.6 | | |
 | Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
+| 67tag | 4.1 / 3.5 / 3.3 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |
 | Turing Code | 4.3 / 3.6 / 3.3 | | |
 | A Painter Ant | 4.2 / 3.8 / 3.7 | | |
@@ -67,7 +68,7 @@ more (`notes/size-round-11/gap.jsonl`, after their builds), ranked by the syntax
 | 6-5 | 4.1 / 3.8 / 3.7 | | |
 | Smallfuck | 4.1 / 4.0 / 4.0 | | |
 | INTERCAL | 4.0 / 3.8 / 3.7 | | |
-| SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | 3.9 / 3.2 / 2.9 | `slow_acv.py`, `slow_acv_check.py` |
+| SLOW ACV MAMMALIAN | 31.2 / 30.5 / 30.2 | 3.3 / 3.2 / 3.2 | `slow_acv.py`, `slow_acv_check.py` |
 | Blindfolded Arithmetic | 9.1 / 8.9 / 8.8 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
 | BFStack | 3.8 / 3.3 / 3.1 | | |
 | Piet | 3.8 / 3.8 / 3.7 | | |
@@ -398,6 +399,24 @@ the same with the decoder's constants free, 0.888 at n=12 and 0.896 at n=14; bui
 2^(T-1) costs about 30 more (about 0.907 at n=12). Circlefuck: every tail character at
 log2 94 bits, decoder free, 0.921 at n=14 and 0.963 on the 12 tables; bare characters
 stop at the 94 printable ones.
+Size round 12 (2026-12-27, a second pass, notes/size-round-12/): the ten largest n=12
+alphabet gaps again; three clear. 67tag: the tree reads n-k inputs and each leaf
+points into one shared run of answers (de Bruijn or overlapped sub-tables), 0.264 at
+n=12 (cf3cdbd15). Clockwise: quads, a countdown entry for four answers read by a one-row
+router a lane, 0.851 at n=14 (bbf7b0ad1). SLOW ACV MAMMALIAN: three jumps place the high
+inputs' blocks from one shared pool, 0.830 at n=12 (5a1fa3d51). Not clearing, decoders
+free unless said: Bitdeque, every command a landing place, 0.81 at n=12, but a GOTO
+landed on is taken (the page), so pops only, 0.883 jumps free. Chicken: block prefix codes
+of 3 to 8 rows, 3.26 chars a row at best against 3.15 needed with a 300-char decoder.
+Blindfolded Arithmetic: every statement is the 6-char minimum; a fused negate is exactly
+1.000, free high bits 0.998. Shakespeare: one token a push, names 43 chars at best,
+0.971 at 6 rows a push. Collatz Multiverse: `]x+` unspaced, 0.974 at n=8, rests on the
+unspaced reading the interpreter's Decision rejects; with one read loop 0.906. BrainIf:
+every split raced is the shipped one (1.000); a K-way word dispatch costs K lines. OwO:
+the output's 48 built free 0.831 at n=8, no cell holds it at X-1 for every index; reads
+without their 48s 0.795, but each input needs a zero test, 0.974. Clockwise's other two
+angles: eighths, pitch 4 forced, 0.911 perfect packing; a placement rule, the lane band
+at a perfect 1.000x of 3P is 0.905 at n=12 and 0.898 at n=14, the beam's 1.075x 0.969.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
@@ -716,7 +735,10 @@ as 6-5's sixteen values did (a de Bruijn torus, 2026-12-25). Tries are the most 
 one call at n=6, 8 and 10, or at the n given. Done when the rule stands in the
 generator and the route still clears its bar.
 
-- **A constant or offset a table:** SLOW ACV MAMMALIAN's cells for each input past
+- **A constant or offset a table:** SLOW ACV MAMMALIAN's dispatch constants for
+  n=10..12 (`_dispatch.FROZEN`: lead, zeros, the low cycle and the pool, from bounded
+  enumerations in `notes/size-round-12/slow_acv_mammalian/derive.py`, the same for
+  every table). SLOW ACV MAMMALIAN's cells for each input past
   the eighth (the same for every table; the pools it picks show no pattern, and the
   rules tried are 34% longer at n=9 for one pool filled by arithmetic, 3% at n=12 for
   one stop a lap).
