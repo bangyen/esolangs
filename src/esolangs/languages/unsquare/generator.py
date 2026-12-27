@@ -2,8 +2,11 @@
 
 Cells of two rows (:func:`_pairs`) are pushed last first; each input read pops
 its bit's weight, leaving the addressed cell on top.
-The first ``d`` essential inputs branch instead of popping (``_depth``): each
-pushes only its half, so those reads' ``2**k`` pops leave the program.
+A heavy read pops by a counter (:func:`_counted`), and a run of halving
+weights at the front sums its bits into one counter first: random n=10 0.882
+of the size, 12 tables (2026-12-27).  Reads that branched, each pushing only
+its half, went with it: they then cost 3, 21 and 73 chars at one, two and
+three levels, and kept a run to sqrt T commands, now T.
 Interchangeable inputs share a weight, so a symmetric table stores its answers
 by count.
 A table a few states answer also races a loop that reads an input a pass and
@@ -11,14 +14,13 @@ looks up the next state (:func:`_walked`; two adjacent ones at n=12:
 3,067 -> 160 chars, 2026-12-26).
 
 Size:
-    About 0.7 bytes per row, O(T), against 32.5 for a decision tree; n=10
-    and: 128 chars, n=10 random 1847: 920 chars. Constants: 2n + 10/28 chars.
+    About 0.65 bytes per row, O(T), against 32.5 for a decision tree; n=10
+    and: 128 chars, n=10 random 1847: 813 chars. Constants: 2n + 10/28 chars.
 
 Decisions:
     Run loops ([ablations.run_loops]), two tables in turn and a diagram of
     shared subtables were retired: they saved 5.7%, 0.3% and nothing on the 12
     benchmark tables, against a bar of 10%.
-    Branching reads: ``(m - 4) // 2`` levels (:func:`_depth`).
 """
 
 from collections.abc import Sequence
@@ -61,16 +63,6 @@ def _pairs(cells: Sequence[str]) -> str:
 
 #: Print the accumulator's bit.
 _PRINT = "+" * (_ASCII_ZERO // 2) + "Po"
-
-
-def _depth(m: int) -> int:
-    """Branch levels for ``m`` essential inputs: ``(m - 4) // 2``, at least 0.
-
-    Level ``d + 1`` swaps one read's ``2**(m-d-2)`` pops for ``2**d`` nodes of
-    17 chars, paying while ``2**(m-d-2) + 11 > 17 * 2**d``: up to
-    ``(m - 4) // 2`` levels, or 6 chars short of it at m=14.
-    """
-    return max(0, (m - 4) // 2)
 
 
 def _looked_up(values: Sequence[int], between: str = "") -> str:
@@ -143,53 +135,84 @@ def _indexed(truth_table: str, n: int) -> list[str]:
 def _paired(weights: Sequence[int], table: str) -> str | None:
     """Look up a cell of two rows, told apart by the first essential input.
 
-    That input is doubled for :func:`_pairs`, under the reads that branch if any
-    do.  The cell popped last is 0 or +-2 or 1; the loop makes it a bit.
+    That input is doubled for :func:`_pairs`.  The cell popped last is 0 or
+    +-2 or 1; the loop makes it a bit.
     """
-    ess = [i for i, weight in enumerate(weights) if weight]
-    depth = _depth(len(ess))
-
-    def node(cells: Sequence[str], k: int, left: int) -> str:
-        """Read inputs from ``k``; branch on the next ``left`` essential ones."""
-        if left == 0:
-            return "A" * bool(depth) + _pairs(cells[::-1])
-        if not weights[k]:
-            return "iA" + node(cells, k + 1, left)
-        half = len(cells) // 2
-        # ``IA`` marks the taken branch so ``x->`` skips the else part.
-        return (
-            "iA>-<x>"
-            + node(cells[half:], k + 1, left - 1)
-            + "IA<x->"
-            + node(cells[:half], k + 1, left - 1)
-            + "OA<"
-        )
-
+    first = next(i for i, weight in enumerate(weights) if weight)
     half = len(table) // 2
     cells = [a + b for a, b in zip(table[:half], table[half:], strict=True)]
     return (
-        "iA" * ess[0]
+        "iA" * first
         + "iA>-<x"
-        + "P" * bool(depth)
-        + node(cells, ess[0] + 1, depth)
-        + _popped(weights[ess[depth] + 1 :], "OA")
+        + _pairs(cells[::-1])
+        + _popped(weights[first + 1 :], "OA")
         + "A>IA<"
         + _PRINT
     )
 
 
-def _popped(weights: Sequence[int], leave: str = "") -> str:
-    """Return the reads popping each set input's weight.
+def _counted(build: str, step: str = "-") -> str:
+    """Pop the cells ``build`` counts, from an accumulator of +-2, then the count.
+
+    ``build`` leaves twice the count, signed; the count goes on top, and each
+    pass swaps a cell up, drops it and ``step``s the count to 0, ending the loop.
+    """
+    return build + "P>SAA" + step + "P<A"
+
+
+def _read(weight: int, leave: str) -> str:
+    """Return a read popping ``weight`` cells if set, counted where shorter.
 
     A negative weight pops on a 0, whose doubled bit less 2 is not zero.
     """
+    if not weight:
+        return "iA"
+    sign = "-" if weight < 0 else "+"
     # A last pop of a table bit lets ``<`` exit; any other cell needs ``leave``.
-    return "".join(
-        f"iA>-<x{'-' * (weight < 0)}>" + "A" * abs(weight) + leave + "<"
-        if weight
-        else "iA"
-        for weight in weights
-    )
+    pops = "A" * abs(weight) + leave
+    # From +-2 to +-2|w| by binary digits: x doubles, the sign adds a 1.
+    build = "".join("x" + sign * int(bit) for bit in f"{abs(weight):b}"[1:])
+    if (loop := _counted(build, "+" if weight < 0 else "-")) and len(loop) < len(pops):
+        pops = loop
+    return f"iA>-<x{'-' * (weight < 0)}>{pops}<"
+
+
+def _halving(weights: Sequence[int]) -> int:
+    """Return how many leading weights are powers of two, each half the last."""
+    run = 0
+    for weight in weights:
+        if (
+            weight <= 0
+            or weight & (weight - 1)
+            or (run > 0 and 2 * weight != weights[run - 1])
+        ):
+            break
+        run += 1
+    return run
+
+
+def _popped(weights: Sequence[int], leave: str = "") -> str:
+    """Return the reads popping each set input's weight, the shortest way.
+
+    A run of halving weights from the first set read may count at once: the
+    first read leaves twice its bit, each next doubles the sum and adds twice
+    its bit, and doubling by the last weight counts the cells.
+    """
+    reads = [_read(weight, leave) for weight in weights]
+    best = "".join(reads)
+    start = next((i for i, weight in enumerate(weights) if weight), len(weights))
+    run = weights[start:]
+    for size in range(1, _halving(run) + 1):
+        build = (
+            "iA>-<x"
+            + "xPiA>-<x>A+POA<A" * (size - 1)
+            + "x" * (run[size - 1].bit_length() - 1)
+        )
+        if loop := _counted(build):
+            program = "".join(reads[:start]) + loop + "".join(reads[start + size :])
+            if len(program) < len(best):
+                best = program
+    return best
 
 
 def unsquare_request(request: GenerationRequest) -> Program:

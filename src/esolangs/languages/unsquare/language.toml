@@ -7,7 +7,7 @@ admitted = 2021-05-25T18:40:26-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the first essential read is doubled, the next (n-4)//2 branch on a half of the table, each branch pushes one cell per two rows, reversed, and the remaining reads pop their bit's weight in cells off the top of it"
+qualification = "the first essential read is doubled, the table is pushed one cell per two rows, reversed, and the remaining reads pop their bit's weight in cells off the top of it, a heavy weight or a leading run of halving weights by one counter"
 
 [schemes]
 folds_without_tree = true
@@ -30,14 +30,27 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "a69f725f9f8223f597b40c7868194269c7878995"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1346, after = 920, unit = "chars" }
+source = { before = 1346, after = 813, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.unsquare.generator:unsquare_request"
-notes = "A row was a push. The accumulator now holds twice the first essential input while the table is pushed, so O, I, P and P after a - are the four pairs of answers, a cell being 1 where it is not 0. 0.686 on three random tables at n=10, 0.655 at n=12, 0.635 at n=14, 0.632 at n=16, 0.872 over the 36 benchmark tables, none longer, nor any table to n=3. An n=12 run takes 1,278 steps, 1,482 before."
+notes = "A row was a push. The accumulator now holds twice the first essential input while the table is pushed, so O, I, P and P after a - are the four pairs of answers, a cell being 1 where it is not 0. 0.686 on three random tables at n=10, 0.655 at n=12, 0.635 at n=14, 0.632 at n=16, 0.872 over the 36 benchmark tables, none longer, nor any table to n=3. An n=12 run takes 1,278 steps, 1,482 before. Since 2026-12-27 pops are counted and no read branches: 920 -> 813 here (counted_pops_20261227)."
+
+[ablations.counted_pops_20261227]
+kind = "replay"
+baseline_revision = "c5c354b4e6eba31ecd55b0b43a6cd6effdbb466c"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 920, after = 813, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.unsquare.generator:unsquare_request"
+notes = "A set read popped its weight one A at a time. A heavy read now pops by a counter, P>SAA-P<A, and a run of halving weights at the front sums its bits into one counter first; reads no longer branch, which then cost 3, 21 and 73 chars at one, two and three levels. 0.882 on 12 random tables at n=10, 0.906 at n=8, 0.907 at n=12, 0.941 at n=14, 0.953 over the 36 benchmark tables, none longer at n=5..12. Runs go from sqrt T to T commands."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -78,7 +91,7 @@ construction = "esolangs.languages.unsquare.generator:unsquare_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 920
+size = 813
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unsquare.generator:unsquare_request"
@@ -88,13 +101,14 @@ version = 3
 construction = "esolangs.languages.unsquare.generator:unsquare_request"
 
 [resource_evidence.execution]
-# A leaf of S cells pushes in at most 2S + 1 commands and pops in S, S about sqrt
-# T; each read costs a constant.
-growth = "sqrt T"
+# T/2 cells push in at most T + 1 commands and pop in at most 5 a cell, by a
+# counter; each read costs a constant.  sqrt T until 2026-12-27, when reads
+# branched: counted pops made branching cost size.
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A leaf of 2^(n-d-1) cells of at most 2 bits and a sign, and the byte read; offsets
+# 2^(n-1) cells of at most 2 bits and a sign, and the byte read; offsets
 # fit n bits.
 growth = "linear"
 unit = "bits"
