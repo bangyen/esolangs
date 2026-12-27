@@ -241,8 +241,9 @@ Dimensional, 6-5, Bitwise Cyclic Tag and Markont built (the first input read bef
 at n=8; every input read before the bytes are painted, 0.846 at n=8; nine merges and three
 tests for twelve keys, 0.887 at n=8; blocks read modulo B, 0.898 at n=10; halting with no
 block active, 0.899 at n=8). ZTOALC L: numbers of 16 rows are 0.877 at n=12 and 0.790 at
-n=14, but the fill takes 32 x 65,536 steps, 33 s a row at n=12, past every replay budget
-(branch r5-ztoalc_l). Ideas that do not clear, random geomeans at n=8 / 10 / 12 / 14
+n=14, but the fill takes 32 x 65,536 steps, about 33 s a row at n=12, so a sampled n=12
+table takes over an hour and the rare-row sweeps and weekly replays cannot keep checking
+it; dropped (patch notes/size-round-5/ztoalc_l/sixteen-rows.patch). Ideas that do not clear, random geomeans at n=8 / 10 / 12 / 14
 unless named. Vines: a second slant feeding the writer pairs 0.915 / 0.968 / 0.987, the
 12 tables 0.963; writer pairs on the ground 0.978 / 1.000 / 0.997; every pair two rows
 above its own columns, stems free, 0.850 / 0.887 / 0.929, but the input fold and the digit
