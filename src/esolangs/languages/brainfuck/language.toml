@@ -11,7 +11,7 @@ execution = 13
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a row a cell, each input moving the head by its place, or a cell a pair of rows, counts of the inputs moving the head in strides that clear the cells they end on; a table few values of a weighted sum settle is indexed by it, and one that few states answer is a loop over the inputs"
+qualification = "a row a cell, each input moving the head by its place, or a cell a pair of rows, counts of the inputs moving the head in strides that clear the cells they end on, the first ones read by one loop of a pass per two inputs; a table few values of a weighted sum settle is indexed by it, and one that few states answer is a loop over the inputs"
 
 [catalogue]
 folding_constant_local = "constant_output"  # a constant half still takes its cells
@@ -94,7 +94,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1260
+size = 1205
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -137,10 +137,22 @@ audited = 2026-12-24
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 notes = "The counted walk took one stride a matching input, on a symmetric or one-row table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a raw input is added its weight over, the offset takes the 48s off at once, and the walk spends the weighted sum over the answers by a count a class, while that index fits a byte. Of 10,749 corpus tables 3,080 programs changed, their 51,580 rows right, every one shorter (best 44.1%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every weight flattened to 1 reads 00010101 row 3 wrong."
 
+[ablations.ping_pong_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1205, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
+notes = "A route races the others last (_ping_pong, ping_pong.py): the packed program with its first (at most seven) inputs' chained digits, about 11 characters an input, replaced by one counted loop reading two inputs a pass, the index doubled from one cell onto the other and back. The 48 * (2**m - 1) the digits carry is cancelled by units after the first reads, after each pass's two reads and at the end, the cheapest of a fixed 17**3 list. The last digit comes off the row's cell with a 48 copied two cells right, and `[+[[-]>>+<<]]` makes it 49 unless the cell less the bit is -1 or 0; this replaces the read, decode and print (75 to 54 characters). Where inputs are ignored the whole table (every input read) races the projected one, so leaving them out lengthens nothing. Wrapping bytes only, as the pair cell 01 already uses. Off, n=10 random 1847 is 1,260 chars and n=12 4,396 (on: 4,333). Random tables (scripts.plain_audit): n=8 0.873 (48 of 48 shorter), n=10 0.956, n=12 0.986, n=14 0.994; the 12 benchmark tables 0.974, 12 of 36 shorter; guards n=5..12 none longer. 18,048 rows at n=5..8 and 128 sampled at each of n=10, 12, 14 right, each reading its n-th input; the decode with [- for [+ gets 7,136 of the 18,048 wrong. The loop runs a pass per two inputs and the decode's [-] at most 255 steps, so steps stay linear. Script: notes/size-round-17/brainfuck/."
+
 [ablations.packed_table_20261225]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4959, after = 4396, unit = "chars" }
+source = { before = 4959, after = 4333, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]

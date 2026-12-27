@@ -12,7 +12,7 @@ Four programs race, and the shortest wins:
 
 Size:
     O(T) characters; n=10 parity: 116 chars, n=12 parity: 118 chars,
-    n=10 and: 124 chars, n=10 random 1847: 1,260 chars.
+    n=10 and: 124 chars, n=10 random 1847: 1,205 chars.
     Constants: n+22+b chars, n+82+b commands and 16+bl(n+22+b)+bl(n) written
     bits, b the answer.
 """
@@ -33,6 +33,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.raw_index import PRINT, add, chain_inputs, place_lookup, read
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import cancelled, walk_answer, walk_passes
+from esolangs.languages.brainfuck.ping_pong import ping_pong
 from esolangs.runtime._program import Program
 
 __all__ = ["brainfuck"]
@@ -55,6 +56,8 @@ def brainfuck(truth_table: str) -> str:
     programs = [place_lookup(table, used, n)]
     if len(used) > 1:
         programs.append(_packed(table, used, n))
+        if (looped := _ping_pong(truth_table, table, used, n)) is not None:
+            programs.append(looped)
     programs += [
         _weighted(summed)
         for summed in signed_sums(input_weights(truth_table, n))
@@ -99,6 +102,24 @@ def _packed(table: str, used: Sequence[int], n: int) -> str:
         code += _move(1 << len(later))
     code += "," * last + read() + "[-<->]" + ("," * trailing + "[-]") * (trailing > 0)
     return code + "<" + _DECODE + PRINT
+
+
+def _ping_pong(truth_table: str, table: str, used: Sequence[int], n: int) -> str:
+    """Write :func:`_packed`'s program, its first inputs read by one loop.
+
+    Where inputs are ignored the whole table, every input read, races the
+    projected one: an ignored input among the first breaks the loop's run of
+    reads, and one read and cleared may cost more than its rows.
+    """
+
+    def cells(rows: str) -> list[str]:
+        return [_PAIR[rows[at : at + 2]] for at in range(0, len(rows), 2)]
+
+    found = [ping_pong(cells(table), used, n, _move, _SUMMED)]
+    if len(used) < n:
+        found.append(ping_pong(cells(truth_table), range(n), n, _move, _SUMMED))
+    codes = (cancelled(code.lstrip(">")) for code in found if code is not None)
+    return min(codes, key=len)
 
 
 def _weighted(summed: SignedSum) -> str:
