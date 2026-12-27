@@ -215,6 +215,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Collatz Multiverse: Marks one line per table row, or per weighted sum where
   inputs interchange.
   Tabulates only essential inputs.
+- Container: Times one read a pulse into a threshold sum, a packed word or a
+  walk of the table's states; no rule branches on the inputs.
+  Tabulates only essential inputs.
 - Cyclic tag: Alternating table-bit and empty productions select the indexed
   answer.
   An ignored input costs an empty rule.
