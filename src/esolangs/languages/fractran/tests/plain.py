@@ -48,4 +48,5 @@ ROUTES = {
     "shared subtrees": ("reduced_diagram", _full),
     "signed sum": ("signed_sum", None),
     "packed exponents": ("packed", None),
+    "halving decoder": ("_HALVING", False),
 }

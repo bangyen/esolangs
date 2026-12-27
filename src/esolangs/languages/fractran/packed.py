@@ -42,6 +42,30 @@ def decoder(chunk: int) -> Iterator[str]:
         yield f"1/{digit}"
 
 
+def halving(a: int, c: int, q: int, b: int, y: int) -> list[str]:
+    """Halve the addressed chunk's ``3**digit`` once an address unit; read the residue.
+
+    The mover leaves the digit on 3 and ``5**(2 offset + 1)``.  The last
+    fraction, ``a/5``, starts a pass once nothing else fires: ``a`` and ``b``
+    ping-pong to halve the 3s onto ``q``, then with two 5s left the residue
+    drops and ``c`` and ``y`` move ``q`` back to 3; with one 5 left the residue
+    is the bit.  The loop has 11 fractions whatever the chunk.
+    """
+    return [
+        f"{a}/{b}",
+        f"{c}/{y}",
+        f"{b}*{q}/{a}*9",
+        f"{c}/{a}*75",
+        f"{c}/{a}*25",
+        f"{y}*3/{c}*{q}",
+        f"{a}/{c}",
+        f"2/{a}*3",
+        f"1/{q}",
+        f"1/{a}",
+        f"{a}/5",
+    ]
+
+
 def word(answers: str) -> int:
     """Read a word's answers with the first in the lowest bit."""
     return int(answers[::-1] or "0", 2)
@@ -65,16 +89,26 @@ def mover(banks: list[int], swap: int, width: int, chunk: int) -> Iterator[str]:
             yield f"1/{digit}"
 
 
-def packed(table: str, kept: list[int], n: int, primes: list[int]) -> TemplateLayout:
+def packed(
+    table: str, kept: list[int], n: int, primes: list[int], *, halved: bool = False
+) -> TemplateLayout:
     """Select a fraction of several words, then one chunk, then its bit.
 
     ``primes`` start at 7; the words take the shortest.  A marker raises the
     address by a chunk once selection ends, so the lowest has a guard too.
+    ``halved`` reads the bit by :func:`halving`, whose loop does not grow with
+    the chunk: words of k + 8 answers, chunks of up to 10, max(2, k - 8) words
+    a fraction, k inputs kept.
     """
     table = read_at(table, kept, n)
+    k = len(kept)
     # About sqrt(T)/n words would be shortest, but not poly n steps.
-    size, (width, chunk) = max(2, len(kept) - 7), bank_shape(len(kept))
-    banks, (swap, marker, *rest) = primes[:size], primes[size:]
+    size, (width, chunk) = max(2, k - 7), bank_shape(k)
+    if halved:
+        size, width, chunk = max(2, k - 8), k + 8, min(k + 8, 10)
+    banks, (swap, *rest) = primes[:size], primes[size:]
+    states = rest[:5] if halved else []
+    marker, *rest = rest[len(states) :]
     rest = rest[: len(kept) - 1]
     inputs = [1] * n
     for depth, base in zip(kept, (*rest, 25), strict=True):
@@ -88,6 +122,6 @@ def packed(table: str, kept: list[int], n: int, primes: list[int]) -> TemplateLa
         fractions.append(f"{'*'.join(held) or 1}/{power(5, floor + 2 * lo)}")
     fractions.append(f"{power(5, 2 * chunk)}/{marker}")
     fractions.extend(mover(banks, swap, width, chunk))
-    fractions.extend(decoder(chunk))
+    fractions.extend(halving(*states) if halved else decoder(chunk))
     root = f"{power(5, floor + 1)}*{marker}"
     return fraction_template(inputs, fractions, root=root)
