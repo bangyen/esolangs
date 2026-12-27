@@ -10,7 +10,7 @@ folding_constant_local = "_lookup"  # equal chunks are stored once: a constant h
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 4 or 8 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; or weights of either sign index the answers by their sum"
+qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 4 or 8 answers, or of the blocks in use greedily overlapped, 4 to 32 answers a window, a string no longer than the table; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; or weights of either sign index the answers by their sum"
 
 [ablations]
 version = 1
@@ -41,6 +41,18 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
 notes = "Cells 0 and 1 took 48 and 49 by 48 increments of cell 0 before D walked from 50. D now starts at 48 less the walk's latest boundary up to 39 cells in, copies itself into cell 0 at 48 and into cell 1 at 49, and steps on: 9 to 39 increments of D for the 48. Paths it adds, each needed: a gap may cut the de Bruijn string, its last 2^b - 1 bits laid again past it, since the 263 cells of windows of eight leave no boundary within 39 (0.980 of the size without it on three random tables at n=12, 0.985 at n=14); with repeated chunks the array's start waits in cell 0 and moves to cell 49 at the gap when the array comes first, as cell 1 names 49 only past it; when D starts at 9 the empty cell is one past the walk and the cell the end writes. A bit of one cell a row is the windows' bit, its own address for a 1 and empty for a 0, so a 0 costs no copy and every route shares one end; chunks of bits race too, as that makes them pay (n=12 brackets 2,992 chars against 3,278). 0.893 over the 12 benchmark tables at n=8, 10 and 12, all 12 shorter (0.896 without chunks of bits); random 0.901 at n=8 (48 tables), 0.973 at 10, 0.979 at 12, 0.985 at 14. Longer only with one or two inputs kept, by 1.5% at most (4 chars). S waiting in cell 48 for weights under 5 shortens these to 0.973 over the 12 tables and 0.983 at n=8 random, under the bar alone, so it is not shipped."
+
+[ablations.overlap_20261227]
+kind = "measurement"
+witness = { arity = 11, rule = "random", seed = 1847 }
+source = { value = 5205, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 97, 700, 1365, 2047]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
+notes = "The windows' string may be just the blocks in use, greedily overlapped from the longest overlap down (no loops, chains joined), not the 263-cell de Bruijn string; that also allows windows of 16 and 32 answers. Raced, ties keep the de Bruijn routes. Over the 12 benchmark tables at n=8, 10 and 12: 0.860, 17 of 36 shorter, none longer (n=12 brackets 2,992 -> 1,462, select 4,997 -> 3,156, run111 3,245 -> 2,038); without the 16- and 32-answer windows 0.879. Random tables use nearly all 256 windows of eight: 1.000 at n=8, 10, 12 and 14 (this witness 5,244 -> 5,205). Every guard program n=5..12 no longer. Rows: 15,852 checked through the interpreter, 0 wrong; a window pointer off by one fails 227 of 1,400 (notes/size-round-13/cheeseburger/score.py)."
 
 [ablations.layouts]
 kind = "measurement"

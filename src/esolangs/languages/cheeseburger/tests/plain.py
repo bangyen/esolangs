@@ -14,6 +14,8 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "windows of four answers": ("_BITS", 0),
     "windows of eight answers": ("_WIDE", 0),
+    "blocks in use overlapped": ("_OVERLAP", False),
+    "windows of 16 and 32 answers": ("_OVERLAPPED", ()),
     "chunks": ("_named", lambda _inputs: 0),
     "shared subtrees": ("_repeated", lambda _chunks: set()),
     "signed weights": ("signed_sum", None),
