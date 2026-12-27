@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three and size round 16's six likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six and size round 17's five likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -77,16 +77,16 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Minsky Swap | 3.7 / 2.8 / 2.4 | | |
 | Forbin | 3.6 / 3.0 / 2.7 | | |
 | oBrainfuck | 3.5 / 3.3 / 3.2 | | |
-| Nandypants | 3.5 / 2.9 / 2.7 | | |
+| Nandypants | 3.4 / 2.9 / 2.8 | | |
 | Unlambda | 3.5 / 3.2 / 3.0 | | |
 | !dragon!eater!67!loves!eating!children! | 3.4 / 3.1 / 3.0 | | |
 | Jumpless Language | 3.4 / 2.8 / 2.6 | | |
-| moar cheese :3 | 3.4 / 2.6 / 2.3 | | |
-| 1 + i | 3.4 / 3.3 / 3.3 | | |
+| moar cheese :3 | 3.3 / 2.5 / 2.2 | | |
+| 1 + i | 2.8 / 2.7 / 2.7 | | |
 | brainfuck | 3.2 / 3.1 / 3.1 | | |
 | Trml | 3.2 / 2.3 / 2.0 | | |
 | Stisp | 3.1 / 2.7 / 2.6 | | |
-| FRACTRAN | 3.1 / 2.6 / 2.4 | | |
+| FRACTRAN | 2.7 / 2.3 / 2.2 | | |
 | _@/" | 3.1 / 2.8 / 2.7 | | |
 | Retrograde | 3.0 / 2.8 / 2.7 | | |
 | Bruijndejx | 3.0 / 2.5 / 2.3 | | |
@@ -460,6 +460,19 @@ first inputs share one read inside a loop, 0.833 at n=8 (62df7bf5c; the guard ga
 the second input ignored, 8f83bfc7a). A Painter Ant: the folded scan's last pass also gathers the
 ants, 0.868 at n=8 (181a966e5). Not clearing: Smallfuck, 0.953 priced; EGL, 0.99 and over; Piet,
 0.908; Minsky Swap, 0.931.
+Size round 17 (2026-12-27, notes/size-round-17/): the next ten; five clear. brainfuck: the
+first up to seven inputs read by one counted loop, two a pass, and one 12-char decode landing
+every answer on a shared 48, 0.873 at n=8 (91ca42abd; its own module, no other language imports
+brainfuck.generator). Nandypants: one marker cell instead of a row of ones, constant halves
+jumping to shared printers, 0.891 at n=8 (e479ba54f). moar cheese :3: a counting-free pass lookup
+replaces the doubling-count one, 0.872 at n=8 (ec347c586; steps 1.49x). FRACTRAN: one fixed
+11-fraction halving loop instead of three fractions a chunk bit, 0.835 at n=10 (412ea1a0a; its
+worst row's steps rise from 1,219 to 40,235 at n=8). 1 + i: a word may build on a copy of the
+number before it, from a fixed list held to the shipped 0.04 sign margin, 0.828 at n=12
+(6b1dcec15). Not clearing: oBrainfuck, 0.914; Forbin, 0.96, no bare call; !dragon!eater!67!loves!
+eating!children!, 0.97 to 0.99; Jumpless Language, Horner reads 0.912 with its copies priced;
+Unlambda, `@` as a one-character element, 0.941 measured (0.898 only if all 16 cheapest forms
+were realised).
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
