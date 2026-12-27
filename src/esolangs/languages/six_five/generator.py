@@ -14,7 +14,7 @@ race the walk:
 
 Size:
     O(T) worst case, small where few states answer; n=10 parity: 79 chars,
-    n=10 and: 70 chars, n=10 random 1847: 1,015 chars.
+    n=10 and: 70 chars, n=10 random 1847: 1,011 chars.
 """
 
 import string
@@ -181,15 +181,19 @@ def _six_five_packed(weights: Sequence[int], table: str) -> str:
         out += "B"
         if not weight:
             continue
-        out += _SIX_FIVE_HELD + "7W8"
+        out += _SIX_FIVE_HELD
         if weight >= 4 * block:
             mark = _LABELS[_SIX_FIVE_MARKS[(weight // 4 // block).bit_length() - 1]]
-            out += _LABELS[label + 2] + f"3417{mark}8" + _LABELS[label + 1] + "34"
+            seek, past = _LABELS[label + 1], _LABELS[label + 2]
+            out += f"7W8{past}3417{mark}8{seek}34"
             label += 2
+        elif weight // 4 in (1, 2):
+            # A 32 moves onto blank cells, where the next test lets its move by.
+            out += "7V1" * (weight // 4)
         else:
             label += 1
             step = "1" * (weight // 4) or f"13{7 - weight}3"
-            out += f"{_LABELS[label]}{step}4"
+            out += f"7W8{_LABELS[label]}{step}4"
     out += "13" + "".join(f"7{_LABELS[k]}{_TOKEN[a]}" for k, a in _PACKED_MERGES)
     one = _LABELS[label + len(_PACKED_CLASSES)]
     for skip, key in enumerate(_PACKED_CLASSES[:-1], label + 1):
