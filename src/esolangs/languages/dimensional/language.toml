@@ -19,11 +19,11 @@ qualification = "a tree branches on the coordinate a read moves along; where sho
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 37 }
 "00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 32 }
-"00110110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 70 }
+"00110110" = { commands_by_row = { "0" = 671, "1" = 1296, "2" = 1171, "3" = 1333, "4" = 1004, "5" = 1322, "6" = 1257, "7" = 1342 }, source_units = 69 }
 "0110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18 }, source_units = 31 }
 "01101001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 39 }
 "0110100110010110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 49 }
-"1101001101101101" = { commands_by_row = { "0" = 1333, "1" = 3804, "2" = 3304, "3" = 3938, "4" = 2639, "5" = 3886, "6" = 3637, "7" = 3959, "8" = 1124, "9" = 3198, "10" = 2781, "11" = 3308, "12" = 2225, "13" = 3267, "14" = 3055, "15" = 3329 }, source_units = 121 }
+"1101001101101101" = { commands_by_row = { "0" = 1328, "1" = 2565, "2" = 2315, "3" = 2633, "4" = 1985, "5" = 2610, "6" = 2485, "7" = 2647, "8" = 1123, "9" = 2161, "10" = 1952, "11" = 2217, "12" = 1677, "13" = 2199, "14" = 2093, "15" = 2231 }, source_units = 79 }
 "11111110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 37 }
 
 [catalogue]
@@ -51,7 +51,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 2475, after = 2194, unit = "chars" }
+source = { before = 2475, after = 2152, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949]
@@ -59,6 +59,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
 notes = "Each index input's read and doubling stood in the text, 20 chars, and from eleven inputs a tree over the first ones, 247 chars at n=12, chose the block painted. One loop counted along a coordinate now reads them all, 43 chars for nine, and every byte is painted. 0.887 on three random tables at n=12, 0.963 at n=14, 0.915 over the 12 benchmark tables. The tree had held the workspace to O(T) bits; without it each of T/8 bytes is keyed by its address, T log T. brackets at n=12 is 1,356 for 1,001, its equal blocks no longer shared."
+
+[ablations.read_first_20261227]
+kind = "replay"
+baseline_revision = "7eb38a6bd0fafae53bd892e949168cff9aae5bc0"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 272, after = 230, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 77, 170, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.dimensional.generator:dimensional_request"
+notes = "The bytes were painted on a plane of their own before any read, and the last three inputs counted into a cell that a loop spent halving, its quotient copied back. Every input is read first now, the reads leaving their cells 0, and the bytes are painted relative to where they leave the pointer: !1 stands on the indexed byte, the count is its coordinate along 7, and each halving drops its quotient one step down 7, 42 characters fewer. 0.846 on 48 random tables at n=8, 0.936 at n=10, 0.981 at n=12, 0.942 over the 12 benchmark tables, none longer."
 
 [ablations.chained_bytes]
 kind = "replay"
@@ -94,7 +107,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 660
+size = 618
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -119,7 +132,7 @@ construction = "esolangs.languages.dimensional.generator:dimensional_request"
 arity = 11
 rule = "random"
 seed = 1847
-size = 1172
+size = 1130
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
@@ -130,7 +143,7 @@ construction = "esolangs.languages.dimensional.generator:dimensional_request"
 
 [resource_evidence.execution]
 # The byte lookup paints every byte and halves the indexed byte at most
-# a+2b+4c times: O(T).
+# a+2b+4c+1 times: O(T).
 growth = "linear"
 unit = "commands"
 

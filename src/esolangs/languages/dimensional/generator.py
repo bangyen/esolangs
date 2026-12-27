@@ -5,14 +5,15 @@ A bare ``>`` takes its dimension from the byte it stands on (the interpreter's
 pointer by the bit read: dimension 1 for a one, 0 for a zero.  ``{d`` loops on
 a *coordinate* (its ``{`` arm), so a node runs the child whose coordinate is 1.
 
-Where shorter, a byte holds eight entries (:func:`_packed`) and one loop of reads
-doubles a coordinate to index it, or the inputs each step it by 1 or -1 along the
-answers by their sum (:func:`_summed`).  From 13 inputs, or where few bytes differ, each
-byte also names the dimension the next one is along (:func:`_chained`).
+Where shorter, a byte holds eight entries (:func:`_packed`), painted after every
+input is read, one loop of reads doubling a coordinate to index it, or the inputs
+each step it by 1 or -1 along the answers by their sum (:func:`_summed`).  From 13
+inputs, or where few bytes differ, each byte also names the dimension the next one
+is along (:func:`_chained`).
 
 Size:
-    O(T): four characters a byte, then three; n=10 random 1847: 660 chars,
-    n=10 and: 93 chars, n=10 majority: 93 chars, n=11 random 1847: 1,172 chars.
+    O(T): four characters a byte, then three; n=10 random 1847: 618 chars,
+    n=10 and: 93 chars, n=10 majority: 93 chars, n=11 random 1847: 1,130 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
 
@@ -44,12 +45,16 @@ __all__ = ["dimensional"]
 _INDEX, _PLANE = 1, 3
 _DOUBLE = "{1<1>2}{2<2>1>1}"
 _READ = "d>!0"
+# Adds the bit read to coordinate 1 and leaves its cell 0.
+_CLEAN_READ = "d[->1]"
 # ``:CH`` sets a byte to ord(CH) % 256; U+0100.. spell every byte with no
 # line break or ``*`` among them.
 _BYTE_BASE = 0x100
 # Halve the byte at P into P+(9:1); an odd byte ends at P+(8:1), an even
 # one at P, since only the odd count's last pass skips the inner loop.
-_HALVE = "[-[->9+<9<8]>8]"
+_CHAIN_HALVE = "[-[->9+<9<8]>8]"
+# The same, the quotient going to P-(7:1).
+_HALVE = "[-[-<7+>7<8]>8]"
 # P+(5:1) holds '0' and P+(8:1,5:1) holds '1' for the last halving's landing.
 _LANDINGS = ">5:0>8:1<8<5"
 
@@ -118,16 +123,28 @@ def _cells(characters: Sequence[str]) -> str:
 
 
 def _packed(table: str, skips: Sequence[str]) -> str | None:
-    """Store eight entries a byte; the last three inputs pick the bit.
+    """Store eight entries a byte, read every input first and paint after.
 
-    None below three inputs.
+    The index counts along dimension 1 and the three last inputs a+2b+4c along
+    7; byte i is painted i back along 1 from there, so ``!1`` stands on the
+    indexed one.  ``>7`` and a loop on coordinate 7 halve it that count plus one
+    times, each quotient a step down 7, and the last halving's landing picks a
+    digit painted first at P+(5:1) or P+(8:1,5:1).  None below three inputs.
     """
     n = len(skips) - 1
     if n < 3:
         return None
-    paint = _cells([chr(_BYTE_BASE + v) if v else "" for v in _bytes(table)])
-    decode = _decode(skips[n - 2 :])
-    return f"{paint}{_index(skips[: n - 3])}{skips[n - 3]}>{_PLANE}{decode}."
+    count = "".join(
+        f"{skip}d[-{'>7' * times}]"
+        for skip, times in zip(skips[n - 3 : n], (1, 2, 4), strict=True)
+    )
+    # A last ignored read would stand on byte 0, painted only if not 0.
+    trail = f"{skips[n]}[-]" if skips[n] else ""
+    paint = "<1".join(f":{chr(_BYTE_BASE + v)}" if v else "" for v in _bytes(table))
+    return (
+        f"{_LANDINGS}{_index(skips[: n - 3], _CLEAN_READ, 6)}{count}{trail}{paint}"
+        f"!1>7{{7!8<7{_HALVE}}}>5."
+    )
 
 
 def _chained(table: str, skips: Sequence[str]) -> str | None:
@@ -154,18 +171,18 @@ def _chained(table: str, skips: Sequence[str]) -> str | None:
     )
 
 
-def _index(skips: Sequence[str]) -> str:
+def _index(skips: Sequence[str], read: str = _READ, loop: int = 5) -> str:
     """Double the index and add an input for each of ``skips``.
 
-    Inputs alike in what is ignored before them share a loop, counted along a
-    dimension of its own.
+    Inputs alike in what is ignored before them share a loop, counted along
+    dimension ``loop``.
     """
     code = ""
     for skip, run in groupby(skips):
-        times, step = len(list(run)), _DOUBLE + skip + _READ
+        times, step = len(list(run)), _DOUBLE + skip + read
         # The first index is 0, with nothing to double.
         steps = step * times if code else (step * times).removeprefix(_DOUBLE)
-        code += min(steps, f"{'>5' * times}{{5<5{step}}}", key=len)
+        code += min(steps, f"{f'>{loop}' * times}{{{loop}<{loop}{step}}}", key=len)
     return code
 
 
@@ -189,7 +206,7 @@ def _decode(skips: Sequence[str]) -> str:
     )
     if skips[-1]:
         count += f">6{skips[-1]}<6"
-    return f"{_LANDINGS}{count}[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5"
+    return f"{_LANDINGS}{count}[-<7{_CHAIN_HALVE}!8>9[-<9+>9]<9>7]<7{_CHAIN_HALVE}>5"
 
 
 def _summed(table: str, skips: Sequence[str]) -> str | None:
