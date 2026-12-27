@@ -1,5 +1,5 @@
 language = "67tag"
-oldid = 208277
+oldid = 208649
 
 [[spec_triggers]]
 program = "1 | 2 | 3"

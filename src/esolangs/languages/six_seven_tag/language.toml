@@ -2,7 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [curation]
-# Wiki page "67tag", rev. 208277 (current, the only one); 1 backlink
+# Wiki page "67tag", rev. 208277 (208649 adds only a Turing-completeness
+# proof, the instruction table unchanged); 1 backlink
 # (User:Dragoneater67), no redirects, on 2026-12-26.  Tagged Unimplemented,
 # links no implementation; no Talk page.  First implementation.
 backlinks = 1

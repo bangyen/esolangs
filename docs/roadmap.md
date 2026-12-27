@@ -665,7 +665,10 @@ gadget does not compose, and half-selection costs about `6^n`.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-24 16:20 UTC (revision 208390),
-including uncategorized articles.
+check across every revision. Screened through 2026-12-27 03:45 UTC (revision 208740),
+including uncategorized articles. Three candidates are open
+(notes/wiki-screen-next/2026-12-27/): tag slop (208645), with a linear generator at 22
+characters a row; Trill Gag (208658), with one on paper only; and merry christmas! (208647),
+with none, whose page leaves a `!` run inside another `!` open.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.
