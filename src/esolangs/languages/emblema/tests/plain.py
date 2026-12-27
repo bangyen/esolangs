@@ -23,6 +23,7 @@ ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "held inputs": ("_held_lookup", lambda *_: None),
     "three held inputs": ("_WIDE", 2),
+    "interleaved halves": ("_interleaved", lambda _: []),
     "symmetric count": ("_counted", lambda *_: []),
     "shared walk": ("shared_emblema", lambda *_, **__: None),
     "halves in step": ("shared.named_orders", lambda order: (order, list(order))),
