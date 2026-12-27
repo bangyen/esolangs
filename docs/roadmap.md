@@ -17,8 +17,9 @@ overcount, never leave one out) and an audit found it sound (2026-12-26,
 `notes/size-fresh-eyes/floors/`). Measured 2026-12-26 with `notes/counting/gap_area.py`
 on the top 26 of 2026-12-25 (106 generators, median 3.8 at n=12), and in size round 4
 on the 10 largest of the other 82 (`notes/size-round-4/`, after its builds), and in size
-round 5 on eight more (`notes/size-round-5/`, after its builds), ranked by
-the syntax gap where there is one:
+round 5 on eight more (`notes/size-round-5/`, after its builds), and in size round 6 on
+ten more (`notes/size-round-6/`, after its builds), ranked by the syntax gap where there
+is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -58,11 +59,21 @@ the syntax gap where there is one:
 | Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |
 | Dimensional | 4.3 / 3.6 / 3.4 | | |
+| Turing Code | 4.3 / 3.6 / 3.3 | | |
+| kxgxyo | 4.3 / 2.8 / 2.3 | | |
 | A Painter Ant | 4.2 / 3.8 / 3.7 | | |
+| 3x | 4.2 / 4.1 / 4.0 | | |
+| EGL | 4.2 / 3.8 / 3.7 | | |
+| Qrain | 4.2 / 4.1 / 4.1 | | |
 | 6-5 | 4.1 / 3.8 / 3.7 | | |
+| Smallfuck | 4.1 / 4.0 / 4.0 | | |
+| INTERCAL | 4.0 / 3.8 / 3.7 | | |
 | SLOW ACV MAMMALIAN | 37.6 / 30.5 / 28.1 | 3.9 / 3.2 / 2.9 | `slow_acv.py`, `slow_acv_check.py` |
 | Blindfolded Arithmetic | 9.1 / 8.9 / 8.8 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
 | BFStack | 3.8 / 3.3 / 3.1 | | |
+| Piet | 3.8 / 3.8 / 3.7 | | |
+| ROTfuck | 3.7 / 3.4 / 3.3 | | |
+| !dragon!eater!67!loves!eating!children! | 3.4 / 3.1 / 3.0 | | |
 | Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
 | Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
 | Chicken | 13.6 / 11.7 / 11.0 | 1.5 / 1.3 / 1.2 | `chicken.py`, `chicken_check.py` |
@@ -255,6 +266,24 @@ n=14 with eight, the other branch carried outside). Emblema: three held inputs t
 characters or more at n=12 to 3,186. Container: no sign and a digit fewer a line 0.947 at
 best at n=12, no threshold list at all 0.898, which no construction reaches. Markont 0.972
 and Bitwise Cyclic Tag 0.949 on the 12.
+Size round 6 (2026-12-27, notes/size-round-6/): !dragon!eater!67!loves!eating!children!
+built (item inputs rotate the queue, chunks start filled, 0.861 at n=8), ROTfuck built (up
+to seven inputs summed into one byte beside two rows a cell, digits of five gone, 0.862 at
+n=8 and 0.833 at n=10; an eighth index input was 0.853 at n=12 but made steps grow 2.17x an
+input), kxgxyo built (entries of sixteen rows by Chinese remainders over circles of 16, 17,
+19 and 21, from twelve inputs, 0.809 at n=14). Ideas that do not clear, decoder free unless
+named. Turing Code: 4-row halves written as 4-row blocks, so the 2-row level and its rules
+go, 0.931 at n=10, its best. 3x: all overhead free is 0.909 on the 12 and 0.933 at n=12; a
+counted outer loop for the guards is longer once its keys are real, about 0.95 at n=8.
+Qrain: three rows a leaf 0.980 / 0.973 / 0.970 / 0.968; with every clear free too 0.812 at
+n=8 only, and no clear of the queues it needs is under 11 characters, about 0.92 built.
+EGL: k rows in c stacked cells, travel solved exactly, 0.806 codes a row at best against
+0.87 now, 0.929 at n=12. Smallfuck: two rows a `<`, the answer cell holding an input and
+four ops on it, 0.931 at n=8. INTERCAL: shorter masks 0.955 at n=8; with bare right operands
+0.890 at n=8, but those rest on the interpreter's right-grouping decision (183f6ead7), not
+the page. Piet: entries of a variable number of rows over a prefix code, repeats and t±1, 2t,
+t*t of the last entry cheap, 0.794 codels a row against 0.785 needed at n=12 before any
+decoder.
 Super SNUSP at random n=12 (2026-12-25): 89% is one decimal number, so 10% off would
 leave 21 characters for twelve reads.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
