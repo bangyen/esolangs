@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three, alphabet columns only), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -40,13 +40,13 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
 | artppeice | 6.5 / 3.8 / 2.9 | | |
 | Tubes | 6.4 / 5.7 / 5.4 | | |
-| Suffolk | 8.4 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
+| Suffolk | 8.3 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
 | Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
 | 2D-Reverse | 5.5 / 4.6 / 4.3 | | |
 | IRC trench | 5.6 / 5.4 / 5.4 | | |
 | Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
 | BrainIf | 21.1 / 16.7 / 15.3 | 5.8 / 4.9 / 4.5 | `brainif.py`, `brainif_check.py` |
-| Quassaunt | 5.7 / 2.4 / 1.3 | | |
+| Quassaunt | 5.3 / 2.1 / 1.0 | | |
 | Back | 5.4 / 4.9 / 4.8 | | |
 | bit~ | 5.3 / 4.9 / 4.7 | | |
 | Vertical bar | 5.1 / 4.2 / 4.0 | | |
@@ -71,7 +71,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Smallfuck | 4.1 / 4.0 / 4.0 | | |
 | INTERCAL | 4.0 / 3.8 / 3.7 | | |
 | SLOW ACV MAMMALIAN | 31.2 / 30.5 / 30.2 | 3.3 / 3.2 / 3.2 | `slow_acv.py`, `slow_acv_check.py` |
-| Blindfolded Arithmetic | 9.1 / 8.9 / 8.8 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
+| Blindfolded Arithmetic | 9.0 / 8.8 / 8.7 | 3.83 / 3.71 / 3.67 | `blindfolded.v2.py`, `blindfolded_check.v2.py` |
 | BFStack | 3.6 / 3.2 / 3.1 | | |
 | Piet | 3.8 / 3.8 / 3.7 | | |
 | ROTfuck | 3.6 / 3.4 / 3.3 | | |
@@ -528,6 +528,18 @@ a kept '0' for the 48-line climb, 0.904; Shakespeare, every constant free, 0.904
 zeros in the pool's doubling loop, 0.920; Vines, the reader, lookup and leaf rows each free,
 0.917 at best; Chicken, the loop counter as a self-modified push line, 0.954 built; Markont,
 run orders on the sell side and MARKET orders, 0.956; StackFlow, nothing under 1.0.
+Size round 22 (2026-12-28, notes/size-round-22/): the next ten by the same ranking; two clear and
+one base change. Quassaunt: a Horner drop code, each input's step one %%Concatenateall of a fixed
+set with D as its separator, so no per-input tail bodies, 0.889 at n=14 (5fbe84f98). Blindfolded
+Arithmetic: one Horner step run once a pass of the page's rerun until a division by zero, 0.881
+at n=8 (e4c93df0a; steps T log T). Suffolk: an EOF mask on the flag 2 - raw byte, amplified by a
+fixed formula, every program shorter (0.918 at n=8, 0.937 over the 12 tables; 82497684f), with a
+page-rerun test. Not clearing: Malbolge, a two-cell loop for a repeated op, 0.855 on paper but
+only four of its seven loops can have S-1 at S+1 (the rest decode to no instruction or sit past
+cell 127 and their neighbour is in use), 0.902; OwO, one decode loop for a batch of reads, 0.904
+with the costs the page forces; Bifunge, the seven fixed bits read through, 0.981; Circuit
+Diagram, multi-wire letters and wiring XOR, 0.931; artppeice, the digit queue free, 0.940;
+Backstroke, an XOR-chain J stage, 0.972; cheeseburger, the common window free, 0.959.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
