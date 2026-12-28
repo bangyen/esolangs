@@ -11,7 +11,7 @@ admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; each input keeps its register, 0 or 1, so w = w * k + v always multiplies and the last register is a captured line number plus the inputs' weighted sum, which indexes the answers by row, or by sum where inputs interchange; from five essential inputs a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; a loop reads an input and steps a small machine's state, and leaves by a cell that its counter reaches"
+qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; each input keeps its register, 0 or 1, so w = w * k + v always multiplies and the last register is a captured line number plus the inputs' weighted sum, which indexes the answers by row, or by sum where inputs interchange; from five essential inputs a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; up to eight essential inputs the table is one such cell, its constants the numbers of lines after the setup; a loop reads an input and steps a small machine's state, and leaves by a cell that its counter reaches"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 502 }
@@ -200,3 +200,16 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 notes = "A walk took three lines an input. A loop takes them once: an unset cell of T sends the pointer to line 0, line 1 jumps past the setup, and the one cell of T set lets the jump fall through. Lines go to the numbers they name, and any other constant is twice an odd one plus at most 3. Without it the 12 benchmark tables are 1.48 times as long, 6 of them shorter with it."
+
+[ablations.pooled_cell_20261227]
+kind = "replay"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 2677, after = 2288, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+baseline_revision = "1250396e1df195fe98c8e0d9485297a264b35bcf"
+notes = "From five to eight essential inputs the table is one cell, and a candidate puts the setup first: lines 1 to 4 name the loop's step and its exit's 4, the loop follows line 8, then the reads, and 13 lines after them name their own numbers. The same names are worth some 38 to 50, not 1 to 16, so a digit divides by about 5.5 bits, not 3.5. 0.868 on the 48 random tables at n=8, all shorter; 0.954 on the 12 benchmark tables at n=8; none longer at n=5 to 14, and n=10 to 14 unchanged. A factor moved to the next name breaks 106 of 256 rows."
