@@ -10,11 +10,13 @@ where only ``Y`` is odd, and the state change prints its ``0`` or ``1``.
 
 A table by a weighted sum of its inputs instead halves the sum and one answer
 a sum together (:func:`_summed`): majority at n=12 737 -> 179 chars
-(2026-12-26).
+(2026-12-26).  Inputs without subscripts that one step turns into the parity
+of those before it put the table in mixed order instead (:func:`_mixed`):
+random n=8 0.827 (2026-12-27).
 
 Size:
     O(T/k) table symbols, a rule a distinct one, O(n log n) more: O(T);
-    n=4 parity: 148 chars, n=10 random 1847: 584 chars; n=16 random 1847: 13,684 chars
+    n=4 parity: 126 chars, n=10 random 1847: 511 chars; n=16 random 1847: 13,543 chars
 
 Decisions:
     A state a level took three rules each, and symbols decoded in the levels
@@ -51,6 +53,13 @@ _FRESH = [c for c in ascii_letters if c not in "ABXY"]
 _ZERO = "+" * ord("0")
 #: The state and bracket of each counting pass (:func:`_summed`).
 _PASSES = tuple(zip("IJKLM", "CDEGH", strict=True))
+#: Race :func:`_mixed` against the level chain.
+_MIXED = True
+#: The halving state's rules in :func:`_mixed`: ``B`` is odd, ``A`` at odd parity
+#: becomes ``B`` and ``B`` at even parity ``A``, so each input becomes the parity
+#: of the inputs before it.  Found once by enumerating every two-symbol pair
+#: (notes/size-round-19/globe/tsearch.py); a frozen constant.
+_PREFIX_PARITY = ("S1A:B", "S0B:A@1")
 
 
 def _level(index: int) -> str:
@@ -73,6 +82,8 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
         n = len(truth_table).bit_length() - 1
         lookups = counted_lookups(WeightedLookup(*input_weights(truth_table, n)))
         layouts += filter(None, map(_summed, lookups))
+        if _MIXED:
+            layouts.append(_mixed(truth_table, n))
     return min(layouts, key=lambda layout: len(layout.source))
 
 
@@ -117,6 +128,56 @@ def _summed(lookup: WeightedLookup) -> TemplateLayout | None:
     rules += ["F0Y:Y@1", "F0:$!", "F1:$+!"]
     tail = f"{rows} {opening[0]}\n" + "\n".join(rules) + "\n"
     return layout_fragments((*filter(None, head), tail), char=TEMPLATE_CHAR)
+
+
+def _mixed_index(row: int, n: int) -> int:
+    """Return the position of input word ``row`` in the table after the S steps.
+
+    Step j sees the total parity t_j of the inputs, each then turned into the
+    parity of those before it; bit j - 1 of the position is t_j.  The vector
+    of those parities t = (1^T P^(j-1) x)_j, P the strict prefix sum over
+    GF(2), has its row j end in a 1 at position n - j: a bijection.
+    """
+    word = [(row >> (n - 1 - i)) & 1 for i in range(n)]
+    index = 0
+    for step in range(n):
+        parity, before = 0, []
+        for bit in word:
+            before.append(parity)
+            parity ^= bit
+        index |= parity << step
+        word = before
+    return index
+
+
+def _mixed(truth_table: str, n: int) -> TemplateLayout:
+    """Halve the table by the parity of the inputs, each step mixing them.
+
+    The inputs are plain ``A`` and ``B``: in ``S`` every row and each ``B`` is
+    odd, and :data:`_PREFIX_PARITY` turns each input into the parity of those
+    before it, so the rows kept follow the total parity of that step.  The m
+    parities are a bijection of the m inputs read, so the table lies at
+    :func:`_mixed_index`: no subscripts, no rule a level, no rule deleting
+    ``B``.  An ignored input takes a subscript no rule names: inert.
+    """
+    used = essential_inputs(truth_table, n)
+    m = len(used)
+    table = read_at(truth_table, used, n)
+    rows = ["X"] * len(table)
+    for row, bit in enumerate(table):
+        rows[_mixed_index(row, m)] = "XY"[int(bit)]
+    string, expanding = _packed("".join(rows))
+    each, first = divmod(len(_ZERO), m - 1) if m > 1 else (0, len(_ZERO))
+    rules = [*expanding, f"I0:S{'+' * first}", *_PREFIX_PARITY]
+    rules += ["S1X:@1", "S1Y:@1", "S0:T", "S1:T"]
+    if m > 1:
+        rules.append(f"T0:S{'+' * each}")
+    rules += ["T0X:X@1", "T0Y:Y@1", "T1:F", "F0Y:Y@1", "F0:$!", "F1:$+!"]
+    tokens: list[str | InputSlot] = []
+    for slot in range(n):
+        tokens.extend((_INPUT, "" if slot in used else _level(1)))
+    tokens.append("".join(string) + " I\n" + "\n".join(rules) + "\n")
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 
 def _packed(rows: str) -> tuple[list[str], list[str]]:

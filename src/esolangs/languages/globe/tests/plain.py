@@ -36,4 +36,5 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", _every_input),
     "blocks": ("_packed", _rows),
     "weighted sums": ("counted_lookups", ()),
+    "prefix parity": ("_MIXED", False),
 }

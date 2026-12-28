@@ -13,14 +13,26 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 1617, after = 1346, unit = "chars" }
+source = { before = 1617, after = 1253, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.globe.generator:globe_request"
-notes = "A level had a state and three rules, 25 characters, and symbols of 2^d rows decoded in the last d levels by two rules each. One state now halves for every input, whose rule takes a level off its subscript, 8 characters; a second state counts the rows, and leaves at one. Symbols of any k rows expand first, one rule each. Three random tables at n=12: 1,617 -> 1,346 (0.832 on each), n=10 0.737, n=14 0.807, n=16 0.695, n=3 1.079; the 12 benchmark tables 0.914, nine shorter and two longer: select 541 -> 789, whose blocks had equal halves, and brackets 735 -> 738. Script: notes/six-second/."
+notes = "A level had a state and three rules, 25 characters, and symbols of 2^d rows decoded in the last d levels by two rules each. One state now halves for every input, whose rule takes a level off its subscript, 8 characters; a second state counts the rows, and leaves at one. Symbols of any k rows expand first, one rule each. Three random tables at n=12: 1,617 -> 1,346 (0.832 on each), n=10 0.737, n=14 0.807, n=16 0.695, n=3 1.079; the 12 benchmark tables 0.914, nine shorter and two longer: select 541 -> 789, whose blocks had equal halves, and brackets 735 -> 738. Script: notes/six-second/. The witness is 1,253 since the prefix parity route ([ablations.prefix_parity_20261227])."
+
+[ablations.prefix_parity_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 511, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.globe.generator:globe_request"
+notes = "The level chain took a subscript an input, a rule a level and S0B:@1. A route races last (_MIXED, _mixed; ties keep the others): the inputs are plain A and B, and in S, where B is odd, S1A:B and S0B:A@1 (14 chars, a frozen pair found once by enumerating every two-symbol pair: notes/size-round-19/globe/tsearch.py) turn each input into the parity of those before it. The rows kept at the j-th S step follow the total parity t_j = 1^T P^(j-1) x, P the strict prefix sum over GF(2), whose row j ends in a 1 at position n - j, so x -> t is a bijection and the table lies at index sum t_j 2^(j-1). An ignored input takes the subscript no rule names, inert. Off, n=10 random 1847 is 584 chars, on 511. Random tables (scripts.plain_audit, 48/48/48/48/24/12/6/3/3/3): n=5 0.835, n=7 0.813, n=8 0.827 (48 of 48 shorter), n=10 0.875, n=12 0.931, n=14 0.969; the 12 tables 0.914, 22 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row of the changed programs at n=5..8 (62-65 a size, 30,048 rows) and 128 sampled at each of n=10, 12, 14, 0 wrong; on all 256 rows of random n=8 table 0, the table laid out unmixed while the rules still mix fails 116. Same 2m + 2 generations, so steps stay poly n. Prototype: notes/size-round-19/globe/ (r13-pricing worktree)."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -33,7 +45,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 148
+size = 126
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -42,7 +54,7 @@ construction = "esolangs.languages.globe.generator:globe_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 584
+size = 511
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -59,13 +71,13 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "every input is an A or B symbol; one state halves the rows by the last input left, whose B is odd as every row is, and takes a level off the others; a second state counts the rows left and goes back until one is, which prints from F"
+qualification = "every input is an A or B symbol; one state halves the rows by the parity of the inputs, each B odd as every row is, and either deletes the last input left and takes a level off the others, or turns every input into the parity of those before it, whose m parities fix the row; a second state counts the rows left and goes back until one is, which prints from F"
 
 [[evidence.anchors]]
 arity = 16
 rule = "random"
 seed = 1847
-size = 13684
+size = 13543
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -81,8 +93,9 @@ growth = "poly n"
 unit = "steps"
 
 [resource_evidence.workspace]
-# I expands the table to a cell a row and later steps only delete cells.  X and
-# Y are numbered after the 2m input symbols, so a cell takes O(log n) bits.
+# I expands the table to a cell a row and later steps only delete cells or, on
+# the prefix parity route, rewrite the n inputs in place.  At most O(T) symbols,
+# block names among them, so a cell takes O(log T) bits.
 growth = "T log T"
 unit = "bits"
 
@@ -91,14 +104,14 @@ growth = "linear"
 unit = "characters"
 
 [catalogue]
-folding_constant = "S filters every row by parity, whatever a span holds; a constant table filters nothing (66 chars at n=8), and a constant half costs 318 against 318 for random"
+folding_constant = "S filters every row by parity, whatever a span holds; a constant table filters nothing (66 chars at n=8), and a constant half costs 263 against 263 for random"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4, "4" = 5, "5" = 4, "6" = 4, "7" = 4 }, source_units = 130 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 150 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 138 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 128 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 149 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 128 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4 }, source_units = 129 }
-"01101001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4, "4" = 5, "5" = 4, "6" = 4, "7" = 4 }, source_units = 130 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 148 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 148 }
-"11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 4, "4" = 5, "5" = 4, "6" = 4, "7" = 4 }, source_units = 130 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 128 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 126 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 129 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 128 }

@@ -144,18 +144,22 @@ def _check_large_projected_layout() -> None:
         template = language.generate(table, balance=balance)
         assert isinstance(template.source, str)
         if not balance:
-            assert len(template.source) == 334
+            assert len(template.source) == 279
         for row in (0, 1, 42, 127, 128, 255, 65535):
             native = language.instantiate(template, list(map(int, f"{row:016b}")))
             assert esolangs.read_answer("Globe", _output(native.source)) == table[row]
 
 
-def test_balance_may_leave_the_counted_route() -> None:
-    """The sum of the inputs can ship shorter but less square than the blocks."""
+def test_balance_may_leave_the_counted_route(monkeypatch) -> None:
+    """The sum of the inputs can ship shorter but less square than the blocks.
+
+    Without the prefix parity route, which takes this table squarer still.
+    """
     import esolangs
     from esolangs.generation.wrap import balance_score
     from esolangs.languages.globe import generator
 
+    monkeypatch.setattr(generator, "_MIXED", False)
     table = "0" * 31 + "1"
     counted, blocks = (
         generator._layout(table).source,
