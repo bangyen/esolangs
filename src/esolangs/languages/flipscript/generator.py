@@ -18,22 +18,28 @@ looks up the next state in a table of numbers (:func:`_walk`).
 Lines repeated an input run in a loop between two flips, counted by the lower
 one's ``decay`` (:func:`_rolled`).  Raced against all of these, one loop reads
 the word array's or packed lookup's inputs, the ``D`` inputs first, its ``D``
-line ended by a ``decay`` (:func:`_one_loop`).
+line ended by a ``decay`` (:func:`_one_loop`).  Two more loops race last: long
+division of the row by a fixed ``M``, the word ``T(R%M)`` and ``D`` 2 to the
+quotient (:func:`_long_division`), and, to n=10, a clock ``D = 2^I`` whose
+residues name the word and the bit (:func:`_clocked`).
 
 Beyond the direct jump range, a Gray scan tracks exact Boolean match flags and
 finds the answer in a forward pass.
 
 Size:
     O(T) characters for the diagram, direct banks or the Gray scan.
-    n=4 parity: 109 chars, n=10 random 1847: 741 chars
+    n=4 parity: 109 chars, n=10 random 1847: 669 chars
 
 Decisions:
     The screening probe's tree (zero child down, one child up through a
     flip) cannot share a subtree: its two entry directions fix one parent
     side.  Downward computed jumps let any parent reach a shared node.
+    The clock holds powers of two up to 2^1023 exactly, which rests on the
+    interpreter's Decision that a num is an IEEE double.
 """
 
-from collections.abc import Iterator, Sequence
+import math
+from collections.abc import Iterable, Iterator, Sequence
 from itertools import count, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -213,17 +219,30 @@ def _one_loop_reads(n: int, kept: Sequence[int], names: str) -> list[str]:
     low = names.count("D")
     assert index != "D"
     assert _splits(kept, low)
+    body = [
+        f"decay({low}) num D=D*X+D*D",
+        f"num {index}={index}*2+X%{1 << (len(kept) - low)}",
+    ]
+    return _looped(n, kept, [f"num {index}=0", "num D=1"], body, "up flip(0<1)")
+
+
+def _looped(
+    n: int, kept: Sequence[int], init: list[str], body: list[str], top: str
+) -> list[str]:
+    """Read every input, the unbroken run ``kept`` in one loop under ``top``.
+
+    ``up jump`` lands on ``top``, which turns the pass down again; the lower
+    flip's ``decay`` counts the passes.
+    """
     first, last = kept[0], kept[-1]
     return [
         "start(0)",
-        f"num {index}=0",
-        "num D=1",
+        *init,
         *[_READ] * first,
-        "up flip(0<1)",
+        top,
         _READ,
-        f"decay({low}) num D=D*X+D*D",
-        f"num {index}={index}*2+X%{1 << (len(kept) - low)}",
-        "up jump 4",
+        *body,
+        f"up jump {len(body) + 2}",
         f"decay({last - first}) flip(0<1)",
         *[_READ] * (n - 1 - last),
     ]
@@ -307,14 +326,20 @@ def _arrayed(
     words = [int(table[i : i + width][::-1], 2) for i in range(0, len(table), width)]
     if len(words) == 1:
         return "\n".join([*lines, _ANSWER.replace("W", str(words[0]))])
-    # A repeated word names its first line where that is shorter.
+    lines += _word_lines(enumerate(words))
+    index = "T(Y-R/3)" if spread else "T(Y)"
+    return "\n".join([*lines, _ANSWER.replace("W", index)])
+
+
+def _word_lines(words: Iterable[tuple[int, int]]) -> list[str]:
+    """Return ``num T(k)=word`` lines; a repeat names its first line if shorter."""
+    lines = []
     first: dict[int, int] = {}
-    for k, word in enumerate(words):
+    for k, word in words:
         at = first.setdefault(word, k)
         text = str(word) if at == k else min(str(word), f"T({at})", key=len)
         lines.append(f"num T({k})={text}")
-    index = "T(Y-R/3)" if spread else "T(Y)"
-    return "\n".join([*lines, _ANSWER.replace("W", index)])
+    return lines
 
 
 def _counted(truth_table: str, n: int) -> str | None:
@@ -385,7 +410,8 @@ def _one_loop(truth_table: str, n: int) -> str | None:
         return None
     programs: list[str | None] = []
     kept = essential_inputs(truth_table, n)
-    for chosen in (list(range(n)), kept):
+    every = list(range(n))
+    for chosen in [every] if kept == every else [every, kept]:
         r = len(chosen)
         table = read_at(truth_table, chosen, n)
         programs += [
@@ -403,21 +429,131 @@ def _one_loop(truth_table: str, n: int) -> str | None:
         if r >= 5 and _splits(chosen, 4):
             moved = _first_inputs_last(table, r, 4)
             programs.append(_packed(moved, n, chosen, one_loop=True))
-        if chosen == kept:
-            break
     return min(filter(None, programs), key=len, default=None)
 
 
-# Race the one-loop reads against the shipped routes; ties keep shipped.
+def _index_sets(truth_table: str, n: int) -> list[list[int]]:
+    """Every input, then the inputs the table reads if they run unbroken."""
+    kept = essential_inputs(truth_table, n)
+    sets = [list(range(n))]
+    if kept and kept != sets[0] and all(b - a == 1 for a, b in pairwise(kept)):
+        sets.append(kept)
+    return sets
+
+
+# Bit q of word k answers row q*M+k: a 52-bit word, or 53.
+_QUOTIENT_BITS = (52, 53)
+
+
+def _long_division(truth_table: str, n: int) -> str | None:
+    """Return the shortest lookup dividing the row by ``M`` as the loop reads it.
+
+    ``R`` is the partial remainder, left unreduced below ``2M``, and ``D`` is
+    2 to the quotient so far: the quotient bit ``(R - R%M)/M``, with
+    ``0-R%M+R`` the left-to-right floor, doubles D's exponent and adds to it.
+    Word ``R%M`` holds the rows of its remainder, a bit a quotient, under 2^53.
+    The clock's unguarded top flip, here ``R`` starting at ``2M`` under
+    ``flip(R<2M)``, is one character longer once ``2M`` has three digits
+    (n=12 to 14 prime), so the top flip stays guarded.
+    """
+    programs = []
+    for chosen in _index_sets(truth_table, n):
+        r = len(chosen)
+        if r > _BANK_BITS + _MAX_HIGH_BITS:
+            continue
+        table = read_at(truth_table, chosen, n)
+        for width in _QUOTIENT_BITS:
+            m = -(-(1 << r) // width)
+            if m < 2:
+                continue
+            words = [(k, int(table[k::m][::-1], 2)) for k in range(m)]
+            body = [f"num R=R%{m}*2+X", f"num D=0-R%{m}+R/{m}*D+D*D"]
+            init = ["num R=0", "num D=1"]
+            lines = _looped(n, chosen, init, body, "up flip(0<1)")
+            word = f"T(R%{m})"
+            lines += [*_word_lines(words), _ANSWER.replace("W", word)]
+            programs.append("\n".join(lines))
+    return min(programs, key=len, default=None)
+
+
+# (q, N) with ord_N(2) = q: ``D%N`` names one of q words.  A fixed list,
+# hand-picked by round 27's helpers (notes/size-round-27/flipscript); 25 and
+# 41 both have order 20, and the names they give differ in length.
+_CLOCKS = ((3, 7), (5, 31), (6, 9), (10, 11), (20, 25), (20, 41))
+# The loop starts D at 2^s, which rotates the rows among words and bits.
+_CLOCK_STARTS = 4
+# The largest exponent of a finite binary64 power of two.
+_MAX_EXPONENT = 1023
+_CLOCK_INPUTS = 10
+
+
+def _clocked(truth_table: str, n: int) -> str | None:
+    """Return the shortest lookup naming its word and bit by two residues of ``D``.
+
+    The loop makes ``D = 2^I``, ``I = s*2^r + Y`` for the row ``Y``.  Word
+    ``D%N = 2^(I mod q) mod N`` holds bit ``I mod p`` of ``E = D%(2^p-1) =
+    2^(I mod p)``; with gcd(p, q) = 1 and pq >= 2^r the pair names every row
+    once.  Exactness rests on the interpreter's Decision that a num is an
+    IEEE double: D is a power of 2 and every product ``(D*X+D)*D`` a power of
+    2 no larger than the last, all within the exponent range (``I <=
+    _MAX_EXPONENT``), so exact;
+    ``%`` is ``fmod``, exact in IEEE 754 for any operands, and ``2^p-1`` with
+    ``p <= 53`` and the words under ``2^p`` are exact integers.  So only
+    r <= 10 retained inputs fit.  From ``s >= 1`` the top flip is unguarded:
+    D starts at 2^s and is at least 2^(2s) after a pass.
+    """
+    # Offered to n=10 only, where every row of every program was checked.
+    if n > _CLOCK_INPUTS:
+        return None
+    programs = []
+    for chosen in _index_sets(truth_table, n):
+        rows = 1 << len(chosen)
+        table = read_at(truth_table, chosen, n)
+        for q, name in _CLOCKS:
+            low = -(-rows // q)
+            p = next((p for p in range(low, 54) if math.gcd(p, q) == 1), None)
+            if p is None or q > rows:
+                continue
+            for s in range(_CLOCK_STARTS):
+                if s * rows + rows - 1 > _MAX_EXPONENT:
+                    continue
+                words: dict[int, int] = {}
+                for y in range(rows):
+                    i = s * rows + y
+                    at = pow(2, i % q, name)
+                    words[at] = words.get(at, 0) | int(table[y]) << i % p
+                top = f"flip(D>{1 << s})" if s else "up flip(0<1)"
+                lines = _looped(n, chosen, [f"num D={1 << s}"], ["num D=D*X+D*D"], top)
+                lines += [
+                    f"num E=D%{(1 << p) - 1}",
+                    *_word_lines(sorted(words.items())),
+                ]
+                word = f"T(D%{name})"
+                lines.append(f"output(0-{word}%E+{word}/E%2)")
+                programs.append("\n".join(lines))
+    return min(programs, key=len, default=None)
+
+
+# Race the one-loop reads, then long division and the clock, against the
+# shipped routes; ties keep the earlier.
 _ONE_LOOP = True
+_DIVIDED = True
+_CLOCKED = True
 
 
 def flipscript(truth_table: str) -> str:
     """Build a program consuming every input line and printing the selected bit."""
     n = _validate_truth_table(truth_table)
-    shipped = _shipped(truth_table, n)
+    best = _shipped(truth_table, n)
     looped = _one_loop(truth_table, n) if _ONE_LOOP else None
-    return shipped if looped is None or len(looped) >= len(shipped) else looped
+    if looped is not None and len(looped) < len(best):
+        best = looped
+    raced = [
+        _long_division(truth_table, n) if _DIVIDED else None,
+        _clocked(truth_table, n) if _CLOCKED else None,
+    ]
+    new = min(filter(None, raced), key=len, default=None)
+    return best if new is None or len(new) >= len(best) else new
 
 
 def _shipped(truth_table: str, n: int) -> str:

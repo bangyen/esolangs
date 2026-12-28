@@ -14,7 +14,7 @@ input (:func:`_walked`).
 
 Size:
     O(T); O(T) steps as a stack, O(n) as a tree or a walk;
-    n=10 and: 36 chars, n=10 random 1847: 731 chars.
+    n=10 and: 36 chars, n=10 random 1847: 730 chars.
 
 Decisions:
     The tree shares no other repeat: a deeper function needs a whole-stack
@@ -129,8 +129,10 @@ def _stacked(
     The loop's function drops the first number and steps the index at the bottom;
     the one below it, at index 0, takes the number x next to it.  The last two
     inputs count t, and the answer is 1 where ``w^w`` lies above the real line,
-    for ``w = (log x + 2 e^-t)^2``.  ``relative`` spells the numbers by
-    :func:`_built_on` instead of the named words.
+    for ``w = (log x + 2 e^-t)^2``: :data:`_NOT` of ``s = -2 Im w^w``, as
+    ``s < 2s`` holds just where s > 0 (doubling a float is exact, and s stays
+    finite: :func:`_answers` holds ``|w^w|`` under 1e300).  ``relative``
+    spells the numbers by :func:`_built_on` instead of the named words.
     """
     skips = ["B$" * (b - a - 1) for a, b in pairwise([-1, *used, n])]
     if len(used) < 3:
@@ -149,7 +151,7 @@ def _stacked(
     return (
         doubled(skips[:-3])
         + "".join(numbers)
-        + f"[(({doubled(skips[-3:-1])}e/e:**l:*:^i*:c+{_CONSTANT['0']}>{skips[-1]}]"
+        + f"[(({doubled(skips[-3:-1])}e/e:**l:*:^i*:c+{_NOT}{skips[-1]}]"
         + "[(($ii*+:)?](:)?"
     )
 
@@ -206,14 +208,13 @@ def _built_on(fours: list[str]) -> list[str]:
 def _run(below: tuple[object, ...], word: str) -> object | None:
     """The one number ``word`` leaves on ``below`` without touching it, or None.
 
-    Each value must stay finite and at most 1e12 in modulus; any error is None.
+    Each value must stay finite and at most 1e12 in modulus; any error, a copy
+    of nothing included, is None.
     """
     stack = list(below)
     for command in word:
         try:
             if command == ":":
-                if not stack:
-                    return None
                 stack.append(stack[-1])
             else:
                 takes = _TAKES[command]
@@ -235,8 +236,9 @@ def _run(below: tuple[object, ...], word: str) -> object | None:
 def _answers(value: object) -> str | None:
     """The four answers the stack's decoder reads from ``value``, or None.
 
-    None where any sign of ``w^w`` lies within :data:`_MARGIN` of a change, and
-    on log's branch cut, where a signed zero would pick the side.
+    None where any sign of ``w^w`` lies within :data:`_MARGIN` of a change, where
+    ``|w^w|`` passes 1e300 or is not a number (0 fails as a division), and on
+    log's branch cut, where a signed zero would pick the side.
     """
     z = _complex(value)  # type: ignore[arg-type]
     if z == 0 or not (math.isfinite(z.real) and math.isfinite(z.imag)) or abs(z) > 1e12:
@@ -248,7 +250,7 @@ def _answers(value: object) -> str | None:
         for t in range(4):
             w = (cmath.log(z) + 2 * cmath.exp(-t)) ** 2
             p = w**w
-            if not math.isfinite(p.real) or not math.isfinite(p.imag) or p == 0:
+            if not abs(p) <= 1e300:  # the decoder doubles -2 Im p: kept finite
                 return None
             sine = p.imag / abs(p)
             if abs(sine) < _MARGIN:

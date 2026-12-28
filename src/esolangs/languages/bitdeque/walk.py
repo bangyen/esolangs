@@ -43,12 +43,12 @@ def _lanes(found: Machine, order: list[int], at: int) -> list[str]:
     for state, lane in zip(order, lanes, strict=True):
         starts["lane", state] = at
         at += len(lane)
-    # Both come with a 1 in the register; the second runs off the end.
-    starts["answer", 1], starts["answer", 0] = at, at + 2
-    end = at + 4
+    # Both come with a 1 in the register, the 0 clearing it, and run off the
+    # end: the halt the page states.
+    starts["answer", 0], starts["answer", 1] = at, at + 1
     body = [
         part if isinstance(part, str) else f"GOTO {starts[part]}"
         for lane in lanes
         for part in lane
     ]
-    return [*body, "PUSH", f"GOTO {end}", "INVERT", "PUSH"]
+    return [*body, "INVERT", "PUSH"]

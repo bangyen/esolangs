@@ -10,14 +10,15 @@ one empty queue: the dump ``[[]]`` is 1 and ``[[[...`` is 0.
 
 Two more layouts race the tree.  The first inputs pick a chunk, a queue of items,
 an answer each, made from the last chunk's by keeping, dropping, swapping and
-doubling them; each other input rotates the queue by half the items left, and
-the answer is its front item (:mod:`.chunks`).  A table
+doubling them; the inputs count the chunk's index and the item's in two queues,
+each doubling the count and adding its bit, one loop rotates the chunk by the
+item's, and the answer is its front item (:mod:`.chunks`).  A table
 few states answer takes one loop over the inputs (:mod:`.walk`): n=12 two adjacent
 ones 259 chars, and six more an input.
 
 Size:
-    O(T) text and generation.  n=4 parity: 115 chars;
-    n=10 random 1847: 1,268 chars; n=12 random 1847: 4,196 chars.
+    O(T) text and generation.  n=4 parity: 78 chars;
+    n=10 random 1847: 1,049 chars; n=12 random 1847: 3,824 chars.
 
 Decisions:
     The page leaves ``:`` copy-or-share open; no program here enters a queue

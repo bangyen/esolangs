@@ -1,8 +1,8 @@
 """The simplest Bitdeque generator: a full decision tree of jumps.
 
 The inputs go on the deque in order and come off its other end, one a level.
-The first leaf of each answer empties the deque, pushes it and jumps past the
-end; the others jump to it.
+The first leaf of each answer empties the deque, pushes it and jumps to a last
+INVERT, which runs off the end; the others jump to it.
 """
 
 from collections.abc import Mapping
@@ -44,7 +44,11 @@ def plain(table: str) -> str:
         commands.pop()
         if commands[-1] == "INVERT":
             commands.pop()
-    end = 2 * n + len(commands) + 1
+    if "GOTO {end}" in commands:
+        # The jumps come with a 1 and land on a last INVERT, so the program
+        # runs off its end.
+        commands.append("INVERT")
+    end = 2 * n + len(commands)
     return " ".join(["$" * 11] * n + commands).format(end=end)
 
 
@@ -68,5 +72,6 @@ ROUTES = {
     "shared subtrees": ("decision_layers", _unshared),
     "word bank": ("bank", None),
     "ten-row words": ("divided", None),
+    "landing strip": ("strip", None),
     "state walk": ("machine", None),
 }

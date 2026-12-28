@@ -15,7 +15,7 @@ admitted = 2026-10-16T17:25:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "AA0 branches on one framed input. Equal halves use A0A0, and a sum of weighted inputs can index a [list of outputs](hot-lookup.md#sums). A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each, or three for eight rows; a table [few states answer](hot-lookup.md#states) repeats one row of reads over its states"
+qualification = "AA0 branches on one framed input. Equal halves use A0A0, and a sum of weighted inputs can index a [list of outputs](hot-lookup.md#sums). A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each, or of three rows each as three readers turn, the eight atoms A among them, as A runs only after the end marker is read; a table [few states answer](hot-lookup.md#states) repeats one row of reads over its states"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 42 }
@@ -64,7 +64,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 633
+size = 610
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.hot.generator:hot_request"
@@ -114,7 +114,7 @@ notes = "A stored lookup races the tree and shared routes: D prints the frame, t
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1223, after = 633, unit = "chars" }
+source = { before = 1223, after = 610, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -138,7 +138,7 @@ notes = "The marker in AA0 lets the input bit choose the branch. Eight-input maj
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 633, unit = "chars" }
+source = { value = 610, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -164,14 +164,27 @@ notes = "A level drops its entries after the selector below it is built, so inpu
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 8436, after = 7264, unit = "chars" }
+source = { before = 8436, after = 5774, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 5461, 10922, 16383]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.hot.generator:hot_request"
-notes = "The lookup's atoms held two rows each. Eight rows now race in three: seven atoms, as A reads an input when it runs and none is left, so one atom stands for two of the eight codes of three bits and a flag in the third entry says which; a group of two atoms stands for the other where one block has both. Against the lookup of pairs, which is still shorter through n=12: 0.871 on three random tables at n=14. No row reads past its input. Script: notes/hot-triples/."
+notes = "The lookup's atoms held two rows each. Eight rows now race in three: seven atoms, as A reads an input when it runs and none is left, so one atom stands for two of the eight codes of three bits and a flag in the third entry says which; a group of two atoms stands for the other where one block has both. Against the lookup of pairs, which is still shorter through n=12: 0.871 on three random tables at n=14; none of its rows read past the input. The rotated rows (rotated_rows_20261228) replaced it on 2026-12-28 and are the after figure here: they use A as the eighth atom, run only after each row reads the end marker, once. Script: notes/hot-triples/."
+
+[ablations.rotated_rows_20261228]
+kind = "replay"
+baseline_revision = "49de7cc938111be00f2e036961c046cd04f6d518"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2191, after = 1656, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.hot.generator:hot_request"
+notes = "Three rows an atom over all eight atoms: a level a kept input, the last too, drops one row on a 0, and ROT u a b c = u b c (K a) turns three readers with it, so after R rows the first slot holds K^(R//3) R_(R%3). Every row reads the end marker once, then the atom runs, A among them, where the stream is 0s; the inputs followed by a newline and junk give the same answer and reads. It replaces the eight rows in three, which then won no table. Random n=10, 12, 14: 0.964, 0.756, 0.793 of shipped; 12 tables 0.967, 8 shorter, 0 longer; switched off, guard sparse n=12 is 1656 -> 2191. ROT and the readers are frozen searches, notes/size-round-27/hot/rot.c and rd.c."
 
 [resource_evidence]
 version = 3

@@ -28,7 +28,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | --- | --- | --- | --- |
 | Line | 1,081 / 995 / 966 | | |
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
-| Trill Gag | 121 / 119 / 119 | | |
+| Trill Gag | 112 / 97 / 92 | | |
 | Clockwise | 17.8 / 15.0 / 14.0 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
 | cheeseburger | 7.8 / 5.6 / 4.9 | | |
@@ -125,9 +125,9 @@ entry in 12 cells. Its two answer cycles read the other even classes and the wal
 weights read every odd cell. At period 12 no pattern leaves two classes free; periods
 18 to 30 leave two or three, but each answers at one read phase only, and entries in
 different classes are read at different phases (notes/trill-gag-density/, the shipped
-pattern found again as the control). The weights must be odd, and the odd superincreasing rule makes the table
-1.33T entries, against a bound of about T - 2 for odd weights with distinct subset sums;
-no rule reaching it is known. Halving the size needs answer cycles that skip the table.
+pattern found again as the control). Ranking each row's 1s in colex order, within lanes by the count's parity
+(2026-12-28), makes the table exactly T entries, the floor of this one-entry-in-12
+layout (notes/size-round-28/trill_gag/). Halving the size needs answer cycles that skip the table.
 
 The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
 (0.434 bits a character); Shakespeare, a play in its shortest words, no value
@@ -894,10 +894,15 @@ generator and the route still clears its bar.
   the eighth (the same for every table; the pools it picks show no pattern, and the
   rules tried are 34% longer at n=9 for one pool filled by arithmetic, 3% at n=12 for
   one stop a lap).
-- **A codebook a language:** Qrain's 16-value `_QUAD` codebook (a BFS in
-  `notes/size-round-15/qrain/design.py`) and its 18-command clear `_QUAD_CLEAR`
-  (`notes/size-round-15/qrain/clear_search.py`); 3x's constants `_NEG1`, `_THIRD`,
-  `_HALF`, `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`); IRC trench's
+- **A codebook a language:** Qrain's two 16-value books, `lookup.HUNDRED` (a BFS in
+  `notes/size-round-15/qrain/design.py`) and `lookup.TEN` (start `10`, turns 3/2/7: the
+  start over every 0/1 string of length up to 6 reachable from `1`, turns over 0..15, books
+  by BFS to depth 10 on queues of up to 16 bits, in `notes/size-round-26/qrain/setup_search.py`
+  and `pick_setup.py`), whose clears are a rule (`Setup.clear`); 3x's constants `_NEG1`, `_THIRD`,
+  `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`) and its -1/2 key
+  `_NEG_HALF` (`3333333x3xx3333xx3x`, 19 chars, for the run walk's Horner: every value of
+  `C ::= 3 | C C C x` up to 22 characters, kept to |numerator| < 10^5 and denominator
+  < 10^3, in `notes/size-round-26/three_x/negh.py 22`; -1/2 first appears at 19); IRC trench's
   13-cell decoder `001!#.?#.##1~` (`_DECODE`; a BFS over 9 commands on all 8 cell x input
   cases, stacks of at most 4 bits, length at most 18, finite and deduplicated so it always
   finishes, in `notes/size-round-24/irc_trench/bfs_hash.py`). The same
@@ -922,7 +927,21 @@ generator and the route still clears its bar.
   m = 4, 5, 6, 7, 8, 10, 12 lengths by split shifts -2..2, and the shipped code.  A rule would pick
   the turn from the pairs' counts and the width from the detours' sum, and m from the
   runs' lengths.
-- **A constant found offline:** 6-5's nine merges that bring the twelve one-keys to three tested values (a beam over `7k a` lists, 45 chars against 81; a test checks every landing value, 2026-12-27); a rule would gather the torus's ones along its rows.
+- **A constant found offline:** 6-5's free codebook `_FREE_BOOK`: sixteen cell values found by annealing in `notes/size-round-26/six_five/codesearch3.py 4 48 8 12000` (8 seeds x 12,000 flips of landing values in [-24, 40]); the objective is the mean fewest value tokens over the 16 free variants on 48 uniform tables from its own RNG, plus the decoder's chars. The two codebooks' decoders to V=30..33 are Prim spanning trees from every root (`tree2.py`); all 64 landings are checked at each V. A rule would derive the book from the landing costs.
+- **A constant found offline:** Hot's rotated readers `_ROW_READERS`, the three
+  readers of bit 0, 1 or 2 of an atom over all eight atoms, from a bounded search
+  (`notes/size-round-27/hot/rd.c`, `./rd 46 1`: `λx. x L_1 .. L_k` over arguments of
+  one atom or a pair, at most 46 characters each), and `_ROT` (`λu a b c. u b c (K a)`),
+  the 47-character bracket abstraction after `rot.c` found no `S`/`K`/`0` term of at
+  most 10 leaves. Both are the same for every table.
+- **A constant found offline:** 1-866-025-4037's `_TWICE` (``` ``qq`o`ok ```, TWICE in 9
+  characters), the first hit at 5 atoms of an exhaustive enumeration over k, o, q and r terms of at
+  most 6 atoms (`notes/size-round-27/one_866_025_4037/twice.py`). The same for every table.
+- **A bounded exact search a table:** Backstroke's shared D2 blocks (`_shared_b`): for each pair of
+  blocks, a bijection b with f0^b and f1^b both D1 maps, from 16 fixed value orders (each a
+  row-by-row backtrack capped at 3,000 nodes) and then a forward-checked backtrack capped at
+  5,000; a pair it misses leaves the route out (2026-12-28). A rule would build the shared b
+  constructively, as `_split`'s chain does for one block.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 

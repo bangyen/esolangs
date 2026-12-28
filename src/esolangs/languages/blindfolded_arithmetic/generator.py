@@ -30,9 +30,10 @@ Size:
 """
 
 from collections.abc import Iterator, Sequence
-from functools import cache
+from functools import cache, partial
 from itertools import product
 from math import prod
+from operator import itemgetter
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
@@ -74,14 +75,16 @@ def _sums() -> dict[int, tuple[str, ...]]:
 
 #: The multiplications a block has made: its times by each register.
 type _Made = tuple[int, ...]
-#: A step on from there: the count after it, its register, that factor, and by
-#: remainder the digits that take the fewest registers, each with its price.
-type _Step = tuple[_Made, str, int, list[list[tuple[int, int]]]]
+#: A step into a count: the count before and the register multiplied.
+type _Edge = tuple[_Made, str]
+#: A way to a carry: its price, the carry, the step to it, the carry before and
+#: the digit added.
+type _Way = tuple[int, int, _Edge, int, int]
 
 
 @cache
-def _block() -> dict[_Made, tuple[int, list[_Step]]]:
-    """Return the product and the steps at each count in a block, fewest first."""
+def _residues() -> dict[str, list[list[tuple[int, int]]]]:
+    """By register and remainder, the digits taking the fewest, with their price."""
     by_factor = {}
     for name, factor in _FACTORS.items():
         digits: list[list[tuple[int, int]]] = [[] for _ in range(factor)]
@@ -90,23 +93,49 @@ def _block() -> dict[_Made, tuple[int, list[_Step]]]:
             if not same or len(code) + 1 == same[0][1]:
                 same.append((value, len(code) + 1))
         by_factor[name] = digits
+    return by_factor
+
+
+@cache
+def _moves(name: str, value: int) -> tuple[tuple[int, int, int], ...]:
+    """Return each carry out of ``value`` times ``name``, its price and digit.
+
+    ``value`` is the quotient's remainder plus the carry: the rest of the
+    quotient divides out exactly, so it alone fixes the digit and the carry on.
+    """
+    factor = _FACTORS[name]
+    return tuple(
+        ((value - digit) // factor, more, digit)
+        for digit, more in _residues()[name][value % factor]
+    )
+
+
+@cache
+def _block() -> dict[_Made, tuple[int, list[_Edge]]]:
+    """Return the product at each count in a block, fewest first, and its steps in."""
+    order = sorted(product(range(_TIMES + 1), repeat=len(_FACTORS)), key=sum)
+    into: dict[_Made, list[_Edge]] = {made: [] for made in order}
+    for made in order:
+        for at, name in enumerate(_FACTORS):
+            if made[at] < _TIMES:
+                into[(*made[:at], made[at] + 1, *made[at + 1 :])].append((made, name))
     return {
-        made: (
-            prod(map(pow, _FACTORS.values(), made)),
-            [
-                ((*made[:at], made[at] + 1, *made[at + 1 :]), name, factor, digits)
-                for at, ((name, factor), digits) in enumerate(
-                    zip(_FACTORS.items(), by_factor.values(), strict=True)
-                )
-                if made[at] < _TIMES
-            ],
-        )
-        for made in sorted(product(range(_TIMES + 1), repeat=len(_FACTORS)), key=sum)
+        made: (prod(map(pow, _FACTORS.values(), made)), into[made]) for made in order
     }
 
 
-#: Where a block starts, which no step leads to.
-_NO_STEP: tuple[_Made, int, str, int] = ((), 0, "", 0)
+#: :func:`_moves` by register.
+_MOVES = {name: partial(_moves, name) for name in _FACTORS}
+
+
+def _offers(heres: dict[_Made, tuple[int, list[_Way]]], edge: _Edge) -> list[_Way]:
+    """Return the ways along ``edge`` from each way before it, in order.
+
+    One line, so a line tracer counts the comprehension once, not once a way.
+    """
+    quotient, here = heres[edge[0]]
+    moves, low = _MOVES[edge[1]], quotient % _FACTORS[edge[1]]
+    return [(w[0] + m, o, edge, w[1], d) for w in here for o, m, d in moves(low + w[1])]
 
 
 def _digits(rows: str) -> list[str]:
@@ -116,48 +145,55 @@ def _digits(rows: str) -> list[str]:
     and a step may take the one with the shortest digit.  Multiplications in
     either order leave one quotient but for a small carry, so a pass over the
     multiplications made, in blocks of :data:`_TIMES` by each register, keeps the
-    cheapest way to each carry.
+    cheapest way to each carry: the first of the cheapest, carries kept in the
+    order first reached.
     """
     number = int(rows[::-1], 2)
     first, last = (0,) * len(_FACTORS), (_TIMES,) * len(_FACTORS)
     block, _ = _block()[last]
     sums = _sums()
-    #: By block, multiplications and carry: the price, and the step to it.
-    best: list[dict[_Made, dict[int, tuple[int, _Made, int, str, int]]]] = []
+    price_of, carry_of = itemgetter(0), itemgetter(1)
+    #: By block, multiplications and carry: the way to it.
+    best: list[dict[_Made, dict[int, _Way]]] = []
     prices = {0: 0}
     end: tuple[int, _Made, int, int] | None = None
     while end is None:
         # The part below a block's end, wide enough for a quotient at that end.
         low = number % (block << 40)
-        ways: dict[_Made, dict[int, tuple[int, _Made, int, str, int]]]
-        ways = {made: {} for made in _block()}
-        ways[first] = {carry: (price, *_NO_STEP) for carry, price in prices.items()}
+        ways: dict[_Made, dict[int, _Way]] = {}
         best.append(ways)
-        for made, (scale, steps) in _block().items():
+        #: By count, its quotient and its ways on.
+        heres: dict[_Made, tuple[int, list[_Way]]] = {}
+        for made, (scale, into) in _block().items():
             quotient = low // scale
-            here = [(way[0], carry) for carry, way in ways[made].items()]
+            if made == first:
+                start = ((), "")
+                ways[made] = {c: (p, c, start, 0, 0) for c, p in prices.items()}
+            else:
+                offers = [way for edge in into for way in _offers(heres, edge)]
+                ranked = sorted(offers, key=price_of)
+                ranked.reverse()
+                # Carries in the order first reached, each the first of its cheapest.
+                kept = dict(zip(map(carry_of, ranked), ranked, strict=True))
+                ways[made] = {c: kept[c] for c in dict.fromkeys(map(carry_of, offers))}
+            here = list(ways[made].values())
             if low == number:
-                for price, carry in here:
+                for price, carry, *_ in here:
                     top = quotient + carry
                     if top in sums and (end is None or price + len(sums[top]) < end[0]):
                         end = price + len(sums[top]), made, carry, top
             if end is not None:
                 here = [way for way in here if way[0] < end[0]]
-            for after, name, factor, digits in steps:
-                there, base = ways[after], low // (scale * factor)
-                for price, carry in here:
-                    value = quotient + carry
-                    for digit, more in digits[value % factor]:
-                        out = (value - digit) // factor - base
-                        if out not in there or price + more < there[out][0]:
-                            there[out] = price + more, made, carry, name, digit
+            heres[made] = quotient, here
         number //= block
-        prices = {carry: way[0] for carry, way in ways[last].items()}
+        # Prices count from the cheapest, so a block's stay small integers.
+        least = min((way[0] for way in ways[last].values()), default=0)
+        prices = {carry: way[0] - least for carry, way in ways[last].items()}
     _, made, carry, top = end
     code = [*_REGISTERS, *sums[top]]
     for ways in reversed(best):
         while made != first:
-            _, made, carry, name, digit = ways[made][carry]
+            _, _, (made, name), carry, digit = ways[made][carry]
             code += [f"b=b*{name}", *sums[digit]]
         made = last
     return [*code, "a=i/i", "c=a+a"]

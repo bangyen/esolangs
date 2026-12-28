@@ -32,6 +32,8 @@ def test_number_words_read_past_ignored_inputs(n: int) -> None:
             assert io.input_char() == ord("Q")
 
 
+# 3.99 s in weekly costs (run 52408973100), past fast.
+@pytest.mark.medium
 def test_loop_words_read_past_ignored_row_inputs() -> None:
     """Input 0 ignored, three loop-read word inputs, row inputs with two ignored."""
     rng = random.Random(7)

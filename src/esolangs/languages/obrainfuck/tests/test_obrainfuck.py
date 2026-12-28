@@ -15,11 +15,11 @@ from esolangs.generation.projection import (
     readings,
     signed_sums,
 )
-from esolangs.generation.raw_index import place_lookup
 from esolangs.languages.obrainfuck import generator
 from esolangs.languages.obrainfuck.interpreter import ordinal_brackets, run
 from esolangs.languages.obrainfuck.tests import obrainfuck_model as model
 from esolangs.runtime.io import ScriptedIO
+from scripts import plain_audit
 from tests.interpreters.oracle_support import broken_copy, generated, match_model
 
 
@@ -49,7 +49,9 @@ def test_kth_opener_pairs_with_kth_closer() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 8, 9, 10])
+@pytest.mark.parametrize(
+    "n", [1, 2, 3, 4, 5, *(pytest.param(n, marks=pytest.mark.slow) for n in (8, 9)), 10]
+)
 def test_every_program_answers_under_ordinal_pairing(n: int) -> None:
     """Every program raced, ignored inputs at either end or inside included."""
     size = 1 << n
@@ -60,12 +62,13 @@ def test_every_program_answers_under_ordinal_pairing(n: int) -> None:
         programs = []
         for used in readings(table, n):
             rows = read_at(table, used, n)
-            programs.append(place_lookup(rows, used, n))
-            programs += [
-                generator._weighted(summed)
-                for summed in signed_sums(input_weights(table, n, essential=used))
-                if len(summed.outputs) < 256
-            ]
+            programs.append(generator.place_lookup(rows, used, n))
+            for summed in signed_sums(input_weights(table, n, essential=used)):
+                if len(summed.outputs) < 256:
+                    programs += [generator._weighted(summed), generator._horner(summed)]
+                    for each in (summed, generator._negated(summed)):
+                        if (landed := generator._landed(each)) is not None:
+                            programs.append(landed)
             if len(used) > 1:
                 programs.append(generator._grouped(rows, used, n))
         if found := machine(table):
@@ -79,7 +82,15 @@ def test_every_program_answers_under_ordinal_pairing(n: int) -> None:
 def test_few_states_are_walked_in_one_loop() -> None:
     """Two adjacent ones at n=12."""
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert len(esolangs.generate("oBrainfuck", table).source) == 165
+    assert len(esolangs.generate("oBrainfuck", table).source) == 160
+
+
+def test_halving_weights_are_one_chain(monkeypatch) -> None:
+    """Greater at n=12: the halving weights of each half read as Horner chains."""
+    table = plain_audit.benchmark(12)["greater"]
+    assert len(generator.obrainfuck(table)) == 355
+    monkeypatch.setattr(generator, "_horner", lambda _: "~" * 10**4)
+    assert len(generator.obrainfuck(table)) == 428
 
 
 @pytest.mark.medium
@@ -100,3 +111,33 @@ def test_random_programs_match_the_model() -> None:
     kinds = match_model("oBrainfuck", model.run, corpus, 3000, control=broken)
     assert min(kinds["ok"] // 10, kinds["cap"], kinds["err"], kinds["eof"]) > 10
     assert kinds["caught"] > 100
+
+
+def _added(form: str, value: int, gap: int) -> tuple[int, int]:
+    """Run ``form`` on a cell holding ``value``; return the cell and its helper."""
+    out = _out(f"{'+' * value}{form}.{'>' * gap}.")
+    return ord(out[0]), ord(out[1])
+
+
+@pytest.mark.parametrize("gap", [1, 2, 3])
+def test_every_raced_add_adds(gap: int) -> None:
+    """The wrap form :func:`generator.add` races, at every amount, run directly.
+
+    The race test leaves ``add`` here, as it does the shared one's
+    (``tests/generators/test_raw_index.py``).
+    """
+    for amount in range(-128, 128):
+        for form in generator._wrap_forms(amount, gap):
+            for value in (0, 127, 128, 255):
+                assert _added(form, value, gap) == ((value + amount) % 256, 0), form
+
+
+@pytest.mark.medium
+def test_every_wrap_helper_reaches_zero() -> None:
+    """Every helper and step of the fixed list, a pass adding one or taking one."""
+    for start in generator._UNITS:
+        for step in generator._UNITS:
+            if start and step and generator._passes(start, step) is not None:
+                for each in (-1, 1):
+                    form = generator._wrap_form(5, 1, start, step, each)
+                    assert _added(form, 0, 1) == (5, 0), form

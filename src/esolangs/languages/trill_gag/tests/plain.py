@@ -1,10 +1,12 @@
-"""The simplest Trill Gag generator, and the shipped one: it has no other route."""
+"""The simplest Trill Gag generator: every table ranked, none indexed by its count."""
 
-from esolangs.languages.trill_gag.generator import trill_gag
+from esolangs.languages.trill_gag import generator
 
 
 def plain(table: str) -> str:
-    return trill_gag(table)
+    return generator._built(table, counted=False).source
 
 
-ROUTES: dict[str, tuple[str, object]] = {}
+ROUTES: dict[str, tuple[str, object]] = {
+    "popcount tables": ("_by_count", False),
+}

@@ -7,6 +7,14 @@ sharing exemptions (each package's ``language.toml`` ``[catalogue]``)
 builds a repeated-block table
 at most 0.90x its distinct-block twin at some probed arity.  Parity against a
 dense table is not judged: a closed form for parity passes it.
+
+A package whose ``tests/plain.py`` sets ``SHARING_ROUTE``, a tuple of its
+``ROUTES`` names, names its sharing route: the generator with those routes
+switched off (as ``scripts/plain_audit.py`` switches them).  The 0.90 check then
+reads that route's programs alone, so a shorter route for distinct tables cannot
+hide the sharing, and every shipped program for a repeated table must be no
+longer than the route's: sharing that never reaches the output does not pass.
+Without ``SHARING_ROUTE`` the shipped programs are measured.
 """
 
 from __future__ import annotations
@@ -20,6 +28,7 @@ import esolangs
 from esolangs.generation.projection import essential_inputs
 from esolangs.registry import LANGUAGES
 from esolangs.registry._backend import Shape
+from scripts import plain_audit
 from scripts.docs.catalogue import load as _catalogue_load
 from scripts.source_units import source_units
 from tests.generators.source_support import generator_symbols as _source
@@ -60,10 +69,28 @@ def _blocks(n: int, seed: int) -> tuple[str, str]:
             return pair
 
 
-def _ratio(build: Callable[[str], object], n: int) -> float:
+def _sizes(build: Callable[[str], object], n: int) -> tuple[list[int], list[int]]:
+    """Return the repeated and the distinct tables' program sizes, eight of each."""
     pairs = [_blocks(n, seed) for seed in range(8)]
-    rep = sum(source_units(build(t)) for t, _ in pairs)
-    return rep / sum(source_units(build(t)) for _, t in pairs)
+    return (
+        [source_units(build(t)) for t, _ in pairs],
+        [source_units(build(t)) for _, t in pairs],
+    )
+
+
+def _ratio(build: Callable[[str], object], n: int) -> float:
+    rep, distinct = _sizes(build, n)
+    return sum(rep) / sum(distinct)
+
+
+def _sharing_route(name: str) -> plain_audit.Routes | None:
+    """Return the ``ROUTES`` that ``SHARING_ROUTE`` switches off, if it is set."""
+    try:
+        chosen = plain_audit.package(name, "tests.plain")
+    except ModuleNotFoundError:
+        return None
+    off = getattr(chosen, "SHARING_ROUTE", None)
+    return None if off is None else {route: chosen.ROUTES[route] for route in off}
 
 
 def test_the_catalogue_names_tree_generators() -> None:
@@ -84,18 +111,31 @@ def test_declared_local_helpers_are_present() -> None:
 def test_a_sharing_generator_shrinks_a_repeated_table(name: str) -> None:
     build = generator_for(name)
     assert build is not None
+    routes = _sharing_route(name)
     seen = []
     try:
         for n in _ARITIES:
-            ratio = _ratio(build, n)
+            if routes is None:
+                ratio = _ratio(build, n)
+            else:
+                with plain_audit.without(name, routes):
+                    rep, distinct = _sizes(build, n)
+                ratio = sum(rep) / sum(distinct)
             if ratio <= _BAR:
+                if routes is not None:
+                    shipped, _ = _sizes(build, n)
+                    assert all(a <= b for a, b in zip(shipped, rep, strict=True)), (
+                        f"{name} ships longer repeated-table programs than its "
+                        f"sharing route at n={n}: {shipped} against {rep}"
+                    )
                 return
             seen.append(round(ratio, 2))
     except esolangs.GeneratorCapError:
         assert_proved_resource_cap(name)
         pytest.skip("sharing probe exceeds a proved language resource cap")
     pytest.fail(
-        f"{name} shares nothing (repeated/distinct by arity: {seen}): "
+        f"{name} shares nothing ({'shipped' if routes is None else 'sharing route'} "
+        f"repeated/distinct by arity: {seen}): "
         "share repeated subtrees or record sharing_exempt with the reason "
         "in its language.toml [catalogue]"
     )

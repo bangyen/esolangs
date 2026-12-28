@@ -19,6 +19,7 @@ from scripts.plain_audit import by_area
 from scripts.source_units import source_units
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs._roadmap import load as load_audit
+from tests.proofs.deep import deep_arities
 from tests.support.generator_support import generator_for
 from tests.support.witness_tables import nested_dense as _nested_dense
 from tests.support.witness_tables import parity as _parity
@@ -99,6 +100,10 @@ CEILING = 15
 #: route taken over between two rungs reads as a bump (1 + i: 4.52 on random
 #: tables at n=11, 3.98 to 4.08 at n=13 to 15).
 REREAD = 2
+
+#: Per-generator re-read depths from each package's ``[deep_arities]``
+#: ``linearity`` key, for route bumps that settle only past ``REREAD``.
+REREAD_OVERRIDE = deep_arities("linearity")
 
 
 @dataclass
@@ -273,6 +278,7 @@ def _shape(
     make: Callable[[int], str],
     *,
     area: bool,
+    reread: int = REREAD,
 ) -> Growth | None:
     """Climb until the shape reads, and once more if it reads over the bound."""
     top = MAX_ARITY
@@ -283,15 +289,17 @@ def _shape(
     here = _reading(shape, _classes(series) or _split_classes(series))
     if here is None or not _over(here.trend, here.ratio):
         return here
-    series = _series(fn, make, top + REREAD, area=area, below=series)
+    series = _series(fn, make, top + reread, area=area, below=series)
     return _reading(shape, _classes(series) or _split_classes(series))
 
 
-def judge(fn: Callable[[str], object], name: str, *, area: bool) -> Growth:
+def judge(
+    fn: Callable[[str], object], name: str, *, area: bool, reread: int = REREAD
+) -> Growth:
     """The worst shape's reading, naming every shape that gave none."""
     read, unread = [], []
     for shape, make in _SHAPES:
-        here = _shape(fn, shape, make, area=area)
+        here = _shape(fn, shape, make, area=area, reread=reread)
         if here is None:
             unread.append(shape)
         else:
@@ -315,7 +323,9 @@ def measure(key: str, name: str) -> Growth:
     """:func:`judge` the registered generator."""
     try:
         fn = generator_for(BY_BOOLEAN[key].name)
-        return judge(fn, name, area=by_area(name))
+        reread = REREAD_OVERRIDE.get(key, REREAD)
+        assert isinstance(reread, int)
+        return judge(fn, name, area=by_area(name), reread=reread)
     except Exception as exc:  # reported per language, the others still measured
         return Growth(name, error=f"{type(exc).__name__}: {exc}")
 

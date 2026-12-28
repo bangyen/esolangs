@@ -27,13 +27,17 @@ chain by a line that doubles ``b`` and adds 0 to 3 (:func:`_interleaved_lines`).
 The template races a shared route (shared.py), one line a level, taken where
 strictly shorter.  It may test two numbers' bits in step.
 
+Whatever ships folds a halt line into the one line ending at it, which
+zeroes or sets both registers and names its own label, so it halts
+(:func:`_self_halted`).
+
 A table symmetric in its essential inputs needs no index: the inputs
 themselves leave twice their count in ``a``, and ``b`` climbs by ``++``
 past a test a count (:func:`_counted`).
 
 Size:
     Theta(T): 3 chars a test, of 4 rows with two inputs held or 8 with three;
-    n=4 parity: 42 chars, n=10 parity: 72 chars by the count.  The shared route
+    n=4 parity: 36 chars, n=10 parity: 66 chars by the count.  The shared route
     is poly n on narrow tables.
 """
 
@@ -65,6 +69,7 @@ _HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
 _HELD = 2
 #: The most held back: four would need labels for 65,536 cells.
 _WIDE = 3
+_TOKEN = re.compile(r"[A-Za-z0-9]+|\S")
 
 type _Line = list[str | InputSlot]
 
@@ -368,6 +373,38 @@ def _interleaved(truth_table: str) -> list[_Lookup]:
     return [lookup for lookup in found if lookup is not None]
 
 
+def _self_halted(layout: TemplateLayout) -> TemplateLayout:
+    """Return ``layout`` with its halt line folded into the one line naming it.
+
+    A line ending at a halt label nothing else names ends instead by setting
+    both registers to the bit and naming its own label, which halts it.
+    """
+    lines = layout.source.split("\n")
+    for bit, body in (("zr", "*!*"), ("on", "*+!*+")):
+        own = [i for i, line in enumerate(lines) if _TOKEN.findall(line)[:1] == [bit]]
+        if not own:
+            continue
+        uses = [
+            (i, line)
+            for i, line in enumerate(lines)
+            if i != own[0]
+            for token in _TOKEN.findall(line)[1:]
+            if token == bit
+        ]
+        if len(uses) != 1:
+            continue
+        i, line = uses[0]
+        tokens = _TOKEN.findall(line)
+        if tokens[-1] != bit or line.count(bit) != 1 or not line.endswith(bit):
+            continue
+        lines[i] = line[: -len(bit)].rstrip(" ") + body + tokens[0]
+        del lines[own[0]]
+        break
+    source = "\n".join(lines)
+    spans = tuple(match.span() for match in re.finditer(r"\$\$", source))
+    return TemplateLayout(source, spans, layout.setters)
+
+
 def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
     """Separate adjacent labels; every other token is one character."""
     out: list[str | InputSlot] = []
@@ -412,7 +449,7 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
     for layout in map(_broken, _interleaved(request.table)):
         if len(layout.source) < len(lookup.source):
             lookup = layout
-    return lookup
+    return _self_halted(lookup)
 
 
 def emblema_balance_request(request: BalanceRequest) -> TemplateLayout:

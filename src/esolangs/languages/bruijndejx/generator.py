@@ -16,11 +16,15 @@ n=12 1,213 -> 94 chars (2026-12-26).
 From three inputs a block route races them (:func:`_blocks`): each four answers
 of the last two inputs are one argument of the selector, with no dots at all.
 Random n=10 tables 0.873 (2026-12-27).
+From two inputs a half route races last (:func:`_halves`): each two answers
+of the last input are one argument, read last, the varying ones a binder
+and a name, and STEP and K leave their leftmost 0s to the page.  Random n=8
+tables 0.699 (2026-12-28).
 
 Size:
     O(T): the list takes about 2T/5 characters and its names.
-    n=4 parity: 44 chars, n=10 random 1847: 682 chars.  Constant
-    tables: 2n + 13.
+    n=4 parity: 44 chars, n=8 random 1847: 226 chars, n=10 random 1847: 682
+    chars.  Constant tables: 2n + 13.
 """
 
 import re
@@ -33,6 +37,7 @@ from esolangs.generation.named_runs import named_runs
 from esolangs.generation.projection import (
     SignedSum,
     input_weights,
+    read_at,
     readings,
     signed_sums,
 )
@@ -205,6 +210,69 @@ def _blocks(table: str) -> str | None:
     return head + "".join(map(term, bound)) + "[" * k + stream + "]" * k
 
 
+#: Each two answers of the last input: constants are bare primitives, ``01``
+#: the selector's one binder and ``10`` a name.
+_HALF_TOKENS = {"00": "/", "11": "\\", "01": "0", "10": "x"}
+#: The varying halves pick ``/`` or ``\`` by the boolean they are passed.
+_HALF_PICKS = {"01": "[*\\.*/.0]", "10": "[*/.*\\.0]"}
+#: STEP, K I and the selector's K I with their leftmost 0s left out: the
+#: page adds "0 on the left as much as is required".
+_HALF_STEP = "s=[[[1.0?:.[2.2]2]]];"
+#: Reads the last input, then applies the half to K (0) or K I (1) and two
+#: halts: a constant half writes and K or K I halts, a varying one picks.
+_HALF_BASE = "[***[[]]0.[[1]]0.?][[1]][[]]"
+#: ``IGNORED k d s = k d (I s)``, for an ignored input before the last.
+_HALF_IGNORED = f"{_IGNORE}i={_IGNORED};"
+
+
+def _half_stream(table: str, reads: Sequence[bool]) -> str:
+    """Return the half route over ``table``.
+
+    ``reads`` says of each input before the last whether ``table`` is indexed
+    by it; the others are read and ignored.
+    """
+    halves = [table[row : row + 2] for row in range(0, len(table), 2)]
+    head, bound = _HALF_STEP, ""
+    if not all(reads):
+        head += _implicit_dots(_HALF_IGNORED)
+    if "10" in halves:
+        head += f"x={_HALF_PICKS['10']};"
+    if "01" in halves:
+        bound = _HALF_PICKS["01"]
+    stream = ""
+    for token in (_HALF_TOKENS[half] for half in reversed(halves)):
+        if stream and (
+            (stream[-1].isalpha() and token.isalnum())
+            or (stream[-1].isdigit() and token.isdigit())
+        ):
+            stream += " "
+        stream += token
+    stream += _HALF_BASE + ".".join("s" if read else "i" for read in reads)
+    return head + (f"{bound}[{stream}]" if bound else stream)
+
+
+def _halves(table: str) -> str | None:
+    r"""Pass each two answers of the last input as one argument of the selector.
+
+    :func:`_blocks` one level down: the halves stand before the selector, the
+    last one first, with no ``.``.  It is STEP over the inputs before the
+    last, from a base that reads the last input and applies the half picked
+    to K or K I and two halts: a constant half is a bare ``/`` or ``\``, so
+    it writes once the last input is read; ``01`` is the binder's argument
+    and ``10`` the name ``x``, each ``[one zero 0]``.  An ignored input before
+    the last is read by ``IGNORED``.  Random n=8 tables 0.699 (2026-12-28).
+    """
+    n = len(table).bit_length() - 1
+    if n < 2:
+        return None
+    texts = []
+    for kept in readings(table, n):
+        keep = sorted({*kept, n - 1})
+        reads = [at in keep for at in range(n - 1)]
+        texts.append(_half_stream(read_at(table, keep, n), reads))
+    return min(texts, key=len)
+
+
 def bruijndejx(truth_table: str) -> str:
     """Return the shortest program that prints ``truth_table[row]``."""
     n = _validate_truth_table(truth_table)
@@ -217,11 +285,13 @@ def bruijndejx(truth_table: str) -> str:
         if kept:
             texts += [_list(table, reads, run) for run in _RUNS]
             texts += map(_counted, signed_sums(weighed))
-    if n:
-        texts += filter(None, [_walk(truth_table)])
+    texts += filter(None, [_walk(truth_table)])
     shipped = min(map(_implicit_dots, texts), key=len)
-    blocks = _blocks(truth_table)
-    return blocks if blocks is not None and len(blocks) < len(shipped) else shipped
+    for route in (_blocks, _halves):
+        found = route(truth_table)
+        if found is not None and len(found) < len(shipped):
+            shipped = found
+    return shipped
 
 
 #: The page adds "sufficient trailing ``.``" to an expression short of them,

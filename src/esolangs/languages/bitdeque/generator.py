@@ -12,12 +12,19 @@ From five inputs a tree over some of them, into a run of jumps that land in the 
 and so count out a word of rows, races both (:mod:`.bank`): n=12 random 17,810 ->
 7,878 chars (2026-12-26).  From ten inputs words of ten rows race them, seven inputs
 counted and divided by ten (:mod:`.divided`): n=14 random 28,120 -> 24,800 chars
-(2026-12-26).
+(2026-12-26).  From five inputs the run's jumps may land in a strip of 19 places, a
+de Bruijn sequence holding each four-row word once, which the pops left count into
+(:mod:`.strip`): n=8 random 1,566 -> 1,278 chars (2026-12-28).
+
+Every route halts by running off its last command, the halt the page states
+("thus causing the program to end"); no ``GOTO`` names a place past it, whose
+meaning the page leaves open.  A jump to the end comes with a 1 in the register,
+so it lands on a last ``INVERT``, and the ``GOTO`` after it is not taken.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
-    n=8 zero: 136 chars; n=10 parity: 349 chars,
-    n=10 and: 356 chars, n=10 random 1847: 3,155 chars.
+    n=8 zero: 136 chars; n=10 parity: 336 chars,
+    n=10 and: 343 chars, n=10 random 1847: 3,155 chars.
 """
 
 import re
@@ -41,6 +48,7 @@ from esolangs.generation.token_balance import CELL_ASPECT, rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.bitdeque.bank import bank
 from esolangs.languages.bitdeque.divided import divided
+from esolangs.languages.bitdeque.strip import strip
 from esolangs.languages.bitdeque.walk import walk
 
 __all__ = ["BITDEQUE_PAIR", "bitdeque", "bitdeque_setters"]
@@ -106,6 +114,12 @@ def _routes(truth_table: str, *, short: bool) -> list[TemplateLayout]:
     states = min(STATES, _source_length(routes[0]) // 20)
     if not short and (found := machine(truth_table, states)) is not None:
         routes.append(layout_tokens(walk(found, n, _SETTER)))
+    # Last, so that a tie keeps the route before it.
+    routes += [
+        layout_tokens(stripped)
+        for kept in readings(truth_table, n)
+        if (stripped := strip(truth_table, kept, _SETTER)) is not None
+    ]
     return routes
 
 
@@ -256,7 +270,11 @@ def _tree(
     if not out[-1]:
         # The last leaf runs off the end, whatever the register holds.
         del out[-2 if out[-2] == "INVERT" else -1 :]
-    end = f"GOTO {start + len(out)}"
+    if "" in out:
+        # A leaf's jump comes with a 1, so it lands on a last INVERT, and the
+        # program runs off its end: the halt the page states.
+        out.append("INVERT")
+    end = f"GOTO {start + len(out) - 1}"
     return [*load, *(command or end for command in out)]
 
 

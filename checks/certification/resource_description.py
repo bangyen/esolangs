@@ -10,9 +10,10 @@ COLUMNS = frozenset({"scaling", "execution", "workspace"})
 #: beyond it belongs in the language's notes.
 SCALING_CLASSES = frozenset({"linear", "T log T", "T**2", "2**T"})
 #: ``sqrt T`` and ``T**(2/3)`` admit a poly n factor: a planar walk to one
-#: of T cells, or a block select then an in-block phase shift.
+#: of T cells, or a block select then an in-block phase shift.  ``T**2``
+#: is a pass over the table per entry.
 EXECUTION_CLASSES = frozenset(
-    {"poly n", "sqrt T", "T**(2/3)", "linear", "T log T", "unmeasured"}
+    {"poly n", "sqrt T", "T**(2/3)", "linear", "T log T", "T**2", "unmeasured"}
 )
 WORKSPACE_CLASSES = frozenset({"poly n", "sqrt T", "linear", "unmeasured", "T log T"})
 #: What backs a class: an argument for every table, a measurement on the

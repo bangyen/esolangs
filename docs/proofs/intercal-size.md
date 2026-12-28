@@ -20,6 +20,25 @@ three are one and every later odd bit is one. Adjacent OR including the wrap
 therefore gives all ones except bit zero, which equals $b$, and the new position
 is $2i+b$.
 
+Two inputs next to each other in the program, at levels 0 and 1 or 2 and 3, share
+one select. In `#255$'a$b'` the inner mingle puts $b$ at bit zero and $a$ at bit
+one, and the outer one moves them to bits zero and two under the ones of 255 at
+bits 1, 3, ..., 15. Adjacent XOR then gives $1-b$ at bit zero, $1-a$ at bits one
+and two, ones at bits 3 to 15, zeros from 16 to 30 and $b$ at bit 31. Mingling
+with zero twice, `'m$#0'$#0`, puts bit $i$ at $4i+3\le15$ for $i\le3$. The mask
+keeps $4i$ places of bits 3 to $4i+2$ below it and $(1-b)+2(1-a)$ of bits zero to
+two, so the new position is $4i+3-2a-b=2(2i+1-a)+1-b$: two levels' position. The
+first pair starts from one, whose bit would go to 3, so it selects `#8`, and `#3`
+covers bits zero to three for `#255`. The fifth input keeps its own level.
+
+A mask's assignment selects without an outer group: grouping only separates
+operators, and a statement holds one select.
+
+The masks may instead take five inputs from the first, the last mask taking the
+last inputs. That mask is used once, so `READ OUT` selects by its expression and
+the program has one statement fewer. The program is raced against the other and
+exists only when no ignored input comes after the last mask's first input.
+
 The last five inputs' mask takes the answer's bit of every 32 rows, which two
 mingled literals hold in the order of its positions. The mask before it takes one
 of 32 such results, mingled in a tree: one bit each at the leaves, sixteen in each
@@ -28,17 +47,21 @@ literal is not mingled.
 
 INTERCAL permits scalar names 1 through 65,535, so the masks fit up to 327,675
 inputs. An ignored input goes to one spare scalar, and a mask's assignment is split
-there.
+there: the mask so far is assigned and the next level starts from its scalar. The
+two inputs it parts are read a level each.
 
 ## Counting characters and state
 
 Write $d(k)$ for decimal width. The bit of 32 rows costs at most $W_1=18$
 characters. The tree over $2^r$ results quotes each of them and each mingle, so
-$W_{j}=2^{r}(W_{j-1}+5)-1+d(j)$, with $r=5$ but for the last. Four levels of a mask
-take $67$ characters and the fifth $25$, so its statement takes at most $97+d(j)$.
+$W_{j}=2^{r}(W_{j-1}+5)-1+d(j)$, with $r=5$ but for the last. The first pair of a
+mask takes 18 characters, the second 28 and the fifth input 25, so a statement of
+five inputs takes exactly $74+d(j)$ and one of fewer less; the one-level masks'
+$97+d(j)$ is now only an upper bound.
 With $S=\lceil m/5\rceil+2$ statements, the bodies add 15 for the two last, and DO,
-PLEASE and newlines $4S-1+4\lceil S/5\rceil$. Each ignored input adds at most two
-short statements and halves the table. Each level divides the results by 32, so both
+PLEASE and newlines $4S-1+4\lceil S/5\rceil$, one statement fewer when the last
+mask is read in `READ OUT`. Each ignored input parts at most one pair, adds at
+most two short statements and halves the table. Each level divides the results by 32, so both
 the size and the work to emit the source are linear in $2^n$.
 
 A random table has no smaller form than its $2^n$ bits, which 16-bit literals

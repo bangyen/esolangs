@@ -8,20 +8,20 @@ bf_derivative = true
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's; from five inputs a competing layout stores the input bits, scans the row of ones in from its end, or (raced, from eight) steps one marker over empty cells and scans for it, to a shared suffix word and prints at a forward label; a table few states answer loops a block a state"
+qualification = "set inputs step tape a along a row of answers by their weights, the row's or a sum's, cut after its last answer change, or, where the sums' answers change once or differ at one sum, along a row of ones the pointer freezes on past the change, stepped by weights of one sign or one then the other; from five inputs a competing layout stores the input bits, scans the row of ones in from its end, or (raced, from eight) steps one marker over empty cells and scans for it, to a shared suffix word and prints at a forward label; a table few states answer loops a block a state under a counter of the inputs; the row of ones and, from six inputs, the counter may be built by one loop that toggles each cell back to a marker, run once, a pass a cell, so it takes steps in proportion to the cells its build would have written"
 
 [catalogue]
-folding_constant = "there is no tree to fold; a constant table steps nowhere (75 chars at n=10), and a constant half still takes its banks: 332 chars at n=8 against 458 for dense"
+folding_constant = "there is no tree to fold; a constant table steps nowhere (59 chars at n=10), and a constant half still takes its banks: 311 chars at n=8 against 437 for dense"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 58, "1" = 60, "2" = 60, "3" = 62, "4" = 60, "5" = 62, "6" = 62, "7" = 64 }, source_units = 64 }
-"00001100" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 57, "3" = 57, "4" = 57, "5" = 57, "6" = 59, "7" = 59 }, source_units = 59 }
-"00110110" = { commands_by_row = { "0" = 62, "1" = 64, "2" = 66, "3" = 68, "4" = 64, "5" = 66, "6" = 68, "7" = 70 }, source_units = 70 }
-"0110" = { commands_by_row = { "0" = 45, "1" = 47, "2" = 47, "3" = 49 }, source_units = 49 }
-"01101001" = { commands_by_row = { "0" = 59, "1" = 61, "2" = 61, "3" = 63, "4" = 61, "5" = 63, "6" = 63, "7" = 65 }, source_units = 65 }
-"0110100110010110" = { commands_by_row = { "0" = 72, "1" = 74, "2" = 74, "3" = 76, "4" = 74, "5" = 76, "6" = 76, "7" = 78, "8" = 74, "9" = 76, "10" = 76, "11" = 78, "12" = 76, "13" = 78, "14" = 78, "15" = 80 }, source_units = 80 }
-"1101001101101101" = { commands_by_row = { "0" = 91, "1" = 93, "2" = 95, "3" = 97, "4" = 95, "5" = 97, "6" = 99, "7" = 101, "8" = 95, "9" = 97, "10" = 99, "11" = 101, "12" = 99, "13" = 101, "14" = 103, "15" = 105 }, source_units = 105 }
-"11111110" = { commands_by_row = { "0" = 60, "1" = 62, "2" = 62, "3" = 64, "4" = 62, "5" = 64, "6" = 64, "7" = 66 }, source_units = 66 }
+"00000001" = { commands_by_row = { "0" = 51, "1" = 52, "2" = 52, "3" = 53, "4" = 52, "5" = 53, "6" = 53, "7" = 54 }, source_units = 54 }
+"00001100" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 43, "3" = 43, "4" = 44, "5" = 44, "6" = 45, "7" = 45 }, source_units = 45 }
+"00110110" = { commands_by_row = { "0" = 58, "1" = 60, "2" = 62, "3" = 64, "4" = 60, "5" = 62, "6" = 64, "7" = 66 }, source_units = 66 }
+"0110" = { commands_by_row = { "0" = 42, "1" = 43, "2" = 43, "3" = 44 }, source_units = 44 }
+"01101001" = { commands_by_row = { "0" = 57, "1" = 59, "2" = 59, "3" = 61, "4" = 59, "5" = 61, "6" = 61, "7" = 63 }, source_units = 63 }
+"0110100110010110" = { commands_by_row = { "0" = 93, "1" = 97, "2" = 96, "3" = 96, "4" = 95, "5" = 95, "6" = 96, "7" = 100, "8" = 94, "9" = 94, "10" = 95, "11" = 99, "12" = 96, "13" = 100, "14" = 99, "15" = 99 }, source_units = 72 }
+"1101001101101101" = { commands_by_row = { "0" = 87, "1" = 89, "2" = 91, "3" = 93, "4" = 91, "5" = 93, "6" = 95, "7" = 97, "8" = 91, "9" = 93, "10" = 95, "11" = 97, "12" = 95, "13" = 97, "14" = 99, "15" = 101 }, source_units = 101 }
+"11111110" = { commands_by_row = { "0" = 48, "1" = 49, "2" = 49, "3" = 50, "4" = 49, "5" = 50, "6" = 50, "7" = 51 }, source_units = 51 }
 
 [ablations]
 archive_refs = [
@@ -41,14 +41,14 @@ archive_context = { audited = "2026-10-29" }
 [ablations.marker_banks_20261227]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 451, unit = "chars" }
+source = { value = 430, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 170, 254, 255]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
-notes = "A bank route races the others last (_marker, suffix-2 shapes: eight to thirteen inputs, those read and, where some are ignored, all n): tape a keeps one marker, not a row of ones. The selector steps a's pointer over empty cells (} a unit, not }^), a 1 only under it for the skip tests and a fixed 1 at a(0), so the leaf scan fires on a = 1 and the words take even labels, first in the program behind one odd skip label. A word lands with a = 1 and drops its }; the halves and printers share the odd labels, one digit to the most used, so a 00 or 11 half jumps straight to its printer and a constant word is its label, v and a printer; the inputs are stored leftward, so the rewind goes. Off, n=8 random 1847 is 505 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.891 (48 shorter), n=10 0.937, n=12 0.973, n=14 1.000; the 12 tables 0.976, 9 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse 1/32 and 1/128 included), 0 wrong, every input read; one leaf's word label swapped fails. Overlaps the archived even_backward_edges (words first, even backward labels, an odd skip) on the old tree, but the marker cell is new and the route is raced; direct_print_bottom duplicated its print tails, here halves share the printers. The scan still walks at most 4n cells, so steps stay O(n + sqrt T) and the workspace O(n) bits. Prototype: notes/size-round-17/nandypants/ (r13-pricing worktree)."
+notes = "A bank route races the others last (_marker, suffix-2 shapes: eight to thirteen inputs, those read and, where some are ignored, all n): tape a keeps one marker, not a row of ones. The selector steps a's pointer over empty cells (} a unit, not }^), a 1 only under it for the skip tests and a fixed 1 at a(0), so the leaf scan fires on a = 1 and the words take even labels, first in the program behind one odd skip label. A word lands with a = 1 and drops its }; the halves and printers share the odd labels, one digit to the most used, so a 00 or 11 half jumps straight to its printer and a constant word is its label, v and a printer; the inputs are stored leftward, so the rewind goes. Off, n=8 random 1847 is 505 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.891 (48 shorter), n=10 0.937, n=12 0.973, n=14 1.000; the 12 tables 0.976, 9 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse 1/32 and 1/128 included), 0 wrong, every input read; one leaf's word label swapped fails. Overlaps the archived even_backward_edges (words first, even backward labels, an odd skip) on the old tree, but the marker cell is new and the route is raced; direct_print_bottom duplicated its print tails, here halves share the printers. The scan still walks at most 4n cells, so steps stay O(n + sqrt T) and the workspace O(n) bits. Prototype: notes/size-round-17/nandypants/ (r13-pricing worktree). 2026-12-28: one print tail, in-place selector reads and no constant cell ([ablations.print_tail_20261228]) take the witness 451 -> 430."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -70,7 +70,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 80
+size = 72
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
@@ -79,7 +79,7 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1033
+size = 1008
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
@@ -88,7 +88,7 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4271, after = 3262, unit = "chars" }
+source = { before = 4271, after = 3225, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -100,7 +100,7 @@ notes = "The first third of the inputs set one cell of tape a out of a tree with
 [ablations.word_banks]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1033, unit = "chars" }
+source = { value = 1008, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -115,7 +115,8 @@ construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
 [resource_evidence.execution]
 # Reads cost 8n; the bank's scan over its row of ones (or to its marker) takes O(1) a cell, at
-# most 4n of them, and a sum steps at most sqrt(6T) answers: O(sqrt T).
+# most 4n of them, and a sum steps at most sqrt(6T) answers: O(sqrt T).  A fill loop runs
+# once, a pass a cell of the row of ones or of the walk's n + 1 counter cells it builds.
 # The row's own weights ship only where the table uses few inputs.
 growth = "sqrt T"
 unit = "commands"
@@ -136,3 +137,54 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/nandypants/tests/oracle_checks.py::check_raw_nandypants",
 ]
+
+[ablations.print_tail_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 451, after = 430, unit = "chars" }
+rows = [0, 1, 85, 170, 254, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "Three base changes, each lengthening no program at n=5..14. The banks' and the walk's printers share one seven-bit tail (TAIL): bytes go out low bit first, the interpreter's LSB-first Decision the printers already relied on, so the 0 and 1 bytes differ only in their first bit and the 0 printer jumps past the 1 printer's to the tail (full against without: random n=8 0.980, n=10 0.991, n=12 0.997, n=14 0.999; 12 tables 0.963, 27 of 36 shorter; off, a program at n<=12 grows 19.6%). The marker banks read each selector input into the cell under b and step the marker at once, with no second pass (random n=8 0.982; 12 tables 0.997). The last tree level needs no constant-1 b cell: a 1 branch keeps b and a 0 one sets it with v (random n=8 0.991; 12 tables 0.998). Off one at a time, the witness is 439, 438 and 434. Controls on all 256 rows of random n=8 table 0: the tail's first jump dropped fails 116, two in-place step sizes swapped 68, the 0 branch's v dropped 64; the printer heads swapped 256. Prototype: notes/size-round-26/nandypants/."
+
+[ablations.saturated_row_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 12, rule = "majority" }
+source = { before = 215, after = 175, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "Where the sums' answers change once (X^p Y^q), a row of ones replaces the row of answers (_saturated): cells on the near side of the change are 1, the rest 0, and a pointer that meets a 0 freezes, as 0 NAND b is 1 and every skip fires, so the last read leaves it on a 1 exactly when the sum has not passed the change; the head prints the cell or its negation into the shared tail. Under the 12-table bar on its own: 12 tables 0.894, 9 of 36 shorter; off, a guard program is 2.34 times as long. Three more pieces stand on it, each kept by the guard (over 5% longer off): two phases (_TWO_PHASES), weights of one sign and then the other with one shift between, as greater needs (12 tables 0.904, 6 shorter; off 2.34x); a pulse (_PULSE), X^p Y X^q answered by peeking the next cell, as palindrome needs (0.955, 3 shorter; off 2.03x); and a toggled fill (_FILL_LOOP), the row built by one loop back to a marker, picked from four fixed builds (0.985, 6 shorter; off 1.18x). n=12 greater 973 -> 345 and palindrome 911 -> 354. Steps fall: max per row over 32 rows at n=12, majority 240 -> 156, greater 957 -> 583, palindrome 895 -> 596. Controls on all 4,096 rows at n=12: majority's row one cell short fails 924; greater's shift moved before phase 1 2,016, its fill loop's toggle dropped 2,016; palindrome's peek dropped 2,016."
+
+[ablations.walk_fill_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 12, rule = "parity" }
+source = { before = 99, after = 81, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "From six inputs the walk's counter of n ones is built by one loop that sets a(n)..a(1) leftward, toggling under b(1) = 1, back to a 1 at a(0) that it clears (_WALK_FILL): n + 9 characters against 2n + 4, and the blocks step right. With the shared print tail, parity n=12 99 -> 81; fill alone 88 -> 81. 12 tables 0.985, 14 of 36 shorter; off, a guard program grows 11.5%, so the guard keeps it. The loop runs n + 1 times, so the walk takes more steps: parity n=12 255 -> 296 at most a row, brackets 249 -> 290 (16%). Control: the counter built one short answers after n - 1 inputs and prints the wrong answer on 2,048 of parity n=12's 4,096 rows."
+
+[ablations.truncated_row_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 4, rule = "random", seed = 1847 }
+source = { before = 138, after = 136, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.nandypants.generator:nandypants_request"
+notes = "A row or sum drops the answers past its last answer change (_truncated): the last phase moves one way only, so a pointer past that change stays past it, on 0 cells where it freezes and peeks a 0; a tail of 1s is stored negated. No size change on random tables or the 12 tables at n=8..14; it stays because off, guard programs at n=5 grow: brackets 129 -> 138 (7.0%) and product_bit 106 -> 112 (5.7%), re-measured 2026-12-28; nothing changes at n=6..12."

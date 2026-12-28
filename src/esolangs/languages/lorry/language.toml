@@ -7,7 +7,6 @@ admitted = 2026-12-02T23:00:00+00:00
 
 [catalogue]
 folding_constant_local = "_changes"  # one guard withdraws a run of rows that answer alike
-folding_ignored_read = "a table of eight essential inputs takes the chunks, whose cost at n=8 is 5 chars over the seven-input lookup; one ignored input leaves seven and costs its test, 35 at most: at n=9 39 against 552 for a real one, at n=10 122 against 981"
 
 [ablations]
 version = 1
@@ -16,30 +15,30 @@ archive_context = {}
 [ablations.change_rides_guard_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1338, unit = "chars" }
+source = { value = 1096, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "each answer change rides the first guard past its row: the guard carries the change's fuel to depot 2 and back home burns the unwithdrawn units with + into depot 0, so one [ tests the run and one ] closes it (the change was its own trip after count [ and count ]). Seed 1847 at n=8 fell from 3055 to 2310 chars. Random tables against main (200 at n=3..8): 9.2% n=3, 15.1% n=4, 18.2% n=5, 20.4% n=6, 22.1% n=7, 24.5% n=8, 1.3% n=9 (chunks win above), none larger. Every row correct on every table through n=3 and on random, ignored-input, constant-half and sparse tables at n=4..10. Applying a change on the trip testing its own row is wrong when a later guard of the gap fails (01111110 row 1)."
+notes = "Since 2026-12-28 this witness takes the chunked route ([ablations.second_on_stock_20261228]), 1,338 -> 1,096 chars. Each answer change rides the first guard past its row: the guard carries the change's fuel to depot 2 and back home burns the unwithdrawn units with + into depot 0, so one [ tests the run and one ] closes it (the change was its own trip after count [ and count ]). Seed 1847 at n=8 fell from 3055 to 2310 chars. Random tables against main (200 at n=3..8): 9.2% n=3, 15.1% n=4, 18.2% n=5, 20.4% n=6, 22.1% n=7, 24.5% n=8, 1.3% n=9 (chunks win above), none larger. Every row correct on every table through n=3 and on random, ignored-input, constant-half and sparse tables at n=4..10. Applying a change on the trip testing its own row is wrong when a later guard of the gap fails (01111110 row 1)."
 
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2907, unit = "chars" }
+source = { value = 2537, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "the 16-row chunked lookup races the unary chain from e = 9 (it was alone from e = 11): low inputs are tested, emptying their depots, before digits are written, and ignored depots are drained. Seed 1847 at ten inputs fell from 11201 to 7297 chars. Random tables against main (200 at n=8, 40 at n=9/10): 0% n=8, 6.8% n=9, 33.9% n=10; forced at n=8 it never won on 40 tables. Every row correct on 10 tables at n=9..11 (ignored inputs at the front, middle and back); chunk digits laid for the reversed table get 534/1024 rows wrong."
+notes = "Since 2026-12-28 2,907 -> 2,537 chars ([ablations.second_on_stock_20261228]). The 16-row chunked lookup races the unary chain from e = 9 (it was alone from e = 11): low inputs are tested, emptying their depots, before digits are written, and ignored depots are drained. Seed 1847 at ten inputs fell from 11201 to 7297 chars. Random tables against main (200 at n=8, 40 at n=9/10): 0% n=8, 6.8% n=9, 33.9% n=10; forced at n=8 it never won on 40 tables. Every row correct on 10 tables at n=9..11 (ignored inputs at the front, middle and back); chunk digits laid for the reversed table get 534/1024 rows wrong."
 
 [ablations.gray_levels_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 17362, after = 7612, unit = "chars" }
+source = { before = 17362, after = 7361, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -47,7 +46,7 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "A chunk was 8 or 16 rows in binary three-bit depots. It is now 16, 32 or 64 rows, each depot four rows as a Gray level in 0..23, so a digit moves at most eight and a shortest path picks the level. One loop shifts the wanted digit down, where a test an entry copied it. Random tables: 21.6% n=9, 24.4% n=10, 30.5% n=11, 25.8% n=12, 22.8% n=14, 22.8% n=16. Two loops of strides 4 and 1 take a third of the steps for 0.4% to 4% more characters. Since 2026-12-24 a digit is one level in 0..15: choosing between two saved 2.8% over the 12 tables."
+notes = "Since 2026-12-28 the witness is 7,361 chars ([ablations.second_on_stock_20261228]), 7,612 before. A chunk was 8 or 16 rows in binary three-bit depots. It is now 16, 32 or 64 rows, each depot four rows as a Gray level in 0..23, so a digit moves at most eight and a shortest path picks the level. One loop shifts the wanted digit down, where a test an entry copied it. Random tables: 21.6% n=9, 24.4% n=10, 30.5% n=11, 25.8% n=12, 22.8% n=14, 22.8% n=16. Two loops of strides 4 and 1 take a third of the steps for 0.4% to 4% more characters. Since 2026-12-24 a digit is one level in 0..15: choosing between two saved 2.8% over the 12 tables."
 
 [ablations.counted_index]
 kind = "replay"
@@ -65,40 +64,54 @@ notes = "Every table paid its full row index, 2^e values. Inputs the table canno
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14130, after = 7612, unit = "chars" }
+source = { before = 14130, after = 7361, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "Each chunk was written on a round trip whose way back did nothing, two characters a depot. The index is now split over both ends, and a depot past the digits holds the fuel the far end burns, so a trip writes on its way across and the next one on its way back. With travel halved, digits of two rows beat four: a change averages 1.25 units, not 5.3, and the decoder needs no Gray table. The old digits with one-way trips read 0.91 to 0.92, two-row digits on round trips 0.97 to 0.99."
+notes = "Since 2026-12-28 the witness is 7,361 chars ([ablations.second_on_stock_20261228]), 7,612 before. Each chunk was written on a round trip whose way back did nothing, two characters a depot. The index is now split over both ends, and a depot past the digits holds the fuel the far end burns, so a trip writes on its way across and the next one on its way back. With travel halved, digits of two rows beat four: a change averages 1.25 units, not 5.3, and the decoder needs no Gray table. The old digits with one-way trips read 0.91 to 0.92, two-row digits on round trips 0.97 to 0.99."
 
 [ablations.reserve_digits_20261225]
 kind = "replay"
 baseline_revision = "418f3fe5dce30a7b9f805d2d3141951b28591407"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10972, after = 7612, unit = "chars" }
+source = { before = 10972, after = 7361, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "A trip loaded a unit of fuel at home for each step, and moved each digit between levels 0 to 3. One loop now stocks the digits with a reserve and they count mod 4, so three units more may be one fewer, and what a trip withdraws is its fuel: the least characters over the tank's levels. A digit costs 3.7 characters a trip for 4.5 at n=12, fuel included. The wanted digit is reached by walking until the tank, its index, gives out, where every digit was shifted down a depot a pass. 0.822 on three random tables at n=12, 0.767 at n=14, 0.965 over the 12 benchmark tables."
+notes = "Since 2026-12-28 the witness is 7,361 chars ([ablations.second_on_stock_20261228]), 7,612 before. A trip loaded a unit of fuel at home for each step, and moved each digit between levels 0 to 3. One loop now stocks the digits with a reserve and they count mod 4, so three units more may be one fewer, and what a trip withdraws is its fuel: the least characters over the tank's levels. A digit costs 3.7 characters a trip for 4.5 at n=12, fuel included. The wanted digit is reached by walking until the tank, its index, gives out, where every digit was shifted down a depot a pass. 0.822 on three random tables at n=12, 0.767 at n=14, 0.965 over the 12 benchmark tables."
 
 [ablations.units_20261225]
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 8988, after = 7612, unit = "chars" }
+source = { before = 8988, after = 7361, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "A trip started at home or on a depot of fuel past the far end, and paid 11 characters for its test and first fuel. It now starts on the index: a unit there is also the trip's fuel, 6 characters with the brackets, so a trip of 16 digits is 46 characters for 50. The index was added at both ends by every input; it is added at depot 1 and one loop carries half of it across. Three random tables at n=12: 9,019, 9,016 and 8,963 -> 7,952, 7,966 and 7,886 (0.882, 0.884, 0.880), n=14 0.912, n=10 0.866; the 12 benchmark tables 0.959, none longer. 940 rows of the route at n=8 to 14 right, 520 of them with ignored inputs. Script: notes/lorry-units/. 2026-12-26: the tank counts the stock passes, a pass spending exactly the fuel it takes, so no depot holds the count: 7,948 -> 7,612; random n=8 0.883, n=10 0.906, n=12 0.959; never longer (notes/size-round-4/lorry/)."
+notes = "Since 2026-12-28 the witness is 7,361 chars ([ablations.second_on_stock_20261228]), 7,612 before. A trip started at home or on a depot of fuel past the far end, and paid 11 characters for its test and first fuel. It now starts on the index: a unit there is also the trip's fuel, 6 characters with the brackets, so a trip of 16 digits is 46 characters for 50. The index was added at both ends by every input; it is added at depot 1 and one loop carries half of it across. Three random tables at n=12: 9,019, 9,016 and 8,963 -> 7,952, 7,966 and 7,886 (0.882, 0.884, 0.880), n=14 0.912, n=10 0.866; the 12 benchmark tables 0.959, none longer. 940 rows of the route at n=8 to 14 right, 520 of them with ignored inputs. Script: notes/lorry-units/. 2026-12-26: the tank counts the stock passes, a pass spending exactly the fuel it takes, so no depot holds the count: 7,948 -> 7,612; random n=8 0.883, n=10 0.906, n=12 0.959; never longer (notes/size-round-4/lorry/)."
+
+
+[ablations.second_on_stock_20261228]
+kind = "replay"
+baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1338, after = 1096, unit = "chars" }
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.lorry.generator:lorry_request"
+notes = "Three base changes inside the chunked route and one race, each switched for the audit (tests/plain.py). S (_SECOND_RIDES): the second low input's test opens the stock loop, so a 1 runs one pass more; the units are odd, so every level read moves by one and the labels go by units mod 4 (1 or 5, 3 or 7 raced). The offset trip and the decode's offset test go. T (_THRESHOLD, needs S): labels by threshold, the answer is a level of 2 or more, written in place in depot 1; depot 2's drain and the nested map go. L (_WHICH_HOME): the low index stays in depot 1 as the digit to pick, the even end is depot 2 and digits start at depot 3, so the pick walks only from depot 1. Per piece, full/full-without (random n=8 / 10 / 12 / 14; the 12 tables; worst guard program off/full at n=5..12): S 0.872 / 0.919 / 0.968 / 0.986, 0.970, 1.160 sparse n=8; T 0.951 / 0.977 / 0.992 / 0.998, 0.989, 1.069 ignored-4 n=8; L 0.931 / 0.950 / 0.995 / 0.999, 0.984, 1.095 ignored-9 n=10 (L lengthens random n=14 #0 by 5 chars, 23,454 -> 23,459, still under shipped 23,828). The stack: random n=8 0.819 (48 of 48 shorter), n=10 0.878, n=12 0.963, n=14 0.984; the 12 tables 0.958 (13 shorter); none longer than before on random n=5..14, the 12 tables or the guard tables n=5..12. R (_EVERY_INPUT): where some inputs are ignored, the chunks are also built over every input and raced (n=8 with one ignored: 7 essential inputs take no chunks, 8 do); never longer, it changes 4 guard programs, all at n=8, off/on worst 1.153 (ignored 4@8, 1,241 -> 1,076), and fixes test_ignored_inputs, which the chunks' new sizes broke. Steps stay linear: S adds one stock pass. Every row at n=8 of the 62 programs it changes (15,872) and 128 sampled at n=9..14 answer. On every row of random n=8 #0: the first trip one step short fails 57%; S's labels for the other units class (T off) 50%, T's 50%; L's odd input one unit short at the even end 35%; R's chunks laid for the table with its last two inputs swapped 27% of ignored 4@8 (22% of ignored 0@8)."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -120,7 +133,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2907
+size = 2537
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -129,7 +142,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 7612
+size = 7361
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -152,7 +165,7 @@ execution = 12
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; each input adds its unary weight to the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1; from eight inputs a chunk of rows may be stored as digits of two rows, a depot each, which trips from end to end turn into the next chunk's while the units at the end they start from last; a table few states answer is walked by one loop, whose pass looks the next state up and moves the inputs left down a depot in one round trip"
+qualification = "each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; each input adds its unary weight to the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1; from eight inputs a chunk of rows may be stored as digits of two rows, a depot each, which trips from end to end turn into the next chunk's while the units at the end they start from last, the second low input's test opens the stock loop so a 1 moves every digit read by one level, and the answer is whether the level read reaches 2; a table few states answer is walked by one loop, whose pass looks the next state up and moves the inputs left down a depot in one round trip"
 
 [resource_evidence]
 version = 3

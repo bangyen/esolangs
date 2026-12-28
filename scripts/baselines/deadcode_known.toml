@@ -1,5 +1,40 @@
 # Unreached generator code, triaged: see scripts/deadcode.py.
 
+"at_slash_quote/generator.py" = [
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: for width in range(max(data, len(tail) + 2) + 3, data + 400): -> return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: if any(rows[r][turn + 1] not in _NOOPS for r in range(1, 7)): -> return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: if any(rows[r][turn + 2] not in _NOOPS for r in range(3, 8)): -> return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: if c is None: -> return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: if not 0 < y < 11 or y in (5, 6) or rows[y][start + x] != \" \": -> return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: if not 0 <= start + x <= turn: -> return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: if rows[r][x] != \" \": -> return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "arm: if rows[r][x] != \" \": -> return None #2",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None #2",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None #3",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None #4",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None #5",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None #6",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None #7",
+    # guard: the four-row tile does not fit (a cell taken, no way up, no width to 400)
+    "line: return None #8",
+]
+
 "back/generator.py" = [
     "arm: if n not in borrowed.values(): -> units.extend(_back_pointer_walk(at, n))",
     "line: at = n",
@@ -8,10 +43,47 @@
 
 "backstroke/generator.py" = [
     "line: return _layout(truth_table).source",
+    # guard past arity: the shared-block search is priced to 16 rows a block (w <= 4), so it declines from 16 essential inputs; high < 1 needs fewer inputs than ever reach it
+    "arm: if shared and (high < 1 or rows > _SEARCH_ROWS): -> return None",
+    # guard past arity: the shared-block search is priced to 16 rows a block (w <= 4), so it declines from 16 essential inputs; high < 1 needs fewer inputs than ever reach it
+    "line: return None",
 ]
 
 "befunge/generator.py" = [
     "arm: if \"\\n\" in best: -> return best",
+]
+
+"boolfuck/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _CLEAR; scripts/plain_audit.py prices it
+    "arm: if _CLEAR: -> cross = \"<[+\" + \">\" * (n + 2) + \"+\" + \"<\" * (n + 2) + \"]\"",
+    # ablation off-path of the plain.py ROUTES switch _READER; scripts/plain_audit.py prices it
+    "arm: if _READER: -> entries = \"\".join(\"+>\" if entry == \"1\" else \">\" for entry in reversed(bits))",
+    # ablation off-path of the plain.py ROUTES switch _READER; scripts/plain_audit.py prices it
+    "arm: if _READER: -> reads = \">+>\" + \",>,,,,,,,\" * n + \"<\" * (n + 1)",
+    # ablation off-path of the plain.py ROUTES switch _CLEAR; scripts/plain_audit.py prices it
+    "line: cross = \"<[+\" + \">\" * (n + 2) + \"+\" + \"<\" * (n + 2) + \"]\"",
+    # ablation off-path of the plain.py ROUTES switch _READER; scripts/plain_audit.py prices it
+    "line: reads = \">+>\" + \",>,,,,,,,\" * n + \"<\" * (n + 1)",
+    # ablation off-path of the plain.py ROUTES switch _CLEAR; scripts/plain_audit.py prices it
+    "line: shift = \">\" + \">\".join([\"[+<+>]\"] * (n + 1))",
+]
+
+"brainfuck/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "arm: if _PACKED_TAIL: -> code = body([_PAIR[table[at : at + 2]] for at in range(0, len(table), 2)])",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: code += \",\" * last + \",\" + add(-_ASCII_ZERO) + \"[-<->]\"",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: code += (\",\" * trailing + \"[-]\") * (trailing > 0)",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: code = body([_PAIR[table[at : at + 2]] for at in range(0, len(table), 2)])",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: return code + \"<\" + _DECODE + print_bit()",
+]
+
+"circuit_diagram/generator/canvas.py" = [
+    # guard: put() leaves spaces transparent; no caller draws one yet
+    "arm: if char != \" \": -> for at, char in enumerate(text, col):",
 ]
 
 "circuit_diagram/generator/counted.py" = [
@@ -48,8 +120,20 @@
     "line: return",
 ]
 
+"emblema/generator.py" = [
+    # guard: no halt line folds, the layout ships unfolded
+    "arm: for bit, body in ((\"zr\", \"*!*\"), (\"on\", \"*+!*+\")): -> source = \"\\n\".join(lines)",
+]
+
 "eval/generator.py" = [
     "line: return _layout(truth_table).source",
+]
+
+"fish/generator.py" = [
+    # past the tested arities: bare + 8 just under a power of two, bare >= 218
+    "arm: if bare + 2 * len(literal) > start: -> start, literal = _column(bare + 2 * len(literal))",
+    # past the tested arities: bare + 8 just under a power of two, bare >= 218
+    "line: start, literal = _column(bare + 2 * len(literal))",
 ]
 
 "forbin/generator.py" = [
@@ -58,6 +142,17 @@
 
 "globe/generator.py" = [
     "line: return _layout(truth_table).source",
+]
+
+"intercal/generator.py" = [
+    # past the tested arities: a shared node over 16 bits takes a :name
+    "arm: if name[0] == \":\": -> wide += 1",
+    # guard: a constant root leaves READ OUT no mask tail
+    "arm: if not text.endswith(tail): -> return None",
+    # guard: a constant root leaves READ OUT no mask tail
+    "line: return None",
+    # past the tested arities: a shared node over 16 bits takes a :name
+    "line: wide += 1",
 ]
 
 "line/generator/tape.py" = [
@@ -82,11 +177,38 @@
 ]
 
 "markont/generator.py" = [
+    # guard: a run's number past _MOST
+    "arm: if numbers[-1] > _MOST: -> return None",
     "arm: if answers.setdefault(count, signed.table[at]) != signed.table[at]: -> return None",
     "arm: if not text: -> continue",
     "line: continue",
     "line: return None",
     "line: return _layout(truth_table).source",
+]
+
+"moar_cheese_3/generator.py" = [
+    # guard: dropping a loop's set breaks a needed move
+    "arm: if _analysed(found, trial, init): -> for letter, moves in zip(\"ny\", found.moves, strict=True):",
+    # guard: a state no path enters
+    "arm: if before is None: -> continue",
+    # guard: Re-Pair on under two tokens
+    "arm: if not uses: -> break",
+    # guard: Re-Pair on under two tokens
+    "line: break",
+    # guard: a state no path enters
+    "line: continue",
+]
+
+"nandypants/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _FILL_LOOP; scripts/plain_audit.py prices it
+    "arm: if _FILL_LOOP: -> reads = min(builds, key=len)",
+]
+
+"obrainfuck/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _SHARED_TAIL; scripts/plain_audit.py prices it
+    "arm: if _SHARED_TAIL is None: -> return f\"{code}++>{reads.pop()}{read()}[-<->]{tail}{_DECODE}{_print()}\"",
+    # ablation off-path of the plain.py ROUTES switch _SHARED_TAIL; scripts/plain_audit.py prices it
+    "line: return f\"{code}++>{reads.pop()}{read()}[-<->]{tail}{_DECODE}{_print()}\"",
 ]
 
 "qrain/generator.py" = [
@@ -98,8 +220,79 @@
     "arm: if isqrt(CELL_ASPECT * len(default)) < max(map(len, words)): -> return wrap_space_delimited(\" \".join(words), balanced_token_width(words, \" \"))",
 ]
 
+"six_five/generator.py" = [
+    # guard: the last two live weights are not 2, 1
+    "arm: if [weights[i] for i in live[-2:]] != [2, 1]: -> return \"\"",
+    # ablation off-path of the plain.py ROUTES switch _ADJACENT; scripts/plain_audit.py prices it
+    "arm: if _ADJACENT: -> raced.append(_six_five_spaced(weights, table, book))",
+    # past the tested arities: the walk runs out of labels
+    "arm: if label + 3 > _SIX_FIVE_MAX_LABEL: -> return \"\"",
+    # ablation off-path of the plain.py ROUTES switch _MARK_LOOPS; scripts/plain_audit.py prices it
+    "arm: if not _MARK_LOOPS: -> return 0",
+    # guard: the last two live weights are not 2, 1
+    "line: return \"\"",
+    # past the tested arities: the walk runs out of labels
+    "line: return \"\" #2",
+    # ablation off-path of the plain.py ROUTES switch _MARK_LOOPS; scripts/plain_audit.py prices it
+    "line: return 0",
+]
+
+"six_seven_tag/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _CHAIN; scripts/plain_audit.py prices it
+    "arm: if _CHAIN: -> for idx in range(len(run) - 1, -1, -1):",
+]
+
+"slashes/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
+    "arm: if not _SHORT_ENTRIES: -> return \"qA\", \"qB\"",
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
+    "arm: if not _SHORT_ENTRIES: -> return _shared_plan(bits, (\"qA\", \"qB\"))",
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
+    "line: return \"qA\", \"qB\"",
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
+    "line: return _shared_plan(bits, (\"qA\", \"qB\"))",
+]
+
+"smu/generator.py" = [
+    # guard: a delimiter definition that would not pay for itself
+    "arm: if whole.count(text) > len(text) + 2: -> for name, text in _DELIMITERS:",
+]
+
+"trml/generator.py" = [
+    # guard: the reordered inner program is neither a tree nor one character
+    "arm: elif len(text) <= 1: -> return None",
+    # guard: the reordered inner program is neither a tree nor one character
+    "arm: if \"P(a)(b);\" not in rules: -> return None",
+    # guard: the reordered inner program is neither a tree nor one character
+    "line: return None",
+    # guard: the reordered inner program is neither a tree nor one character
+    "line: return None #2",
+]
+
 "turing_code/generator.py" = [
     "arm: for size in itertools.count(1): -> <exit>",
+]
+
+"vertical_bar/generator.py" = [
+    # guard: the bands do not fit the width
+    "arm: for many in range(2, len(items) + 2): -> return None",
+    # guard: the bands do not fit the width
+    "arm: if any(grid[row][up] != \" \" for row in range(4, 2 * len(bands) + 2)): -> return None",
+    # guard: the bands do not fit the width
+    "arm: if min(rooms) < 0: -> return None",
+    # guard: the bands do not fit the width
+    "line: return None",
+    # guard: the bands do not fit the width
+    "line: return None #2",
+    # guard: the bands do not fit the width
+    "line: return None #3",
+]
+
+"very_logical_esolang/generator.py" = [
+    # past the tested arities: [x](x e) with x in e
+    "arm: if fun == \"I\": -> done.append(join(\"O\", arg))",
+    # past the tested arities: [x](x e) with x in e
+    "line: done.append(join(\"O\", arg))",
 ]
 
 "vines/generator.py" = [

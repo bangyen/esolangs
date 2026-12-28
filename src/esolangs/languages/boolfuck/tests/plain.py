@@ -31,4 +31,6 @@ ROUTES = {
     ),
     "sums": ("signed_sums", ()),
     "swim": ("_SWIM", False),
+    "swim reader": ("_READER", False),
+    "swim clear": ("_CLEAR", False),
 }

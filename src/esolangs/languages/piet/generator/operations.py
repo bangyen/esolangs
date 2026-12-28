@@ -175,29 +175,32 @@ def _lookup(table: str, essential: list[int], inputs: int) -> list[_Operation]:
     return [*map(_push, pairs), *_select(len(pairs), essential, inputs)]
 
 
-def _count(pairs: int) -> list[_Operation]:
-    """Push a power of two; its doublings are even in number.
-
-    An addition flips the hue's parity, which :mod:`.lanes` keeps.
-    """
-    if pairs <= 4:
-        return [_push(pairs)]
-    double = [_Operation(_DUPLICATE), _Operation(_ADD)]
-    return [*_count(pairs // 4), *double, *double]
+#: ``row + 1``, a copy, ``1`` and subtract, then roll: ``roll(row + 1, row)``.
+#: The page's roll "rotates the top Y values on the stack up by X", so for any
+#: Y > X it brings the value at depth X + 1 to the top.  Pair 0 is pushed last,
+#: so pair ``row`` is at depth ``row + 1``.  One addition and one subtraction
+#: keep the hue's parity, as :mod:`.lanes` needs.
+_ROLL_ROW = (
+    _push(1),
+    _Operation(_ADD),
+    _Operation(_DUPLICATE),
+    _push(1),
+    _Operation(_SUBTRACT),
+    _Operation(_ROLL),
+)
 
 
 def _select(pairs: int, essential: list[int], inputs: int) -> list[_Operation]:
     """Roll one of the pairs up by row number, then print its bit.
 
-    ``roll(count, row)`` sinks ``row`` pairs, so pair ``row`` ends on top and
-    the number needs neither a sign nor an offset.  The last essential input
-    is read only then, so no copy of the row number is kept.
+    ``roll(row + 1, row)`` brings pair ``row`` to the top, so the number needs
+    neither a sign nor an offset, nor a count of the pairs.  The last essential
+    input is read only then, so no copy of the row number is kept.
     """
     last = essential[-1]
-    operations = _count(pairs) if pairs > 1 else []
-    operations += _reads(range(last), essential)
+    operations = _reads(range(last), essential)
     if pairs > 1:
-        operations.append(_Operation(_ROLL))
+        operations += _ROLL_ROW
     operations += [
         _Operation(_IN_NUMBER),
         _push(1),

@@ -141,9 +141,8 @@ def overlapped(blocks: set[str], width: int) -> str:
             if after[at] is not None or not (free := starts.get(block[-overlap:])):
                 continue
             own = []  # this chain's first block, which would close a loop
-            while free and (claimed[free[-1]] or free[-1] == head[at]):
-                if not claimed[nxt := free.pop()]:
-                    own.append(nxt)
+            while free and free[-1] == head[at]:
+                own.append(free.pop())
             if not free:
                 free += own
                 continue

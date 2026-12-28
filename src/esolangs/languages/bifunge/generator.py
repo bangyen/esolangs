@@ -8,14 +8,15 @@ The lookup (:func:`_lookup`) routes the pointer by the first half of the
 essential inputs, last to first, through two interleaved combs. Each leaf pushes
 the table bits its row leaves open, and one shared mux picks among them by the
 other inputs, read as they are needed. One comb whose leaves run out and back
-(:mod:`.comb`) races it at three mux widths, its mux on a two-row ribbon. The walk
-(:mod:`.walk`) loops over the inputs for a table few states answer. The smallest
-grid ships.
+(:mod:`.comb`) races it at three mux widths, its mux on a staircase of dead-end
+stubs (:mod:`.stair`), where the first input's read prints the output's seven
+high bits. The walk (:mod:`.walk`) loops
+over the inputs for a table few states answer. The smallest grid ships.
 A constant table is one row: the reads, its digit and the tail.
 
 Size:
     O(T) characters, n=4 parity: 515 chars (walk),
-    n=10 random 1847: 6,977 chars, n=12 random 1847: 20,861 chars.
+    n=10 random 1847: 6,271 chars, n=12 random 1847: 19,705 chars.
 """
 
 from collections.abc import Iterator, Sequence
@@ -27,7 +28,7 @@ from esolangs.generation.machine import machine
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
-from esolangs.languages.bifunge.comb import comb_lookup
+from esolangs.languages.bifunge.stair import stair_lookup
 from esolangs.languages.bifunge.walk import rows, walk
 from esolangs.runtime._program import Program
 
@@ -77,7 +78,7 @@ def bifunge(truth_table: str) -> str:
         reads = _FIRST_DISCARD + _DISCARD * (n - 1)
         return _render([bytearray((*reads, _DIGITS[int(bit)], *_TAIL))])
     best = _render(rows(_lookup(truth_table)))
-    for cells in _comb_lookups(truth_table):
+    for cells in _stair_lookups(truth_table):
         best = min(best, _render(rows(cells)), key=grid_rank)
     if (found := machine(truth_table)) is not None:
         best = min(best, _render(walk(found, n, _READ, _TAIL)), key=grid_rank)
@@ -122,32 +123,57 @@ def _lookup(truth_table: str) -> _Cells:
     return cells
 
 
-#: Where the first stage goes and which side a drop tries first.
-_VARIANTS = ((False, True), (True, True), (False, False))
-#: Switched off by the plain audit.
-_comb_lookup = comb_lookup
-
-
 def _comb_widths(live: int) -> range:
     """Return the mux widths raced: ``live // 2`` and the two above, below ``live``.
 
-    Every width from 1 won only these on random and benchmark tables at n=4..13.
+    Every width from 1 won only these with the ribbon mux it replaced, on random
+    and benchmark tables at n=4..13 (2026-12-26).
     """
     return range(max(1, live // 2), min(live, live // 2 + 3))
 
 
-def _comb_lookups(truth_table: str) -> Iterator[_Cells]:
-    """Yield one comb's lookups (:mod:`.comb`) at each width and variant."""
+#: Switched off by the plain audit.
+_stair_lookup = stair_lookup
+
+
+def _stair_lookups(truth_table: str) -> Iterator[_Cells]:
+    """Yield the staircase lookups (:mod:`.stair`) at each width from 2, both ways.
+
+    The first input's read prints the output's high bits.
+    """
     weights, table = input_weights(truth_table, _validate_truth_table(truth_table))
     live = sum(1 for weight in weights if weight)
     for m in _comb_widths(live):
+        if m < 2:
+            continue
         head, stages, tail = _reads(weights, live - m)
-        for west, above_first in _VARIANTS:
-            cells = _comb_lookup(
-                table, head, stages, tail, m, west=west, above_first=above_first
-            )
+        if (printing := _prefixed(weights, head, tail)) is not None:
+            head, tail = printing
+        for west in (False, True):
+            cells = _stair_lookup(table, head, stages, tail, m, west=west)
             if cells is not None:
                 yield cells
+
+
+#: The first input's byte read with its seven high bits printed on the way: they
+#: are those of the output, "0" and "1" alike, and its low bit is the input.
+_PRINTING_READ = bytes((Command.INPUT, Command.OUTPUT) * 7 + (Command.INPUT,))
+
+
+def _prefixed(
+    weights: Sequence[int], head: bytes, tail: bytes
+) -> tuple[bytes, bytes] | None:
+    """Return the reads and tail with the first read printing.
+
+    The tail then outputs only the answer bit.  Both buffers are a "big-endian
+    byte", so the seven bits print in the order they are read.  An ignored first
+    input's low bit takes the place of its explicit zero, at the bottom of the
+    stack, which nothing pops.
+    """
+    first = len(_READ) if weights[0] else len(_FIRST_DISCARD)
+    return _PRINTING_READ + head[first:], tail[: -len(_TAIL)] + bytes(
+        (Command.OUTPUT, Command.HALT)
+    )
 
 
 def _chunk_comb(

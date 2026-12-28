@@ -9,6 +9,7 @@ import esolangs
 from esolangs.exceptions import ExecutionBudgetError
 from esolangs.generation.grid import grid_area
 from esolangs.generation.machine import machine
+from esolangs.languages.bifunge import generator
 from esolangs.languages.bifunge._commands import Command
 from esolangs.languages.bifunge.generator import _READ, _TAIL, _lookup, _render
 from esolangs.languages.bifunge.interpreter import _Machine, _parse, run
@@ -126,6 +127,34 @@ def test_the_lookup_answers_every_row() -> None:
             for row in range(1 << n)
         ]
         assert "".join(answers) == table, ignored
+
+
+@pytest.mark.parametrize(
+    "prefixed", [generator._prefixed, lambda *_: None], ids=["printing", "plain"]
+)
+def test_the_staircase_answers_every_row(prefixed, monkeypatch) -> None:
+    """Each width and heading, with the first read printing or not, and reads
+    ignored before, between and after: every row right, every input read once."""
+    monkeypatch.setattr(generator, "_prefixed", prefixed)
+    core = format(random.Random(29).getrandbits(64), "064b")
+    for ignored in (None, 0, 3, 6):
+        n = 6 if ignored is None else 7
+        kept = [i for i in range(n) if i != ignored]
+        table = "".join(
+            core[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)]
+            for row in range(1 << n)
+        )
+        programs = [_render(rows(c)) for c in generator._stair_lookups(table)]
+        assert len(programs) == 6
+        for program in programs:
+            lines = program.split("\n")
+            grid = _parse([line.ljust(max(map(len, lines))) for line in lines])
+            for row in range(1 << n):
+                running = _Machine(grid, ScriptedIO(f"{row:0{n}b}"))
+                while not running.halted:
+                    running.step()
+                assert running.io.getvalue() == table[row], (ignored, row)
+                assert running.io.progress() == n
 
 
 def test_few_states_are_walked() -> None:

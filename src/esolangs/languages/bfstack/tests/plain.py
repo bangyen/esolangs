@@ -13,6 +13,12 @@ def plain(table: str) -> str:
     return f">{'+' * 48}{tree(table)}."
 
 
+def _ladder(cycle: str, offset: int) -> str:
+    """The decoder before the two-way one: a level for each of the five places."""
+    levels = "]".join(f"<+++[[-]{'+' * int(bit)}>]--->" for bit in reversed(cycle))
+    return f"{'+' * offset}{'[-' * (len(cycle) - 1)}{levels}<<{'+' * 48}."
+
+
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
@@ -22,4 +28,6 @@ ROUTES = {
     "signed weights": ("signed_lookups", ()),
     "state walk": ("_walk", None),
     "shared loop read": ("_shared", None),
+    "two-way decoder": ("_answered", _ladder),
+    "leaf inputs looped": ("_LEAVES_LOOPED", (False,)),
 }

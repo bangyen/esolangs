@@ -15,8 +15,8 @@ def plain(table: str) -> str:
         offset = min("+" * (1 << k), "+" + "{+}" * k, key=len)
         tests = "+".join({"0": "", "1": "on"}[bit] for bit in table.rstrip("0"))
         line += "{!+!r}*" + offset + tests
-    space = " " * line.endswith("on")
-    return f"{line}{space}zr\non*+!*+on\nzr*!*zr"
+    # The line halts itself at 0: both registers zeroed, its own label.
+    return f"{line}*!*st\non*+!*+on"
 
 
 ROUTES = {

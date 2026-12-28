@@ -8,7 +8,7 @@ admitted = 2026-11-17T12:00:00-05:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a tree of ? reads through a two-way read combinator Q and an ignoring read I; past a few inputs a selector is applied to every answer's leaf in row order, by names for runs of four to six, and each read drops the half of the leaves the input rules out; interchangeable inputs drop answers by weight; a table few states answer declares each state once; from three inputs, raced, each block of four answers of the last two inputs is one argument of the same selector, with no dots, a constant block a bare primitive and the most used ones bound to digits"
+qualification = "a tree of ? reads through a two-way read combinator Q and an ignoring read I; past a few inputs a selector is applied to every answer's leaf in row order, by names for runs of four to six, and each read drops the half of the leaves the input rules out; interchangeable inputs drop answers by weight; a table few states answer declares each state once; from three inputs, raced, each block of four answers of the last two inputs is one argument of the same selector, with no dots, a constant block a bare primitive and the most used ones bound to digits; from two inputs, raced last, each two answers of the last input are one argument the same way, read after the last input, the two varying ones a binder and a name that pick by it, an ignored input before the last projected out, and STEP and K leave their leftmost 0s to the page"
 
 [catalogue]
 folding_constant = "each read drops half of a list of the answers' leaves, so no branch skips a span, though a constant run has a name; at n=8 a constant table is 29 chars, one with a constant half 304, and random 338"
@@ -43,6 +43,32 @@ audited = 2026-12-25
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 notes = "A name was a tree of two reads, so it held four rows and needed all four in line. A name is now a function that applies its argument to its leaves, and a longer run's is two composed in 9 chars, so runs of five fit. Three random tables are 0.857 at n=10, 0.865 at n=12 and 0.819 at n=14; n=6 and 7 are up to 3% longer. The list of trees went: it won nowhere from n=8."
 
+[ablations.half_arguments_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 338, after = 226, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 127, 128, 254, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
+notes = "A half route races last (_halves, ties keep the others), from two inputs: each two answers of the last input are ONE argument of the selector, the halves written last first before it with no dots. The selector is STEP over the inputs before the last, from [***[[]]0.[[1]]0.?], which reads the last input first and applies the half picked to K (0) or K I (1) and two halts, so a constant half is a bare / or \\ that writes after the last read; 01 is the argument of one binder round the stream and 10 the name x, [*\\.*/.0] and [*/.*\\.0], picking by that boolean. An ignored input before the last is projected out (readings) and read by IGNORED (i). Switched off alone (trims on): random n=8 0.699 (48 of 48 shorter), n=10, 12, 14 1.000 (the block route stays ahead); 12 tables 0.978 at n=8, 10, 12, 6 of 36 shorter; off, the guard's table with input 0 ignored at n=5 grows 63.9%. Witness off: 338. Folding alone off: random and the 12 tables unchanged, the guard's input 4 ignored at n=9 grows 39.9%. With left_zero_trims against main: the same figures, nothing longer at n=5..14 on random, the 12 tables or the guard set. Every row of every changed program at n<=8 (21,136 rows) and 128 sampled a size at n=10, 12 and 14 read every input, 0 wrong; the slowest n=12 row of the forced route is 0.12 s. Controls: 01's pick spelled as 10's fails 3,728 of 14,848 rows of random n=8 and the 12 tables at n=8 (25.1%); the base passing K for both bits 3,598 of 15,360 (23.4%); an ignored level read as STEP 456 of 768 rows of the guard's ignored tables at n=8 (59.4%). Steps stay T log T: STEP drops T/2 half arguments. Prototype: notes/size-round-27/bruijndejx/ (its base wrote before the last read; build/ has the fix)."
+
+[ablations.left_zero_trims_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 338, after = 226, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 127, 128, 254, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
+notes = "In the half route, STEP is [[[1.0?:.[2.2]2]]] and both K I [[]], their leftmost 0s left out: the page adds 0 on the left as much as is required (the interpreter's Decisions). Switched off alone (the half route on): random n=8 0.967, n=10, 12, 14 1.000; 12 tables 0.996; off, the guard's table with input 0 ignored at n=5 grows 11.1%. Witness off: 234. Control: the second level's STEP with 1 for W's missing 0 fails 7,680 of 15,360 rows of random n=8 and the 12 tables at n=8 (50.0%)."
+
 [evidence]
 version = 1
 
@@ -50,6 +76,15 @@ version = 1
 arity = 4
 rule = "parity"
 size = 44
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "random"
+seed = 1847
+size = 226
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"

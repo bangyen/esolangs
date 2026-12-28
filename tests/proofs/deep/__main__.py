@@ -22,8 +22,10 @@ BANDS = ("verify", "ci", "by-hand")
 #: checks the declared costs against these; the declarations are hand-kept and
 #: only as honest as the last person to time the band (``ci`` measured ~36s;
 #: ``by-hand`` 431s on 2026-12-21, once execution and workspace measured each
-#: row past its last route change and Markont's to n=13).
-BUDGET = {"verify": 5.0, "ci": 37.0, "by-hand": 670.0}
+#: row past its last route change and Markont's to n=13).  ``by-hand`` took
+#: FRACTRAN's every-row proof from ``ci`` on 2026-12-28 (636 s), after CI run
+#: 52397006636 ran the ``ci`` band in 671 s against its 37.
+BUDGET = {"verify": 5.0, "ci": 37.0, "by-hand": 1290.0}
 
 
 #: A leading underscore means a helper, not a proof -- ``_lemmas`` today.  The

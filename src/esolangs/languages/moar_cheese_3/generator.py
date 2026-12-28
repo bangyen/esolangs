@@ -35,6 +35,7 @@ Decisions:
 """
 
 from collections import Counter
+from heapq import heappop, heappush
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -96,32 +97,81 @@ def _repair(
     is used ``_USES`` times or more (counted without overlap, ``aaa`` once), the
     first most frequent one in order gets the next name, ``X(a b)`` in 7
     characters, and every use, left to right, becomes ``X``.
+
+    The tokens are a linked list and each pair keeps its places, so a round
+    touches only the pairs beside its uses; a heap keyed by uses and first
+    place picks the pair.  Rescanning every token a round grew with the names
+    given: x5.29 from n=12 to n=14 (weekly 52408973100).
     """
-    tokens, names, defined = list(tokens), list(names), {}
+    tok, size = list(tokens), len(tokens)
+    nxt, prv = [*range(1, size), -1], [-1, *range(size - 1)]
+    places: dict[tuple[str, str], set[int]] = {}
+    for at in range(size - 1):
+        places.setdefault((tok[at], tok[at + 1]), set()).add(at)
+    chosen: dict[tuple[str, str], tuple[int, int]] = {}
+    heap: list[tuple[int, int, tuple[str, str]]] = []
+
+    def uses(pair: tuple[str, str]) -> list[int]:
+        # Left to right without overlap: a place right after one used is not.
+        at = sorted(places[pair])
+        if pair[0] != pair[1]:
+            return at
+        kept = [at[0]]
+        for place in at[1:]:
+            if nxt[kept[-1]] != place:
+                kept.append(place)
+        return kept
+
+    def rank(pair: tuple[str, str]) -> None:
+        if not places.get(pair):
+            places.pop(pair, None)
+            chosen.pop(pair, None)
+            return
+        count = len(places[pair]) if pair[0] != pair[1] else len(uses(pair))
+        key = (count, min(places[pair]))
+        if chosen.get(pair) != key:
+            chosen[pair] = key
+            heappush(heap, (-key[0], key[1], pair))
+
+    for pair in list(places):
+        rank(pair)
+    names, defined = list(names), {}
     while names:
-        uses: Counter[tuple[str, str]] = Counter()
-        last: dict[tuple[str, str], int] = {}
-        for at, pair in enumerate(pairwise(tokens)):
-            if last.get(pair) != at - 1:
-                uses[pair] += 1
-                last[pair] = at
-        if not uses:
+        while heap and chosen.get(heap[0][2]) != (-heap[0][0], heap[0][1]):
+            heappop(heap)
+        if not heap or -heap[0][0] < _USES:
             break
-        pair, count = max(uses.items(), key=lambda item: item[1])
-        if count < _USES:
-            break
+        pair = heap[0][2]
         name = names.pop(0)
         defined[name] = pair
-        out, at = [], 0
-        while at < len(tokens):
-            if tuple(tokens[at : at + 2]) == pair:
-                out.append(name)
-                at += 2
-            else:
-                out.append(tokens[at])
-                at += 1
-        tokens = out
-    return defined, tokens
+        touched = {pair}
+        for at in uses(pair):
+            right = nxt[at]
+            for left in (prv[at], at, right):
+                if left >= 0 and nxt[left] >= 0:
+                    side = (tok[left], tok[nxt[left]])
+                    places[side].discard(left)
+                    touched.add(side)
+            tok[at], nxt[at] = name, nxt[right]
+            if nxt[at] >= 0:
+                prv[nxt[at]] = at
+            for left in (prv[at], at):
+                if left >= 0 and nxt[left] >= 0:
+                    side = (tok[left], tok[nxt[left]])
+                    places.setdefault(side, set()).add(left)
+                    touched.add(side)
+        for side in touched:
+            rank(side)
+    return defined, _linked(tok, nxt, 0 if size else -1)
+
+
+def _linked(tok: list[str], nxt: list[int], at: int) -> list[str]:
+    """Return the linked list's tokens from ``at`` to its end (-1)."""
+    out = []
+    while at >= 0:
+        out.append(tok[at])
+        at = nxt[at]
+    return out
 
 
 def _spell(answers: str, names: str) -> list[str]:

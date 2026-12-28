@@ -49,28 +49,51 @@ reads the bit and keeps the dropper, and each run of essential inputs has a
 numeral and STEP of its own. `c` reads the ignored inputs past the last essential
 one.
 
-## Eight rows in three entries
+## Three rows an atom, readers turning
 
-`A` reads an input when it runs, and here every input is read before an entry runs. So
-an entry is one of seven atoms. The first holds rows 0, 2 and 4 of a block, the
-second rows 1, 3 and 5, and the third rows 6 and 7 and a flag. The first dropper
-takes three entries, and `c` reads the last three inputs to apply the reader of one
-row. A reader hands the atom a fixed list of arguments; the outputs for each atom:
+`_rotated(table)` emits `D N STEP y ROT R_0 R_1 R_2 E`. `E` holds ⌈T/3⌉ atoms,
+three rows each, in the lookup's order. The list is padded with 0s to a multiple
+of three. Every level, the last input's too, is one `STEP`, and `N` is the
+numeral n. The first dropper is `ROT u a b c = u b c (K a)`, not `K`. So a level
+that reads a 0 drops 2^k rows: it turns the three reader slots 2^k times, and
+each reader that leaves the first slot gets wrapped in `K`. After R rows the
+first slot holds `K^(R//3) R_(R%3)`. Its `K`s drop R//3 atoms, and `R_(R%3)`
+reads bit R%3 of the next atom. `y = K(A0 .. S(KK)K)` ignores its dropper. `A0`
+reads the end marker, and `A0A0` reads each ignored input after the last kept
+one. Then `S(KK)K` keeps the first slot.
 
-| Reader | `C` | `D` | `K` | `S` | `F` | `B` | `0` | `K0` | `SB` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| rows 0, 1 | 0 | 1 | flag | 0 | 1 | 1 | 0 | 0 | 1 |
-| rows 2, 3 | 0 | 1 | 0 | 1 | 0 | 1 | 1 | 0 | 0 |
-| rows 4, 5 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 1 | 1 |
-| row 6 | 0 | 1 | 0 | 0 | 1 | 1 | 0 | | 1 |
-| row 7 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | | 1 |
-| flag | 0 | 1 | 1 | 1 | 0 | 1 | 0 | | 0 |
+Every row therefore reads exactly one bit past its input, the end marker. An
+atom runs only after that read, and from then on the stream is 0s. That makes
+`A`, which runs `x 0`, the eighth atom. A reader hands the atom a fixed list of
+arguments, then prints the bit and `C`'s 0, which halts. The outputs for each
+atom:
 
-For `K` the first reader goes on to the third entry's flag. The seven atoms and the
-flag give all eight codes of three bits. A block with both 001 and 101 writes one of
-them as the group `(K0)` or `(SB)`, and so does the third entry for 110, which no
-atom there gives. An entry has at most four characters, so the list has at most
-12T/8 and the whole stays linear; over all 256 blocks the mean is 0.41T.
+| Reader | `C` | `D` | `K` | `S` | `F` | `A` | `B` | `0` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `R_0`, row 3q | 0 | 1 | 1 | 1 | 0 | 0 | 1 | 0 |
+| `R_1`, row 3q + 1 | 0 | 1 | 0 | 1 | 1 | 0 | 0 | 1 |
+| `R_2`, row 3q + 2 | 0 | 1 | 0 | 0 | 0 | 1 | 1 | 1 |
+
+The eight atoms give all eight codes of three bits, so no flag and no group is
+needed. Every atom is one character, and the list is exactly ⌈T/3⌉ on every
+table: there is no mean over blocks, and the old bound of at most 12T/8 drops to
+T/3 + 1. The size is ⌈T/3⌉ + |N| + 218, where |N| is the numeral n:
+
+| Part | Chars |
+| --- | --- |
+| leading `D` | 1 |
+| numeral | \|N\| |
+| `(STEP)` and the level's parentheses | 48 |
+| `y` | 13 |
+| `(ROT)` | 49 |
+| `(R_0)(R_1)(R_2)` | 107 |
+| atoms | ⌈T/3⌉ |
+
+Each trailing ignored input adds 4 characters to `y`. A table with ignored
+inputs is built as in the lookup. Measured at n = 4..16, the whole is at most
+T/3 + 11n + 203. The route wins from n = 10, where it is shorter than the pairs.
+Rewrites are about 23 a table row: 5,915, 23,332, 92,989 and 371,541 on a random
+table at n = 8, 10, 12 and 14, so linear in T.
 
 ## Sums
 

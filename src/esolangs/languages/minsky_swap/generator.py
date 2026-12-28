@@ -194,9 +194,8 @@ def _stacked(
 
     The last two pick one of four cascades, so they need no weight: a ``~``
     makes the first's run a 0 or 1, the second's adds 0 or 2; the rest falls
-    into them.  A rest whose weights are the powers of two reads its first
-    weighted input as ``*`` run ``~``, 1 on the empty index, and the next, if
-    adjacent, as a bare run adding 2.
+    into them.  The rest, all essential, reads its first input as ``*`` run
+    ``~``, 1 on the empty index, and the next, if adjacent, as a bare run adding 2.
     """
     run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
     held, rest, pair = used[:low], used[low:-2], used[-2:]
@@ -222,7 +221,7 @@ def _stacked(
     columns = [column(row) for row in range(1 << count)]
     codes = {col: chr(48 + i) for i, col in enumerate(dict.fromkeys(columns))}
     chosen = [*codes]
-    weights, index, first, second = _rest_weights(
+    weights, index, second = _rest_weights(
         "".join(map(codes.__getitem__, columns)), rest
     )
     sequence = _superstring(
@@ -261,17 +260,13 @@ def _stacked(
     after = held[-1]
     if rest:
         weight_of = dict(zip(rest, weights, strict=True))
-        after = rest[0] - 1
-        if first is not None:
-            for _ in range(rest[0], rest[first]):
-                stage(0)
-            put("*", run, "~")
-            targets.append(pos + 1)
-            after = rest[first]
-            if second is not None:
-                put(run)
-                after = rest[second]
-            put("*")
+        put("*", run, "~")
+        targets.append(pos + 1)
+        after = rest[0]
+        if second is not None:
+            put(run)
+            after = rest[second]
+        put("*")
         for at in range(after + 1, rest[-1] + 1):
             stage(weight_of.get(at, 0))
         after = rest[-1]
@@ -299,54 +294,35 @@ def _stacked(
     ]
 
 
-def _rest_weights(
-    coded: str, rest: list[int]
-) -> tuple[list[int], str, int | None, int | None]:
+def _rest_weights(coded: str, rest: list[int]) -> tuple[list[int], str, int | None]:
     """The rest's weights and index over ``coded``, a column's code a row.
 
-    Weights that are the powers of two are dealt again: the first weighted input
-    1, the next 2 if it is adjacent, the others the rest; ``first`` and
-    ``second`` name those two (None where unused).
+    Every rest input is essential, so each changes ``coded`` and its weights are
+    the powers of two; they are dealt again: the first input 1, the next 2 if it
+    is adjacent (``second``, else None), the others the rest.
     """
     count = len(rest)
     if not count:
-        return [], coded, None, None
-    found, index = input_weights(coded, count)
-    weights = list(found)
-    nonzero = [k for k in range(count) if weights[k]]
-    powers = [1 << j for j in range(len(nonzero))]
-    if not nonzero or len(index) != 1 << len(nonzero):
-        return weights, index, None, None
-    if sorted(weights[k] for k in nonzero) != powers:
-        return weights, index, None, None
-    first, second = nonzero[0], None
-    if first + 1 < count and weights[first + 1] and rest[first + 1] == rest[first] + 1:
-        second = first + 1
+        return [], coded, None
+    second = 1 if count > 1 and rest[1] == rest[0] + 1 else None
     weights = [0] * count
-    weights[first] = 1
+    weights[0] = 1
     if second is not None:
         weights[second] = 2
     step = 4 if second is not None else 2
-    for k in nonzero:
+    for k in range(count):
         if not weights[k]:
             weights[k], step = step, step << 1
     entries: dict[int, str] = {}
     for row, code in enumerate(coded):
         bits = [(row >> (count - 1 - k)) & 1 for k in range(count)]
         entries[sum(w * b for w, b in zip(weights, bits, strict=True))] = code
-    return (
-        weights,
-        "".join(entries[at] for at in range(sum(weights) + 1)),
-        first,
-        second,
-    )
+    return weights, "".join(entries[at] for at in range(sum(weights) + 1)), second
 
 
 def _superstring(texts: list[str], width: int) -> str:
     """The shortest of three fixed strings holding every non-constant text."""
     need = set(texts) - {"0" * width, "1" * width}
-    if not need:
-        return ""
     found = [de_bruijn(width), _nonconstant_walk(width)]
     if len(need) <= 64:  # greedy merging is cubic, so only for few texts
         found.append(_greedy_superstring(sorted(need)))

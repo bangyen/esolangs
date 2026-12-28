@@ -36,5 +36,6 @@ ROUTES = {
     "constants": ("_constant", None),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "packed lookup": ("_packed_program", None),
+    "period decode": ("_period_program", None),
     "state walk": ("_walks", ()),
 }

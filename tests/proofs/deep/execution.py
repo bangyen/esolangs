@@ -54,6 +54,24 @@ SQRT_GROWTH = 1.75
 #: reads x1.59 and ``n T**(2/3)`` x1.79 at n=8, against ``T``'s x2.
 TWO_THIRDS_GROWTH = 1.9
 
+#: Most per-added-input growth a ``T**2`` Execution cell may show: ``T**2``
+#: reads x4 and ``n T**2`` x4.63 at n=5..9, against ``T**3``'s x8.
+QUADRATIC_GROWTH = 4.5
+
+#: Most per-added-input growth each Execution class may show; any other
+#: measured class is held to ``MAX_GROWTH``.
+BOUNDS = {
+    "poly n": POLY_GROWTH,
+    "sqrt T": SQRT_GROWTH,
+    "T**(2/3)": TWO_THIRDS_GROWTH,
+    "T log T": LOG_GROWTH,
+    "T**2": QUADRATIC_GROWTH,
+}
+
+#: Least growth a class must show, so each reading names one class: a
+#: ``T**2`` reading at or under the ``T log T`` bound overclaims the class.
+FLOORS = {"T**2": LOG_GROWTH}
+
 #: Rungs needed after the last route change before a ratio means anything,
 #: and the window the slope is fitted over. Five, because route-count
 #: wobble has no single period: an alternating cycle can read 1.14x then
@@ -260,7 +278,7 @@ def _step_growth(series: list[tuple[int, int]]) -> float | None:
 
 
 def _self_check() -> tuple[float, float, float]:
-    """Run the fit on known-linear, ``T log T`` and quadratic command series."""
+    """Run the fit on known-linear, ``T log T``, quadratic and cubic series."""
     window = list(range(5, 5 + WINDOW))
     linear = _growth([(n, 2**n) for n in window])
     linearithmic = _growth([(n, 2**n * n) for n in window])
@@ -269,7 +287,13 @@ def _self_check() -> tuple[float, float, float]:
     assert MAX_GROWTH < linearithmic <= LOG_GROWTH < quadratic, (
         f"T log T control read x{linearithmic}"
     )
-    assert quadratic > MAX_GROWTH, f"quadratic control read x{quadratic}"
+    assert LOG_GROWTH < quadratic <= QUADRATIC_GROWTH, (
+        f"quadratic control read x{quadratic}"
+    )
+    square = _growth([(n, n * 4**n) for n in window])
+    cubic_t = _growth([(n, 8**n) for n in window])
+    assert square > QUADRATIC_GROWTH, f"n T**2 control read x{square}"
+    assert cubic_t > QUADRATIC_GROWTH, f"T**3 control read x{cubic_t}"
     root = _growth([(n, n * 2 ** (n / 2)) for n in window])
     assert root <= SQRT_GROWTH < linear, f"n sqrt T control read x{root}"
     block = _growth([(n, n * 2 ** (2 * n / 3)) for n in window])
@@ -283,6 +307,43 @@ def _self_check() -> tuple[float, float, float]:
     assert hidden is not None
     assert hidden > STEP_GROWTH, f"hidden T step x{hidden}"
     return linear, linearithmic, quadratic
+
+
+def _verdict(row: Growth, growth: str) -> str:
+    """Why a reading breaks its declared Execution class, or ``""``.
+
+    ``unmeasured`` and an unread row are judged elsewhere.
+    """
+    if row.ratio is None or growth == "unmeasured":
+        return ""
+    bound = BOUNDS.get(growth, MAX_GROWTH)
+    if row.ratio > bound:
+        return f"x{row.ratio:.3f} at n={row.arity} ({row.commands} commands)"
+    floor = FLOORS.get(growth)
+    if floor is not None and row.ratio <= floor:
+        return (
+            f"x{row.ratio:.3f} at n={row.arity} is at most x{floor}, "
+            f"a looser class's bound: {growth} overclaims the class"
+        )
+    return ""
+
+
+def _class_check() -> None:
+    """``T**2`` takes a quadratic reading only: linear, T log T, cubic fail."""
+    window = list(range(5, 5 + WINDOW))
+    laws: tuple[tuple[str, Callable[[int], int], bool], ...] = (
+        ("T**2", lambda n: 4**n, True),
+        ("T", lambda n: 17 * 2**n, False),
+        ("T log T", lambda n: n * 2**n, False),
+        ("T**3", lambda n: 8**n, False),
+    )
+    for label, law, passes in laws:
+        row = Growth("control", _growth([(n, law(n)) for n in window]), 9)
+        why = _verdict(row, "T**2")
+        assert (not why) == passes, f"{label} read as T**2: {why or 'passes'}"
+    linear = Growth("control", _growth([(n, 2**n) for n in window]), 9)
+    assert "overclaims" in _verdict(linear, "T**2")
+    assert not _verdict(linear, "linear")
 
 
 def measure(
@@ -383,9 +444,10 @@ def main() -> int:
 
     lin, nlog, quad = _self_check()
     _noise_check()
+    _class_check()
     print(
         f"control: linear x{lin:.3f} inside, T log T x{nlog:.3f} inside only "
-        f"its own bound, quadratic x{quad:.3f} rejected\n"
+        f"its own bound, quadratic x{quad:.3f} inside only T**2's bound\n"
     )
 
     measured = [measure(key, name) for name, key in sorted(by_display.items())]
@@ -394,15 +456,7 @@ def main() -> int:
     poly = {
         row.generator for row in load_ledger().rows if row.execution_class == "poly n"
     }
-    root = {
-        row.generator for row in load_ledger().rows if row.execution_class == "sqrt T"
-    }
-    block = {
-        row.generator for row in load_ledger().rows if row.execution_class == "T**(2/3)"
-    }
-    log = {
-        row.generator for row in load_ledger().rows if row.execution_class == "T log T"
-    }
+    declared = {row.generator: row.execution_class for row in load_ledger().rows}
     # A cap or exception row has no asymptote, so it is excused when too few
     # rungs fall under its cap; one that measures is held to its class.
     unmeasured = {
@@ -445,7 +499,8 @@ def main() -> int:
     print(
         f"Execution contract: {len(measured)} generators, bound x{MAX_GROWTH}, "
         f"x{POLY_GROWTH} for poly n, x{SQRT_GROWTH} for sqrt T, "
-        f"x{TWO_THIRDS_GROWTH} for T**(2/3), x{LOG_GROWTH} for T log T\n"
+        f"x{TWO_THIRDS_GROWTH} for T**(2/3), x{LOG_GROWTH} for T log T, "
+        f"x{QUADRATIC_GROWTH} for T**2\n"
     )
     print(f"  {'generator':30s} {'growth':>7s} {'commands':>9s}  where")
     for row in sorted(measured, key=lambda r: -(r.ratio or 0)):
@@ -464,22 +519,7 @@ def main() -> int:
         for row in measured
         if row.error
         or (row.ratio is None and row.generator not in exempt)
-        or (
-            row.ratio is not None
-            and row.generator not in unmeasured
-            and row.ratio
-            > (
-                POLY_GROWTH
-                if row.generator in poly
-                else SQRT_GROWTH
-                if row.generator in root
-                else TWO_THIRDS_GROWTH
-                if row.generator in block
-                else LOG_GROWTH
-                if row.generator in log
-                else MAX_GROWTH
-            )
-        )
+        or _verdict(row, declared.get(row.generator, "linear"))
     ]
     xpass = sorted(
         row.generator
@@ -505,7 +545,7 @@ def main() -> int:
             detail = (
                 row.error or row.reason
                 if row.ratio is None
-                else f"x{row.ratio:.3f} at n={row.arity} ({row.commands} commands)"
+                else _verdict(row, declared.get(row.generator, "linear"))
             )
             print(f"  {row.generator}: {detail}")
         print(

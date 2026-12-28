@@ -48,6 +48,24 @@ def _reference(code: str) -> tuple[int, int, set[int]]:
     raise AssertionError("reference step cap")
 
 
+def _tested(table: str, bits: tuple[int, ...]) -> set[int]:
+    """Return the inputs the tree tests on the row ``bits``: halves that differ."""
+    tested: set[int] = set()
+    start = 0
+    for depth, bit in enumerate(bits):
+        size = len(table) >> depth
+        span = table[start : start + size]
+        if size == 1 or len(set(span)) == 1:
+            break
+        if span[: size // 2] != span[size // 2 :]:
+            tested.add(depth)
+            start += size // 2 * bit
+        else:
+            # Equal arms: the code runs the one-arm whatever the bit.
+            start += size // 2
+    return tested
+
+
 def check_boolean_tables() -> None:
     _check_constants()
     assert retrograde("0110") == esolangs.generate("Retrograde", "0110").source
@@ -58,7 +76,7 @@ def check_boolean_tables() -> None:
             assert evaluate_generated("Retrograde", table) == table
             if n == 3:
                 n3_source += len(esolangs.generate("Retrograde", table).source)
-    assert n3_source == 11209
+    assert n3_source == 10735
     from esolangs.languages.retrograde.descriptor import PAIR
     from esolangs.languages.retrograde.generator import _tree
 
@@ -74,7 +92,11 @@ def check_boolean_tables() -> None:
             source = "".join(filled)
             pointer, direction, tape = _reference(source)
             assert (pointer, direction) == (n, 1)
-            assert tuple(int(i in tape) for i in range(n)) == bits
+            # Each input the row's path tests, once at its depth, ends complemented;
+            # an untested one, ignored or past a constant span, keeps its bit.
+            assert tuple(int(i in tape) for i in range(n)) == tuple(
+                bit ^ (i in _tested(table, bits)) for i, bit in enumerate(bits)
+            )
             expected = str(int(pointer in tape))
             assert (
                 execute("Retrograde", source).unwrap().output == expected == table[row]

@@ -89,6 +89,27 @@ def test_chunks_answer_with_ignored_inputs(live: int) -> None:
             assert _run(source, " ".join(bits)).split()[0] == answer, row
 
 
+@pytest.mark.parametrize("pieces", ["", "S", "ST", "L", "SL", "STL"])
+def test_chunks_answer_with_each_piece_switched(pieces: str, monkeypatch) -> None:
+    """Every mix of the chunked route's pieces answers, the low index alone too.
+
+    The prototype once went wrong with the low index in depot 1 and the second
+    input off the stock loop (2026-12-28), a mix no shipped table takes.
+    """
+    from esolangs.languages.lorry import generator
+
+    monkeypatch.setattr(generator, "_SECOND_RIDES", "S" in pieces)
+    monkeypatch.setattr(generator, "_THRESHOLD", "T" in pieces)
+    monkeypatch.setattr(generator, "_WHICH_HOME", "L" in pieces)
+    for n in (8, 9, 13):
+        rng = random.Random(n)
+        table = "".join(rng.choice("01") for _ in range(1 << n))
+        source = _chunked(table, n, list(range(1, n + 1)))
+        for row in [0, (1 << n) - 1, *rng.sample(range(1 << n), 16)]:
+            bits = " ".join(f"{row:0{n}b}")
+            assert _run(source, bits).split()[0] == table[row], (n, row)
+
+
 @pytest.mark.parametrize("dropped", [2, 5])
 def test_chunked_lookup_drains_an_ignored_digit_depot(dropped: int) -> None:
     """An ignored input in a digit depot once added to a digit (179/4096 rows)."""

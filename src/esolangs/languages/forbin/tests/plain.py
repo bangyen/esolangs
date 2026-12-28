@@ -1,5 +1,7 @@
 """The simplest Forbin generator: a full tree of loops that run once or never."""
 
+from esolangs.languages.forbin.generator import mask_inputs
+
 
 def plain(table: str) -> str:
     names = "cdefghijklmnopqr"[: len(table).bit_length() - 1]
@@ -35,5 +37,7 @@ ROUTES = {
         ],
     ),
     "suffix masks": ("_mask_program", ...),
+    "suffix width race": ("_suffix_widths", lambda n: [mask_inputs(n)]),
     "state walk": ("machine", None),
+    "inline walk": ("_inline_walk", None),
 }

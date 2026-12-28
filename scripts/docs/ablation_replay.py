@@ -225,7 +225,8 @@ def parse_replay(language: str, data: dict[str, Any]) -> ReplayRecord:
 
 
 def _input_usage(result: ExecutionResult) -> tuple[int | None, ...]:
-    return result.input_position, result.input_reads, result.input_past_end
+    # No past_end: _observe bounds it at 1 both sides; position+reads catch a skip.
+    return result.input_position, result.input_reads
 
 
 def _remaining(deadline: float) -> float:

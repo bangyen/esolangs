@@ -12,7 +12,8 @@ A table with few equal subtables is stored twelve rows a register load instead,
 eight in its value and four in its jump (:func:`_marked`): n=12 random tables
 8,475 -> 4,991 chars (mean of three, 2026-12-26).  To ten inputs eight rows a load
 and a shorter decoder take less (:func:`_run_on`): n=8 random 839 -> 714 chars
-(2026-12-26).
+(2026-12-26); words loaded as differences from the first, registers by use and a
+halving where two counts meet then 714 -> 628 (2026-12-28).
 
 Where few states read the inputs one at a time, a block of lines a state
 walks them (:func:`_walked`): n=12 two adjacent ones 415 -> 156 chars
@@ -20,7 +21,7 @@ walks them (:func:`_walked`): n=12 two adjacent ones 415 -> 156 chars
 
 Size:
     O(T) characters: O(T/n) nodes, each jump naming a line in O(n) characters.
-    n=4 parity: 113 chars; n=10 random 1847: 1,754 chars.  Constants: 8n+6
+    n=4 parity: 113 chars; n=10 random 1847: 1,671 chars.  Constants: 8n+6
     through n=7, then 7n+13.
 """
 
@@ -86,20 +87,122 @@ def _branched(diagram: SubtreeDiagram, order: Sequence[int], n: int) -> str:
 def _marked(truth_table: str, inputs: list[int], n: int) -> str | None:
     """Load twelve rows a line, or None where the inputs are too few."""
     picks = min(len(inputs) // 3, 5)
-    return _banked(truth_table, inputs, n, picks, 15) if picks > 1 else None
+    return _banked(truth_table, inputs, n, picks) if picks > 1 else None
 
 
 def _run_on(truth_table: str, inputs: list[int], n: int) -> str | None:
     """Load eight rows a line, or None where the inputs are too few.
 
-    A bank runs on into a later one, whose first load finds its register full
-    and jumps to line 0, and that on to the row's word.
+    The last three inputs pick a bit of the row's word, the ``picks`` before
+    them the word, and the rest its bank.  Word 0 loads straight into
+    ``word`` and the others as their difference from it (mod 256), so the
+    pick adds one to ``word`` and word 0 needs no move.  A bank runs on into
+    a later one, whose first load finds ``word`` full and jumps to line 0,
+    and line 0, ``1 49 P``, loads register 1 the first time and then jumps
+    on to the pick.  A value whose register is taken loads the nearest free
+    one below or above and counts the rest.  The differences and the halving
+    rest on the interpreter's stated wrap mod 256 and its 256 registers
+    (interpreter.py, Decisions).
     """
     picks = min((len(inputs) - 5) // 2, 2)
-    return _banked(truth_table, inputs, n, picks, 0) if picks > 0 else None
+    if picks <= 0:
+        return None
+    words, below = 1 << picks, len(inputs) - 3 - picks
+    word, zero, shift, spare = 2, 4, 6, 8
+    # Registers by the lines that name them, odd ones from 5, 49 kept 0 for
+    # line 0: an input tested at depth d 2**d times and read once, a low one
+    # twice, an ignored one once; a bank register 2**below loads and a move.
+    uses = dict.fromkeys(range(n), 1)
+    for depth, at in [*enumerate(inputs[:below]), *enumerate(inputs[below:-3])]:
+        uses[at] = (1 << depth) + 1
+    uses |= dict.fromkeys(inputs[-3:], 2)
+    roles = [*(("bank", at) for at in range(1, words)), *(("in", at) for at in uses)]
+    roles.sort(
+        key=lambda role: -((1 << below) + 3 if role[0] == "bank" else uses[role[1]])
+    )
+    named = dict(zip(roles, (r for r in range(5, 256, 2) if r != 49), strict=False))
+    bank = [word, *(named["bank", at] for at in range(1, words))]
+    held = [named["in", at] for at in range(n)]
+    # What is not 0 while a bank loads.
+    taken = {1, 3, *bank, *held}
+    tested = [held[at] for at in inputs]
+    banks, pick, (upper, *low) = tested[:below], tested[below:-3], tested[-3:]
+    table = read_at(truth_table, inputs, n)
+    lines: list[str] = []
+
+    def on(key: _Key) -> _Branch[_Key]:
+        return "", key, key
+
+    def shifted(register: int, by: int) -> None:
+        lines.append(f"{register} 1 {len(lines) + 1 + by}")
+        lines.extend([f"{spare} {shift} -5"] * by)
+
+    def enter(key: _Key) -> _Branch[_Key] | None:
+        match key:
+            case "start", _:
+                # Register 1 equals register 49 only before anything is read.
+                return "1 49", ("pick", 1), ("read", 0)
+            case "read", _:
+                lines.append("3 48 0")
+                lines.extend(
+                    f"{at} {at} -3" if at < 10 else f"1 {at} -3" for at in held
+                )
+                return on(("load", table))
+            case "load", str(rows) if len(rows) > 8 << picks:
+                middle = len(rows) // 2
+                register = banks[len(inputs) - len(rows).bit_length() + 1]
+                return f"{register} 1", ("load", rows[:middle]), ("load", rows[middle:])
+            case "load", str(rows):
+                first, *rest = (int(rows[8 * at :][:8][::-1], 2) for at in range(words))
+                values = [first, *((value - first) % 256 for value in rest)]
+                for register, value in zip(bank, values, strict=True):
+                    up = next(d for d in count() if value + d not in taken)
+                    down = next(
+                        (
+                            d
+                            for d in range(1, min(up, value + 1))
+                            if value - d not in taken
+                        ),
+                        None,
+                    )
+                    if down is not None and (value - down or value <= 49):
+                        # From 0 the count compares with 49, which it never reaches.
+                        lines.append(f"{register} {value - down} 0")
+                        counter = 0 if value - down else 1
+                        lines.extend([f"{counter} {register} -5"] * down)
+                    else:
+                        lines.append(f"{register} {value + up} 0")
+                        lines.extend([f"0 {register} -4"] * up)
+                if not first:
+                    # The next bank would load over this 0.
+                    lines.append("1 3 0")
+                return None
+            case "pick", int(node) if node < words:
+                # Word 0 is in ``word`` already.
+                zero_side = ("upper", 0) if 2 * node == words else ("pick", 2 * node)
+                return (
+                    f"{pick[node.bit_length() - 1]} 1",
+                    zero_side,
+                    ("pick", 2 * node + 1),
+                )
+            case "pick", int(node):
+                lines.extend(_moved(bank[node - words], word, spare, len(lines)))
+                return on(("upper", 0))
+            case "upper", _:
+                # Registers 6 and 4 are both 0, so this loads 4.
+                lines.extend([f"{upper} 1 {len(lines) + 2}", f"{shift} {zero} 0"])
+                return on(("low", 0))
+        for by, register in zip((2, 1), low, strict=True):
+            shifted(register, by)
+        lines.append(f"{spare} {shift} -5")
+        lines.extend(_halved(word, zero, shift, spare, len(lines)))
+        return None
+
+    start: _Key = ("start", 0)
+    return _laid(lines, start, enter)
 
 
-def _banked(truth_table: str, inputs: list[int], n: int, picks: int, adds: int) -> str:
+def _banked(truth_table: str, inputs: list[int], n: int, picks: int) -> str:
     """Load the row's bank, a word a line and half of one in the line's jump.
 
     The last three inputs pick a word's row, the ``picks`` before them the word,
@@ -107,9 +210,8 @@ def _banked(truth_table: str, inputs: list[int], n: int, picks: int, adds: int) 
     are both 0, and jumps to ``c`` where ``a`` was marked first: the first 15
     lines, ``adds``, add 1 to ``word``, so ``c`` says how many run.  The marked half
     words are the bank's last third; a word before them is copied from its register.
-    Without ``adds`` there are no half words.
     """
-    words = -(-(2 << picks) // 3) if adds else 1 << picks
+    adds, words = 15, -(-(2 << picks) // 3)
     word, half, shift, spare = 2, 4, 6, 8
     # What is not 0 while a bank loads is odd, but for ``word``.
     odd = [register for register in range(5, 256, 2) if register != 49]
@@ -122,7 +224,7 @@ def _banked(truth_table: str, inputs: list[int], n: int, picks: int, adds: int) 
         tested[-3:],
     )
     table = read_at(truth_table, inputs, n)
-    lines = ["1 49 0", *[f"1 {word} -5"] * adds] if adds else []
+    lines = ["1 49 0", *[f"1 {word} -5"] * adds]
 
     def on(key: _Key) -> _Branch[_Key]:
         return "", key, key
@@ -142,9 +244,9 @@ def _banked(truth_table: str, inputs: list[int], n: int, picks: int, adds: int) 
         match key:
             case "start", _:
                 # Nothing is read yet the first time, so this goes on.
-                return f"{held[0]} 0", ("low", 0) if adds else ("pick", 1), ("read", 0)
+                return f"{held[0]} 0", ("low", 0), ("read", 0)
             case "read", _:
-                lines.extend(["3 48 0", "49 49 0"] if adds else _SETUP)
+                lines.extend(["3 48 0", "49 49 0"])
                 lines.extend(f"{at} {at} -3" for at in held)
                 return on(marks(1))
             case "mark", int(node):
@@ -167,12 +269,7 @@ def _banked(truth_table: str, inputs: list[int], n: int, picks: int, adds: int) 
                     line = 16 - (int(bits[::-1], 2) + 1) % 16 if bits else 0
                     lines.append(f"{register} {value + more} {line}")
                     lines.extend([f"0 {register} -4"] * more)
-                if adds:
-                    return on(("pick", 1))
-                if "1" not in rows[:8]:
-                    # The next bank would load over this 0.
-                    lines.append("1 3 0")
-                return None
+                return on(("pick", 1))
             case "pick", int(node) if node < 1 << picks:
                 zero, one = ("pick", 2 * node), ("pick", 2 * node + 1)
                 first = (2 * node + 1) << picks - node.bit_length()
@@ -205,6 +302,33 @@ def _low_bit(word: int, half: int, shift: int, spare: int, at: int) -> list[str]
     # Zero wraps round 256 steps to zero, here and in a copy.
     lines.extend(_moved(half, word, spare, at + len(lines)))
     return [*lines, f"1 3 {at}"]
+
+
+def _halved(word: int, zero: int, shift: int, spare: int, at: int) -> list[str]:
+    """Print bit ``shift - 1`` of ``word``, entered at line ``at``.
+
+    A round moves register 0 into ``word``, then counts ``word`` down and
+    register 0 up until they meet: met before the count down even, after it
+    odd, and register 0 holds the half while the meeting's load clears
+    ``word``.  The first round moves a 0, which wraps 256 times to nothing.
+    Register ``zero`` stays 0.
+    """
+    met, half = at + 4, at + 13
+    return [
+        f"{spare} {shift} -4",
+        f"{spare} 0 -4",
+        f"{spare} {word} -5",
+        f"{zero} 0 {at + 1}",
+        f"{word} 0 {at + 8}",
+        f"{shift} {zero} {at}",
+        *_LEAVES[0],
+        f"{spare} {word} -4",
+        f"{word} 0 {half}",
+        f"{shift} {zero} {at}",
+        *_LEAVES[1],
+        f"{spare} 0 -5",
+        f"1 3 {met}",
+    ]
 
 
 def _moved(source: int, target: int, spare: int, at: int) -> list[str]:

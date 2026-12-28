@@ -260,9 +260,10 @@ jobs:
 
   # The `by-hand` band: scaling, execution and workspace claims over every
   # generator, too slow per push.  Local seconds are linearity 110 (CPU),
-  # workspace 140 and execution 300, and runners are ~2.5x slower, so the two
-  # large proofs get a leg each; the third takes whatever is left, new proofs
-  # included.
+  # workspace 140, execution 300 and fractran 636 (2026-12-28, load ~24), and
+  # runners are ~2.5x slower, so the two large proofs get a leg each; fractran
+  # rides with workspace, the shortest leg (3:05 in run 52316134405); the third
+  # takes whatever is left, new proofs included.
   deep-proofs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -271,8 +272,8 @@ jobs:
       matrix:
         proofs:
           - "--only execution"
-          - "--only workspace"
-          - "--skip execution --skip workspace"
+          - "--only workspace --only fractran"
+          - "--skip execution --skip workspace --skip fractran"
     steps:
     - uses: actions/checkout@v7
       with:

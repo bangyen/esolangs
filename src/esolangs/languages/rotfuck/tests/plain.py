@@ -5,7 +5,7 @@ the cell between them that the ones before it lead to, and a 1 moves on by
 twice its place value.
 """
 
-from esolangs.languages.rotfuck.generator import _Builder, _parse
+from esolangs.languages.rotfuck.generator import _Builder, _parse, _unbias
 
 
 def plain(table: str) -> str:
@@ -29,4 +29,7 @@ ROUTES = {
     "byte index": ("_byte", "+" * 30000),
     "signed weights": ("signed_sums", ()),
     "held walk": ("held_walks", ()),
+    "carrier-free strip": ("_free", "+" * 30000),
+    # Every doubling ``++`` and the shipped unbias after them.
+    "signed Horner fix": ("_signs", lambda k: ((1,) * k, _unbias((1 << k) - 1, up=1))),
 }

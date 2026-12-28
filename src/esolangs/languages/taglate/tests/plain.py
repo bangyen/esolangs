@@ -25,4 +25,5 @@ ROUTES = {
     "packed leaves": ("_LEAF_INPUTS", 0),
     "weighted counts": ("signed_sums", ()),
     "state walk": ("walked_taglate", None),
+    "selected count": ("_selected", None),
 }

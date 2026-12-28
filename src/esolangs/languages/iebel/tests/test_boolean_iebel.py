@@ -1,6 +1,11 @@
 """Tests for the IEBEL Boolean generator."""
 
+import pytest
+
 import esolangs
+from esolangs.languages.iebel.generator import _halved
+from esolangs.languages.iebel.interpreter import _execute
+from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -44,3 +49,17 @@ def _check_constants() -> None:
                     assert written.bits == 266 + commands.bit_length() + n.bit_length()
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("IEBEL") == 23018
+
+
+@pytest.mark.parametrize(
+    "words", [range(0, 256, 15), pytest.param(range(256), marks=pytest.mark.slow)]
+)
+def test_the_halving_prints_each_bit(words: range) -> None:
+    """``_halved`` entered with ``shift`` at ``bit + 1`` prints that bit of ``word``."""
+    for value in words:
+        for bit in range(8):
+            lines = [f"2 {value} 0", "1 49 0", "3 48 0", *["8 6 -5"] * (bit + 1)]
+            lines += _halved(2, 4, 6, 8, len(lines))
+            io = ScriptedIO("")
+            _execute("\n".join(lines), io)
+            assert io.getvalue() == str(value >> bit & 1), (value, bit)

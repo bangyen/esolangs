@@ -62,4 +62,7 @@ ROUTES = {
     "two-answer blocks": ("_HELD", (2,)),
     "state walk": ("_walked", None),
     "named parts": ("_named", lambda units: units),
+    "one-entry symbols": ("_ONE_ENTRY", False),
+    "digits in Comp entries": ("_DIGIT_HELPERS", False),
+    "answers at 0's entry": ("_BINDERS", False),
 }

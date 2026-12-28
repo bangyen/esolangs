@@ -12,7 +12,7 @@ walks them (:mod:`.walk`): n=12 two adjacent ones 916 -> 217 chars
 (2026-12-26).
 
 Size:
-    O(T) dense, near 1.5 chars a row; n=10 random 1847: 1,716 chars, n=10
+    O(T) dense, near 1.5 chars a row; n=10 random 1847: 1,671 chars, n=10
     parity: 58 chars, n=10 and: 55 chars. Constants: zero n; one n + 3.
 """
 
@@ -103,25 +103,29 @@ def _walked_back(lookup: SignedSum, branched: int) -> TemplateLayout:
         parts += [SLOT, f"{flip}[{'>' * abs(weight)}]" if weight else ">"]
     for at in range(len(tail)):
         parts += [">" * (at > 0), SLOT]
-    parts.append(_arms(tail, table, "<" * stepped.count(0)).rstrip("<"))
+    parts.append(_arms(tail, table, "<" * stepped.count(0), last=True).rstrip("<"))
     return layout_fragments(parts)
 
 
-def _arms(tail: Sequence[int], table: str, lead: str) -> str:
+def _arms(tail: Sequence[int], table: str, lead: str, *, last: bool) -> str:
     """Return the walks past ``table``, from the last flag of ``tail``.
 
     A walk goes on off the left end, so the arm of a set flag halts in it.
+    Only the ``last`` arm, the one nothing follows, needs the closing ``<<<``:
+    any other arm's walk leaves the pointer on cell 2 or below, and every
+    piece after an arm starts with ``<``, which walks it off the left end.
     """
     if not tail:
-        return lead + "".join("<" + "*" * int(bit) for bit in table) + "<<<"
+        return lead + "".join("<" + "*" * int(bit) for bit in table) + "<<<" * last
     *rest, weight = tail
     back = "<" * bool(rest)
     if not weight:
-        return back + _arms(rest, table, lead)
+        return back + _arms(rest, table, lead, last=last)
     size = abs(weight)
     least, most = table[:-size], table[size:]
     clear, flagged = (least, most) if weight > 0 else (most, least)
-    return f"[{back}{_arms(rest, flagged, lead)}]{back}{_arms(rest, clear, lead)}"
+    inner = _arms(rest, flagged, lead, last=False)
+    return f"[{back}{inner}]{back}{_arms(rest, clear, lead, last=last)}"
 
 
 def _same_layout(template: str, plain: str, _layout: object) -> bool:

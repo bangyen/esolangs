@@ -50,7 +50,13 @@ Decisions:
     * A pop off the empty stack yields 0, ``g`` outside the grid pushes 0,
       ``p`` outside is ignored.
     * Values are 32-bit signed, the wiki's "32-bit elements"; past that
-      aborts.  The reference's C long varies by host.  Cells are bytes.
+      aborts.  The reference's C long varies by host.  Cells are bytes,
+      0 to 255, control characters and DEL included; only the characters
+      ``str.splitlines`` breaks a row at cannot be cells.  The page says
+      "a rectangular grid of ASCII characters", but bytes win: ``g`` reads
+      a cell back as 0 to 255 either way, the generator wrote cells at 128
+      to 255 before its byte grids added controls such as ESC, and a cell
+      that is no line break survives a file round trip.
     * Spaces past column 80 are no content: the wiki's FizzBuzz and short 99
       Bottles carry such padding.  Other content past 80x25 is refused, not
       truncated.

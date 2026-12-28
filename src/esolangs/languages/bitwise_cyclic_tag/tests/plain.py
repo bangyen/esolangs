@@ -18,9 +18,16 @@ def _every_input(_: str, n: int) -> list[int]:
     return list(range(n))
 
 
+def _three_lags(_: int) -> range:
+    return range(3)
+
+
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", _every_input),
     "blocks": ("_blocks", None),
     "shared weights": ("signed_sum", None),
+    "wrapped sums": ("_wrapped", None),
+    "alternating pads": ("_alternating", None),
+    "lags below D": ("_lags", _three_lags),
 }

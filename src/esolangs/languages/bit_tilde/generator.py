@@ -11,14 +11,17 @@ planted marks, one a group of blocks, the later ones step, and the last fold
 the block onto one cell (n=12 random 1847: 9,064 -> 7,743 chars, 2026-12-26).
 Blocks of eight or sixteen rows also race printing in place: the folded block
 is the print window, and a group's mark is its first sentinel (n=12 random
-1847: 7,743 -> 7,474 chars, 2026-12-26).
+1847: 7,743 -> 7,474 chars, 2026-12-26).  Such a block also races in row
+order, a set late input shifting the pointer onto its upper half
+(:func:`_shifted`), and a read in a block printed in place undoes its ones only
+in cells still in use (n=8 random 1847: 801 -> 723 chars, 2026-12-28).
 
 A table that at most 127 states answer races one loop that moves a one-hot state
 (:func:`_walked`; two adjacent ones at n=12: 32,651 -> 309 chars, 2026-12-26).
 Constants drain the read window and print from the untouched next one.
 
 Size:
-    O(T) cells, nine per eight rows; n=10 random 1847: 2,216 chars, n=10 and:
+    O(T) cells, nine per eight rows; n=10 random 1847: 2,122 chars, n=10 and:
     233 chars. A counted walk over m interchangeable essential inputs is
     24m+63 characters and 1 a one output; an ignored input is 3, or 16 and
     1 each after the last essential one. Constants: n+17+9b characters and commands,
@@ -60,6 +63,10 @@ def bit_tilde(truth_table: str) -> str:
     ]
     if (found := machine(truth_table, STATES)) is not None:
         programs.append(_walked(found, n))
+    # Or the block lies in row order and a set input shifts the pointer.
+    programs += [
+        _shifted(weights, table, low) for low in (3, 4) if 2 << low < len(table)
+    ]
     return min(programs, key=len)
 
 
@@ -113,6 +120,15 @@ def _counted(weights: Sequence[int], outputs: str) -> str:
 #: Read into the seven cells left of the sentinel, undo the digit's two ones
 #: there and leave the bit on the sentinel.
 _READ = "<<<<<<<)>>~>~>>>>"
+#: A block printed in place keeps only the cells still in use: before the
+#: last input none (its ones lie in cells 4 and 5 left of the sentinel, which
+#: :data:`_IN_PLACE` clears), before the one ahead of it cell 4 alone (cell 5 is
+#: outside the four cells the fold of two rows uses).
+_LIVE_READS = {1: "<<<<<<<)>>>>>>>", 2: "<<<<<<<)>>>~>>>>"}
+#: Cells left of the first block of :func:`_shifted`: its pointer ends up to
+#: seven cells left of the sentinel and prints the eight cells left of that,
+#: so nothing reaches left of where the program starts (the page names no edge).
+_PAD = 6
 
 
 def _planted_block(rows: str) -> list[int]:
@@ -137,8 +153,24 @@ def _select(half: int) -> str:
     return code + ">" * at
 
 
+def _shifted(weights: Sequence[int], table: str, low: int) -> str:
+    """Print a block in place, its rows in order, a set late input moving on.
+
+    Row ``r`` of a block is the cell ``r + 1`` left of the sentinel.  An input
+    with ``h`` rows left picks the upper half by stepping ``h`` cells left and
+    clearing the cell there, the last row of the lower half, so the loop ends on
+    it as the new sentinel; a 0 keeps the lower half.
+    """
+    return _blocks(weights, table, low, in_place=True, shifted=True)
+
+
 def _blocks(
-    weights: Sequence[int], table: str, low: int, *, in_place: bool = False
+    weights: Sequence[int],
+    table: str,
+    low: int,
+    *,
+    in_place: bool = False,
+    shifted: bool = False,
 ) -> str:
     """Pick a block of ``2**low`` rows by running to marks, then stepping.
 
@@ -154,6 +186,8 @@ def _blocks(
     group's mark is its first block's sentinel, which a run stops on and clears.
     The folded block is the print window, its answer the low bit once the rest
     of the block is cleared and offsets 2 and 3 set (:data:`_IN_PLACE`).
+    ``shifted`` plants the rows as they are and moves the pointer instead
+    (:func:`_shifted`).
     """
     kept = sum(map(bool, weights))
     steps = kept - low
@@ -165,12 +199,17 @@ def _blocks(
     head = 2 * apart + 9
     cells = [3, 4, 8, apart + 3, apart + 4, apart + 9, head]
     if in_place:
-        head, cells = 0, []
+        head, cells = _PAD * shifted, []
     for group in reversed(range(groups)):
         for index in reversed(range(size)):
             head += stride
             at = (group * size + index) << low
-            planted = _planted_block(table[at : at + stride - 1])
+            block = table[at : at + stride - 1]
+            planted = (
+                [1 + row for row, bit in enumerate(block) if bit == "1"]
+                if shifted
+                else _planted_block(block)
+            )
             cells += [head - cell for cell in reversed(planted)]
         if in_place:
             cells += [head] * bool(group)
@@ -191,7 +230,9 @@ def _blocks(
         rows //= 2
         blocks = rows >> low
         if not blocks:
-            parts.append(f"{_READ}{{{_select(rows)}}}")
+            read = _LIVE_READS.get(rows, _READ) if in_place else _READ
+            fold = f"{'<' * rows}{{~}}" if shifted else _select(rows)
+            parts.append(f"{read}{{{fold}}}")
             continue
         jump = "~".join([run] * (blocks // size)) or "<" * (stride * blocks)
         # A run stops on a mark slot, a stride right of the group's first block.

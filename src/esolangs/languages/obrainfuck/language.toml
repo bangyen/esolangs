@@ -15,7 +15,7 @@ folding_constant = "a constant span of zeros is cells the head steps over, trimm
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a row a cell, laid on the tape, each input moving the head by its place, or two rows a cell in groups, the first inputs counting strides to a group and the later ones picking a cell and its row; a table few weighted sums settle keeps an answer a sum, and one few states answer is a loop over the inputs"
+qualification = "a row a cell, laid on the tape, each input moving the head by its place, or two rows a cell in groups, the first inputs counting strides to a group and the later ones picking a cell and its row; a table few weighted sums settle keeps an answer a sum, and one few states answer is a loop over the inputs; a sum may also be read with its weight-1 inputs straight onto the cells its walk lands on, or a run of halving weights as one doubling chain, both O(n) reads and a walk of under 256 strides; constants may be added by a loop that runs until its helper wraps past 0"
 
 
 [ablations]
@@ -26,18 +26,18 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "61512427177c2f1b32cf56ab636b478d8f89e279"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 143, after = 94, unit = "chars" }
+source = { before = 143, after = 82, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-notes = "The answers are indexed by a sum that few values settle (generation.projection.signed_sums): a raw input is added its weight over, a negative one taken off, and the offset takes the 48s off at once, while the index fits a byte. 0.735 of the size over the 12 benchmark tables, five of them shorter."
+notes = "The answers are indexed by a sum that few values settle (generation.projection.signed_sums): a raw input is added its weight over, a negative one taken off, and the offset takes the 48s off at once, while the index fits a byte. 0.735 of the size over the 12 benchmark tables, five of them shorter. The 2026-12-28 pieces (byte_wraps, landing_cells, shared_tail) moved it to 82."
 
 [ablations.interleaved_scratch_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1413, unit = "chars" }
+source = { value = 1372, unit = "chars" }
 rows = [0, 49, 151, 488, 846, 1023]
 budget = 30
 band = "fast"
@@ -50,14 +50,53 @@ notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 ch
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 6549, after = 4800, unit = "chars" }
+source = { before = 6549, after = 4754, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-notes = "The whole table is written out, two rows a cell, an empty cell a group. The first inputs count strides to a group, the next pick a cell of it by moving the head as far right as the cell lies from the group's left end, in cells cleared on the way, so one fixed distance copies it over. An entry costs its cell and one move, 1.03 chars a row at n=12 against 1.13. It replaces a chunk of cells rewritten in place between two counters (n=12 random 1847: 5,613): three random tables at n=12 5,620, 5,599 and 5,589 -> 4,817, 4,850 and 4,848, n=14 0.896, the 12 benchmark tables 0.889 / 0.897 / 0.911 at n=8 / 10 / 12, no table longer. The count is carried a stride at a time, so steps grow: the worst row takes 158,788 at n=12. Seven inputs summed would save 127 chars more there for 324,248 steps, still climbing faster than the table up to n=11. 4,602 rows at n=2 to 14 right, ignored inputs among them; with 01 stored as 10 is, 854 are wrong. Offline search found no shorter loop that drops a group's cells one by one, up to three loops (notes/obf-delete/)."
+notes = "The whole table is written out, two rows a cell, an empty cell a group. The first inputs count strides to a group, the next pick a cell of it by moving the head as far right as the cell lies from the group's left end, in cells cleared on the way, so one fixed distance copies it over. An entry costs its cell and one move, 1.03 chars a row at n=12 against 1.13. It replaces a chunk of cells rewritten in place between two counters (n=12 random 1847: 5,613): three random tables at n=12 5,620, 5,599 and 5,589 -> 4,817, 4,850 and 4,848, n=14 0.896, the 12 benchmark tables 0.889 / 0.897 / 0.911 at n=8 / 10 / 12, no table longer. The count is carried a stride at a time, so steps grow: the worst row takes 158,788 at n=12. Seven inputs summed would save 127 chars more there for 324,248 steps, still climbing faster than the table up to n=11. 4,602 rows at n=2 to 14 right, ignored inputs among them; with 01 stored as 10 is, 854 are wrong. Offline search found no shorter loop that drops a group's cells one by one, up to three loops (notes/obf-delete/). The 2026-12-28 byte_wraps and shared_tail moved it (4,800 -> 4,754)."
+
+[ablations.byte_wraps_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1413, after = 1372, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
+notes = "Every added constant also races a loop that runs until its helper wraps past 0 (_wrap_forms): `>-[<->-----]<+++` takes 48 off in 16 chars against 21 for `>++++++[<-------->-]<`, a helper, a pass's step and a pass's add each from a fixed range of -12..12. The reads, the prints, the offsets, the chain places, the constants and the walk's print all use it. It is a minimum over more forms, so no program grows. Switched off alone, with the other three pieces on: random n=8 0.980 (full against without), n=10 0.989, n=12 0.996, n=14 0.999; 12 tables 0.956 / 0.972 / 0.967 at n=8 / 10 / 12; off, the guard's constant one at n=5 grows 27.3%. Witness off: 1,387. With landing_cells, shared_tail and horner_chains against main: random n=8 0.931 (48 of 48 shorter), n=10 0.971, n=12 0.990, n=14 0.997; 12 tables 0.888 / 0.898 / 0.890 at n=8 / 10 / 12, all 36 shorter; guard n=5..12 every program shorter (worst 0.995). Every row of every changed program at n<=8 (24,000 rows) and 128 sampled a table set at n=9..14 (1,152) read every input, 0 wrong. Control: the wrap forms one off except for the 48s fails 326 of the 12 tables' 3,072 rows at n=8. Prototype: notes/size-round-26/obrainfuck/."
+
+[ablations.landing_cells_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+witness = { arity = 8, rule = "majority" }
+source = { before = 143, after = 92, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 15, 31, 127, 240, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
+notes = "A sum races a third spelling (_landed): each weight-1 input is read raw straight onto a new cell two right, where the walk lands, so its 48 and its bit join the count the walk carries down with no move loop; any other weight is read on the cell above the top landing cell and moved into it. The offset is a formula, the sum is tried as it is and negated (outputs reversed), and the candidate is dropped when the set of every count a cell's inputs can bring is 0 modulo 256 somewhere, which would stop the walk early. Switched off alone: random tables unchanged; 12 tables 0.945 / 0.936 / 0.935 at n=8 / 10 / 12; off, the guard's majority at n=11 grows 55.7%. Witness off: 121. Control: the landing cells' -1s left out of the offset after the check fails 1,586 of majority n=12's 4,096 rows."
+
+[ablations.shared_tail_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1413, after = 1372, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
+notes = "The groups' last input is taken off its pair cell raw, and one loop on the zero cell right of the answer (_SHARED_TAIL, `>-[<+<+>>-----]<--<-`, the shortest of a fixed form over a fixed range) leaves 49 in the answer cell and 50 in the pair cell, so the decode drops its `+<` and the print its 48: 20 chars against about 38. It replaces the old tail outright. Switched off alone: random n=8 0.968, n=10 0.988, n=12 0.997, n=14 0.999; 12 tables 0.988 / 0.995 / 0.999; off, the guard's prime at n=6 grows 7.5%. Witness off: 1,388. Control: the pair cell left at 51 fails 6,144 of random n=8's 12,288 rows."
 
 [evidence]
 version = 1
@@ -65,7 +104,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 76
+size = 63
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -74,7 +113,7 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1413
+size = 1372
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -107,14 +146,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 976, "1" = 994, "2" = 994, "3" = 1020, "4" = 994, "5" = 1020, "6" = 1020, "7" = 1054 }, source_units = 93 }
-"00001100" = { commands_by_row = { "0" = 687, "1" = 689, "2" = 713, "3" = 715, "4" = 679, "5" = 681, "6" = 697, "7" = 699 }, source_units = 58 }
-"00110110" = { commands_by_row = { "0" = 911, "1" = 945, "2" = 883, "3" = 901, "4" = 945, "5" = 987, "6" = 901, "7" = 927 }, source_units = 73 }
-"0110" = { commands_by_row = { "0" = 594, "1" = 620, "2" = 586, "3" = 604 }, source_units = 59 }
-"01101001" = { commands_by_row = { "0" = 917, "1" = 943, "2" = 909, "3" = 927, "4" = 943, "5" = 977, "6" = 927, "7" = 953 }, source_units = 87 }
-"0110100110010110" = { commands_by_row = { "0" = 1102, "1" = 1136, "2" = 1086, "3" = 1112, "4" = 1136, "5" = 1178, "6" = 1112, "7" = 1146, "8" = 1086, "9" = 1112, "10" = 1078, "11" = 1096, "12" = 1112, "13" = 1146, "14" = 1096, "15" = 1122 }, source_units = 76 }
-"1101001101101101" = { commands_by_row = { "0" = 1389, "1" = 1439, "2" = 1329, "3" = 1363, "4" = 1493, "5" = 1559, "6" = 1401, "7" = 1451, "8" = 1329, "9" = 1363, "10" = 1301, "11" = 1319, "12" = 1401, "13" = 1451, "14" = 1341, "15" = 1375 }, source_units = 105 }
-"11111110" = { commands_by_row = { "0" = 976, "1" = 994, "2" = 994, "3" = 1020, "4" = 994, "5" = 1020, "6" = 1020, "7" = 1054 }, source_units = 93 }
+"00000001" = { commands_by_row = { "0" = 4636, "1" = 4673, "2" = 4665, "3" = 4710, "4" = 4657, "5" = 4702, "6" = 4694, "7" = 4747 }, source_units = 66 }
+"00001100" = { commands_by_row = { "0" = 1126, "1" = 1126, "2" = 1155, "3" = 1155, "4" = 1118, "5" = 1118, "6" = 1139, "7" = 1139 }, source_units = 47 }
+"00110110" = { commands_by_row = { "0" = 1296, "1" = 1330, "2" = 1268, "3" = 1286, "4" = 1330, "5" = 1372, "6" = 1286, "7" = 1312 }, source_units = 68 }
+"0110" = { commands_by_row = { "0" = 1128, "1" = 1157, "2" = 1120, "3" = 1141 }, source_units = 49 }
+"01101001" = { commands_by_row = { "0" = 4637, "1" = 4674, "2" = 4666, "3" = 4711, "4" = 4658, "5" = 4703, "6" = 4695, "7" = 4748 }, source_units = 67 }
+"0110100110010110" = { commands_by_row = { "0" = 1779, "1" = 1824, "2" = 1755, "3" = 1792, "4" = 1816, "5" = 1869, "6" = 1784, "7" = 1829, "8" = 1763, "9" = 1800, "10" = 1747, "11" = 1776, "12" = 1792, "13" = 1837, "14" = 1768, "15" = 1805 }, source_units = 63 }
+"1101001101101101" = { commands_by_row = { "0" = 2314, "1" = 2367, "2" = 2254, "3" = 2291, "4" = 2418, "5" = 2487, "6" = 2326, "7" = 2379, "8" = 2254, "9" = 2291, "10" = 2226, "11" = 2247, "12" = 2326, "13" = 2379, "14" = 2266, "15" = 2303 }, source_units = 87 }
+"11111110" = { commands_by_row = { "0" = 4636, "1" = 4673, "2" = 4665, "3" = 4710, "4" = 4657, "5" = 4702, "6" = 4694, "7" = 4747 }, source_units = 66 }
 
 [audits]
 trick_prototype = 2026-11-27

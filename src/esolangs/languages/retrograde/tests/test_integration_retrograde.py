@@ -25,12 +25,12 @@ def test_language_contract(monkeypatch: pytest.MonkeyPatch) -> None:
         source = language.instantiate(template, (1,) * n)
         vm = make_vm(language.name, source)
         steps = 0
-        for _ in range(12 * n + 1):
+        for _ in range(11 * n + 1):
             if vm.halted:
                 break
             vm.step()
             steps += 1
         assert vm.halted
-        assert steps == 12 * n
+        assert steps == 11 * n
         assert vm.ptr == n
         assert vm.output == "1"

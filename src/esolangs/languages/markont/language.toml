@@ -8,6 +8,8 @@ folding_ignored_read = "the inputs are the digits of prices in input order: thos
 
 [deep_arities]
 # Eight rows a bid through n=14, about 3.0 steps a bid (1,267,552 at n=12 dense).
+# At 13, parity reads x1.99 from n=5 and dense x2.06 from n=4 (2,447,940); a
+# step slices one price level, so both took 93 + 166 s (2026-12-28), not 1,844.
 execution = 13
 
 [curation]

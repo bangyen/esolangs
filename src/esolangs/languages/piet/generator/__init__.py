@@ -8,7 +8,7 @@ the inputs decides the table, one comparison or one remainder reads the answer
 end (:mod:`..ring`).
 
 Size:
-    O(T) codels; n=10 random 1847: 1,017 codels, n=10 parity: 54 codels,
+    O(T) codels; n=10 random 1847: 1,005 codels, n=10 parity: 54 codels,
     n=10 and: 56 codels.  Two adjacent ones: 78 codels at any n from 5.
     n=8 majority: 40 codels (scale 1).
     Constants use 4n+6-2b codels (scale 1), 2n+3-b steps and
@@ -37,7 +37,8 @@ def _default(table: str) -> Raster:
     default = _generate(table)
     n = _validate_truth_table(table)
     if essential := essential_inputs(table, n):
-        found = laned(table, essential, n)
+        # Lanes that cannot be smaller are not laid out.
+        found = laned(table, essential, n, _codels(default))
         default = min(default, found or default, key=_codels)
     return ringed(table, n, _codels(default)) or default
 

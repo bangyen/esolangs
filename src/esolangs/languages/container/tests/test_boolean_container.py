@@ -146,9 +146,12 @@ def test_balance_admits_blocks_from_four_inputs(monkeypatch) -> None:
 def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -> None:
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
     table = "".join(str(row.bit_count() & 1) for row in range(256))
-    # The state walk draws smaller still.
+    # The state walk and the period decode (124, 552, 12) draw smaller still.
     monkeypatch.setattr(boolean, "_walks", lambda *_: [])
+    full = esolangs.generate("Container", table, balance=True).source
+    monkeypatch.setattr(boolean, "_period_program", lambda *_: None)
     balanced = esolangs.generate("Container", table, balance=True).source
+    assert balance_score(full) == (124, 552, 12)
     assert balance_score(balanced) == (154, 770, 12)
     assert _evaluate("Container", balanced, inputs=8) == table
     from esolangs.languages.container.interpreter import _Machine
@@ -235,7 +238,9 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert io.getvalue() == bit
             assert steps == 2 * n
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Container") == 45617
+    assert (
+        three_input_corpus_size("Container") == 45615
+    )  # 45617 before the period decode
 
 
 @pytest.mark.parametrize("n", [2, 4, 6])

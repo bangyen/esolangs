@@ -6,9 +6,12 @@ the pair is an if and an else (:func:`_tree`).
 
 From two inputs the last bits can first compute each distinct suffix mask once,
 so one item of a list supplies several rows; a loop over the list counts the other
-inputs down to the row's item (:func:`_mask_program`).  A table that few
-states answer (:mod:`esolangs.generation.machine`) reads an input and steps the
-state in a loop (:func:`_walk`).  The shortest program wins.
+inputs down to the row's item (:func:`_mask_program`), at each suffix width from
+2 to 6 (:func:`_suffix_widths`).  A table that few states answer
+(:mod:`esolangs.generation.machine`) reads an input and steps the state in a
+loop (:func:`_walk`), or steps it inline, one multiple assignment an input value
+in binary, thermometer or one-hot cells (:func:`_inline_walk`).  The shortest
+program wins.
 
 Size:
     O(T) characters;
@@ -63,16 +66,21 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     """
     n = _validate_truth_table(truth_table)
     programs = []
-    suffix = mask_inputs(n)
+    widths = _suffix_widths(n)
     for used in readings(truth_table, n):
         weights, table = input_weights(truth_table, n, essential=used)
         programs.append(_tree(weights, table))
         if width is not None:
             programs.append(_tree(weights, table, inline=True))
-        if len(table) >= 1 << suffix:
-            programs.append(_mask_program(weights, table, suffix))
+        programs.extend(
+            _mask_program(weights, table, suffix)
+            for suffix in widths
+            if len(table) >= 1 << suffix
+        )
     if (found := machine(truth_table)) is not None:
         programs.append(_walk(found, n))
+        if (inline := _inline_walk(found, n)) is not None:
+            programs.append(inline)
     if constant_span_test(truth_table)(0, len(truth_table)):
         programs.append(_constant(truth_table[0], n))
     if width is not None:
@@ -146,19 +154,25 @@ def _times(passes: int) -> str:
     return f"for _:({','.join('*' * (passes // 2) + '0' * (passes % 2))})"
 
 
+def _binary_codes(found: Machine) -> list[str]:
+    """Return each state's cells: its answer, then its rank among the same answer."""
+    ranked: Counter[bool] = Counter()
+    ranks = []
+    for answer in map(bool, found.answers):
+        ranks.append((answer, ranked[answer]))
+        ranked[answer] += 1
+    width = 1 + (max(ranked.values()) - 1).bit_length()
+    return [f"{answer:d}" + f"{rank:0{width}b}"[1:] for answer, rank in ranks]
+
+
 def _states(found: Machine, x: str, names: Iterator[str]) -> tuple[list[str], str, str]:
     """Return the cells holding a machine's state, its start and its step.
 
     The first cell is the answer.  The step branches on ``x`` and the cells and
     returns from each leaf, so it is a function's body.
     """
-    ranked: Counter[bool] = Counter()
-    ranks = []
-    for answer in map(bool, found.answers):
-        ranks.append((answer, ranked[answer]))
-        ranked[answer] += 1
-    cells = list(islice(names, 1 + (max(ranked.values()) - 1).bit_length()))
-    code = [f"{answer:d}" + f"{rank:0{len(cells)}b}"[1:] for answer, rank in ranks]
+    code = _binary_codes(found)
+    cells = list(islice(names, len(code[0])))
     tested = [x, *cells]
     moves = {
         f"{bit}{code[state]}": code[to]
@@ -193,6 +207,139 @@ def _walk(found: Machine, n: int) -> str:
     )
 
 
+#: A copy map spells a cell's next value as a literal or another cell, maybe negated.
+_Copy = str | tuple[int, int]
+
+
+def _encodings(found: Machine) -> list[list[tuple[int, ...]]]:
+    """Return the fixed list of state encodings an inline walk tries.
+
+    Binary is :func:`_states`' code; in the thermometer cell ``j`` is whether
+    the state is ``j`` or more, and in one-hot whether it is ``j``.
+    """
+    states = range(len(found.answers))
+    binary = [tuple(map(int, code)) for code in _binary_codes(found)]
+    thermometer = [tuple(int(s >= j) for j in states[1:]) for s in states]
+    one_hot = [tuple(int(s == j) for j in states) for s in states]
+    return [binary, thermometer, one_hot]
+
+
+def _copy_map(
+    codes: list[tuple[int, ...]], moves: Sequence[int | None]
+) -> list[_Copy] | None:
+    """Return each cell's next value under ``moves``, or ``None`` if one is no copy.
+
+    A cell that every defined move sets alike is that literal; otherwise it is
+    the first cell, itself first, whose value or complement it takes on every move.
+    """
+    pairs = [(state, to) for state, to in enumerate(moves) if to is not None]
+    cells = range(len(codes[0]))
+    spelt: list[_Copy] = []
+    for cell in cells:
+        want = [codes[to][cell] for _, to in pairs]
+        if all(value == 0 for value in want):
+            spelt.append("0")
+            continue
+        if all(value == 1 for value in want):
+            spelt.append("1")
+            continue
+        found = next(
+            (
+                (other, negated)
+                for other in sorted(cells, key=lambda other: other != cell)
+                for negated in (0, 1)
+                if all(
+                    codes[state][other] ^ negated == value
+                    for (state, _), value in zip(pairs, want, strict=True)
+                )
+            ),
+            None,
+        )
+        if found is None:
+            return None
+        spelt.append(found)
+    return spelt
+
+
+def _inline_walk(found: Machine, n: int) -> str | None:
+    """Return the walk with its step inline in the read loop, or ``None``.
+
+    The page's range loop ``1..0`` "doesn't run at all, which can be used for if
+    statements", so ``for _:1..x`` and ``for _:x..0`` are an if and an else; under
+    each, one multiple assignment steps every cell at once, since the page assigns
+    "in the same way Python does it": each right-hand side reads the cells before
+    the step.  The loop over the inputs is :func:`_times`' list of ``*``, which
+    "are like wildcards, looping through all possible values".  The shortest of
+    the encodings whose steps are copy maps wins.
+    """
+    programs = [_inline_program(found, codes, n) for codes in _encodings(found)]
+    return min((p for p in programs if p is not None), key=len, default=None)
+
+
+def _inline_program(found: Machine, codes: list[tuple[int, ...]], n: int) -> str | None:
+    """Return the inline walk in one encoding, or ``None`` if a step is no copy map.
+
+    The answer is a cell, stored complemented where it reads the answer negated;
+    cells the answer does not depend on are dropped.
+    """
+    steps = [_copy_map(codes, row) for row in found.moves]
+    known = [state for state, answer in enumerate(found.answers) if answer is not None]
+    answer = next(
+        (
+            (cell, negated)
+            for cell in range(len(codes[0]))
+            for negated in (0, 1)
+            if all(codes[s][cell] ^ negated == found.answers[s] for s in known)
+        ),
+        None,
+    )
+    if None in steps or answer is None:
+        return None
+    maps = [step for step in steps if step is not None]
+    flip = [0] * len(codes[0])
+    flip[answer[0]] = answer[1]
+    keep = {answer[0]}
+    while (
+        more := {
+            copy[0]
+            for step in maps
+            for cell in keep
+            if isinstance(copy := step[cell], tuple)
+        }
+        - keep
+    ):
+        keep |= more
+    cells = sorted(keep)
+    names = _forbin_names()
+    junk, x = islice(names, 2)
+    name = {cell: next(names) for cell in cells}
+
+    def spell(cell: int, copy: _Copy) -> str:
+        if isinstance(copy, str):
+            return str(int(copy) ^ flip[cell])
+        other, negated = copy
+        return "!" * (negated ^ flip[cell] ^ flip[other]) + name[other]
+
+    zero, one = (
+        ",".join(name[c] for c in moved)
+        + "="
+        + ",".join(spell(c, step[c]) for c in moved)
+        if (moved := [c for c in cells if step[c] != (c, 0)])
+        else ""
+        for step in maps
+    )
+    start = [str(codes[found.start][cell] ^ flip[cell]) for cell in cells]
+    initial = start[0] if len(set(start)) == 1 else ",".join(start)
+    branches = (f"for _:1..{x}{{{one}}}" if one else "") + (
+        f"for _:{x}..0{{{zero}}}" if zero else ""
+    )
+    return (
+        f"main{{{','.join(name[c] for c in cells)}={initial};"
+        f"{_times(n)}{{{_bytes([x], junk)};{branches}}}"
+        f"out 0,0,1,1,0,0,0,{name[answer[0]]};}}"
+    )
+
+
 def _wrapped(program: str, width: int) -> str:
     """Wrap grammar tokens, keeping names and ``..`` whole."""
     tokens = re.findall(r"[A-Za-z_][A-Za-z_0-9]*|\.\.|[^\s]", program)
@@ -223,6 +370,11 @@ def _reads(registers: Sequence[str], junk: str, reader: str) -> str:
         f"main{{{','.join(registers)}=({reader} 0);"
     )
     return min(inline, called, key=len) if reader else inline
+
+
+def _suffix_widths(n: int) -> range:
+    """Return the suffix widths raced: 2 to min(6, n-1), and :func:`mask_inputs`'s."""
+    return range(2, max(mask_inputs(n), min(6, n - 1)) + 1)
 
 
 def mask_inputs(n: int) -> int:
@@ -316,6 +468,12 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
 
     prefix = list(islice(names, len(values).bit_length() - 1))
     entry = next(names)
+    # ``opposite`` keeps its name when no mask reads it, so the names after it hold.
+    if not any(
+        re.search(rf"(?<![A-Za-z_]){opposite}(?![A-Za-z_0-9])", part)
+        for part in [*setup[1:], *references.values()]
+    ):
+        setup = setup[1:]
     # Each pass takes one off the prefix, last bit first: a bit that turns 1
     # borrows from the next, and the pass that borrows from all is the row's.
     borrows = "".join(f"{bit}=!{bit};for _:1..{bit}{{" for bit in reversed(prefix))

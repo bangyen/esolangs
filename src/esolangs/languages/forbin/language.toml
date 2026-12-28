@@ -6,21 +6,21 @@ backlinks = 5
 admitted = 2026-08-14T11:00:53-04:00
 
 [catalogue]
-sharing_exempt = "a mask is defined once however often the list names it, but the list keeps an item a prefix row, so a repeated quarter saves only definitions; since masks of equal halves and complements cost none (2026-12-27), repeated/distinct is 0.94 to 1.00 at n=4 to 11 (0.886 at n=5 before)"
+sharing_exempt = "a mask is defined once however often the list names it, but the list keeps an item a prefix row, so a repeated quarter saves only definitions; since masks of equal halves and complements cost none (2026-12-27), repeated/distinct is 0.90 to 1.00 at n=4 to 11 (0.886 at n=5 before; 0.952 at n=4 before the inline walk, 0.901 since, 2026-12-28)"
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, a mask of equal halves its half and a complement negated, and a loop over a list of them counts the other inputs down to the one that answers; a loop reads an input and steps a small machine's state"
+qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, a mask of equal halves its half and a complement negated, and a loop over a list of them counts the other inputs down to the one that answers; a loop reads an input and steps a small machine's state, in a function or inline as one multiple assignment an input value"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 125 }
-"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 106 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 81 }
+"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 102 }
 "00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 125 }
-"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 12, "3" = 12 }, source_units = 99 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 126 }
-"0110100110010110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 150 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 80 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 82 }
+"0110100110010110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 17, "9" = 17, "10" = 17, "11" = 17, "12" = 17, "13" = 17, "14" = 17, "15" = 17 }, source_units = 82 }
 "1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 156 }
-"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 125 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 81 }
 
 [schemes]
 folds_without_tree = true
@@ -118,7 +118,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 106 }
+source = { unit = "chars", value = 102 }
 scale = 1
 budget = 10
 band = "fast"
@@ -140,14 +140,14 @@ notes = "Two column assignments per suffix level compute each mask once, and an 
 [ablations.looped_reads_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 158, unit = "chars" }
+source = { value = 88, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.forbin.generator:forbin_request"
-notes = "An input cost 20 characters of the opening assignment and a call; a loop over a list of stars reads them for one an input, stepping a small machine's state. Without the walk the 12 benchmark tables are 1.53 times as long, 6 of them shorter with it."
+notes = "An input cost 20 characters of the opening assignment and a call; a loop over a list of stars reads them for one an input, stepping a small machine's state. Without the walk the 12 benchmark tables are 1.53 times as long, 6 of them shorter with it. Since 2026-12-28 the step is inline where a fixed encoding makes it a copy map (inline_walk_20261228): 158 -> 88."
 
 [ablations.called_reads_20261225]
 kind = "replay"
@@ -161,3 +161,42 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.forbin.generator:forbin_request"
 notes = "An input took seven scratch targets and its register, 16 chars of one assignment; a function that reads a byte is called once a target for 2. Random tables n=8, 10, 12, 14: 0.854, 0.892, 0.948, 0.983. 4,824 rows at n=1 to 10, sparse tables, ignored inputs, narrow and balanced programs among them, 0 wrong. The archived reader_function was refused by a 20% bar."
+
+[ablations.inline_walk_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+witness = { arity = 8, rule = "majority" }
+source = { before = 352, after = 110, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.forbin.generator:forbin_request"
+notes = "The walk's step is inline in the read loop (_inline_walk): under for _:1..x and for _:x..0, an if and an else by the page's range loops, one multiple assignment an input value steps every cell at once, each right-hand side a literal or a cell before the step, maybe negated (the page assigns 'in the same way Python does it'). The cells are one of a fixed list of three encodings, binary as _walk's, thermometer and one-hot, where a step is such a copy map; the answer is a cell, stored negated where it reads the answer so, and cells it does not depend on are dropped. No function, no return. Majority counts zeros on a thermometer (c,d,e,f=1,c,d,!e), parity toggles one cell, div3 swaps two. Full against full without it: 12 tables 0.750 (12 shorter); alone against main 0.736; random n=8..14 1.000; off, a guard program grows up to 4.18 times. Rows run 41 to 53 commands at n=12 (parity, majority, div3, run111), 0.41 to 0.48 of the function walk's. Controls on all 4,096 rows of majority n=12: the x=1 and x=0 bodies swapped 3,172 wrong; h=!f for h=!g (the threshold one off) 792 wrong; the out bit negated 4,096. Prototype: notes/size-round-26/forbin/."
+
+[ablations.suffix_widths_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+witness = { arity = 4, rule = "random", seed = 1865 }
+source = { before = 156, after = 154, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 5, 10, 15]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.forbin.generator:forbin_request"
+notes = "The mask program is raced at each suffix width from 2 to min(6, n-1), and at mask_inputs(n) (_suffix_widths), a fixed list, not only at mask_inputs(n), which suits random tables: a structured table's masks repeat at other widths. Full against full without it: 12 tables 0.798 (19 shorter); alone against main 0.785 (23 shorter); random n=8..14 1.000, at n=4 3 of 60 seeds shorter by 2 chars (the witness); off, a guard program grows up to 4.79 times."
+
+[ablations.unused_opposite_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+witness = { arity = 3, rule = "random", seed = 1847 }
+source = { before = 106, after = 102, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 3, 4, 7]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.forbin.generator:forbin_request"
+notes = "The mask program defines the last input's complement only where a mask or the list reads it; its name is still taken, so the names after it hold. It only removes characters from a candidate, so no program grows: 0 longer on random n=8..14, the 12 tables and the guard at n=5..12; 12 tables 0.999 (3 shorter)."

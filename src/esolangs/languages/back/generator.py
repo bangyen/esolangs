@@ -15,8 +15,8 @@ A table that at most 40 states answer races a walk whose state is a row
 of the grid (:mod:`.walk`; two adjacent ones at n=12: 144 cells).
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 639 chars,
-    n=10 random 1847: 1,877 chars; n=12 random 1847: 6,374 chars.
+    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 635 chars,
+    n=10 random 1847: 1,873 chars; n=12 random 1847: 6,370 chars.
     Area, rows x longest row: the comb is at most (T/2+1)(4n+1).
 
 Decisions:
@@ -224,6 +224,12 @@ def _packed_back(
             lower += "  "
             continue
         step = size >> (essential.index(i) - top)
+        if step == 1:
+            # A one-cell step needs no detour: a 0 clears the cell again and the
+            # ``+`` skips the ``>``; a 1 leaves it set and moves on, as below.
+            slide += ["-", _BACK_INPUT, "+", ">"]
+            lower += "    "
+            continue
         slide += ["-", _BACK_INPUT, "+", "\\", *" " * (step - 1), "+", "/"]
         lower += "   \\" + ">" * step + "/"
 

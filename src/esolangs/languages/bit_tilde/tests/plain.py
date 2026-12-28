@@ -31,5 +31,6 @@ ROUTES = {
     ),
     "weighted sums": ("signed_sum", None),
     "marked blocks": ("_blocks", ...),
+    "pointer-shift fold": ("_shifted", ...),
     "walk": ("machine", None),
 }

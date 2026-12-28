@@ -13,11 +13,13 @@ place in a turn of the cycle 0011 less 1 or 2, to which the last input adds its 
 the state in the cell on top (:func:`_walk`; n=12 two adjacent ones: 180 chars,
 2026-12-26).  The first inputs may share one read in a loop over a tree of
 codes, a 1 popping a subtree and its header (:func:`_shared`; n=10 random 1847: 1,800 to
-1,625 chars, 2026-12-27).
+1,625 chars, 2026-12-27).  The leaf inputs may join that loop, and one two-way test
+turns the code on top into the answer (:func:`_answered`; 1,625 to 1,396 chars,
+2026-12-28).
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 161 chars,
-    n=10 and: 163 chars, n=10 random 1847: 1,625 chars.
+    n=10 and: 163 chars, n=10 random 1847: 1,396 chars.
     Constants: n + 50 + b chars and commands, b the answer.
 
 Decisions:
@@ -51,6 +53,8 @@ _BLOCK_INPUTS = 8
 #: two rows at one of the places 0 to 3.
 _CYCLE = de_bruijn(2)[:-1]
 _CYCLES = tuple(_CYCLE[at:] + _CYCLE[: at + 1] for at in range(4))
+#: Whether the leaf inputs share the loop's read too (:func:`_looped`): both race.
+_LEAVES_LOOPED = (False, True)
 
 
 def bfstack(truth_table: str) -> str:
@@ -174,14 +178,19 @@ def _coded(weights: Sequence[int], table: str, cycle: str, offset: int) -> str:
 def _answered(cycle: str, offset: int) -> str:
     """Turn the place on top, less ``offset``, into its bit of ``cycle`` and print it.
 
-    The place counts down on entering a level each.  Leaving, the first level's
-    ``<`` finds the cell under the place, a code, a marker or the 0 at the bottom:
-    3 more is never 0, so it turns that into the answer.  Its ``---`` leaves the
-    place at -3, which the other levels' 3 bring to 0, so they skip.
+    The bit ``cycle`` holds twice stands at two places in a row, k and k + 1, so a
+    place less k of 0 or 1 is that bit and any other the other bit.  ``[-[`` passes
+    over 0 and 1; any other value enters the arm that pops it and the cell under it
+    and leaves the other bit under -3 and a 0.  Then ``<+++`` brings that -3 to 0,
+    so the second arm is skipped; or it finds the cell under the place, a code, a
+    marker, a header or the 0 at the bottom, which 3 more never makes 0, so the
+    second arm pops it and leaves the bit held twice.
     """
-    levels = "]".join(f"<+++[[-]{'+' * int(bit)}>]--->" for bit in reversed(cycle))
-    opens = "[-" * (len(cycle) - 1)
-    return f"{'+' * offset}{opens}{levels}<<{'+' * _ASCII_ZERO}."
+    twice = "1" if cycle.count("1") == 2 else "0"
+    other = "+" * (twice == "0")
+    held = "+" * (twice == "1")
+    place = _signed(offset - cycle.index(twice))
+    return f"{place}[-[<<>{other}>--->]]<+++[<>{held}>]<{'+' * _ASCII_ZERO}."
 
 
 def _shared(weights: Sequence[int], table: str) -> str | None:
@@ -197,19 +206,27 @@ def _shared(weights: Sequence[int], table: str) -> str | None:
         return None
     lead = next(at for at, weight in enumerate(weights) if weight)
     candidates = (
-        _looped(weights, table, cycle, offset, first, shift)
+        _looped(weights, table, cycle, offset, first, shift, leaves=leaves)
         for cycle in _CYCLES
         for offset in (1, 2)
         for first in range(1, len(real))
         if all(weights[lead : lead + first])
         for shift in (1, 0, -1, -2)
+        for leaves in _LEAVES_LOOPED
     )
-    return min(candidates, key=len)
+    return min(filter(None, candidates), key=len)
 
 
 def _looped(
-    weights: Sequence[int], table: str, cycle: str, offset: int, first: int, shift: int
-) -> str:
+    weights: Sequence[int],
+    table: str,
+    cycle: str,
+    offset: int,
+    first: int,
+    shift: int,
+    *,
+    leaves: bool,
+) -> str | None:
     """Return the pushes of a tree of codes whose ``first`` inputs share one read.
 
     Over a pass value t, starting at ``first``, the stack holds S(first), where S(g) is
@@ -221,8 +238,24 @@ def _looped(
     header; it lands on the header t - 1, which the common decrement turns into the
     next t.  A t of 0 ends the loop over the leaf, whose inputs are read one by one.
     The ignored inputs before the loop are read and dropped first.
+
+    With ``leaves``, the m leaf inputs, up to the last one the table reads, join the
+    loop instead, t starting at ``first`` + m.  The last tree close adds m to its
+    header and leaves -s under a 0, s 2 for offset 1, else -2, which no code is
+    minus.  A leaf close t first adds s: on -s it is 0, so the close is skipped; on
+    a code it is not, so the close pops 2 ** (t - 2) codes, leaves t under a 0 and
+    turns that 0 to -s for the closes after it; the close for t = 1 adds the
+    input's 1 and leaves 1.  An ignored input's close takes s back off the code
+    in place of the pops; those after the last leaf input are read and dropped
+    after the loop.
     """
     lead = next(at for at, weight in enumerate(weights) if weight)
+    rest = [*weights[lead + first :]]
+    looped = 0
+    if leaves:
+        while rest and not rest[-1]:
+            rest.pop()
+        looped = len(rest)
     leaf = len(table) >> first
     tree: list[int] = []
     for at in range(1 << first):
@@ -232,12 +265,14 @@ def _looped(
         if at + 1 < 1 << first:
             level = (at ^ (at + 1)).bit_length()
             tree.append(level - shift)
-    pushes = "".join(">" + _signed(value) for value in reversed([first, *tree]))
+    count = first + looped
+    pushes = "".join(">" + _signed(value) for value in reversed([count, *tree]))
     # Codes in S(q - 1): a close q pops the difference from S(q - 2) to it.
     sizes = [leaf // 2]
     for _ in range(first):
         sizes.append(2 * sizes[-1] + 1)
     codes = range(-offset, 4 - offset)
+    sentinel = 2 if offset == 1 else -2
     closes = ""
     for q in range(first, 0, -1):
         header = q - 1 - shift
@@ -246,12 +281,25 @@ def _looped(
         if q >= 2 and header != 0 and header not in codes:
             taken = _signed(-header)
             pop = min(pop, f"{taken}[<{taken}]<", key=len)
-        closes += f"<{pop}{_signed(shift) if q == 1 else ''}>]"
-    loop = f"[{_READ}[<{'[-' * first}{closes}]<-]<"
-    reads = "".join(
-        _index([weight]) if weight < 2 else f"{_READ}[<{'<' * (weight // 2)}>]<"
-        for weight in weights[lead + first :]
-    )
+        if q == 1 and looped:
+            closes += f"<{pop}{_signed(shift + looped)}>{_signed(-sentinel)}>]"
+        else:
+            closes += f"<{pop}{_signed(shift) if q == 1 else ''}>]"
+    added, back = _signed(sentinel), _signed(-sentinel)
+    for t in range(looped, 1, -1):
+        weight = rest[looped - t]
+        pop = "<" * (weight // 2) if weight else back
+        closes += f"<{added}[{pop}>{'+' * t}>]{back}>]"
+    if looped:
+        closes += f"<{added}[{_signed(1 - sentinel)}>+>]]"
+    loop = f"[{_READ}[<{'[-' * count}{closes}]<-]<"
+    if looped:
+        reads = ",<" * (len(weights) - lead - first - looped)
+    else:
+        reads = "".join(
+            _index([weight]) if weight < 2 else f"{_READ}[<{'<' * (weight // 2)}>]<"
+            for weight in weights[lead + first :]
+        )
     return f"{',<' * lead}>{pushes}{loop}{reads}{_answered(cycle, offset)}"
 
 

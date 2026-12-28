@@ -29,5 +29,8 @@ ROUTES = {
     "four rows a cell": ("_six_five_packed", ""),
     "mark loops": ("_MARK_LOOPS", False),
     "adjacent cells": ("_ADJACENT", False),
+    "free codebook": ("_FREE_CODEBOOK", False),
+    "torus codebook": ("_TORUS_CODEBOOK", False),
+    "free variants": ("_FREE_VARIANTS", False),
     "state walk": ("walked", ""),
 }

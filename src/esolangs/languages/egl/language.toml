@@ -10,17 +10,17 @@ folding_constant = "there is no tree to fold; a constant table reads its inputs 
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "cells in blocks of three rows, a cell a weighted sum of the inputs or two table rows, or of four rows, two cells one above the other for four table rows; each input that is 1 walks right or down by its weight, and the last two may add to the cells instead, which nested guards count down; a small state machine is one loop over the inputs if shorter"
+qualification = "cells in blocks of three rows, a cell a weighted sum of the inputs, or of four rows, two cells one above the other for four table rows; each input that is 1 walks right or down by its weight, and the last two may add to the cells instead, which nested guards count down; or two-row cells in adjacent rows, up to six inputs' guards mirroring the row so that a read of 49 ends on the mirror, the rest walking right; a small state machine is one loop over the inputs if shorter"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 261, "1" = 264, "2" = 264, "3" = 267, "4" = 264, "5" = 267, "6" = 267, "7" = 270 }, source_units = 94 }
+"00000001" = { commands_by_row = { "0" = 826, "1" = 834, "2" = 830, "3" = 838, "4" = 832, "5" = 840, "6" = 839, "7" = 850 }, source_units = 76 }
 "00001100" = { commands_by_row = { "0" = 179, "1" = 179, "2" = 182, "3" = 182, "4" = 182, "5" = 182, "6" = 185, "7" = 185 }, source_units = 69 }
-"00110110" = { commands_by_row = { "0" = 266, "1" = 269, "2" = 270, "3" = 273, "4" = 269, "5" = 272, "6" = 273, "7" = 276 }, source_units = 100 }
-"0110" = { commands_by_row = { "0" = 179, "1" = 182, "2" = 182, "3" = 185 }, source_units = 69 }
-"01101001" = { commands_by_row = { "0" = 299, "1" = 331, "2" = 342, "3" = 344, "4" = 353, "5" = 355, "6" = 344, "7" = 376 }, source_units = 95 }
+"00110110" = { commands_by_row = { "0" = 829, "1" = 837, "2" = 842, "3" = 849, "4" = 838, "5" = 849, "6" = 833, "7" = 844 }, source_units = 79 }
+"0110" = { commands_by_row = { "0" = 538, "1" = 549, "2" = 533, "3" = 544 }, source_units = 67 }
+"01101001" = { commands_by_row = { "0" = 832, "1" = 843, "2" = 827, "3" = 838, "4" = 829, "5" = 840, "6" = 842, "7" = 853 }, source_units = 79 }
 "0110100110010110" = { commands_by_row = { "0" = 395, "1" = 427, "2" = 438, "3" = 440, "4" = 449, "5" = 451, "6" = 440, "7" = 472, "8" = 460, "9" = 462, "10" = 451, "11" = 483, "12" = 440, "13" = 472, "14" = 483, "15" = 485 }, source_units = 96 }
-"1101001101101101" = { commands_by_row = { "0" = 355, "1" = 358, "2" = 359, "3" = 362, "4" = 359, "5" = 362, "6" = 363, "7" = 366, "8" = 359, "9" = 362, "10" = 363, "11" = 366, "12" = 363, "13" = 366, "14" = 367, "15" = 370 }, source_units = 134 }
-"11111110" = { commands_by_row = { "0" = 263, "1" = 266, "2" = 266, "3" = 269, "4" = 266, "5" = 269, "6" = 269, "7" = 272 }, source_units = 96 }
+"1101001101101101" = { commands_by_row = { "0" = 1234, "1" = 1241, "2" = 1236, "3" = 1247, "4" = 1229, "5" = 1237, "6" = 1246, "7" = 1253, "8" = 1234, "9" = 1245, "10" = 1233, "11" = 1244, "12" = 1244, "13" = 1251, "14" = 1246, "15" = 1257 }, source_units = 100 }
+"11111110" = { commands_by_row = { "0" = 841, "1" = 848, "2" = 845, "3" = 852, "4" = 847, "5" = 854, "6" = 836, "7" = 847 }, source_units = 82 }
 
 [ablations]
 archive_refs = [
@@ -43,7 +43,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "f0fad03b168b3be2ebff37a464640a17f041e0f7"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 149, after = 137, unit = "chars" }
+source = { before = 149, after = 101, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -62,25 +62,25 @@ rows = [0, 1, 1365, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.egl.generator:egl_request"
-notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change on average. Two cells one above the other now hold four: the pointer steps to a column once and into its other cell only where that one is not 0, 3.44 chars a column against 4. The pair is a place, a + 5 b, in a string that has every four rows as a window, and 23 nested guards count it down. The string is the de Bruijn cycle, cut so that the last two words stand at its ends. 0.895 on three random tables at n=12, 0.87 at n=14, 0.985 over the 12 benchmark tables. Two rows a cell are still shorter through n=9 (two_rows_a_cell_20261225)."
+notes = "A cell held two rows, as 0, 1, -1 or 2, and cost a step and one change on average. Two cells one above the other now hold four: the pointer steps to a column once and into its other cell only where that one is not 0, 3.44 chars a column against 4. The pair is a place, a + 5 b, in a string that has every four rows as a window, and 23 nested guards count it down. The string is the de Bruijn cycle, cut so that the last two words stand at its ends. 0.895 on three random tables at n=12, 0.87 at n=14, 0.985 over the 12 benchmark tables. Two rows a cell were shorter through n=9; mirrored rows replaced them (mirrored_rows_20261228)."
 
-[ablations.two_rows_a_cell_20261225]
+[ablations.mirrored_rows_20261228]
 kind = "replay"
-baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 599, after = 543, unit = "chars" }
+baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
+witness = { arity = 8, rule = "random", seed = 1853 }
+source = { before = 543, after = 452, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
-audited = 2026-12-25
+audited = 2026-12-28
 construction = "esolangs.languages.egl.generator:egl_request"
-notes = "A cell of two rows, as 0, 1, 2 or -1, races the two cells that hold four again: its decoder is 26 characters against 129. Random tables: 0.897 at n=8 (48 tables), the same programs from n=10; random 1847 at n=6, 7 and 9: 285 -> 270, 427 -> 375, 861 -> 842 beside today's other routes."
+notes = "A two-row cell's row was picked by counted guards: each read was turned to 0 or 1 under a counter row (19 commands) before its walk. A read of 48 or 49 now runs x(-_t-) on the read itself: each pass takes 1 from it and from its mirror K - r, so it ends at home after 48 passes and on the mirror after 49. Up to six such guards pick among adjacent table rows, the reads in the columns beside them; inputs past six walk right first. Random tables 0.832 at n=8 (48 of 48 shorter), 0.902 at n=9, 0.995 at n=10, the same programs from n=11; the 12 tables 0.934 at n=8; nothing longer on random n=5..14, the 12 tables or the guard set."
 
 [ablations.folded_rows]
 kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1826, after = 1362, unit = "chars" }
+source = { before = 1826, after = 1354, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
@@ -129,7 +129,7 @@ construction = "esolangs.languages.egl.generator:egl_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1362
+size = 1354
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"
@@ -140,7 +140,10 @@ construction = "esolangs.languages.egl.generator:egl_request"
 
 [resource_evidence.execution]
 # Four rows a column: T/4 columns of at most seven commands each to paint,
-# O(sqrt(T)) steps of walking and a decoder of constant length.
+# O(sqrt(T)) steps of walking and a decoder of constant length.  Mirrored
+# rows: T/2 cells to paint, at most six guards of 48 or 49 passes of
+# |t| + 4 <= 24 commands, walks right of at most T/128 and a decoder of 48
+# passes over 2 T/128 columns.
 growth = "linear"
 unit = "commands"
 

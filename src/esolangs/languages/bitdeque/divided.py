@@ -9,7 +9,13 @@ loop, the pops past the last ten are the row in the word, two ones each.
 
 from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot, TemplateToken
-from esolangs.languages.bitdeque.bank import _ENTRY, _Code, _halve, _zeros
+from esolangs.languages.bitdeque.bank import (
+    _ENTRY,
+    _Code,
+    _end_at_last_invert,
+    _halve,
+    _zeros,
+)
 
 #: Rows a word, and the inputs counted and divided by them.
 _ROWS, _COUNTED = 10, 7
@@ -46,7 +52,7 @@ def divided(
     code.add("INVERT INJECT PUSH")
     _load(code, roles)
     _tree(code, high, 0, block)
-    code.mark(">end")
+    _end_at_last_invert(code)
 
     rows = read_at(table, kept, n)
     words = [0] * jumps

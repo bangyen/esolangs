@@ -2,22 +2,23 @@
 
 ``AA0`` uses the input marker to select the next bit, which chooses between two
 subtrees; equal halves use ``A0`` twice and keep one (:func:`_tree`).  A stored
-list, two rows an atom or eight in some three (:func:`_triple`), drops half its
-entries at a 0 (:func:`lookup`), or as many as the input weighs in a sum few of
-whose values decide the table (:func:`_counted`).  A table few states answer
-(:mod:`esolangs.generation.machine`) walks them, one row of reading terms repeated
-(:func:`_walk`; n=12 two adjacent ones: 164 chars, 2026-12-26).
+list drops half its entries at a 0, two rows an atom (:func:`lookup`), or one row
+of three an atom as three readers turn (:func:`_rotated`), or as many as the
+input weighs in a sum few of whose values decide the table (:func:`_counted`).
+A table few states answer (:mod:`esolangs.generation.machine`) walks them, one
+row of reading terms repeated (:func:`_walk`; n=12 two adjacent ones: 164 chars,
+2026-12-26).
 All programs emit the framed output after the last read.
 
 Size:
     Worst 13, 32, 67 and 114 chars at n=1..4, then the lookup's T/2+11n+62 at most,
-    or from n=13 some 0.41T+11n+430.
-    n=10 random 1847: 633 chars.
+    or from n=10 the rotated rows' T/3+11n+203 at most.
+    n=10 random 1847: 610 chars.
     n=8 majority: 92 chars, n=8 zero: 35 chars.
 """
 
 from collections.abc import Sequence
-from itertools import groupby, pairwise
+from itertools import groupby
 
 from esolangs.generation.church import numeral
 from esolangs.generation.helpers import _validate_truth_table
@@ -42,8 +43,9 @@ def hot(truth_table: str) -> str:
     for used in readings(truth_table, n):
         weighted = input_weights(truth_table, n, essential=used)
         programs += map(_counted, signed_sums(weighted))
-        programs += [lookup(truth_table, used, rows) for rows in _BLOCKS]
-        programs.append(_walk(truth_table, used))
+        programs += [lookup(truth_table, used), _walk(truth_table, used)]
+    # Raced after the others, which a tie keeps.
+    programs += [_rotated(truth_table, used) for used in readings(truth_table, n)]
     return min(filter(None, programs), key=len)
 
 
@@ -98,101 +100,99 @@ _PAIR_HIGH = "S(SS(CB))0"
 _PAIR_LOW = "S(S(KB))(CC)"
 
 
-#: Rows a stored block may hold, all raced.
-_BLOCKS = (2, 8)
-#: Readers of three-bit atoms, each printing one bit of its atom, then a 0; none
-#: runs ``A``, which would read past the input.  Every list of up to six
-#: arguments of one or two atoms to hand the atom was tried, and lists where one
-#: argument hands it a second list.  ``Z`` marks where the first, given ``K``, goes
-#: on with the entries that follow.
-_FIRST = "S(S(S(S(S(0K)(KS))(K(S0)))(KK))(K(CC)))(KZ)"
-_LAST = "S(S(S(S(S(S(0K)(K(K0)))(KK))(K0))(K(CC)))(K(DC)))(S(S(0K)(K(CC)))(K(DC)))"
-_READERS = (_FIRST, "S(S(S(S(S(S(0K)(KS))(K(KS)))(K0))(KB))(K(CC)))(KK)", _LAST)
-_FLAGGED_READERS = (
-    "S(S(S(S(0K)(KK))(KK))(K(CC)))(K(FC))",
-    _LAST,
-    "S(S(S(S(0K)(KK))(K(KC)))(K(DC)))(KC)",
+#: ``ROT u a b c = u b c (K a)``: each row turns the three readers by one,
+#: wrapping the one that leaves the first slot in ``K``.  The plain bracket
+#: abstraction; rot.c (notes/size-round-27/hot) found no term of S, K and 0 of at
+#: most 10 leaves that does it.
+_ROT = "S(S(KS)(S(KK)(S(KS)(S(KS)))))(K(S(KK)(S(KK)K)))"
+#: Readers of bits 0, 1 and 2 of an atom, each printing the bit and then C's 0,
+#: ``A`` among the atoms: it runs after the end marker is read, where the stream
+#: is 0s.  Frozen from a bounded search, rd.c (notes/size-round-27/hot,
+#: ``./rd 46 1``): ``λx. x L_1 .. L_k`` over arguments of one atom or a pair, text
+#: at most 46 each.
+_ROW_READERS = (
+    "S(S(S(0K)(KS))(K(CC)))(K(DC))",
+    "S(S(S(S(0K)(K(KA)))(KB))(KS))(K(CB))",
+    "S(S(S(S(0K)(KS))(K0))(K(CC)))(K(DC))",
 )
-#: The codes for those readers.  ``K`` is 001 or 101, by the flag of its block,
-#: and the group the other; so is the group the one code the flagged atom lacks.
-_ATOMS = {"000": "C", "111": "D", "010": "S", "100": "F", "110": "B", "011": "0"}
-_ATOMS |= {"001": "(K0)", "101": "(SB)"}
-_FLAGGED = {"000": "C", "111": "D", "011": "K", "001": "S", "100": "F", "101": "B"}
-_FLAGGED |= {"010": "0", "110": "(SB)"}
-#: ``λr. AA0 (K r) r``: a 1 drops an entry before the reader.
-_SECOND = "S(S(K(AA0))K)(0K)"
+#: The atom holding rows 3q, 3q+1 and 3q+2 of the stored list, for those readers.
+_ROW_ATOMS = {
+    "100": "K",
+    "110": "S",
+    "010": "F",
+    "001": "A",
+    "101": "B",
+    "011": "0",
+    "000": "C",
+    "111": "D",
+}
+#: ``λa b. a``: the first reader slot.
+_FIRST_SLOT = "S(KK)K"
 
 
-def _triple(rows: str) -> str:
-    """Return eight rows as three entries, by the flag that takes fewer characters.
-
-    Rows 0, 2 and 4 are the first's bits, 1, 3 and 5 the second's, and the
-    third holds 6, 7 and the flag.
-    """
-    return min(
-        (
-            "".join({**_ATOMS, f"{flag}01": "K"}[rows[at:6:2]] for at in (0, 1))
-            + _FLAGGED[rows[6:] + flag]
-            for flag in "01"
-        ),
-        key=len,
-    )
-
-
-def _pair_reader(skips: Sequence[str]) -> str:
-    """Return the reader of the last input and a pair."""
-    return f"AA0({skips[-1]}{_PAIR_HIGH})({skips[-1]}{_PAIR_LOW})"
-
-
-def _triple_reader(skips: Sequence[str]) -> str:
-    """Return the reader of the last three inputs and three entries."""
-    middle, low, end = skips
-    first, *others = _READERS
-    flag = _FLAGGED_READERS[2]
-    # Row 1's reader starts at the second entry, so the third is next.
-    zero, one = (first.replace("Z", _group(to)) for to in (f"K({flag})", flag))
-    leaves = [f"AA0({end}K({one}))({end}{zero})"]
-    leaves += [f"{_SECOND}({end}{reader})" for reader in others]
-    low_row, high_row = _FLAGGED_READERS[:2]
-    leaves.append(f"K(K(AA0({end}{high_row})({end}{low_row})))")
-    ones, zeros = (
-        f"({middle}AA0({low}{leaves[at + 1]})({low}{leaves[at]}))" for at in (2, 0)
-    )
-    return f"AA0{ones}{zeros}"
-
-
-def lookup(truth_table: str, kept: list[int], rows: int = 2) -> str | None:
+def lookup(truth_table: str, kept: list[int]) -> str | None:
     """Print the frame, then select the indexed entry from a stored list, if any.
 
-    ``D N STEP (K c) d`` then every block over the ``kept`` inputs: the numeral
-    N iterates :data:`_STEP` onto the continuation ``c``, and the first dropper
-    ``d`` takes a block.  That is a :data:`_PAIRS` code for two rows or three
-    entries for eight (:func:`_triple`), and ``c`` reads the last inputs to pick a
-    reader.  Input 0's level is outermost and drops one block, so they come in the
-    order of their bits reversed, high first; an ignored input's is
-    :data:`_IGNORE`.
+    ``D N STEP (K c) K`` then the :data:`_PAIRS` code of every pair of rows over
+    the ``kept`` inputs: the numeral N iterates :data:`_STEP` onto the
+    continuation ``c``, and the first dropper ``K`` takes a pair.  ``c`` reads the
+    last input to pick a reader.  Input 0's level is outermost and drops one
+    pair, so they come in the order of their bits reversed, high first; an
+    ignored input's is :data:`_IGNORE`.
     """
     n = _validate_truth_table(truth_table)
-    if 1 << len(kept) < rows:
+    if not kept:
         return None
     entries = read_at(truth_table, kept, n)
-    inner = kept[1 - rows.bit_length() :]
-    skips = ["A0A0" * (to - at - 1) for at, to in pairwise([*inner, n])]
-    pairs = rows == 2
-    levels = f"K({_pair_reader(skips) if pairs else _triple_reader(skips)})"
-    for wanted, run in groupby(reversed(range(inner[0])), kept.__contains__):
+    skip = "A0A0" * (n - 1 - kept[-1])
+    reader = f"AA0({skip}{_PAIR_HIGH})({skip}{_PAIR_LOW})"
+    width = len(kept) - 1
+    pairs = (2 * int(f"{at:0{width}b}"[::-1], 2) for at in reversed(range(1 << width)))
+    return f"D{_levels(kept, kept[-1], f'K({reader})')}K" + "".join(
+        _PAIRS[entries[at : at + 2]] for at in pairs
+    )
+
+
+def _rotated(truth_table: str, kept: list[int]) -> str | None:
+    """Store three rows an atom, all eight atoms used, and turn three readers.
+
+    ``D N STEP y ROT R_0 R_1 R_2`` then the atoms: a level over every ``kept``
+    input, the last one too, drops one row on a 0 and the readers turn by one
+    with it (:data:`_ROT`), so after R rows the first slot holds
+    ``K^(R//3) R_(R%3)``, each ``K`` dropping an atom before the one with row R.
+    ``y = K(A0 .. S(KK)K)`` reads the end marker and keeps the first slot, so
+    every row reads one bit past its input, and ``A`` runs only after that.
+    """
+    n = _validate_truth_table(truth_table)
+    if not kept:
+        return None
+    entries = read_at(truth_table, kept, n)
+    count = 1 << len(kept)
+    stored = [
+        entries[int(f"{count - 1 - row:0{len(kept)}b}"[::-1], 2)]
+        for row in range(count)
+    ]
+    stored += ["0"] * (-count % 3)
+    atoms = "".join(
+        _ROW_ATOMS["".join(stored[at : at + 3])] for at in range(0, len(stored), 3)
+    )
+    trail = "A0A0" * (n - 1 - kept[-1])
+    levels = _levels(kept, kept[-1] + 1, f"K(A0{trail}({_FIRST_SLOT}))")
+    readers = "".join(f"({reader})" for reader in _ROW_READERS)
+    return f"D{levels}({_ROT}){readers}{atoms}"
+
+
+def _levels(kept: list[int], below: int, levels: str) -> str:
+    """Wrap ``levels`` in one :data:`_STEP` level a kept input below ``below``.
+
+    Runs of kept inputs share a numeral; an ignored input's level is :data:`_IGNORE`.
+    """
+    for wanted, run in groupby(reversed(range(below)), kept.__contains__):
         count = len(list(run))
         steps = [f"{numeral(count, '0K')}({_STEP})"] if wanted else [_IGNORE] * count
         for step in steps:
             levels = f"{step}({levels})"
-    width = len(kept) - len(inner)
-    blocks = (
-        rows * int(f"{at:0{width}b}"[::-1], 2) for at in reversed(range(1 << width))
-    )
-    block = _PAIRS.__getitem__ if pairs else _triple
-    return f"D{levels}{_group(_dropper(1 if pairs else 3))}" + "".join(
-        block(entries[at : at + rows]) for at in blocks
-    )
+    return levels
 
 
 def _walk(table: str, used: list[int]) -> str | None:

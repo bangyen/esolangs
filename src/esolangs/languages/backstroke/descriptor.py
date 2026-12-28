@@ -10,9 +10,10 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-#: An input's permutation inside ``[(0) ...]``: identity for 0, a swap of
-#: the next two instructions for 1.
-PAIR = ("1 2", "2 1")
+#: An input's instruction body: ``[(0) 1]`` for 0, which moves nothing, and
+#: ``[1 (0)]`` for 1, which moves itself over the next instruction, so the
+#: pointer, following it, skips that one.
+PAIR = ("(0) 1", "1 (0)")
 #: Table entries: identities, inert when run.
 ZERO, ONE = "[(0) 1]", "[(0) 1 2]"
 
@@ -58,7 +59,6 @@ LANGUAGE = LanguageDeclaration(
         "is the answer",
     ),
     example=Example(
-        expected="[(0) 1 2] [1 5 (0) 2 3 4] [1 (0)] [(0) 2 1] [1 (0)] "
-        "[(0) 1] [1 2 (0)] [(0) 1] [(0) 1 2]\n"
+        expected="[(0) 1] [(0) 1 2] [3 (0) 1 2] [1 (0)] [1 (0)] [(0) 1] [(0) 1]\n"
     ),
 )

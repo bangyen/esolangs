@@ -12,7 +12,7 @@ archive_context = {}
 [ablations.comp_bindings_20261218]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 364, unit = "chars" }
+source = { value = 298, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -24,7 +24,7 @@ notes = "Measured with the opener and the macros since removed: bindings in the 
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 544, after = 364, unit = "chars" }
+source = { before = 544, after = 298, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -37,7 +37,7 @@ notes = "The text LDMa in every definition and NRLDMb in every symbol of the sto
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 544, after = 364, unit = "chars" }
+source = { before = 544, after = 298, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -49,7 +49,7 @@ notes = "A symbol for every two answers takes four definitions where one for eve
 [ablations.stored_table_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 5165, after = 1466, unit = "chars" }
+source = { before = 5165, after = 1374, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -58,6 +58,45 @@ audited = 2026-12-24
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "one symbol a block of four answers, counted past by a binary counter held in definitions, against 11 chars a diagram node.  On the 12 benchmark tables at n=8, 10 and 12 it saves 27.2% and shortens 6; steps rise 1.64x there, still linear."
+
+[ablations.one_entry_symbols_20261228]
+kind = "replay"
+baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 660, after = 576, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+notes = "A symbol has one Comp entry, bind and then tick (_ONE_ENTRY): the digit past the count gives R the Interp entry 0, so the R queued after each fired entry leaves Interp mode on and the rest of the table, symbols with no Interp entry, does nothing; NR empties it before the last inputs. It replaces the Interp entry, the Comp tick and the first tick. Switched off alone (full against without) random n=8 0.906, n=10 0.819, n=12 0.915, n=14 0.972; 12 tables 0.953 (17 shorter); off, the guard's random at n=10 grows 22.0%; no program at n=5..14 (random, the 12 tables, the guard) is longer with it. Witness off: 703. Control: Omega's Comp entry 0, so the flag is never set, fails 1,011 of random n=8 #0..#7's 2,048 rows (49.4%). Prototype: notes/size-round-28/combientiem/."
+
+[ablations.digits_in_comp_entries_20261228]
+kind = "replay"
+baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 660, after = 576, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+notes = "A digit holds its state in its own Comp entry, h or MXh, and one helper a digit (_DIGIT_HELPERS) has the Interp entry MXMLXhY: it rewrites the digit, L quoting the X that would fire at once, and fires the next digit, a carry in Comp mode. Settings run highest first, <input>XhD with b's Interp entry M, so an a's carry is plain arithmetic, twice a b's weight: 15 chars an input against 19. Switched off alone (full against without) random n=8 0.895, n=10 0.901, n=12 0.951, n=14 0.983; 12 tables 0.962; off, the guard's ignored 4 at n=6 grows 16.0%; no program at n=5..14 is longer with it. Witness off: 639. Control: the table laid out by the count without the a-carry fails 1,012 of 2,048 (49.4%)."
+
+[ablations.answers_at_zero_20261228]
+kind = "replay"
+baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 660, after = 576, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+notes = "The last inputs' Comp entries are M0x (_BINDERS): a fired input points at 0's empty Comp entry and writes its answer there, the definition printed at exit, written by one helper (Interp MbM0, Comp MaM0), and for two inputs a node a half and a second helper; no leaves. An entry that pointed at its own character (MbMb) would fire it at once and loop. Switched off alone (full against without) random n=8 0.943, n=10 0.986, n=12 0.994, n=14 0.998; 12 tables 0.993; off, the guard's palindrome at n=5 grows 15.0% (bar c); on, the guard's sparse at n=9 is one char longer (361 against 360), no other program. Witness off: 584. Control: the helper's two entries swapped fails 994 of 2,048 (48.5%)."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -79,7 +118,7 @@ construction = "esolangs.languages.combientiem.generator:combientiem_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 660
+size = 576
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
@@ -100,7 +139,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects, and a leaf binds both to its bit, printed at exit; a stored table holds one symbol a block of two or four answers, each ticking a counter the first inputs set until the count runs out and the next symbol binds the last inputs; every N and L has a character after it, so no run removes from an empty continuation"
+qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects, and a leaf binds both to its bit, printed at exit; a stored table holds one symbol a block of two or four answers, whose one Comp entry binds the last inputs and then ticks a counter the first inputs set; when the count runs out, R's Interp entry keeps Interp mode on, so the rest of the table does nothing, and each last input writes its answer at 0's Comp entry, printed at exit; every N and L has a character after it, so no run removes from an empty continuation"
 
 [resource_evidence]
 version = 3
@@ -108,7 +147,8 @@ construction = "esolangs.languages.combientiem.generator:combientiem_request"
 
 [resource_evidence.execution]
 # A diagram path costs a constant number of steps a level; the stored table's
-# counter runs one cycle of T/4 ticks, a constant number each.
+# counter runs at most one cycle of T/4 ticks, a constant number each
+# amortized, and each symbol past the overflow does nothing in Interp mode.
 growth = "linear"
 unit = "steps"
 

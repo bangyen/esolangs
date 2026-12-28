@@ -161,7 +161,7 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     maximum = max(
         len(smallfuck(f"{word:016b}")) for word in range(start, start + 32768)
     )
-    assert maximum == 53
+    assert maximum == 50
 
 
 @pytest.mark.parametrize("dropped", [(), (0, 6), (3, 7), (6, 7)])

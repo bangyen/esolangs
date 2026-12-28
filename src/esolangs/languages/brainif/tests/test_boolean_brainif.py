@@ -66,6 +66,42 @@ def test_a_jump_line_the_next_group_repeats_is_left_out() -> None:
         assert run_brainif(program, list(f"{row:08b}")) == expected
 
 
+@pytest.mark.parametrize("off", [(), ("_SPARSE",), ("_CHAINED",), ("_INTO_OUTS",)])
+def test_every_bank_layout_answers_every_row(
+    off: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sparse entries, chained words and pairs into the outs, each off or not."""
+    from esolangs.languages.brainif import bank
+
+    for name in off:
+        monkeypatch.setattr(bank, name, False)
+    rng = random.Random(7)
+    dense = "".join(rng.choice("01") for _ in range(128))
+    # An ignored input before the last two keeps the words from chaining.
+    ignored = "".join(dense[row >> 2 << 1 | row & 1] for row in range(128))
+    for table in (dense, ignored):
+        program = word_bank(table)
+        assert program is not None
+        for row, expected in enumerate(table):
+            stdin = esolangs.encode_inputs("BrainIf", [int(b) for b in f"{row:07b}"])
+            result = execute("BrainIf", program, stdin=stdin).unwrap()
+            assert (result.output, result.input_reads) == (expected, 7)
+
+
+def test_bank_layouts_are_shorter_than_without_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each piece off lengthens the n=7 random 1847 bank."""
+    from esolangs.languages.brainif import bank
+
+    table = format(random.Random(1847).getrandbits(128), "0128b")
+    full = len(word_bank(table) or "")
+    for name in ("_SPARSE", "_CHAINED", "_INTO_OUTS"):
+        with monkeypatch.context() as patch:
+            patch.setattr(bank, name, False)
+            assert len(word_bank(table) or "") > full, name
+
+
 def test_constants_read_first_and_leave_the_next_record(
     subtests: pytest.Subtests,
 ) -> None:

@@ -7,17 +7,17 @@ admitted = 2026-08-13T16:00:01-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "Set inputs pop their weights, the row's or a sum's a few of which decide the table, from the reversed answers, or from entries of two rows, where loops pop whole blocks; a table few states answer stores their moves as variables and walks them; raced after those, one character a row, 3 for a 0 and ^ for a 1, so a run of ones and the zero above it is one entry on a deref chain w(k+1) = 3w(k) + 3 that a loop over the longest run sets, standing down where that run's square exceeds T; Horner over every input gives the row number, and a walk of that many rows steps the top entry back by (t - 3) / 3 and pops it at 0, the answer 0 exactly when the top is 3."
+qualification = "Set inputs pop their weights, the row's or a sum's a few of which decide the table, from the reversed answers, or from entries of two rows, where loops pop whole blocks; a table few states answer stores their moves as variables and walks them; raced after those, one character a row, 3 for a 0 and ^ for a 1, so a run of ones and the zero above it is one entry on a deref chain w1 = 3, w(k+1) = 3 - 3w(k) that a loop over the longest run sets, standing down where that run's square exceeds T; Horner over every input, key 3 holding -1/2, leaves -2 times the row number on the stack, and a walk of that many rows steps the top entry back by (3 - t) / 3 and pops it at 0, the answer 0 exactly when the top is 3; a weight-one input before any larger weight stores its entry under the bit instead of popping a pair."
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 28, "1" = 34, "2" = 34, "3" = 40, "4" = 34, "5" = 40, "6" = 40, "7" = 46 }, source_units = 46 }
+"00000001" = { commands_by_row = { "0" = 28, "1" = 33, "2" = 33, "3" = 38, "4" = 33, "5" = 38, "6" = 38, "7" = 43 }, source_units = 43 }
 "00001100" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 33, "3" = 33, "4" = 35, "5" = 35, "6" = 41, "7" = 41 }, source_units = 41 }
-"00110110" = { commands_by_row = { "0" = 30, "1" = 36, "2" = 38, "3" = 44, "4" = 36, "5" = 42, "6" = 44, "7" = 50 }, source_units = 50 }
-"0110" = { commands_by_row = { "0" = 23, "1" = 29, "2" = 29, "3" = 35 }, source_units = 35 }
-"01101001" = { commands_by_row = { "0" = 29, "1" = 35, "2" = 35, "3" = 41, "4" = 35, "5" = 41, "6" = 41, "7" = 47 }, source_units = 47 }
-"0110100110010110" = { commands_by_row = { "0" = 34, "1" = 40, "2" = 40, "3" = 46, "4" = 40, "5" = 46, "6" = 46, "7" = 52, "8" = 40, "9" = 46, "10" = 46, "11" = 52, "12" = 46, "13" = 52, "14" = 52, "15" = 58 }, source_units = 58 }
+"00110110" = { commands_by_row = { "0" = 30, "1" = 36, "2" = 38, "3" = 44, "4" = 35, "5" = 41, "6" = 43, "7" = 49 }, source_units = 49 }
+"0110" = { commands_by_row = { "0" = 23, "1" = 28, "2" = 28, "3" = 33 }, source_units = 33 }
+"01101001" = { commands_by_row = { "0" = 29, "1" = 34, "2" = 34, "3" = 39, "4" = 34, "5" = 39, "6" = 39, "7" = 44 }, source_units = 44 }
+"0110100110010110" = { commands_by_row = { "0" = 34, "1" = 39, "2" = 39, "3" = 44, "4" = 39, "5" = 44, "6" = 44, "7" = 49, "8" = 39, "9" = 44, "10" = 44, "11" = 49, "12" = 44, "13" = 49, "14" = 49, "15" = 54 }, source_units = 54 }
 "1101001101101101" = { commands_by_row = { "0" = 45, "1" = 51, "2" = 53, "3" = 59, "4" = 53, "5" = 59, "6" = 61, "7" = 67, "8" = 53, "9" = 59, "10" = 61, "11" = 67, "12" = 61, "13" = 67, "14" = 69, "15" = 75 }, source_units = 75 }
-"11111110" = { commands_by_row = { "0" = 30, "1" = 36, "2" = 36, "3" = 42, "4" = 36, "5" = 42, "6" = 42, "7" = 48 }, source_units = 48 }
+"11111110" = { commands_by_row = { "0" = 30, "1" = 35, "2" = 35, "3" = 40, "4" = 35, "5" = 40, "6" = 40, "7" = 45 }, source_units = 45 }
 
 [catalogue]
 folding_constant = "not a tree: every row is an entry of one stack, which a set input pops by its weight"
@@ -62,7 +62,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 127
+size = 117
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -70,7 +70,7 @@ construction = "esolangs.languages.three_x.generator:three_x_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 123
+size = 113
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -79,7 +79,7 @@ construction = "esolangs.languages.three_x.generator:three_x_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1322
+size = 1232
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -116,35 +116,61 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1322 }
+source = { unit = "chars", value = 1232 }
 scale = 1
 budget = 10
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.three_x.generator:three_x_request"
-notes = "Reverse stack lookup, one guard per essential input. A clear answer is pushed as 3 and a set one as 3^, whose key holds 0: the decoder 3#3x is then four characters shorter than for the plain polarity, and choosing between the two saved nothing on the 12 benchmark tables. All n=3 tables totalled 36,866 characters as decision trees and 14,080 here (2026-12-03)."
+notes = "Reverse stack lookup, one guard per essential input. A clear answer is pushed as 3 and a set one as 3^, whose key holds 0: the decoder 3#3x is then four characters shorter than for the plain polarity, and choosing between the two saved nothing on the 12 benchmark tables. All n=3 tables totalled 36,866 characters as decision trees and 14,080 here (2026-12-03). The witness is the run walk's since 2026-12-27; run_walk_stack_20261228 moved it (1,322 -> 1,232)."
 
 [ablations.pair_lookup]
 kind = "replay"
 baseline_revision = "d3dfc0a7eef061b6a833101ac4b941465da79293"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2163, after = 1322, unit = "chars" }
+source = { before = 2163, after = 1232, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.three_x.generator:three_x_request"
-notes = "An entry packs two rows as 3 and up to three carets, chained through variables, 1.25 characters a row against 1.5. Entries are nonzero, so a zero ends a block and one loop discards it whole. The last bit and the entry form a key, and only the answers that are 1 are stored. On three random tables at n=12 it saves 33.8%, of which the loops save 13.4%."
+notes = "An entry packs two rows as 3 and up to three carets, chained through variables, 1.25 characters a row against 1.5. Entries are nonzero, so a zero ends a block and one loop discards it whole. The last bit and the entry form a key, and only the answers that are 1 are stored. On three random tables at n=12 it saves 33.8%, of which the loops save 13.4%. The witness is the run walk's since 2026-12-27; run_walk_stack_20261228 moved it (1,322 -> 1,232)."
 
 [ablations.run_walk_20261227]
 kind = "measurement"
 audited = 2026-12-27
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 4416 }
+source = { unit = "chars", value = 4314 }
 scale = 1
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 construction = "esolangs.languages.three_x.generator:three_x_request"
-notes = "One character a row, raced after the shipped routes: a row 0 is 3 and a row 1 ^, so a run of ones and the zero above it is one entry on a deref chain w1 = 3, w(k+1) = 3w(k) + 3, which a prologue loop over the longest run's markers sets (the route stands down where that run's square exceeds T, keeping the chain's bits O(T)).  Horner over every input gives the row number, and a walk of that many rows steps the top entry back by (t - 3) / 3 (3#3#x), popping it at 0; the answer is 0 exactly when the top is 3.  The shipped routes pay about 2.5 characters for two rows, this one 1 a row plus about 11n + 180.  Random tables: 0.999 at n=8 (48), 0.862 at n=10 (12), 0.799 at n=12 (3), 0.793 at n=14 (3); the 12 benchmark tables at n=8, 10 and 12 0.980 (4 shorter); none longer at n=5..12.  n=12 random 1847 5,444 to 4,416 chars, n=14 21,113 to 16,728.  A control flipping row T/3's character got 409 of 9,164 rows wrong at n<=8 and exactly the flipped row at n=10, 12 and 14.  Scripts: notes/size-round-15/three_x/ (proto.py, score.py, check.py; constants from consts.py and consts2.py)."
+notes = "One character a row, raced after the shipped routes: a row 0 is 3 and a row 1 ^, so a run of ones and the zero above it is one entry on a deref chain w1 = 3, w(k+1) = 3w(k) + 3, which a prologue loop over the longest run's markers sets (the route stands down where that run's square exceeds T, keeping the chain's bits O(T)).  Horner over every input gives the row number, and a walk of that many rows steps the top entry back by (t - 3) / 3 (3#3#x), popping it at 0; the answer is 0 exactly when the top is 3.  The shipped routes pay about 2.5 characters for two rows, this one 1 a row plus about 11n + 180.  Random tables: 0.999 at n=8 (48), 0.862 at n=10 (12), 0.799 at n=12 (3), 0.793 at n=14 (3); the 12 benchmark tables at n=8, 10 and 12 0.980 (4 shorter); none longer at n=5..12.  n=12 random 1847 5,444 to 4,416 chars, n=14 21,113 to 16,728.  A control flipping row T/3's character got 409 of 9,164 rows wrong at n<=8 and exactly the flipped row at n=10, 12 and 14.  Scripts: notes/size-round-15/three_x/ (proto.py, score.py, check.py; constants from consts.py and consts2.py).  run_walk_stack_20261228 moved it (4,416 -> 4,314)."
+
+[ablations.run_walk_stack_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 509, after = 454, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.three_x.generator:three_x_request"
+notes = "The run walk keeps the row number on the stack: key 3 holds -1/2 (the 19-character spelling negh.py found), the first input is 3^333x?x and each later one 3^#?x, (b - J) / (-1/2) = 2J - 2b, leaving -2I; the rows loop takes J from the stack, adds 2 a row (-1 # -2 x) and parks it under key 3 while it steps the entry, leaving [entry, 0]; the answer from there is #3#3x(3v3333x3x#)#!, 19 characters for 33; and the chain is flipped to w1 = 3, w(k+1) = 3 - 3w(k), so the step back is (3 - t) / 3, 3#3x, one character shorter.  Overhead at n=8 is 128 characters plus the chain, from 205.  Against 870be3b0b (with weight_one_guard_20261228): random n=8 0.881 (48 of 48 shorter), n=10 0.932, n=12 0.977, n=14 0.993; the 12 benchmark tables at n=8, 10 and 12 0.974 (16 shorter); none longer at n=5..14 on random, the 12 tables or the guard tables.  Horner on the stack alone is 0.895 at random n=8; the rows from the stack, the answer and the flipped chain never lengthen and each shortens every run-walk program (base changes).  A race of both polarities (the complement with an 18-character inverted answer) was priced and left out: 0.996 at random n=8.  Prototype and scripts: notes/size-round-26/three_x/ (proto.py, score.py, check.py, negh.py)."
+
+[ablations.weight_one_guard_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 12, rule = "parity" }
+source = { before = 150, after = 138, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.three_x.generator:three_x_request"
+notes = "In the stack lookup, an input of weight +-1 that comes before any larger weight drops its one entry with ?(#v3^)3v: the swap stores the entry under the bit, and 3^ pushes key 3's 0 to leave the loop, 9 characters for ?(v333x)3v's 10.  Key 3 is still 0 there, as no drop has yet stored under an entry 3; a count's weights are all 1, so every input of parity or majority takes it.  Off, it lengthens parity and majority at n=12 by 8.7% (150 against 138); on, it lengthens nothing at n=5..14; the 12 benchmark tables 0.986 (10 shorter)."

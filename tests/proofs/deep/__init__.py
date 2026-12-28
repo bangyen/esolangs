@@ -16,6 +16,9 @@ rationale, formerly the ledger's comments:
   ``poly n`` fit (x1.49, x1.48) is steeper lower down.
 - generation_work: ``tests/generators/test_generation_work.py``'s larger
   arity; moved off a route change, or lowered where the count takes 20 s.
+- linearity: how many arities past the climb an over-bound shape is
+  re-read (``linearity.REREAD`` by default), for a generator whose route
+  changes leave bumps that settle further up.
 """
 
 from __future__ import annotations
@@ -30,8 +33,9 @@ PACKAGES = ROOT / "src" / "esolangs" / "languages"
 #: The section of ``language.toml`` this suite aggregates.
 TABLE = "deep_arities"
 
-#: The sections; every value is an arity ceiling.
-SECTIONS = ("execution", "workspace", "generation_work")
+#: The sections; every value is an arity ceiling, except linearity's
+#: re-read depth.
+SECTIONS = ("execution", "workspace", "generation_work", "linearity")
 
 
 #: Aggregates by (packages, registry ids, fragment fingerprint):

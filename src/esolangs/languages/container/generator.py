@@ -7,19 +7,24 @@ line per step in the table (:func:`_threshold_program`, halting in ``2n + 2``
 ticks).  The packed lookup (:func:`_packed_program`) selects a word by its signed
 differences, each input held in ``IN`` for the ticks it counts, then strips the
 word's leading set bit every tick; when to stop is the row in the word, and the
-parity of the ticks is the answer.  A word holds O(T^(1/3)) rows.  A table that at
+parity of the ticks is the answer.  A word holds O(T^(1/3)) rows.  A period
+decode (:func:`_period_program`) of four- or eight-row words races both: the
+word is a stop time, the row sets an odd wrap period, and the answer is the
+parity of the first wrap past the stop time (random n=8: 0.796).  A table that at
 most 127 states answer races a container holding the state (:func:`_walked`; two
 adjacent ones at n=12: 2,235 -> 189 chars, 2026-12-26).  Constants use a two-state
 pulse and countdown.
 
 Size:
     A threshold sum is one line per table step; n=8 constant zero: 65 chars;
-    n=6 random 1847: 466 chars, n=10 parity: 158 chars, n=10 random 1847: 1,483 chars.
+    n=6 random 1847: 329 chars, n=10 parity: 158 chars, n=10 random 1847: 1,483 chars.
 """
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Iterator, Sequence
+from functools import cache
 from itertools import accumulate, count, groupby, product
-from math import isqrt
+from math import isqrt, lcm
 from string import ascii_letters
 
 from esolangs.generation.grid import grid_width
@@ -35,7 +40,9 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import walks
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import align_fields, balance_score
+from esolangs.languages.container.interpreter import _Machine
 from esolangs.runtime._program import Program
+from esolangs.runtime.io import ScriptedIO
 
 #: The names Container gives its own meaning, which a generated container
 #: may not take.  The names draw from a mixed-case alphabet and so reach
@@ -280,7 +287,14 @@ def _program(
     ]
     if balance:
         thresholds = [_threshold_program(n, *lookup) for lookup in lookups]
-        return balance_container(truth_table, min(thresholds, key=len))
+        default = min(thresholds, key=len)
+        periods = [
+            period
+            for lookup in lookups
+            for s in (2, 3)
+            if (period := _period_program(n, *lookup, s, len(default)))
+        ]
+        return balance_container(truth_table, default, periods)
     programs = [_shorter(n, *lookup, width) for lookup in lookups]
     if width is None:
         return min(programs, key=len)
@@ -289,7 +303,7 @@ def _program(
 
 
 def _shorter(n: int, weights: Sequence[int], projected: str, width: int | None) -> str:
-    """Return the threshold rules or the packed lookup, at ``width`` if given."""
+    """Return the threshold rules, packed lookup or period decode, at ``width``."""
     program = _threshold_program(n, weights, projected)
     lookup = _packed_program(n, weights, projected)
     # A narrow delta can expand into exponentially many single-unit rules.
@@ -298,10 +312,16 @@ def _shorter(n: int, weights: Sequence[int], projected: str, width: int | None) 
         and len(lookup) < len(program)
         and (width is None or grid_width(lookup) <= width)
     ):
-        return lookup
-    if width is None or grid_width(program) <= width:
+        program = lookup
+    elif width is not None and grid_width(program) > width:
+        return _narrow_rules(program, width)
+    if width is not None:
         return program
-    return _narrow_rules(program, width)
+    for s in (2, 3):
+        period = _period_program(n, weights, projected, s, len(program))
+        if period and len(period) < len(program):
+            program = period
+    return program
 
 
 def _constant(truth_table: str, n: int) -> str | None:
@@ -371,6 +391,233 @@ def _packed_program(n: int, weights: Sequence[int], table: str) -> str | None:
     return "\n".join(lines)
 
 
+#: A period decode's stop times lie in ``[lo, lo + _WINDOW)``.  A row-time
+#: bound, not a searched constant: it holds every row under about 4,100 ticks
+#: past the reads (uncapped, the n=8 random tables are 0.8% shorter).
+_WINDOW = 4000
+
+_Layout = tuple[list[int], list[int], int, list[range]]
+
+
+def _period_layout(n: int, weights: Sequence[int], s: int) -> _Layout | None:
+    """Return the reads of the packed lookup with ``2**s`` rows a word."""
+    essential = [k for k in range(n) if weights[k]]
+    if not 1 <= s < len(essential):
+        return None
+    size = 1 << s
+    units = [0] * n
+    for place, k in enumerate(essential):
+        units[k] = (size if place < s else 1 << n) >> place + 1
+    reads = [0, *accumulate(max(2, unit) for unit in units)]
+    ticks = [
+        range(at + 1, at + 1 + unit) for at, unit in zip(reads, units, strict=False)
+    ]
+    return essential, reads, essential[s], ticks
+
+
+def _period_skeleton(
+    n: int, weights: Sequence[int], s: int
+) -> tuple[list[str], tuple[str, str, str, str], int]:
+    """Return the lines before the word, the four names and the settled tick.
+
+    The low count ``l`` is doubled (``2 IN>=``), so the wrap counter ``q``
+    runs with period ``2l + 1``: odd for every row.
+    """
+    layout = _period_layout(n, weights, s)
+    assert layout is not None
+    _essential, reads, split, ticks = layout
+    size, blocks = 1 << s, (1 << n) >> s
+    identifiers = _free_names(_RESERVED)
+    low, high, word, wrap, *masks = (next(identifiers) for _ in range(6))
+    lines = [*_CLOCK]
+    for i, tick in enumerate(reads[:-1]):
+        lines += [f"{2 - (i == 0)} T>={tick or ''}", f"-2 T>={tick + 1}"]
+    lines[-1] = "IN:"
+    lowticks = {t for run in ticks[:split] for t in run}
+    counted = _counter(low, lowticks, max(lowticks) + 1, masks[0])
+    counted[-1] = counted[-1].replace("1 IN>=", "2 IN>=", 1)
+    lines += counted
+    lines += _pulsed(high, ticks[split:], blocks, masks[1], reads[-2] + 1)
+    gate = max(reads[-2] + 1, *(run.stop - 1 for run in ticks if run))
+    lines += [f"{wrap}:", "1 T>=", f"-{2 * size} {wrap}>={low}"]
+    return lines, (low, high, word, wrap), gate + 2
+
+
+def _period_tail(
+    names: tuple[str, str, str, str],
+    start: int,
+    deltas: list[tuple[int, int]],
+    blocks: int,
+) -> list[str]:
+    """Return the word's stop times, ``OUT`` and the print on the first wrap past it."""
+    low, high, word, wrap = names
+    lines = [f"{word}={start}:"]
+    lines += [f"{delta} {high}>={blocks + block}" for block, delta in deltas if delta]
+    lines += ["OUT=48:", "1 OUT<=48", "-1 OUT>=49"]
+    lines += ["PRINT:", f"1 {wrap}>={low}", f"-1 {word}>=T", "EXIT=1:", "-1 PRINT>=1"]
+    return lines
+
+
+@cache
+def _period_patterns(
+    n: int, kept: tuple[bool, ...], s: int
+) -> dict[tuple[str, ...], list[int]] | None:
+    """Map each word of answers to the stop times in the window that print it.
+
+    Each row ``l`` runs once with a stop time no run reaches; from the settled
+    tick on, the wrap and ``OUT`` repeat with period ``P = 2(a + 1)``, which
+    the run must show.  A stop time ``W`` prints at the first wrap from
+    ``W + 1``, and the answer is ``OUT`` a tick later.
+    """
+    lines, names, settled = _period_skeleton(n, kept, s)
+    essential = [k for k in range(n) if kept[k]]
+    low, _high, _word, wrap = names
+    code = lines + _period_tail(names, 10**9, [], (1 << n) >> s)
+    size = 1 << s
+    horizon = settled - 2 + 8 * (4 * size + 4)
+    periods = []
+    for row in range(size):
+        bits = ["0"] * n
+        for place, k in enumerate(essential[:s]):
+            bits[k] = str(row >> (s - 1 - place) & 1)
+        machine = _Machine(code, ScriptedIO("".join(bits)))
+        trace = []
+        for tick in range(horizon):
+            values = machine.var
+            if values["T"] != tick:
+                raise RuntimeError(f"period decode: T is {values['T']} at tick {tick}")
+            trace.append((values[wrap] >= values[low], values["OUT"], values[low]))
+            machine.step()
+        body = trace[settled:]
+        a = body[0][2]
+        period = 2 * (a + 1)
+        if any(state[2] != a for state in body) or any(
+            body[i][:2] != body[i + period][:2] for i in range(len(body) - period)
+        ):
+            return None
+        if not any(state[0] for state in body[:period]):
+            return None
+        periods.append((period, body))
+    span = min(lcm(*(period for period, _ in periods)), _WINDOW)
+    patterns: dict[tuple[str, ...], list[int]] = {}
+    for stop in range(settled, settled + span):
+        word = []
+        for period, body in periods:
+            tick = stop + 1
+            while not body[(tick - settled) % period][0]:
+                tick += 1
+            word.append("1" if body[(tick + 1 - settled) % period][1] == 49 else "0")
+        patterns.setdefault(tuple(word), []).append(stop)
+    return patterns
+
+
+def _period_program(
+    n: int, weights: Sequence[int], table: str, s: int, beat: int
+) -> str | None:
+    """Print the parity of a tick: the first wrap of ``q`` past the word's stop time.
+
+    The word container holds a stop time ``W_b`` whose eight-row (or four-row)
+    pattern of print parities is block ``b``'s answers.  PRINT turns on at the
+    first wrap of ``q`` (period ``2l + 1``) after ``T`` passes ``W_b``, and
+    ``OUT`` toggles every tick.  An exact shortest path over the occurrences
+    of each block's pattern in the window minimises the deltas' digits.  None
+    if a pattern is missing, or if no program could come in under ``beat``.
+    """
+    if len(table) != 1 << n or _period_layout(n, weights, s) is None:
+        return None
+    size, blocks = 1 << s, (1 << n) >> s
+    words = [
+        tuple(table[b + blocks * row] for row in range(size)) for b in range(blocks)
+    ]
+    lines, names, settled = _period_skeleton(n, weights, s)
+    # Every program is at least this long: a changed word needs a rule.
+    least = len("\n".join([*lines, *_period_tail(names, settled, [], blocks)]))
+    least += sum(
+        len(f"\n1 {names[1]}>={blocks + b}")
+        for b in range(1, blocks)
+        if words[b] != words[b - 1]
+    )
+    if least >= beat:
+        return None
+    patterns = _period_patterns(n, tuple(bool(w) for w in weights), s)
+    if patterns is None or any(w not in patterns for w in words):
+        return None
+    chain = _cheapest_stops([patterns[w] for w in words])
+    deltas = [(b, chain[b] - chain[b - 1]) for b in range(1, blocks)]
+    return "\n".join(lines + _period_tail(names, chain[0], deltas, blocks))
+
+
+def _cheapest_stops(choices: list[list[int]]) -> list[int]:
+    """Pick one stop time a block, fewest digits in the first and the deltas.
+
+    An unchanged stop time costs nothing, any other ``len(str(delta)) + 1``;
+    ties go to the smaller stop time.  Each step asks, per digit count, for
+    the cheapest earlier stop time in that delta's range (a sparse table).
+    """
+    costs = {stop: len(str(stop)) for stop in choices[0]}
+    back: list[dict[int, int]] = []
+    for choice in choices[1:]:
+        cheapest = _Cheapest(costs)
+        new, links = {}, {}
+        for stop in choice:
+            options = [(costs[stop], stop)] if stop in costs else []
+            for digits in range(1, len(str(_WINDOW)) + 2):
+                # stop - V has ``digits`` characters: V below stop, or above it.
+                spans = [(stop - 10**digits + 1, stop - 10 ** (digits - 1))]
+                if digits > 1:
+                    spans.append(
+                        (stop + 10 ** (digits - 2), stop + 10 ** (digits - 1) - 1)
+                    )
+                for lo, hi in spans:
+                    if found := cheapest(lo, hi):
+                        options.append((found[0] + digits + 1, found[1]))
+            new[stop], links[stop] = _least(options)
+        back.append(links)
+        costs = new
+    _cost, stop = _least([(cost, stop) for stop, cost in costs.items()])
+    chain = [stop]
+    for links in reversed(back):
+        stop = links[stop]
+        chain.append(stop)
+    return chain[::-1]
+
+
+def _least(pairs: list[tuple[int, int]]) -> tuple[int, int]:
+    """The least ``(cost, stop)``: a shortest path's step, not a size race."""
+    best = pairs[0]
+    for pair in pairs[1:]:
+        if pair < best:
+            best = pair
+    return best
+
+
+class _Cheapest:
+    """The least ``(cost, stop)`` with ``stop`` in a range, by a sparse table."""
+
+    def __init__(self, costs: dict[int, int]) -> None:
+        self.stops = sorted(costs)
+        self.table = [[(costs[stop], stop) for stop in self.stops]]
+        # Plain counts, not lengths: the race hooks force a len-vs-len test.
+        count, half = len(self.stops), 1
+        while 2 * half <= count:
+            row = self.table[-1]
+            self.table.append(
+                [
+                    _least(row[i : i + half + 1 : half])
+                    for i in range(count - 2 * half + 1)
+                ]
+            )
+            half *= 2
+
+    def __call__(self, lo: int, hi: int) -> tuple[int, int] | None:
+        i, j = bisect_left(self.stops, lo), bisect_right(self.stops, hi)
+        if i >= j:
+            return None
+        level = (j - i).bit_length() - 1
+        row = self.table[level]
+        return _least([row[i], row[j - (1 << level)]])
+
+
 def _pulsed(
     name: str, runs: Sequence[range], offset: int, mask: str, least: int = 0
 ) -> list[str]:
@@ -406,8 +653,8 @@ def _counter(name: str, ticks: set[int], last: int, mask: str) -> list[str]:
     return [*lines, f"{name}:", f"1 IN>={mask}"]
 
 
-def balance_container(table: str, default: str) -> str:
-    """Return the squarest of the narrowed default, a block program and the walks."""
+def balance_container(table: str, default: str, periods: Sequence[str] = ()) -> str:
+    """Return the squarest of the narrowed default, blocks, walks and periods."""
     if default.startswith("T="):
         return default
     # Narrowing at w costs no characters until a rule stops fitting, so the
@@ -420,6 +667,8 @@ def balance_container(table: str, default: str) -> str:
         _narrow_rules(text, isqrt(CELL_ASPECT * len(text)))
         for text in _walks(table, len(table).bit_length() - 1)
     ]
+    for text in periods:
+        candidates += [text, _narrow_rules(text, isqrt(CELL_ASPECT * len(text)))]
     return min(candidates, key=balance_score)
 
 

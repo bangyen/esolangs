@@ -5,7 +5,7 @@ import random
 import pytest
 
 from esolangs.languages.intercal.descriptor import PAIR, TEMPLATE_CHAR
-from esolangs.languages.intercal.generator import _words
+from esolangs.languages.intercal.generator import _inlined, _words
 from esolangs.languages.intercal.interpreter import run
 from tests.support.generator_support import run_filled
 
@@ -21,6 +21,9 @@ from tests.support.generator_support import run_filled
         # Ignored before the first mask, within both masks and last.
         (9, (1, 2, 4, 5, 7)),
         (9, (1, 2, 3, 5, 6, 7)),
+        # Ignored between a pair, and after a single.
+        (8, (0, 2, 3, 4, 5, 6, 7)),
+        (8, (0, 1, 2, 4, 5, 6, 7)),
     ],
 )
 def test_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
@@ -47,3 +50,37 @@ def test_shared_words_execute_every_row() -> None:
         assert run_filled(run, program, [PAIR] * n, row, n, TEMPLATE_CHAR) == (
             "I\n" if table[row] == "1" else "_\n\n"
         )
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("n", "kept"),
+    [
+        (6, tuple(range(6))),
+        (9, tuple(range(9))),
+        # Ignored before the first mask and between the two.
+        (8, (1, 2, 3, 4, 5, 7)),
+        (12, tuple(range(12))),
+    ],
+)
+def test_inlined_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
+    """The last mask, read in READ OUT, takes the last inputs after the others."""
+    size = 1 << len(kept)
+    table = format(random.Random(n).getrandbits(size), f"0{size}b")
+    program = _inlined(table, n, kept, shared=n == 9)
+    assert program is not None
+    assert program.source.count("<-") == -(-len(kept) // 5) - 1 + n - len(kept)
+    rows = range(1 << n) if n < 12 else random.Random(n).sample(range(1 << n), 64)
+    for row in rows:
+        index = int("".join(f"{row:0{n}b}"[slot] for slot in kept), 2)
+        assert run_filled(run, program.source, [PAIR] * n, row, n, TEMPLATE_CHAR) == (
+            "I\n" if table[index] == "1" else "_\n\n"
+        )
+
+
+def test_inlined_words_need_two_masks_and_no_input_ignored_late() -> None:
+    table = format(random.Random(0).getrandbits(128), "0128b")
+    assert _inlined(table[:32], 5, range(5)) is None
+    assert _inlined(table[:64], 7, (0, 1, 2, 3, 4, 5)) is None
+    assert _inlined(table, 8, (0, 1, 2, 3, 4, 5, 7)) is None
+    assert _inlined(table[:64], 7, (0, 1, 3, 4, 5, 6)) is not None

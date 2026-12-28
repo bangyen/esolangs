@@ -125,3 +125,66 @@ def packed(
     fractions.extend(halving(*states) if halved else decoder(chunk))
     root = f"{power(5, floor + 1)}*{marker}"
     return fraction_template(inputs, fractions, root=root)
+
+
+#: Answers a word of the direct route: ``2**OFFSET`` rows a group, a fixed rule.
+OFFSET = 4
+
+
+def _slot(
+    base: int, weight: int, primes: list[int], trades: list[str], limit: int
+) -> int:
+    """Spell an input of ``weight`` units of ``base``: a power, or a prime and a trade.
+
+    A power up to ``limit``, which the interpreter indexes whole, is written
+    when no longer than a prime of its own and the fraction trading it.
+    """
+    if (literal := int(base**weight)) <= limit:
+        trade = len(str(primes[0])) + 1 + len(f"{power(base, weight)}/{primes[0]}")
+        if len(str(literal)) <= trade:
+            return literal
+    prime = primes.pop(0)
+    trades.append(f"{power(base, weight)}/{prime}")
+    return prime
+
+
+def direct(
+    table: str,
+    kept: list[int],
+    n: int,
+    primes: list[int],
+    *,
+    group: bool = True,
+    limit: int = 0,
+) -> TemplateLayout:
+    """Put one word straight on 3, picked by the high inputs; halve it by the low.
+
+    The high inputs count a group ``g`` on ``primes[0]``, which the root holds
+    once; the low ``OFFSET`` put twice the offset on 5.  The fractions
+    ``3**word / primes[0]**(g + 1)`` run highest first, so the first that divides
+    takes every count and fires once, leaving the word on 3 and
+    ``5**(2 offset + 1)``: the :func:`halving` loop's contract.  Without
+    ``group`` the whole row is on 5 and a word's fraction tests a floor on it.
+    An input slot is a power of its base up to ``limit`` where that is shorter.
+    """
+    table = read_at(table, kept, n)
+    k, words = len(kept), 1 << OFFSET
+    count = primes.pop(0) if group else 5
+    states, primes = primes[:5], primes[5:]
+    inputs = [1] * n
+    trades: list[str] = []
+    high = k - OFFSET
+    for rank, depth in enumerate(kept):
+        if rank < high and group:
+            inputs[depth] = _slot(count, 1 << (high - 1 - rank), primes, trades, limit)
+        else:
+            inputs[depth] = _slot(5, 2 << (k - 1 - rank), primes, trades, limit)
+    floor = 2 * words
+    fractions = trades
+    for g in reversed(range(1 << high)):
+        answers = power(3, word(table[g * words : (g + 1) * words]))
+        test = power(count, g + 1) if group else power(5, floor + 2 * g * words)
+        fractions.append(f"{answers}/{test}")
+    fractions.extend(halving(*states))
+    root = f"{5 * count}" if group else power(5, floor + 1)
+    return fraction_template(inputs, fractions, root=root)

@@ -31,13 +31,26 @@ notes = "One loop feeds the inputs, held as a queue, to a state machine beside i
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2343, after = 1268, unit = "chars" }
+source = { before = 2343, after = 1049, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "An item was a queue as long as its level, which answered two rows and cost three commands to enter, leave and pass. Now an item is empty or filled, one answer, and one command keeps, drops, swaps or doubles it: the least code from one chunk to the next is an alignment of the two. On the 12 benchmark tables 0.899, on three random tables at n=12 0.532, random 1847 at n=14 31,895 -> 15,749. Switched off alone on the random tables: the chunks 0.084, swaps 0.764, doubling 0.887. Running up to 8 items ahead, not 4, saves 2%. No program enters an item that : doubled, so copying or sharing answers alike. Since 2026-12-27 an input picking an item only rotates Q and the answer is its front item, the first chunk is made from filled items, and one item input more than half picks: random 0.861 at n=8 (48 tables), 0.892 at n=10, 0.926 at n=12, 0.977 at n=14; 0.970 over the 12 benchmark tables, 16 of 36 shorter, 3 up to 1.5% longer; n=10 seed 1847 1,432 -> 1,268."
+notes = "An item was a queue as long as its level, which answered two rows and cost three commands to enter, leave and pass. Now an item is empty or filled, one answer, and one command keeps, drops, swaps or doubles it: the least code from one chunk to the next is an alignment of the two. On the 12 benchmark tables 0.899, on three random tables at n=12 0.532, random 1847 at n=14 31,895 -> 15,749. Switched off alone on the random tables: the chunks 0.084, swaps 0.764, doubling 0.887. Running up to 8 items ahead, not 4, saves 2%. No program enters an item that : doubled, so copying or sharing answers alike. Since 2026-12-27 an input picking an item only rotates Q and the answer is its front item, the first chunk is made from filled items, and one item input more than half picks: random 0.861 at n=8 (48 tables), 0.892 at n=10, 0.926 at n=12, 0.977 at n=14; 0.970 over the 12 benchmark tables, 16 of 36 shorter, 3 up to 1.5% longer; n=10 seed 1847 1,432 -> 1,268. Since 2026-12-28 the inputs count the chunk and the item ([ablations.counted_inputs_20261228]): 1,049."
+
+[ablations.counted_inputs_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+audited = 2026-12-28
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 491, after = 351, unit = "chars" }
+scale = 1
+rows = [0, 85, 170, 255]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
+notes = "The chunk inputs each marked their unit in X by a loop and the item inputs each rotated Q by half the items left. Now both count, Horner style: the chunk inputs in a queue that becomes X (`:$`, then `![:],$` each, a last `,` dropping the offset, an ignored input setting the empty behind; COUNTED_CHUNKS), the item inputs in Y beside Q, which one loop `[v,^.v.^.]` rotates by Y, the answer `.v[^.]` (COUNTED_ITEMS); the first chunk is turned from 1, 2, 4, .. filled items, the shortest kept, with no slack bound (POOLED_ONES); and the item inputs, one more than half, race -1, +1 and +2 more (WIDTHS). Past 14 inputs the forked chains are unchanged. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.722, n=10 0.816, n=12 0.910, n=14 0.968; the 12 tables 0.857, 21 of 36 shorter; none longer at n=5..14 (random, 12 tables, guard). Each piece off alone, against the rest (random n=8 | 12 tables | worst lengthening at n=5..12): counted items 0.897 | 0.958 | 22.0% (run111 n=7); pooled ones 0.888 | 0.926 | 36.6% (sparse n=5); counted chunks 0.953 | 0.976 | 13.7% (palindrome n=5); the +1 race 0.968 | 0.985 | 21.9% (run111 n=7); -1 and +2 0.999 | 0.999 | 7.5% (run111 n=7). Rows through the public API: every row of the 389 changed programs at n<=8 (33,118 rows), 128 sampled at each of n=10, 12, 14 with sparse tables, 0 wrong, every input slot executed; on all 4,096 rows of random n=12 table 0 the setter pair swapped fails 2,034 and the item count's offset left in fails 2,018 (132 and 130 of 256 at n=8). Growth classes hold: each count is at most 2**7 and one loop pass a unit. Prototype: notes/size-round-26/dragon_eater_67_loves_eating_children/."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -50,7 +63,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 115
+size = 78
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -59,7 +72,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 10
 rule = "random"
 seed = 1847
-size = 1268
+size = 1049
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -68,7 +81,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 12
 rule = "random"
 seed = 1847
-size = 4196
+size = 3824
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -87,7 +100,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a leaf leaves L empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; no program enters a queue that : doubled, moves above the start queue or dequeues an empty queue; where shorter, a chunk's items, one an answer, are kept, dropped, swapped and doubled into the next's while a count at the queue's front lasts; a table few states answer is one loop over the inputs, held as one queue beside the one-hot state, each pass rotating the state by its input and building the next"
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a leaf leaves L empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; no program enters a queue that : doubled, moves above the start queue or dequeues an empty queue; where shorter, a chunk's items, one an answer, are kept, dropped, swapped and doubled into the next's while a count at the queue's front lasts, the inputs set that count and a second beside the items, each input doubling its count and adding its bit, and one loop rotates the items by the second count, at most 2**7 each (past 14 inputs the first ones fork into chains and each input marks its unit or rotates by half the items left); a table few states answer is one loop over the inputs, held as one queue beside the one-hot state, each pass rotating the state by its input and building the next"
 
 [resource_evidence]
 version = 3
@@ -109,11 +122,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 53, "1" = 61, "2" = 62, "3" = 70, "4" = 75, "5" = 83, "6" = 84, "7" = 97 }, source_units = 91 }
-"00001100" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 53, "3" = 53, "4" = 71, "5" = 71, "6" = 74, "7" = 74 }, source_units = 74 }
-"00110110" = { commands_by_row = { "0" = 50, "1" = 58, "2" = 64, "3" = 72, "4" = 70, "5" = 83, "6" = 84, "7" = 87 }, source_units = 86 }
-"0110" = { commands_by_row = { "0" = 37, "1" = 50, "2" = 59, "3" = 62 }, source_units = 62 }
-"01101001" = { commands_by_row = { "0" = 50, "1" = 63, "2" = 64, "3" = 67, "4" = 73, "5" = 76, "6" = 77, "7" = 90 }, source_units = 84 }
-"0110100110010110" = { commands_by_row = { "0" = 69, "1" = 82, "2" = 83, "3" = 86, "4" = 85, "5" = 88, "6" = 89, "7" = 102, "8" = 94, "9" = 97, "10" = 98, "11" = 111, "12" = 100, "13" = 113, "14" = 114, "15" = 117 }, source_units = 115 }
-"1101001101101101" = { commands_by_row = { "0" = 72, "1" = 80, "2" = 76, "3" = 89, "4" = 78, "5" = 86, "6" = 92, "7" = 100, "8" = 89, "9" = 102, "10" = 103, "11" = 106, "12" = 105, "13" = 113, "14" = 109, "15" = 122 }, source_units = 115 }
-"11111110" = { commands_by_row = { "0" = 52, "1" = 60, "2" = 61, "3" = 69, "4" = 72, "5" = 80, "6" = 81, "7" = 84 }, source_units = 83 }
+"00000001" = { commands_by_row = { "0" = 46, "1" = 56, "2" = 69, "3" = 79, "4" = 58, "5" = 68, "6" = 81, "7" = 95 }, source_units = 67 }
+"00001100" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 55, "3" = 55, "4" = 57, "5" = 57, "6" = 66, "7" = 66 }, source_units = 65 }
+"00110110" = { commands_by_row = { "0" = 44, "1" = 54, "2" = 71, "3" = 81, "4" = 54, "5" = 68, "6" = 81, "7" = 87 }, source_units = 63 }
+"0110" = { commands_by_row = { "0" = 34, "1" = 48, "2" = 45, "3" = 51 }, source_units = 51 }
+"01101001" = { commands_by_row = { "0" = 44, "1" = 58, "2" = 71, "3" = 77, "4" = 56, "5" = 62, "6" = 75, "7" = 89 }, source_units = 61 }
+"0110100110010110" = { commands_by_row = { "0" = 60, "1" = 74, "2" = 87, "3" = 93, "4" = 113, "5" = 119, "6" = 132, "7" = 146, "8" = 74, "9" = 80, "10" = 93, "11" = 107, "12" = 119, "13" = 133, "14" = 146, "15" = 152 }, source_units = 78 }
+"1101001101101101" = { commands_by_row = { "0" = 63, "1" = 73, "2" = 82, "3" = 96, "4" = 108, "5" = 118, "6" = 135, "7" = 145, "8" = 71, "9" = 85, "10" = 98, "11" = 104, "12" = 124, "13" = 134, "14" = 143, "15" = 157 }, source_units = 79 }
+"11111110" = { commands_by_row = { "0" = 49, "1" = 59, "2" = 72, "3" = 82, "4" = 59, "5" = 69, "6" = 82, "7" = 88 }, source_units = 64 }

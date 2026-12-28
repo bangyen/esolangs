@@ -32,6 +32,10 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _, n: list(range(n))),
     "unchanged rows": ("_changes", lambda values: list(range(1, len(values)))),
     "chunks": ("_chunked", ...),
+    "second low input on the stock loop": ("_SECOND_RIDES", False),
+    "answer as a threshold, in place": ("_THRESHOLD", False),
+    "low index left in depot 1": ("_WHICH_HOME", False),
+    "chunks on every input too": ("_EVERY_INPUT", False),
     "signed weights": ("signed_sums", _positive),
     # Last: both stand in for one function.
     "counted inputs": ("signed_sums", ()),

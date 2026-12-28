@@ -10,14 +10,17 @@ Two cells one above the other can instead hold four rows (:func:`_stacked`): the
 last two live inputs add to them rather than walk, and a nest of guards counts
 them down, writing the answer under the read cell.  An empty cell costs nothing,
 as the painting passes it by (n=12 random 1847: 4,619 -> 4,088 chars).
-Up to nine inputs a cell of two rows, as 0, 1, 2 or -1, is shorter
-(:func:`_paired`): the last live input adds 1 to it, and four guards count it down.
 A table that few states answer is one loop over the inputs (:func:`_walked`;
 two adjacent ones at n=12: 8,156 -> 115 chars, 2026-12-26).
+Up to n=10 a cell holds two rows, as 0, 1, 2 or -1, and a read's guard
+mirrors the pointer's row and comes back, 49 passes ending on the mirror and
+48 at home (:func:`_mirrored`): up to six inputs pick among adjacent rows with
+no counter, the reads beside them, the last adds 1 to the cell and four guards
+count it down (48 random tables at n=8: 0.832 of the size, 2026-12-28).
 
 Size:
     O(T) chars: at most one a row, the walks' T/2 and the decoder's, from n=6.
-    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,362 chars.
+    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,354 chars.
 
 Decisions:
     An indexed row is a cell or half of one, with no subtrees to fold or share.
@@ -28,6 +31,7 @@ Decisions:
 """
 
 from collections.abc import Sequence
+from functools import cache
 from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
@@ -81,8 +85,6 @@ def _countdown() -> str:
 
 #: A pair is the window at its cell's value of 0011, and the window at -1 is 10.
 _PAIRS = {"00": "", "01": "+", "11": "++", "10": "-"}
-#: From a cell of v in -1..3, write entry v + 1 of 10011 above it and print it.
-_UNPAIR = "vv+^+v(-^-v(-(-^+v(-))))^="
 
 
 def egl(truth_table: str, width: int | None = None) -> str:
@@ -93,10 +95,10 @@ def egl(truth_table: str, width: int | None = None) -> str:
     lookup = input_weights(truth_table, n)
     programs = [
         _looked_up(lookup),
-        _paired(lookup),
         _stacked(lookup),
         _summed(lookup),
         _walked(truth_table, n),
+        _mirrored(lookup),
     ]
     return min(
         (_wrap(program, width) for program in programs if program is not None),
@@ -155,20 +157,121 @@ def _looked_up(lookup: WeightedLookup) -> str:
     return _grid(_units(table), columns, moves)
 
 
-def _paired(lookup: WeightedLookup) -> str | None:
-    """Paint a cell two rows; the last live input adds 1 to pick between them.
+#: Inputs past this many, ahead of the last, walk right over columns.
+_MIRRORED = 6
 
-    None for one live input: the way home needs a second column.
+
+@cache
+def _mirrors(levels: int) -> tuple[int, int, int, tuple[int, ...]]:
+    """Return the height, the reads' row, the first table row and each guard's ``K``.
+
+    Guard ``i`` mirrors the ``2 ** i`` rows reached so far onto the rows just
+    below or just above them (the first always below), as ``r -> K - r``: ``_``
+    then ``K - height`` rows down.  Of the ``2 ** (levels - 1)`` ways and every
+    height near them, the cheapest moves, first row, way home and header win:
+    a fixed list, whatever the table.  Rows start at 1 (``_`` fixes row 0) and
+    stop below the height.  The first mirror is below, so a counted guard's
+    counter row under the reads is always a table row.
+    """
+    best: tuple[int, int, int, int, tuple[int, ...]] | None = None
+    for sides in range(1 << (levels - 1)):
+        low = high = 0
+        mirrors = []
+        for level in range(levels):
+            if level == 0 or sides >> (level - 1) & 1:
+                mirrors.append(2 * high + 1)
+                high += 1 << level
+            else:
+                mirrors.append(2 * low - 1)
+                low -= 1 << level
+        for span in range(min(mirrors) - 2, max(mirrors) + 3):
+            start = max(1 - low, high + 1 - span)
+            height = span + 2 * start
+            end = high + start
+            back = min(end - start, 1 + abs(start - height + end))
+            moves = sum(abs(k - span) for k in mirrors) + low + start + back
+            cost = moves + len(str(height))
+            if best is None or cost < best[0]:
+                ks = tuple(k + 2 * start for k in mirrors)
+                best = cost, height, start, low + start, ks
+    assert best is not None
+    return best[1:]
+
+
+def _vertical(rows: int) -> str:
+    """Move ``rows`` down, or up if negative."""
+    return "v" * rows if rows > 0 else "^" * -rows
+
+
+def _mirrored(lookup: WeightedLookup) -> str | None:
+    """Pick a two-row cell's row by mirrors: a read's guard moves its row's parity.
+
+    "The code within the parentheses will continue to be executed until the
+    element that the loop was declared on is equal to 0" (the page), so
+    ``x(-_t-)`` on a read of 48 or 49 takes 1 from the read and 1 from its
+    mirror ``K - r`` each pass: it ends on the read after 48 passes and on the
+    mirror after 49.  ``_`` takes row ``r`` to ``height - r`` on rows 1 and up,
+    the reading fixed by the page's ``10,10:v>>_++#`` grid (the interpreter's
+    Decisions).  The table's ``2 ** j`` rows are adjacent (:func:`_mirrors`),
+    the reads in as many columns beside them; inputs past ``_MIRRORED`` walk
+    right first with counted guards, and the last adds 1 to the cell, which
+    four nested guards count down.  None under two live inputs.
     """
     weights, table = lookup
-    if len(table) < 4:
+    live = [at for at, weight in enumerate(weights) if weight]
+    if len(table) < 4 or len(live) < 2:
         return None
-    cells = [_PAIRS[table[at : at + 2]] for at in range(0, len(table), 2)]
-    columns = _columns(len(cells))
-    moves = [
-        "vv+^^" if weight == 1 else _move(weight // 2, columns) for weight in weights
-    ]
-    return _grid(cells, columns, moves, _UNPAIR)
+    last, placed = live[-1], live[:-1]
+    walked = max(0, len(placed) - _MIRRORED)
+    across, mirrored = placed[:walked], placed[walked:]
+    columns = 1 << walked
+    height, start, first, ks = _mirrors(len(mirrored))
+    cells = {}
+    for at in range(0, len(table), 2):
+        bits = [at // weights[i] & 1 for i in placed]
+        column = sum(bit << m for m, bit in enumerate(bits[:walked]))
+        row = start
+        for k, bit in zip(ks, bits[walked:], strict=True):
+            mirror = k - row
+            if not (0 < row < height and 0 < mirror < height and mirror != row):
+                raise AssertionError(f"a guard of {k} at row {row} has no mirror")
+            row = mirror if bit else row
+        cells[row, column] = _PAIRS[table[at : at + 2]]
+    paint = []
+    for row in range(first, first + (1 << len(mirrored))):
+        order = range(columns) if (row - first) % 2 == 0 else range(columns)[::-1]
+        paint.append(
+            (">" if (row - first) % 2 == 0 else "<").join(
+                cells[row, column] for column in order
+            )
+        )
+    end = first + len(paint) - 1
+    if end - start <= 1 + abs(start - height + end):
+        home = _vertical(start - end)
+    else:
+        home = "_" + _vertical(start - height + end)
+    left, right = "<" * columns, ">" * columns
+    reads = []
+    for at in range(len(weights)):
+        if at == last:
+            reads.append(f"x(-{left}+{right})")
+        elif at in across:
+            reads.append(f"x{_SUB}(-{'>' * (1 << across.index(at))})")
+        elif at in mirrored:
+            k = ks[mirrored.index(at)]
+            reads.append(f"x(-_{_vertical(k - height)}-)")
+        else:
+            reads.append("x(-)" if at > last else "x")
+    # The cell holds its value plus 48 or 49; the read, now 0, counts 48 off.
+    answer = (
+        f"++++++(-{left}--------{right}){left}+{right}+"
+        f"{left}(-{right}-{left}(-(-{right}+{left}(-)))){right}="
+    )
+    return (
+        f"{2 * columns},{height}:{'v' * first}{'v'.join(paint)}{home}{right}"
+        + "".join(reads)
+        + answer
+    )
 
 
 def _stacked(lookup: WeightedLookup) -> str | None:

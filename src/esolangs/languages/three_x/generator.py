@@ -1,21 +1,22 @@
 """3x Boolean program generator: a stack of answers, or a state walk.
 
 The answers are pushed in reverse and each set input discards its weight from the
-stack, one ``v`` per pair (:func:`_stack_lookup`).  The weights are the row's, or a
+stack, one ``v`` per pair, or a weight of one ahead of larger ones a ``#v``
+(:func:`_stack_lookup`).  The weights are the row's, or a
 sum's a few of which decide the table, so a symmetric table pushes its answers
 by count.  A longer table is stored two rows an entry, and leading inputs pop whole
 blocks in a loop (:func:`_pair_lookup`).  A table that few states answer
 (:mod:`esolangs.generation.machine`) stores their moves as variables and walks
 them, five characters an input (:func:`_walk`).  Raced after those, one
 character a row: each run of ones and the zero above it is one entry on a deref
-chain, and a walk of the row's number of rows pops entries off the top
-(:func:`_run_walk`).
+chain, and a walk of the row's number of rows, Horner's left on the stack, pops
+entries off the top (:func:`_run_walk`).
 
 Size:
     About 5T/4 characters, an entry costing one to four, or T plus the longest
-    run of ones plus about 11n + 180 for the run walk;
-    n=10 parity: 127 chars,
-    n=10 and: 123 chars, n=10 random 1847: 1,322 chars.
+    run of ones plus 5n + 147 for the run walk;
+    n=10 parity: 117 chars,
+    n=10 and: 113 chars, n=10 random 1847: 1,232 chars.
     Constants: n + 3 chars and n + 1 commands.
 """
 
@@ -128,21 +129,33 @@ def _stack_lookup(weights: Sequence[int], table: str) -> str:
     """Push the answers, then discard each set input's weight of stack entries.
 
     A 0 is pushed as 3 and a 1 as 0, which the last ``3#3x`` divides back.  A
-    negative weight's go on a 0: the guard is ``(bit - 1) / 3``.
+    negative weight's go on a 0: the guard is ``(bit - 1) / 3``.  A weight of
+    one before any larger weight stores its entry under the bit and exits on
+    ``3^``, still 0 (:data:`_GUARD_ONE`).
     """
     # Set key 3 to zero before pushing: 3^ is zero and 3 is three.
     parts = ["3" + _ZERO + "v", table[::-1].replace("1", "3^").replace("0", "3")]
+    clean = True  # no drop yet, so no entry 3 has been a key
     for weight in weights:
         if weight:
+            size = abs(weight)
+            test = "?" if weight > 0 else f"33{_ZERO}3x?x"
+            if size == 1 and clean and _GUARD_ONE:
+                parts.append(test + "(#v3^)3v")
+                continue
             # v drops two values. At an odd weight the first pair includes the
             # test bit. Even weights discard it first. Both guard exits leave zero.
-            size = abs(weight)
             drop = ("3v" if size % 2 == 0 else "") + "v" * ((size + 1) // 2)
-            test = "?" if weight > 0 else f"33{_ZERO}3x?x"
             parts.append(test + "(" + drop + _ZERO + ")3v")
+            clean = False
         else:
             parts.append("?3v")
     return "".join(parts) + "3#3x!"
+
+
+#: Drop a weight-one entry with ``#v`` and exit on key 3's 0, before any
+#: larger drop could store under an entry 3.
+_GUARD_ONE = True
 
 
 #: Make ``3^`` 1, ``3^^`` 2/3 and ``3^^^`` 7/3, so ``k`` carets push symbol ``k``,
@@ -196,21 +209,31 @@ _RUN_WALK = True
 # notes/size-round-15/three_x/consts.py and consts2.py.
 _NEG1 = "33333xx"  # -1
 _THIRD = "3333x3333x3xx"  # 1/3
-_HALF = "33333333x3xx3333xxx"  # 1/2
 _NEG2 = "333333x3x3333xxx"  # -2
-#: Set ``var[w] = 3w + 3`` along the chain from w = 3 while key 0 holds ``w``,
+# -1/2, frozen from a search: notes/size-round-26/three_x/negh.py 22 enumerated
+# every value of ``C ::= 3 | C C C x`` up to 22 characters, each subterm's value
+# kept to |numerator| < 10**5 and denominator < 10**3, and this 19-character
+# spelling is the shortest it found (1/2 is 19 as well).
+_NEG_HALF = "3333333x3xx3333xx3x"
+#: Set ``var[w] = 3 - 3w`` along the chain from w = 3 while key 0 holds ``w``,
 #: one pass a marker under it, each popped into key -1.
 _CHAIN = (
-    f"{_ZERO}^{_THIRD}{_NEG1}{_ZERO}^xv"  # var[w] = (w + 1) / (1/3)
+    f"{_ZERO}^{_THIRD}{_ZERO}^{_ONE}xv"  # var[w] = (1 - w) / (1/3)
     f"{_ZERO}{_ZERO}^^v"  # key 0 := var[w]
     f"{_NEG1}#v"  # pop one marker
 )
-#: Step the top entry back, ``(t - 3) / 3``, and pop it where that gives 0.
-_STEP = "3#3#x(333x)3v"
-#: Walk I rows, I under key 3, one step a row.
-_ROWS = "3^^(3v" + _STEP + _ONE + _NEG2 + "3^^x3^#v3^^)3v"
-#: The row's answer is 0 iff the top entry is 3.
-_ANSWER = "3#3#x3333xv(3v33333x3xv333x)3v3^!"
+#: Key 3 := -1/2, then Horner: the first input is ``(b - 0) / (-1/2)`` and each
+#: later one ``(b - J) / (-1/2) = 2J - 2b``, so J = -2I is left on the stack.
+_HORNER = "3" + _NEG_HALF + "v3^333x?x"
+_HORNER_STEP = "3^#?x"
+#: Step the top entry back, ``(3 - t) / 3``, and pop it where that gives 0.
+_STEP = "3#3x(333x)3v"
+#: While J is nonzero: J + 2 (``(-2 - J) / -1``) into key 3, step the entry
+#: under it, push J back.  Leaves the entry and J's 0.
+_ROWS = "(" + _NEG1 + "#" + _NEG2 + "x3#v" + _STEP + "3^)"
+#: From [entry, 0]: ``(3 - e) / 3`` is 0 iff the entry is 3, the row's 0; else
+#: the loop pops it and pushes 1 under the 0, and the swap prints the answer.
+_ANSWER = "#3#3x(3v3333x3x#)#!"
 
 
 def _run_walk(table: str, n: int) -> str | None:
@@ -218,13 +241,12 @@ def _run_walk(table: str, n: int) -> str | None:
 
     A row 0 is a ``3`` and a row 1 a ``^``, pushed from the last row, so a run of
     ones and the zero above it is one entry ``3^..^``: a deref chain whose values
-    ``w1 = 3, w(k+1) = 3 w(k) + 3`` a loop over the longest run's markers sets.
-    Horner over every input leaves the row number I (``(J - b) / (1/2)`` from
-    ``J = 0``, so the value is -2 times it, which the walk's ``-2`` step meets);
-    each of the I rows steps the top entry back by ``(t - 3) / 3`` and pops it at
-    0, so the entry left on top is 3 exactly when the row is 0.  Where the longest
-    run's square exceeds T the chain's variables would hold more than O(T) bits,
-    so the route stands down.
+    ``w1 = 3, w(k+1) = 3 - 3 w(k)`` a loop over the longest run's markers sets.
+    Horner over every input leaves J = -2I on the stack (key 3 holds -1/2);
+    each of the I rows adds 2 to J and steps the top entry back by
+    ``(3 - t) / 3``, popping it at 0, so the entry left on top is 3 exactly when
+    the row is 0.  Where the longest run's square exceeds T the chain's variables
+    would hold more than O(T) bits, so the route stands down.
     """
     text = "".join("3" if bit == "0" else "^" for bit in reversed(table))
     if table[-1] == "1":
@@ -233,7 +255,7 @@ def _run_walk(table: str, n: int) -> str | None:
     if longest * longest > len(table):
         return None
     chain = _ZERO + "3" * longest + "(" + _CHAIN + ")3v" if longest else ""
-    horner = "3" + _HALF + "v3^" + _ZERO + "v" + "3^?3^^x3^#v" * n
+    horner = _HORNER + _HORNER_STEP * (n - 1)
     return chain + text + horner + _ROWS + _ANSWER
 
 

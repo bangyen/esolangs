@@ -105,7 +105,7 @@ def _bounds(profile: dict[str, Any]) -> None:
     )
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_resource_bounds() -> None:
     """The resource audit counts a UTF-8 byte per source unit."""
     result = audit("BFStack", 8, corpus(8)["dense"], _bounds)

@@ -6,17 +6,17 @@ backlinks = 100
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "sixteen-row words, two mingled, of which a mask that five inputs build takes one bit, and one mask for each five more takes one of 32 such bits, where a constant subtree is its answer and two literals mingled within 16 bits are one literal; raced against the same words with up to n repeated subtrees, greedy by the characters saved, each defined once in a variable; a table symmetric in the inputs it reads takes its answer off how many are set, and one that few states answer looks each move up in an array"
+qualification = "sixteen-row words, two mingled, of which a mask that five inputs build, two a select, takes one bit, and one mask for each five more takes one of 32 such bits, where a constant subtree is its answer and two literals mingled within 16 bits are one literal; raced against the same words with up to n repeated subtrees, greedy by the characters saved, each defined once in a variable; both raced against the masks taken five inputs from the first, the last read in the output statement; a table symmetric in the inputs it reads takes its answer off how many are set, and one that few states answer looks each move up in an array"
 evidence = "docs/proofs/intercal-size.md"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 67 }
-"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 84 }
-"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 92 }
-"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 62 }
+"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 66 }
+"00110110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 74 }
+"0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 56 }
 "01101001" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 68 }
 "0110100110010110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 73 }
-"1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 113 }
+"1101001101101101" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3, "8" = 3, "9" = 3, "10" = 3, "11" = 3, "12" = 3, "13" = 3, "14" = 3, "15" = 3 }, source_units = 88 }
 "11111110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3, "4" = 3, "5" = 3, "6" = 3, "7" = 3 }, source_units = 67 }
 
 [catalogue]
@@ -47,19 +47,33 @@ seed = 1847
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 959 }
+source = { unit = "chars", value = 898 }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.intercal.generator:intercal_request"
 notes = "One 16-bit literal stores sixteen answers. A mask with one bit set, which five inputs build, takes one bit of two mingled literals, and the next one of 32 such bits. A tree used to select a whole word of each two by a checkerboard mask an input, and the bit last: a select cost 8 chars a word, where mingling two single bits costs 3. Against that tree 0.801 on three random tables at n=12 and 0.858 over the 12 benchmark tables, none longer. Mean chars on random tables before and after: n=6 240 / 200, n=8 494 / 369, n=10 1238 / 955, n=12 3980 / 3194, n=14 14692 / 12008."
 
+[ablations.paired_masks_20261228]
+seed = 1847
+kind = "replay"
+baseline_revision = "3dca83978503eac0b9cdb99459f1412617dda6a3"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 370, after = 317, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.intercal.generator:intercal_request"
+notes = "Three changes to the masks. Two inputs a select: in #3$'a$b' the pair sits at bits 2 and 0 under ones, so ?(#3$'a$b') clears 2a+b of the places below 3 and #8 selected by it is a one-hot of four; '(mask$#0)'$#0 moves the bit to 4i+3 and #255 takes the next pair; the places are those of one input a select, so the words are laid out as before. A statement's select is not grouped (2 chars a mask statement). Both never lengthen a words form, so they are the base (the plain program pairs too); an ignored input inside five inputs splits the mask's statement there, and only the two inputs it parts do not pair. Raced (_INLINE): masks of five from the first, the last mask, of the last inputs, read in READ OUT, one statement fewer (three statements have one polite, the page's 1/3). Random tables against 3dca83978: n=8 0.861 (48), n=10 0.940, n=12 0.976, n=14 0.993; 12 benchmark tables 0.871, 27 of 36 shorter, none longer; n=5..12 guard worst 1.000. Per piece: pairs alone 0.891 against the stack without them (random n=8), and without them 309 of 381 guard and random programs at n=5..12 grow over 5%; without the inline race 40 of 381 grow over 5% (n=12 prime 1.51). Every row at n=5..8 of the changed programs and 128 sampled at n=10, 12 and 14 answer; controls: first pair #8 -> #4 got 141/134/135/127 of 256 rows wrong on random n=8 #0..#3, middle pair #255 -> #127 32/30/33/30. Scripts: notes/size-round-25/intercal/."
+
 [ablations.literal_folding_20261227]
 seed = 1847
 kind = "measurement"
 audited = 2026-12-27
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3202 }
+source = { unit = "chars", value = 3113 }
 scale = 1
 rows = [0, 1365, 2730, 4095]
 budget = 30
@@ -94,7 +108,7 @@ construction = "esolangs.languages.intercal.generator:intercal_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 959
+size = 898
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.intercal.generator:intercal_request"

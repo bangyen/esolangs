@@ -42,6 +42,9 @@ Decisions:
     * ``-3`` prints ``chr(value & 0xFF)``, ``-2`` reads a character's code
       point (the page: "next byte"), and reading ``-1`` gives the running
       instruction's address; the page says only "outputs value" and "IP".
+    * Cells are Python ints, unbounded: the page names no cell width, so no
+      subtraction wraps or saturates, and a program literal may have any
+      number of digits (parsed and printed without CPython's digit cap).
     * Zero at EOF, ``-2`` twice as one read, a ``-3`` instruction only
       printing, the memory model and the halts above are this package's; the
       page names none of them.

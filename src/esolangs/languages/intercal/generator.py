@@ -2,10 +2,13 @@
 
 The last five inputs select a bit of each pair of words, the five before them one
 of 32 such bits mingled together, and so on (:func:`_words`); a constant subtree
-is its answer and two literals mingled one literal.  The same words with each
-repeated subtree defined once in a variable are raced
-([ablations.literal_folding_20261227]).  Two more programs
-are raced against it: a table
+is its answer and two literals mingled one literal.  A mask reads two inputs a
+select, and a statement's select is not grouped
+([ablations.paired_masks_20261228]).  The same words with each repeated subtree
+defined once in a variable are raced ([ablations.literal_folding_20261227]), and
+so are both with the masks taken five inputs from the first, the last read in
+READ OUT, one statement fewer (:func:`_inlined`).  Two more programs
+are raced against them: a table
 symmetric in its essential inputs reads the answer off how many are set
 (:func:`_counted`), and where few states read the inputs one at a time an array
 holds the moves (:func:`_walked`).
@@ -13,10 +16,11 @@ holds the moves (:func:`_walked`).
 Size:
     O(T) for dense tables;
     n=8 zero: 129 chars; n=10 parity: 104 chars,
-    n=10 random 1847: 959 chars.
+    n=10 random 1847: 898 chars.
 
 Decisions:
     Inputs remain in physical order.
+    Three statements have one polite, the least of the page's 1/3 to 1/5.
     ``balance=True`` packs short statements into shared rows
     ([ablations.balance_packed_rows]).
 """
@@ -61,18 +65,31 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         kept = essential_inputs(truth_table, n)
         table = read_at(truth_table, kept, n)
         forms = [_words(table, n, kept)]
+        if _SHARED:
+            forms.append(_words(table, n, kept, shared=True))
         if (counted := _counted(table, n, kept)) is not None:
             forms.append(counted)
         if (found := machine(table)) is not None:
             forms.append(_walked(found, n, kept))
-        if _SHARED:
-            forms.append(_words(table, n, kept, shared=True))
+        if _INLINE:
+            forms.extend(
+                inlined
+                for shared in (False, True)[: 1 + _SHARED]
+                if (inlined := _inlined(table, n, kept, shared=shared)) is not None
+            )
         best = min(forms, key=lambda form: len(form.source))
     return best if width is None else _wrap_layout(best, width)
 
 
 #: Repeated subtrees go into variables, raced against the words without them.
 _SHARED = True
+#: The last mask read in READ OUT, raced against the words with it a statement.
+_INLINE = True
+
+#: A mask: a literal, variable or input, ``(op, left, right)`` or ``(op, operand)``.
+type _Mask = str | InputSlot | _Binary | tuple[str, _Binary]
+type _Binary = tuple[str, _Mask, _Mask]
+type _Groups = list[Sequence[int]]
 
 
 def _words(
@@ -81,56 +98,156 @@ def _words(
     """Select the answer's bit from every 32 rows, then one of 32 answers, and so on.
 
     ``table`` is over the inputs in ``kept``; an ignored one is set aside.  Each
-    five of the others, from the last back, set one bit of the mask ``:number``.
-    A ``shared`` subtree that repeats is defined once (:func:`_shared`).
+    five of the others, from the last back, set one bit of the mask ``:number``
+    (:func:`_masked`).  A ``shared`` subtree that repeats is defined once
+    (:func:`_shared`).
     """
     groups = [kept[max(0, end - 5) : end] for end in range(len(kept), 0, -5)]
+    statements, _ = _masked(n, groups, inline=False)
+    defined, text = _read(table, n, kept, groups, shared=shared)
+    return _polite([*statements, *defined, f"READ OUT {text}", "GIVE UP"])
+
+
+def _inlined(
+    table: str, n: int, kept: Sequence[int], *, shared: bool = False
+) -> TemplateLayout | None:
+    """Return the words, masks of five inputs from the first, the last in READ OUT.
+
+    The last mask, of the last inputs, is used once, so READ OUT selects by its
+    expression and the program has one statement fewer.  None if there is one
+    mask, if an ignored input lies after the last mask's first input, or if the
+    root is a constant.
+    """
+    groups = [kept[at : at + 5] for at in range(0, len(kept), 5)]
+    last = groups[-1][0]
+    if len(groups) < 2 or any(slot > last and slot not in kept for slot in range(n)):
+        return None
+    statements, masks = _masked(n, groups, inline=True)
+    defined, text = _read(table, n, kept, groups, shared=shared)
+    tail = f"~:{len(groups)}"
+    if not text.endswith(tail):
+        return None
+    shown = ("READ OUT ", text.removesuffix(tail), "~", *_operand(masks[-1], None))
+    return _polite([*statements, *defined, shown, "GIVE UP"])
+
+
+def _masked(
+    n: int, groups: _Groups, *, inline: bool
+) -> tuple[list[_Statement], list[_Binary]]:
+    """Return the statements that read the inputs, and each group's mask.
+
+    ``groups[j]`` builds ``:j+1`` (:func:`_stage`), in a statement after its last
+    input; an ``inline`` last one has no statement.  Two inputs next to each
+    other share a select, but for the fifth.  An ignored input inside a group
+    splits its statement there.  A statement's select is not grouped.
+    """
     places = {
         slot: (number, at)
         for number, group in enumerate(groups, 1)
         for at, slot in enumerate(group)
     }
     statements: list[_Statement] = []
-    mask: tuple[TemplateToken, ...] = ("#1",)
-    number = len(groups)
-    for slot in range(n):
+    masks: dict[int, _Binary] = {}
+    mask: _Binary | str = "#1"
+    number = slot = 0
+    while slot < n:
         if slot not in places:
-            if len(mask) > 1:
-                statements.append((f":{number}<-", *mask))
-                mask = (f":{number}",)
+            if isinstance(mask, tuple):
+                statements.append((f":{number}<-", *_expression(mask, None)))
+                mask = f":{number}"
             statements.append((".1<-", _INPUT))
+            slot += 1
             continue
         number, at = places[slot]
-        # The mask's bit goes up to an odd place, and one place down on a 1; the
-        # fifth input would need bit 31, so it goes down on a 0.
-        change: tuple[TemplateToken, ...] = (f"?#{(1 << (1 << at)) - 1}$", _INPUT)
-        if at == 4:
-            change = ("V#65534$'#1$", _INPUT, "'")
-        mask = ("'\"", *mask, '$#0"~"', *change, "\"'")
-        if slot == groups[number - 1][-1]:
-            statements.append((f":{number}<-", *mask))
-            mask = ("#1",)
+        group = groups[number - 1]
+        paired = at + 1 < min(len(group), 4) and group[at + 1] == slot + 1
+        mask = _stage(mask, at, paired=paired)
+        slot += 1 + paired
+        if slot > group[-1]:
+            masks[number], mask = mask, "#1"
+            if not (inline and number == len(groups)):
+                body = _expression(masks[number], None)
+                statements.append((f":{number}<-", *body))
+    return statements, [masks[number] for number in range(1, len(groups) + 1)]
+
+
+def _stage(mask: _Binary | str, at: int, *, paired: bool) -> _Binary:
+    """Return ``mask`` read one more input, the ``at``-th of its group, or two.
+
+    ``mask$#0`` moves its bit from ``i`` to ``2i+1``; the unary XOR of
+    ``#2^2^at-1$input`` takes one place below it off on a 1.  The fifth input
+    would need bit 31, so the unary OR of ``#65534$'#1$input'`` takes one off
+    on a 0.  ``paired``: in ``#255$'a$b'`` the pair sits at bits 2 and 0 under
+    ones, so its unary XOR takes ``2a+b`` of the places below 3 off, and
+    ``'mask$#0'$#0`` puts the bit at ``4i+3``: the place two stages give.  The
+    first pair selects ``#8`` by it, with ``#3`` for ``#255``.
+    """
+    if paired:
+        first = mask == "#1"
+        pair = ("?", ("$", "#3" if first else "#255", ("$", _INPUT, _INPUT)))
+        return ("~", "#8" if first else ("$", ("$", mask, "#0"), "#0"), pair)
+    if at == 4:
+        change: _Mask = ("V", ("$", "#65534", ("$", "#1", _INPUT)))
+    else:
+        change = ("?", ("$", f"#{(1 << (1 << at)) - 1}", _INPUT))
+    return ("~", ("$", mask, "#0"), change)
+
+
+def _operand(mask: _Mask, quote: str | None) -> list[TemplateToken]:
+    """Return ``mask`` as an operand inside ``quote``: grouped by the other mark."""
+    if not isinstance(mask, tuple):
+        return [mask]
+    mark = '"' if quote == "'" else "'"
+    if len(mask) == 2:
+        return [mark, mask[0], *_expression(mask[1], mark), mark]
+    return [mark, *_expression(mask, mark), mark]
+
+
+def _expression(mask: _Binary, quote: str | None) -> list[TemplateToken]:
+    """Return a binary ``mask`` ungrouped, its operands inside ``quote``."""
+    op, left, right = mask
+    return [*_operand(left, quote), op, *_operand(right, quote)]
+
+
+def _read(
+    table: str, n: int, kept: Sequence[int], groups: _Groups, *, shared: bool
+) -> tuple[list[str], str]:
+    """Return the shared definitions and the select tree's text.
+
+    ``groups[0]`` selects among the answers, each next group among those
+    selects; a group's inputs are a number, the first the highest, and its
+    fifth input's place is flipped (:func:`_stage`).
+    """
+    position = {slot: at for at, slot in enumerate(kept)}
+    m = len(kept)
+
+    def number(row: int, group: Sequence[int]) -> int:
+        value = 0
+        for slot in group:
+            value = 2 * value + (row >> (m - 1 - position[slot]) & 1)
+        return value ^ (len(group) == 5)
+
     built: dict[str, _Node] = {}
     span = 1 << len(groups[0])
-    nodes = []
-    for at in range(0, len(table), span):
-        bits = _by_place(table[at : at + span])
+    leaves: dict[tuple[int, ...], list[str]] = {}
+    for row in range(1 << m):
+        key = tuple(number(row, group) for group in groups[1:])
+        leaves.setdefault(key, [""] * span)[number(row, groups[0])] = table[row]
+    nodes: dict[tuple[int, ...], _Node] = {}
+    for key, bits in leaves.items():
         halves = [bits] if span < 32 else [bits[::2], bits[1::2]]
         literals = [_literal(int("".join(half), 2), len(half), 16) for half in halves]
-        nodes.append(_selected(literals, 1, built))
-    for number, group in enumerate(groups[1:], 2):
-        span = 1 << len(group)
-        nodes = [
-            _selected(_by_place(nodes[at : at + span]), number, built)
-            for at in range(0, len(nodes), span)
-        ]
-    root = nodes[0]
+        nodes[key] = _selected(literals, 1, built)
+    for level, group in enumerate(groups[1:], 2):
+        kids: dict[tuple[int, ...], list[_Node]] = {}
+        for key, node in nodes.items():
+            kids.setdefault(key[1:], [node] * (1 << len(group)))[key[0]] = node
+        nodes = {key: _selected(below, level, built) for key, below in kids.items()}
+    root = nodes[()]
     if not shared:
-        return _polite([*statements, f"READ OUT {root.text}", "GIVE UP"])
+        return [], root.text
     names, defined = _shared(root, [*built.values()], n, len(groups))
-    return _polite(
-        [*statements, *defined, f"READ OUT {root.spelled(names)}", "GIVE UP"]
-    )
+    return defined, root.spelled(names)
 
 
 class _Node:
@@ -189,13 +306,6 @@ def _mingle(high: int, low: int) -> int:
     for at in range(16):
         value |= (high >> at & 1) << (2 * at + 1) | (low >> at & 1) << (2 * at)
     return value
-
-
-def _by_place[T](rows: Sequence[T]) -> list[T]:
-    """Return ``rows`` from the mask's highest place down."""
-    if len(rows) < 32:
-        return [*rows]
-    return [rows[at ^ 1] for at in range(32)]
 
 
 def _selected(nodes: list[_Node], number: int, built: dict[str, _Node]) -> _Node:
