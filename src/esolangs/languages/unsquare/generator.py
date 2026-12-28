@@ -4,9 +4,11 @@ Cells of two rows (:func:`_pairs`) are pushed last first; each input read pops
 its bit's weight, leaving the addressed cell on top.
 A heavy read pops by a counter (:func:`_counted`), and a run of halving
 weights at the front sums its bits into one counter first: random n=10 0.882
-of the size, 12 tables (2026-12-27).  Reads that branched, each pushing only
-its half, went with it: they then cost 3, 21 and 73 chars at one, two and
-three levels, and kept a run to sqrt T commands, now T.
+of the size, 12 tables (2026-12-27).  Each step of that sum is the same code,
+so one loop may run it (:func:`_horner`): random n=8 0.794 (2026-12-27).
+Reads that branched, each pushing only its half, went with it: they then cost
+3, 21 and 73 chars at one, two and three levels, and kept a run to sqrt T
+commands, now T.
 Interchangeable inputs share a weight, so a symmetric table stores its answers
 by count.
 A table a few states answer also races a loop that reads an input a pass and
@@ -15,7 +17,7 @@ looks up the next state (:func:`_walked`; two adjacent ones at n=12:
 
 Size:
     About 0.65 bytes per row, O(T), against 32.5 for a decision tree; n=10
-    and: 128 chars, n=10 random 1847: 813 chars. Constants: 2n + 10/28 chars.
+    and: 128 chars, n=10 random 1847: 719 chars. Constants: 2n + 10/28 chars.
 
 Decisions:
     Run loops ([ablations.run_loops]), two tables in turn and a diagram of
@@ -191,25 +193,61 @@ def _halving(weights: Sequence[int]) -> int:
     return run
 
 
+#: Race a halving run summed by one loop beside the one written out.
+_LOOPED = True
+
+#: One Horner pass over ``[..., S]`` with the pass count k in the accumulator:
+#: S becomes 2S + 2y for the read y, and k drops by 2.
+_HORNER = "PSAxPiA>-<x>A+POA<SA-"
+
+
+def _even(value: int) -> str:
+    """Spell the even ``value`` >= 2 into the accumulator: ``OA``, then + or x."""
+    half = value // 2
+    binary = "OA+" + "".join("x" + "+" * int(bit) for bit in f"{half:b}"[1:])
+    return min("OA" + "+" * half, binary, key=len)
+
+
+def _horner(size: int, last: int) -> str:
+    """Sum ``size`` halving reads into twice the count, the last of weight ``last``.
+
+    A 0 seeds the sum, then one loop runs :data:`_HORNER` ``size`` times on a
+    count of ``2 * size``; doubling by the last weight counts the cells.
+    """
+    return "O" + _even(2 * size) + ">" + _HORNER + "<A" + "x" * (last.bit_length() - 1)
+
+
 def _popped(weights: Sequence[int], leave: str = "") -> str:
     """Return the reads popping each set input's weight, the shortest way.
 
     A run of halving weights from the first set read may count at once: the
     first read leaves twice its bit, each next doubles the sum and adds twice
-    its bit, and doubling by the last weight counts the cells.
+    its bit, and doubling by the last weight counts the cells.  Each such step
+    is the same code, so one loop may run it instead (:func:`_horner`).
     """
     reads = [_read(weight, leave) for weight in weights]
     best = "".join(reads)
     start = next((i for i, weight in enumerate(weights) if weight), len(weights))
     run = weights[start:]
-    for size in range(1, _halving(run) + 1):
-        build = (
-            "iA>-<x"
-            + "xPiA>-<x>A+POA<A" * (size - 1)
-            + "x" * (run[size - 1].bit_length() - 1)
+    halving = _halving(run)
+    builds = [
+        (
+            size,
+            "iA>-<x" + "xPiA>-<x>A+POA<A" * (size - 1) + "x" * (last.bit_length() - 1),
         )
+        for size, last in enumerate(run[:halving], 1)
+    ]
+    if _LOOPED:
+        builds += [
+            (size, _horner(size, run[size - 1])) for size in range(2, halving + 1)
+        ]
+    for size, build in builds:
         if loop := _counted(build):
-            program = "".join(reads[:start]) + loop + "".join(reads[start + size :])
+            tail = "".join(reads[start + size :])
+            if _LOOPED and size == halving:
+                # Past an ignored read, the next run is summed on its own.
+                tail = _popped(weights[start + size :], leave)
+            program = "".join(reads[:start]) + loop + tail
             if len(program) < len(best):
                 best = program
     return best

@@ -22,6 +22,7 @@ ROUTES = {
     ),
     "two rows a cell": ("_paired", None),
     "counted pops": ("_counted", None),
+    "looped Horner": ("_LOOPED", False),
     "state walk": ("_walked", None),
     "signed weights": (
         "signed_sums",
