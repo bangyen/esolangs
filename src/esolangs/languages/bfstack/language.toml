@@ -17,16 +17,16 @@ folding_constant = "there is no tree to fold; a constant table is its reads and 
 
 [proof_status]
 labels = ["minterms"]
-qualification = "zero-based byte index, where a guarded decrement ladder applies the differences of answers on unwind; or a push of a code for each 2 rows, of which each input pops its weight, by groups up to a marker for the first ones, and a ladder of fixed size turns the code on top into the answer; or the first inputs share one read in a loop over a tree of such codes, where a 1 pops one subtree and its header by a run or a search for the header, each cell popped or searched once"
+qualification = "zero-based byte index, where a guarded decrement ladder applies the differences of answers on unwind; or a push of a code for each 2 rows, of which each input pops its weight, by groups up to a marker for the first ones, and one fixed two-way test turns the code on top into the answer; or the first inputs share one read in a loop over a tree of such codes, where a 1 pops one subtree and its header by a run or a search for the header, and the leaf inputs may join that loop, a 1 popping its weight in codes behind a sentinel that skips the other leaf closes, each cell popped or searched once"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 311, "1" = 330, "2" = 330, "3" = 349, "4" = 324, "5" = 343, "6" = 337, "7" = 342 }, source_units = 156 }
 "00001100" = { commands_by_row = { "0" = 225, "1" = 225, "2" = 238, "3" = 238, "4" = 247, "5" = 247, "6" = 252, "7" = 252 }, source_units = 153 }
-"00110110" = { commands_by_row = { "0" = 321, "1" = 364, "2" = 384, "3" = 427, "4" = 384, "5" = 438, "6" = 447, "7" = 468 }, source_units = 200 }
+"00110110" = { commands_by_row = { "0" = 251, "1" = 269, "2" = 267, "3" = 289, "4" = 282, "5" = 292, "6" = 302, "7" = 324 }, source_units = 177 }
 "0110" = { commands_by_row = { "0" = 214, "1" = 243, "2" = 250, "3" = 254 }, source_units = 153 }
 "01101001" = { commands_by_row = { "0" = 287, "1" = 316, "2" = 323, "3" = 327, "4" = 330, "5" = 334, "6" = 327, "7" = 356 }, source_units = 154 }
 "0110100110010110" = { commands_by_row = { "0" = 360, "1" = 389, "2" = 396, "3" = 400, "4" = 403, "5" = 407, "6" = 400, "7" = 429, "8" = 410, "9" = 414, "10" = 407, "11" = 436, "12" = 400, "13" = 429, "14" = 436, "15" = 440 }, source_units = 155 }
-"1101001101101101" = { commands_by_row = { "0" = 427, "1" = 477, "2" = 497, "3" = 526, "4" = 516, "5" = 568, "6" = 526, "7" = 576, "8" = 534, "9" = 569, "10" = 574, "11" = 640, "12" = 526, "13" = 576, "14" = 596, "15" = 625 }, source_units = 225 }
+"1101001101101101" = { commands_by_row = { "0" = 311, "1" = 333, "2" = 343, "3" = 353, "4" = 351, "5" = 369, "6" = 367, "7" = 389, "8" = 360, "9" = 370, "10" = 380, "11" = 402, "12" = 384, "13" = 406, "14" = 416, "15" = 426 }, source_units = 200 }
 "11111110" = { commands_by_row = { "0" = 310, "1" = 329, "2" = 329, "3" = 348, "4" = 323, "5" = 342, "6" = 336, "7" = 341 }, source_units = 155 }
 
 [ablations]
@@ -50,14 +50,40 @@ archive_context = { audited = "2026-10-19" }
 [ablations.shared_loop_read_20261227]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1625, unit = "chars" }
+source = { value = 1396, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 682, 1022, 1023]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "A route races the others last (_shared): the first m inputs share one read, a ',' and 48 '-', in a loop. Over a pass value t the stack holds a tree of two-row codes, each node the subtree for a 0, a header, the subtree for a 1. A 0 drops its flag and decrements t; a 1 climbs a ladder on t whose closes pop one subtree and its header each, by a run of '<' or a search to the header's value, and land on the header t - 1, the next t. A t of 0 ends the loop over the leaf, whose inputs are read as _coded reads them. Candidates: m = 1 to n - 1, a header shift 1, 0, -1 or -2, and the 8 cycle turns and offsets; the shortest ships, ties keep the others. An ignored input before the loop is read and dropped first, one after it in the leaf reads; none may come between the loop's inputs. Off, n=10 random 1847 is 1,800 chars. Random tables (scripts.plain_audit): n=8 0.833 (48, all shorter), n=10 0.903 (12), n=12 0.960 (3); the 12 benchmark tables 0.962, 12 of 36 shorter, none longer. Each cell is popped or searched once, so steps and size stay O(T); every input is read."
+notes = "A route races the others last (_shared): the first m inputs share one read, a ',' and 48 '-', in a loop. Over a pass value t the stack holds a tree of two-row codes, each node the subtree for a 0, a header, the subtree for a 1. A 0 drops its flag and decrements t; a 1 climbs a ladder on t whose closes pop one subtree and its header each, by a run of '<' or a search to the header's value, and land on the header t - 1, the next t. A t of 0 ends the loop over the leaf, whose inputs are read as _coded reads them. Candidates: m = 1 to n - 1, a header shift 1, 0, -1 or -2, and the 8 cycle turns and offsets; the shortest ships, ties keep the others. An ignored input before the loop is read and dropped first, one after it in the leaf reads; none may come between the loop's inputs. Off, n=10 random 1847 is 1,800 chars. Random tables (scripts.plain_audit): n=8 0.833 (48, all shorter), n=10 0.903 (12), n=12 0.960 (3); the 12 benchmark tables 0.962, 12 of 36 shorter, none longer. Each cell is popped or searched once, so steps and size stay O(T); every input is read. two_way_decoder_20261228 and leaf_inputs_looped_20261228 moved it (1,625 -> 1,396)."
+
+[ablations.two_way_decoder_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 735, after = 554, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.bfstack.generator:bfstack_request"
+notes = "The code on top, plus the last input, is a place 0 to 4 in a turn of 0011 with its first bit again, whose bit held twice stands at two places in a row, k and k + 1. So one two-way test (_answered) replaces the ladder of five levels, `<+++[[-]X>]--->` each: the place less k is 0 or 1 for that bit, `[-[` passing over both, and any other value enters an arm that pops it and the cell under it and leaves the other bit under -3; `<+++` brings the -3 to 0 and skips the second arm, or finds the cell under the place, which 3 more never makes 0, and the second arm leaves the bit held twice. 24 chars and the place's shift against about 85; the codes are unchanged. Switched off alone, with leaf_inputs_looped_20261228 on: random n=8 0.896 (full against without), n=10 0.957, n=12 0.986, n=14 0.996; 12 tables 0.975 (14 of 36 shorter); off, the guard's product_bit at n=5 grows 31.2%; none longer with it. Witness off: 618. Every row of every changed program at n=5..8 (36,256 rows over random, the 12 tables, the guard and sparse tables) and 128 sampled at each of n=10, 12 and 14 read every input, 0 wrong. Controls on all rows of the 48 random n=8 tables: polarity flipped fails 12,288 of 12,288; the window at places k and k + 2 fails 5,666; the second arm adding 2, not 3, fails 6,778. Prototype and scripts: notes/size-round-25/bfstack/."
+
+[ablations.leaf_inputs_looped_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1625, after = 1396, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.bfstack.generator:bfstack_request"
+notes = "The shared read's loop also reads the m leaf inputs (_LEAVES_LOOPED races both): the pass value starts at the tree's inputs plus m, the last tree close adds m to its header and leaves -s under a 0, s 2 for offset 1, else -2, which no code is minus, and the leaf close t for a 1 adds s, so it runs only on a code: it pops 2 ** (t - 2) codes and leaves t under a 0, turned to -s for the closes after it, and the close for t = 1 adds the input's 1 and leaves 1. One ',' and 48 '-' then serve every input, against one each for the leaf inputs; an ignored input among them takes a close that takes s back off the code in place of the pops (so its cost stays under half a real one's), and those after the last are read and dropped after the loop. Switched off alone, with two_way_decoder_20261228 on: random n=8 0.825 (full against without), n=10 0.896, n=12 0.955, n=14 0.984; 12 tables 0.950 (14 of 36 shorter); off, the guard's table ignoring input 5 at n=7 grows 39.2%; none longer with it. With the decoder against main: random n=8 0.754 (48 of 48 shorter), n=10 0.861, n=12 0.943, n=14 0.981; 12 tables 0.931; none longer on random n=5..14, the 12 tables or the guard at n=5..12. Witness off: 1,561. Each cell is still popped once and each input read once, so size and steps stay O(T). Controls on all rows of the 48 random n=8 tables: the t = 2 close leaving t - 1 fails 1,559 of 12,288; the t = 1 close dropping the input's 1 fails 3,070."
 
 [ablations.state_machine]
 kind = "measurement"
@@ -74,7 +100,7 @@ notes = "A table that few states answer walks them in one loop, so the 49 charac
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 1625, unit = "chars" }
+source = { before = 7786, after = 1396, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -86,7 +112,7 @@ notes = "The cell under the index held an answer, and every block of 256 rows re
 kind = "replay"
 baseline_revision = "0ac80d0f23a4adf0ffe01628aa5c7ad7c1dfd51e"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2517, after = 1625, unit = "chars" }
+source = { before = 2517, after = 1396, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -98,7 +124,7 @@ notes = "An input that is 1 popped its weight one code a character, 1 of the 6.5
 kind = "replay"
 baseline_revision = "6c9bf18a2bc31112d2f55708da55f0651bc2dc98"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2351, after = 1625, unit = "chars" }
+source = { before = 2351, after = 1396, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -142,7 +168,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1625
+size = 1396
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
