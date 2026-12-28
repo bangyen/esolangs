@@ -11,7 +11,7 @@ answer (:mod:`esolangs.generation.machine`) repeats one reading term by a
 numeral (:func:`_walk`): n=12 two adjacent ones, 4,322 -> 267 chars (2026-12-26).
 
 Size:
-    7T-5 chars at most as a tree, at most T+11n+144 stored; n=4 parity:
+    7T-5 chars at most as a tree, at most T+11n+91 stored; n=4 parity:
     107 chars, n=10 parity: 181 chars, n=10 majority: 520 chars.
 """
 
@@ -59,40 +59,41 @@ def _alike(zero: str, one: str) -> bool:
     return zero == one
 
 
-#: ``STEP k p s = k (S B I p) (p (S p (K s)) (p S s))``: from the absorber
-#: ``p = P_m`` (``P_m k f x_1..x_m = k (f x_1..x_m)``) and the selector s it
-#: builds ``P_2m`` and the next selector, which absorbs each half of its entries
-#: into a closure, ``u`` then ``v``, and reads with ``S u v``.
-_STEP = (
-    "S(S(KS)(S(K(S(KS)))(S(K(S(KK)))(S(S(KS)K)(K(S(S(KS)K)(SKK)))))))"
-    "(K(S(S(KS)(S(S(KS)K)(S(S(KS)(S(KK)S))(KK))))(S(SKK)(KS))))"
-)
-#: ``IGN k p s = k p (p (λu. S u u) s)``: an ignored input reads its bit
-#: and continues the same way on both.
-_IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(S(SKK)(K(SS(SKK)))))"
+#: ``G b k = b (λu. b (λv. k (S u v)))``: from the builder b of one level
+#: down, which hands its continuation the term it read, the builder of a level
+#: more.  Its first u takes the low half of the entries, v the high half, and
+#: the read ``S u v`` keeps one.  Tromp's bracket abstraction, frozen
+#: (notes/size-round-19/kiss/sk.py).
+_LEVEL = "S(S(KS)K)(S(K(S(K(S(K(SS(K(S(K(S(K(S(K(SS(KS)))K))S))K))))K))S))K)"
+#: ``Gi b k = b (λu. k (S u u))``: an ignored input reads its bit and goes on
+#: the same way on both.
+_IGNORE = "S(K(SS(K(S(K(SS(K(SS(SKK)))))K))))K"
+#: ``λk x. k (x K)``: the builder of no levels takes one entry.
+_BASE = "S(K(SS(K(S(SKK)(KK)))))K"
 
 
 def lookup(truth_table: str, kept: list[int]) -> str:
-    """Absorb the stored entries into closures a level at a time, reading each.
+    """Build the reads level by level over the stored entries.
 
-    ``N STEP 0 B (λx. x K)`` then the entries over the ``kept`` inputs,
-    ``S`` for 1 and ``K`` for 0: the numeral N iterates :data:`_STEP` from
-    the absorber ``P_1 = B`` and the leaf selector, so the result takes all
-    T entries, packs each half into a closure and reads with ``S u v`` (a
-    read needs the whole expression to be ``S`` and two arguments).  The
-    chosen entry prints its bit and halts on the ``K`` after it.  Input 0's
-    level is innermost, and an ignored input's is :data:`_IGNORE`.
+    ``N G BASE I`` then the entries over the ``kept`` inputs, ``S`` for 1 and
+    ``K`` for 0: the numeral N iterates :data:`_LEVEL` from :data:`_BASE`, so
+    the result takes all T entries in continuation-passing style, each level
+    reading the low half's term u, then the high half's v, and handing on
+    ``S u v`` (a read needs the whole expression to be ``S`` and two
+    arguments).  The chosen entry prints its bit and halts on the ``K`` after
+    it.  The first-read input's level is outermost, and an ignored input's
+    is :data:`_IGNORE`.
     """
     n = _validate_truth_table(truth_table)
-    levels = "K(SKK)"
-    for wanted, run in groupby(range(n), kept.__contains__):
+    levels = _BASE
+    for wanted, run in groupby(reversed(range(n)), kept.__contains__):
         count = len(list(run))
         if wanted:
-            levels = f"{numeral(count, 'SKK')}({_STEP})({levels})"
+            levels = f"{numeral(count, 'SKK')}({_LEVEL})({levels})"
         else:
             levels = f"{_IGNORE}(" * count + levels + ")" * count
     entries = read_at(truth_table, kept, n).translate(str.maketrans("01", "KS"))
-    return f"{levels}(S(KS)K)(S(SKK)(KK)){entries}"
+    return f"{levels}(SKK){entries}"
 
 
 def _walk(table: str, kept: list[int]) -> str | None:

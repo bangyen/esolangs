@@ -83,7 +83,7 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 kind = "replay"
 baseline_revision = "ea95fd7455bd827df6d93e0a39164513b7d3da2f"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6699, after = 1228, unit = "chars" }
+source = { before = 6699, after = 1175, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -96,7 +96,7 @@ notes = "The Church numeral n iterates STEP from the absorber B and the leaf sel
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 505, after = 449, unit = "chars" }
+source = { before = 505, after = 396, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -105,18 +105,31 @@ audited = 2026-12-25
 construction = "esolangs.languages.kiss.generator:kiss_request"
 notes = "The next selector is p (S p (K s)) (p S s) for \\u. p (\\v. S u v) s, 122 chars a step for 139. A Church numeral that is a power is spelled as one: 9 is 2 3, 41 chars for 91. Random tables n=8, 10, 12, 14: 0.889, 0.948, 0.985, 0.996; rewrites go from 24T to 36T. 2,928 rows at n=1 to 10, sparse tables and ignored inputs among them, 0 wrong."
 
+[ablations.cps_level_20261227]
+kind = "replay"
+baseline_revision = "6cb67a2ef5d80453d5a483153b5fa0d8a161f17b"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 449, after = 396, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.kiss.generator:kiss_request"
+notes = "The level is built in continuation-passing style, G b k = b (\\u. b (\\v. k (S u v))) from the base \\k x. k (x K), with the first-read input outermost: 66 chars for STEP's 122, an ignored input's level 35 for 51, T+|N|+99 chars for T+|N|+152. Random tables n=8, 10, 12, 14: 0.882, 0.957, 0.988, 0.997; the 12 tables at n=8, 10, 12: 0.967, 19 shorter, none longer from n=1 to 12. Every row at n=5 to 8 and 128 sampled at n=10 and 12 through the public API, 0 wrong, every input read; S v u for S u v fails 392/768 rows at n=8 and 71/129 at n=12."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.kiss.generator:kiss_request"
 
 [resource_evidence.execution]
-# A lookup absorbs every entry left a level: 36.2T rewrites at n=10.  The
+# A lookup reads every entry into a level: 36.9T rewrites at n=10 and 12.  The
 # tree and the walk take O(n).
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# The entries, plus O(n) closures and selectors: 462,625 bits at n=12, 113T, on a random table.
+# The entries, plus O(n) closures and selectors: linear in T (d1 memory ratio 1.03, 2026-12-27, the CPS level).
 # A tree's peak is 3T+2 atoms; the walk's states are capped.
 growth = "linear"
 unit = "bits"
