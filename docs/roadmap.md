@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three, alphabet columns only), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three and size round 23's four, alphabet columns only), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Malbolge | 7.0 / 5.4 / 4.9 | | |
 | OwO | 8.5 / 7.6 / 7.4 | 6.9 / 6.2 / 6.0 | `owo.py` |
 | artppeice | 6.5 / 3.8 / 2.9 | | |
-| Tubes | 6.4 / 5.7 / 5.4 | | |
+| Tubes | 6.4 / 5.7 / 5.3 | | |
 | Suffolk | 8.3 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
 | Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
 | 2D-Reverse | 5.5 / 4.6 / 4.3 | | |
@@ -52,7 +52,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Vertical bar | 5.1 / 4.2 / 4.0 | | |
 | REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
 | Caballo | 4.9 / 4.7 / 4.7 | | |
-| LaserFuck | 4.9 / 4.1 / 3.9 | | |
+| LaserFuck | 4.9 / 4.1 / 3.8 | | |
 | Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
 | Lorry | 4.8 / 3.8 / 3.4 | | |
 | Boolfuck | 4.4 / 4.3 / 4.2 | | |
@@ -62,7 +62,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Bitwise Cyclic Tag | 4.3 / 4.2 / 4.1 | | |
 | 67tag | 4.1 / 3.5 / 3.3 | | |
 | Container | 4.3 / 3.2 / 2.8 | | |
-| Turing Code | 4.3 / 3.6 / 3.3 | | |
+| Turing Code | 4.3 / 3.6 / 2.9 | | |
 | A Painter Ant | 4.0 / 3.7 / 3.6 | | |
 | 3x | 3.4 / 3.2 / 3.2 | | |
 | EGL | 4.2 / 3.8 / 3.7 | | |
@@ -540,6 +540,20 @@ cell 127 and their neighbour is in use), 0.902; OwO, one decode loop for a batch
 with the costs the page forces; Bifunge, the seven fixed bits read through, 0.981; Circuit
 Diagram, multi-wire letters and wiring XOR, 0.931; artppeice, the digit queue free, 0.940;
 Backstroke, an XOR-chain J stage, 0.972; cheeseburger, the common window free, 0.959.
+Size round 23 (2026-12-28, notes/size-round-23/): the next ten; four clear. Turing Code: the
+table first on the tape, B reading and erasing each input on its way right, 0.873 at n=8
+(343816959). Tubes: a transposed junction block at n=8, the walk heading right so the 3-arm
+cells pass on 0, 0.880 (38c610b47). LaserFuck: once the doubling ring empties the number cell,
+an 8-lap ring takes the 48 of '0' off each input in place of 48 inline '-', a base change that
+also clears, 0.840 at n=8 (b81f3a5f9). B-tapemark: each stage only moves the second grid's
+pointer a row a pipe and one loop walks it back writing them, raced at every n, 0.886 at n=8
+(8bd93dec6; steps restated linear). Not clearing: Vertical bar, band detours in the blank
+middle of rows 0-1 with perfect packing, 0.908; REFRACTRAN, decoder group tags as powers of
+the shared prime, 0.939; Lorry, the inputs read on one outward sweep, 0.956-0.967 once the
+depot round trips a test forces are counted (a free decoder's 0.888 is not reachable); IEBEL,
+the last input read straight into the shift register plus a decoder reorder, 0.958; Container,
+the walk's pairs in bit-major order, 0.960 built; 2D-Reverse, the paired route on quad's
+`=`-mask pair codes, 0.969.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
