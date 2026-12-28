@@ -107,6 +107,7 @@ def _answers(rows: list[str], table: str) -> None:
         assert _out(code).startswith(f"{bit} 0\n")
 
 
+@pytest.mark.medium
 def test_every_route_answers_every_row() -> None:
     from esolangs.languages.two_d_reverse.generator import (
         _diagram,
