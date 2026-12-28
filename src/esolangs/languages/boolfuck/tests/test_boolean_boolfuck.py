@@ -1,5 +1,7 @@
 """Boolfuck generator tests."""
 
+import random
+
 import pytest
 
 import esolangs
@@ -43,3 +45,27 @@ def test_constants_read_every_byte_and_print_one_digit() -> None:
             assert (machine.state.remaining, io.past_end) == (0, 0)
             assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Boolfuck") == 15421
+
+
+@pytest.mark.slow
+def test_the_swim_reads_each_input_whole_and_nothing_past_it() -> None:
+    from esolangs.languages.boolfuck.interpreter import _Machine
+    from esolangs.languages.boolfuck.lifecycle import CAPABILITIES
+    from esolangs.runtime._drive import drive
+    from esolangs.runtime.io import ScriptedIO
+
+    rng = random.Random(25)
+    for n, rows in ((5, None), (6, None), (7, None), (8, None), (10, 6), (12, 2)):
+        for ones in (1, 3):
+            # A quarter or three quarters ones.
+            table = "".join(str(int(rng.randrange(4) < ones)) for _ in range(1 << n))
+            program = esolangs.generate("Boolfuck", table).source
+            assert "[>,<,,,,,,,<]>+" in program
+            picked = range(1 << n) if rows is None else rng.sample(range(1 << n), rows)
+            for row in (*picked, (1 << n) - 1):
+                io = ScriptedIO(f"{row:0{n}b}")
+                machine = _Machine(program, io)
+                drive(machine, policy=CAPABILITIES.completion)
+                # n characters, all eight bits of each, and no read past the end.
+                assert (io.reads, machine.state.remaining, io.past_end) == (n, 0, 0)
+                assert io.getvalue() == table[row], (n, row)

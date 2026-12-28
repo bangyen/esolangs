@@ -8,19 +8,21 @@ instead of walking (``_depth``), and each branch writes only its half.
 Inputs the table cannot tell apart share a weight, so a symmetric table stores
 its answers by count ([ablations.class_weights]); a negative weight walks on a
 0.  Where few states read the inputs one at a time, a loop walks them
-(:mod:`.walk`).  From seven inputs a binary counter of the inputs usually
-swims through the table to the row's entry in fewer chars (:func:`_swim`).
+(:mod:`.walk`).  From five inputs a binary counter of the inputs can swim
+through the table to the row's entry in fewer chars, and from eight it
+usually does (:func:`_swim`).
 
 Size:
     At most 2T + 21*2^b + 2^(m+1) + 10m - 9 chars (b = max(0, (n-3)//2),
-    m = n - b), O(T); n=10 parity: 140 chars, n=10 random 1847: 1,783 chars,
-    n=16 random 1847: 98,539 chars.
+    m = n - b), O(T); n=10 parity: 140 chars, n=10 random 1847: 1,685 chars,
+    n=16 random 1847: 98,381 chars.
     n=12 majority: 172 chars, against 6,603 by row.
 
 Decisions:
-    Retired under the 12 benchmark tables' bar: storing the complement of a
-    mostly-1 table, a flag tree, two tables in turn, an affine stream and
-    shared AND/XOR gates.
+    Racing the swim's stored complement makes no guard program over 5%
+    longer (4.6% at random n=8 worst on the guard set), so it stays out.
+    Retired under the 12 benchmark tables' bar: a flag tree, two tables in
+    turn, an affine stream and shared AND/XOR gates.
 """
 
 from collections.abc import Sequence
@@ -40,6 +42,12 @@ _PRINT = ";[+];;;+;;+;;"
 
 #: Race the swim (:func:`_swim`) after the other routes.
 _SWIM = True
+
+#: The swim reads its inputs in one loop that counts them on preset flags.
+_READER = True
+
+#: The swim clears each crossed table cell in place for its next run flag.
+_CLEAR = True
 
 
 def _depth(m: int) -> int:
@@ -105,28 +113,48 @@ def _indexed(truth_table: str, n: int) -> list[str]:
     return [program.lstrip(">") for program in (lookup, *summed)]
 
 
+def _rev(value: int, n: int) -> int:
+    """Return ``value``'s ``n`` bits in reverse order."""
+    return int(f"{value:0{n}b}"[::-1], 2)
+
+
 def _swim(table: str, n: int) -> str:
     """Read the inputs into a binary counter that swims through the table.
 
-    The table is stored rightward from its last entry, then a dummy cell
-    after entry 0, then a run flag ``F``, the counter's bits MSB first and a
-    hole; each input's first bit lands on its counter cell and the other
-    seven on the next.  One loop carries the next table cell left of ``F``
-    across the counter into the hole, shifts flag and bits one cell left (the
-    old LSB cell is the new hole) and decrements the counter, returning to
-    the hole over the borrowed ones; the underflow borrow clears ``F``, so
-    after row+1 crossings the hole holds entry ``row``.  The head never goes
-    left of its start cell, so the opening moves stay.  Each row runs about
-    n*2^n commands: T log T.
+    The table is stored
+    rightward from its last entry, then a dummy cell ``D`` after entry 0, a
+    run flag ``F`` and the counter's bits MSB first.  The writer leaves 1s on
+    ``F`` and all counter cells but the last; one leftward loop reads each
+    input's first bit one cell right of the flag it stands on and its other
+    seven onto that flag, the last a 0 (``_READER``), so it stops on ``D``
+    after exactly n inputs, with no EOF read and no walk back.  Input k lands
+    on the counter's k-th cell from the LSB, so the counter holds the row with
+    its bits reversed and the table is stored in that order.  One loop sets
+    the table cell left of ``F`` to 1 as the next flag (``_CLEAR``), shifts
+    the counter one cell left onto the old flag and counts it down; the
+    underflow borrow clears the flag, so after counter+1 passes the cell left
+    of it holds the row's entry.  Off, the inputs are read rightward and a
+    ten-cell carry takes each table cell across the counter into a hole.  The
+    head never goes left of its start cell, so the opening moves stay.  Each
+    row runs about n*2^n commands: T log T.
     """
-    entries = "".join("+>" if entry == "1" else ">" for entry in reversed(table))
-    reads = "+>" + ",>,,,,,,," * n
-    flag = "<" * (n + 1)
-    cross = "<[+" + ">" * (n + 2) + "+" + "<" * (n + 2) + "]"
-    shift = ">" + ">".join(["[+<+>]"] * (n + 1))
+    bits = table
+    if _READER:
+        bits = "".join(table[_rev(value, n)] for value in range(len(table)))
+    entries = "".join("+>" if entry == "1" else ">" for entry in reversed(bits))
+    if _READER:
+        reads = ">" + "+>" * (n - 1) + "+[>,<,,,,,,,<]>+"
+    else:
+        reads = ">+>" + ",>,,,,,,," * n + "<" * (n + 1)
+    if _CLEAR:
+        cross = "<[+]+>+"
+        shift = ">" + ">".join(["[+<+>]"] * n)
+    else:
+        cross = "<[+" + ">" * (n + 2) + "+" + "<" * (n + 2) + "]"
+        shift = ">" + ">".join(["[+<+>]"] * (n + 1))
     count = "<+[<+]>[>]"
-    loop = "[" + cross + shift + count + flag + "]"
-    return entries + ">" + reads + flag + loop + "<" + _PRINT
+    loop = "[" + cross + shift + count + "<" * (n + 1) + "]"
+    return entries + reads + loop + "<" + _PRINT
 
 
 def boolfuck(truth_table: str) -> str:
