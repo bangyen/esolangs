@@ -6,7 +6,7 @@ backlinks = 65
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input exponents select a shared decision diagram, or address a word of packed answers, whose bit a fraction per chunk bit or one fixed 11-fraction halving loop reads, or put one 16-answer word straight on 3 by the high inputs counted on 7 for that loop; inputs whose weighted sum decides the table count on the prime 3"
+qualification = "input exponents select a shared decision diagram, or address a word of packed answers, whose bit a fraction per chunk bit or one fixed 11-fraction halving loop reads; inputs whose weighted sum decides the table count on the prime 3"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 2, "2" = 2, "3" = 3, "4" = 2, "5" = 3, "6" = 3, "7" = 2 }, source_units = 21 }
@@ -63,7 +63,7 @@ construction = "esolangs.languages.fractran.generator:fractran_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 996
+size = 1062
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fractran.generator:fractran_request"
@@ -78,17 +78,13 @@ construction = "esolangs.languages.fractran.generator:fractran_request"
 # address units, a span n - 7 words of n + 4 answers: O(n^2).  The halving
 # decoder's chunk is at most 10 answers, so a digit fires under 2^10 times and
 # its loop halves 3^digit at most 10 times: a constant factor, still O(n^2).
-# The direct route's word is 16 answers whatever n, so its loop halves a digit
-# under 2^16 at most 15 times: a constant, 258,259 firings the worst row of
-# random n=8 #0 (58,271 shipped before it).
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
 # The register is the integer: packed words hold 3^word and
 # 5^(2 address), Theta(T) bits (up to ~300T at n=12; the halving decoder's
-# words of n + 8 answers are 16 times as long; the direct route's 3^word is
-# under 2^16 log2 3 bits and 7^(2^(k-4)) under T); the diagram stays under n log n.
+# words of n + 8 answers are 16 times as long); the diagram stays under n log n.
 growth = "linear"
 unit = "bits"
 
@@ -128,13 +124,13 @@ notes = "A word was n answers and a chunk four. From nine essential inputs a wor
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 996 }
+source = { unit = "chars", value = 1062 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.fractran.generator:fractran_request"
-notes = "Since 2026-12-28 this witness ships the direct route ([ablations.direct_word_20261228]), 1,062 -> 996 chars. One exponent holds the row address, others words of answers. A fraction holds n-7 words, two at least, and the decoder moves the addressed chunk to one prime before it tests a bit. Off, the 12 benchmark tables are 1.25 times as long and three random ones at n=12 4.1 times. A word a fraction would be 34.6% longer on those three. About sqrt(T)/n words would be shorter from n=16, in sqrt(T) steps."
+notes = "One exponent holds the row address, others words of answers. A fraction holds n-7 words, two at least, and the decoder moves the addressed chunk to one prime before it tests a bit. Off, the 12 benchmark tables are 1.25 times as long and three random ones at n=12 4.1 times. A word a fraction would be 34.6% longer on those three. About sqrt(T)/n words would be shorter from n=16, in sqrt(T) steps."
 
 [ablations.halving_decoder_20261227]
 kind = "measurement"
@@ -147,16 +143,3 @@ scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.fractran.generator:fractran_request"
 notes = "The packed route's decoder spent three fractions a chunk bit; a fixed loop of 11 on five fresh state primes halves 3^digit once an address unit, ping-ponging two primes, and the last residue is the bit. It no longer grows with the chunk, so the shape changes with it: words of k + 8 answers, chunks of at most 10, max(2, k - 8) words a fraction. Raced against the per-bit decoder (a fixed list of two, ties to it). Random tables: 0.840 at n=8 (48), 0.835 at n=10 (12), 0.883 at n=12, 0.913 at n=14; the 12 tables at n=8, 10, 12 0.957 (11 of 36 shorter, none longer); alone it was up to 4.5% longer on benchmark tables at n=5..12, raced none is. Chunks of 16 were 0.717 at n=8 but 5-6 s a row at n=8, of 12 1.3 s a row at n=12. n=10 random 1847: 1,274 -> 1,062; n=12 3,250 -> 2,865; n=14 10,764 -> 9,805. Turning c/a*25 into c/a*24 fails some rows of most tables, 2/a*3 into 2/a every row."
-
-[ablations.direct_word_20261228]
-kind = "replay"
-baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 506, after = 353, unit = "chars" }
-rows = [0, 85, 170, 255]
-budget = 20
-band = "fast"
-scale = 1
-audited = 2026-12-28
-construction = "esolangs.languages.fractran.generator:fractran_request"
-notes = "One 16-answer word a fraction goes straight onto 3: the high inputs count the group g on 7, which the root 35 holds once, the low four put twice the offset on 5, and the fractions 3^word/7^(g+1), highest first, fire once on the group alone, leaving the halving loop's contract. No banks, mover, swap or marker. Raced after the packed routes. Per piece, full/full-without (random n=8 / 10 / 12 / 14; the 12 tables; worst guard program off/full at n=5..12): the route 0.697 / 0.938 / 1 / 1, 0.955 (8 shorter, none longer), 1.882 at n=6; the exact group count on 7 (off: a floor on 5 as the packed route reads) 0.900 / 0.938 / 1 / 1, 0.981, 1.127 at n=8; power slots up to 256, the interpreter's indexed bases (7, 49, 25) 0.946 / 0.980 / 1 / 1, 0.991, 1.121 at n=6. Larger powers leave the indexed run (a row over 200 s). Offsets of 3 bits raced beside 4 won no table. It wins no n=12 or n=14 table. A row takes up to 258,259 steps (random n=8 #0; 58,271 before), 1.31 s at worst at n=8; every row at n<=8 of the 76 programs it changes answers (15,936 rows). Reading each word backwards fails 53% of the rows of random n=8 #0; halving the 25 and 49 slots 38%."

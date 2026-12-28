@@ -10,7 +10,6 @@ from math import gcd
 import pytest
 
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
-from esolangs.languages.fractran import generator
 from esolangs.languages.fractran.descriptor import PAIR
 from esolangs.languages.fractran.generator import fractran
 from esolangs.languages.fractran.interpreter import _choose, _parse
@@ -215,11 +214,8 @@ def _pseudo_table(n: int) -> str:
 
 
 @pytest.mark.slow
-def test_packed_lookup_answers_every_row_with_a_shared_decoder(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """One bank holds several answers; the direct route, off here, ships n=8."""
-    monkeypatch.setattr(generator, "_DIRECT", False)
+def test_packed_lookup_answers_every_row_with_a_shared_decoder() -> None:
+    """One bank holds several answers."""
     table = _pseudo_table(8)
     rows(fractran(table), table)
     assert len(spelled(fractran(table))) < len(table) // 2

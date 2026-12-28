@@ -49,8 +49,4 @@ ROUTES = {
     "signed sum": ("signed_sum", None),
     "packed exponents": ("packed", None),
     "halving decoder": ("_HALVING", False),
-    "one word on 3": ("_DIRECT", False),
-    "group on 7": ("_GROUP", False),
-    "power slots": ("_POWERS", False),
 }
-SHARING_ROUTE = ("signed sum", "packed exponents", "one word on 3")

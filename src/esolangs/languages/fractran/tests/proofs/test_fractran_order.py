@@ -78,7 +78,7 @@ def _evaluation_cost(
             reference_probes += probes
         machine.step()
         steps += 1
-        assert steps <= 500_000
+        assert steps <= 50000
     assert io.getvalue().strip() == str(1 + int(table[row]))
     return (
         steps - 1,
@@ -87,15 +87,14 @@ def _evaluation_cost(
     )
 
 
-# The direct route ships n=6..10: its rows run about 2^17 steps.
-@pytest.mark.slow
+@pytest.mark.medium
 def test_stream_and_shipped_evaluation_costs() -> None:
     rng = random.Random(20261007)
     controls = (
         (4, 9, 4682, 49, (500, 4511, 3515), (4, 7, 7)),
-        (6, 23, 6156, 177, (650, 19909, 9206), (100916, 327931, 403581)),
-        (8, 63, 10354, 351, (1120, 84935, 34090), (107094, 348010, 428296)),
-        (10, 182, 23739, 998, (10767, 1039816, 357107), (247451, 796561, 981892)),
+        (6, 23, 6156, 333, (650, 19909, 9206), (135, 551, 531)),
+        (8, 63, 10354, 504, (1120, 84935, 34090), (40235, 197089, 195703)),
+        (10, 182, 23739, 1064, (10767, 1039816, 357107), (13160, 50734, 50405)),
     )
     for n, k, stream_length, shipped_length, stream_max, shipped_max in controls:
         size = 1 << n

@@ -7,14 +7,11 @@ prime 3, and a fraction a run of equal answers tests the sum
 may be exponents, several words a fraction, and the row the exponent of 5 that
 picks one (:mod:`~esolangs.languages.fractran.packed`; random at n=12: 2,871
 chars), its bit read a fraction per chunk bit or by a fixed halving loop,
-whichever is shorter.  Or one word of 16 answers a fraction goes straight
-onto 3, the high inputs counting its group on 7, and the halving loop reads it
-(:func:`~esolangs.languages.fractran.packed.direct`; random 1847 at n=8: 353
-chars for 506).
+whichever is shorter.
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 120 chars,
-    n=10 random 1847: 996 chars. Constants at n=8 take 35/37 chars.
+    n=10 random 1847: 1,062 chars. Constants at n=8 take 35/37 chars.
 """
 
 from __future__ import annotations
@@ -38,16 +35,11 @@ from esolangs.generation.template import TemplateLayout
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fractran.interpreter.index import SMALL_BASE
-from esolangs.languages.fractran.packed import direct, packed, power
+from esolangs.languages.fractran.packed import packed, power
 
 # The packed route's halving decoder, raced against the per-bit one; see
 # [ablations.halving_decoder_20261227].
 _HALVING = True
-# The direct route, one word a fraction onto 3, raced after the packed ones; its
-# group count on 7 and its power slots; see [ablations.direct_word_20261228].
-_DIRECT = True
-_GROUP = True
-_POWERS = True
 
 
 @dataclass(frozen=True)
@@ -177,7 +169,7 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     others = [
         build(truth_table, used, n)
         for used in readings(truth_table, n)
-        for build in (_summed, _addressed, _halved, _direct)
+        for build in (_summed, _addressed, _halved)
     ]
     for other in others:
         if (
@@ -204,20 +196,6 @@ def _halved(truth_table: str, used: list[int], n: int) -> TemplateLayout | None:
     if not _HALVING or len(used) < 5:
         return None
     return packed(truth_table, used, n, _primes(2 * n + 10)[3:], halved=True)
-
-
-def _direct(truth_table: str, used: list[int], n: int) -> TemplateLayout | None:
-    """Return the table a word a fraction, the word picked straight onto 3."""
-    if not _DIRECT or len(used) < 5:
-        return None
-    return direct(
-        truth_table,
-        used,
-        n,
-        _primes(2 * n + 12)[3:],
-        group=_GROUP,
-        limit=SMALL_BASE * _POWERS,
-    )
 
 
 def _summed(truth_table: str, used: list[int], n: int) -> TemplateLayout | None:
