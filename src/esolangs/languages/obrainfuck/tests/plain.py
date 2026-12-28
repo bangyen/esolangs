@@ -15,4 +15,8 @@ ROUTES = {
     "groups of two-row cells": ("_grouped", ...),
     "weighted sums": ("signed_sums", []),
     "state walk": ("machine", None),
+    "byte wraps": ("_wrap_forms", []),
+    "landing cells": ("_landed", None),
+    "shared tail": ("_SHARED_TAIL", None),
+    "Horner chains": ("_horner", ...),
 }

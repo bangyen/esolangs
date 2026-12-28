@@ -41,6 +41,10 @@ _GUARDS = {
 #: took brainfuck and oBrainfuck past the 30-minute ceiling (2026-12-20).
 _EXHAUSTED = {
     ("generation/raw_index.py", "add"): "tests/generators/test_raw_index.py",
+    # Every _wrap_forms spelling at gaps 1-3 and amounts -128..127.
+    ("languages/obrainfuck/generator.py", "add"): (
+        "src/esolangs/languages/obrainfuck/tests/test_obrainfuck.py"
+    ),
     # Where a drawing's strands are cut: the test draws tables cut anywhere.
     ("languages/line/generator/tape.py", "_packed"): (
         "src/esolangs/languages/line/tests/test_boolean_line.py"
