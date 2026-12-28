@@ -23,4 +23,5 @@ ROUTES = {
     "blocks popped whole": ("_block_inputs", 0),
     "state walk": ("_walk", None),
     "run walk": ("_RUN_WALK", False),
+    "weight-one guard": ("_GUARD_ONE", False),
 }
