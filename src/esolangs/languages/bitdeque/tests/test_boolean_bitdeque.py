@@ -78,7 +78,7 @@ class TestParameterizedBitdeque:
 
         assert_analysis_complement("Bitdeque", "decision_layers")
         assert generators.bitdeque("0000").split()[2:] == ["POP", "POP", "POP", "PUSH"]
-        assert generators.bitdeque("0001").endswith(" INVERT PUSH")
+        assert generators.bitdeque("0001").endswith(" INVERT PUSH INVERT")
         with patch.object(generators, "machine", return_value=None):
             for table in ("0011", "01101001"):
                 assert generators.bitdeque(table).split().count("PUSH") == 2
@@ -137,7 +137,7 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                         assert steps + 1 == 3 * n + 3 + int(bit)
                         cursor = 3 * n + 2 + int(bit)
                         assert written.bits == n + 2 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 41_683
+    assert three_input_corpus_size("Bitdeque") == 43_367
 
 
 def test_balanced_rows_hold_equal_commands() -> None:
@@ -241,3 +241,63 @@ def test_ten_rows_a_word_divide_the_count() -> None:
         source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
         assert execute("Bitdeque", source).unwrap().output.strip() == table[row]
     assert divided("01" * 256, list(range(9)), _SETTER) is None
+
+
+def _routes_of_every_kind() -> list[tuple[str, str, tuple[str, str]]]:
+    """Return a template of each route and the plain tree, with its setter pair."""
+    from esolangs.generation.machine import machine
+    from esolangs.languages.bitdeque import generator as generators
+    from esolangs.languages.bitdeque.tests.plain import plain
+    from esolangs.languages.bitdeque.walk import walk
+
+    draw = random.Random(28)
+    six, ten = ("".join(draw.choice("01") for _ in range(1 << n)) for n in (6, 10))
+    found = machine("01101001" * 4, 8)
+    assert found is not None
+    built = [
+        ("tree", generators._tree(six)),
+        ("both ends", generators._tree(six, reading=generators._ends(6))),
+        ("walk", walk(found, 5, _SETTER)),
+        ("ten-row words", divided(ten, list(range(10)), _SETTER)),
+        *(
+            (f"bank {word}", bank(six, list(range(6)), word, _SETTER))
+            for word in (2, 3)
+        ),
+    ]
+    pairs = [
+        (name, layout_tokens(tokens).source, BITDEQUE_PAIR)
+        for name, tokens in built
+        if tokens
+    ]
+    assert len(pairs) == len(built)
+    short = layout_tokens(generators._tree("0110", short=True)).source
+    return [
+        *pairs,
+        ("short load", short, generators._BITDEQUE_SHORT_PAIR),
+        ("plain", plain(six), BITDEQUE_PAIR),
+    ]
+
+
+def test_no_goto_names_a_place_past_the_end() -> None:
+    """Every route halts by running off its last command, the halt the page states.
+
+    The page says only "go to the Nth operation", so no program may lean on what a
+    jump past the last one does: no ``GOTO`` names one, and none past it is taken.
+    """
+    from esolangs.languages.bitdeque.interpreter import _Machine
+
+    for name, template, pair in _routes_of_every_kind():
+        parts = template.split(TEMPLATE_CHAR * len(pair[0]))
+        n = len(parts) - 1
+        for row in (0, (1 << n) - 1, 0b1011 % (1 << n)):
+            bits = [pair[row >> n - 1 - i & 1] for i in range(n)]
+            source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
+            machine = _Machine(source, ScriptedIO())
+            size = machine.size
+            targets = [int(word[4:]) for word in machine.tokens if word[0] == "G"]
+            assert max(targets) <= size, name
+            while not machine.halted:
+                word = machine.tokens[machine.ind]
+                assert not (word[0] == "G" and machine.reg and int(word[4:]) > size)
+                machine.step()
+            assert machine.ind == size, name

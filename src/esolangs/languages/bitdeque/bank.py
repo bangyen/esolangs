@@ -89,7 +89,7 @@ def bank(
     _zeros(code, doublings)
     _load(code, kept, n, word, low)
     _tree(code, high, 0, low)
-    code.mark(">end")
+    _end_at_last_invert(code)
 
     index = _rows(code.reads, len(kept))
     rows = read_at(table, kept, n)
@@ -107,6 +107,16 @@ def bank(
         at = _ENTRY - 1 + 2 * jump
         code.out[at : at + 2] = ["POP", f"GOTO {ends[value]}"]
     return code.placed()
+
+
+def _end_at_last_invert(code: _Code) -> None:
+    """Name the tree's last ``INVERT`` the end: the drain jumps there with a 1.
+
+    The register is then 0, so the last ``GOTO`` is not taken and the program runs
+    off its end, the halt the page states; no ``GOTO`` names a place past it.
+    """
+    assert code.out[-2] == "INVERT"
+    code.marks[">end"] = len(code.out) + code.slots - 1
 
 
 def _halve(code: _Code) -> None:

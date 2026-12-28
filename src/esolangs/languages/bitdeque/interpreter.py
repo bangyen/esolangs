@@ -4,6 +4,8 @@ Syntax and execution:
     PUSH/INJECT append the register to the deque, POP/EJECT pop it (0 when
     empty), INVERT flips the register, GOTO N jumps to the Nth command,
     counting from 1 as "the Nth operation" reads, when it is nonzero.
+    Running past the last command ends the program, as the page states
+    ("thus causing the program to end").
 
 Input/output:
     No input.  The deque is printed space-separated when the program ends.
@@ -14,7 +16,8 @@ Errors:
 
 Decisions:
     * A target past the last command ends the run and a taken GOTO 0 raises
-      HaltError (the wiki leaves both open).
+      HaltError (the wiki leaves both open).  Generated programs take neither:
+      they halt by running off the last command.
     * The wiki has no I/O, so the deque is printed at the end -- the repo's
       convention.
     * Commands are case-sensitive: only the upper-case spellings the page
