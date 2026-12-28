@@ -7,8 +7,7 @@ sharing_exempt = "a bid prices a change of answer by its row, so a repeated quar
 folding_ignored_read = "the inputs are the digits of prices in input order: those before the first essential one or after the last are one price no block looks at, one between is read as an essential one"
 
 [deep_arities]
-# Sixteen rows a count from n=9 (1d7593423): dense commands jump from about
-# 10^4 to 1-3 million, then hold near 1.5M through n=14.
+# Eight rows a bid through n=14, about 3.0 steps a bid (1,267,552 at n=12 dense).
 execution = 13
 
 [curation]
@@ -29,7 +28,7 @@ scale = 1
 budget = 60
 band = "medium"
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A bid holds a run of rows, a number with the residue each row's answer needs under the modulus its last inputs pick (7 plus their digits times 10 and 1). For runs of eight, one more input read in the init block adds 100 bids, so a modulus answers two rows (26 plus 10 and 1, 16 one-bids): about 760 bids a run, where a third modulus input (67 plus 10, 1, 100) took about 7,300; moduli a power of ten apart repeat their residues over about M^2 / 10^z. Characters against the third-modulus loop: 12 tables 0.881, 29 of 36 shorter; random n=10 0.768, n=12 0.542 (2026-12-27). scripts/plain_audit.py: eight rows 0.667, 11 tables shorter, random 0.537; four rows random 0.451, from n=14, where eight rows pass 10^6 bids. Every choice of block gave each row's answer on 1,020 rows, n<=7."
+notes = "A bid holds a run of rows, a number with the residue each row's answer needs under the modulus its last inputs pick (7 plus their digits times 10 and 1). For runs of eight, one more input read in the init block adds 100 bids, so a modulus answers two rows (26 plus 10 and 1, 16 one-bids): about 760 bids a run, where a third modulus input (67 plus 10, 1, 100) took about 7,300; moduli a power of ten apart repeat their residues over about M^2 / 10^z. Characters against the third-modulus loop: 12 tables 0.881, 29 of 36 shorter; random n=10 0.768, n=12 0.542 (2026-12-27). scripts/plain_audit.py: eight rows 0.667, 11 tables shorter, random 0.537; four rows from n=15, where eight rows pass 2.5 million bids (the deep check stops a row at 10^7 steps), kept by a guard program over 5% longer without them; eight rows at n=14 random 0.536 of four (2026-12-27). Every choice of block gave each row's answer on 1,020 rows, n<=7."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -80,14 +79,14 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a bid on O at each row where the answer changes, at its digits and a 0, then a sale of as many at the inputs' digits and a 1, which takes every bid above the row; the answers alternate between changes, and one block pops the bids left by twos down to bids at 1 and 0, so O ends at their parity; the two blocks are never active together, so the arbitrary choice of active block cannot change the answer; from two inputs a bid holds a run of four rows: the loop sells a base a pass plus the last inputs' digits times powers of ten, a modulus each row, and O ends at 1 when the bids left are past a multiple of M by M less the one-bids or more; a run's number has the residue its answers need under each modulus, and the bids rise by the least step to the next run's; runs of eight add an input in the init block that adds 100 bids, so each modulus answers two rows, and stop at a million bids"
+qualification = "a bid on O at each row where the answer changes, at its digits and a 0, then a sale of as many at the inputs' digits and a 1, which takes every bid above the row; the answers alternate between changes, and one block pops the bids left by twos down to bids at 1 and 0, so O ends at their parity; the two blocks are never active together, so the arbitrary choice of active block cannot change the answer; from two inputs a bid holds a run of four rows: the loop sells a base a pass plus the last inputs' digits times powers of ten, a modulus each row, and O ends at 1 when the bids left are past a multiple of M by M less the one-bids or more; a run's number has the residue its answers need under each modulus, and the bids rise by the least step to the next run's; runs of eight add an input in the init block that adds 100 bids, so each modulus answers two rows, and stop at 2.5 million bids"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# A step a bid sold or popped: runs of eight stop at 10^6 bids, and runs of four
+# A step a bid sold or popped: runs of eight stop at 2.5 million bids, and runs of four
 # rise about 42 a run, so O(T).  Repeated passes are skipped in bulk.
 growth = "linear"
 unit = "steps"

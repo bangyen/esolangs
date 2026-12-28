@@ -49,9 +49,9 @@ from esolangs.languages.markont.orders import INPUT, order, unread
 _Loop = tuple[int, tuple[int, ...], int, int | None]
 _EIGHT: _Loop | None = (26, (1, 0), 16, 2)
 _FOUR: _Loop | None = (7, (1, 0), 5, None)
-#: Steps a run sells and pops, at most: 2.4 million took 20 s at n=10 in
-#: scripts/benchmark.py, which stops at 30 s.
-_MOST = 10**6
+#: Bids the runs sell and pop, at most: a bid takes about 3.0 steps (1,267,552
+#: for 418,900 at n=12), and tests/proofs/deep/execution.py stops a row at 10^7.
+_MOST = 2_500_000
 
 
 def _rows(
