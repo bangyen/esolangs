@@ -134,15 +134,12 @@ govern these experiments. Circuit Diagram's four reorder candidates saved
 8.48% of area at n=7, and its smaller-area balance layout took 524 s at
 n=14. FRACTRAN's literal guards saved 6.8% at n=14 and fell back to integer
 scans when their factors outgrew the prime index. Forbin and EGL saved a
-declining share because they trimmed fixed setup. Cyclic tag's blocks run in
-about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
-`a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
+declining share because they trimmed fixed setup. Cyclic tag's padded blocks
+(retired 2026-12-27 for Bitwise Cyclic Tag's modular blocks, which need no pads)
+ran in about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
+`a = n/2` ran in `O(sqrt T)` but cost 25,441 characters against 18,577 at
 n = 14 (2026-11-28). The pads cost about `D**2/2` in any one-marker layout
-(each block's read is delayed by its index, so the `D` pads differ), but
-`a = max((m+2)//3, m//2 - c)` keeps `O(sqrt T)` steps for `T/2**(2c+1)`: with
-`c = 3` byte-identical through n = 22, +0.75% at most beyond, worst steps
-halved at n = 24 (2026-12-22, notes/cyclic-tag-sqrt/). Size wins, so the
-third split ships. Clockwise and Back also ship linear steps
+(each block's read is delayed by its index, so the `D` pads differ). Clockwise and Back also ship linear steps
 against their [`sqrt T` floors](proofs/index.md#execution-locality).
 Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
 under a flat lookup of the high k that walks to one: 2,948 worst steps at
@@ -167,8 +164,6 @@ lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
 1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). Unlambda's last-input echo saved 8.3% and
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
-Cyclic tag's table is 4,096 of its 5,077 characters at n = 12, so 10% needs half
-the rest gone: with no pads at all it is 0.96 (2026-12-25).
 cheeseburger's index waiting in cell 48 for weights under 5, `~0 1` and an
 increment of cell 48 or 49 a unit (5 + 4w characters against 10 + 3w), shortens
 programs to 0.973 over the 12 tables and 0.983 on random tables at n=8 (2026-12-26).
