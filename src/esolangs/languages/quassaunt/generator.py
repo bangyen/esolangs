@@ -8,7 +8,9 @@ table cannot tell apart share one, so a symmetric table is n + 1 answers.
 Named chunks: a helper stores the queued name and string pairs.  The high inputs
 spell the name of the global that holds their rows as hex, and the low ones drop
 characters of it, and then of the digit's four bits, by the same steps
-(:func:`_chunked`).
+(:func:`_chunked`).  Where every input counts, the low ones may instead build
+the drop code itself, doubling it and adding a tail on a 1 (:func:`_horner`), so
+no tails are written out; the shorter program ships.
 
 An ignored input is read into a dead local, left on the stack where nothing pops
 below it, or drops nothing in a step.  Constants read and print directly.
@@ -17,7 +19,7 @@ Size:
     O(T) size and construction: base-16 chunks from seven inputs and base-256 ones
     from twelve, each a global named by its high input bits.
     n=10 random 1847: 1,687 chars, n=10 parity: 448 chars. n=12 random 1847:
-    2,803 chars, n=14: 4,689 chars.
+    2,622 chars, n=14: 4,168 chars (the drop code built by doubling).
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
@@ -204,6 +206,65 @@ def _chunked(truth_table: str, n: int, essential: list[int], within: int) -> str
     )
 
 
+#: Reads an input and joins the set ``[c]`` with the code under the answers as the
+#: separator, leaving the new code there, then runs the step named under it.
+_DOUBLE = (
+    "@@?@@[?%%Inputchar?%%Concatenate?@@]?%%Concatenate?%%Obtain?@@?%%Concatenateall?"
+    "%%Swap?@@?%%Swap?@@?%%Swap?%%Obtain?@@?%%Concatenateall?%%Evaluatereplace"
+)
+
+#: Words of spaces, and one tail: joined with D between, ``[0]`` is D D and ``[1]``
+#: is D D and one tail, whatever order the set joins in.
+_DIGITS = " ".join(
+    f"@@[{bit}] @@? @@?? @@{last} %%Empty" + " %%Makecontain" * 3 + " %%Store"
+    for bit, last in (("0", "???"), ("1", "?%%Tail?"))
+)
+
+
+def _horner(truth_table: str, n: int, essential: list[int]) -> str | None:
+    """Octet chunks indexed by drop code built Horner's way: no tails are written.
+
+    The code D stands under the step names, empty at first; each low input
+    doubles it and adds a tail on a 1 (:data:`_DOUBLE`), so after them it drops
+    the row's characters.  The within inputs build it again from empty and one
+    more join on ``[0]`` doubles it, as their bits are two characters apart.
+    None unless every input is essential and there are seven, and without the
+    byte symbols it indexes.
+    """
+    used, within = len(essential), 3
+    if used < 7 or used < n or within not in _WITHIN:
+        return None
+    high = min(4, used // 2 - 1)
+    b = used - high
+    rows = read_at(truth_table, essential, n)
+    definitions = [
+        (f"[{i:0{high}b}]", _octet_chunk(rows[i << b : (i + 1) << b]))
+        for i in range(1 << high)
+    ]
+    definitions += [("[f]", _FIND), ("[]", _DOUBLE)]
+    pairs = "".join(chr(0x100 + at) + bit for at, bit in enumerate(de_bruijn(8)))
+
+    def chain(k: int) -> str:
+        return " ".join((f"@@{_LAST}", *["@@[]"] * (k - 1), "@@", _call("")))
+
+    return " ".join(
+        (
+            f"@@[s] @@{_STORE_LOOP} %%Empty %%Makecontain %%Store @@x @@",
+            *(f"@@{name} @@{body}" for name, body in definitions),
+            _call("s"),
+            _DIGITS,
+            "@@ @@ @@[",
+            *["%%Inputchar %%Concatenate"] * high,
+            "@@] %%Concatenate %%Obtain @@ %%Concatenateall",
+            chain(b - within),
+            "%%Evaluate %%Head %%Empty %%Makecontain @@[c] %%Swap %%Store",
+            f"@@00{pairs} {_call('f')} %%Tail",
+            chain(within),
+            "@@ @@[0] %%Obtain @@ %%Concatenateall %%Evaluate %%Head %%Printtoconsole",
+        )
+    )
+
+
 #: Reads an ignored input and stores it as a dead local: the stack is kept.
 _DISCARD = "%%Inputchar %%Empty %%Store"
 
@@ -253,6 +314,7 @@ def quassaunt(truth_table: str) -> str:
         return constant
     essential = essential_inputs(truth_table, n)
     chunked = [_chunked(truth_table, n, essential, within) for within in _WITHIN]
+    chunked.append(_horner(truth_table, n, essential))
     best = min(filter(None, chunked), key=len, default="")
     lookup = input_weights(truth_table, n, essential=essential)
     summed = [(each.weights, each.outputs) for each in signed_sums(lookup)]
