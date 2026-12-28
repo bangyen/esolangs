@@ -37,14 +37,14 @@ _SIZES = {
     IEBEL: 156; Inject: 141; INTERCAL: 405; Lorry: 662; Nandypants:
     121; oBrainfuck: 165; Pilas: 106; Qrain: 217; ROTfuck: 1004; SLOW
     ACV MAMMALIAN: 5893; Smallfuck: 217; Sonata: 130; StackFlow: 758; Subleq: 133;
-    Suffolk: 460; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
+    Suffolk: 428; Taglate: 140; Tubes: 119; Unsquare: 160; Very logical esolang:
     267; Would you rather read IRC logs while dying in a trench or die in a trench
     while reading IRC logs?: 119
     """,
     "weights": """
     ///: 335; 1-866-025-4037: 1057; BFStack: 1015; Blindfolded Arithmetic: 857;
     Boolfuck: 370; Decleq: 783; Eval: 314; Hot: 682; SLOW ACV
-    MAMMALIAN: 4483; Suffolk: 2516; Underload: 232; Unlambda: 928
+    MAMMALIAN: 4483; Suffolk: 2299; Underload: 232; Unlambda: 928
     """,
 }
 _CASES = [

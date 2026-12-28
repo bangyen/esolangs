@@ -40,6 +40,18 @@ def _nor(target: int, operand: int) -> str:
     return _read(target) + _read(operand) + _write(target)
 
 
+def amplify(need: int, step: int, read: int, least: int = 1) -> tuple[int, int]:
+    """Return the cheapest ``(m, k)`` with ``(1 + m) k >= need`` and ``m >= least``.
+
+    A flag raised to 1 + m by m steps of ``step`` characters, then read k times
+    at ``read`` characters, outweighs ``need``: a fixed formula, no search.
+    """
+    return min(
+        ((m, -(-need // (1 + m))) for m in range(least, need)),
+        key=lambda pair: step * pair[0] + read * pair[1],
+    )
+
+
 def walk(table: str, n: int) -> str | None:
     """Return the walk, or None for a constant, one input or past the cap.
 
@@ -100,7 +112,11 @@ def _shown(n: int, states: int, zeros: int) -> str:
     # 49 + answer on the last pass, else 0, which prints nothing.
     shown = _ASCII_ZERO + 1
     out.append(_set(_DOWN, shown))
-    out.append(_read(_FALLS) + _read(_GATE) * (shown + 1) + _write(_DOWN))
+    # SEEN <- 1 on the last pass, else 0; GATE <- (1 + m)(1 - SEEN), read k times.
+    step = _read(_SEEN) + _write(_GATE)
+    m, k = amplify(shown + 1, len(step), len(_read(_GATE)))
+    out += [_nor(_SEEN, _GATE), _nor(_GATE, _SEEN), step * m]
+    out.append(_read(_FALLS) + _read(_GATE) * k + _write(_DOWN))
     # What was printed also clears the count and the state for the next record.
     out += [_read(_DOWN), ".", _write(_PASS)]
     out += [_read(_DOWN) * (states // shown + 1), _write(_STATE)]
