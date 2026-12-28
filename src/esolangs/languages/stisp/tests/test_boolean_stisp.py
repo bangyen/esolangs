@@ -1,8 +1,10 @@
 """Tests for the Stisp Boolean generator."""
 
 import esolangs
+from esolangs.languages.stisp import generator
 from esolangs.languages.stisp.generator import stisp
 from scripts.docs.evidence import construction_boundaries
+from tests.generators.generator_sections import named_table
 from tests.support.generator_support import (
     assert_saved_rows,
 )
@@ -23,3 +25,21 @@ def test_the_and_template_is_the_documented_one() -> None:
         artifact = language.generate(table)
         assert ("($ $)" in artifact.source) == (witness.arity == 2)
         assert_saved_rows(language, artifact, table, range(len(table)))
+
+
+def test_five_row_atoms_flatten_a_chunk_of_nine_inputs(monkeypatch) -> None:
+    """Random tables ship it from n=13; forced at n=10, its atoms still answer."""
+    big = named_table(13, "random 1847")
+    assert "->f[]->v[(" in stisp(big)
+    shorter = len(stisp(big))
+    monkeypatch.setattr(generator, "FIVE_ROW_ATOMS", False)
+    assert shorter < len(stisp(big))
+
+    table = named_table(10, "random 1847")
+    monkeypatch.setattr(generator, "_layout", lambda t: generator._five(t, 10))
+    language = esolangs.Language("Stisp")
+    artifact = language.generate(table)
+    assert artifact.source.endswith("->f[]->v[($ $ $ $ $ $ $ $ $)]")
+    # A row from each end of both chunks and atoms cut across a chunk's end.
+    rows = [0, 1, 4, 5, 9, 10, 510, 511, 512, 513, 700, 1018, 1023]
+    assert_saved_rows(language, artifact, table, rows)

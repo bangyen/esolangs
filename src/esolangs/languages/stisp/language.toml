@@ -14,7 +14,7 @@ folding_constant_local = "essential_inputs"  # a constant table reads none: the 
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "an equation per row that answers 1 matches the input list once; where shorter, one shared indexer selects by frames of input lists in nested lists of four-answer atoms, 2**7 a level, or a state machine rewrites a state atom, one equation a move and one frame an input"
+qualification = "an equation per row that answers 1 matches the input list once; where shorter, one shared indexer selects by frames of input lists in nested lists of four-answer atoms, 2**7 a level, or, from n=10, the same levels select a chunk of 2**9 answers held as one-character five-answer atoms (0-9A-V) that one fixed loop of five equations flattens through up to 32 mask equations before the indexer takes the last nine inputs' entry, or a state machine rewrites a state atom, one equation a move and one frame an input"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
@@ -122,10 +122,22 @@ kind = "replay"
 baseline_revision = "886e7ae077fb37b224ffa6c54b7adb64553323e2"
 audited = 2026-12-27
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 9231, after = 8651, unit = "chars" }
+source = { before = 9231, after = 7472, unit = "chars" }
 scale = 1
 rows = [0, 5461, 10922, 16383]
 budget = 60
 band = "fast"
 construction = "esolangs.languages.stisp.generator:stisp_request"
-notes = "One indexer of five equations selects at every level and in the atom: a frame ->v[(b1 ... bk)] drops 2**len(rest) per 1 bit by doubling. Levels of 2**7 under the remainder, the best split of n-2 at every n=5..14. It replaces lists of four or sixteen with a select per level. Three random tables at n=8 / 10 / 12 / 14 (48/12/3/3): 0.987 / 0.919 / 0.899 / 0.937; 36 benchmark tables 0.972, 15 shorter, none longer; six random n=6 tables 1.041."
+notes = "One indexer of five equations selects at every level and in the atom: a frame ->v[(b1 ... bk)] drops 2**len(rest) per 1 bit by doubling. Levels of 2**7 under the remainder, the best split of n-2 at every n=5..14. It replaces lists of four or sixteen with a select per level. Three random tables at n=8 / 10 / 12 / 14 (48/12/3/3): 0.987 / 0.919 / 0.899 / 0.937; 36 benchmark tables 0.972, 15 shorter, none longer; six random n=6 tables 1.041. The witness was 8,651 chars until five-row atoms (7,472, [ablations.five_row_atoms_20261227])."
+
+[ablations.five_row_atoms_20261227]
+kind = "measurement"
+audited = 2026-12-27
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { value = 7472, unit = "chars" }
+scale = 1
+rows = [0, 1, 5461, 10922, 16382, 16383]
+budget = 60
+band = "fast"
+construction = "esolangs.languages.stisp.generator:stisp_request"
+notes = "An atom is one identifier character, and the page allows 38 first characters, so 32 (0-9A-V) carry five answers instead of the hex atom's four. Rows no longer line up with input bits, so each bottom chunk of nine inputs (103 atoms, the last padded with 0s) is flattened by one fixed loop of five equations, (a.x)->f[]=a->m[]->j[x];()->j[x]=x->f[];(b.y)->j[x]=y->j[x]->c[b];t->c[b]=(b.t);()->f[]=();, plus a mask equation per atom value used; the shipped indexer then selects by the last nine inputs, and the levels above select the chunk as shipped. A route races last (FIVE_ROW_ATOMS, _five; ties keep the others). Off, n=14 random 1847 is 8,651 chars, on 7,472. Random tables (scripts.plain_audit, 48/12/3/3): n=8, 10, 12 1.000, n=13 0.9165, n=14 0.8637; the 12 tables 0.974, 9 of 36 shorter, none longer; guard n=5..12 (304 tables) worst 1.000. Rows through the public API: 128 sampled in each of the 15 programs it changes (the six random n=13 and 14 tables; greater, palindrome, prime, sparse at n=10 and 12, product_bit at 12), 1,920 rows, 0 wrong, every input read; on all 16,384 rows of random n=14 table 0 the program is right, and a flatten loop that lays two bits down swapped fails 6,522; one mask bit flipped at n=13 fails 54 of 8,192. The chunk size is fixed, so the flatten costs O(2**9) rewrites a row over the shipped poly-n levels, and the head stays the table's bits. Prototype: notes/size-round-18/stisp/ (r13-pricing worktree)."

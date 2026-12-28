@@ -20,4 +20,5 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "shared indexer": ("_indexed", ...),
     "state walk": ("machine", None),
+    "five-row atoms": ("FIVE_ROW_ATOMS", False),
 }

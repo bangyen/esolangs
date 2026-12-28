@@ -7,9 +7,10 @@ answers 1, an ignored input a variable, then a variable default.  For AND:
 
 :func:`_indexed` stores the table as nested lists of four-answer atoms, 2**7
 a level, selected by one shared indexer (a random table at 14 inputs: 9,231
-chars as lists of four or sixteen with a select per level -> 8,651), and
-:func:`_walk` gives a state machine an equation a move: contains 01011 at
-n=12 2,879 -> 252 chars (2026-12-26).
+chars as lists of four or sixteen with a select per level -> 8,651),
+:func:`_five` flattens chunks of 2**9 answers held as five-answer atoms
+(that table -> 7,472, 2026-12-27), and :func:`_walk` gives a state machine
+an equation a move: contains 01011 at n=12 2,879 -> 252 chars (2026-12-26).
 
 Size:
     O(T): n=4 parity: 88 chars, n=10 random 1847: 933 chars.
@@ -100,6 +101,50 @@ def _indexed(table: str, n: int) -> TemplateLayout:
     return layout_fragments((*tokens, "->m[]->v[(", *_inputs(2, " "), ")]"))
 
 
+#: Five-row atoms: 32 of the page's identifier first characters.
+_FIVE = "0123456789ABCDEFGHIJKLMNOPQRSTUV"
+#: The inputs a bottom chunk of five-row atoms covers.
+_CHUNK = 9
+#: ``->f[]`` flattens a chunk: each atom's mask list is appended to the rest.
+_FLAT = (
+    "(a.x)->f[]=a->m[]->j[x];()->j[x]=x->f[];"
+    "(b.y)->j[x]=y->j[x]->c[b];t->c[b]=(b.t);()->f[]=();"
+)
+#: Module switch for :func:`_five`.
+FIVE_ROW_ATOMS = True
+
+
+def _five(table: str, n: int) -> TemplateLayout | None:
+    """Chunks of 2**9 answers as five-row atoms, nested as :func:`_indexed`.
+
+    An atom is one character of ``0-9A-V``.  The shipped levels select a
+    chunk, ``->f[]`` flattens its atoms' masks into one list of answers, and
+    the indexer takes the last nine inputs' entry (2026-12-27).
+    """
+    if n <= _CHUNK:
+        return None
+    top, deep = divmod(n - _CHUNK, _LEVEL)[::-1]
+    levels = [top] * (top > 0) + [_LEVEL] * deep
+    size = 1 << _CHUNK
+    heads, used = [], set()
+    for at in range(0, len(table), size):
+        chunk = table[at : at + size]
+        chunk += "0" * (-len(chunk) % 5)
+        atoms = [int(chunk[i : i + 5], 2) for i in range(0, len(chunk), 5)]
+        used |= set(atoms)
+        heads.append(f"({' '.join(_FIVE[a] for a in atoms)})")
+    for bits in reversed(levels):
+        step = 1 << bits
+        heads = [
+            f"({''.join(heads[at : at + step])})" for at in range(0, len(heads), step)
+        ]
+    masks = "".join(f"{_FIVE[v]}->m[]=({' '.join(f'{v:05b}')});" for v in sorted(used))
+    tokens: list[TemplateToken] = [_INDEX + masks + _FLAT + heads[0]]
+    for bits in levels:
+        tokens += ["->v[(", *_inputs(bits, " "), ")]"]
+    return layout_fragments((*tokens, "->f[]->v[(", *_inputs(_CHUNK, " "), ")]"))
+
+
 #: State names: a lower-case atom would be a variable.
 _STATES = ascii_uppercase + "0123456789"
 
@@ -124,7 +169,7 @@ def _walk(table: str, n: int) -> TemplateLayout | None:
 
 
 def _layout(table: str) -> TemplateLayout:
-    """Return the shortest of the rows, the lookup and the walks."""
+    """Return the shortest of the rows, lookups and walks; ties keep the first."""
     n = _validate_truth_table(table)
     layouts = [_rows(table, n)]
     if len(set(table)) > 1:
@@ -132,6 +177,8 @@ def _layout(table: str) -> TemplateLayout:
             layouts.append(_indexed(table, n))
         if (walk := _walk(table, n)) is not None:
             layouts.append(walk)
+        if FIVE_ROW_ATOMS and (five := _five(table, n)) is not None:
+            layouts.append(five)
     return min(layouts, key=lambda layout: len(layout.source))
 
 
