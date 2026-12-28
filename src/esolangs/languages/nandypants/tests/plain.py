@@ -21,4 +21,10 @@ ROUTES = {
     "banks": ("_banked", None),
     "state walk": ("_walk", None),
     "marker banks": ("_marker", None),
+    "saturated row": ("_saturated", None),
+    "two phases": ("_TWO_PHASES", False),
+    "pulse": ("_PULSE", False),
+    "toggled fill": ("_FILL_LOOP", False),
+    "walk fill": ("_WALK_FILL", False),
+    "truncated row": ("_truncated", None),
 }

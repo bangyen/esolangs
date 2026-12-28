@@ -1,12 +1,26 @@
 """Decode stored input bits with forward prefix labels and backward word labels."""
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import count, product
 from typing import NamedTuple
 
 #: The answer byte (ASCII ``1`` / ``0``, low bit first) where a and b are both 1.
 ONE, ZERO = r"\^\\\^\\^\\", r"^\\\\^\\^\\"
+#: The seven bits both bytes end in, entered with a = 0 and b = 1.  Bits go out
+#: low first (the interpreter's LSB-first Decision, which ONE and ZERO already
+#: rely on), so the answer bit is the first and the last seven are shared.
+TAIL = r"\\\^\\^\\"
+
+
+def emit_printers(p0: str, p1: str, end: str, emit: Callable[[str], None]) -> None:
+    """Emit both printers, entered with a = 1 and b = 0, sharing one TAIL.
+
+    ``v`` sets b and each prints its first bit; the 0 printer's odd ``end``
+    jumps past the 1 printer's to TAIL.
+    """
+    for token in (p0, "v^\\", end, p1, "v\\^", end, TAIL):
+        emit(token)
 
 
 class BankShape(NamedTuple):
@@ -110,10 +124,7 @@ def bank_lookup(
                 emit(f"{printers[left]}v{printers[right]}")
             else:
                 emit(f"{labels[level - 1, right]}v{labels[level - 1, left]}")
-    for label, printer in (zero_p, ZERO), (one_p, ONE):
-        emit(label)
-        emit("v" + printer)
-        emit(end)
+    emit_printers(zero_p, one_p, end, emit)
     return "".join(out)
 
 
@@ -125,7 +136,10 @@ def marker_lookup(table: str, inputs: Sequence[int], n: int) -> str | None:
     words take even labels.  The words sit first, behind one odd skip label,
     and land with a = 1; the halves and printers share the odd labels, so a
     constant half jumps straight to its printer.  The inputs are stored leftward,
-    so nothing rewinds.  Only suffix-2 shapes.
+    so nothing rewinds; a selector input is read into the cell under b and steps
+    the marker at once.  The last tree level needs no constant 1: under the
+    marker a 1 branch keeps b, and a 0 one sets it with ``v``.  Only suffix-2
+    shapes.
     """
     m = len(inputs)
     selector, prefix, suffix = bank_shape(m)
@@ -184,24 +198,28 @@ def marker_lookup(table: str, inputs: Sequence[int], n: int) -> str | None:
         emit(printer[half[1]])
     emit(lab["J"])
     emit("v^}^")  # b0 = 1, the marker a0 = 1, the first test cell a1 = 1
+    first = 2 + prefix  # the first selector input's place in ``inputs``
     for i in range(n):
-        if i in inputs:
-            emit("/<///////")
-            if inputs.index(i) == 1:
-                emit("v<")
-        else:
+        if i not in inputs:
             emit("////////")
-    for j in range(selector):
-        label = lab[f"S{j}"]
-        emit(">")
-        emit(label)
-        emit("^" + "}" * (1 << (selector - 1 - j)) + "^")
-        emit(label)
+        elif (p := inputs.index(i)) >= first:
+            # Read into the cell under b and step the marker at once.
+            label = lab[f"S{selector - 1 - (p - first)}"]
+            emit("/")
+            emit(label)
+            emit("^" + "}" * (1 << (p - first)) + "^")
+            emit(label)
+            emit("///////")
+        else:
+            emit("/<///////")
     node = iter(range(nodes))
     leaf = iter(leaves)
 
-    def tree(depth: int) -> None:
-        emit(">")
+    def tree(depth: int, bit: int = 0) -> None:
+        if depth < prefix:
+            emit(">")
+        elif not bit:
+            emit("v")  # b := 1 NAND 0 under the marker; a 1 stays
         if depth == prefix:
             for _ in range(choices):
                 emit("{")
@@ -209,17 +227,12 @@ def marker_lookup(table: str, inputs: Sequence[int], n: int) -> str | None:
             return
         label = lab[f"T{next(node)}"]
         emit(label)
-        tree(depth + 1)
+        tree(depth + 1, 1)
         emit(label)
-        tree(depth + 1)
+        tree(depth + 1, 0)
 
     tree(0)
-    emit(lab["P0"])
-    emit("v" + ZERO)
-    emit(lab["END"])
-    emit(lab["P1"])
-    emit("v" + ONE)
-    emit(lab["END"])
+    emit_printers(lab["P0"], lab["P1"], lab["END"], emit)
     return "".join(out)
 
 
