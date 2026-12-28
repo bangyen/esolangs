@@ -4,19 +4,19 @@ from esolangs._bindings import TEMPLATE_CHAR
 
 
 def plain(table: str) -> str:
-    """Line 1 jumps the leaves: line 2 halts on a 0, lines 3 to 5 set a 1 and halt.
+    """Line 1 jumps the leaves: lines 2 to 4 set a 1 and halt, line 3 halts on a 0.
 
     A run is ``++`` or ``**``, so its ``~~`` falls into the ``+``s on a 1 and
     jumps them on a 0.  The last cascade has a jump to a leaf for every row.
     """
     n = len(table).bit_length() - 1
-    code = "~~+*~"
-    jumps = [6, 0, 0]
+    code = "~+*~"
+    jumps = [5, 0]
     for weight in (1 << place for place in reversed(range(n))):
         code += TEMPLATE_CHAR * 2 + "~~*" + "+" * weight + "*"
         jumps += [len(code) + 1] * 2
     code += "*" + "~" * len(table)
-    jumps += [2 + int(bit) for bit in table]
+    jumps += [3 - int(bit) for bit in table]
     return f"{code}\n{' '.join(str(jump or len(code) + 1) for jump in jumps)}"
 
 
@@ -28,5 +28,6 @@ ROUTES = {
     ),
     "weighted sums": ("signed_sum", None),
     "diagram": ("_diagram", (["~" * 10**6], [])),
-    "held inputs": ("_held", (["~" * 10**6], [])),
+    "held inputs": ("_stacked", (["~" * 10**6], [])),
+    "doubled sum": ("_doubled", None),
 }

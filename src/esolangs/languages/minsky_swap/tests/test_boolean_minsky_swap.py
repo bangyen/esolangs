@@ -183,16 +183,33 @@ def test_ignored_inputs_between_the_held_and_choosing_ones_answer() -> None:
         for row in range(512)
     )
     for low in (2, 3):
-        route = boolean._held(table, 9, used, low)
+        route = boolean._stacked(table, 9, used, low)
         with (
             patch.object(boolean, "_diagram", return_value=route),
-            patch.object(boolean, "_held", return_value=(["~"] * 9999, [1] * 9999)),
+            patch.object(boolean, "_stacked", return_value=(["~"] * 9999, [1] * 9999)),
             patch.object(boolean, "_summed", return_value=(["~"] * 9999, [1] * 9999)),
         ):
             artifact = esolangs.generate("Minsky Swap", table)
         assert artifact.source == boolean._render(*route).source
         for row in range(0, 512, 7):
             bits = [row >> 8 - at & 1 for at in range(9)]
+            assert artifact.evaluate(bits).answer == table[row]
+
+
+def test_doubled_sum_and_stacked_held_routes_answer() -> None:
+    """A symmetric table takes the doubled sum, a random one the stacked held route."""
+    majority = "".join(str(int(row.bit_count() >= 5)) for row in range(256))
+    word = 0x9E3779B97F4A7C15
+    noise = "".join(str(word >> row % 61 & 1 ^ row % 7 % 2) for row in range(256))
+    used = list(range(8))
+    for table, routes in (
+        (majority, [boolean._doubled(majority, 8)]),
+        (noise, [boolean._stacked(noise, 8, used, low) for low in (2, 3)]),
+    ):
+        artifact = esolangs.generate("Minsky Swap", table)
+        assert artifact.source in {boolean._render(*route).source for route in routes}
+        for row in range(256):
+            bits = [row >> 7 - at & 1 for at in range(8)]
             assert artifact.evaluate(bits).answer == table[row]
 
 
@@ -236,7 +253,7 @@ def _check_constant_templates() -> None:
                         == (2 * n + 1 + 3 * int(bit)).bit_length() + 3 * int(bit) + 1
                     )
                 assert len(sizes) == 1
-    assert three_input_corpus_size("Minsky Swap") == 13928
+    assert three_input_corpus_size("Minsky Swap") == 12700
 
 
 def _check_negative_weights() -> None:
