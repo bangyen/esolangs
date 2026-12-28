@@ -12,23 +12,25 @@ which layer runs what ``!`` executes.  Run by layer 0, a turn would deflect laye
 and ``_`` halt the run, so a fold read only one way (2026-12-27 audit: 128 errors
 in 2,368 sampled rows at n=7, notes/reaudit-20261227/result6.md).
 
-One cell can answer both rows of the last input (:func:`_pairs`): a blank says 0, ``~``
-1, ``1`` the input and ``0`` its negation.  Layer 0 turns under the first two columns
-onto row 1, so it never runs the cells; ``!`` meets only a blank, ``0``, ``1`` or
-``~``, and :data:`_DECODE` prints the row's answer.
+One cell can answer both rows of the last input (:func:`_pairs`): ``0`` says 0, ``#``
+1, ``1`` the input and a blank its negation.  The cells fill row 0, and layer 0 runs
+them first, as pushes and pops, while layer 1 is still halted (the page starts every
+upper layer halted); it turns down and left at the right edge and runs the reads and
+:data:`_DECODE` right to left on row 1.  ``!`` meets only a blank, ``0``, ``1`` or a
+``#`` that pops a 1, and :data:`_DECODE` prints the row's answer.
 
 A table few states answer is walked: layer 0's row is the state, one round an input,
 and layer 1 counts the rounds (:func:`_walk`; n=12 two adjacent ones: 154 cells).
 
 Only the page's stated readings carry the answer: ``!`` meets only a blank, ``0``,
-``1`` or ``~``, which do the same whichever layer runs them.  Every skip is
-layer 0's.
+``1``, ``~`` or a ``#`` that pops a 1, which do the same whichever layer runs them.
+Every skip is layer 0's.
 
 Size:
     ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs; the pair cells take
-    ``3(2^u + 4u + n + 16)`` cells, ``u`` inputs before the last indexing them.  A
-    constant table is ``n + 2``.  n=4 parity: 31 chars, n=10 parity: 73 cells, n=10
-    random 1847: 1,722 cells.
+    ``2(2^u + 4u + n + 12)`` cells, ``u`` inputs before the last indexing them
+    (two more with none).  A constant table is ``n + 2``.  n=4 parity: 31 chars,
+    n=10 parity: 73 cells, n=10 random 1847: 1,140 cells.
 """
 
 from collections.abc import Sequence
@@ -44,19 +46,20 @@ from esolangs.runtime._program import Program
 #: Race :func:`_pairs`, a cell for both rows of the last input.
 _PAIRS = True
 
-#: Print the answer of the cell layer 1 is on, running.  After ``011!`` a ``~`` cell
-#: has printed 1, and its ``##`` pops 1 then 0, skipping ``,``: layer 1 stays halted,
-#: so the later ``,`` resumes it and ``_`` halts layer 0.  Every other cell resumes
-#: layer 1 and leaves 0 0 under the input, or 0 1 for a ``0`` cell, whose first ``#``
-#: popped its own 0; ``#`` then runs the cell again only if the input is 1, and ``~``
-#: prints: 0 for a blank, the input for ``1``, its negation for ``0``.  The input is
-#: read once in every case.  The shortest such suffix, found once by a breadth-first
-#: search over the eight cases of cell and input
-#: (notes/size-round-13/irc_trench/suffix_bfs_tilde.py).
-_DECODE = "011!#.#,0?,_#!~"
+#: Print the answer of the cell layer 1 is on, running, and read the last input
+#: once: a ``0`` cell 0, ``1`` the input, ``#`` 1, a blank its negation.  ``!`` runs
+#: only with layer 1 running and never pops below the suffix's own pushes, so the
+#: junk under them never matters.  A fixed constant, the shortest found once offline
+#: (notes/size-round-24/irc_trench/bfs_hash.py): a breadth-first search over strings
+#: of nine commands, run on the eight cases of cell and input at once, each case's
+#: state a stack of at most 4 bits, whether the input was read, the output, halted,
+#: layer 1 running and a pending skip.  Those states are finitely many, a repeat is
+#: dropped and the length is capped at 18, so it always finishes; it found this at 13.
+_DECODE = "001!#.?#.##1~"
 
-#: A cell for the row pair (answer with the input 0, with it 1).
-_CELL = {"00": " ", "11": "~", "01": "1", "10": "0"}
+#: A cell for the row pair (answer with the input 0, with it 1).  Each is harmless
+#: when layer 0 runs it first: ``0`` and ``1`` push, ``#`` pops, a blank does nothing.
+_CELL = {"00": "0", "01": "1", "11": "#", "10": " "}
 
 
 def irc_trench(truth_table: str) -> str:
@@ -93,13 +96,13 @@ def _row(weights: Sequence[int], table: str) -> str:
 
 
 def _pairs(table: str, n: int) -> str:
-    """Return three rows: the cells on row 0, layer 0's reads on row 1.
+    """Return two rows: the cells on row 0, layer 0's reads on row 1, right to left.
 
     Each cell answers a row pair the last input picks between (:data:`_CELL`), and
     the other inputs it depends on index them with weights in powers of two, as in
-    :func:`_row`.  Layer 0 starts on ``,``, resuming layer 1, and turns down, left,
-    up and right onto row 1; the ``^`` it passes twice puts layer 1 on the first
-    cell.  :data:`_DECODE` prints the answer, and layer 0 halts or leaves the grid.
+    :func:`_row`.  Layer 0 runs the cells, turns down and left at the right edge,
+    and reads; layer 1 starts halted on the first cell.  A ``#`` last cell may skip
+    the next one, so a pad column keeps the turn.  :data:`_DECODE` prints the answer.
     """
     m = n - 1
     cells = [_CELL[table[2 * p : 2 * p + 2]] for p in range(1 << m)]
@@ -107,21 +110,21 @@ def _pairs(table: str, n: int) -> str:
     used = [
         i for i in range(m) if any(c != cells[p ^ bits[i]] for p, c in enumerate(cells))
     ]
-    kept = [
+    kept = "".join(
         cells[sum(bits[i] for k, i in enumerate(used) if q >> (len(used) - 1 - k) & 1)]
         for q in range(1 << len(used))
-    ]
+    )
     weight = {i: 1 << (len(used) - 1 - k) for k, i in enumerate(used)}
-    code = ["."] if used else []
+    code = [] if used else [","]
     for i in range(m):
         if i not in weight:
             code.append("?")
             continue
         last = ",0" if i == used[-1] else ".0"
         code.append(f"?#,{'^' * weight[i]}{last}")
-    rows = [",`" + "".join(kept), "`^" + "".join(code) + _DECODE, "``"]
-    width = max(map(len, rows))
-    return "\n".join(row.ljust(width) for row in rows)
+    reads = "".join(code) + _DECODE
+    width = max(len(kept) + (kept[-1] == "#"), len(reads))
+    return kept.ljust(width) + "`\n" + reads[::-1].rjust(width) + "`"
 
 
 def _walk(table: str, n: int) -> str | None:
