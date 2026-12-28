@@ -18,7 +18,7 @@ admitted = 2022-06-10T10:23:41-04:00
 bf_derivative = true
 
 [catalogue]
-folding_ignored_read = "projection drops the input from the table, leaving one skipped read; the grid pads every row, so its column costs a character a row: 55 chars at n=8, 109 at most at n=9 and 46 at n=10, where a real input costs 45, 446 and 965"
+folding_ignored_read = "projection drops the input from the table, leaving one skipped read. Dense tables, as test_boolean_canonical_catalogue measures (dense(n-1) lifted at input 0, 3 or n-1, less dense(n-1)): -446, -449 and -537 chars at n=8, where the chunks replace the n=7 lookup and a real input costs -462; -10, 160 and 20 at n=9 against 285; 21, 14 and 20 at n=10 against 567; a middle input costs up to 341 at n=9 and 296 at n=10 (2026-12-27)"
 
 [proof_status]
 labels = ["finite lookup"]
