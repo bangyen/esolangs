@@ -11,7 +11,7 @@ backlinks = 1
 admitted = 2026-12-28T00:00:00+00:00
 
 [catalogue]
-folding_constant = "a stored table: every entry has its own cell, reached by the sum of the inputs' weights, so a constant table costs what a random one does (n=4: 1,074 chars for either)"
+folding_constant_local = "_by_count"
 folding_ignored = "each input's weight walks the pointer whether or not the table reads it, so an ignored input costs a real one's band and doubles the table's cells"
 
 [evidence]
@@ -20,7 +20,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1074
+size = 684
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
@@ -29,7 +29,7 @@ construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 35034
+size = 26863
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
@@ -38,7 +38,7 @@ construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 134154
+size = 101422
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
@@ -50,13 +50,38 @@ archive_context = {}
 [ablations.weighted_walk]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 35034, unit = "chars" }
+source = { value = 26863, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
-notes = "The only route: inputs copy weights from their bands, the weights walk the pointer 12 sum(m x) to the row's entry over odd zeros, and the entry, 4 or 5, settles into [4] or [4, 0] on even values fixed mod 12.  Every row right at n = 1 to 6 and 18 sampled rows each of a random and a sparse table at n = 8, 10, 12, 14; ~32 chars an entry from n = 12."
+notes = "The base route: inputs copy weights from their bands, the weights walk the pointer 12 j to the row's entry over odd zeros, j the row's colex rank in its count's parity lane, and the entry, 4 or 5, settles into [4] or [4, 0] on even values fixed mod 12.  Every row right at n = 1 to 6 and 18 sampled rows each of a random and a sparse table at n = 8, 10, 12, 14; ~32 chars an entry from n = 12, ~25 since ranked_index_20261228 (35,034 -> 26,863 here)."
+
+[ablations.ranked_index_20261228]
+kind = "replay"
+baseline_revision = "bc814cbb7b5211814b071472e8186bdd97d91489"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 35034, after = 26863, unit = "chars" }
+rows = [0, 341, 682, 1023]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+notes = "Band copy (i, k) holds 12 C(i, k + 1) and constant copy K holds 11 + 12 s_K, s_K = cum_K - K // 2, cum_K the rows with fewer 1s and K's parity, so the entry index is 2 (colex rank + cum_K) + K mod 2, a bijection onto [0, T): the table spans T entries, not the odd superincreasing weights' 1.33T. It replaces those weights outright, a base change: 0 of 507 programs longer (random n=5..14, the 12 tables n=5..14, the guard n=5..12), alone against shipped and full against without. Full against without it: random n=8 0.791, n=10 0.767, n=12 0.756, n=14 0.752 (every table shorter); 12 tables 0.805, 30 of 36 shorter; off, the guard's greater at n=12 grows 32.3%. Control: band copies holding 12 C(i, k) with entries at the true rank fail 2,262 of random n=12 #0's 4,096 rows. Prototype: notes/size-round-28/trill_gag/."
+
+[ablations.popcount_index_20261228]
+kind = "replay"
+baseline_revision = "bc814cbb7b5211814b071472e8186bdd97d91489"
+witness = { arity = 8, rule = "parity" }
+source = { before = 9751, after = 1744, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+notes = "A table the count of 1s answers alone (_by_count: parity, majority, both constants) zeroes every band copy and every s_K, so the entry index is K and the table holds n + 1 entries; a fixed rule, no search. Every row of the witness. Full against without it (ranked, 7,717 here): random n=8..14 1.000 (no random table is one); 12 tables 0.666, 6 of 36 shorter (parity and majority); off, the guard's parity at n=12 grows 30.9 times. Control: constant copy K = 5 one lane high fails 792 of majority n=12's 4,096 rows."
 
 [audits]
 blind_reimplementation = 2026-12-28
@@ -73,7 +98,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the inputs are queue items 0 or 4; a 4 copies its weight from a band holding one copy for each count of earlier 1s; the weights then move the pointer over odd zeros to the row's entry at C + 12 sum(m_i x_i), m odd and superincreasing; the entry, 4 or 5, read alone 2 past a multiple of 12, repeats as [4] or [4, 0] a lap on even values fixed mod 12 (4 at 8, 0 at 2, 4, 6, 10), never reading an entry or an odd value"
+qualification = "the inputs are queue items 0 or 4; a 4 copies its weight from a band holding one copy for each count k of earlier 1s, 12 C(i, k + 1) at input i, and a constant item copies 11 + 12 s_K for the count K; the weights then move the pointer over odd zeros to the row's entry at C + 12 j, j = 2 (colex rank + cum_K) + K mod 2, cum_K the rows with fewer 1s and K's parity, a bijection onto [0, T); a table the count of 1s answers alone zeroes every band copy and s_K, so j = K; the entry, 4 or 5, read alone 2 past a multiple of 12, repeats as [4] or [4, 0] a lap on even values fixed mod 12 (4 at 8, 0 at 2, 4, 6, 10), never reading an entry or an odd value"
 
 [resource_evidence]
 version = 3
@@ -86,7 +111,7 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The weights copy up to sum(w) ~ 8T zeros into the queue.
+# The weights copy 6 (j - K) + 11 < 6T + 11 values into the queue.
 growth = "linear"
 unit = "bits"
 
@@ -95,11 +120,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 327, "1" = 327, "2" = 327, "3" = 327, "4" = 327, "5" = 327, "6" = 631, "7" = 632 }, source_units = 614 }
-"00001100" = { commands_by_row = { "0" = 327, "1" = 327, "2" = 327, "3" = 327, "4" = 328, "5" = 328, "6" = 631, "7" = 631 }, source_units = 614 }
-"00110110" = { commands_by_row = { "0" = 327, "1" = 327, "2" = 328, "3" = 328, "4" = 327, "5" = 328, "6" = 632, "7" = 631 }, source_units = 614 }
-"0110" = { commands_by_row = { "0" = 207, "1" = 208, "2" = 208, "3" = 399 }, source_units = 395 }
-"01101001" = { commands_by_row = { "0" = 327, "1" = 328, "2" = 328, "3" = 327, "4" = 328, "5" = 327, "6" = 631, "7" = 632 }, source_units = 614 }
-"0110100110010110" = { commands_by_row = { "0" = 583, "1" = 584, "2" = 584, "3" = 583, "4" = 584, "5" = 583, "6" = 583, "7" = 584, "8" = 584, "9" = 583, "10" = 1127, "11" = 1128, "12" = 1127, "13" = 1128, "14" = 1128, "15" = 1127 }, source_units = 1074 }
-"1101001101101101" = { commands_by_row = { "0" = 584, "1" = 584, "2" = 583, "3" = 584, "4" = 583, "5" = 583, "6" = 584, "7" = 584, "8" = 583, "9" = 584, "10" = 584, "11" = 1127, "12" = 1128, "13" = 1128, "14" = 1127, "15" = 1128 }, source_units = 1074 }
-"11111110" = { commands_by_row = { "0" = 328, "1" = 328, "2" = 328, "3" = 328, "4" = 328, "5" = 328, "6" = 632, "7" = 631 }, source_units = 614 }
+"00000001" = { commands_by_row = { "0" = 231, "1" = 231, "2" = 231, "3" = 231, "4" = 231, "5" = 231, "6" = 231, "7" = 232 }, source_units = 467 }
+"00001100" = { commands_by_row = { "0" = 295, "1" = 567, "2" = 295, "3" = 567, "4" = 296, "5" = 296, "6" = 295, "7" = 567 }, source_units = 566 }
+"00110110" = { commands_by_row = { "0" = 295, "1" = 567, "2" = 296, "3" = 568, "4" = 295, "5" = 296, "6" = 296, "7" = 567 }, source_units = 566 }
+"0110" = { commands_by_row = { "0" = 175, "1" = 176, "2" = 176, "3" = 335 }, source_units = 346 }
+"01101001" = { commands_by_row = { "0" = 231, "1" = 232, "2" = 232, "3" = 231, "4" = 232, "5" = 231, "6" = 231, "7" = 232 }, source_units = 467 }
+"0110100110010110" = { commands_by_row = { "0" = 327, "1" = 328, "2" = 328, "3" = 327, "4" = 328, "5" = 327, "6" = 327, "7" = 328, "8" = 328, "9" = 327, "10" = 327, "11" = 328, "12" = 327, "13" = 328, "14" = 328, "15" = 615 }, source_units = 684 }
+"1101001101101101" = { commands_by_row = { "0" = 504, "1" = 504, "2" = 503, "3" = 968, "4" = 503, "5" = 503, "6" = 504, "7" = 968, "8" = 503, "9" = 504, "10" = 504, "11" = 967, "12" = 504, "13" = 504, "14" = 503, "15" = 968 }, source_units = 954 }
+"11111110" = { commands_by_row = { "0" = 232, "1" = 232, "2" = 232, "3" = 232, "4" = 232, "5" = 232, "6" = 232, "7" = 439 }, source_units = 467 }

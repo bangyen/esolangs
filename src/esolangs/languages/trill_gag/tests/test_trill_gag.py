@@ -77,22 +77,36 @@ def _fill(table: str, row: int) -> str:
     return "".join([*out, layout.source[pos:]])
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, 5])
-def test_every_row_answers(n: int) -> None:
+def _majority(n: int) -> str:
+    return "".join("01"[2 * row.bit_count() > n] for row in range(1 << n))
+
+
+def _random(n: int) -> str:
     rng = random.Random(n)
-    table = "".join(rng.choice("01") for _ in range(1 << n))
+    return "".join(rng.choice("01") for _ in range(1 << n))
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        *map(_random, [1, 2, 3, 5]),
+        _majority(5),
+        "01101001",
+        "0" * 16,
+    ],
+)
+def test_every_row_answers(table: str) -> None:
     for row, answer in enumerate(table):
         assert _out(_fill(table, row)) == ("0 0 4" if answer == "1" else "0 0 0 0 4 0")
 
 
-def test_weights_are_odd_with_distinct_subset_sums() -> None:
-    m = generator._weights(6)
-    assert m == [43, 21, 11, 5, 3, 1]
-    sums = {
-        sum(w for w, b in zip(m, f"{r:06b}", strict=True) if b == "1")
-        for r in range(64)
-    }
-    assert len(sums) == 64
+@pytest.mark.parametrize("n", range(1, 13))
+def test_the_index_is_a_bijection_onto_the_table(n: int) -> None:
+    ranked, _ = generator._indices(n, counted=False)
+    assert sorted(ranked) == list(range(1 << n))
+    counted, lanes = generator._indices(n, counted=True)
+    assert counted == [row.bit_count() for row in range(1 << n)]
+    assert lanes == [0] * (n + 1)
 
 
 def test_the_clean_room_model_agrees_step_by_step() -> None:

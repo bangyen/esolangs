@@ -125,9 +125,9 @@ entry in 12 cells. Its two answer cycles read the other even classes and the wal
 weights read every odd cell. At period 12 no pattern leaves two classes free; periods
 18 to 30 leave two or three, but each answers at one read phase only, and entries in
 different classes are read at different phases (notes/trill-gag-density/, the shipped
-pattern found again as the control). The weights must be odd, and the odd superincreasing rule makes the table
-1.33T entries, against a bound of about T - 2 for odd weights with distinct subset sums;
-no rule reaching it is known. Halving the size needs answer cycles that skip the table.
+pattern found again as the control). Ranking each row's 1s in colex order, within lanes by the count's parity
+(2026-12-28), makes the table exactly T entries, the floor of this one-entry-in-12
+layout (notes/size-round-28/trill_gag/). Halving the size needs answer cycles that skip the table.
 
 The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
 (0.434 bits a character); Shakespeare, a play in its shortest words, no value
