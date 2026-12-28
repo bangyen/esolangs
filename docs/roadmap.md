@@ -928,6 +928,12 @@ generator and the route still clears its bar.
   the turn from the pairs' counts and the width from the detours' sum, and m from the
   runs' lengths.
 - **A constant found offline:** 6-5's free codebook `_FREE_BOOK`: sixteen cell values found by annealing in `notes/size-round-26/six_five/codesearch3.py 4 48 8 12000` (8 seeds x 12,000 flips of landing values in [-24, 40]); the objective is the mean fewest value tokens over the 16 free variants on 48 uniform tables from its own RNG, plus the decoder's chars. The two codebooks' decoders to V=30..33 are Prim spanning trees from every root (`tree2.py`); all 64 landings are checked at each V. A rule would derive the book from the landing costs.
+- **A constant found offline:** Hot's rotated readers `_ROW_READERS`, the three
+  readers of bit 0, 1 or 2 of an atom over all eight atoms, from a bounded search
+  (`notes/size-round-27/hot/rd.c`, `./rd 46 1`: `λx. x L_1 .. L_k` over arguments of
+  one atom or a pair, at most 46 characters each), and `_ROT` (`λu a b c. u b c (K a)`),
+  the 47-character bracket abstraction after `rot.c` found no `S`/`K`/`0` term of at
+  most 10 leaves. Both are the same for every table.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
