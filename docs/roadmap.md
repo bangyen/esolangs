@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five and size round 18's six likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six and size round 19's seven likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -85,7 +85,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | moar cheese :3 | 3.3 / 2.5 / 2.2 | | |
 | 1 + i | 2.8 / 2.7 / 2.7 | | |
 | brainfuck | 3.2 / 3.1 / 3.1 | | |
-| Trml | 3.2 / 2.3 / 2.0 | | |
+| Trml | 3.1 / 2.3 / 2.0 | | |
 | Stisp | 3.5 / 2.6 / 2.3 | | |
 | FRACTRAN | 2.7 / 2.3 / 2.2 | | |
 | _@/" | 3.1 / 2.8 / 2.7 | | |
@@ -97,10 +97,10 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | SendStuff | 2.8 / 2.1 / 1.8 | | |
 | Eval | 2.7 / 2.7 / 2.6 | | |
 | Smu | 2.6 / 1.9 / 1.7 | | |
-| Unsquare | 2.4 / 2.3 / 2.3 | | |
+| Unsquare | 2.3 / 2.3 / 2.2 | | |
 | Shakespeare | 20.0 / 16.1 / 14.9 | 2.3 / 1.9 / 1.8 | `shakespeare.py`, `shakespeare_check.py` |
 | Bitdeque | 9.1 / 7.1 / 6.5 | 2.24 / 1.90 / 1.77 | `bitdeque.v2.py`, `bitdeque_check.v2.py` |
-| Decleq | 2.2 / 1.6 / 1.4 | | |
+| Decleq | 1.7 / 1.4 / 1.3 | | |
 | Combientièm | 2.2 / 1.7 / 1.5 | | |
 | FALSE | 2.2 / 2.1 / 2.0 | | |
 | Kiss | 2.1 / 2.0 / 2.0 | | |
@@ -109,7 +109,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | /// | 2.1 / 1.3 / 1.1 | | |
 | Sonata | 2.0 / 1.3 / 1.1 | | |
 | Inject | 2.0 / 1.4 / 1.2 | | |
-| Globe | 1.9 / 1.4 / 1.2 | | |
+| Globe | 1.7 / 1.3 / 1.1 | | |
 | Bleh | 1.8 / 1.3 / 1.1 | | |
 | Thue | 1.8 / 1.3 / 1.1 | | |
 | Very logical esolang | 1.8 / 1.7 / 1.7 | | |
@@ -496,6 +496,19 @@ and steps 0.961 (fa0d3c415), not a clear. Not clearing: Retrograde, Bennett's wa
 0.925 at n=8 and against page semantics; SendStuff, one end filter instead of a filter a level,
 0.966; Underload, the per-input overhead folded, 0.928 optimistic; 1-866-025-4037, elements of
 variable length, only 37 of 256 patterns within four atoms.
+Size round 19 (2026-12-27, notes/size-round-19/): the next ten; seven clear. FALSE: the picks
+summed on their raw bytes, three factors c - 47 dividing to one bit, 0.886 at n=8 (6c723772d).
+Globe: each input rewritten to the parity of those before it by one frozen rule pair, no level
+chain, 0.827 at n=8 (6d54f1490). Pilas: the counted inputs fold into one Horner number counted
+down by a shared loop, its pads by formula, 0.733 at n=8 (193ad628e). Unsquare: one loop runs
+every Horner step, its counter on the stack, 0.794 at n=8 (baf1779ca). Trml: a first rule may
+reorder the bits once, into one of four fixed orders, 0.829 over the 12 tables (f345c9a12).
+Kiss: a continuation-passing level replaces STEP, 0.882 at n=8 (599d87751). Decleq: one loop
+reads the word inputs, counting the word pointer down by weights the row select holds, 0.659 at
+n=10 (9e564fcb2; steps O(T)). Not clearing: Smu, one literal decoded by unary Horner, 0.613 at
+n=8 but every program reads EOF r + 3 times on row r, against the one-EOF input contract;
+CreativeScript v2, two operations an input, 0.795 at n=8 on paper but its constant needs a
+search (about 2^258 at n=8); Combientièm, no counter under 17 chars an input, 0.951 at best.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
