@@ -927,7 +927,7 @@ generator and the route still clears its bar.
   m = 4, 5, 6, 7, 8, 10, 12 lengths by split shifts -2..2, and the shipped code.  A rule would pick
   the turn from the pairs' counts and the width from the detours' sum, and m from the
   runs' lengths.
-- **A constant found offline:** 6-5's nine merges that bring the twelve one-keys to three tested values (a beam over `7k a` lists, 45 chars against 81; a test checks every landing value, 2026-12-27); a rule would gather the torus's ones along its rows.
+- **A constant found offline:** 6-5's free codebook `_FREE_BOOK`: sixteen cell values found by annealing in `notes/size-round-26/six_five/codesearch3.py 4 48 8 12000` (8 seeds x 12,000 flips of landing values in [-24, 40]); the objective is the mean fewest value tokens over the 16 free variants on 48 uniform tables from its own RNG, plus the decoder's chars. The two codebooks' decoders to V=30..33 are Prim spanning trees from every root (`tree2.py`); all 64 landings are checked at each V. A rule would derive the book from the landing costs.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
