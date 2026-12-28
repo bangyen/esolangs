@@ -375,8 +375,10 @@ assert modules <= sys.modules.keys(), 'loading control did not fire'
             assert debug.ip_shape == caps.debug.ip_shape
             assert debug.eof_is_a_value == caps.eof_is_a_value
             assert "incidental_view" not in dict(debug.views)
+            # oBrainfuck's one-input program wraps a cell through 256 in a loop:
+            # 1,000-2,000 steps since 14763c504 (CI run 52349767982).
             assert (
-                debug.run(limits=esolangs.ExecutionLimits(max_steps=1000)) == "halted"
+                debug.run(limits=esolangs.ExecutionLimits(max_steps=10_000)) == "halted"
             )
             result, snapshot = debug.observation, debug.snapshot()
             assert result == replace(native, steps=result.steps)
