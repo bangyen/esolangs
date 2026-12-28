@@ -213,6 +213,7 @@ def _pseudo_table(n: int) -> str:
     return "".join(bits)
 
 
+@pytest.mark.slow
 def test_packed_lookup_answers_every_row_with_a_shared_decoder() -> None:
     """One bank holds several answers."""
     table = _pseudo_table(8)
