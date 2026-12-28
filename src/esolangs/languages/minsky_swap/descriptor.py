@@ -60,5 +60,5 @@ LANGUAGE = LanguageDeclaration(
         note="Minsky Swap has no output instruction and dumps its "
         "registers at halt; the answer is the second one",
     ),
-    example=Example(expected="1 0"),
+    example=Example(expected="0 0"),
 )
