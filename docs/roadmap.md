@@ -822,7 +822,10 @@ generator and the route still clears its bar.
 - **A codebook a language:** Qrain's 16-value `_QUAD` codebook (a BFS in
   `notes/size-round-15/qrain/design.py`) and its 18-command clear `_QUAD_CLEAR`
   (`notes/size-round-15/qrain/clear_search.py`); 3x's constants `_NEG1`, `_THIRD`,
-  `_HALF`, `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`). The same
+  `_HALF`, `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`); IRC trench's
+  13-cell decoder `001!#.?#.##1~` (`_DECODE`; a BFS over 9 commands on all 8 cell x input
+  cases, stacks of at most 4 bits, length at most 18, finite and deduplicated so it always
+  finishes, in `notes/size-round-24/irc_trench/bfs_hash.py`). The same
   for every table and n, checked on every row.
 - **An arity's layout:** Malbolge's table, the shortest program over the last group's
   constants, three ways to finish a readout, the held reads and no swap or one of two, in
