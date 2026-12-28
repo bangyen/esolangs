@@ -905,8 +905,9 @@ gadget does not compose, and half-selection costs about `6^n`.
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
 check across every revision. Screened through 2026-12-28 03:22 UTC (revision 208896),
-including uncategorized articles. One candidate is open
-(notes/wiki-screen-next/2026-12-27/): merry christmas! (208647), with no generator, whose
-page leaves a `!` run inside another `!` open. Trill Gag (208658) was admitted 2026-12-28.
+including uncategorized articles. No candidate is open. merry christmas! (208647) is held:
+a `!` deletes one instruction, so items interact only by one alignment shift each and no
+gadget turns a 1 into a row address (notes/wiki-screen-next/2026-12-28/); its page also leaves
+a `!` run inside another `!` open. Trill Gag (208658) was admitted 2026-12-28.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.
