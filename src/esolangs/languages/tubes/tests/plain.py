@@ -33,4 +33,5 @@ ROUTES = {
     "signed weights": ("signed_sums", []),
     "junctions": ("junctions", None),
     "state walk": ("machine", None),
+    "transposed junctions": ("transposed", None),
 }
