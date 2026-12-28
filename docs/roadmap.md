@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six and size round 17's five likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five and size round 18's six likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -85,14 +85,14 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | 1 + i | 2.8 / 2.7 / 2.7 | | |
 | brainfuck | 3.2 / 3.1 / 3.1 | | |
 | Trml | 3.2 / 2.3 / 2.0 | | |
-| Stisp | 3.1 / 2.7 / 2.6 | | |
+| Stisp | 3.5 / 2.6 / 2.3 | | |
 | FRACTRAN | 2.7 / 2.3 / 2.2 | | |
 | _@/" | 3.1 / 2.8 / 2.7 | | |
 | Retrograde | 3.0 / 2.8 / 2.7 | | |
-| Bruijndejx | 3.0 / 2.5 / 2.3 | | |
+| Bruijndejx | 2.3 / 2.1 / 2.0 | | |
 | Flipscript | 2.9 / 2.4 / 2.3 | | |
 | Underload | 2.9 / 2.7 / 2.7 | | |
-| Cyclic tag | 2.9 / 2.6 / 2.6 | | |
+| Cyclic tag | 2.6 / 2.5 / 2.4 | | |
 | SendStuff | 2.8 / 2.1 / 1.8 | | |
 | Eval | 2.7 / 2.7 / 2.6 | | |
 | Smu | 2.6 / 1.9 / 1.7 | | |
@@ -473,6 +473,19 @@ number before it, from a fixed list held to the shipped 0.04 sign margin, 0.828 
 eating!children!, 0.97 to 0.99; Jumpless Language, Horner reads 0.912 with its copies priced;
 Unlambda, `@` as a one-character element, 0.941 measured (0.898 only if all 16 cheapest forms
 were realised).
+Size round 18 (2026-12-27, notes/size-round-18/): the next ten; five clear. Bruijndejx: each
+four-row block one argument of the selector with no `.`, the page's implicit trailing dots
+applying it, 0.873 at n=10 (d2a54338a). Flipscript: one loop reads every input, the body met
+only going down, 0.849 at n=8 (c07dc734c). _@/": the code runs along four rows where the code,
+not the data, sets the width, 0.868 at n=10 (4435aed87). Cyclic tag: Bitwise Cyclic Tag's
+modular blocks, no pads, 0.893 at n=8 (339225f78; the padded blocks and generation/tag_blocks.py
+retired). Stisp: one-character atoms carry five rows, a chunk of nine inputs flattened by one
+fixed loop, 0.864 at n=14 (6490644f4; its alphabet column rises with the 0-9A-V atoms). Eval:
+the halving loop tests the entry it drops against the marker, a base change with nothing longer
+and steps 0.961 (fa0d3c415), not a clear. Not clearing: Retrograde, Bennett's walk-and-unwalk
+0.925 at n=8 and against page semantics; SendStuff, one end filter instead of a filter a level,
+0.966; Underload, the per-input overhead folded, 0.928 optimistic; 1-866-025-4037, elements of
+variable length, only 37 of 256 patterns within four atoms.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
