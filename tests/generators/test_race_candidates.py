@@ -45,6 +45,11 @@ _EXHAUSTED = {
     ("languages/obrainfuck/generator.py", "add"): (
         "src/esolangs/languages/obrainfuck/tests/test_obrainfuck.py"
     ),
+    # Wrap loop or shared form: every wrap_form spelling at gaps 1-3 and
+    # amounts -128..127.
+    ("languages/brainfuck/wrap.py", "add"): (
+        "src/esolangs/languages/brainfuck/tests/test_generator_pieces.py"
+    ),
     # Where a drawing's strands are cut: the test draws tables cut anywhere.
     ("languages/line/generator/tape.py", "_packed"): (
         "src/esolangs/languages/line/tests/test_boolean_line.py"

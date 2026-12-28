@@ -21,4 +21,8 @@ ROUTES: dict[str, tuple[str, object]] = {
     "first inputs read by a counted loop": ("_ping_pong", None),
     "weighted sums": ("signed_sums", ()),
     "state walk": ("machine", None),
+    "scanned words of rows": ("scan", None),
+    "constants by a wrapping loop": ("wrap.wrap_form", ...),
+    "pair cells per tail": ("tail.FREE", False),
+    "packed route's shared tail": ("_PACKED_TAIL", False),
 }

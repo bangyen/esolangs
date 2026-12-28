@@ -68,6 +68,19 @@
     "line: shift = \">\" + \">\".join([\"[+<+>]\"] * (n + 1))",
 ]
 
+"brainfuck/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "arm: if _PACKED_TAIL: -> code = body([_PAIR[table[at : at + 2]] for at in range(0, len(table), 2)])",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: code += \",\" * last + \",\" + add(-_ASCII_ZERO) + \"[-<->]\"",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: code += (\",\" * trailing + \"[-]\") * (trailing > 0)",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: code = body([_PAIR[table[at : at + 2]] for at in range(0, len(table), 2)])",
+    # ablation off-path of the plain.py ROUTES switch _PACKED_TAIL; scripts/plain_audit.py prices it
+    "line: return code + \"<\" + _DECODE + print_bit()",
+]
+
 "circuit_diagram/generator/canvas.py" = [
     # guard: put() leaves spaces transparent; no caller draws one yet
     "arm: if char != \" \": -> for at, char in enumerate(text, col):",
