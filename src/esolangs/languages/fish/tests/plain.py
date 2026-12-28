@@ -55,6 +55,7 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("input_weights", _every_input),
     "packed cells": ("_packed", ""),
+    "squared divisor": ("_squared", ""),
     "signed weights": ("signed_sums", _positive),
     # Last: both stand in for one function.
     "counted inputs": ("signed_sums", ()),

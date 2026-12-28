@@ -12,6 +12,7 @@ from esolangs.languages.fish.generator import (
     _folded,
     _packed,
     _packed_folded,
+    _squared,
     balance_fish,
     fish,
 )
@@ -105,16 +106,19 @@ def test_the_column_literal_caps_at_225_then_doubles() -> None:
     assert _column(226) == (256, "12*2*2*2*2*2*2*2*")
 
 
-def test_the_packed_overlap_check_reserves_two_literals() -> None:
-    # The literal appears twice; when both copies would overrun the
-    # column the powers start at, the column moves past them.
-    powers = "".join(chr(40 + (1 << bit)) for bit in range(8))
-    snug = _packed("r" * 189, "x" * 3)
-    assert snug.index(powers) == 256
-    assert len(snug) == 267
-    wide = _packed("r" * 190, "x" * 3)
-    assert wide.index(powers) == 512
-    assert len(wide) == 523
+def test_the_last_three_inputs_build_the_divisor() -> None:
+    # Random n=8: the high five read raw, one literal takes their 48s and
+    # the column off, and the low three square their way to 2**b.
+    table = f"{random.Random(1847).getrandbits(256):0256b}"
+    line = _squared((1,) * 8, "x" * 32)
+    assert line.startswith("i2*i+2*i+2*i+2*i+")
+    assert line.index("x") == len(line) - 32
+    assert "0gi'/'-:*i'/'-*:*i'/'-*,2%1(n;" in line
+    assert _squared((1, 1, 1), "x") == ""
+    # Three kept inputs split the row at 8 and keep the eight powers.
+    split = _packed((1, 0, 1, 1), "x")
+    assert ":8%:@-8," in split
+    assert evaluate_generated("Fish", table) == table
 
 
 def test_the_fold_height_past_225_doubles_from_the_body_length() -> None:
@@ -177,12 +181,15 @@ def _check_precision_guards(monkeypatch) -> None:
 
 
 def _check_walks() -> None:
-    """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
+    """Two adjacent ones, and runs of ones by threes, at n=10 in characters.
+
+    At n=8 the packed row, 83, takes both.
+    """
     for rule, size in (
         (lambda row: row & row >> 1 > 0, 91),
         (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 100),
     ):
-        table = "".join(str(int(rule(row))) for row in range(256))
+        table = "".join(str(int(rule(row))) for row in range(1024))
         assert len(esolangs.generate("Fish", table).source) == size
         assert evaluate_generated("Fish", table) == table
     # The third of eight inputs is ignored; the rest have two adjacent ones.

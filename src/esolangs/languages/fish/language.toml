@@ -12,7 +12,7 @@ backlinks = 91
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the inputs' weighted sum, a count where they interchange, is an index and g fetches its table bit; eight-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column"
+qualification = "the inputs' weighted sum, a count where they interchange, is an index and g fetches its table bit; eight entries pack a cell: past three kept inputs the others' raw bytes less one literal are the cell's integer column and the last three build the divisor 2^b, each 1 or 2 squared in turn, else the row splits at 8 only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 18 }
@@ -47,7 +47,7 @@ folds_without_tree = true
 kind = "replay"
 baseline_revision = "d104528299efc58a4416d5cf2f4d40a460ff75c9"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 794, after = 610, unit = "cells" }
+source = { before = 794, after = 579, unit = "cells" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 seed = 0
@@ -55,19 +55,47 @@ band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.fish.generator:fish_request"
-notes = "A cell held six entries at printable ASCII. It now holds eight, a byte spelled at U+0100 to U+01FF, past every control and line break. 256 is even over each power up to 128, so the cell needs no offset taken off before it is halved, four commands fewer. Random n=8 / 10 / 12 / 14: 124 -> 115, 267 -> 226, 794 -> 610, 2,842 -> 2,161."
+notes = "A cell held six entries at printable ASCII. It now holds eight, a byte spelled at U+0100 to U+01FF, past every control and line break. 256 is even over each power up to 128, so the cell needs no offset taken off before it is halved, four commands fewer. Random n=8 / 10 / 12 / 14: 124 -> 115, 267 -> 226, 794 -> 610, 2,842 -> 2,161. The 2026-12-28 squared_divisor and raw_packed_reads moved it (610 -> 579)."
 
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 115, unit = "cells" }
+source = { value = 83, unit = "cells" }
 budget = 30
 seed = 0
 band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.fish.generator:fish_request"
-notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  cells at n=8 / 10 / 12: two adjacent ones 124 -> 91, 255 -> 91, 654 -> 91; contains 101 124 -> 94, 267 -> 94, 794 -> 94; runs of ones by threes 124 -> 100, 267 -> 100, 794 -> 100; parity of paired ANDs 114 -> 99, 267 -> 99, 770 -> 99.  Counts and thresholds keep the summed routes.  Those sizes had six entries a packed cell; with eight the lookup takes 115, 226 and 610.  Random tables from n=4 are unchanged and none of 933 tables grew; the 77 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
+notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  cells at n=8 / 10 / 12: two adjacent ones 124 -> 91, 255 -> 91, 654 -> 91; contains 101 124 -> 94, 267 -> 94, 794 -> 94; runs of ones by threes 124 -> 100, 267 -> 100, 794 -> 100; parity of paired ANDs 114 -> 99, 267 -> 99, 770 -> 99.  Counts and thresholds keep the summed routes.  Those sizes had six entries a packed cell; with eight the lookup takes 115, 226 and 610, and since 2026-12-28 (squared_divisor_20261228, raw_packed_reads_20261228) 83, 187 and 579, so at n=8 the packed row takes two adjacent ones and runs of ones by threes; the test pins them at n=10.  Random tables from n=4 are unchanged and none of 933 tables grew; the 77 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
+
+[ablations.squared_divisor_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 115, after = 83, unit = "cells" }
+rows = [0, 85, 170, 255]
+budget = 30
+seed = 0
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.fish.generator:fish_request"
+notes = "Past three kept inputs the last three build the divisor 2^b themselves (_squared): `i'/'-` is 1 or 2, and `x:*y*:*z*` leaves 2^(4x+2y+z), so the `:8%:@-8,` split, the power fetch and the eight power cells go, and the others' raw bytes less one literal are the cell's column, an integer. Cells are unchanged, eight complemented entries a character at U+0100 to U+01FF. Switched off alone, with raw_packed_reads on (full against without): random n=8 0.822 (48 of 48 shorter), n=10 0.912, n=12 0.970, n=14 0.992; 12 tables 0.952, 15 shorter; off, the guard's select at n=6 grows 35.3%. Witness off: 101. None longer on random n=5..14, the 12 tables or the guard. Control: the first low input's `:*` dropped (weight 4 -> 2) fails 1,024 of random n=12's 4,096 rows. Prototype: notes/size-round-27/fish/."
+
+[ablations.raw_packed_reads_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 226, after = 187, unit = "cells" }
+rows = [0, 341, 682, 1023]
+budget = 30
+seed = 0
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.fish.generator:fish_request"
+notes = "The packed row reads raw bytes in Horner order, `i2*i+...`, with no `068*-` seed: their 48 times 2^h - 1 is folded into the one column literal (48 is 6 eights, so a row split at 8 keeps its bit). It replaces the seeded reads outright, in the one-row line only; the snake keeps its own. No program at n=5..14 on random, the 12 tables or the guard is longer (0 of 423), a base change. Switched off alone, with squared_divisor on: random n=8 0.912, n=10 0.959, n=12 0.986, n=14 0.996; 12 tables 0.976, 15 shorter; off, the guard's run111 at n=5 grows 18.6%. Witness off: 195. Control: one high input's 48 left in the literal fails 2,084 of random n=12's 4,096 rows."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -96,7 +124,7 @@ construction = "esolangs.languages.fish.generator:fish_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 226
+size = 187
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fish.generator:fish_request"

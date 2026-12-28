@@ -9,19 +9,21 @@ is one row, the table past its ``;``.  For table 0001 at n=2:
 Inputs that interchange add their bytes, times a weight a class where there
 are more classes than one, over an entry a sum; a weight may be negative
 ([ablations.symmetric_count]; n=12: middle band 44 cells).  From n=7 a table
-usually packs eight entries a cell while coordinates are exact: the code, eight
-powers of two, and the cells ([ablations.packed_cells]).
+usually packs eight entries a cell ([ablations.packed_cells]): the raw bytes of
+all but the last three kept inputs, less one literal, are the cell's column,
+and those three build the divisor ``2**b`` themselves
+([ablations.squared_divisor_20261228]); their 48s are folded into the literal
+([ablations.raw_packed_reads_20261228]).
 A table that few states answer (:mod:`esolangs.generation.machine`) walks
 their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
-91 cells against 610).
+91 cells against 579).
 
 Narrow widths fold the table into a block of columns, which the fish reaches
 by snaking down.
 
 Size:
-    O(T) generic default: about T/8 cells while packed coordinates are exact,
-    then T cells with integer addressing; n=16 parity: 56 chars,
-    n=10 random 1847: 226 chars.
+    O(T) generic default: about T/8 cells; n=16 parity: 56 chars,
+    n=10 random 1847: 187 chars.
     Constants use 2n+3 cells/commands in one row, with
     7+bl(2n+3)+bl(n) written bits; narrow requests snake or use one column.
 
@@ -51,10 +53,9 @@ def fish(truth_table: str, width: int | None = None) -> str:
     # An ignored input is read and dropped; the table indexes the rest.
     projected = input_weights(truth_table, n)
     weights, table = projected
-    reads = _lookup_reads(weights)
     lines = [
         _summed(weights, table),
-        _packed(reads, _lookup_cells(table)),
+        _packed(weights, _lookup_cells(table)),
         _walked(weights, table),
         *(_summed(*found[::2], found.low) for found in signed_sums(projected)),
     ]
@@ -62,7 +63,7 @@ def fish(truth_table: str, width: int | None = None) -> str:
     if width is None or len(default) <= width:
         return default
     columns = 1 << (min(max(1, width - 2), len(table)).bit_length() - 1)
-    return _folded(reads, table, columns)
+    return _folded(_lookup_reads(weights), table, columns)
 
 
 def _walked(weights: tuple[int, ...], table: str) -> str:
@@ -171,18 +172,8 @@ _BASE = 256
 _EXACT = 1 << 53
 #: Printable at this offset, a product of two digits.
 _POWERS = "".join(chr(40 + (1 << bit)) for bit in range(_WORD))
-
-
-def _column(least: int) -> tuple[int, str]:
-    """Return the first closed-form column at or past ``least`` and its literal.
-
-    ``f*k`` reaches 225 in three characters; past it, a power of two.
-    """
-    k = -(-least // 15)
-    if k <= 15:
-        return 15 * k, f"f{k:x}*"
-    m = least.bit_length()
-    return 1 << m, "1" + "2*" * m
+#: The last inputs kept, which build the divisor ``2**b`` themselves.
+_LOW = 3
 
 
 def _packed_reads(reads: str) -> str:
@@ -195,29 +186,72 @@ def _lookup_cells(table: str) -> str:
     return cells.translate({byte: byte + _BASE for byte in range(256)})
 
 
-def _packed(reads: str, cells: str) -> str:
-    """Return one row: the code, then eight powers of two, then the packed table.
+def _raw(weights: tuple[int, ...]) -> str:
+    """Leave the raw bytes in Horner order: the row plus 48 times ``2**m - 1``."""
+    return "".join(
+        "i~" if not weight else "2*i+" if any(weights[:at]) else "i"
+        for at, weight in enumerate(weights)
+    )
+
+
+def _packed(weights: tuple[int, ...], cells: str) -> str:
+    """Return one row: the code, then the packed table past its ``;``, unrun.
 
     Cell ``q`` holds entries ``8q`` to ``8q + 7`` complemented, so the row
     splits into the cell and a bit ``b``; the cell over ``2**b``, mod 2, is
-    under 1 exactly when the entry is 1.  The cells sit past ``;``, unrun.
-    Nothing once a coordinate stops being exact.
+    under 1 exactly when the entry is 1.  Past three kept inputs the last
+    three build ``2**b`` (:func:`_squared`); else the row splits at 8 and
+    eight powers of two sit before the cells.
     """
-    # The raw index is r-48: its remainder is unchanged, its quotient is q-6.
-    head = f"{_packed_reads(reads)}:{_WORD}%:@-{_WORD},"
-    # ``85*`` is the powers' 40.
-    # 14 = the eight power cells plus the six-word coordinate offset.
-    middle, tail = "e++0g$", "+0g85*-,2%1(n;"
-    bare = len(head) + len(middle) + len(tail)
-    # The literal appears twice, and its length can move the column.
-    start, literal = _column(bare + _WORD)
-    if bare + 2 * len(literal) > start:
-        start, literal = _column(bare + 2 * len(literal))
-    # Both the converted offset and every float coordinate must stay exact.
-    if max(start + 14, start + _WORD + len(cells) - 1) > _EXACT:
+    if squared := _squared(weights, cells):
+        return squared
+    head = f"{_raw(weights)}:{_WORD}%:@-{_WORD},"
+    # The raw row's 48s are a multiple of 8: the bit is unchanged and the
+    # cell is 6 times ``2**m - 1`` over q, which one literal takes off.
+    offset = 6 * ((1 << sum(map(bool, weights))) - 1)
+    # ``85*`` is the powers' 40; 24 = the tail and a three-character literal.
+    tail = "+0g85*-,2%1(n;"
+    start = len(head) + 24
+    while True:
+        shift = offset - (start + _WORD)
+        column = _literal(abs(shift)) + ("-" if shift >= 0 else "+")
+        code = f"{head}{column}0g${_literal(start)}{tail}"
+        if len(code) <= start:
+            break
+        start += 1
+    # The float quotient and every coordinate must stay exact.
+    if max(offset, start + _WORD) + len(cells) > _EXACT:
         return ""
-    code = head + literal + middle + literal + tail
     return code.ljust(start) + _POWERS + cells
+
+
+def _squared(weights: tuple[int, ...], cells: str) -> str:
+    """Return the row whose last three kept inputs build ``2**b``; else nothing.
+
+    ``i'/'-`` is 1 or 2, and squaring between them, ``x:*y*:*z*``, leaves
+    ``2**(4x+2y+z)``.  The others' raw bytes, less one literal, are the cell's
+    column, an integer, so the code needs no split, no powers and no guard.
+    """
+    kept = [at for at, weight in enumerate(weights) if weight]
+    if len(kept) <= _LOW:
+        return ""
+    low = kept[-_LOW]
+    factors = iter(("i'/'-:*", "i'/'-*:*", "i'/'-*"))
+    high = _raw(weights[:low])
+    tail = (
+        "0g"
+        + "".join(next(factors) if weight else "i~" for weight in weights[low:])
+        + ",2%1(n;"
+    )
+    offset = 48 * ((1 << len(kept) - _LOW) - 1)
+    start = len(high) + len(tail) + 2
+    while True:
+        shift = offset - start
+        column = _literal(abs(shift)) + ("-" if shift >= 0 else "+")
+        code = high + column + tail
+        if len(code) <= start:
+            return code.ljust(start) + cells
+        start += 1
 
 
 def _integer_coordinates(reads: str, columns: int) -> str:
@@ -355,13 +389,40 @@ def balance_fish(truth_table: str, default: str | None = None) -> str:
         return min(candidates, key=balance_score)
     weights, table = input_weights(truth_table, n)
     reads = _lookup_reads(weights)
-    root = (2 * len(_packed(reads, _lookup_cells(table)) or table)) ** 0.5
+    root = (2 * _split_length(reads, _lookup_cells(table), len(table))) ** 0.5
     candidates = [fish(truth_table) if default is None else default]
     candidates.extend(
         _packed_folded(reads, table, max(4, round(root * scale)))
         for scale in (0.9, 1.0, 1.1, 1.2)
     )
     return min(candidates, key=balance_score)
+
+
+def _split_length(reads: str, cells: str, entries: int) -> int:
+    """Return the length of the snake's code unfolded, the powers and the cells.
+
+    The code is the snake's own seeded split, its column a closed form whose
+    literal appears twice; past exact coordinates, the plain table's length.
+    """
+    bare = len(_packed_reads(reads)) + len(":8%:@-8,e++0g$+0g85*-,2%1(n;")
+    start, literal = _column(bare + _WORD)
+    if bare + 2 * len(literal) > start:
+        start, literal = _column(bare + 2 * len(literal))
+    if max(start + 14, start + _WORD + len(cells) - 1) > _EXACT:
+        return entries
+    return start + _WORD + len(cells)
+
+
+def _column(least: int) -> tuple[int, str]:
+    """Return the first closed-form column at or past ``least`` and its literal.
+
+    ``f*k`` reaches 225 in three characters; past it, a power of two.
+    """
+    k = -(-least // 15)
+    if k <= 15:
+        return 15 * k, f"f{k:x}*"
+    m = least.bit_length()
+    return 1 << m, "1" + "2*" * m
 
 
 def fish_request(request: GenerationRequest) -> Program:
