@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six and size round 19's seven likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven and size round 20's three likewise), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -106,11 +106,11 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Kiss | 2.1 / 2.0 / 2.0 | | |
 | Pilas | 2.1 / 1.8 / 1.7 | | |
 | CreativeScript v2 | 2.1 / 1.6 / 1.5 | | |
-| /// | 2.1 / 1.3 / 1.1 | | |
+| /// | 2.0 / 1.3 / 1.1 | | |
 | Sonata | 2.0 / 1.3 / 1.1 | | |
 | Inject | 2.0 / 1.4 / 1.2 | | |
 | Globe | 1.7 / 1.3 / 1.1 | | |
-| Bleh | 1.8 / 1.3 / 1.1 | | |
+| Bleh | 1.6 / 1.2 / 1.1 | | |
 | Thue | 1.8 / 1.3 / 1.1 | | |
 | Very logical esolang | 1.8 / 1.7 / 1.7 | | |
 | Hot | 1.8 / 1.5 / 1.4 | | |
@@ -509,6 +509,14 @@ n=10 (9e564fcb2; steps O(T)). Not clearing: Smu, one literal decoded by unary Ho
 n=8 but every program reads EOF r + 3 times on row r, against the one-EOF input contract;
 CreativeScript v2, two operations an input, 0.795 at n=8 on paper but its constant needs a
 search (about 2^258 at n=8); Combientièm, no counter under 17 chars an input, 0.951 at best.
+Size round 20 (2026-12-27, notes/size-round-20/): the last ten of the n=12 ranking; three clear.
+Bleh: one halving loop reads every input of the literal's span, no per-input halving rules, skip
+functions or selector, 0.883 at n=10 (6a057bde4). ///: the decode prints the digit directly
+(592215723), then one-character entries with entry 0 spelled as a 0 input, 0.896 over the 12
+tables (1250396e1). Very logical esolang: one continuation-passing selector replaces the
+absorber and selector, +79 for +169 a lookup, 0.720 at n=8 (fb18be1a8). Not clearing: Hot 0.904;
+S*bleq 0.950; Inject 0.961; Subleq 0.973; Thue, two routes of 0.938 and 0.952 that clear only
+bundled under one switch, and the bar is per route; Sonata 0.924; Whitespace 0.942.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
