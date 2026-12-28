@@ -1,4 +1,30 @@
+language = "Markont"
 oldid = 138325
+
+[[examples]]
+id = "page"
+note = "The page's example: a BUY and a SELL each cross a book of five price levels; the last trade price is 4."
+source = '''
+when ( A < 3 ) {
+  BUY 3 A LIMIT 3
+  BUY 1 A LIMIT 4
+  BUY 4 A LIMIT 5
+  BUY 1 A LIMIT 6
+  BUY 5 A LIMIT 7
+  SELL 1 A MARKET
+}
+
+when ( A > 6 ) {
+  SELL 2 A LIMIT 7
+  SELL 7 A LIMIT 6
+  SELL 1 A LIMIT 5
+  SELL 8 A LIMIT 4
+  SELL 2 A LIMIT 3
+  BUY 1 A MARKET
+}
+'''
+stdin = ""
+expected = "A 4\n"
 
 [[spec_triggers]]
 program = "when(A<1){BUY1A}"

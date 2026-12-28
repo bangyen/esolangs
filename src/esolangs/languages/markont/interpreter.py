@@ -39,6 +39,7 @@ Decisions:
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections.abc import Mapping
 from itertools import pairwise
 from typing import Any
@@ -148,12 +149,19 @@ def _initial(image: _Image) -> _State:
 
 
 def _add(side: _Side, price: int, delta: int) -> _Side:
-    """Return ``side`` with ``delta`` more orders at ``price``."""
-    out = [(p, c) for p, c in side if p != price]
-    count = dict(side).get(price, 0) + delta
-    if count:
-        out.append((price, count))
-    return tuple(sorted(out))
+    """Return ``side`` with ``delta`` more orders at ``price``.
+
+    One level changes, so the levels either side are sliced in, not rebuilt:
+    a step pays a copy, not a Python pass and a sort over every level.
+    """
+    at = bisect_left(side, (price,))
+    if at < len(side) and side[at][0] == price:
+        count = side[at][1] + delta
+        rest = side[at + 1 :]
+    else:
+        count = delta
+        rest = side[at:]
+    return (*side[:at], (price, count), *rest) if count else side[:at] + rest
 
 
 def _place(
@@ -168,13 +176,13 @@ def _place(
     bids, asks, market_bids, market_asks = persistent.get(books, s)
     if market_asks if buy else market_bids:
         return (prices, books, active, pc, True), 1
-    if buy:
-        crossed = [p for p, _ in asks if price is None or p <= price]
-        best = crossed[0] if crossed else None
-    else:
-        crossed = [p for p, _ in bids if price is None or p >= price]
-        best = crossed[-1] if crossed else None
-    if best is None:
+    # A BUY crosses the lowest SELL, a SELL the highest BUY.
+    level = (asks[0] if asks else None) if buy else (bids[-1] if bids else None)
+    if level is not None and not (
+        price is None or (level[0] <= price if buy else level[0] >= price)
+    ):
+        level = None
+    if level is None:
         if price is None:
             market_bids += copies * buy
             market_asks += copies * (not buy)
@@ -184,7 +192,7 @@ def _place(
         else:
             book = (bids, _add(asks, price, copies), market_bids, market_asks)
         return (prices, persistent.put(books, s, book), active, pc, halted), copies
-    placed = min(copies, dict(asks if buy else bids)[best])
+    best, placed = level[0], min(copies, level[1])
     if buy:
         book = (bids, _add(asks, best, -placed), market_bids, market_asks)
     else:
