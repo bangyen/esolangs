@@ -307,7 +307,9 @@ top-level part of the VM snapshot the run ever changes, counted whole
 a preallocated tape or a self-modified program counts.  `poly n` grows at
 most x1.5 an input, `sqrt T` (`√T` up to a poly n factor)
 at most x1.75, `T**(2/3)` (likewise) at most x1.9, `linear` at most x2.15, and `T log T` (T cells of
-`log T`-bit values) at most x2.5. [Locality](#execution-locality) bounds
+`log T`-bit values) at most x2.5; `T**2` (a pass over the table an entry)
+must read above x2.5 and at most x4.5, so a linear or `T log T` reading
+fails it as an overclaim. [Locality](#execution-locality) bounds
 the commands from below. A cap or exception row is held to
 its Execution class up to its cap, and excused when fewer than five arities
 halt there (Unary stops at n = 2).
