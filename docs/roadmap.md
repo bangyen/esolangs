@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven and size round 20's three likewise), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -517,6 +517,17 @@ tables (1250396e1). Very logical esolang: one continuation-passing selector repl
 absorber and selector, +79 for +169 a lookup, 0.720 at n=8 (fb18be1a8). Not clearing: Hot 0.904;
 S*bleq 0.950; Inject 0.961; Subleq 0.973; Thue, two routes of 0.938 and 0.952 that clear only
 bundled under one switch, and the bar is per route; Sonata 0.924; Whitespace 0.942.
+Size round 21 (2026-12-28, notes/size-round-21/): ten languages ranked by the geomean of their
+n=8, 10 and 12 gaps (ranking.txt), all priced before, each needing a new idea; one clears.
+Collatz Multiverse: constants captured from line numbers in a pool after the fixed setup, worth
+38-50 for 1-16, 0.868 at n=8 (53c77c8cb). Not clearing: SLOW ACV MAMMALIAN, a 3-hop bit read,
+0.9012 at n=8 with its array build free, over at every n; Clockwise, 01 and 10 pairs sharing a
+lane, 0.821 on paper but entries keep distinct lane values without an S or a read, so a bounded
+decode serves at most five (an exhaustive 5-cell interpreter check), 0.933 unbounded; BrainIf,
+a kept '0' for the 48-line climb, 0.904; Shakespeare, every constant free, 0.904; Bitdeque,
+zeros in the pool's doubling loop, 0.920; Vines, the reader, lookup and leaf rows each free,
+0.917 at best; Chicken, the loop counter as a self-modified push line, 0.954 built; Markont,
+run orders on the sell side and MARKET orders, 0.956; StackFlow, nothing under 1.0.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
