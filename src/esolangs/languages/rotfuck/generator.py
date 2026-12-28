@@ -4,7 +4,10 @@ The strip holds one row a cell, or two (:func:`_paired`), which balanced tables
 ship from n = 4; from ten inputs several cells share the zero one beside them
 (:func:`_shared`; n=12 random 1847: 7,371 -> 5,865 chars, 2026-12-26).  An input
 steps past half the strip left (:func:`_steps`), or, beside two rows a cell, up
-to eight add up to one byte that walks once (:func:`_byte`).
+to eight add up to one byte that walks once (:func:`_byte`).  Where at most eight
+inputs matter, the strip can drop its carriers (:func:`_free`): all but the last
+add up by signed doublings, and a walk that clears the cell below as it goes
+lands on a zero above the selected cell (random n=8 0.790, 2026-12-28).
 
 ROTfuck turns every command one step around its cycle after each executed
 command, so a character's meaning depends on how many commands have run.
@@ -41,7 +44,8 @@ Decisions:
 from collections import Counter
 from collections.abc import Callable, Sequence
 from contextlib import suppress
-from itertools import pairwise
+from functools import cache
+from itertools import pairwise, product
 
 from esolangs.generation.held_walk import held_walks
 from esolangs.generation.helpers import (
@@ -79,6 +83,13 @@ _PRINT = "++++++[<++++++++>-]<."
 #: Trip sizes :func:`_unbias` races, sixteen first so a tie keeps it.  Twenty and
 #: 28 were raced too and win no change from -128 to 127.
 _TRIPS = (16, 4, 12)
+
+#: Clears a cell of the free strip, -1 to 2, in at most three trips, where a bare
+#: ``[-]`` takes 255 on a -1.
+_CLEAR = "+[-]"
+
+#: The most inputs :func:`_free` indexes in one byte, as :func:`_byte_picks` caps.
+_FREE = 7
 
 #: The most states tried: padding a walk of 95 takes 6 s, and it loses.
 _STATES = 63
@@ -282,6 +293,26 @@ def _paired(
     reads the second answer by adding one to the cell the others select.
     Four nested loops then walk the word, flipping the answer on the carrier.
     """
+    cells, word = _pair_cells(table)
+    *high, last = used
+    if picks is None:
+        # Halving the moves pays for longer picks each time the table grows by four.
+        picks = max(0, (len(used) - 8) // 2)
+    below = high[len(high) - picks :]
+    start = below[0] if below else last
+    return (
+        _strip(cells, 1 << picks)
+        + select(start, high[: len(high) - picks], (1 << picks) + 1)
+        + (_shared(last - start, [at - start for at in below]) if picks else "")
+        + _decode(n, last, 1 if picks else 2, word)
+    )
+
+
+def _pair_cells(table: str) -> tuple[list[str], str]:
+    """Two rows a cell, as -1, 0, 1 or 2, and the de Bruijn word they are windows of.
+
+    Of the four words, the one spelling the table in the fewest signs wins.
+    """
     rows = [table[i : i + 2] for i in range(0, len(table), 2)]
     counts = Counter(rows)
     options = []
@@ -292,28 +323,21 @@ def _paired(
         cost = sum(len(cell[pair]) * count for pair, count in counts.items())
         options.append((cost + int(word[0]), word, cell))
     _, word, cell = min(options, key=lambda option: option[:2])
-    *high, last = used
-    if picks is None:
-        # Halving the moves pays for longer picks each time the table grows by four.
-        picks = max(0, (len(used) - 8) // 2)
-    below = high[len(high) - picks :]
-    start = below[0] if below else last
-    up = 1 if picks else 2
+    return [cell[row] for row in rows], word
+
+
+def _decode(n: int, last: int, up: int, word: str) -> str:
+    """Read input ``last`` onto the selected cell, decode it by ``word`` and print.
+
+    The pointer is on the zero above the selected cell, and the cell ``up`` above
+    that is zero too.  The inputs after ``last`` are read and ignored.
+    """
     # Six trips move the read's ASCII bias from the cell to the answer.
     unbias = f"{'>' * up}++++++[{'<' * up}++++++++<-------->{'>' * up}-]{'<' * up}"
     flips = ("" if a == b else ">+<" if b == "1" else ">-<" for a, b in pairwise(word))
     walk = "".join("[-" + flip for flip in flips) + "]" * 4
     answer = "+" * int(word[0]) + "<+" + walk + ">"
-    return (
-        _strip([cell[row] for row in rows], 1 << picks)
-        + select(start, high[: len(high) - picks], (1 << picks) + 1)
-        + (_shared(last - start, [at - start for at in below]) if picks else "")
-        + ",[-<+>]"
-        + unbias
-        + answer
-        + ">,<" * (n - 1 - last)
-        + "."
-    )
+    return ",[-<+>]" + unbias + answer + ">,<" * (n - 1 - last) + "."
 
 
 def _unbias(weight: int, low: int = 0, up: int = 2) -> str:
@@ -352,12 +376,22 @@ def _steps(n: int, used: list[int], stride: int = 2) -> str:
 
 
 def _byte(n: int, used: list[int], stride: int) -> str:
-    """Add ``used`` by Horner's rule, alternating carrier and cell above; walk once.
+    """Add ``used`` by Horner's rule (:func:`_horner`), unbias the sum and walk once."""
+    return (
+        _horner(n, used, (1,) * len(used))
+        + _unbias((1 << len(used)) - 1, up=1)
+        + _walk(stride)
+    )
+
+
+def _horner(n: int, used: list[int], signs: Sequence[int]) -> str:
+    """Read ``n`` inputs, adding ``used`` by Horner's rule on the carrier and above.
 
     Each input after the first is read into the empty one of the two, and
-    ``[-`` there ``++`` back ``]`` doubles the sum onto it: one loop an input,
-    where doubling in place and moving back took two.  The first lands so the
-    sum ends on the carrier, and an input left out is read three above, which
+    ``[-`` there ``++`` back ``]`` doubles the sum onto it (``--`` where
+    ``signs`` of it and the input before differ): one loop an input, where
+    doubling in place and moving back took two.  The first lands so the sum
+    ends on the carrier, and an input left out is read three above, which
     nothing reads after.
     """
     cur = (len(used) - 1) % 2
@@ -381,14 +415,74 @@ def _byte(n: int, used: list[int], stride: int) -> str:
             out.append(",")
             go(cur)
             there, back = (">", "<") if other > cur else ("<", ">")
-            out.append(f"[-{there}++{back}]")
+            double = "++" if signs[place - 1] == signs[place] else "--"
+            out.append(f"[-{there}{double}{back}]")
             cur = other
         else:
             go(cur)
             out.append(",")
         place += 1
     go(0)
-    return "".join(out) + _unbias((1 << len(used)) - 1, up=1) + _walk(stride)
+    return "".join(out)
+
+
+@cache
+def _signs(k: int) -> tuple[tuple[int, ...], str]:
+    """Signs of :func:`_horner`'s ``k`` inputs, read order, and the fix after them.
+
+    A sign of -1 counts that input's bit negated, so the strip is laid with its
+    index bits flipped.  The cells are 8-bit (the interpreter's tape Decision,
+    which :func:`_unbias` already relies on): of the ``2**k`` sign patterns the
+    one whose ASCII bias, mod 256, takes the shortest spelled fix wins, then the
+    fewest minus signs, then the smaller change, all plus first.  The fix is
+    ranked as added before the last input's sign and emitted after it.
+    """
+    best: tuple[tuple[int, int, int], tuple[int, ...], int] | None = None
+    for signs in product((1, -1), repeat=k):
+        weights = [sign << (k - 1 - at) for at, sign in enumerate(signs)]
+        negated = sum(-weight for weight in weights if weight < 0)
+        change = (negated - _ASCII_ZERO * sum(weights) + 128) % 256 - 128
+        key = (_spelled(_fix(change)), signs.count(-1), abs(change))
+        if best is None or key < best[0]:
+            best = (key, signs, change)
+    assert best is not None
+    _, signs, change = best
+    return signs, _fix(change * signs[-1])
+
+
+def _fix(change: int) -> str:
+    """The shortest spelled of ``change`` straight or by :func:`_unbias`'s loops."""
+    step = "+" if change > 0 else "-"
+    texts = [step * abs(change)]
+    for size in _TRIPS:
+        trips, rest = divmod(abs(change), size)
+        if trips:
+            texts.append(f">{'+' * trips}[<{step * size}>-]<" + step * rest)
+    return min(texts, key=_spelled)
+
+
+def _free(n: int, used: list[int], table: str) -> str:
+    """Two rows a cell with no carriers, all but the last input in one byte.
+
+    The strip takes one ``>`` a cell.  The high inputs add up by
+    :func:`_horner` with the signs of :func:`_signs`, and the walk
+    ``[-<+[-]>[-<+>]<]`` (``+`` for ``-`` on a negated count) clears the cell
+    below each trip and moves the count onto it.  It ends on a zero with the
+    selected cell below and zeros above, as :func:`_decode` needs.
+    """
+    cells, word = _pair_cells(table)
+    *high, last = used
+    signs, fix = _signs(len(high))
+    mask = sum(1 << (len(high) - 1 - at) for at, sign in enumerate(signs) if sign < 0)
+    down, up = ("-", "+") if signs[-1] > 0 else ("+", "-")
+    walk = f"[{down}<{_CLEAR}>[{down}<{up}>]<]"
+    return (
+        _strip([cells[at ^ mask] for at in range(len(cells))], len(cells))
+        + _horner(last, high, signs)
+        + fix
+        + walk
+        + _decode(n, last, 1, word)
+    )
 
 
 def _byte_picks(inputs: int) -> int:
@@ -453,6 +547,18 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
             continue
         out = _Builder(cycle)
         # A walk no padding places is left out of the race.
+        with suppress(_UnplaceableError):
+            out.emit(_parse(text))
+            programs.append(out.text())
+            best = min(best, len(programs[-1]))
+    for used in readings(truth_table, n):
+        if not 2 <= len(used) <= _FREE + 1:
+            continue
+        text = _free(n, used, read_at(truth_table, used, n))
+        # Raced last, so a tie keeps the others; pads only lengthen a text.
+        if len(text) >= best:
+            continue
+        out = _Builder(cycle)
         with suppress(_UnplaceableError):
             out.emit(_parse(text))
             programs.append(out.text())

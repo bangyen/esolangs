@@ -13,7 +13,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count, the byte route's one doubling loop an input and the unbias loop of 4, 12 or 16 a trip included"
+qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count, the byte route's one doubling loop an input, the unbias loop of 4, 12 or 16 a trip and the carrier-free strip's clearing walk (at most 127 trips, each moving the count one cell) included"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2664, "1" = 2704, "2" = 2704, "3" = 2760, "4" = 2704, "5" = 2760, "6" = 2760, "7" = 2832 }, source_units = 160 }
@@ -26,7 +26,7 @@ qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the sa
 "11111110" = { commands_by_row = { "0" = 2664, "1" = 2704, "2" = 2704, "3" = 2760, "4" = 2704, "5" = 2760, "6" = 2760, "7" = 2832 }, source_units = 160 }
 
 [catalogue]
-folding_constant = "the strip keeps a cell a row pair and an input steps past, or clears, a fixed stretch of it, so no branch skips a span; at n=8 a constant table is 34 or 35 chars and one with a constant half 754 or 767, against 827 for random"
+folding_constant = "the strip keeps a cell a row pair and an input steps past, or clears, a fixed stretch of it, so no branch skips a span; at n=8 a constant table is 34 or 35 chars and one whose first half is constant 351 to 365, against 481 for dense"
 
 [ablations]
 archive_refs = [
@@ -169,3 +169,16 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12, stepping past half the strip an input is the base; each kept route switched off alone: digits of five inputs 0.872 (5 tables shorter), two rows a cell 0.831 (5), signed weights 0.666 (7), the walk over held inputs 0.766 (4). Gone, priced beside those: the reading walk 0.988, the split of a table and the strip past a constant-zero side or quarter 1.000, digits of biased bits below n=7, and constants or walks spelled two ways, no table of the 36."
+
+[ablations.carrier_free_strip_20261228]
+kind = "replay"
+baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
+audited = 2026-12-28
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 613, after = 485, unit = "chars" }
+scale = 1
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
+notes = "Where at most eight inputs matter, two rows a cell with no zero carriers, one > a cell (_free, raced last so a tie keeps the others): all but the last input add up in one byte by ping-pong Horner, and the walk [-<+[-]>[-<+>]<] (+ for - on a negated count) clears the cell below each trip and moves the count onto it, ending on a zero above the selected cell for the shipped decode. Signed Horner fix (_signs): a fixed list of the 2**k sign patterns, each doubling ++ or --, the one whose ASCII bias mod 256 (the interpreter's 8-bit tape Decision, which _unbias already relies on) spells the shortest fix kept. Random tables (scripts.plain_audit, 48/24/12/6/3/3/3 at n=8..14): n=8 0.790, 48 of 48 shorter, n>=9 1.000; the 12 tables 0.959, 6 of 36 shorter; guard n=5..12 (400 tables) 0.967, 83 shorter; 8 essential inputs at n=10/12/14 0.770/0.797; none longer anywhere. Per piece, full/without: the strip 0.790 random n=8, 0.959 the 12 tables; the signed fix 0.956 random n=8, 0.986 the 12 tables, and off alone it lengthens brackets@8 by 33.2% (the shipped program wins there). The +[-] clear replaces [-] unconditionally (a -1 cell takes 255 trips under [-]) and changes no program's length on any set above; worst steps at n=8 random 0 fall 188,755 -> 138,571 (shipped 40,906: the walk is quadratic in a count <=127). Rows through esolangs.generate: every row of the 95 changed programs at n<=8 (20,704 rows) and 540 sampled at n=9, 10, 12 and 14 (sparse and 8-essential tables included), 0 wrong, an unread input counted wrong; the slowest n=12 row 0.19 s. Doubling turned into tripling fails 116 and 124 of 256 rows (random n=8 0 and 1) and 548 of 1,024 (8 essential inputs at n=10); a walk that does not clear fails 114, 115 and 544. Prototype: notes/size-round-26/rotfuck/."

@@ -123,3 +123,41 @@ def test_shared_carriers_answer(ignored: int | None) -> None:
     program = boolean.rotfuck(table)
     for row in rng.sample(range(1 << n), 24):
         assert run_rotfuck(program, [f"{row:0{n}b}"]) == table[row]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("rotation", ["backward", "forward"])
+def test_the_free_strip_answers(rotation: str) -> None:
+    """The carrier-free strip alone, for each sign pattern from two to eight inputs.
+
+    A random table, a sparse one and one that ignores an input, at each size; random
+    cells hold -1 to 2, so the walk's clear meets each.
+    """
+    from esolangs.generation.projection import read_at
+
+    runner = run_rotfuck if rotation == "backward" else run_rotfuck_forward
+    rng = random.Random(rotation)
+    for n in range(2, 9):
+        tables = [("".join(rng.choices("01", k=1 << n)), list(range(n)))]
+        sparse = "".join("1" if rng.random() < 1 / 8 else "0" for _ in range(1 << n))
+        tables.append((sparse, list(range(n))))
+        if n > 2:
+            skip = rng.randrange(n - 1)
+            tables.append(
+                (
+                    "".join(rng.choices("01", k=1 << n)),
+                    [*range(skip), *range(skip + 1, n)],
+                )
+            )
+        for core, used in tables:
+            table = "".join(
+                core[int("".join(f"{row:0{n}b}"[at] for at in used), 2)]
+                for row in range(1 << n)
+            )
+            text = boolean._free(n, used, read_at(table, used, n))
+            builder = _Builder(boolean.ROTFUCK_CYCLES[rotation])
+            builder.emit(_parse(text))
+            program = builder.text()
+            rows = range(1 << n) if n <= 5 else rng.sample(range(1 << n), 12)
+            for row in rows:
+                assert runner(program, [f"{row:0{n}b}"]) == table[row]
