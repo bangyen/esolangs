@@ -22,7 +22,7 @@ ten more (`notes/size-round-6/`, after its builds), and in size round 7 on nine 
 (`notes/size-round-7/`, after its builds), and in size round 8 on eight more
 (`notes/size-round-8/`, after its builds), and in size rounds 9 to 11 on 24
 more (`notes/size-round-11/gap.jsonl`, after their builds), and again on all of them
-from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three and size round 23's four, alphabet columns only), ranked by the syntax gap where there is one:
+from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows after them, and size round 13's three and size round 14's 2D-Reverse, size round 15's three, size round 16's six, size round 17's five, size round 18's six, size round 19's seven, size round 20's three and size round 21's Collatz Multiverse likewise, its n=12 and n=14 rows unchanged, and size round 22's three and size round 23's four and size round 24's three, alphabet columns only), ranked by the syntax gap where there is one:
 
 | Language | Alphabet | Syntax | Floor |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Suffolk | 8.3 / 7.7 / 7.5 | 6.22 / 5.64 / 5.45 | `suffolk.v2.py`, `suffolk_check.v2.py` |
 | Circuit Diagram | 6.2 / 3.9 / 3.2 | | |
 | 2D-Reverse | 5.5 / 4.6 / 4.3 | | |
-| IRC trench | 5.6 / 5.4 / 5.4 | | |
+| IRC trench | 3.6 / 3.5 / 3.5 | | |
 | Bifunge | 9.3 / 7.7 / 7.2 | 5.9 / 4.9 / 4.5 | `bifunge.py`: one bit a cell |
 | BrainIf | 21.1 / 16.7 / 15.3 | 5.8 / 4.9 / 4.5 | `brainif.py`, `brainif_check.py` |
 | Quassaunt | 5.3 / 2.1 / 1.0 | | |
@@ -51,7 +51,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | bit~ | 5.3 / 4.9 / 4.7 | | |
 | Vertical bar | 5.1 / 4.2 / 4.0 | | |
 | REFRACTRAN | 5.0 / 4.1 / 3.7 | | |
-| Caballo | 4.9 / 4.7 / 4.7 | | |
+| Caballo | 4.8 / 4.7 / 4.6 | | |
 | LaserFuck | 4.9 / 4.1 / 3.8 | | |
 | Monotonic Boolfuck | 4.8 / 4.5 / 4.4 | | |
 | Lorry | 4.8 / 3.8 / 3.4 | | |
@@ -88,7 +88,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | Trml | 3.1 / 2.3 / 2.0 | | |
 | Stisp | 3.5 / 2.6 / 2.3 | | |
 | FRACTRAN | 2.7 / 2.3 / 2.2 | | |
-| _@/" | 3.1 / 2.8 / 2.7 | | |
+| _@/" | 3.1 / 2.4 / 2.3 | | |
 | Retrograde | 3.0 / 2.8 / 2.7 | | |
 | Bruijndejx | 2.3 / 2.1 / 2.0 | | |
 | Flipscript | 2.9 / 2.4 / 2.3 | | |
@@ -554,6 +554,23 @@ depot round trips a test forces are counted (a free decoder's 0.888 is not reach
 the last input read straight into the shift register plus a decoder reorder, 0.958; Container,
 the walk's pairs in bit-major order, 0.960 built; 2D-Reverse, the paired route on quad's
 `=`-mask pair codes, 0.969.
+Size round 24 (2026-12-28, notes/size-round-24/): the next ten, skipping every language priced
+since this ranking began; three clear. Caballo: one counted loop folds the segment lookup's
+inputs in place of 15 characters an input, 0.878 at n=8 (833412367). IRC trench: the pair
+cells on two rows, layer 0 running them while layer 1 is still halted, 0.653 at n=8 and 0.666
+at n=14 (f510f06a6; its 13-cell decoder is listed below under searches to replace). _@/":
+round 8's eight letter rows, reopened once the re-audit settled the skip it rested on, built as
+two stacked four-row bands the first input picks, 0.867 at n=14 (9af6cb245). Not clearing: Back,
+a one-row reader (it leaves cells right of the answer) or a one-column-a-level tree, 0.903 at
+best; Monotonic Boolfuck, a flat stride-1 tape, 0.954 over the 12 tables; bit~, planting data
+XORed with each read's junk, 0.980; Jumpless Language, one self-copying Horner loop, 281
+characters against a 170 break-even; SendStuff, no uniform loop step on one integer, 0.952 for
+the small savings; EGL, the page's reflections as guard moves, 0.963 (0.917 with every move
+free); 67tag, one-literal run leaves (0.878 bound): with no empty-queue pop allowed the leftover
+items must cross the run, an exhaustive drain search finds every drain skips about the program,
+and a built attempt on one n=10 table decodes no row over 3.3M leaf and tail choices (tails of
+four or more tokens, or a free head, unsearched); 67tag, one-digit pointers, which an exhaustive
+check rules out from n=7.
 And two (2026-12-25, notes/gap-ba20/), counts on today's programs. Circlefuck:
 683 of its 894 characters are entries of six rows, and only 94 characters go
 unescaped, so perfect packing saves about 6%. Unary: it stops at nine inputs, so it
