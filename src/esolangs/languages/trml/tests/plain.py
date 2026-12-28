@@ -15,6 +15,7 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
+    "bit reorder prepass": ("_orders", lambda _n: []),
     "constants": ("constant_output", None),
     "ignored inputs": ("readings", lambda _table, n: [list(range(n))]),
     "tree": ("_tree", ...),

@@ -10,7 +10,7 @@ folding_constant_local = "_reduce"  # a constant subtable is a digit
 
 [proof_status]
 labels = ["tree"]
-qualification = "a rule a row that answers 1 and a default; where shorter, the bits follow a prefix tree of nodes over one bit, or over two or three above as many levels of one, whose root keeps one child or half per bit, a repeated subtree a one-character name expanded at the root, or a state machine walks them by one rule a move"
+qualification = "a rule a row that answers 1 and a default; where shorter, the bits follow a prefix tree of nodes over one bit, or over two or three above as many levels of one, whose root keeps one child or half per bit, a repeated subtree a one-character name expanded at the root, or a state machine walks them by one rule a move; a first rule may reorder the bits once, into one of a fixed list of orders"
 
 [semantic_evidence]
 version = 1
@@ -76,6 +76,17 @@ audited = 2026-12-25
 construction = "esolangs.languages.trml.generator:trml_request"
 notes = "Under nodes over k bits, k = 2 or 3, the last k levels take a bit each, so the subtables of four or eight rows have names and a node's children are names. Three random tables at n=8 / 10 / 12 / 14: 1.000 / 0.954 / 0.983 / 0.800; 36 benchmark tables 0.992, three longer by 8 chars at most. Nodes over four bits are 0.808 at n=14; naming only what pays for its name 0.945 at n=8 (notes/gap/best-size-8d8c/)."
 
+[ablations.bit_reorder_prepass_20261227]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 1606, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 2730, 4094, 4095]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.trml.generator:trml_request"
+notes = "A first rule Z(t)(a)(b)...:(t)(perm) stands in front of the tree, Z leftmost in the object, and reorders the bits once; the tree or walk then reads them in one of four fixed orders (reversed, a/b interleaved, that reversed, outside-in), each raced against the program in the given order (_orders, _reordered; ties keep it). Cost 6m + about 10 chars, m the last moved position, and 0;1; for a walk, whose bits must be declared terms to bind; a table with an ignored input skips the route. Symmetric and random tables never win (the witness, random n=12, stays 1,606; random n=8/10/12/14 1.000), so the win is on order-sensitive tables: the 12 tables at n=8/10/12 0.829, 10 of 36 shorter, none longer; n=12 greater 504 -> 152, palindrome 674 -> 144, product_bit 1,474 -> 690. Rows through the public API: every row of the changed programs at n=5..8 and 128 sampled at n=10 and n=12, 0 wrong, every input read; two permuted bits swapped in the rule fail 1,536 / 64 / 1,024 of the 4,096 rows of greater / palindrome / product_bit at n=12. One more rewrite a row, so steps stay poly n. Prototype: notes/size-round-19/trml/ (r13-pricing worktree)."
 
 [ablations.postfix_bits]
 kind = "replay"
