@@ -98,24 +98,36 @@ def _ending(tail: list[_Operation], room: int) -> Iterator[list[_Operation]]:
                 yield [*_SHIFT * shift, *_pad(before), *tail, *_pad(after)]
 
 
-def laned(table: str, essential: list[int], inputs: int) -> Raster | None:
+def laned(
+    table: str, essential: list[int], inputs: int, below: int | None = None
+) -> Raster | None:
     """Return the lookup of ``table``, over the essential inputs, on three lanes.
 
-    ``None`` where no layout tried keeps the ends apart.  Duplicating repeated
-    pairs can leave none at any width where pushing them all has one (n=6 prime:
-    141 codels, against 166 on the strip, 2026-12-26), so both are laid out.
+    ``None`` where no layout tried keeps the ends apart, or where none could
+    take fewer than ``below`` codels.  Duplicating repeated pairs can leave none
+    at any width where pushing them all has one (n=6 prime: 141 codels, against
+    166 on the strip, 2026-12-26), so both are laid out.
     """
     pairs = _pairs(read_at(table, essential, inputs))
     tail = _select(len(pairs), essential, inputs)
     pushed = [operation for pair in pairs for operation in _entries([pair])]
-    found = (_lanes(entries, tail) for entries in (_entries(pairs), pushed))
+    found = (
+        _lanes(entries, tail)
+        for entries in (_entries(pairs), pushed)
+        if below is None or 3 * (_least(entries, tail) + 3) < below
+    )
     return min(filter(None, found), key=lambda it: len(it.rows[0]), default=None)
+
+
+def _least(entries: list[_Operation], tail: list[_Operation]) -> int:
+    """The narrowest lane tried; the image is three codels wider."""
+    turns = [*_turn(1), *_START, *_turn(3), *_START]
+    return (_length([*entries, *tail, *turns]) + _SPARE) // 3 + 1
 
 
 def _lanes(entries: list[_Operation], tail: list[_Operation]) -> Raster | None:
     """Return the pushes and the lookup's end on the narrowest lanes, if any."""
-    turns = [*_turn(1), *_START, *_turn(3), *_START]
-    least = (_length([*entries, *tail, *turns]) + _SPARE) // 3 + 1
+    least = _least(entries, tail)
     for width in range(least, least + _TRIES):
         first, at = _fill(entries, 0, width - _length(_turn(1)))
         second, at = _fill(entries, at, width - _length([*_START, *_turn(3)]))

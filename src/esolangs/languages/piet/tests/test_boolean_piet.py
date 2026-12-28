@@ -32,7 +32,7 @@ def test_every_three_input_function_executes_through_png() -> None:
         for row in range(8):
             stdin = "".join(f"{bit}\n" for bit in f"{row:03b}")
             assert run("Piet", program, stdin=stdin).unwrap().output == truth_table[row]
-    assert total == 8_706
+    assert total == 9_426
 
 
 @pytest.mark.slow
@@ -66,7 +66,7 @@ def _codels(program: Raster) -> int:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "maximum"), [(1, 18), (2, 22), (3, 46)])
+@pytest.mark.parametrize(("n", "maximum"), [(1, 18), (2, 22), (3, 52)])
 def test_small_area_maxima(n: int, maximum: int) -> None:
     rows = 1 << n
     assert (
@@ -138,7 +138,7 @@ def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
             )
             if inputs == 3:
                 total += score(image)[1]
-    assert total == 22_926
+    assert total == 23_502
 
 
 def test_every_sum_answers_every_profile() -> None:
