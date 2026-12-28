@@ -120,9 +120,14 @@ def test_generated_programs_answer_every_table(n: int) -> None:
 def test_the_chunks_answer_at_every_width(
     cap: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every row answers, with inputs ignored; a cap of 2 forks into chains."""
+    """Every row answers, with inputs ignored, at every item width raced.
+
+    A cap of 7 counts the inputs into X and Y; a cap of 2 forks into chains.
+    """
     monkeypatch.setattr(chunks, "_CAP", cap)
+    raced = chunks.WIDTHS
     for ignored in [(), (0,), (7,), (1, 4)]:
+        monkeypatch.setattr(chunks, "WIDTHS", raced)
         used = [i for i in range(8) if i not in ignored]
         inner = f"{random.Random(7).getrandbits(1 << len(used)):0{1 << len(used)}b}"
         table = "".join(
@@ -130,8 +135,15 @@ def test_the_chunks_answer_at_every_width(
         )
         template = esolangs.Language(NAME).generate(table)
         assert template.source == chunks.chunk_dragon(table, 8).source
-        for row, bits in enumerate(product((0, 1), repeat=8)):
-            assert str(template.evaluate(bits).answer) == table[row]
+        assert ("[v,^.v.^.]" in template.source) == (cap == 7)
+        for offset in raced:
+            monkeypatch.setattr(chunks, "WIDTHS", (offset,))
+            source = chunks.chunk_dragon(table, 8).source
+            assert source.count("$") == 8
+            for row, bits in enumerate(product(",.", repeat=8)):
+                fill = iter(bits)
+                code = "".join(next(fill) if c == "$" else c for c in source)
+                assert esolangs.read_answer(NAME, _dump(code)) == table[row]
 
 
 @pytest.mark.medium

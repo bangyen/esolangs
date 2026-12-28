@@ -48,5 +48,10 @@ ROUTES = {
     "rewritten chunks": ("chunk_dragon", None),
     "swapped items": ("chunks._steps", _without(";")),
     "doubled items": ("chunks._steps", _without(":")),
+    "counted chunk inputs": ("chunks.COUNTED_CHUNKS", False),
+    "counted item inputs": ("chunks.COUNTED_ITEMS", False),
+    "pooled first chunk": ("chunks.POOLED_ONES", False),
+    "more item widths": ("chunks.WIDTHS", (0, 1)),
+    "item width race": ("chunks.WIDTHS", (0,)),
     "state walk": ("walk_dragon", None),
 }

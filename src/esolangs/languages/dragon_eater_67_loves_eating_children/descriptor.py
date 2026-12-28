@@ -59,5 +59,5 @@ LANGUAGE = LanguageDeclaration(
         "its front queue is empty ([[]...) for one, non-empty ([[[...) "
         "for zero",
     ),
-    example=Example(expected="[[[][]]]"),
+    example=Example(expected="[[[][]][]]"),
 )
