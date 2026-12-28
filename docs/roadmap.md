@@ -899,7 +899,10 @@ generator and the route still clears its bar.
   start over every 0/1 string of length up to 6 reachable from `1`, turns over 0..15, books
   by BFS to depth 10 on queues of up to 16 bits, in `notes/size-round-26/qrain/setup_search.py`
   and `pick_setup.py`), whose clears are a rule (`Setup.clear`); 3x's constants `_NEG1`, `_THIRD`,
-  `_HALF`, `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`); IRC trench's
+  `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`) and its -1/2 key
+  `_NEG_HALF` (`3333333x3xx3333xx3x`, 19 chars, for the run walk's Horner: every value of
+  `C ::= 3 | C C C x` up to 22 characters, kept to |numerator| < 10^5 and denominator
+  < 10^3, in `notes/size-round-26/three_x/negh.py 22`; -1/2 first appears at 19); IRC trench's
   13-cell decoder `001!#.?#.##1~` (`_DECODE`; a BFS over 9 commands on all 8 cell x input
   cases, stacks of at most 4 bits, length at most 18, finite and deduplicated so it always
   finishes, in `notes/size-round-24/irc_trench/bfs_hash.py`). The same
