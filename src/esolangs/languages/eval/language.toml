@@ -37,14 +37,27 @@ archive_context = { audited = "2026-10-29" }
 [ablations.marker_drop_20261227]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 803, unit = "chars" }
+source = { value = 802, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 682, 1022, 1023]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.eval.generator:eval_request"
-notes = "A base change to the halving string of the two-rows-an-entry route, no route added: it tests the entry it is about to drop against the marker -2 (++=~? pops it) instead of dropping it and then testing a copy of the next, so _ALTERNATE ^~=*~=~*;^++=~?! (16) is ^~=*~=~*++=~?! (14) and the marker is used up when it is hit, so the ~; cleanup after the string goes. One ; before the string drops the first entry, which puts the marker in a drop slot and flips the kept parity: _spread swaps its halves (the upper one to the even places, the lower one turned over to the odd ones), equal to simulating the new halving at m=2..32. Net -2 chars on every program of the route, 15 commands a kept entry where it took 17. Before, n=10 random 1847 was 805 chars and 38,351 steps; now 803 and 34,263. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.992, n=10 0.998, n=12 0.999, n=14 1.000; the 12 tables at n=8, 10, 12 size 0.9985 (13 of 36 shorter, none longer), steps 0.9605 (13 faster, none slower); the guard tables at n=5..12 none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse included), 0 wrong; the new halving with the old spread fails 548 of 1,024 rows of random n=10 #0. Growth unchanged: the same stack contents and loop iterations, fewer commands each. Prototype: notes/size-round-18/eval/ (r13-pricing worktree)."
+notes = "A base change to the halving string of the two-rows-an-entry route, no route added: it tests the entry it is about to drop against the marker -2 (++=~? pops it) instead of dropping it and then testing a copy of the next, so _ALTERNATE ^~=*~=~*;^++=~?! (16) is ^~=*~=~*++=~?! (14) and the marker is used up when it is hit, so the ~; cleanup after the string goes. One ; before the string drops the first entry, which puts the marker in a drop slot and flips the kept parity: _spread swaps its halves (the upper one to the even places, the lower one turned over to the odd ones), equal to simulating the new halving at m=2..32. Net -2 chars on every program of the route, 15 commands a kept entry where it took 17. Before, n=10 random 1847 was 805 chars and 38,351 steps; now 803 and 34,263. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.992, n=10 0.998, n=12 0.999, n=14 1.000; the 12 tables at n=8, 10, 12 size 0.9985 (13 of 36 shorter, none longer), steps 0.9605 (13 faster, none slower); the guard tables at n=5..12 none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse included), 0 wrong; the new halving with the old spread fails 548 of 1,024 rows of random n=10 #0. Growth unchanged: the same stack contents and loop iterations, fewer commands each. Prototype: notes/size-round-18/eval/ (r13-pricing worktree). 802 chars since base1_20261228."
+
+[ablations.base1_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 803, after = 802, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.eval.generator:eval_request"
+notes = "A base change to the two-rows-an-entry route, no route added: the answer stack holds one 1 (~0+) where it held 0 under 1 (~00+), and the tail lowers it with ?- on a 1 where ?* turned the pair over, so =~?*. is =~?-. and every program of the route is one char and one step shorter, none longer. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.9960, n=10 0.9987, n=12 0.9997, n=14 0.9999; the 12 tables at n=8, 10, 12 0.9993 (13 of 36 shorter); random, the 12 tables and the guard tables at n=5..14: 393 shorter, 150 equal, none longer. n=10 random 1847 803 -> 802 chars, 8,562 -> 8,561 steps on row 0. Rows through the public API, every input slot executed: every row of every changed program at n<=8 and 128 sampled a set at n=10 and 12 (random, the 12 tables, guard) and on random n=14, 31,872 rows, 0 wrong; the single 1 with the old ?* tail prints 1 on every row and fails each 0-row, 2,549 of 5,120 rows of random n=8 #0..#3 and n=12 #0 (49.8%). Growth unchanged: one push and the same loop. Prototype: notes/size-round-27/eval/ (proto.py, base1 only), build checks in build/."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -66,7 +79,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 803
+size = 802
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
@@ -115,7 +128,7 @@ tests = [
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 3574, after = 2924, unit = "chars" }
+source = { before = 3574, after = 2923, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]

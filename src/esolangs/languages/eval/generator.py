@@ -14,7 +14,7 @@ input, O(k 2^w) commands a run for k states of w bits (:func:`_walk`; n=12 two
 adjacent ones: 159 chars, 2026-12-26).
 
 Size:
-    At most T + O(n) chars: n=10 random 1847: 803 chars, n=16 and: 122 chars.
+    At most T + O(n) chars: n=10 random 1847: 802 chars, n=16 and: 122 chars.
     Constants: n + 2 chars, n + 3 commands including frame completion.
 """
 
@@ -138,10 +138,11 @@ def _paired(table: str, weights: Sequence[int]) -> TemplateLayout | None:
     if len(used) < 2:
         return None
     pairs = _spread([table[at : at + 2] for at in range(0, len(table), 2)])
-    # The answers wait below the string, 1 on top; the entry's own is 1 for a zero.
+    # A single 1 waits below the string; the entry's own is 1 for a zero, and
+    # then ``?-`` lowers the waiting 1 to 0.
     # An entry equal to the one just pushed is ``^``: one char where it took two.
     tokens: list[TemplateToken] = [
-        f'~00+"{_HALVE}"~',
+        f'~0+"{_HALVE}"~',
         "".join(
             "^"
             if at and pair == pairs[at - 1] and len(_PAIRS[pair]) > 1
@@ -158,7 +159,7 @@ def _paired(table: str, weights: Sequence[int]) -> TemplateLayout | None:
         else:
             # The last one runs the string, so ``^`` has no copy left to make.
             tokens.append("~!" if i == used[-2] else "~^!")
-    return layout_fragments((*tokens, "=~?*."))
+    return layout_fragments((*tokens, "=~?-."))
 
 
 def _pick(entries: Sequence[Sequence[int]], reads: int) -> str:
