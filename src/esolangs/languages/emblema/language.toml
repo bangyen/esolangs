@@ -14,7 +14,7 @@ folds_without_tree = true
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, the first before a + from two inputs on, so the index is 2^(m-1) + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-2); each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit; the last two or three inputs may wait until after the count, whose jumps then name cells of 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along, or, with three held, a place in two halves of one interleaved, reached through one of four entry lines that double b and add 0 to 3; where shorter, a shared route keeps a code for the subtable in one register, adds 0 or 2 a level and counts the other up to it, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count"
+qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, the first before a + from two inputs on, so the index is 2^(m-1) + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-2); each row that answers 1 jumps to that halt line when the registers are equal; an index no jump catches falls to the halt line of 0; a halt line leaves both registers at its bit; the last two or three inputs may wait until after the count, whose jumps then name cells of 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along, or, with three held, a place in two halves of one interleaved, reached through one of four entry lines that double b and add 0 to 3; where shorter, a shared route keeps a code for the subtable in one register, adds 0 or 2 a level and counts the other up to it, jumping on equality to the child's line, or falls through to the child at the largest point; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count; the line ending at a halt label nothing else names zeroes or sets both registers and names itself, which halts"
 
 [ablations]
 version = 1
@@ -24,7 +24,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 518, after = 414, unit = "chars" }
+source = { before = 518, after = 408, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -37,53 +37,64 @@ notes = "Each cell's line zeroed its register and counted up to the cell's place
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 12158, after = 8366, unit = "chars" }
+source = { before = 12158, after = 8360, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 5461, 10922, 16383]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "A test names eight answers with three inputs held back; a place is then two answers, and two copies of the de Bruijn sequence an odd number of answers apart hold every word at one. Up to 256 short lines cost more than the tests save to n=12. Three random tables are 0.991 at n=14 with two inputs held and 0.768 with three. Since 2026-12-27 the interleaved halves take the witness from 9,327 to 8,366 ([ablations.interleaved_halves_20261227])."
+notes = "A test names eight answers with three inputs held back; a place is then two answers, and two copies of the de Bruijn sequence an odd number of answers apart hold every word at one. Up to 256 short lines cost more than the tests save to n=12. Three random tables are 0.991 at n=14 with two inputs held and 0.768 with three. Since 2026-12-27 the interleaved halves take the witness from 9,327 to 8,366 ([ablations.interleaved_halves_20261227]); since 2026-12-28 self-halting lines make it 8,360."
 
 [ablations.in_place_doubling_20261203]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 414, unit = "chars" }
+source = { value = 408, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "{+} doubles a register in place, for the index and for the count's 2^m offset: 854 chars against 989 for the first version, which moved twice the index into the other register with {!++!}*! and ran + to the offset (n=8 random 1847), 3174 against 3697 at n=10; since 2026-12-27 the first input is read before the leading +, 6 chars and 13% of the steps on the benchmark tables"
+notes = "{+} doubles a register in place, for the index and for the count's 2^m offset: 854 chars against 989 for the first version, which moved twice the index into the other register with {!++!}*! and ran + to the offset (n=8 random 1847), 3174 against 3697 at n=10; since 2026-12-27 the first input is read before the leading +, 6 chars and 13% of the steps on the benchmark tables; 408 since self-halting lines (2026-12-28)"
 
 [ablations.interleaved_halves_20261227]
 kind = "measurement"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { value = 8366, unit = "chars" }
+source = { value = 8360, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 5461, 10922, 16382, 16383]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "With three inputs held, b counted two steps an answer along a string holding every 8-answer word at an even place (about 518 answers at n=14). A route races last (_interleaved): each cell's chain ends in one of four entry lines x0..x3 that double b and add c = 0..3, so a cell at place s = 4P - c leaves a ahead by s + 2 row for any s; b counts one step a place and a word is read at stride 2, so the string is the order-8 de Bruijn cycle cut in two halves and interleaved (270 places). The inputs are still read once each, in order, on the shared line. Off, n=14 random 1847 is 9,327 chars. Random tables (scripts.plain_audit): n=14 0.897 (3), n=8, 10 and 12 1.000; 12 tables 0.992, 3 of 36 shorter, none longer; a sparse n=14 table (a 1 in 64 rows) 4,556 -> 3,289. Growth classes unchanged: one count over the lead index plus at most 270 shared steps."
+notes = "With three inputs held, b counted two steps an answer along a string holding every 8-answer word at an even place (about 518 answers at n=14). A route races last (_interleaved): each cell's chain ends in one of four entry lines x0..x3 that double b and add c = 0..3, so a cell at place s = 4P - c leaves a ahead by s + 2 row for any s; b counts one step a place and a word is read at stride 2, so the string is the order-8 de Bruijn cycle cut in two halves and interleaved (270 places). The inputs are still read once each, in order, on the shared line. Off, n=14 random 1847 is 9,327 chars. Random tables (scripts.plain_audit): n=14 0.897 (3), n=8, 10 and 12 1.000; 12 tables 0.992, 3 of 36 shorter, none longer; a sparse n=14 table (a 1 in 64 rows) 4,556 -> 3,289. Growth classes unchanged: one count over the lead index plus at most 270 shared steps. 8,360 since self-halting lines (2026-12-28)."
+
+[ablations.self_halting_line_20261228]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 408, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.emblema.generator:emblema_request"
+notes = "Size round 25 base change, from 414. Whatever ships folds a halt line into the one line ending at it, which nothing else names: that line ends *!*<own label> or *+!*+<own label>, setting both registers to the bit and halting, and the halt line goes (_self_halted). It rewrites every program and lengthens none at n=5..14 (random, the 12 tables, the guard set: 860 tables, 0 longer). Off, the worst guard or random program at n=5..12 is 1.294 times as long (n=5). Against the old generator: random (scripts.plain_audit) n=8 0.985, n=10 0.994, n=12 0.998, n=14 0.999; 12 tables 0.974, 36 of 36 shorter; guard 0.955 (notes/size-round-25/emblema/build/nowalk.py). A halving two-held walk (12 tables 0.959 with it) was a raced route under the bar and is out. Growth classes unchanged."
 
 [ablations.shared_codes]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 972, unit = "chars" }
+source = { value = 966, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "The shared route held 4 times the subtable index and copied 1 + 2 bit onto it by a block. The slot now adds 0 or 2 to a code in place, codes are the smallest whose points agree, the child with most points falls through untested, a child met once keeps its point as its code, and labels are two characters. Never longer than the old route on 155,444 tables, 64.7% shorter in all, so it replaces it. Chars at n=8 / 10 / 12: two adjacent ones 247, 459 -> 334, 994 -> 405; contains 101 308, 670 -> 409, 1,269 -> 507; two runs of ones 350, 794 -> 598, 1,780 -> 784. narrow_automaton(16, 4, 1) 1,579 -> 570. Lookups still take a < b and random tables (notes/te-walk/vsb.py, built.py). The witness rules name no table on this route; test_shared_routes pins one. Since 2026-12-24 the child at the largest point falls through, 0.4% longer over the 12 tables: narrow_automaton(16, 4, 1) is 580."
+notes = "The shared route held 4 times the subtable index and copied 1 + 2 bit onto it by a block. The slot now adds 0 or 2 to a code in place, codes are the smallest whose points agree, the child with most points falls through untested, a child met once keeps its point as its code, and labels are two characters. Never longer than the old route on 155,444 tables, 64.7% shorter in all, so it replaces it. Chars at n=8 / 10 / 12: two adjacent ones 247, 459 -> 334, 994 -> 405; contains 101 308, 670 -> 409, 1,269 -> 507; two runs of ones 350, 794 -> 598, 1,780 -> 784. narrow_automaton(16, 4, 1) 1,579 -> 570. Lookups still take a < b and random tables (notes/te-walk/vsb.py, built.py). The witness rules name no table on this route; test_shared_routes pins one. Since 2026-12-24 the child at the largest point falls through, 0.4% longer over the 12 tables: narrow_automaton(16, 4, 1) is 580, and 574 since self-halting lines (2026-12-28)."
 
 [ablations.halved_index]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 972, unit = "chars" }
+source = { value = 966, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -94,7 +105,7 @@ notes = "{!+!r} halves the even index into the other register, so a row costs + 
 [ablations.held_inputs]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 972, unit = "chars" }
+source = { value = 966, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -105,7 +116,7 @@ notes = "The last 1, 2 or 3 inputs are read after the count, so a test of 3 char
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 972, unit = "chars" }
+source = { value = 966, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -119,7 +130,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 42
+size = 36
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -127,7 +138,7 @@ construction = "esolangs.languages.emblema.generator:emblema_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 72
+size = 66
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -166,14 +177,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 20 }, source_units = 38 }
-"00001100" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 34, "3" = 34, "4" = 44, "5" = 44, "6" = 48, "7" = 48 }, source_units = 48 }
-"00110110" = { commands_by_row = { "0" = 44, "1" = 49, "2" = 52, "3" = 59, "4" = 76, "5" = 80, "6" = 91, "7" = 95 }, source_units = 59 }
-"0110" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 14, "3" = 13 }, source_units = 32 }
-"01101001" = { commands_by_row = { "0" = 20, "1" = 16, "2" = 16, "3" = 20, "4" = 16, "5" = 20, "6" = 20, "7" = 21 }, source_units = 40 }
-"0110100110010110" = { commands_by_row = { "0" = 22, "1" = 18, "2" = 18, "3" = 22, "4" = 18, "5" = 22, "6" = 22, "7" = 23, "8" = 18, "9" = 22, "10" = 22, "11" = 23, "12" = 22, "13" = 23, "14" = 23, "15" = 22 }, source_units = 42 }
-"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 66, "2" = 96, "3" = 83, "4" = 114, "5" = 119, "6" = 114, "7" = 121, "8" = 150, "9" = 146, "10" = 157, "11" = 169, "12" = 178, "13" = 185, "14" = 196, "15" = 202 }, source_units = 87 }
-"11111110" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 20, "4" = 17, "5" = 20, "6" = 20, "7" = 19 }, source_units = 40 }
+"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 20 }, source_units = 32 }
+"00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 33, "3" = 33, "4" = 44, "5" = 44, "6" = 47, "7" = 47 }, source_units = 42 }
+"00110110" = { commands_by_row = { "0" = 43, "1" = 48, "2" = 52, "3" = 59, "4" = 75, "5" = 80, "6" = 91, "7" = 94 }, source_units = 53 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 12 }, source_units = 26 }
+"01101001" = { commands_by_row = { "0" = 19, "1" = 16, "2" = 16, "3" = 19, "4" = 16, "5" = 19, "6" = 19, "7" = 21 }, source_units = 34 }
+"0110100110010110" = { commands_by_row = { "0" = 21, "1" = 18, "2" = 18, "3" = 21, "4" = 18, "5" = 21, "6" = 21, "7" = 23, "8" = 18, "9" = 21, "10" = 21, "11" = 23, "12" = 21, "13" = 23, "14" = 23, "15" = 21 }, source_units = 36 }
+"1101001101101101" = { commands_by_row = { "0" = 59, "1" = 66, "2" = 95, "3" = 83, "4" = 113, "5" = 118, "6" = 114, "7" = 121, "8" = 149, "9" = 146, "10" = 157, "11" = 168, "12" = 178, "13" = 185, "14" = 195, "15" = 202 }, source_units = 81 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 20, "4" = 17, "5" = 20, "6" = 20, "7" = 18 }, source_units = 34 }
 
 [audits]
 blind_reimplementation = 2026-12-03

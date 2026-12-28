@@ -9,7 +9,13 @@ from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
-from esolangs.languages.emblema.generator import _broken, _held_lookup, _lookups, _Ruler
+from esolangs.languages.emblema.generator import (
+    _broken,
+    _held_lookup,
+    _lookups,
+    _Ruler,
+    _self_halted,
+)
 from esolangs.languages.emblema.interpreter import _advance, _parse, run
 from esolangs.languages.emblema.tests import emblema_model as model
 from esolangs.runtime.io import ScriptedIO
@@ -106,8 +112,9 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
     ):
         lookup = _held_lookup(table, [*range(6)], 6, held)
         assert lookup is not None, kind
-        layout = _broken(lookup)
-        for row in range(64):
+        # Folded or not, the halt line answers alike.
+        layouts = [_broken(lookup), _self_halted(_broken(lookup))]
+        for layout, row in itertools.product(layouts, range(64)):
             source = layout.source
             for k in reversed(range(6)):
                 source = source.replace("$$", PAIR[row >> k & 1], 1)
