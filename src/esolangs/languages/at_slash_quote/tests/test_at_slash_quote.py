@@ -13,6 +13,7 @@ from esolangs.languages.at_slash_quote.generator import (
     _climbed,
     _lettered,
     _lettered4,
+    _lettered8,
     at_slash_quote,
 )
 from esolangs.languages.at_slash_quote.interpreter import (
@@ -173,6 +174,36 @@ def test_four_rows_answer_as_digits_or_letters(n: int) -> None:
         assert _out(code, "".join(digits)) == table[row]
         assert _out(digit_code, "".join(digits)) == table[row]
         assert _out(four, "".join(digits)) == table[row]
+        wrong += _out(broken, "".join(digits)) != table[row]
+    assert wrong
+
+
+def test_two_letter_bands_answer_with_inputs_ignored_around() -> None:
+    """The first input picks a band; the race takes the tile from thirteen inputs.
+
+    A handful of rows: the tile only wins at n = 13 and up, and a row takes some
+    10 ms.  Flipping the band step's digit swaps the bands, which answers others.
+    """
+    rng = random.Random(13)
+    table = "".join(rng.choices("01", k=1 << 13))
+    used = [1, *range(3, 15)]
+    code = _lettered8(table, used, 16)
+    assert code is not None
+    assert len(code.split("\n")) == 15
+    shipped = at_slash_quote(table)
+    assert len(shipped.split("\n")) == 15
+    rows = code.split("\n")
+    marker = max(i for i, c in enumerate(rows[6]) if c != " ")
+    assert rows[6][marker] == "0"
+    rows[6] = rows[6][:marker] + "1" + rows[6][marker + 1 :]
+    broken = "\n".join(rows)
+    wrong = 0
+    for row in [0, (1 << 13) - 1, *rng.sample(range(1 << 13), 6)]:
+        digits = ["1"] * 16
+        for stream, digit in zip(used, f"{row:013b}", strict=True):
+            digits[stream] = digit
+        assert _out(code, "".join(digits)) == table[row]
+        assert _out(shipped, f"{row:013b}") == table[row]
         wrong += _out(broken, "".join(digits)) != table[row]
     assert wrong
 
