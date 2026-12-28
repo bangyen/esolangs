@@ -11,10 +11,15 @@ Inputs of at most 16 weighted sums are one leaf, doubled a set input's weight
 in times (:func:`_counted`): majority at n=12 675 -> 85 chars (2026-12-26).
 Few-state tables are walked by one loop (:mod:`.walk`): two adjacent ones at
 n=12 673 -> 140 chars (2026-12-26).
+A leaf input's factor is one constant, its digit less ``s``, and the leaves
+are stored divided by what it leaves on a 0 (:func:`_factor`).  Past three
+inputs, a count of leaves to drop, gathered from the others' digits, races the
+halving loop (:func:`_selected`); it wins most tables, but its rows take about
+``(T/8)**2`` steps.
 
 Size:
-    T/8 cells and O(n) chars; n=10 random 1847: 283 chars, n=10 parity:
-    75 chars, n=9 random 1847: 216 chars.  An ignored input costs two
+    T/8 cells and O(n) chars; n=10 random 1847: 248 chars, n=10 parity:
+    75 chars, n=9 random 1847: 179 chars.  An ignored input costs two
     chars before the first real one and about 24 between two.
 """
 
@@ -91,52 +96,77 @@ def _halved(table: str, used: list[int], n: int) -> str:
     return seed + "\n" + "".join(parts) + "i"
 
 
-#: What a trip does to neighbouring cells, by kind: a read digit ``x`` times
-#: ``m``, less ``s``, is a factor ``f``.  Factors multiply, the leaf ``v`` comes
-#: off its base ``b`` and takes the factor beside it, and ``j`` and ``0`` are
-#: dropped.
+#: Cells wrap at 16 bits.
+_WRAP = 65536
+
+#: What a trip does to neighbouring cells, by kind: a read digit ``x`` less
+#: ``s`` is a factor ``f``.  Factors multiply, the leaf ``v`` comes off its base
+#: ``b`` and takes the factor beside it, and ``j`` and ``0`` are dropped.
 _STEPS = (
-    ("xm", "c", "y"),
-    ("[xy]s", "b", "f"),
+    ("xs", "b", "f"),
     ("ff", "c", "f"),
     ("bv", "b", "v"),
     ("fv", "c", "v"),
     ("[j0]", "f", ""),
 )
-_STEP = re.compile("|".join(f"({pattern})" for pattern, _, _ in _STEPS) + "|.")
+_Steps = tuple[tuple[str, str, str], ...]
 
 
-def _trip(cells: str) -> tuple[str, str]:
+def _pattern(steps: _Steps) -> re.Pattern[str]:
+    return re.compile("|".join(f"({pattern})" for pattern, _, _ in steps) + "|.")
+
+
+_STEP = _pattern(_STEPS)
+
+
+def _trip(
+    cells: str, steps: _Steps = _STEPS, pattern: re.Pattern[str] = _STEP
+) -> tuple[str, str]:
     """Pass ``cells`` from front to back: the commands, and what they leave."""
     commands, left = [], []
-    for step in _STEP.finditer(cells):
+    for step in pattern.finditer(cells):
         if step.lastindex is None:
             command, kept = "e", step[0]
         else:
-            _, command, kept = _STEPS[step.lastindex - 1]
+            _, command, kept = steps[step.lastindex - 1]
         commands.append(command)
         left.append(kept)
     return "".join(commands), "".join(left)
 
 
+def _factor(weight: int) -> tuple[int, int]:
+    """Return ``s`` and ``u`` where a digit ``x`` less ``s`` is ``u`` or ``2**w u``.
+
+    ``49 - s`` is ``2**w`` times ``48 - s`` when ``u = 48 - s`` is the inverse of
+    ``2**w - 1``, so one constant doubles a leaf ``w`` times, and the leaf is
+    stored divided by every ``u``; weight 1 is ``s = 47``, ``u = 1``.
+    """
+    unit = pow((1 << weight) - 1, -1, _WRAP)
+    return (48 - unit) % _WRAP, unit
+
+
 def _tail_cells(
     weights: dict[int, int], first: int, n: int
-) -> tuple[list[tuple[str, int]], str]:
-    """The factors' cells, as kind and seed value, and the reads among them.
+) -> tuple[list[tuple[str, int]], str, int]:
+    """The factors' cells, as kind and seed value, the reads among them and ``U``.
 
-    An input's factor is ``2**weight`` if it is 1.  Inputs from ``first`` on
-    are read here, one without a weight into a cell the next trip drops.
+    An input's factor is ``u``, times ``2**weight`` if it is 1 (:func:`_factor`);
+    ``U`` is every ``u`` multiplied, which the leaf is divided by.  Inputs from
+    ``first`` on are read here, one without a weight into a cell the next trip
+    drops.
     """
     cells: list[tuple[str, int]] = [("k", 1 << 15), ("k", 48)]
     reads = ["ee"]
+    units = 1
     for stream in range(first, n):
         constants: list[tuple[str, int]] = []
         if weight := weights.get(stream, 0):
-            scale = (1 << weight) - 1
-            constants = [("m", scale)] * (scale > 1) + [("s", 48 * scale - 1)]
+            offset, unit = _factor(weight)
+            units = units * unit % _WRAP
+            constants = [("s", offset)]
         cells += [("x" if constants else "j", 0), *constants]
         reads.append("h" + "e" * len(constants))
-    return cells, "".join(reads)
+    return cells, "".join(reads), units
 
 
 def _spell(values: list[int]) -> str:
@@ -164,8 +194,12 @@ def _packed(table: str, used: list[int], n: int) -> str:
     within = min(_LEAF_INPUTS, len(used))
     levels = len(used) - within
     rows = 1 << within
+    first = used[levels - 1] + 1 if levels else 0
+    weights = {stream: 1 << k for k, stream in enumerate(reversed(used[levels:]))}
+    cells, reads, units = _tail_cells(weights, first, n)
+    inverse = pow(units, -1, _WRAP)
     leaves = [
-        int(projected[at : at + rows], 2) << 16 - rows
+        (int(projected[at : at + rows], 2) << 16 - rows) * inverse % _WRAP
         for at in range(0, len(projected), rows)
     ]
     # The first input halves first, and a 1 keeps the first of two.
@@ -177,11 +211,7 @@ def _packed(table: str, used: list[int], n: int) -> str:
     base = 0
     if levels and 0 in values:
         base = next(b for b in range(1, len(values) + 2) if b not in values)
-    data = _spell([(base - value) % 65536 if base else value for value in values])
-
-    first = used[levels - 1] + 1 if levels else 0
-    weights = {stream: 1 << k for k, stream in enumerate(reversed(used[levels:]))}
-    cells, reads = _tail_cells(weights, first, n)
+    data = _spell([(base - value) % _WRAP if base else value for value in values])
     if base:
         cells.append(("b", base))
         reads += "e"
@@ -205,14 +235,102 @@ def _counted(counted: SignedSum, n: int) -> str:
     The leaf is the answers, at most 16 in a cell; each set input doubles
     it its weight in times, and the top bit is the answer.
     """
-    cells, reads = _tail_cells(dict(enumerate(counted.weights)), 0, n)
-    leaf = int(counted.outputs, 2) << 16 - len(counted.outputs)
+    cells, reads, units = _tail_cells(dict(enumerate(counted.weights)), 0, n)
+    inverse = pow(units, -1, _WRAP)
+    leaf = (int(counted.outputs, 2) << 16 - len(counted.outputs)) * inverse % _WRAP
     seed = _spell([*(value for kind, value in cells if kind not in "xj"), leaf])
     tail = "".join(kind for kind, _ in cells)
     return seed + "\n" + reads + "e" + _shifted(tail + "v")
 
 
+#: What a trip of the selection's region does, by kind: an index digit ``x``
+#: times its weight ``w``, and the last one ``y`` plus ``q``, are terms ``i``
+#: that add up; a leaf input's digit ``u`` less ``s`` is a factor ``f``, and
+#: factors multiply; an ignored digit ``z`` is dropped.
+_GATHERS = (
+    ("xw", "c", "i"),
+    ("yq", "a", "i"),
+    ("ii", "a", "i"),
+    ("us", "b", "f"),
+    ("ff", "c", "f"),
+    ("z", "f", ""),
+)
+_GATHER = _pattern(_GATHERS)
+#: Drop as many leaves as the count ahead: ``j`` takes one off it, the factor
+#: and both print constants go by, and ``f`` drops the front leaf.
+_DROP = "gyjeeef" + _HOP + "egz"
+#: Drop the spent count, keep the chosen leaf and drop the rest, then print
+#: the top bit of the leaf times the factor, as :func:`_shifted` does.
+_PICK = "feeeegyfgzfeeeceedai"
+
+
+def _selected(table: str, used: list[int], n: int) -> str | None:
+    """Count the leaf to keep, then drop that many and shift out its bit.
+
+    Past the last three inputs, which pack eight rows a leaf, the others are
+    one count ``r``: each digit times its weight, the last plus ``q``, which
+    takes off every digit's 48.  The last three are one factor, as in
+    :func:`_packed`.  Both are gathered in a few trips of a small region ahead
+    of the print constants and the leaves, each brought round by one hop.  A
+    leaf's low byte is a 1, so none is zero.  Every drop laps the T/8 leaves,
+    so a row takes about ``(T/8)**2`` steps.
+    """
+    within = 3
+    count = len(used) - within
+    if count < 1:
+        return None
+    index, low = used[:count], used[count:]
+    weights = {stream: 1 << k for k, stream in enumerate(reversed(low))}
+    kinds: list[str] = []
+    constants: list[int] = []
+    units = 1
+    for stream in range(n):
+        if stream in index:
+            at = index.index(stream)
+            if at == count - 1:
+                kinds += "yq"
+                constants.append(-48 * ((1 << count) - 1) % _WRAP)
+            else:
+                kinds += "xw"
+                constants.append(1 << count - 1 - at)
+        elif stream in weights:
+            offset, unit = _factor(weights[stream])
+            units = units * unit % _WRAP
+            kinds += "us"
+            constants.append(offset)
+        else:
+            kinds.append("z")
+    inverse = pow(units, -1, _WRAP)
+    projected = read_at(table, used, n)
+    leaves = [
+        (int(projected[at : at + 8], 2) << 8 | 1) * inverse % _WRAP
+        for at in range(0, len(projected), 8)
+    ]
+    region = "".join(kinds)
+    parts = ["".join("e" if kind in "wqs" else "h" for kind in kinds), _HOP, "e"]
+    while region != "if":
+        commands, region = _trip(region, _GATHERS, _GATHER)
+        parts += [commands, _HOP, "e"]
+    seed = _spell([*constants, 1 << 15, 48, *leaves]) + "\0"
+    return seed + "\n" + "".join(parts) + _DROP + _PICK
+
+
+#: Characters past ASCII a program may use: a byte a character is 256, and a
+#: listing of constants up to eight more (the Boolean contract's cap).  Past
+#: it a selection's dozen constants would hide bits; the packed leaves answer.
+_MOST_SYMBOLS = 256 + 8
+
+
+def _symbols(program: str) -> int:
+    return len({character for character in program if not character.isascii()})
+
+
 def _programs(table: str) -> list[str]:
+    """Return each construction's program within the symbol cap, the base first."""
+    return [p for p in _constructions(table) if _symbols(p) <= _MOST_SYMBOLS]
+
+
+def _constructions(table: str) -> list[str]:
     """Return each construction's program, the base first."""
     n = _validate_truth_table(table)
     programs = []
@@ -229,6 +347,9 @@ def _programs(table: str) -> list[str]:
         ]
     if (walked := walked_taglate(table)) is not None:
         programs.append(walked)
+    for used in readings(table, n):
+        if (selected := _selected(table, used, n)) is not None:
+            programs.append(selected)
     return programs
 
 

@@ -139,3 +139,19 @@ def _check_resource_layouts() -> None:
             assert io.getvalue() == table[row]
             assert io.reads == n
             assert io.input_char() == ord("!")
+
+
+@pytest.mark.medium
+def test_dense_tables_keep_a_byte_a_character() -> None:
+    """A selection's constants past the 256 leaf values give way to packed leaves."""
+    from esolangs.generation.projection import readings
+    from tests.support.witness_tables import dense
+
+    table = dense(14)
+    program = boolean.taglate(table)
+    assert boolean._symbols(program) <= boolean._MOST_SYMBOLS
+    # Positive control: the selection itself is over the cap here.
+    used = readings(table, 14)[-1]
+    selected = boolean._selected(table, used, 14)
+    assert selected is not None
+    assert boolean._symbols(selected) > boolean._MOST_SYMBOLS

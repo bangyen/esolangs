@@ -13,7 +13,7 @@ def test_interchangeable_inputs_shift_one_leaf_of_answers() -> None:
     assert len(esolangs.generate("Taglate", majority).source) == 85
     # One or two of inputs 0, 2 and 4 of 5: the others are read and dropped.
     skipped = "".join("0110"[(r & 0b10101).bit_count()] for r in range(32))
-    for table, size in ((skipped, 38), (_CLASSES, 54)):
+    for table, size in ((skipped, 38), (_CLASSES, 47)):
         artifact = esolangs.generate("Taglate", table)
         assert len(artifact.source) == size
         for r in range(32):

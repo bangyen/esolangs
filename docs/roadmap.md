@@ -28,7 +28,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | --- | --- | --- | --- |
 | Line | 1,081 / 995 / 966 | | |
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
-| Trill Gag | 121 / 119 / 119 | | |
+| Trill Gag | 112 / 97 / 92 | | |
 | Clockwise | 17.8 / 15.0 / 14.0 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
 | cheeseburger | 7.8 / 5.6 / 4.9 | | |
