@@ -1,7 +1,7 @@
-main{b,b,b,b,b,
-b,b,c,b,b,b,b,b
-,b,b,d=(in 0);e
-=!d;f=0;for _:1
-..c{f=d}for g:(
-f){out 0,0,1,1,
-0,0,0,g}}
+main{c=1;for
+_:(*){a,a,a,a
+,a,a,a,b=(in
+0);for _:b..0
+{c=0}}out 0,0
+,1,1,0,0,0,c;
+}
