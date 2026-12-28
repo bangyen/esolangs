@@ -894,9 +894,11 @@ generator and the route still clears its bar.
   the eighth (the same for every table; the pools it picks show no pattern, and the
   rules tried are 34% longer at n=9 for one pool filled by arithmetic, 3% at n=12 for
   one stop a lap).
-- **A codebook a language:** Qrain's 16-value `_QUAD` codebook (a BFS in
-  `notes/size-round-15/qrain/design.py`) and its 18-command clear `_QUAD_CLEAR`
-  (`notes/size-round-15/qrain/clear_search.py`); 3x's constants `_NEG1`, `_THIRD`,
+- **A codebook a language:** Qrain's two 16-value books, `lookup.HUNDRED` (a BFS in
+  `notes/size-round-15/qrain/design.py`) and `lookup.TEN` (start `10`, turns 3/2/7: the
+  start over every 0/1 string of length up to 6 reachable from `1`, turns over 0..15, books
+  by BFS to depth 10 on queues of up to 16 bits, in `notes/size-round-26/qrain/setup_search.py`
+  and `pick_setup.py`), whose clears are a rule (`Setup.clear`); 3x's constants `_NEG1`, `_THIRD`,
   `_HALF`, `_NEG2` (`notes/size-round-15/three_x/consts.py`, `consts2.py`); IRC trench's
   13-cell decoder `001!#.?#.##1~` (`_DECODE`; a BFS over 9 commands on all 8 cell x input
   cases, stacks of at most 4 bits, length at most 18, finite and deduplicated so it always
