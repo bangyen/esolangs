@@ -11,7 +11,8 @@ from tests.support.event_io import ReadFirstIO, count_steps
 
 def _native(source: str, table: str, n: int, row: int) -> None:
     io = ReadFirstIO(f"{row:0{n}b}", expected=n)
-    count_steps(_Machine(source, io), (15 << n) + 33 * n + 21)
+    # The pipe loop's 0s move the pointer a row each, and its loop walks back.
+    count_steps(_Machine(source, io), (15 << n) + 50 * n + 21)
     assert io.getvalue() == table[row]
     assert io.reads == n
 

@@ -14,7 +14,7 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell a row or, folded over the first two inputs, a letter for four, which a ring of compares on the second grid finds; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the old swap_marker dialect runs the same lookup, its stages a row and a column out, and a decision tree to two inputs; verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
+qualification = "the table stays on the program grid, a cell a row or, folded over the first two inputs, a letter for four, which a ring of compares on the second grid finds; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell, or, raced, each stage only moves the second grid's pointer a row a pipe and one loop walks it back writing them; a table few states answer is a loop, a block of cells a state, that reads each input onto the second grid until it meets the end's mark; the old swap_marker dialect runs the same lookup, its stages a row and a column out, and a decision tree to two inputs; verified by execution over the generated corpus at n=1..3 with a swap witness distinguishing the readings"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 152, "1" = 151, "2" = 151, "3" = 150, "4" = 149, "5" = 148, "6" = 146, "7" = 138 }, source_units = 162 }
@@ -124,8 +124,10 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 [resource_evidence.execution]
 # A box has R rows of C columns, RC = T.  Its stack's height and every block's
 # path are linear in R + C, and the least area has both in O(sqrt T).  A walk
-# crosses its fixed blocks once an input.
-growth = "sqrt T"
+# crosses its fixed blocks once an input.  The pipe loop's row takes O(R + C)
+# too, but its least area may take C a small constant, so R and its steps are
+# linear in T.
+growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
@@ -173,6 +175,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 notes = "The stack stands in two columns: switched off alone 0.863 on three random tables at n=12, 0.943 over the 12 benchmark tables. A third and more add 0.978 at n=12. The baseline held a row a cell too."
+
+[ablations.pipe_loop_20261227]
+kind = "replay"
+baseline_revision = "343816959da8ce87dae289c3158c5e0cba05f530"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1512, after = 1339, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 37, 128, 200, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "A row stage's 0 only moves the second grid's pointer south, a plain | a row, where it wrote |*|, three cells a pipe; one fixed loop walks the pointer back up to a stopper the start wrote and leaves a pipe a row, and its exit crosses blanks to a % the runway wrote. Raced: random tables 0.837 at n=7, 0.886 at n=8, all 48 shorter, 1.000 at n=9 to 12; the 12 benchmark tables 0.941 at n=8, unchanged at 10 and 12. A route row's steps rise, 1,754 against 728 at n=8, linear in T. Built only where a box of its least size could beat the other routes, which keeps n=16 generation under a second."
 
 [ablations.four_rows_a_cell_20261225]
 kind = "replay"
