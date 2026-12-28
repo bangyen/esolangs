@@ -133,8 +133,14 @@ def test_in_place_takes_every_input_subset(dialect: str, *, balance: bool) -> No
             assert execute(program, f"{row:0{n}b}", dialect) == (answer, n)
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize(("dialect", "n"), [("new", 7), ("new", 10), ("old", 7)])
+@pytest.mark.parametrize(
+    ("dialect", "n"),
+    [
+        pytest.param("new", 7, marks=pytest.mark.medium),
+        pytest.param("new", 10, marks=pytest.mark.slow),
+        pytest.param("old", 7, marks=pytest.mark.medium),
+    ],
+)
 def test_every_box_walks_its_table(dialect: str, n: int) -> None:
     """Each number of columns, folded or not and cut or not, in its priced box."""
     table = f"{random.Random(7).getrandbits(1 << n):0{1 << n}b}"

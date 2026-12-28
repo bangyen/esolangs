@@ -334,7 +334,7 @@ def _stacks(code: str, moves: str) -> str:
 @pytest.mark.parametrize(
     ("moves", "new"),
     [
-        pytest.param("new", _Block, marks=pytest.mark.medium),
+        pytest.param("new", _Block, marks=pytest.mark.slow),
         pytest.param("old", _OldBlock, marks=pytest.mark.slow),
     ],
 )
