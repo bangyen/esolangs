@@ -78,6 +78,7 @@ Languages whose primary data structure is a queue or deque.
 - [Bitdeque](https://esolangs.org/wiki/Bitdeque) ([code](../src/esolangs/languages/bitdeque/interpreter.py))
 - [Qrain](https://esolangs.org/wiki/Qrain) ([code](../src/esolangs/languages/qrain/interpreter.py))
 - [Taglate](https://esolangs.org/wiki/Taglate) ([code](../src/esolangs/languages/taglate/interpreter.py))
+- [Trill Gag](https://esolangs.org/wiki/Trill_Gag) ([code](../src/esolangs/languages/trill_gag/interpreter.py))
 - [artppeice](https://esolangs.org/wiki/artppeice) ([code](../src/esolangs/languages/artppeice/interpreter.py))
 - [im a queue](https://esolangs.org/wiki/im_a_queue) ([code](../src/esolangs/languages/im_a_queue/interpreter.py))
 - [moar cheese :3](https://esolangs.org/wiki/moar_cheese_:3) ([code](../src/esolangs/languages/moar_cheese_3/interpreter.py))

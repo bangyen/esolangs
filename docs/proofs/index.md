@@ -259,6 +259,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   `test_schemes.py` records this exception.
 - Thue: Makes the table its starting state and rewrites every adjacent pair down
   to one per input; [every order of the rewrites](thue-order.md) answers alike.
+- Trill Gag: Keeps one cell per row, reached by the sum of the inputs' weights;
+  an ignored input's weight still moves the pointer.
 - Turing Code: Lays the table on the tape and halves it with one sweep per
   input. An ignored input is erased unread behind a `3` cell.
 - Unlambda: Lists the outputs, one element for up to four rows, and each read drops
@@ -413,6 +415,7 @@ alone.
 | Suffolk | linear lookup | a sweep counts down from the row, from its place in a quarter of the rows, or from a signed sum the table is a function of; a small state machine is walked a pass an input; a flag from the last byte suppresses incomplete records | linear in characters | proved | linear in commands | poly n in bits |
 | Taglate | linear lookup | one loop halves the packed leaves by an input a lap; the last inputs shift the remaining leaf to its answer bit; a table of at most 39 subtables a level races a loop that drops the state's count of cells from the level's own | linear in characters | proved | linear in commands | linear in bits |
 | Thue | linear lookup | the table is the starting state, a symbol for up to eight rows, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the first letter left is the answer; an ignored input's digit is deleted; several rewrites may be possible at once but none overlap and one line at most waits to be read, so the language's random choice cannot change the answer; a table few states answer is walked instead, two rules a state | linear in characters | proved | linear in rewrites | linear in bits |
+| Trill Gag | parameterized lookup | the inputs are queue items 0 or 4; a 4 copies its weight from a band holding one copy for each count of earlier 1s; the weights then move the pointer over odd zeros to the row's entry at C + 12 sum(m_i x_i), m odd and superincreasing; the entry, 4 or 5, read alone 2 past a multiple of 12, repeats as [4] or [4, 0] a lap on even values fixed mod 12 (4 at 8, 0 at 2, 4, 6, 10), never reading an entry or an odd value | linear in characters | proved | linear in commands | linear in bits |
 | Trml | tree | a rule a row that answers 1 and a default; where shorter, the bits follow a prefix tree of nodes over one bit, or over two or three above as many levels of one, whose root keeps one child or half per bit, a repeated subtree a one-character name expanded at the root, or a state machine walks them by one rule a move; a first rule may reorder the bits once, into one of a fixed list of orders | linear in characters | proved | poly n in steps | linear in bits |
 | Tubes | linear lookup | a junction of the code holds two entries, or row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read; a table few states answer is walked, the pointer's lane being the state and the memory pointer the count | linear in cells | proved | linear in commands | T log T in bits |
 | Turing Code | parameterized lookup | every input is a 1 or 2 cell on the tape; R erases the leftmost unread one and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print | linear in characters | proved | linear in steps | linear in bits |
@@ -474,7 +477,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 96 theoretical totality arguments and
+Accordingly, this ledger records 97 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->

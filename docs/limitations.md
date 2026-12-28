@@ -482,7 +482,7 @@ shared routes over a larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 101 languages.
+The collection has 102 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
