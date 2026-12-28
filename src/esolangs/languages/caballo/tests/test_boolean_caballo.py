@@ -3,7 +3,7 @@
 import pytest
 
 import esolangs
-from esolangs.languages.caballo.generator import segment_lookup, walk
+from esolangs.languages.caballo.generator import looped_lookup, segment_lookup, walk
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -60,6 +60,25 @@ def test_the_segment_lookup_answers_with_inputs_ignored_anywhere() -> None:
             stdin = esolangs.encode_inputs("Caballo", [int(c) for c in f"{row:0{n}b}"])
             output = esolangs.run("Caballo", program, stdin=stdin).unwrap().output
             assert esolangs.read_answer("Caballo", output) == table[row], (n, row)
+
+
+def test_the_looped_lookup_answers_after_ignored_inputs() -> None:
+    """The fold's loops, the segment number's too, after a popped first input."""
+    import random
+
+    rng = random.Random(24)
+    small = "".join(rng.choice("01") for _ in range(1 << 12))
+    for n, first in ((6, 0), (13, 1)):
+        table = "".join(small[row % (1 << (n - first))] for row in range(1 << n))
+        program = looped_lookup(table)
+        assert program is not None
+        assert ("qiii[d2[d3ii3]" in program) == (n == 13)
+        for row in rng.sample(range(1 << n), 12):
+            stdin = esolangs.encode_inputs("Caballo", [int(c) for c in f"{row:0{n}b}"])
+            output = esolangs.run("Caballo", program, stdin=stdin).unwrap().output
+            assert esolangs.read_answer("Caballo", output) == table[row], (n, row)
+    assert looped_lookup("0110" * 4) is not None
+    assert looped_lookup("01011010" * 2) is None
 
 
 def test_walks_answer_with_inputs_ignored() -> None:

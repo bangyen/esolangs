@@ -12,7 +12,7 @@ workspace = 13
 
 [proof_status]
 labels = ["tree"]
-qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it) and `(p+dp-)` (keeps a 0 and pops it) build a tree whose leaves are the empty stack or a 1; where shorter, a lookup folds the inputs into a segment and a row r by Horner's rule, pushes that segment of the table as runs of ones and passes r rows in a loop, or sums the inputs at weights of either sign and walks the runs of the answers by that sum, `(i+-)` beside n pops making the weight an answer; a table few states answer is walked instead, one loop round an input mapping the state on top"
+qualification = "the inputs are the initial stack; selectors `dp` (keeps a 1 and pops it) and `(p+dp-)` (keeps a 0 and pops it) build a tree whose leaves are the empty stack or a 1; where shorter, a lookup folds the inputs into a segment and a row r by Horner's rule, pushes that segment of the table as runs of ones and passes r rows in a loop (where the used inputs are the last ones, one counted loop runs the Horner step), or sums the inputs at weights of either sign and walks the runs of the answers by that sum, `(i+-)` beside n pops making the weight an answer; a table few states answer is walked instead, one loop round an input mapping the state on top"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 29, "5" = 29, "6" = 41, "7" = 41 }, source_units = 40 }
@@ -50,7 +50,7 @@ archive_context = { audited = "2026-10-30" }
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10466, after = 4817, unit = "chars" }
+source = { before = 10466, after = 4731, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -58,7 +58,7 @@ seed = 1
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.caballo.generator:caballo_request"
-notes = "A segment of 256 rows is pushed as its runs of ones, q a zero and i a one, and r rounds of one loop pass r rows; a swap a run of eight brings r back over them, 1.06 chars a row. It replaces runs of row pairs forked at each change, 2.5 a row, which wins no table beside it. Three random tables at n=12: 10,452, 10,525, 10,490 -> 4,815, 4,811, 4,810; n=14: 0.45; 12 benchmark tables 0.891. Segments of 128 and 512 rows: 4,981 and 4,717; a run holds a segment of stacks at once."
+notes = "A segment of 256 rows is pushed as its runs of ones, q a zero and i a one, and r rounds of one loop pass r rows; a swap a run of eight brings r back over them, 1.06 chars a row. It replaces runs of row pairs forked at each change, 2.5 a row, which wins no table beside it. Three random tables at n=12: 10,452, 10,525, 10,490 -> 4,815, 4,811, 4,810; n=14: 0.45; 12 benchmark tables 0.891. Segments of 128 and 512 rows: 4,981 and 4,717; a run holds a segment of stacks at once. This table took 4,817 chars before the looped lookup."
 
 [interpreter_ablations]
 archive_refs = [
@@ -84,7 +84,7 @@ construction = "esolangs.languages.caballo.generator:caballo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1370
+size = 1297
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.caballo.generator:caballo_request"
@@ -130,3 +130,17 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.caballo.generator:caballo_request"
 notes = "A table few states answer is walked: a loop over a count of the inputs left maps the state by the next input. n=10 parity: 178 chars as a sum of the inputs, 81 walked. The first walk raced state numberings, shifts and runs of equal targets for 64; none cleared 10% over the 12 benchmark tables."
+
+[ablations.looped_lookup]
+kind = "replay"
+baseline_revision = "e4c93df0a436edb59a27b875a35f3a65ad57a829"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1370, after = 1297, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+seed = 1
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.caballo.generator:caballo_request"
+notes = "The segment lookup wrote its Horner fold out, 15 chars an input ([d3ii3](p+dp-)2). Now a count pushed on top runs one step a round: q, low - 1 i's, then [d3[d4ii4](p+dp-)2](p+dp-) takes [c, h, a, b, ...] to [c - 1, h, 2a + b, ...] and drops the count at 0; the segment number folds the same way where that is shorter (from 3 of its inputs). It needs the used inputs to be the last ones, leading ignored ones popped, and races the others. Characters: 0.878 on 48 random tables at n=8, all shorter (480 -> 421); 0.947 on 12 at n=10, 0.982 on three at n=12, 0.994 at n=14; 0.978 over the 12 benchmark tables (12 of 36 shorter); guard programs at n=5..12 none longer. The loop adds one stack a round that the filter drops, so execution and workspace stay linear."

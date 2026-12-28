@@ -8,13 +8,15 @@ pops what is left (``p`` per level); a node whose halves agree pops its input
 untested.
 
 Where shorter, :func:`segment_lookup` stores the table a character a row (n=12
-random 10,452 -> 4,815 chars, 2026-12-26), :func:`summed_lookup` the runs by a
-sum of the inputs at weights of either sign (``a < b`` on six bits each 4,822 ->
-407 chars, 2026-12-26), and :func:`walk` walks a table few states answer.
+random 10,452 -> 4,815 chars, 2026-12-26), :func:`looped_lookup` the same with
+its fold one counted loop (random n=8 0.878, 2026-12-27), :func:`summed_lookup`
+the runs by a sum of the inputs at weights of either sign (``a < b`` on six bits
+each 4,822 -> 407 chars, 2026-12-26), and :func:`walk` walks a table few states
+answer.
 
 Size:
     O(T), about 1.1 chars a row (the segments); n=10 and: 70 chars,
-    n=10 random 1847: 1,370 chars, n=10 parity walked: 81 chars.
+    n=10 random 1847: 1,297 chars, n=10 parity walked: 81 chars.
 """
 
 from collections.abc import Sequence
@@ -102,7 +104,6 @@ def segment_lookup(truth_table: str) -> str | None:
         return None
     table = read_at(truth_table, kept, n)
     low = min(_LOW, len(kept) - 1)
-    size = 1 << low
     fold = ""
     for i in range(n):
         if i < kept[0]:
@@ -113,6 +114,15 @@ def segment_lookup(truth_table: str) -> str | None:
             fold += "2"
         else:
             fold += f"[d3ii3]{_ZERO}2" if i in kept else "3p2"
+    return _count_down(f"{fold}2", table, low, n)
+
+
+def _count_down(fold: str, table: str, low: int, n: int) -> str:
+    """Walk ``h`` to its segment of ``table``, pass ``r`` rows and answer.
+
+    ``fold`` leaves ``r`` on top of ``h``, the last ``low`` inputs in ``r``.
+    """
+    size = 1 << low
     *segments, last = (
         _ZERO + _segment(table[at : at + size]) for at in range(0, len(table), size)
     )
@@ -120,8 +130,31 @@ def segment_lookup(truth_table: str) -> str | None:
     # At most ``size`` runs are left under the one on top.
     pops = 1 << low // 2
     clear = f"q{'i' * (2 * size // pops)}[d{'2p' * pops}]{_ZERO}"
-    row = f"{fold}2{walk}{')' * len(segments)}[d2(d2+p+dp-)]{_ZERO}"
+    row = f"{fold}{walk}{')' * len(segments)}[d2(d2+p+dp-)]{_ZERO}"
     return _finish(f"{row}d{clear}", n)
+
+
+def looped_lookup(truth_table: str) -> str | None:
+    """Fold the inputs into ``h`` and ``r`` by one counted loop, then count down.
+
+    :func:`segment_lookup` writes a Horner step out per input.  Here a count
+    ``c`` pushed on top runs one step a round: ``[d3[d4ii4](p+dp-)2](p+dp-)``
+    takes ``[c, h, a, b, ...]`` to ``[c - 1, h, 2a + b, ...]``, ``a`` the
+    sum so far, and drops the count at 0.  ``h`` folds the same way, one swap
+    shallower, where that is shorter than its steps written out.  Leading
+    ignored inputs are popped; the kept inputs must be every input after them.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    if len(kept) < 2 or kept != list(range(kept[0], n)):
+        return None
+    low = min(_LOW, len(kept) - 1)
+    high = len(kept) - low
+    written = f"[d2ii2]{_ZERO}" * (high - 1)
+    looped = f"q{'i' * (high - 1)}[d2[d3ii3]{_ZERO}]{_ZERO}" if high > 1 else ""
+    fold = "p" * kept[0] + min(written, looped, key=len)
+    fold += f"q{'i' * (low - 1)}[d3[d4ii4]{_ZERO}2]{_ZERO}"
+    return _count_down(fold, read_at(truth_table, kept, n), low, n)
 
 
 def _add(k: int) -> str:
@@ -185,9 +218,14 @@ def walk(truth_table: str) -> str | None:
 
 
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit the shortest of the tree, the two lookups and the walk."""
+    """Emit the shortest of the tree, the three lookups and the walk."""
     table = request.table
     if len(set(table)) == 1:
         return caballo(table)
-    others = segment_lookup(table), summed_lookup(table), walk(table)
+    others = (
+        segment_lookup(table),
+        summed_lookup(table),
+        walk(table),
+        looped_lookup(table),
+    )
     return min([caballo(table), *filter(None, others)], key=len)
