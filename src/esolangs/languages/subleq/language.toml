@@ -6,7 +6,7 @@ backlinks = 82
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a digit a row, the load pointed at it, or 32 rows a literal, the row number read by one loop, divided by 32 for the literal and the rest counting the doublings that bring the row's bit to the sign; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, or a state machine looped over the inputs"
+qualification = "a digit a row, the load pointed at it, or 32 rows a literal, the row number read by one loop, divided by 32 for the literal and the rest counting the doublings that bring the row's bit to the sign, or the table one fraction p/q of odd q in unbounded cells, the row's bit the last of 2^n - 47 plus the row doublings mod q from a start that folds the first 2^n - 48 in; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, or a state machine looped over the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 8 }, source_units = 78 }
@@ -50,14 +50,53 @@ archive_context = { audited = "2026-10-20" }
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 1816, after = 1570, unit = "chars" }
+source = { before = 1816, after = 1360, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.subleq.generator:subleq_request"
-notes = "A literal holds 32 rows, and one loop of six instructions reads the row number whole; taking 32 off until nothing is left steps the load to the literal, and what is left counts the doublings. It replaces the same literals with each input weighed by a cell and three instructions. Three random tables: 0.686 at n = 8, 0.735 at n = 10, 0.865 at n = 12, 0.95 at n = 14; the 12 benchmark tables 0.900, 0.878 and 0.914, four shorter and none longer. A digit a row pair took 4,488."
+notes = "A literal holds 32 rows, and one loop of six instructions reads the row number whole; taking 32 off until nothing is left steps the load to the literal, and what is left counts the doublings. It replaces the same literals with each input weighed by a cell and three instructions. Three random tables: 0.686 at n = 8, 0.735 at n = 10, 0.865 at n = 12, 0.95 at n = 14; the 12 benchmark tables 0.900, 0.878 and 0.914, four shorter and none longer. A digit a row pair took 4,488. Since 2026-12-28 the read loop reads into the spare, four instructions (read_into_spare_20261228), and the table can be one fraction (fraction_route_20261228): 1,570 -> 1,360."
+
+[ablations.fraction_route_20261228]
+kind = "replay"
+baseline_revision = "bc814cbb7b5211814b071472e8186bdd97d91489"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 287, after = 203, unit = "chars" }
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.subleq.generator:subleq_request"
+notes = "The table is one fraction p/q (_fraction), the simplest in [T/2^N, (T+1)/2^N) by continued fractions, the terms found a half at a time (half-gcd, each step checked and taken back where it overran: T log T generation work, where one division a term read x15 from n=12 to 14), row 0 its top digit; the read loop leaves the row count at 48 - N less the row, and each pass doubles v mod q until the count reaches 1, the last pass's branch the answer. No literal, divide loop or load. The odd q (a Stern-Brocot neighbour's mediant run where the simplest q is even) lets the start fold in the N - 48 passes beyond the row, p 2^-(N-48) mod q (fraction_start_fold_20261228). Cells are unbounded, an interpreter Decision; q runs to about N/2 bits on random tables, 4,855 digits on n=14 a > b. Rows take about 2N passes, where the packed lookup takes T/32. A balanced layout races the program without the fraction (subleq_balance_request): its one wide token sets the square's side alone, area T^2. Switched off alone, the other pieces on (full against without): random n=8 0.743 (48 of 48 shorter), n=10 0.820, n=12 0.869, n=14 0.891; 12 tables 0.940, 15 shorter; off, the guard's ignored-3 table at n=6 grows 45.1%. Witness off: 274. None longer on random n=5..14, the 12 tables or the guard. Control: q + 2 in the image fails 130 of random n=8's 256 rows. Prototype: notes/size-round-28/subleq/."
+
+[ablations.read_into_spare_20261228]
+kind = "replay"
+baseline_revision = "bc814cbb7b5211814b071472e8186bdd97d91489"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 544, after = 435, unit = "chars" }
+rows = [0, 341, 682, 1023]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.subleq.generator:subleq_request"
+notes = "The read loop of _packed and _fraction is four instructions, not six: the byte read into the spare, the row taken off it is positive, and the spare taken off the row leaves twice the row less the byte, as the doubling and the byte did. It replaces the old loop outright, a base change: no program on random n=5..14, the 12 tables or the guard is longer. Switched off alone, the other pieces on: random n=8 0.931, n=10 0.967, n=12 0.989, n=14 0.997; 12 tables 0.980, 17 shorter; off, the guard's ignored-5 table at n=6 grows 10.5%. Witness off: 450. Control: the byte cell, empty, taken off the row in place of the spare fails 140 of random n=8's 256 rows."
+
+[ablations.fraction_start_fold_20261228]
+kind = "replay"
+baseline_revision = "bc814cbb7b5211814b071472e8186bdd97d91489"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 1570, after = 1360, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.subleq.generator:subleq_request"
+notes = "The fraction's row count starts at 47 and v at p 2^-(N-48) mod q, so the N - 48 passes past the row are spent before the program runs, not by one instruction setting the count to minus the row; q is made odd for the inverse by a closed-form mediant, no search. Switched off alone (one instruction and any q): random n=8 0.963, n=10 0.982, n=12 0.994, n=14 0.998; 12 tables 0.991, two longer (product_bit n=12 +1.6%); off, the guard's ignored-3 table at n=6 grows 6.2%, so it stays by the guard. Witness off: 1,368. Control: the start folded for N - 49 passes fails 129 of random n=8's 256 rows."
 
 [audits]
 trick_prototype = 2026-11-03
@@ -78,7 +117,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 544
+size = 435
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.subleq.generator:subleq_request"
@@ -96,7 +135,9 @@ version = 3
 construction = "esolangs.languages.subleq.generator:subleq_request"
 
 [resource_evidence.execution]
-# A packed lookup steps to its literal, three instructions each: T/32 passes.
+# A packed lookup steps to its literal, three instructions each: T/32 passes;
+# the fraction doubles mod q at most 2T - 48 times a row, on cells of at most
+# about T bits.
 growth = "linear"
 unit = "steps"
 

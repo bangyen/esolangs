@@ -22,6 +22,7 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "packed rows": ("_packed", ...),
+    "fraction": ("_fraction", ...),
     "state walk": ("unbroken_walks", ()),
     "summed reads": ("subleq_summed", None),
 }
