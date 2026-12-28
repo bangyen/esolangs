@@ -6,14 +6,14 @@ inputs as ``a`` (0) and ``b`` (1).  Few ones take a rule each, which turns
 that row's letters into a 1 (:func:`_row_rules`).
 
 Otherwise the rules make a row number: the data are the inputs, a cursor
-``>``, and the table as ``qA`` (0) and ``qB`` (1).  For ``0110`` on inputs 1,
-0 they take the data from ``ba>qAqBqBqA`` through
+``>``, and the table as ``a`` (0) and ``B`` (1).  For ``0110`` on inputs 1,
+0 they take the data from ``ba>aBBa`` through
 
-    a*a>qAqBqBqA     /b/a*/      a 1 becomes a and a star
-    aa**>qAqBqBqA    /*a/a**/    a star doubles as it passes an a
-    **>qAqBqBqA      /a//        the a's go: row 2 is two stars
-    >qBqA            sweeps      each star deletes the entry at the cursor
-    1                decode      the entry at the cursor is its digit
+    a*a>aBBa     /b/a*/      a 1 becomes a and a star
+    aa**>aBBa    /*a/a**/    a star doubles as it passes an a: row 2
+    aa>Ba        sweeps      each star deletes the entry at the cursor
+    1            decode      the entry at the cursor is its digit, and the
+                             a's go with the other entries
 
 A subtable spelled in two parents gets a one-character symbol and a
 ``/s/halves/`` rule ahead of the rest (:func:`_shared`); those rules grow
@@ -24,18 +24,19 @@ the input letters as a rule pattern that cannot match their literal answer.
 Where few weighted sums of the inputs decide the table, the number of ones
 if it is symmetric, each set input leaves its weight in stars, and the same
 sweeps index the answers by the sum (:func:`_counted`; the first half's count
-above the second's, twelve inputs: 324 -> 117 chars, 2026-12-26).  A negative
-weight's
-stars are a clear input's.
+above the second's, twelve inputs: 324 -> 117 chars, 2026-12-26; 88 since).
+A negative weight's stars are a clear input's.  A count's entries are ``A``
+and ``B``: its own rules delete the input letters.
 
 Size:
     (n + 5)k + n + 9 chars for k ones, where they are few.
     Otherwise O(T) chars: run sweeps expand from one fixed macro
     ([ablations.sweep_macro_runs_20261102]), nested rules spell the run
     ([ablations.nested_runs]) and shared subtables shrink the table
-    ([ablations.shared_subtables]); n=10 random
-    1847: 499 chars, n=12 random 1847: 1,271 chars, n=14 random 1847:
-    3,339 chars.  Ten-input parity takes 118.
+    ([ablations.shared_subtables]), entries take one character each
+    ([ablations.one_character_entries_20261227]); n=10 random
+    1847: 481 chars, n=12 random 1847: 1,251 chars, n=14 random 1847:
+    3,313 chars.  Ten-input parity takes 101.
     Constants: n + 4 chars and three commands.
 
 Decisions:
@@ -68,15 +69,43 @@ from esolangs.languages.slashes.descriptor import PAIR
 
 #: Binary to unary, most significant bit first: the row as that many ``*``.
 _UNARY = "/b/a*//*a/a**//a//"
-#: One sweep: a star deletes a ``qA`` at the cursor, then one deletes a
-#: ``qB``.  The pattern's ``\>`` keeps this sweep from rewriting later ones:
-#: unescaped, they become ``/>/>/`` and every non-constant row through n=2
-#: hangs (60 of 72).
-_SWEEP = "/*\\>qA/>//*\\>qB/>/"
-#: Quoting preserves the backslash that shields later sweep patterns.
-_SWEEP_DEF = "/S/" + _SWEEP.replace("\\", "\\\\").replace("/", "\\/") + "/"
-#: The entry at the cursor becomes its digit, then the others go.
-_DECODE = "/>qA/0//>qB/1//qA///qB//"
+#: One-character entries: a lookup's are ``a`` (0), the input letter, so the
+#: decode's ``/a//`` deletes the inputs the unary leaves too, and ``B`` (1); a
+#: count's are ``A`` and ``B``, as its own rules delete the letters.  The
+#: subtables are planned for one-character and for two-character entries, and
+#: the shorter kept (:func:`_shared`).
+_SHORT_ENTRIES = True
+
+
+def _entries(*, counted: bool = False) -> tuple[str, str]:
+    """Return the entries for 0 and 1."""
+    if not _SHORT_ENTRIES:
+        return "qA", "qB"
+    return ("A" if counted else "a"), "B"
+
+
+def _sweep(entries: tuple[str, str]) -> str:
+    r"""Return one sweep: a star deletes a 0 entry at the cursor, then one a 1.
+
+    The pattern's ``\>`` keeps this sweep from rewriting later ones:
+    unescaped, they become ``/>/>/`` and every non-constant row through n=2
+    hangs (60 of 72).
+    """
+    zero, one = entries
+    return f"/*\\>{zero}/>//*\\>{one}/>/"
+
+
+def _decode(entries: tuple[str, str]) -> str:
+    """Return the decode: the entry at the cursor becomes its digit, the rest go."""
+    zero, one = entries
+    return f"/>{zero}/0//>{one}/1//{zero}///{one}//"
+
+
+def _unary(entries: tuple[str, str]) -> str:
+    """Return the unary rules, less their ``/a//`` where the decode has it."""
+    return _UNARY.removesuffix("/a//") if "a" in entries else _UNARY
+
+
 #: Deletes an ignored input's ``X``-marked bit before the unary sweep reads it.
 _IGNORE = "/Xa///Xb//"
 
@@ -111,16 +140,18 @@ def _sweeps(bits: str) -> int:
     return 1 + bits.count("10", 0, len(bits) - 1) if len(bits) > 1 else 0
 
 
-def _sweep_rules(bits: str) -> tuple[str, str]:
+def _sweep_rules(bits: str, sweep: str) -> tuple[str, str]:
     """Return the rules to lead with and the sweeps, repeated or by a macro."""
     count = _sweeps(bits)
-    repeated = "", _SWEEP * count
-    return min(repeated, _macro(count), key=lambda pair: len(pair[0] + pair[1]))
+    repeated = "", sweep * count
+    return min(repeated, _macro(count, sweep), key=lambda pair: len(pair[0] + pair[1]))
 
 
-def _macro(count: int) -> tuple[str, str]:
+def _macro(count: int, sweep: str) -> tuple[str, str]:
     rules, run = _run(count)
-    return rules, _SWEEP_DEF + run
+    # Quoting preserves the backslash that shields later sweep patterns.
+    quoted = sweep.replace("\\", "\\\\").replace("/", "\\/")
+    return rules, f"/S/{quoted}/" + run
 
 
 #: Symbols for a run's rules: characters no other rule, slot or entry uses.
@@ -177,12 +208,13 @@ def _layout(truth_table: str) -> TemplateLayout:
     ]
     layouts = [_row_rules(truth_table, n), *map(_rows, lookups)]
     best = min(filter(None, layouts), key=lambda layout: len(layout.source))
-    # An entry is two characters, so a longer table is not written out.
+    # A table of entries longer than the best program is not written out.
+    width = len(_entries(counted=True)[0])
     counts = [
         _counted(weighed)
         for lookup in lookups
         for weighed in signed_lookups(lookup)
-        if 2 * len(weighed.table) < len(best.source)
+        if width * len(weighed.table) < len(best.source)
     ]
     return min([best, *counts], key=lambda layout: len(layout.source))
 
@@ -200,14 +232,15 @@ def _counted(weighed: WeightedLookup) -> TemplateLayout:
     any weight but the commonest is marked and rewritten before it too.
     """
     weights, outputs = weighed
-    table = "".join("qA" if bit == "0" else "qB" for bit in outputs)
+    entries = _entries(counted=True)
+    table = "".join(entries[int(bit)] for bit in outputs)
     ignore = _IGNORE if 0 in weights else ""
     plain, *marked = sorted({*weights} - {0}, key=weights.count, reverse=True)
     marks = {0: "X", plain: "", **dict(zip(marked, _SYMBOLS, strict=False))}
     marked_rules = "".join(_stars(marks[weight], weight) for weight in marked)
     count = _stars("", plain)
-    lead, sweeps = _sweep_rules(outputs)
-    rules = lead + ignore + marked_rules + count + sweeps + _DECODE
+    lead, sweeps = _sweep_rules(outputs, _sweep(entries))
+    rules = lead + ignore + marked_rules + count + sweeps + _decode(entries)
     slots: list[TemplateToken] = []
     for weight in weights:
         slots += [marks[weight], _INPUT] if marks[weight] else [_INPUT]
@@ -221,7 +254,21 @@ _IDEOGRAPHS = range(0x4E00, 0xA000)
 
 
 def _shared(bits: str) -> tuple[str, str]:
-    """Expansion rules and the table they grow from.
+    """Expansion rules and the table they grow from, in the current entries.
+
+    One-character entries race two plans: subtables chosen for those entries,
+    and those chosen as if each entry took two characters, with two-character
+    ``qa`` written ``a`` after; ties keep the first.
+    """
+    if not _SHORT_ENTRIES:
+        return _shared_plan(bits, ("qA", "qB"))
+    plans = [_shared_plan(bits, ("a", "B")), _shared_plan(bits, ("qa", "qB"))]
+    plans[1] = (plans[1][0].replace("q", ""), plans[1][1].replace("q", ""))
+    return min(plans, key=lambda pair: len(pair[0]) + len(pair[1]))
+
+
+def _shared_plan(bits: str, leaves: tuple[str, str]) -> tuple[str, str]:
+    """Expansion rules and the table they grow from, with entries ``leaves``.
 
     A subtable spelled in two parents' halves gets a symbol and a
     ``/s/halves/`` rule once its spelling outweighs the rule; parents come
@@ -241,7 +288,7 @@ def _shared(bits: str) -> tuple[str, str]:
                 halves[(d, node)] = pair
                 for half in pair:
                     uses[half] = uses.get(half, 0) + 1
-    text = {(last, leaf): ("qA", "qB")[leaf] for leaf in ids[last]}
+    text = {(last, leaf): leaves[leaf] for leaf in ids[last]}
     rules: list[str] = []
     symbols = chain(_SYMBOLS, map(chr, _IDEOGRAPHS))
     for key in sorted(halves, reverse=True):  # deepest level first
@@ -257,7 +304,7 @@ def _shared(bits: str) -> tuple[str, str]:
             spelled = symbol
         text[key] = spelled
     shared = "".join(reversed(rules)), text[(0, ids[0][0])]
-    literal = "", "".join(("qA", "qB")[int(bit)] for bit in bits)
+    literal = "", "".join(leaves[int(bit)] for bit in bits)
     return min(
         shared, literal, _sixes(bits), key=lambda pair: len(pair[0]) + len(pair[1])
     )
@@ -275,7 +322,7 @@ def _sixes(bits: str) -> tuple[str, str]:
     twos = [run[:2] for run in dict.fromkeys(threes)]
     # Latin-1 letters follow, so every name fits in eight bits.
     symbols = chain(_SYMBOLS, map(chr, range(0xC0, 0x100)))
-    names = {"0": "qA", "1": "qB"}
+    names = dict(zip("01", _entries(), strict=True))
     names |= zip(dict.fromkeys(runs + threes + twos), symbols, strict=False)
     rules = ""
     for run, name in names.items():
@@ -287,10 +334,12 @@ def _sixes(bits: str) -> tuple[str, str]:
 
 def _rows(lookup: WeightedLookup) -> TemplateLayout:
     weights, bits = lookup
+    entries = _entries()
     expand, table = _shared(bits)
     prefix = _IGNORE if 0 in weights else ""
-    rules, sweeps = _sweep_rules(bits)
-    parts: list[TemplateToken] = [rules + expand + prefix + _UNARY + sweeps + _DECODE]
+    rules, sweeps = _sweep_rules(bits, _sweep(entries))
+    head = rules + expand + prefix + _unary(entries)
+    parts: list[TemplateToken] = [head + sweeps + _decode(entries)]
     for weight in weights:
         if not weight:
             parts.append("X")

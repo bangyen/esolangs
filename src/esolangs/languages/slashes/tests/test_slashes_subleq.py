@@ -11,8 +11,9 @@ from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.exceptions import TemplateError
 from esolangs.languages.slashes import interpreter as native
 from esolangs.languages.slashes.generator import (
-    _DECODE,
-    _UNARY,
+    _decode,
+    _entries,
+    _unary,
     slashes,
 )
 from esolangs.languages.slashes.tests.template_shape import _is_unfilled_template
@@ -142,9 +143,12 @@ def test_slashes_literal_dollar_and_serialized_template() -> None:
 def test_slashes_template_recognition_rejects_noncanonical_tails(
     subtests: pytest.Subtests,
 ) -> None:
-    for tail in ["$", ">qAqB", "x>qAqB", "$>qAq", "$>qAqZ", "$>qA"]:
+    zero, one = entries = _entries()
+    pair = zero + one
+    tails = ["$", ">" + pair, "x>" + pair, "$>" + pair + "q", "$>" + pair + "Z"]
+    for tail in [*tails, "$>" + zero]:
         with subtests.test(tail=tail):
-            assert not _is_unfilled_template(_UNARY + _DECODE + tail)
+            assert not _is_unfilled_template(_unary(entries) + _decode(entries) + tail)
 
 
 def test_slashes_template_recognition_rejects_changed_prefix() -> None:

@@ -13,13 +13,13 @@ def plain(table: str) -> str:
 
 
 def _literal(bits: str) -> tuple[str, str]:
-    return "", "".join(("qA", "qB")[int(bit)] for bit in bits)
+    from esolangs.languages.slashes.generator import _entries
+
+    return "", "".join(_entries()[int(bit)] for bit in bits)
 
 
-def _repeated(count: int) -> tuple[str, str]:
-    from esolangs.languages.slashes.generator import _SWEEP
-
-    return "", _SWEEP * count
+def _repeated(count: int, sweep: str) -> tuple[str, str]:
+    return "", sweep * count
 
 
 ROUTES: dict[str, tuple[str, object]] = {
@@ -32,4 +32,5 @@ ROUTES: dict[str, tuple[str, object]] = {
     "shared subtrees": ("_shared", _literal),
     "six-entry names": ("_sixes", _literal),
     "signed weights": ("signed_lookups", []),
+    "one-character entries": ("_SHORT_ENTRIES", False),
 }

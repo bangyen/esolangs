@@ -4,15 +4,17 @@ import re
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.slashes.generator import (
-    _DECODE,
     _DROP_INPUTS,
     _IDEOGRAPHS,
     _IGNORE,
     _RUNS,
     _SYMBOLS,
-    _UNARY,
+    _decode,
+    _entries,
     _shared,
+    _sweep,
     _sweep_rules,
+    _unary,
 )
 
 
@@ -48,7 +50,8 @@ def _is_unfilled_template(code: str) -> bool:
         pattern = rf"(?:/[ab]{{{len(row[1])}}}0/1/)+"
         return TEMPLATE_CHAR in row[1] and re.fullmatch(pattern, rules) is not None
     # Run and shared-subtable rules lead; check the literal they grow.
-    _rules, delimiter, data = _expand(code)[0].partition(_DECODE)
+    zero, one = _entries()
+    _rules, delimiter, data = _expand(code)[0].partition(_decode((zero, one)))
     slots, cursor, table = data.partition(">")
     if (
         not delimiter
@@ -57,13 +60,13 @@ def _is_unfilled_template(code: str) -> bool:
         or not re.fullmatch(r"(?:X?[$ab])+", slots)
     ):
         return False
-    if not re.fullmatch(r"(?:q[AB])*", table):
+    if not re.fullmatch(f"(?:{zero}|{one})*", table):
         return False
     # Constant tables use the native literal form.
     read = len(slots) - 2 * slots.count("X")
-    if read <= 0 or len(table) != 2 << read:
+    if read <= 0 or len(table) != len(zero) << read:
         return False
-    bits = table.replace("qA", "0").replace("qB", "1")
+    bits = table.replace(zero, "0").replace(one, "1")
     # Every bit is the slots' table's, so the whole source is its own rebuild.
     return code == _rows_source(bits, slots)
 
@@ -72,5 +75,7 @@ def _rows_source(bits: str, slots: str) -> str:
     """Rebuild the program for ``bits`` around ``slots``."""
     rules, root = _shared(bits)
     head = _IGNORE if "X" in slots else ""
-    lead, sweeps = _sweep_rules(bits)
-    return lead + rules + head + _UNARY + sweeps + _DECODE + slots + ">" + root
+    entries = _entries()
+    lead, sweeps = _sweep_rules(bits, _sweep(entries))
+    tail = _unary(entries) + sweeps + _decode(entries)
+    return lead + rules + head + tail + slots + ">" + root
