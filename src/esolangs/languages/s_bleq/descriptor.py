@@ -11,7 +11,7 @@ from esolangs.runtime._definition import RuntimeSpec
 
 
 def _backend() -> BackendDefinition:
-    from esolangs.generation.requests import GenerationRequest
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
     from esolangs.generation.wrap import wrap_grid
     from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
@@ -23,6 +23,9 @@ def _backend() -> BackendDefinition:
         ),
         layout=SourceLayout(
             wrap=wrap_grid,
+            balance=OperationRef[BalanceRequest, Program](
+                "esolangs.languages.s_bleq.generator", "s_bleq_balance_request"
+            ),
         ),
         # Ships a stored table where shorter, which shares no repeated block.
         shape=Shape.REDUCING,

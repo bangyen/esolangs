@@ -7,7 +7,7 @@ admitted = 2026-08-12T17:01:43-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a digit a row, the load pointed at the row's, or 32 rows a literal, the row number read by one loop, divided by 32 for the literal and the rest counting the doublings that bring the row's bit to the sign; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, each class of interchangeable inputs counted in its own cell and tested class by class, or a state machine looped over the inputs"
+qualification = "a digit a row, the load pointed at the row's, or 32 rows a literal, the row number read by one loop, divided by 32 for the literal and the rest counting the doublings that bring the row's bit to the sign; or the table as one fraction whose binary digits the row's count of doublings brings to the sign, the simplest fraction by continued fractions in the table's interval, its halves or its quarters; where shorter, inputs summed at weights of either sign through a cell a weight and tested against each change of its outputs, each class of interchangeable inputs counted in its own cell and tested class by class, or a state machine looped over the inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 64 }
@@ -49,14 +49,39 @@ archive_context = { audited = "2026-10-20" }
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4527, after = 1591, unit = "chars" }
+source = { before = 4527, after = 1388, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
-notes = "A literal holds 32 rows, and one loop of five instructions reads the row number whole, where each input took three cells and two instructions. Taking 32 off until nothing is left steps the load to the literal, and what is left counts the doublings, so neither needs weights. Three random tables: 0.565 at n = 8, 0.410 at n = 10, 0.352 at n = 12; the 12 benchmark tables 0.832, 0.744 and 0.680, four shorter and none longer. With the inputs weighed one by one, 1,830. Replaces a digit a row pair, which no table wins beside it from n = 4 to 12. Sixteen rows a literal: 1,686."
+notes = "A literal holds 32 rows, and one loop of five instructions reads the row number whole, where each input took three cells and two instructions. Taking 32 off until nothing is left steps the load to the literal, and what is left counts the doublings, so neither needs weights. Three random tables: 0.565 at n = 8, 0.410 at n = 10, 0.352 at n = 12; the 12 benchmark tables 0.832, 0.744 and 0.680, four shorter and none longer. With the inputs weighed one by one, 1,830. Replaces a digit a row pair, which no table wins beside it from n = 4 to 12. Sixteen rows a literal: 1,686. The fraction route (fraction_20261228) replaced it on this witness on 2026-12-28 and is the after figure here."
+
+[ablations.fraction_20261228]
+kind = "replay"
+baseline_revision = "8e5590336b566b35ef628cb86e6556cea0f184b4"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 565, after = 462, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
+notes = "The table is one fraction p/q: row T-1-k reads binary digit k of 2^48 p/q mod 1. The read loop leaves row at 2^n+48 less the row; that many doublings of value = 2p-q (2v-q or 2v+q by its sign, the shipped shift code) bring the digit to the sign, so p is the fraction's numerator times 2^-48 mod an odd q. The fraction is the simplest in the table's dyadic interval, by continued fractions (a rule), so on random tables a literal holds about T/2 bits for the packed route's T. Random n=8, 10, 12, 14: 0.758, 0.820, 0.868, 0.891 of shipped (47, 12, 3, 3 shorter); 12 tables 0.944, 13 shorter; guard n=5..12 0.906, 66 shorter; none longer. Switched off, guard random n=6 is 173 -> 243. Every row of the changed programs at n<=8 and 128 sampled at n=10, 12, 14 through generate: 0 wrong; v0+1 and an unfolded p fail rows (notes/size-round-28/s_bleq/build/rows_pkg.py)."
+
+[ablations.halves_quarters_20261228]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1 }
+source = { value = 233, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
+notes = "The fraction route tries the simplest fraction of the table's interval and of its two halves and four quarters, a fixed list, and keeps the shortest program with an odd q (2^-48 mod q needs one). Random n=8, 10, 12, 14: 0.910, 0.935, 0.909, 1.000 of the whole interval alone; 12 tables 0.992. It stays by the guard: switched off, product_bit n=6 is 174 -> 239 (the whole interval's q is even), which the generator test pins. This witness: 234 -> 233."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -80,7 +105,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 565
+size = 462
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
@@ -106,12 +131,14 @@ version = 3
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 
 [resource_evidence.execution]
-# A packed lookup steps to its literal, three instructions each: T/32 passes.
+# A packed lookup steps to its literal, three instructions each: T/32 passes;
+# a fraction doubles at most 2**n + 48 times, six instructions each.
 growth = "linear"
 unit = "instructions"
 
 [resource_evidence.workspace]
-# The image is the whole memory: O(T) digits plus O(n) code.
+# The image is the whole memory: O(T) digits plus O(n) code; a fraction's
+# value stays in [-q, q), q at most 2**(T+3).
 growth = "linear"
 unit = "bits"
 
