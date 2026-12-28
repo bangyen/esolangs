@@ -43,3 +43,29 @@ def test_five_row_atoms_flatten_a_chunk_of_nine_inputs(monkeypatch) -> None:
     # A row from each end of both chunks and atoms cut across a chunk's end.
     rows = [0, 1, 4, 5, 9, 10, 510, 511, 512, 513, 700, 1018, 1023]
     assert_saved_rows(language, artifact, table, rows)
+
+
+def test_two_row_atoms_answer_every_row_and_shorten(monkeypatch) -> None:
+    """Random n=8 ships the two-row atoms; every row answers, off is longer."""
+    table = named_table(8, "random 1847")
+    language = esolangs.Language("Stisp")
+    artifact = language.generate(table)
+    assert artifact.source.endswith("->m[$]")
+    assert_saved_rows(language, artifact, table, range(len(table)))
+    monkeypatch.setattr(generator, "TWO_ROW_ATOMS", False)
+    assert len(artifact.source) < len(stisp(table))
+
+
+def test_walk_catch_alls_answer_every_row_and_never_lengthen(monkeypatch) -> None:
+    """Parity and majority walk with catch-alls; switched off, no table shrinks."""
+    language = esolangs.Language("Stisp")
+    tables = [named_table(n, rule) for n in (5, 8) for rule in ("parity", "majority")]
+    on = []
+    for table in tables:
+        artifact = language.generate(table)
+        assert "x->" in artifact.source.split("(")[0]
+        assert_saved_rows(language, artifact, table, range(len(table)))
+        on.append(len(artifact.source))
+    monkeypatch.setattr(generator, "WALK_CATCH_ALLS", False)
+    off = [len(stisp(table)) for table in tables]
+    assert all(a < b for a, b in zip(on, off, strict=True))
