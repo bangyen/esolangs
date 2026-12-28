@@ -7,18 +7,18 @@ admitted = 2026-10-29T22:17:36-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each input walks the pointer 3 cells, and 3 a unit of its weight more on a 1, onto the answer of the weighted sum; a prefix may write one word of digits, each two rows as 0 to 3 `+`, for the suffix to address; a table few states answer walks them in one loop; also raced, a word of four rows a cell, each cell first `+++` (the queue 100) and then a fixed path of `+` and `-` whose queue, turned by `+-` 3 times plus 4 on the second last input's 1 and 2 on the last's, has the row's answer complemented at its front; dead cells are emptied by one fixed loop sequence"
+qualification = "each input walks the pointer 2 cells, and 2 a unit of its weight more on a 1, onto the answer of the weighted sum, every second cell; a prefix may write one word of digits, each two rows as 0 to 3 `+`, for the suffix to address; a table few states answer walks them in one loop; also raced, a word of four rows a cell, each cell first `+++` (the queue 100) and then a fixed path of `+` and `-` whose queue, turned by `+-` 3 times plus 4 on the second last input's 1 and 2 on the last's, has the row's answer complemented at its front, or first `++` (the queue 10), by one loop from four cells on, turned 3 times plus 2 and 7; dead cells are emptied by `[-]`, m `+`, m `-` and `[-]`, m the longest queue a cell holds past its leading 1s"
 
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 54, "1" = 60, "2" = 59, "3" = 65, "4" = 59, "5" = 65, "6" = 64, "7" = 70 }, source_units = 78 }
-"00001100" = { commands_by_row = { "0" = 51, "1" = 51, "2" = 57, "3" = 57, "4" = 59, "5" = 59, "6" = 65, "7" = 65 }, source_units = 73 }
-"00110110" = { commands_by_row = { "0" = 58, "1" = 64, "2" = 66, "3" = 72, "4" = 63, "5" = 69, "6" = 71, "7" = 77 }, source_units = 85 }
-"0110" = { commands_by_row = { "0" = 40, "1" = 46, "2" = 45, "3" = 51 }, source_units = 59 }
-"01101001" = { commands_by_row = { "0" = 52, "1" = 58, "2" = 57, "3" = 63, "4" = 57, "5" = 63, "6" = 62, "7" = 68 }, source_units = 76 }
-"0110100110010110" = { commands_by_row = { "0" = 66, "1" = 72, "2" = 71, "3" = 77, "4" = 71, "5" = 77, "6" = 76, "7" = 82, "8" = 71, "9" = 77, "10" = 76, "11" = 82, "12" = 76, "13" = 82, "14" = 81, "15" = 87 }, source_units = 95 }
-"1101001101101101" = { commands_by_row = { "0" = 104, "1" = 110, "2" = 101, "3" = 107, "4" = 112, "5" = 118, "6" = 109, "7" = 115, "8" = 101, "9" = 107, "10" = 98, "11" = 104, "12" = 109, "13" = 115, "14" = 106, "15" = 112 }, source_units = 136 }
-"11111110" = { commands_by_row = { "0" = 50, "1" = 56, "2" = 55, "3" = 61, "4" = 55, "5" = 61, "6" = 60, "7" = 66 }, source_units = 74 }
+"00000001" = { commands_by_row = { "0" = 50, "1" = 52, "2" = 54, "3" = 56, "4" = 54, "5" = 56, "6" = 58, "7" = 60 }, source_units = 68 }
+"00001100" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 49, "3" = 49, "4" = 53, "5" = 53, "6" = 55, "7" = 55 }, source_units = 63 }
+"00110110" = { commands_by_row = { "0" = 53, "1" = 55, "2" = 59, "3" = 61, "4" = 57, "5" = 59, "6" = 63, "7" = 65 }, source_units = 73 }
+"0110" = { commands_by_row = { "0" = 39, "1" = 41, "2" = 43, "3" = 45 }, source_units = 53 }
+"01101001" = { commands_by_row = { "0" = 48, "1" = 50, "2" = 52, "3" = 54, "4" = 52, "5" = 54, "6" = 56, "7" = 58 }, source_units = 66 }
+"0110100110010110" = { commands_by_row = { "0" = 59, "1" = 61, "2" = 63, "3" = 65, "4" = 63, "5" = 65, "6" = 67, "7" = 69, "8" = 63, "9" = 65, "10" = 67, "11" = 69, "12" = 67, "13" = 69, "14" = 71, "15" = 73 }, source_units = 81 }
+"1101001101101101" = { commands_by_row = { "0" = 79, "1" = 81, "2" = 85, "3" = 87, "4" = 91, "5" = 93, "6" = 97, "7" = 99, "8" = 85, "9" = 87, "10" = 91, "11" = 93, "12" = 97, "13" = 99, "14" = 103, "15" = 105 }, source_units = 113 }
+"11111110" = { commands_by_row = { "0" = 46, "1" = 48, "2" = 50, "3" = 52, "4" = 50, "5" = 52, "6" = 54, "7" = 56 }, source_units = 64 }
 
 [ablations]
 archive_refs = [
@@ -49,7 +49,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 95
+size = 81
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.qrain.generator:qrain_request"
@@ -67,7 +67,7 @@ unit = "commands"
 
 [resource_evidence.workspace]
 # A word is at most 12n cells of 4 bits (2^(k - 1) by suffix_bits), or of 7
-# bits at four rows a cell, prefix inputs fork, and the strip by place value
+# bits at four rows a cell (5 from the queue 10), prefix inputs fork, and the strip by place value
 # loses to it from n=6: O(n) bits.
 growth = "poly n"
 unit = "bits"
@@ -88,7 +88,7 @@ tests = [
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7227, after = 5070, unit = "chars" }
+source = { before = 7227, after = 4423, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -101,7 +101,7 @@ notes = "Every two digits had an empty cell before them for a read, a third of t
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9763, after = 5070, unit = "chars" }
+source = { before = 9763, after = 4423, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -114,7 +114,7 @@ notes = "A word held an answer a cell, 1.5 steps and half a + a row. A cell now 
 kind = "replay"
 baseline_revision = "e807cde5df1d3e20461dab21fd994cf58c651c62"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 171, after = 116, unit = "chars" }
+source = { before = 171, after = 96, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -126,7 +126,7 @@ notes = "The counted walk stepped 3 cells a read and 3 more on a 1 only when eve
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1628 }
+source = { unit = "chars", value = 1352 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -137,7 +137,7 @@ notes = "Prefix branches set the flags for one word. A shared suffix walks betwe
 [ablations.one_way_words]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1628, unit = "chars" }
+source = { value = 1352, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -148,7 +148,7 @@ notes = "Both arms of a prefix fork finish past the word's last flag, so the pro
 [ablations.wider_word_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1628, unit = "chars" }
+source = { value = 1352, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -160,7 +160,7 @@ notes = "suffix bits min(n-1, bl(3n)+1) from n=4 instead of min(n, bl(3n)-1): wo
 kind = "measurement"
 audited = 2026-12-27
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 5070 }
+source = { unit = "chars", value = 4423 }
 scale = 1
 rows = [0, 1365, 2730, 4095]
 budget = 30
@@ -171,10 +171,23 @@ notes = "Raced after the shipped routes, a word of four rows a cell: each cell i
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1628, unit = "chars" }
+source = { value = 1352, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.qrain.generator:qrain_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12 a strip of answers walked by place value is the base; each kept route switched off alone: a word of answers 0.540 (6 tables shorter), signed weights 0.870 (5), the state walk 0.739 (5). Gone, priced beside those: the shared flag tree with its complement 0.947, the walk over two numbers in step 0.969, a word of the zeros 0.999 and the split of a table 1.000."
+
+[ablations.ten_cells_two_tracks_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+audited = 2026-12-28
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1628, after = 1352, unit = "chars" }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.qrain.generator:qrain_request"
+notes = "Three pieces (size round 26). A second word of four rows a cell, raced after the first (lookup.TEN): each cell starts as the queue 10 (++), and from four cells on, past a fork, one loop +[+<+]-- from a 0 sentinel (++-) fills the word, raced against cell by cell; its book reads a row after 3 turns, 2 more on the second last input's 1 and 7 on the last's, 43 commands in all against 49. The start and turns are a constant searched once (start over 0/1 strings of length up to 6 reachable from 1, turns 0..15, books by breadth-first search to depth 10 on queues of up to 16 bits). Both setups' clears are one rule, [-] m+ m- [-], m the longest queue past its leading 1s: 4 here, 6 for 100, the shipped 18-command clear. The counted strip on two tracks, not three (a base change: never longer, 13m+23 characters, not 17m+21, over m interchangeable inputs). Random tables (scripts.plain_audit, 48/12/3/3) n=8 0.926, n=10 0.851, n=12 0.872, n=14 0.886; the 12 tables 0.918, 19 of 36 shorter; guard n=5..12 worst 1.000, none longer; byte-identical to the prototype on all of them. Each piece off alone, worst lengthening of a guard program (scripts.plain_audit.guard, n=5..12): the loop 1.075 (n=8), the 10 setup 1.142 (n=9), two tracks 1.262 (n=12). Rows through the public API: every row of the 124 changed programs at n=2..8 (15,944) and 128 sampled at each of n=10, 12 and 14, sparse tables included, 0 wrong, none leaving an input unread or reading EOF twice. Controls on all 1,024 rows: two book entries swapped 132 wrong, the sentinel a cell right 773, the 10 book read on 3/4/2 turns 454, the strip's last walk a pair short 512, a 0 entry written as 1 252. Prototype: notes/size-round-26/qrain/."

@@ -7,8 +7,10 @@ of its own; a 1 also moves left past the half of the word it rules out, whose
 cells the later reads may clear and use.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from itertools import pairwise
+from types import MappingProxyType
+from typing import NamedTuple
 
 from esolangs.generation.one_way import one_way_tree
 
@@ -84,53 +86,148 @@ def word_lookup(table: str, kept: Sequence[int], n: int) -> str:
     return f"{code}<{_CLEAR}+>{skips[-2]}{_READ_LAST}{',' * (n - 1 - kept[-1])}."
 
 
-#: Four rows a cell: every cell starts as the queue ``100`` (``+++``), from which
-#: ``+`` and ``-`` reach many queues in few commands.  A cell's rows are those of
-#: the last two inputs (a, b), and its row is the front after ``3 + 4a + 2b`` turns,
-#: complemented.  Each pattern of four answers (row ``ab`` = 00, 01, 10, 11) to
-#: the commands that turn ``100`` into a queue reading it: a constant, found once
-#: by breadth-first search (notes/size-round-15/qrain/design.py).  ``-`` acts
-#: only on queues that are not empty.
-_QUAD = {
-    "0000": "--",
-    "0001": "+-++",
-    "0010": "+-",
-    "0011": "+-+",
-    "0100": "-++-",
-    "0101": "-",
-    "0110": "-+",
-    "0111": "-+++++--",
-    "1000": "+++-",
-    "1001": "+",
-    "1010": "-+-",
-    "1011": "",
-    "1100": "++",
-    "1101": "-+++--",
-    "1110": "++++",
-    "1111": "---",
-}
-#: Turns before the first row, and the turns input a and b add on a 1.
-_FIRST_TURNS, _A_TURNS, _B_TURNS = 3, 4, 2
-#: Empty any queue a cell can hold (every ``_QUAD`` value and the empty one),
-#: never ``-`` on an empty queue: found once
-#: (notes/size-round-15/qrain/clear_search.py).
-_QUAD_CLEAR = "[-]++++++------[-]"
+class Setup(NamedTuple):
+    """A word of four rows a cell: how each cell starts, and how it is read.
+
+    Every cell starts as the queue ``start`` makes from an empty one, and a
+    pattern of four answers (row ``ab`` = 00, 01, 10, 11, of the last two
+    inputs a and b) is the commands ``book`` gives, which turn that queue into
+    one whose front, after ``first + a * a_turns + b * b_turns`` turns (``+-``),
+    is the row's answer complemented.  ``-`` acts only on queues that are not
+    empty.  ``loop``, where given, makes the start queue from ``1``, for
+    :func:`_prefill`'s loop.
+    """
+
+    start: str
+    loop: str | None
+    book: Mapping[str, str]
+    first: int
+    a_turns: int
+    b_turns: int
+
+    def queue(self, ops: str) -> str:
+        """Return the queue ``start`` then ``ops`` leave, ``0`` and ``1`` its bits."""
+        queue = ""
+        for op in self.start + ops:
+            front = "0" if queue[:1] == "1" else "1"
+            queue = queue + front if op == "+" else queue[1:]
+        return queue
+
+    @property
+    def clear(self) -> str:
+        """Empty any queue a cell can hold, never ``-`` on an empty queue.
+
+        ``[-]`` drops the leading 1s, leaving a 0 and at most ``m`` bits, ``m``
+        the most any start or ``book`` queue keeps; ``m`` ``+`` add 1s (the
+        front stays 0) and ``m`` ``-`` drop as many bits, so only 1s are left
+        for a last ``[-]``.
+        """
+        m = max(len(self.queue(ops).lstrip("1")) for ops in ("", *self.book.values()))
+        return f"[-]{'+' * m}{'-' * m}[-]"
 
 
-def quad_lookup(table: str, kept: Sequence[int], n: int, k: int) -> str:
+#: Every cell first ``+++``, the queue ``100``, read after 3 turns, 4 more on
+#: a's 1 and 2 more on b's: 0 to 8 commands a pattern, 49 in all, found once by
+#: breadth-first search (notes/size-round-15/qrain/design.py).
+HUNDRED = Setup(
+    start="+++",
+    loop=None,
+    book=MappingProxyType(
+        {
+            "0000": "--",
+            "0001": "+-++",
+            "0010": "+-",
+            "0011": "+-+",
+            "0100": "-++-",
+            "0101": "-",
+            "0110": "-+",
+            "0111": "-+++++--",
+            "1000": "+++-",
+            "1001": "+",
+            "1010": "-+-",
+            "1011": "",
+            "1100": "++",
+            "1101": "-+++--",
+            "1110": "++++",
+            "1111": "---",
+        }
+    ),
+    first=3,
+    a_turns=4,
+    b_turns=2,
+)
+#: Every cell first ``++``, the queue ``10``, read after 3 turns, 2 more on a's
+#: 1 and 7 more on b's: 0 to 5 commands a pattern, 43 in all.
+#:
+#: The start and the turns are a constant searched once
+#: (notes/size-round-26/qrain/setup_search.py, pick_setup.py): the start over
+#: every 0/1 string of length up to 6 that ``+`` and ``-`` reach from ``1``, the
+#: turns over 0..15, each book by breadth-first search to depth 10 on queues of
+#: up to 16 bits, ties to the first found, ``+`` before ``-``.  This setup
+#: prices least at n=8 (64 cells at the mean path, five clears, the turns and
+#: the prefill), as does it with a's and b's turns swapped.
+TEN = Setup(
+    start="++",
+    loop="+",
+    book=MappingProxyType(
+        {
+            "0000": "+-++",
+            "0001": "++-",
+            "0010": "-+++",
+            "0011": "+-",
+            "0100": "++-+",
+            "0101": "-",
+            "0110": "",
+            "0111": "-++",
+            "1000": "+",
+            "1001": "-+",
+            "1010": "-+-",
+            "1011": "+++",
+            "1100": "+++-",
+            "1101": "++",
+            "1110": "-+++-",
+            "1111": "--",
+        }
+    ),
+    first=3,
+    a_turns=2,
+    b_turns=7,
+)
+
+
+def _prefill(setup: Setup, lead: int, cells: int) -> str:
+    """Start the word's ``cells`` cells, right of ``lead`` cells.
+
+    Cell by cell, or where ``setup`` has a loop and it is shorter (from four
+    cells on, past a fork) by one: a ``0`` sentinel on the cell before the
+    word, a ``1`` on its last cell, and each pass makes the start queue and
+    steps left onto a cell ``+`` makes ``1``, until the sentinel, now ``01``,
+    ends it and ``--`` empties it.
+    """
+    one = f"{'>' * (lead + cells - 1)}{f'{setup.start}<' * (cells - 1)}{setup.start}"
+    one += "<" * lead
+    if setup.loop is None or not lead:
+        return one
+    loop = f"{'>' * (lead - 1)}++-{'>' * cells}+[{setup.loop}<+]--{'<' * (lead - 1)}"
+    return min(one, loop, key=len)
+
+
+def quad_lookup(
+    table: str, kept: Sequence[int], n: int, k: int, setup: Setup = TEN
+) -> str:
     """Look up ``table`` by a word of four rows a cell over the last ``k`` inputs.
 
     The prefix forks over the first ``len(kept) - k`` kept inputs as in
     :func:`word_lookup`; the next ``k - 2`` halve the word as there, clearing
-    dead cells with ``_QUAD_CLEAR``.  Input a's 1 turns its cell 4 times,
-    input b's 1 twice more on a neighbour flag, before 3 turns read the answer.
+    dead cells with ``setup.clear``.  Input a's 1 turns its cell, and input
+    b's 1 on a neighbour flag, before the first turns read the answer.
     """
     skips = [",--------" * (b - a - 1) for a, b in pairwise([-1, *kept, n])]
     bits = k - 2
     forks, cells = len(kept) - k, 1 << bits
     words = [
         {
-            cells - 1 - at: _QUAD[table[w + 4 * at : w + 4 * at + 4]]
+            cells - 1 - at: setup.book[table[w + 4 * at : w + 4 * at + 4]]
             for at in range(cells)
         }
         for w in range(0, len(table), 4 * cells)
@@ -157,14 +254,14 @@ def quad_lookup(table: str, kept: Sequence[int], n: int, k: int) -> str:
         leads=skips[:forks],
     )
     lead = 2 * forks
-    prefill = ">" * (lead + cells - 1) + "+++<" * (cells - 1) + "+++" + "<" * lead
     ahead = cells + bits + 2 - end - forks
-    code = prefill + tree + ">" * ahead + "<" * -ahead
+    code = _prefill(setup, lead, cells) + tree + ">" * ahead + "<" * -ahead
+    empty = setup.clear
     for bit in reversed(range(bits)):
-        clear = "" if bit == bits - 1 else _QUAD_CLEAR
+        clear = "" if bit == bits - 1 else empty
         code += f"{clear}{skips[len(kept) - 3 - bit]},[{'<' * (1 << bit)}[-]]<"
-    code += "" if bits == 0 else _QUAD_CLEAR
-    code += f"{skips[-3]},[-<<<{_TURN * _A_TURNS}>>>]<"
-    code += f"{_QUAD_CLEAR}<{_QUAD_CLEAR}+>{skips[-2]},[<->-<<{_TURN * _B_TURNS}>>]"
-    code += f"<[->-<]+<{_TURN * _FIRST_TURNS}[[-]>-++-<]>.>"
+    code += "" if bits == 0 else empty
+    code += f"{skips[-3]},[-<<<{_TURN * setup.a_turns}>>>]<"
+    code += f"{empty}<{empty}+>{skips[-2]},[<->-<<{_TURN * setup.b_turns}>>]"
+    code += f"<[->-<]+<{_TURN * setup.first}[[-]>-++-<]>.>"
     return f"{code}{',' * (n - 1 - kept[-1])}."
