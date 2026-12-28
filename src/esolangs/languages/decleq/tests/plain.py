@@ -62,4 +62,5 @@ ROUTES = {
     "signed weights": ("signed_lookups", []),
     "number words": ("_WordLookup.emit", ...),
     "state walk": ("machine", None),
+    "loop words": ("LOOP_WORDS", False),
 }

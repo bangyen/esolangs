@@ -7,7 +7,7 @@ admitted = 2026-08-14T08:52:07-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared decision trees race words of sixteen rows held as plain numbers and counted down in chunks of 2**r; a signed sum of the inputs, or the state of a small machine, is counted down in one cell"
+qualification = "shared decision trees race words of sixteen rows held as plain numbers and counted down in chunks of 2**r, the word found by unrolled pointer decrements or by one loop that counts the pointer down 2**j for each set word input j, so that steps grow with the T/16 words; a signed sum of the inputs, or the state of a small machine, is counted down in one cell"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
@@ -57,7 +57,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1247
+size = 823
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.decleq.generator:decleq_request"
@@ -69,8 +69,10 @@ construction = "esolangs.languages.decleq.generator:decleq_request"
 [resource_evidence.execution]
 # Reads cost n and 47 normalizing passes cross <= n cells; a tree path is O(1)
 # a level, a lookup's pointer ladders total <= 8n, and its word counts down
-# in under 3 * 2**16 + 6 commands, a constant: O(n).
-growth = "poly n"
+# in under 3 * 2**16 + 6 commands, a constant.  The loop-read words count the
+# pointer down once per word they skip, three commands each: under 3T/16, so
+# O(T).
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
@@ -94,7 +96,7 @@ tests = [
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1247, unit = "chars" }
+source = { value = 823, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -107,10 +109,22 @@ notes = "On the 12 benchmark tables at n=8, 10 and 12 the shared tree is the bas
 kind = "measurement"
 audited = 2026-12-27
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2449 }
+source = { unit = "chars", value = 1935 }
 scale = 1
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 construction = "esolangs.languages.decleq.generator:decleq_request"
-notes = "Words of sixteen rows held as V+2, counted down in chunks of 2**r (the chunk V ends in is row r), replace four- and eight-row words in a de Bruijn cycle (263 cells at eight rows). Random tables: 0.835 at n=8 (48), 0.779 at n=10 (12), 0.749 at n=12 (3), 0.772 at n=14 (3); 12 benchmark tables 0.912, 12 of 36 shorter; at most 2.4% longer (a random n=6 table) at n=2..12. Random 1847 at n=8..12: 638 / 848 / 1,247 / 1,665 / 2,449 chars. Up to 3 * 2**16 commands a row, 0.3 s mean at n=12."
+notes = "Words of sixteen rows held as V+2, counted down in chunks of 2**r (the chunk V ends in is row r), replace four- and eight-row words in a de Bruijn cycle (263 cells at eight rows). Random tables: 0.835 at n=8 (48), 0.779 at n=10 (12), 0.749 at n=12 (3), 0.772 at n=14 (3); 12 benchmark tables 0.912, 12 of 36 shorter; at most 2.4% longer (a random n=6 table) at n=2..12. Random 1847 at n=8..12: 638 / 848 / 1,247 / 1,665 / 2,449 chars. Up to 3 * 2**16 commands a row, 0.3 s mean at n=12. 2026-12-27: loop-read words ([ablations.loop_words_20261227]) take random 1847 at n=12 to 1,935."
+
+[ablations.loop_words_20261227]
+kind = "measurement"
+audited = 2026-12-27
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 823 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.decleq.generator:decleq_request"
+notes = "One loop of nine instructions reads word inputs 0..k-1 into a fixed guard and, on a 1, counts the word pointer down 2**j times, the count read through a pointer stepping down the 2**r + 1 constants the row select holds; the words lie in bit-reversed order. It replaces the unrolled page ladder (2**bits - 1 decrements) and the pointer directory; one pad cell puts 0 at cell 48 and an address at 49 for every k and n. Raced last, ties keep shipped. Random tables: 0.849 at n=8 (48 of 48 shorter), 0.659 at n=10 (12 of 12), 0.791 at n=12 (3), 0.904 at n=14 (3); 12 benchmark tables 0.903, 15 of 36 shorter. Random 1847 at n=8..12: 542 / 634 / 823 / 1,198 / 1,935 chars. Steps rise by up to 3 * (2**k - 1), about 3T/16: linear in T. A weight pointer one constant off (input j weighs 2**(j+1)) fails 588 of 1,024 rows of random n=10 table 0 (a wrong answer, a read past the input or input left unread); intact, 0."

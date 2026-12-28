@@ -152,7 +152,7 @@ stacked, since their column 0 carries the lane merges
 lookup its weights shorten to `T/8` entries still wins on area and is linear.
 Of the jump and random-access
 generators, Whitespace moved to `poly n` steps; 1 + i, Subleq, S*bleq,
-3x, 6-5, FALSE, Shakespeare, Pilas, Markont and Monotonic Boolfuck
+3x, 6-5, FALSE, Shakespeare, Pilas, Markont, Monotonic Boolfuck and Decleq
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 
 Malbolge's cheapest closed-form navigation needs 11,364 commands at n = 1
