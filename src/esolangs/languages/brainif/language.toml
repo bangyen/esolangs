@@ -8,7 +8,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "one input cell and a decision tree whose equal subtrees stand once a level, a small state machine walked a block of lines a state, or two kept values and a tree over most inputs into a dictionary of four-row words, where a jump the next group repeats is left out"
+qualification = "one input cell and a decision tree whose equal subtrees stand once a level, a small state machine walked a block of lines a state, or two kept values and a tree over most inputs into a dictionary of four-row words, where a jump the next group repeats is left out; a word reads only for the first values that reach it, words sharing a 49-pair may stand above its code for a 49 to fall through, and a pair may fall into the ending it names"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 29, "2" = 29, "3" = 32, "4" = 28, "5" = 29, "6" = 28, "7" = 28 }, source_units = 349 }
@@ -41,40 +41,79 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "b15daceb9e032510b8ac0c32f7f480bb6dae4c4a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 25861, after = 18105, unit = "chars" }
+source = { before = 25861, after = 17706, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.brainif.generator:brainif_request"
-notes = "Six inputs are kept as two values, a tree over the next reads each leaf, and a group of eight jump lines takes one line to pick, not a tree leaf of three or four; a read over a known digit is one line. A dictionary holds each distinct four-row word once. Three random tables at n=12: 25,861, 25,854, 25,858 -> 20,326, 20,328, 20,323; n=14: 0.76. Before [ablations.repeated_jumps]: second values of 2 and 4 inputs: 20,800 and 20,464; a first value of 4: 21,509. 1,024 jump lines of 14 chars are 70% of it."
+notes = "Six inputs are kept as two values, a tree over the next reads each leaf, and a group of eight jump lines takes one line to pick, not a tree leaf of three or four; a read over a known digit is one line. A dictionary holds each distinct four-row word once. Three random tables at n=12: 25,861, 25,854, 25,858 -> 20,326, 20,328, 20,323; n=14: 0.76. Before [ablations.repeated_jumps]: second values of 2 and 4 inputs: 20,800 and 20,464; a first value of 4: 21,509. 1,024 jump lines of 14 chars are 70% of it. The 2026-12-28 sparse_entries, chained_words and pairs_into_outs moved it (18,105 -> 17,706)."
 
 [ablations.repeated_jumps]
 kind = "replay"
 baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 20325, after = 18105, unit = "chars" }
+source = { before = 20325, after = 17706, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.brainif.generator:brainif_request"
-notes = "A first value with no jump line in its group fires on no guard of the later ones, all 48 and up, so it falls to the next group's line for it: a line the next group repeats is left out, and the groups of a leaf stand in greedy order of agreement. A second value of up to five inputs, not three, gives the order more groups. 0.893 on three random tables at n=12 and 0.918 over the 12 benchmark tables, none longer; switched off alone 0.887 and 0.918. Mean chars on random tables before and after: n=8 4670 / 4572, n=10 7955 / 7502, n=12 20318 / 18087, n=14 69854 / 57331. Falling on into the next leaf too gives 0.885 and 0.909, but a value that never changes its word would read O(T) lines."
+notes = "A first value with no jump line in its group fires on no guard of the later ones, all 48 and up, so it falls to the next group's line for it: a line the next group repeats is left out, and the groups of a leaf stand in greedy order of agreement. A second value of up to five inputs, not three, gives the order more groups. 0.893 on three random tables at n=12 and 0.918 over the 12 benchmark tables, none longer; switched off alone 0.887 and 0.918. Mean chars on random tables before and after: n=8 4670 / 4572, n=10 7955 / 7502, n=12 20318 / 18087, n=14 69854 / 57331. Falling on into the next leaf too gives 0.885 and 0.909, but a value that never changes its word would read O(T) lines. The 2026-12-28 sparse_entries, chained_words and pairs_into_outs moved it (18,105 -> 17,706)."
 
 [ablations.kept_counts_by_size]
 kind = "replay"
 baseline_revision = "117087446069616e771685aa128119b3959e96e0"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 4592, after = 3858, unit = "chars" }
+source = { before = 4592, after = 3285, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.brainif.generator:brainif_request"
-notes = "Below eleven inputs a first value of one input (two at n=9 and 10), the second keeping the rest but a tree of two or three, races the first value of three: a word lands on 2 or 4 lines, not 8, and an n=8 bank has 15 words of 64 slots. Random tables 0.835 at n=8 (48 tables, 0.809 to 0.921), 0.947 at n=10, 1.000 at n=12 and 14; 0.994 over the 12 benchmark tables, 3 shorter. Alone, not raced, n=10 palindrome is 1.124. With it a real input at n=8 costs 1,356 chars, not 2,180, so an ignored one is folded too, under ignored inputs: one before the last essential input is read over the input before it, 554 chars at n=8 (756 and 993 before at inputs 0 and 3). Rows checked: every row at n<=8 on benchmark, constant, ignored-input and 48 random tables, a 1-in-64 n=10 table."
+notes = "Below eleven inputs a first value of one input (two at n=9 and 10), the second keeping the rest but a tree of two or three, races the first value of three: a word lands on 2 or 4 lines, not 8, and an n=8 bank has 15 words of 64 slots. Random tables 0.835 at n=8 (48 tables, 0.809 to 0.921), 0.947 at n=10, 1.000 at n=12 and 14; 0.994 over the 12 benchmark tables, 3 shorter. Alone, not raced, n=10 palindrome is 1.124. With it a real input at n=8 costs 1,356 chars, not 2,180, so an ignored one is folded too, under ignored inputs: one before the last essential input is read over the input before it, 554 chars at n=8 (756 and 993 before at inputs 0 and 3). Rows checked: every row at n<=8 on benchmark, constant, ignored-input and 48 random tables, a 1-in-64 n=10 table. The 2026-12-28 sparse_entries, chained_words and pairs_into_outs moved it (3,858 -> 3,285)."
+
+[ablations.sparse_entries_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 3858, after = 3285, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.brainif.generator:brainif_request"
+notes = "A word keeps its `if i input` line only for the first values i whose dispatch lines reach it (bank._SPARSE), not one for each of the 2**first values: a value no line names never lands there. Unconditional and never longer at n=5..14 on random, the 12 tables and the guard set: a base change. Switched off alone, the other two on: random n=8 0.978, n=10 0.999, n=12 and 14 1.000; 12 tables 0.981; off, guard product_bit n=8 grows 16.9% (2,910 -> 3,403). Witness off: 3,504. With all three pieces against main: random n=8 0.887 (48 of 48 shorter), n=10 0.951, n=12 0.980, n=14 0.991; 12 tables 0.965 (15 shorter); no program longer at n=5..14 on random, the 12 tables or the guard set (138 of 242 shorter). Every row of every changed program at n<=8 and 128 sampled rows of each at n=10/12/14 read every input, 0 wrong. Prototype: notes/size-round-27/brainif/."
+
+[ablations.chained_words_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 7, rule = "random", seed = 1847 }
+source = { before = 2940, after = 2497, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 42, 85, 127]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.brainif.generator:brainif_request"
+notes = "Words that share their 49-pair stand one after another above that pair's code (bank._CHAINED): a 49 read falls through the later words' reads and 48-jumps, none of which fire on it, so a word drops its 49-jump, and the one whose 48-pair is that pair too goes last and drops both. Raced with standalone words; off where an ignored input before the last two is read over, as its read would fire on the 49. Stays by the guard rule: off, guard product_bit n=6 grows 10.5% (1,870 -> 2,066). Switched off alone, the other two on: random n=8 0.927, n=10 0.965, n=12 0.985, n=14 0.992; 12 tables 0.988. Witness off: 2,735. With all three pieces against main: random n=8 0.887 (48 of 48 shorter), n=10 0.951, n=12 0.980, n=14 0.991; 12 tables 0.965 (15 shorter); no program longer at n=5..14 on random, the 12 tables or the guard set (138 of 242 shorter). Every row of every changed program at n<=8 and 128 sampled rows of each at n=10/12/14 read every input, 0 wrong. Prototype: notes/size-round-27/brainif/."
+
+[ablations.pairs_into_outs_20261228]
+kind = "replay"
+baseline_revision = "9f6b42e9886ca145694ef4bfae84d662605f3f2f"
+witness = { arity = 6, rule = "random", seed = 1847 }
+source = { before = 2258, after = 1946, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 21, 42, 63]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.brainif.generator:brainif_request"
+notes = "One pair's code falls into the 1 ending and one into the 0 ending, each dropping the jump for that digit (bank._INTO_OUTS, preferences bank._FALLS), and the 0 ending may stand last in the program, its jump to the end and the landing line gone, the 1 ending jumping to its print. Three layouts raced: tail, no tail, no falling. Stays by the guard rule: off, guard 'ignored 0' n=6 grows 5.48% (1,643 -> 1,733), measured on the built generator over plain_audit.guard() exactly. Switched off alone, the other two on: random n=8 0.979, n=10 0.995, n=12 and 14 0.999; 12 tables 0.995. Witness off: 2,037. With all three pieces against main: random n=8 0.887 (48 of 48 shorter), n=10 0.951, n=12 0.980, n=14 0.991; 12 tables 0.965 (15 shorter); no program longer at n=5..14 on random, the 12 tables or the guard set (138 of 242 shorter). Every row of every changed program at n<=8 and 128 sampled rows of each at n=10/12/14 read every input, 0 wrong. Prototype: notes/size-round-27/brainif/."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -107,7 +146,7 @@ construction = "esolangs.languages.brainif.generator:brainif_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7008
+size = 6642
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainif.generator:brainif_request"
@@ -116,7 +155,7 @@ construction = "esolangs.languages.brainif.generator:brainif_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 3858
+size = 3285
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainif.generator:brainif_request"
@@ -142,7 +181,8 @@ version = 3
 construction = "esolangs.languages.brainif.generator:brainif_request"
 
 [resource_evidence.execution]
-# At most four lines an input, 288 of a leaf, a word's and 52 to print a zero.
+# At most four lines an input, 288 of a leaf, a word's, three chained words'
+# of at most nine lines a 49 falls through, and 52 to print a zero.
 growth = "poly n"
 unit = "commands"
 

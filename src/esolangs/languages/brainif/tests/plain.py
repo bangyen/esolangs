@@ -72,4 +72,7 @@ ROUTES = {
     "repeated jumps": ("bank._repeats", []),
     "kept counts by size": ("bank._kept", lambda n: [(3, min(5, n // 2 - 2))]),
     "state walk": ("walk", None),
+    "sparse entries": ("bank._SPARSE", False),
+    "chained words": ("bank._CHAINED", False),
+    "pairs into the outs": ("bank._INTO_OUTS", False),
 }

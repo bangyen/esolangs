@@ -5,12 +5,12 @@ guards each read and jump.  Where few states read the inputs one at a time, a
 block of lines a state walks them (:mod:`.walk`): n=12 two adjacent ones
 2,380 -> 557 chars.  From six inputs two kept values and a tree, into a
 dictionary of four-row words, races both (:mod:`.bank`): n=12 random 38,657 ->
-18,105 chars (both measured 2026-12-26).  Cells only count up, so a '0' after a '1'
-read climbs 48 lines in a fresh cell.
+17,706 chars (2026-12-26, 2026-12-28).  Cells only count up, so a '0' after a
+'1' read climbs 48 lines in a fresh cell.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,213 chars, n=10 random 1847:
-    7,008 chars; n=8 random 1847: 3,858 chars; n=8 or: 425 chars.  Constants:
+    6,642 chars; n=8 random 1847: 3,285 chars; n=8 or: 425 chars.  Constants:
     the tree's 28n+770 chars for zero and 28n+11 for one, or the walk's 15n+916
     and 15n+175; n=8 zero: 994 chars.
 """
