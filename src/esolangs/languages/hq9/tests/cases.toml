@@ -1,5 +1,5 @@
 language = "HQ9+"
-oldid = 208176
+oldid = 208758
 
 [[examples]]
 id = "case-insensitive-quine"
