@@ -95,8 +95,10 @@ def test_decode_widens_the_live_tape(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs.languages.turing_code import generator
     from scripts.benchmark import WrittenState
 
-    # A walk answers this table in fewer characters; the decode is the subject.
+    # A walk, or the table first, answers this table in fewer characters; the
+    # decode is the subject.
     monkeypatch.setattr(generator, "_walk", lambda _table: None)
+    monkeypatch.setattr(generator, "_table_first", generator._looked_up)
     language = Language("Turing Code")
     table = f"{Random(5).getrandbits(128):0128b}"
     template = language.generate(table)

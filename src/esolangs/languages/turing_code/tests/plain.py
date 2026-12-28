@@ -33,4 +33,5 @@ ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "blocks of rows": ("_depth", 0),
     "state walk": ("_walk", None),
+    "table first": ("_table_first", ...),
 }

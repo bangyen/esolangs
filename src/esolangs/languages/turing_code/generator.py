@@ -14,6 +14,12 @@ the first d inputs decode it, ``K`` keeping the half where that input is
 erasing the others, so cells run in bit-reversed row order.  An
 inessential input is erased unread behind a ``3`` cell.
 
+A candidate puts the table first and the inputs after it
+(:func:`_table_first`): the walk back is the reader, the sweeps turn on the
+blank left of the tape and erased cells are ``""``, so the marker, the end
+and four states go.  It walks the top cells once an input, so it wins
+where they are few: random n=8 0.873 (2026-12-27), none at n=10 and over.
+
 A table that few states answer (:mod:`esolangs.generation.machine`) is not on
 the tape: the head walks the inputs and the state is the answer
 (:func:`_walk`), divisibility by 5 at n=12 2,535 -> 196 chars
@@ -22,6 +28,7 @@ the tape: the head walks the inputs and the state is the answer
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks (:func:`_depth`):
     O(T).  n=4 parity: 96 chars, n=6 parity: 100 chars,
+    n=8 random 1847: 556 chars (table first; 637 without),
     n=10 random 1847: 1,379 chars, n=16 random 1847: 36,319 chars.
 
 Decisions:
@@ -183,7 +190,9 @@ def _layout(truth_table: str) -> TemplateLayout:
         tail = "]\nset state C\n" + _state("C", erase)
         inputs = [*(_INPUT, ",") * n][:-1]
         return layout_fragments([_HEAD, *inputs, tail], char=TEMPLATE_CHAR)
-    layouts = [_looked_up(truth_table, used, n) for used in readings(truth_table, n)]
+    reads = readings(truth_table, n)
+    layouts = [_looked_up(truth_table, used, n) for used in reads]
+    layouts += [_table_first(truth_table, used, n) for used in reads]
     if (walk := _walk(truth_table)) is not None:
         tokens = [_HEAD, *(_INPUT, ",") * n, walk]
         layouts.append(layout_fragments(tokens, char=TEMPLATE_CHAR))
@@ -205,6 +214,79 @@ def _looked_up(truth_table: str, used: list[int], n: int) -> TemplateLayout:
         cells = _pack(blocks, cells)
     cells = [cells[i] for i in _reversed_order(m - depth)]
     tokens.append(_program(blocks, cells, depth, skips=m < n))
+    return layout_fragments(tokens, char=TEMPLATE_CHAR)
+
+
+def _table_first(truth_table: str, used: list[int], n: int) -> TemplateLayout:
+    """Lay out the table before the inputs, the reader being the walk back.
+
+    The head starts on the table's first cell.  ``B`` walks right over erased
+    inputs (``""``) and the table and erases the input it meets; ``K`` or
+    ``D`` sweeps left and turns on the blank 0 left of the tape.  ``B``
+    meeting the blank after the last input enters ``C``, which cleans
+    leftward and halts where no rule matches.  So there is no marker, no
+    end cell and no ``R``, ``P``, ``Q`` or ``W``; numbers start at 3, past
+    the inputs' 1 and 2, or at 4 past the skip cell.
+    """
+    m = len(used)
+    blocks = _Blocks()
+    cells = [int(row) for row in read_at(truth_table, used, n)]
+    depth = _depth(m)
+    for _ in range(depth):
+        cells = _pack(blocks, cells)
+    cells = [cells[i] for i in _reversed_order(m - depth)]
+    skips = m < n
+    levels = [list(dict.fromkeys(cells))]
+    for _ in range(depth):
+        below = dict.fromkeys(h for b in levels[-1] for h in blocks.halves[b])
+        levels.append(list(below))
+    levels[-1] = [0, 1]
+    numbers: dict[int, int] = {}
+    for block in (b for level in levels for b in level):
+        numbers.setdefault(block, _SKIP + skips + len(numbers))
+    keep, drop = [], []
+    for block in (b for level in levels[:-1] for b in level):
+        zero, one = blocks.halves[block]
+        keep.append(_rule(numbers[block], numbers[zero], "L", "K"))
+        drop.append(_rule(numbers[block], numbers[one], "L", "D"))
+    for row in (0, 1):
+        keep.append(_rule(numbers[row], numbers[row], "L", "D"))
+        drop.append(_rule(numbers[row], _MARK, "L", "K"))
+    marked = [_SKIP] if skips else []
+    rules = [
+        _state(
+            "B",
+            [
+                _rule(_MARK, _MARK, "R", "B"),
+                *(_rule(s, s, "R", "B") for s in dict.fromkeys(numbers.values())),
+                _rule(1, _MARK, "L", "K"),
+                _rule(2, _MARK, "L", "D"),
+                *(_rule(_SKIP, _MARK, "R", "S") for _ in marked),
+                _rule(0, 0, "L", "C"),
+            ],
+        ),
+        *(
+            _state("S", [_rule(1, _MARK, "R", "B"), _rule(2, _MARK, "R", "B")])
+            for _ in marked
+        ),
+        _state("K", [*keep, _rule(_MARK, _MARK, "L", "K"), _rule(0, 0, "R", "B")]),
+        _state("D", [*drop, _rule(_MARK, _MARK, "L", "D"), _rule(0, 0, "R", "B")]),
+        _state(
+            "C",
+            [
+                _rule(_MARK, 0, "L", "C"),
+                _rule(numbers[0], 0, "L", "C"),
+                _rule(numbers[1], _TRUE, "L", "C"),
+            ],
+        ),
+    ]
+    tokens: list[str | InputSlot] = [_HEAD]
+    tokens.extend(f"{numbers[b]}," for b in reversed(cells))
+    for slot in range(n):
+        if slot not in used:
+            tokens.append(f"{_SKIP},")
+        tokens.extend((_INPUT, ","))
+    tokens[-1] = f"]\nset state B\n{''.join(rules)}"
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
 
 
