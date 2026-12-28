@@ -2,12 +2,14 @@
 
 import math
 import random
+from collections.abc import Callable
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 import esolangs
-from esolangs import run
+from esolangs import Language, run
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.befunge import generator as boolean
@@ -15,13 +17,18 @@ from esolangs.languages.befunge.generator import (
     _BOUND_NARROW,
     _BOUND_PACKED,
     _BOUND_WIDE,
+    _BREAKS,
+    _byte8,
+    _inlined,
     _min_columns,
     _packed_count,
     _plain_befunge,
+    _row_keyed,
     balance_befunge,
     befunge,
 )
 from scripts.docs.evidence import construction_boundaries
+from tests.support.cli_support import call_main
 from tests.support.generator_support import (
     constant_layouts,
     constant_runs,
@@ -66,9 +73,13 @@ def test_befunge_keeps_a_header_that_already_fits() -> None:
 
 def test_eighty_answers_are_one_row_and_more_are_packed() -> None:
     _check_walks()
-    assert befunge(_seeded(6)).count("\n") == 1
-    assert befunge(_seeded(7)).count("\n") > 1
-    assert befunge(_seeded(9)).splitlines()[0].endswith("v")
+    assert befunge(_seeded(6)).count("\n") <= 1
+    # Eight answers a byte keep n=7 and 8 on the code's row since 2026-12-28.
+    assert befunge(_seeded(8)).count("\n") == 0
+    assert befunge(_seeded(10)).count("\n") > 1
+    # n=9's 64 bytes are one row below the code; the folded header it had
+    # is test_a_folded_header_leaves_no_empty_row's.
+    assert befunge(_seeded(9)).count("\n") == 1
 
 
 @pytest.mark.parametrize("width", [None, 1])
@@ -94,10 +105,12 @@ def test_packed_lookup_answers_every_row(inputs: int, width: int | None) -> None
     rng = random.Random(inputs)
     table = "".join(str(rng.randrange(2)) for _ in range(1 << inputs))
     program = esolangs.generate("Befunge", table, width=width).source
-    # Each cell is a byte, and none breaks a line or controls a terminal.
+    # Each cell is a byte, and none breaks a line; a requested width keeps
+    # the packed cells, which control no terminal either.
     assert max(program) <= "\xff"
     assert len(program.splitlines()) == program.count("\n") + 1
-    assert all(c.isprintable() or c in "\n\xa0\xad" for c in program)
+    if width is not None:
+        assert all(c.isprintable() or c in "\n\xa0\xad" for c in program)
     prepared = esolangs.prepare("Befunge", program)
     limits = esolangs.ExecutionLimits(max_steps=500)
     for row, expected in enumerate(table):
@@ -336,12 +349,16 @@ def test_a_folded_header_leaves_no_empty_row() -> None:
 
 
 def _check_walks() -> None:
-    """Two adjacent ones, and runs of ones by threes, at n=8."""
+    """Two adjacent ones, and runs of ones by threes, at n=10.
+
+    At n=8 a byte grid on the code's row, 77, takes both.
+    """
     for rule, size in (
-        (lambda row: row & row >> 1 > 0, 84),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 93),
+        (lambda row: row & row >> 1 > 0, 92),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 101),
     ):
-        table = "".join(str(int(rule(row))) for row in range(256))
+        table = "".join(str(int(rule(row))) for row in range(1024))
+        assert esolangs.generate("Befunge", table).source.startswith('"!"&+1g')
         assert len(esolangs.generate("Befunge", table).source) == size
         assert evaluate_generated("Befunge", table) == table
     # The third of eight inputs is ignored; the rest have two adjacent ones.
@@ -353,7 +370,95 @@ def _check_walks() -> None:
 def test_a_sum_decides_a_comparison() -> None:
     """a < b, by a's bits less b's: four inputs a side and an ignored one between."""
     table = "".join(str(int(row >> 5 < (row & 15))) for row in range(512))
-    source = esolangs.generate("Befunge", table).source
+    weights, projected = boolean._projected(table, 9)[0]
+    source = boolean._summed(weights, projected)
+    assert source is not None
     assert source.count("\n") == 1
     assert "-" in source.splitlines()[0]
+    for row in range(0, 512, 7):
+        stdin = esolangs.encode_inputs("Befunge", row_bits(row, 9))
+        output = run("Befunge", source, stdin=stdin).unwrap().output
+        assert esolangs.read_answer("Befunge", output) == table[row]
+    # Since 2026-12-28 a byte grid on the code's row is smaller.
+    generated = esolangs.generate("Befunge", table).source
+    assert boolean._area(generated) < boolean._area(source)
+    assert evaluate_generated("Befunge", table) == table
+
+
+def _drawn(inputs: int, seed: int) -> str:
+    return f"{random.Random(seed).getrandbits(1 << inputs):0{1 << inputs}b}"
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("inputs", "seed", "holds"),
+    [
+        # A byte cell at ESC (27), a control character.
+        (6, 0, lambda grid: "\x1b" in grid),
+        # A data row that ends in a space, which a file may lose.
+        (9, 231, lambda grid: any(row.endswith(" ") for row in grid.split("\n"))),
+    ],
+)
+def test_a_byte_grid_answers_alike_from_a_file_and_the_cli(
+    inputs: int,
+    seed: int,
+    holds: Callable[[str], bool],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    table = _drawn(inputs, seed)
+    grid = str(esolangs.generate("Befunge", table).source)
+    assert holds(grid)
+    path = tmp_path / "grid.bf"
+    path.write_text(grid, encoding="utf-8", newline="")
+    reread = path.read_text(encoding="utf-8")
+    api = Language("Befunge")
+    loaded = api.from_file(path, normalize=True)
+    for row in random.Random(seed).sample(range(1 << inputs), 24):
+        stdin = esolangs.encode_inputs("Befunge", row_bits(row, inputs))
+        answers = [
+            run("Befunge", source, stdin=stdin).unwrap().output
+            for source in (grid, reread)
+        ]
+        answers.append(api.run(loaded, stdin=stdin).unwrap().output)
+        answers.append(call_main(["run", "Befunge", str(path)], capsys, stdin=stdin))
+        assert [esolangs.read_answer("Befunge", out) for out in answers] == [
+            table[row]
+        ] * 4
+
+
+def test_the_byte_offset_skips_every_line_break() -> None:
+    # Every splitlines break among the bytes 0..255, and no other.
+    assert {
+        code for code in range(256) if len(f"a{chr(code)}b".splitlines()) > 1
+    } == _BREAKS
+    # Rows 4 and 6 make the first byte 0b1010, a line feed, so it is offset.
+    table = "00001010" + "0" * 56
+    grids = _byte8((1,) * 6, table)
+    assert grids
+    assert all(grid.split("\n") == grid.splitlines() for grid in grids)
+    assert all("1g1+&1+/" in grid or "0g1+&1+/" in grid for grid in grids)
+    assert evaluate_generated("Befunge", table) == table
+
+
+@pytest.mark.medium
+def test_a_byte_row_keeps_its_own_offset_at_column_64() -> None:
+    table = _drawn(12, 1847)
+    (grid,) = _row_keyed((1,) * 12, table)
+    code, *rows = grid.split("\n")
+    assert '1+:"@"\\g\\' in code
+    assert code.endswith("&1+:*:*/2%.@")
+    assert len(rows) == 8
+    assert {len(row) for row in rows} == {65}
+    assert not _BREAKS & {ord(row[64]) for row in rows}
+    assert evaluate_generated("Befunge", table) == table
+
+
+def test_short_data_shares_the_code_row() -> None:
+    table = _drawn(6, 3)
+    row = _inlined(lambda column: f"&2*&+{column}+0g,@", table)
+    assert row is not None
+    assert "\n" not in row
+    assert row.endswith(table)
+    assert _inlined(lambda column: "&" * 40 + f"{column}+0g,@", table) is None
     assert evaluate_generated("Befunge", table) == table
