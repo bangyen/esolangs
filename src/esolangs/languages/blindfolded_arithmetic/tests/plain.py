@@ -33,4 +33,5 @@ ROUTES = {
     "weighted sums": ("signed_lookups", []),
     "state walk": ("walked", None),
     "horner lookup": ("_horner", ...),
+    "looped lookup": ("_looped", ...),
 }
