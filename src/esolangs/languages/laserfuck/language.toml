@@ -112,6 +112,20 @@ audited = 2026-12-27
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 notes = "Raced after the other routes, ties keeping them: every input is read into one cell R and a ring adds it to the accumulator A with its weight (A += w*c, c 48 or 49); one multiply ring at a fixed list of round sizes takes 48*sum(w)+low off A, and a nested ring walks A along a table of answers in odd cells, the even cells preset to -1 as the count's decrement. Every written cell but the answer ends negative. The weighted lookup spent about 49 '-' an input taking '0' to 0 (418 of parity n=8's 638 cells). Served where m sums have m^2 <= 4T, so the walk's O(m^2) steps stay linear. Off, the witness is 1,860 cells (1,764 chars). The 12 benchmark tables at n=8, 10, 12: 0.747, 15 shorter, none longer (parity and div3 0.32-0.35, majority 0.40-0.46); random tables 1.000 at n=8, 10, 12; constant and ignored-input tables at n=5 to 12 none longer (notes/size-round-14/laserfuck)."
 
+[ablations.ringed_reader_20261227]
+kind = "replay"
+baseline_revision = "343816959da8ce87dae289c3158c5e0cba05f530"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1056, after = 948, unit = "cells" }
+seed = 2
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+notes = "The run lengths' reader took the 48 of '0' off each input as 48 '-' in a row, 30 on its way out and 18 back, so a reader was about 34 columns wide. Now the doubling ring empties the number cell, a run of eight '+' sets it to 8, and a ring two rows down takes 6 a lap off the input: 23 columns a reader, and the layout moves left (the turn down 32 -> 21 columns past the reader). Random tables 0.840 at n=8 (48 of 48 shorter), 0.998 at n=10, 1.000 at n=12 and 14; the 12 benchmark tables at n=8, 10 and 12 0.977 (9 shorter, none longer); none longer on constant or ignored-input tables at n=5 to 12. Taking 40 or 42 off instead fails every row of two random n=8 tables, and taking 47 off in the chunk inputs' readers alone fails 448 of 512. Steps per input rise by a constant (an 8-lap ring for 48 steps), so steps stay linear (notes/size-round-23/laserfuck)."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -160,7 +174,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1741
+size = 1727
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"

@@ -18,7 +18,7 @@ answer bit.
 Size:
     1.00T chars at n=14 random 1847;
     n=4 random 1847: 472 chars, n=5 random 1847: 649 chars, n=6 random 1847: 926 chars,
-    n=10 random 1847: 1,741 chars, n=8 and: 343 chars. Few
+    n=10 random 1847: 1,727 chars, n=8 and: 343 chars. Few
     sums decide symmetric tables: n=16 and: 528 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
