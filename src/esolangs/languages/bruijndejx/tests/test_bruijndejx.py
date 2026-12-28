@@ -95,3 +95,41 @@ def test_random_programs_match_the_model() -> None:
     kinds = match_model("Bruijndejx", model.run, corpus, 3000, control=broken)
     assert min(kinds["ok"] // 4, kinds["cap"], kinds["err"] // 10) > 50
     assert kinds["caught"] > 60
+
+
+@pytest.mark.medium
+def test_the_half_route_answers_every_row() -> None:
+    """Forced, the half route answers every row and reads every input.
+
+    Control: the second level's STEP with 1 where the page adds W's missing
+    left 0 fails some rows, not all.
+    """
+    import esolangs
+    from esolangs.languages.bruijndejx.generator import _HALF_STEP, _halves
+
+    def answers(program: str, table: str) -> list[tuple[str, int]]:
+        n = len(table).bit_length() - 1
+        results = []
+        for row in range(len(table)):
+            stdin = esolangs.encode_inputs("Bruijndejx", row_bits(row, n))
+            done = esolangs.run("Bruijndejx", program, stdin=stdin).unwrap()
+            results.append((done.output, done.input_reads))
+        return results
+
+    rng = random.Random(27)
+    randoms = ("".join(rng.choices("01", k=1 << n)) for n in (3, 5, 6))
+    tables = ["0110", "0001", *randoms]
+    wrong = rows = 0
+    for table in tables:
+        n = len(table).bit_length() - 1
+        program = _halves(table)
+        assert program is not None
+        assert answers(program, table) == [(answer, n) for answer in table]
+        if n > 2:
+            at = program.index("[[1]][[]]") + len("[[1]][[]]") + 2
+            broken = program[:at] + "t" + program[at + 1 :]
+            broken = broken.replace(_HALF_STEP, _HALF_STEP + "t=[[[1.0?:.[1 2.2]2]]];")
+            got = "".join(out for out, _ in answers(broken, table))
+            wrong += sum(map(str.__ne__, got, table))
+            rows += len(table)
+    assert rows // 8 < wrong < rows  # 25 of 104

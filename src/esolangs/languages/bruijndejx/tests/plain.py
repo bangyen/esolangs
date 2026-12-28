@@ -19,4 +19,5 @@ ROUTES = {
     "signed weights": ("signed_sums", ()),
     "state walk": ("machine", None),
     "blocks": ("_blocks", None),
+    "halves": ("_halves", None),
 }
