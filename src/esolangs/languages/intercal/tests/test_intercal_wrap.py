@@ -22,7 +22,7 @@ from tests.support.evaluation import _evaluate
 
 def test_intercal_token_floor_and_wrapped_corpus_size() -> None:
     assert max(map(len, intercal("0110", 1).splitlines())) == 6
-    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 33251
+    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 26075
 
 
 @pytest.mark.parametrize("width", [1, 6, 40])
@@ -96,7 +96,7 @@ def test_balance_stays_within_five_percent_of_every_fit_width(seed: int) -> None
 
 
 @pytest.mark.parametrize(
-    ("n", "side"), [(7, 30), pytest.param(8, 36, marks=pytest.mark.medium)]
+    ("n", "side"), [(7, 27), pytest.param(8, 33, marks=pytest.mark.medium)]
 )
 def test_balance_packs_short_statements_into_shared_rows(n: int, side: int) -> None:
     """Seed n: statements start at DO/PLEASE, so a row holds several."""

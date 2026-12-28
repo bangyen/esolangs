@@ -1,21 +1,34 @@
 """The simplest INTERCAL generator: a literal for every sixteen answers.
 
-Five inputs at a time, from the last back, build a mask with one bit set.  The
-first takes one bit of two mingled literals, and each next one of 32 such bits.
-A constant subtree is its answer, and two literals mingled are one literal.
+Five inputs at a time, from the last back, build a mask with one bit set, two
+inputs a select.  The first takes one bit of two mingled literals, and each next
+one of 32 such bits.  A constant subtree is its answer, and two literals mingled
+are one literal.
 """
+
+_SWAP = str.maketrans("'\"", "\"'")
+
+
+def masked(size: int) -> str:
+    """Return the mask of ``size`` inputs as a statement's select, ungrouped."""
+    if size == 1:
+        return "'#1$#0'~'?#1$@@'"
+    mask, level = "#8~'?#3$\"@@$@@\"'", 2
+    while level + 1 < size:
+        mask = f"""'"'{mask.translate(_SWAP)}'$#0"$#0'~'?#255$"@@$@@"'"""
+        level += 2
+    if level < size:
+        change = f"?#{2**2**level - 1}$@@" if level < 4 else 'V#65534$"#1$@@"'
+        mask = f"""'"{mask}"$#0'~'{change}'"""
+    return mask
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
     sizes = [min(5, n - at) for at in range(0, n, 5)]
-    statements = []
-    for number in range(len(sizes), 0, -1):
-        mask = "#1"
-        for level in range(sizes[number - 1]):
-            change = f"?#{2**2**level - 1}$@@" if level < 4 else "V#65534$'#1$@@'"
-            mask = f"""'"{mask}$#0"~"{change}"'"""
-        statements.append(f":{number}<-{mask}")
+    statements = [
+        f":{number}<-{masked(sizes[number - 1])}" for number in range(len(sizes), 0, -1)
+    ]
 
     # A part: its text, quote depth, value if a literal, and its rows' one answer.
     type Part = tuple[str, int, int | None, int | None]
@@ -83,4 +96,5 @@ ROUTES: dict[str, tuple[str, object]] = {
     "counts": ("_counted", None),
     "state walk": ("machine", None),
     "shared subtrees": ("_SHARED", False),
+    "inline mask": ("_INLINE", False),
 }
