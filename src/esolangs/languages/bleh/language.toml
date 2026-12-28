@@ -12,7 +12,7 @@ execution = 15
 
 [proof_status]
 labels = ["tree"]
-qualification = "nested lazy selectors over the reduced diagram race literals of six or seven answers a character and, where few states answer, one transition an input. Each validates every input in order"
+qualification = "nested lazy selectors over the reduced diagram race literals of six or seven answers a character, halved by a rule an input or by one loop that reads an input a pass, and, where few states answer, one transition an input. Each validates every input in order"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 50, "1" = 50, "2" = 50, "3" = 50, "4" = 49, "5" = 49, "6" = 48, "7" = 49 }, source_units = 98 }
@@ -71,7 +71,7 @@ construction = "esolangs.languages.bleh.generator:bleh_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 530
+size = 468
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bleh.generator:bleh_request"
@@ -82,7 +82,8 @@ construction = "esolangs.languages.bleh.generator:bleh_request"
 
 [resource_evidence.execution]
 # A one costs one more step per level; halving a K-answer literal costs 2K and
-# joining its bytes 8K/3.
+# joining its bytes 8K/3. The loop's halvings sum to K too, each pass walking
+# half the last, so O(K) a row.
 growth = "poly n"
 unit = "steps"
 
@@ -108,39 +109,39 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 530 }
+source = { unit = "chars", value = 468 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.bleh.generator:bleh_request"
-notes = "Literals of six answers a byte, picked by nested selectors: 0.715 of the size over the 12 benchmark tables at four a byte, six of them shorter. The tree takes 6,673 characters on random n=12 against 1,108. Pending arguments hold the unread literals, so workspace is linear in T."
+notes = "Literals of six answers a byte, picked by nested selectors: 0.715 of the size over the 12 benchmark tables at four a byte, six of them shorter. The tree takes 6,673 characters on random n=12 against 1,108. Pending arguments hold the unread literals, so workspace is linear in T. 468 here since 2026-12-27 (halving_loop_20261227)."
 
 [ablations.six_answer_bytes]
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 1402, after = 1038, unit = "chars" }
+source = { before = 1402, after = 920, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bleh.generator:bleh_request"
-notes = "A byte held four answers below a fixed 0100. One function drops the two high bits of every byte before the halving, which then counts answers, not bytes, so six fit. Three random tables are 0.922 at n=10, 0.792 at n=12 and 0.725 at n=14; the function's 47 characters make n=5 to 8 5 to 15% longer. 1,038 here since 2026-12-27 (seven_answer_chars)."
+notes = "A byte held four answers below a fixed 0100. One function drops the two high bits of every byte before the halving, which then counts answers, not bytes, so six fit. Three random tables are 0.922 at n=10, 0.792 at n=12 and 0.725 at n=14; the function's 47 characters make n=5 to 8 5 to 15% longer. 920 here since 2026-12-27 (halving_loop_20261227)."
 
 [ablations.seven_answer_chars]
 kind = "replay"
 baseline_revision = "c5c354b4e6eba31ecd55b0b43a6cd6effdbb466c"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 1108, after = 1038, unit = "chars" }
+source = { before = 1108, after = 920, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.bleh.generator:bleh_request"
-notes = "A seventh answer of 1 spells a character from U+00C0 on, whose UTF-8 is 11000011 10abcdef: the joining function drops a byte starting 11 and keeps each other byte's first bit and last six. Raced against six answers a character, so nothing is longer. Three random tables are 0.887 of the size at n=14 and 0.933 at n=12; n=8 and 10 keep six."
+notes = "A seventh answer of 1 spells a character from U+00C0 on, whose UTF-8 is 11000011 10abcdef: the joining function drops a byte starting 11 and keeps each other byte's first bit and last six. Raced against six answers a character, so nothing is longer. Three random tables are 0.887 of the size at n=14 and 0.933 at n=12; n=8 and 10 keep six. 920 here since 2026-12-27 (halving_loop_20261227)."
 
 [ablations.state_walk]
 kind = "measurement"
@@ -152,3 +153,16 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.bleh.generator:bleh_request"
 notes = "A state passes through one transition an input: 0.733 of the size over the 12 benchmark tables, five of them shorter: parity, majority, multiples of three, three 1s in a row and balanced brackets."
+
+[ablations.halving_loop_20261227]
+kind = "replay"
+baseline_revision = "6cb67a2ef5d80453d5a483153b5fa0d8a161f17b"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 530, after = 468, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.bleh.generator:bleh_request"
+notes = "One loop replaces the packed route's rule an input, skip function a stage and four-answer selector: w is half the literal, built once; a pass reads an input, keeps the text or drops |w| bits of it, and halves w; when w is empty the text's first bit is the answer. The bits past the table's in the last character are dropped first, a fixed count of ones. Same literals and head tree, raced at six and seven answers a character, so nothing is longer; tables ignoring an input inside the literal's span keep the packed route. Random tables n=8, 10, 12, 14: 0.988, 0.883, 0.886, 0.960; the 12 tables at n=8, 10, 12: 0.958, 18 shorter, none longer. Every row at n=5 to 8 and 128 sampled at n=10, 12 and 14, 0 wrong, every input read; dropping |w|/2 bits for |w| fails 500/1,024 rows of a random n=10 table."

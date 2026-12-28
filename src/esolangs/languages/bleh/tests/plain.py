@@ -34,4 +34,5 @@ ROUTES = {
     "packed lookup": ("packed", None),
     "seven answers a character": ("_PER", (6,)),
     "state walk": ("machine", None),
+    "halving loop": ("looped", None),
 }

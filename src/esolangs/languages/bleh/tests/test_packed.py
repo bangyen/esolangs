@@ -1,11 +1,11 @@
-"""Packed lookup selection and ignored inputs."""
+"""Packed and looped lookup selection and ignored inputs."""
 
 import pytest
 
 from esolangs.exceptions import HaltError
 from esolangs.languages.bleh.generator import bleh
 from esolangs.languages.bleh.interpreter import _Machine, _prepare_source
-from esolangs.languages.bleh.packed import block_bits, packed
+from esolangs.languages.bleh.packed import block_bits, looped, packed
 from esolangs.languages.bleh.tests.witnesses import workspace_witness
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import measure_run
@@ -16,8 +16,10 @@ def test_packed_rows(n: int) -> None:
     table = workspace_witness(n)
     source = bleh(table)
     per = 7 if "[1,1," in source else 6
-    assert source == packed(table, n, per=per)
-    image = _prepare_source(source)
+    lookup = packed(table, n, per=per)
+    assert source in (lookup, looped(table, n, per=per))
+    assert lookup is not None
+    image = _prepare_source(lookup)
     k = block_bits(n)
     # A seventh answer's character is two bytes, its lead dropped.
     joined = (16 if per == 6 else 24) * -(-(1 << k) // per) + 6
@@ -32,6 +34,23 @@ def test_packed_rows(n: int) -> None:
         assert steps == 12 * n + (2 << k) + joined
     else:
         assert steps <= 12 * n + (2 << k) + joined
+
+
+@pytest.mark.parametrize("per", [6, 7])
+@pytest.mark.parametrize("n", [5, 6, 10])
+def test_looped_rows(n: int, per: int) -> None:
+    """One pass an input: linear in n plus the literal's bits."""
+    table = workspace_witness(n)
+    source = looped(table, n, per=per)
+    assert source is not None
+    image = _prepare_source(source)
+    k = block_bits(n)
+    joined = (16 if per == 6 else 24) * -(-(1 << k) // per) + 6
+    for row in range(1 << n) if n <= 6 else (0, 1, len(table) // 3, len(table) - 1):
+        io = ReadFirstIO(f"{row:0{n}b}!", expected=n)
+        measure_run(_Machine(image, io), limit=30 * n + (10 << k) + joined)
+        assert io.getvalue() == table[row]
+        assert io.input_char() == ord("!")
 
 
 @pytest.mark.slow
@@ -67,7 +86,14 @@ def test_every_byte_of_a_literal_is_read_back() -> None:
 
 def test_packed_validates_every_input() -> None:
     n = 6
-    image = _prepare_source(bleh(workspace_witness(n)))
+    table = workspace_witness(n)
+    for source in (bleh(table), looped(table, n)):
+        assert source is not None
+        _halts_on_bad_inputs(source, n)
+
+
+def _halts_on_bad_inputs(source: str, n: int) -> None:
+    image = _prepare_source(source)
     for d in range(n):
         for bad in ("", "x"):
             io = ReadFirstIO("1" * d + bad, expected=n)
@@ -83,7 +109,10 @@ def test_ignored_inputs_are_read_in_order(ignored: tuple[int, ...]) -> None:
     inner = workspace_witness(len(keep))
     rows = [f"{row:08b}" for row in range(1 << n)]
     table = "".join(inner[int("".join(bits[d] for d in keep), 2)] for bits in rows)
-    for source in (packed(table, n), bleh(table)):
+    # Inside the literal's span an ignored input leaves the loop out.
+    loop = looped(table, n)
+    assert (loop is None) == (ignored in {(3,), (6,), (4, 5, 6)})
+    for source in filter(None, (packed(table, n), loop, bleh(table))):
         image = _prepare_source(source)
         for row in (0, 85, 170, 255):
             io = ReadFirstIO(f"{row:08b}!", expected=n)
