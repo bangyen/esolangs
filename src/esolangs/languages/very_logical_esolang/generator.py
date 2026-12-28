@@ -17,7 +17,7 @@ is walked where shorter (:func:`walk`): two adjacent ones at n=12, 267 chars
 
 Size:
     Linear in T = 2^n: the plain tree is 2T + 9 chars and races every
-    binding depth; the lookup's T/2 + 3n + 169 wins from n=7.
+    binding depth; the lookup's T/2 + 3n + 79 wins from n=6.
     n=8 parity: 190 chars; n=16 parity: 214 chars.
 
 Decisions:
@@ -311,32 +311,25 @@ def very_logical_esolang(truth_table: str) -> str:
 #: CC spellings of λI terms (each variable used, as the basis has no K),
 #: by the bracket abstraction above with ``B`` written out.
 _CC_B = "OCGC"
-#: ``FINAL p s = p I s``: the last absorber takes every entry and hands them
-#: to the selector, so nothing is dropped.
-_FINAL = "CII"
 
 
 @cache
 def _step() -> str:
-    """``STEP k p s = k (DBL p) (p (u -> p (v -> ? v u) s) s)``.
+    """``STEP q k = q (u -> q (v -> k (? v u)))``: a selector for twice the entries.
 
-    From the absorber ``p = P_m`` (``P_m k f x_1..x_m = k (f x_1..x_m)``,
-    ``P_1 = B``, ``DBL p k = p (p k)``) and the selector s it builds ``P_2m``
-    and the next selector, which packs each half of its entries into a
-    closure and reads between them.
+    The selector ``q_m k x_1..x_m = k (s_m x_1..x_m)`` hands its continuation the
+    selection, unevaluated; ``q_1 = I``.  STEP selects from the first half, then
+    from the second, and continues with the read between them.
     """
-
-    def step(app: _Join, bind: _Bind) -> _Term:
-        second = bind(3, app(1, bind(4, app("?", 4, 3)), 2))
-        return app(0, bind(5, app(1, app(1, 5))), app(1, second, 2))
-
-    return _close(step, 3)
+    return _close(
+        lambda app, bind: app(0, bind(2, app(0, bind(3, app(1, app("?", 3, 2)))))), 2
+    )
 
 
 @cache
 def _ignore() -> str:
-    """``IGN k p s = k p (p (? I I) s)``: a level reads its bit and keeps ``s``."""
-    return _close(lambda app, _: app(0, 1, app(1, _SKIP, 2)), 3)
+    """``IGN q k = q (u -> k (? I I u))``: a level reads its bit and keeps ``u``."""
+    return _close(lambda app, bind: app(0, bind(2, app(1, app(_SKIP, 2)))), 2)
 
 
 def _app(fun: str, arg: str) -> str:
@@ -356,16 +349,18 @@ def _erase() -> str:
 
 
 def lookup(truth_table: str, kept: list[int], n: int) -> str:
-    """Pack the stored entries into closures a level at a time, reading each.
+    """Select from the stored entries with one continuation-passing selector.
 
-    CC syntax ``CHAIN STEP B I``, then an entry for every two rows of the inputs
+    CC syntax ``CHAIN STEP I``, then an entry for every two rows of the inputs
     that count, then :data:`_READS`, by which the entry reads the last input.
     If that is ignored, an entry for every row, then the reads it is behind.
-    CHAIN applies :func:`_step` once a level to :data:`_FINAL` (:func:`_times`),
-    then to the absorber ``B`` and the selector ``I``, so the result takes every
-    entry, packs each half into a closure and reads with ``? v u``.  An ignored
-    input before the first that counts is read by a ``?II`` prefix, one after it is
-    a level of :func:`_ignore`.  Input 0 is the innermost level.
+    CHAIN applies :func:`_step` once a level, ``O m f = f (m f)`` over ``CI q_1``,
+    so the selector takes every entry and reads with ``? v u`` between the halves;
+    ``I`` is the last continuation.  The levels nest from the last input that
+    counts out, so the first is the outermost.  An ignored input before the first
+    that counts is read by a ``?II`` prefix, one after it is a level of
+    :func:`_ignore`: around ``q_1`` while no level is inside it, else ``B IGN``
+    on the chain.
     """
     rows = read_at(truth_table, kept, n)
     if kept[-1] == n - 1:
@@ -383,16 +378,15 @@ def lookup(truth_table: str, kept: list[int], n: int) -> str:
     first = kept[0]
     if not levels:
         return f"{'?II' * first}{entries}{reads}"
-    chain, i = _app("CI", _FINAL), first
-    while i < end:
-        run = i
-        while i in levels:
-            i += 1
-        # The first of the last run takes FINAL itself.
-        chain = _times(i - run - (run == first), chain)
-        while i < end and i not in levels:
-            chain, i = _app(_app(_CC_B, _ignore()), chain), i + 1
-    return f"{'?II' * first}{_app(chain, _step())}({_CC_B})I{entries}{reads}"
+    chain, base = "", "I"
+    for i in range(end - 1, first - 1, -1):
+        if i in levels:
+            chain = _app("O", chain) if chain else _app("CI", base)
+        elif chain:
+            chain = _app(_app(_CC_B, _ignore()), chain)
+        else:
+            base = _app(_ignore(), base)
+    return f"{'?II' * first}{_app(chain, _step())}I{entries}{reads}"
 
 
 def _cc(term: _Term) -> str:
