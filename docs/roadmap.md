@@ -28,6 +28,7 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | --- | --- | --- | --- |
 | Line | 1,081 / 995 / 966 | | |
 | COD | 149 / 144 / 143 | 130 / 126 / 124 | `cod.py`, `cod_check.py` |
+| Trill Gag | 121 / 119 / 119 | | |
 | Clockwise | 17.8 / 15.0 / 14.0 | | |
 | Collatz Multiverse | 13.5 / 9.3 / 7.9 | | |
 | cheeseburger | 7.8 / 5.6 / 4.9 | | |
@@ -118,6 +119,15 @@ from size round 12 (`notes/size-round-12/gap_all.jsonl`, its three builds' rows 
 | S*bleq | 1.4 / 1.3 / 1.2 | | |
 | Subleq | 1.4 / 1.3 / 1.2 | | |
 | Circlefuck | 1.4 / 1.1 / 1.1 | | |
+
+Trill Gag (admitted 2026-12-28, not in the measurements above): its table holds one
+entry in 12 cells. Its two answer cycles read the other even classes and the walk's
+weights read every odd cell. At period 12 no pattern leaves two classes free; periods
+18 to 30 leave two or three, but each answers at one read phase only, and entries in
+different classes are read at different phases (notes/trill-gag-density/, the shipped
+pattern found again as the control). The weights must be odd, and the odd superincreasing rule makes the table
+1.33T entries, against a bound of about T - 2 for odd weights with distinct subset sums;
+no rule reaching it is known. Halving the size needs answer cycles that skip the table.
 
 The syntax floors: SLOW ACV MAMMALIAN, a string of its ten words one blank apart
 (0.434 bits a character); Shakespeare, a play in its shortest words, no value
