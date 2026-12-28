@@ -45,14 +45,14 @@ def test_partly_filled_constant_still_requires_its_remaining_input() -> None:
 
 
 def test_balanced_side_is_square_at_n8(monkeypatch) -> None:
-    """Seed 8 folds to a 26-wide side behind the newline rule.
+    """Seed 8 folds to a 24-wide side behind the newline rule.
 
     Out of sharing symbols, the rules already made are kept, and the table
     still answers.
     """
     table = format(random.Random(8).getrandbits(256), "0256b")
     balanced = esolangs.generate("///", table, balance=True)
-    assert balance_score(balanced.source)[0] == 26
+    assert balance_score(balanced.source)[0] == 24
     assert balanced.source.startswith("/\n//")
     small = format(random.Random(8).getrandbits(64), "064b")
     assert boolean._shared(small)[0]

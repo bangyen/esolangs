@@ -34,8 +34,8 @@ Size:
     ([ablations.sweep_macro_runs_20261102]), nested rules spell the run
     ([ablations.nested_runs]) and shared subtables shrink the table
     ([ablations.shared_subtables]); n=10 random
-    1847: 509 chars, n=12 random 1847: 1,281 chars, n=14 random 1847:
-    3,349 chars.  Ten-input parity takes 128.
+    1847: 499 chars, n=12 random 1847: 1,271 chars, n=14 random 1847:
+    3,339 chars.  Ten-input parity takes 118.
     Constants: n + 4 chars and three commands.
 
 Decisions:
@@ -75,8 +75,8 @@ _UNARY = "/b/a*//*a/a**//a//"
 _SWEEP = "/*\\>qA/>//*\\>qB/>/"
 #: Quoting preserves the backslash that shields later sweep patterns.
 _SWEEP_DEF = "/S/" + _SWEEP.replace("\\", "\\\\").replace("/", "\\/") + "/"
-#: Mark the entry at the cursor, delete the others, print the mark's digit.
-_DECODE = "/>qA/C//>qB/D//qA///qB///C/0//D/1/"
+#: The entry at the cursor becomes its digit, then the others go.
+_DECODE = "/>qA/0//>qB/1//qA///qB//"
 #: Deletes an ignored input's ``X``-marked bit before the unary sweep reads it.
 _IGNORE = "/Xa///Xb//"
 

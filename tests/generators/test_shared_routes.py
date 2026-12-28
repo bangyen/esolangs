@@ -42,7 +42,7 @@ _SIZES = {
     while reading IRC logs?: 119
     """,
     "weights": """
-    ///: 430; 1-866-025-4037: 1057; BFStack: 1015; Blindfolded Arithmetic: 857;
+    ///: 420; 1-866-025-4037: 1057; BFStack: 1015; Blindfolded Arithmetic: 857;
     Boolfuck: 370; Decleq: 783; Eval: 314; Hot: 682; SLOW ACV
     MAMMALIAN: 4483; Suffolk: 2516; Underload: 232; Unlambda: 928
     """,
