@@ -20,10 +20,11 @@ from itertools import groupby, pairwise
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.projection import read_at
 from esolangs.languages.laserfuck._layout import _render_cells
-from esolangs.languages.laserfuck._reader import _LASER_BIAS
+from esolangs.languages.laserfuck._reader import _LASER_INNER, _LASER_OUTER
 
-#: The dashes a reader spends on its way out; the rest go on its way back.
-_OUT = 30
+#: The columns past a reader's ``,`` before it turns down: room for the ring two
+#: rows down, whose body shares the row between with the doubling ring's.
+_OUT = 19
 _TURN = {1: "}", -1: "{"}
 
 
@@ -87,15 +88,20 @@ class _Grid:
     def reader(self, row: int, col: int, step: int, ahead: str) -> int:
         """Double a number and add an input, cell by cell, while the next is nonzero.
 
-        Heads out along ``row`` and back two rows down, past ``col``.
+        The doubling ring adds twice the number cell to the input's and empties
+        it; the number cell is then set to 8 and, two rows down on the way back
+        past ``col``, a ring takes 6 a lap off the input, the 48 of '0'.
         """
         behind = "<" if ahead == ">" else ">"
-        end = self.run(row, col, _TURN[step] + "," + "-" * _OUT, step)
-        self.run(row, end, "v")
-        rest = "-" * (_LASER_BIAS - _OUT)
-        at = self.run(row + 2, end, _TURN[-step] + rest + behind, -step)
-        at = self.ring(row + 2, at, f"-{ahead}++{behind}", -step, -1)
-        return self.run(row + 2, at, f"-{ahead * 2}#^)", -step)
+        at = self.run(row, col, _TURN[step] + "," + behind, step)
+        at = self.ring(row, at, f"-{ahead}++{behind}", step)
+        self.run(row, at, "+" * _LASER_OUTER, step)
+        turn = col + (_OUT + 2) * step
+        self.run(row, turn, "v")
+        at = self.run(row + 2, turn, _TURN[-step], -step)
+        at = self.ring(row + 2, at, f"-{ahead}{'-' * _LASER_INNER}{behind}", -step, -1)
+        self.run(row + 2, at, f"-{ahead * 2}", -step)
+        return self.run(row + 2, col + step, "#^)", -step)
 
     def readers(
         self, row: int, col: int, step: int, ahead: str, gaps: list[int]

@@ -6,7 +6,7 @@ backlinks = 100
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "sixteen-row words, two mingled, of which a mask that five inputs build takes one bit, and one mask for each five more takes one of 32 such bits; a table symmetric in the inputs it reads takes its answer off how many are set, and one that few states answer looks each move up in an array"
+qualification = "sixteen-row words, two mingled, of which a mask that five inputs build takes one bit, and one mask for each five more takes one of 32 such bits, where a constant subtree is its answer and two literals mingled within 16 bits are one literal; raced against the same words with up to n repeated subtrees, greedy by the characters saved, each defined once in a variable; a table symmetric in the inputs it reads takes its answer off how many are set, and one that few states answer looks each move up in an array"
 evidence = "docs/proofs/intercal-size.md"
 
 [generator_sizes]
@@ -53,6 +53,19 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.intercal.generator:intercal_request"
 notes = "One 16-bit literal stores sixteen answers. A mask with one bit set, which five inputs build, takes one bit of two mingled literals, and the next one of 32 such bits. A tree used to select a whole word of each two by a checkerboard mask an input, and the bit last: a select cost 8 chars a word, where mingling two single bits costs 3. Against that tree 0.801 on three random tables at n=12 and 0.858 over the 12 benchmark tables, none longer. Mean chars on random tables before and after: n=6 240 / 200, n=8 494 / 369, n=10 1238 / 955, n=12 3980 / 3194, n=14 14692 / 12008."
+
+[ablations.literal_folding_20261227]
+seed = 1847
+kind = "measurement"
+audited = 2026-12-27
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 3202 }
+scale = 1
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.intercal.generator:intercal_request"
+notes = "Every node of the select tree knows whether it is a literal: a constant subtree is #0 or #1 (it was '\"#0$#0\"~:1' or a mingle of #65535s), a mingle of two literals that fits 16 bits is one #v, and a select of a literal drops its quotes. Never longer, so it is the base (the plain program folds too). Raced against it (_SHARED), at most n repeated subtrees, greedy by the characters each saves less its statement and 4 for a PLEASE, go into .j (:j over 16 bits) defined before READ OUT; the cap keeps statements and variables O(n). 12 benchmark tables at n=8, 10 and 12: 0.886, 19 of 36 shorter (n=12 greater 0.360, palindrome 0.372, select 0.498), none longer; folding alone 0.952, 15 shorter. Random tables 1.000 at n=8..14 (unchanged here); n=5..12 guard tables worst 1.000. Every row at n=5..8 of the changed programs and 128 sampled at n=10 and 12 answer; a control folding a mingle with its operands swapped got rows wrong at n=5, 7, 8, 10 and 12. Scripts: notes/size-round-16/intercal/."
 
 [audits]
 plain_rewrite = 2026-10-22

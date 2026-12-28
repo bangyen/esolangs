@@ -333,10 +333,9 @@ def test_declared_models_keep_immutable_accounting_without_cycle_keys(
     periodic = (
         capabilities is not None and capabilities.completion is Completion.PERIODIC
     )
-    # Yayimhere-like esolang II's one-input witness halts at 15,382 commands.
     budget = 20_000
     # A pass-based machine repeats at pass starts; one without passes
-    # (kxgxyo's spinning leaves) may repeat at any command.
+    # may repeat at any command.
     passes = getattr(vm._machine, "commands_per_pass", None) is not None
     boundaries = set()
     for _ in range(budget):

@@ -17,6 +17,10 @@ From six inputs the last two pick one of four table rows instead, and the code r
 back along a second row (:func:`_climbed`).  From nine or so four rows share a letter
 there, which is carried to a decoder that compares it with all sixteen, and the last
 two inputs pick there (:func:`_lettered`).
+Up to ten inputs or so that tile is as wide as half its code, which then runs along
+four rows instead of two (:func:`_lettered4`).
+From thirteen inputs two bands of four letter rows, the first input picking one, halve
+its width (:func:`_lettered8`).
 A table a small state machine answers is walked by one block a state
 (:func:`~esolangs.languages.at_slash_quote.walk.walked`).
 
@@ -24,8 +28,9 @@ An ignored input is read into a cell the next read overwrites, or after the
 last test.
 
 Size:
-    O(T) generic: 4(T+10n-4) cells from n=2, 9(T/16+31) from n=12; n=4 parity:
-    104 chars, n=10 random 1847: 1,216 chars.
+    O(T) generic: 4(T+10n-4) cells from n=2, 9(T/16+31) from n=12,
+    15(T/32+37) from n=13; n=4 parity:
+    104 chars, n=10 random 1847: 1,040 chars.
 
 Decisions:
     A table has no subtrees to share.  The walk reads no cell of another tile
@@ -50,6 +55,12 @@ from esolangs.runtime._program import Program
 
 _RESTORE = "~" * 7
 
+#: Race the letters tile whose code runs along four rows (:func:`_lettered4`).
+FOUR_CODE_ROWS = True
+
+#: Race the letters tile with two stacked bands of letter rows (:func:`_lettered8`).
+TWO_BANDS = True
+
 #: ``(dx, dy)`` by heading, clockwise from right.
 _STEP = ((1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1))
 
@@ -70,6 +81,12 @@ def at_slash_quote(truth_table: str) -> str:
     states = min(most_states(grid_rank(best)[0]), STATES)
     if states > 1 and (found := machine(backwards, states)) is not None:
         best = min(best, walked(found, kept, n), key=grid_rank)
+    four = _lettered4(table, kept, n) if FOUR_CODE_ROWS and len(kept) > 4 else None
+    if four is not None:
+        best = min(best, four, key=grid_rank)
+    eight = _lettered8(table, kept, n) if TWO_BANDS and len(kept) >= 8 else None
+    if eight is not None:
+        best = min(best, eight, key=grid_rank)
     return best
 
 
@@ -93,14 +110,14 @@ def _binary(table: str, inputs: list[int], n: int) -> str:
     return "\n".join([code, "".join(cells), marks.rstrip(), f" {marks[:-1]}"])
 
 
-def _places(steps: int, start: int = 0) -> list[tuple[int, int, int]]:
+def _places(steps: int, start: int = 0, row: int = 5) -> list[tuple[int, int, int]]:
     """Return where each row of ``steps`` + 2 inputs ends: column, row and turns.
 
-    The walk starts at column ``start`` of row 5.
+    The walk starts at column ``start`` of ``row``.
     """
     ends = []
     for index in range(4 << steps):
-        x, y, turns = start, 5, 0
+        x, y, turns = start, row, 0
         for i in range(steps):
             if (index >> (steps + 1 - i) & 1) != x % 2:
                 x -= 1 << (steps - 1 - i)
@@ -191,7 +208,9 @@ def _lettered(table: str, inputs: list[int], n: int) -> str:
     right = max(x + (1 - turns) * (6 - y) for x, y, turns in places) + 4
 
     code = f"~~~~{'^' * (right - 3)}~^^^^~~~~~{_walk_left(reads[:-2], 9)}~~"
-    # Down until the cell ahead is a quote, which skips every command after it.
+    # Down until the cell ahead is a quote, which skips every command after it: a
+    # ``'`` run through ``\`` skips, two stated rules composed, which the page
+    # re-audit of 2026-12-27 rules settled (notes/reaudit-20261227/README.md).
     code += "\\/\\^" * 6
     # All headings turn left; then from two columns right, left to the letter.
     code += "~||~~~~^~^~~~" + "\\'^" * 3
@@ -220,6 +239,186 @@ def _lettered(table: str, inputs: list[int], n: int) -> str:
         rows[row][0] = command
     rows[8][1] = "`"
     return _framed(rows, code, 1, 2)
+
+
+def _lettered8(table: str, inputs: list[int], n: int) -> str | None:
+    r"""Draw :func:`_lettered` with two bands of letter rows; the first input picks one.
+
+    Letters stand on rows 1 to 4 above the digits of rows 5 and 6, and on rows 7 to
+    10 above a second copy of them on rows 11 and 12; the decoder is six rows lower
+    on a 15-row tile, so the letters take half the width.  The first kept input is
+    read facing a fixed ``0`` down-left of the test, so the data pointer heads
+    down-left or left; six ``^`` put it on either band's digit row in the same
+    column, where the digits are equal down-left on the lower band only, so one
+    ``|`` joins the two headings.  The walk, the climb and the decoder are
+    :func:`_lettered`'s; the way down to the quote row is twice as long and relies,
+    as there, on a ``'`` run through ``\`` skipping, which the page re-audit of
+    2026-12-27 rules settled.  None where a letter would fall on a drawn cell.
+    """
+    steps = len(inputs) - 5
+    span = 1 << steps
+    reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
+    letters = [_LETTER[table[at : at + 4]] for at in range(0, len(table), 4)]
+    places = _places(steps) + _places(steps, row=11)
+    right = max(6, max(x + (1 - turns) * (12 - y) for x, y, turns in places) + 4)
+
+    code = f"~~~~{'^' * (right - 5)}~~{'^' * 10}~~~~~{reads[0]}^^^^^^|~~~~~~"
+    code += _walk_left(reads[1:-2], 15) + "~~"
+    code += "\\/\\^" * 12
+    code += "~||~~~~^~^~~~" + "\\'^" * 3
+    tail = f"`^~{reads[-2]}^^{reads[-1]}{',' * (n - 1 - inputs[-1])}^^._"
+
+    width = max(right + span + 1 + _DECODER, len(tail) + 2, (len(code) + 8) // 2)
+    rows = [[" "] * width for _ in range(15)]
+
+    def write(row: int, column: int, text: str) -> None:
+        rows[row][column : column + len(text)] = text
+
+    zeros, start = "0" * (_DECODER - 1), width - right
+    write(7, 1, tail)
+    write(8, 1, "".join(digit * 2 for digit in _THREES))
+    write(9, 1, zeros)
+    write(10, 1, "01" * len(_THREES))
+    write(11, 1, zeros)
+    write(12, 1, "`" * len(_LETTERS))
+    write(13, 1, _LETTERS + "'" * (width - 1 - len(_LETTERS)))
+    for x in range(-span - 1, 2):
+        for row in (5, 11):
+            rows[row][start + x], rows[row + 1][start + x] = "01"[x % 2], "10"[x % 2]
+    # The band test's digit, down-left of its read, six columns right of the walk.
+    rows[6][start + 5] = "0"
+    for (x, y, _), letter in zip(places, letters, strict=True):
+        if not 0 < y < 11 or y in (5, 6) or rows[y][start + x] != " ":
+            return None
+        rows[y][start + x] = letter
+    for row, command in zip((0, 8, 9, 10, 13, 14), "^\\/|`'", strict=True):
+        rows[row][0] = command
+    rows[14][1] = "`"
+    return _framed(rows, code, 1, 2)
+
+
+#: Cells the instruction pointer may cross without effect.
+_NOOPS = frozenset("ABCDEFGHIJKLMNOP01 ")
+
+
+def _lettered4(table: str, inputs: list[int], n: int) -> str | None:
+    """Draw :func:`_lettered` on an 11-row tile whose code runs along four rows.
+
+    Up to ten inputs or so the letters' tile is as wide as half its code.  Here the
+    code runs right along row 0, down the right edge and left along a new row 9,
+    up a blank column left of the letters (the quote row's own quote skips it, and
+    the tile's top edge wraps) to a new row 10, right along it, and down the edge
+    and left along row 8 into the unchanged decoder.  The data pointer's moves down
+    are taken modulo 11.  None where no width up to 400 past the data fits.
+    """
+    steps = len(inputs) - 4
+    span = 1 << steps
+    reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
+    letters = [_LETTER[table[at : at + 4]] for at in range(0, len(table), 4)]
+    places = _places(steps)
+    right = max(x + (1 - turns) * (6 - y) for x, y, turns in places) + 4
+
+    # To row 5, right + 1 columns left of the start: down-left 5 on 11 rows.
+    code = f"~~~^^^^^~{'^' * (right - 2)}~~~~~~{_walk_left(reads[:-2], 11)}~~"
+    code += "\\/\\^" * 6
+    code += "~||~~~~^~^~~~" + "\\'^" * 3
+    tail = f"`^~{reads[-2]}^^{reads[-1]}{',' * (n - 1 - inputs[-1])}^^._"
+    data = right + span + 1 + _DECODER
+    for width in range(max(data, len(tail) + 2) + 3, data + 400):
+        if drawn := _four_rows(width, right, span, letters, places, tail, code):
+            return drawn
+    return None
+
+
+def _four_rows(
+    width: int,
+    right: int,
+    span: int,
+    letters: list[str],
+    places: list[tuple[int, int, int]],
+    tail: str,
+    code: str,
+) -> str | None:
+    """Return the four-code-row tile ``width`` wide, or None where it does not fit."""
+    turn = width - 3
+    rows = [[" "] * width for _ in range(11)]
+
+    def write(row: int, column: int, text: str) -> None:
+        rows[row][column : column + len(text)] = text
+
+    zeros, start = "0" * (_DECODER - 1), width - right - 2
+    write(1, 1, tail)
+    write(2, 1, "".join(digit * 2 for digit in _THREES))
+    write(3, 1, zeros)
+    write(4, 1, "01" * len(_THREES))
+    write(5, 1, zeros)
+    write(6, 1, "`" * len(_LETTERS))
+    write(7, 1, _LETTERS + "'" * (turn - 1 - len(_LETTERS)))
+    for x in range(-span - 1, 2):
+        rows[5][start + x], rows[6][start + x] = "01"[x % 2], "10"[x % 2]
+    for (x, y, _), letter in zip(places, letters, strict=True):
+        if not 0 <= start + x <= turn:
+            return None
+        rows[y][start + x] = letter
+    for row, command in zip((0, 2, 3, 4, 7, 8), "^\\/|`'", strict=True):
+        rows[row][0] = command
+    rows[8][1] = "`"
+    # The way up: column c blank on rows 1 to 4, a no-op at (5, c + 1), a quote at
+    # (7, c + 3).
+    blank = (1, 2, 3, 4)
+    c = next(
+        (
+            c
+            for c in range(_DECODER, turn - 10)
+            if all(rows[r][c] == " " for r in blank)
+            and rows[5][c + 1] in _NOOPS
+            and rows[7][c + 3] == "'"
+        ),
+        None,
+    )
+    if c is None:
+        return None
+    # The right edge's ways down cross only no-ops.
+    if any(rows[r][turn + 1] not in _NOOPS for r in range(1, 7)):
+        return None
+    if any(rows[r][turn + 2] not in _NOOPS for r in range(3, 8)):
+        return None
+    left = c + 5
+    corners = [
+        *((0, turn), (2, turn + 2), (8, turn + 2), (9, turn + 1)),
+        *((9, left), (4, c), (1, c), (10, left - 3)),
+        *((10, turn), (0, turn + 1), (7, turn + 1), (8, turn)),
+    ]
+    for r, x in corners:
+        if rows[r][x] != " ":
+            return None
+        rows[r][x] = "`"
+    # The code's cells in order; the two crossings of its own path stay blank.
+    holes = {(0, left - 4), (8, left - 1)}
+    runs = [
+        [(0, x) for x in range(1, turn)],
+        [(9, x) for x in range(turn, left, -1)],
+        [(10, x) for x in range(left - 2, turn)],
+        [(8, x) for x in range(turn - 1, 1, -1)],
+    ]
+    at = 0
+    for run in runs:
+        for i, (r, x) in enumerate(run):
+            if at == len(code):
+                break
+            if (r, x) in holes:
+                continue
+            # A quote or backslash skips the next cell, so it never ends a run.
+            last = i + 1 == len(run) or run[i + 1] in holes
+            if last and code[at] in "\\'":
+                continue
+            if rows[r][x] != " ":
+                return None
+            rows[r][x] = code[at]
+            at += 1
+    if at < len(code):
+        return None
+    return "\n".join("".join(row).rstrip() for row in rows)
 
 
 def at_slash_quote_request(request: GenerationRequest) -> Program:

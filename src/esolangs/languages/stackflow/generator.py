@@ -14,13 +14,15 @@ ignored input is never read: those below every read input sit under stack
 between two read ones under the next read input's stack.  A leaf halts by
 popping an added stack holding only a halt symbol.
 
-Three others ship where shorter.  From four read inputs the table is the
+Four others ship where shorter.  From four read inputs the table is the
 contents of one stack, two rows a symbol or four, popped down to the row by a
-Horner counter (``stored.py``).  A weighted sum of the inputs pops that many answers
-(:func:`.stored.summed_table`): majority at n=12, 509 chars (2026-12-26).  A table
-few states answer is walked (:func:`_walk`): all inputs on one stack, one rule a
-state on stack 1 and on stack 2, whatever n: n=12 two adjacent ones, 758 chars
-(2026-12-26).
+Horner counter (``stored.py``); from twelve inputs also six, three halves of two
+rows a symbol, whose position a three-state gate marks (:func:`.stored.six_rows`):
+n=14 random 1847, 18,130 -> 15,598 chars (2026-12-27).  A weighted sum of the
+inputs pops that many answers (:func:`.stored.summed_table`): majority at n=12,
+509 chars (2026-12-26).  A table few states answer is walked (:func:`_walk`): all
+inputs on one stack, one rule a state on stack 1 and on stack 2, whatever n: n=12
+two adjacent ones, 758 chars (2026-12-26).
 
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
@@ -51,10 +53,14 @@ from esolangs.languages.stackflow._text import (
     input_runs,
     symbols,
 )
-from esolangs.languages.stackflow.stored import stored_table, summed_table
+from esolangs.languages.stackflow.stored import six_rows, stored_table, summed_table
 
 #: Inputs that pick a row within a symbol of the stored table.
 _LOW = (1, 2)
+
+#: Fewest inputs at which six rows a symbol is raced: its 64 rules first pay
+#: at n=12 (prime, product_bit, sparse), and no table won at n=11 (2026-12-27).
+_SIX = 12
 
 #: A subtable and its :func:`_place`; a leaf is its bit, at 0.
 type _Node = tuple[str, int]
@@ -212,6 +218,9 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     # Execution takes the last input first, and so does the machine.
     if found := machine(read_at(request.table, list(range(n - 1, -1, -1)), n)):
         candidates.append(_walk(found, n))
+    # It reads every input, ignored ones too; last, so that a tie keeps the others.
+    if n >= _SIX:
+        candidates.append(six_rows(request.table, n))
     return min(candidates, key=lambda layout: len(layout.source))
 
 

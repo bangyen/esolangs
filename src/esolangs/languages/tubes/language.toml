@@ -26,7 +26,7 @@ generation_work = 15
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a junction of the code holds two entries, or row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read; a table few states answer is walked, the pointer's lane being the state and the memory pointer the count"
+qualification = "a junction of the code holds two entries, or row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read; a table few states answer is walked, the pointer's lane being the state and the memory pointer the count; at n=8 a transposed block of junctions heading right, which pass a 0 and turn on a 3, is 22 by 24 cells whatever the table"
 
 [evidence]
 version = 1
@@ -49,7 +49,7 @@ scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
 
 [catalogue]
-folding_constant = "a junction costs one cell whatever its two entries, and the inputs only move the pointer, so no branch skips a span; at n=8 a constant table is 12 or 13 chars and one with a constant half 623, as is random"
+folding_constant = "a junction costs one cell whatever its two entries, and the inputs only move the pointer, so no branch skips a span; at n=8 a constant table is 12 or 13 chars and one with a constant half 534, as is random: the transposed block is 22 by 24 cells whatever the table"
 
 [ablations]
 version = 1
@@ -166,3 +166,16 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "On the 12 benchmark tables at n=8, 10 and 12, by area, the row lookup is the base and three routes stay: signed weights 0.707, the junctions 0.770 and 0.289 on three random tables at n=12, the state walk 0.745. Gone: the planes, one row or two a cell (junctions_20261225), the walk over two numbers 0.985, the diagram of distinct subtables and the split of a table 1.000."
+
+[ablations.transposed_20261227]
+kind = "replay"
+baseline_revision = "5fbe84f98af8692e45989f0061d120f7eab6929e"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 600, after = 528, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.tubes.generator:tubes_request"
+notes = "At n=8 the table is a transposed junction block: heading right, the one heading whose straight exit comes first in the page's order, a three-arm junction passes a 0 and turns up or down, single or double, on the 3 marker. The four plain inputs choose its column through memory row 2 (one rightward, three leftward in a U), the three climbed ones its row; lanes run right to a collector that splits by parity into two ends, which read the last input one cell right of where the lane left memory. 22 by 24 = 528 cells whatever the table, against 600 for random n=8 by the junctions. Raced last at n=8 only, so no other program changes: random n=8 0.880 (48 tables, every one shorter); benchmark n=8 product_bit, select, prime, random and sparse 600 -> 528; guard n=5..12 and the 12 tables at n=8, 10 and 12 none longer. Every row of every n=8 program it wins right, every input read. Controls on random n=8 table 0: one cell's second answer flipped fails 1 of 256 rows, the X1 cell left 0 76, the adder on the even lanes 128."

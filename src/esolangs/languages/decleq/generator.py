@@ -11,10 +11,18 @@ signed sum instead, counted down in one cell (:class:`_SignedBuilder`).  Where
 few states read the inputs one at a time, one loop walks them
 (:class:`_WalkBuilder`).
 
+Sixteen-row words held as plain numbers race from five essential inputs
+(:class:`_WordLookup`): a word counts down in chunks of 2**r, and the chunk it
+ends in is row r.  Random tables (2026-12-27): 0.835 of the size at n=8 (48),
+0.779 at n=10 (12), 0.749 at n=12 (3), 0.772 at n=14 (3); 12 benchmark tables
+0.912, 12 of 36 shorter.  One loop may read the word inputs instead
+(:func:`_loop_words`): 0.849 at n=8, 0.659 at n=10, 0.791 at n=12, 0.904 at
+n=14; 12 benchmark tables 0.903, 15 of 36 shorter.
+
 Size:
-    O(T) characters and O(n) steps. A packed lookup of four-row words races
-    the tree from three essential inputs, eight-row words from four; n=10 random
-    1847: 1,597 chars.
+    O(T) characters and O(T) steps (a loop-read word pointer counts down up
+    to 3T/16 commands), plus at most 3 * 2**16 commands a row counting a word
+    down. n=10 random 1847: 823 chars.
     Constants: n+3 commands; n=8: 102 chars.
 """
 
@@ -38,7 +46,6 @@ from esolangs.generation.projection import (
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.decleq.lookup import Lookup
 from esolangs.runtime._program import Program
 
 __all__ = ["decleq"]
@@ -59,8 +66,11 @@ _K48 = 15  # constant 48 (ASCII "0"), the print-"0" gadget's operand
 _K49 = 16  # constant 49 (ASCII "1"), the print-"1" gadget's operand
 _READ_BASE = 17  # input i is read at ``_READ_BASE + i``
 
-#: Rows a packed word may hold, both raced: eight take a longer cycle of words.
-_WORDS = (4, 8)
+#: Rows of a word held as a plain number, and the inputs that pick its row.
+_WORD_ROWS, _ROW_BITS = 16, 4
+
+#: Race number words whose word inputs one loop reads ([ablations.loop_words_20261227]).
+LOOP_WORDS = True
 
 
 def decleq(truth_table: str) -> str:
@@ -78,13 +88,13 @@ def decleq(truth_table: str) -> str:
     # remains rejected ([ablations.routing_race_figures]).
     reduced = read_at(truth_table, essential, n)
     programs = [_CodeBuilder(reduced, n, essential).build()]
-    programs += [
-        Lookup(n, essential, rows).emit(reduced)
-        for rows in _WORDS
-        if len(reduced) > rows
-    ]
+    if len(reduced) > _WORD_ROWS:
+        programs.append(_WordLookup(n, essential).emit(reduced))
     if walked := _walked(truth_table, n, essential):
         programs.append(walked)
+    # Raced last, so a tie keeps the routes before it.
+    if LOOP_WORDS and (looped := _loop_words(reduced, n, essential)):
+        programs.append(looped)
     least = min(map(len, programs))
     # A step between outputs but the first is an instruction, at least six
     # characters: a sum that cannot win is not built, up to four a table.
@@ -111,6 +121,175 @@ def _walked(truth_table: str, n: int, essential: list[int]) -> str | None:
 def _finish(cells: list[int], digit: int) -> str:
     """Make the END target a positive decrement that falls off the image."""
     cells.extend((digit, digit, len(cells)))
+    return " ".join(map(str, cells))
+
+
+class _WordLookup:
+    """Words of sixteen rows as plain numbers, found by a pointer.
+
+    The high inputs pick a word through a directory of pointer cells, the next
+    up to log2(4n) by unrolled pointer decrements within a page.  A word cell
+    holds ``V + 2``, row r bit r of V.  The row's inputs walk a second pointer
+    down a table of ``2**r + 1``, which reloads a chunk counter; a loop of two
+    states counts V down in chunks of ``2**r`` and the state it ends in is the
+    answer.  A read stores its input as a guard's first operand, so the guard
+    reads cell 48 or 49, which must hold <= 1 and >= 2: data after the entry
+    puts the eighth read, ``-1 guard next``, at 48.  Replacing four- and
+    eight-row words in a de Bruijn cycle: n=12 random 1847 3,280 -> 2,449 chars
+    (2026-12-27).
+    """
+
+    def __init__(self, n: int, inputs: list[int]) -> None:
+        """Lay out the data, reads, word and row selection and the countdown."""
+        pointer, scratch, table, counter = 3, 4, 5, 6
+        low = len(inputs) - _ROW_BITS
+        page_bits = min(low, (4 * n - 1).bit_length())
+        self.page = 1 << page_bits
+        high = low - page_bits
+        self.groups = 1 << high
+        gap = 43 - 3 * min(n - 1, 7)
+        consts = [(1 << r) + 1 for r in reversed(range(_WORD_ROWS))]
+        zero_char, one_char = 7 + _WORD_ROWS, 8 + _WORD_ROWS
+        data = [7 + _WORD_ROWS, 0, *consts, _ASCII_ZERO, _ASCII_ONE]
+        data += [0] * (gap - len(data))
+        start = 5 + gap
+        code: list[int] = []
+
+        def pc() -> int:
+            return start + len(code)
+
+        def guard(rank: int, skip: int) -> None:
+            code[3 * inputs[rank] + 1] = pc()
+            code.extend((0, scratch, pc() + 3 * (skip + 1)))
+
+        def select(rank: int, bits: int, cell: int) -> None:
+            for j in range(bits):
+                steps = 1 << (bits - j - 1)
+                guard(rank + j, steps)
+                code.extend((cell, cell, 0) * steps)
+
+        for _ in range(n):
+            code.extend((-1, scratch, pc() + 3))
+        root_operand = len(code)
+        for i in range(high):
+            dest = pc() + 9 if i + 1 < high else pointer
+            code.extend((0, dest, 0))
+            guard(i, 1)
+            code.extend((dest, dest, 0))
+        if high:
+            code.extend((pointer, pc() + 3, 0, 0, pointer, 0))
+        else:
+            code.extend((0, pointer, 0))
+        select(high, page_bits, pointer)
+        code.extend((pointer, pc() + 3, 0, 0, pointer, 0))  # the pointer is V + 1
+        select(low, _ROW_BITS, table)
+        even = pc() + 6
+        odd, zero = even + 12, even + 24
+        code.extend((table, even, 0, table, odd, 0))
+        code.extend((0, counter, 0, pointer, pointer, zero))
+        code.extend((counter, counter, odd, 0, 0, even + 3))
+        code.extend((0, counter, 0, pointer, pointer, zero + 6))
+        code.extend((counter, counter, even, 0, 0, odd + 3))
+        code.extend((-2, zero_char, zero + 3, 0, 0, 0))
+        code.extend((-2, one_char, zero + 9, 0, 0, 0))
+        self.halts = (pc() - 7, pc() - 1)  # the jumps after the prints
+        self.root = pc()
+        self.payload = self.root + 2 * self.groups - 1
+        code[root_operand] = self.root
+        self.cells = [0, 0, start, 0, 0, *data, *code]
+
+    def emit(self, table: str) -> str:
+        """Append the directory and the reversed words; halts jump past them."""
+        cells = list(self.cells)
+        count = 1
+        while count < self.groups:
+            first = self.root + 2 * count + 1 + (2 * count == self.groups)
+            cells.extend(range(first, first + 2 * count, 2))
+            count *= 2
+        first = self.payload + self.page + 1
+        cells.extend(range(first, first + self.page * self.groups, self.page))
+        cells.extend(
+            int(table[lo : lo + _WORD_ROWS][::-1], 2) + 2
+            for lo in reversed(range(0, len(table), _WORD_ROWS))
+        )
+        for at in self.halts:
+            cells[at] = len(cells)
+        return " ".join(map(str, cells))
+
+
+def _loop_words(table: str, n: int, inputs: list[int]) -> str | None:
+    """Return number words whose word inputs one loop reads, or None.
+
+    The word inputs must be inputs s..s+k-1 (k >= 1), s <= 1.  A loop of nine
+    instructions reads input j into a guard and, on a 1, counts the word
+    pointer down 2**j times; the count is read through a pointer that steps
+    down the ``2**r + 1`` constants the row select holds, one a pass, so the
+    words lie in bit-reversed order of their index; an ignored input 0 is read
+    in the loop and weighs a 0 cell above the constants.  The pointer loop runs up
+    to ``3 * (2**k - 1)`` commands, about ``3T/16``.  The remaining inputs and
+    the countdown are :class:`_WordLookup`'s.  A pad cell, or that 0 cell, puts
+    the loop's jump ``0 0 loop`` across cells 47 to 49, so 48 holds 0 and 49 an
+    address, as the guards need, whatever k and n.
+    Random tables (2026-12-27): 0.849 of the size at n=8, 0.659 at n=10.
+    """
+    skip = inputs[0]
+    k = len(inputs) - _ROW_BITS
+    if k < 1 or skip > 1 or inputs[:k] != list(range(skip, skip + k)):
+        return None
+    pointer, scratch, table_at, counter = 3, 4, 5, 6
+    consts = [(1 << r) + 1 for r in reversed(range(_WORD_ROWS))]
+    past = 7 + _WORD_ROWS  # the row select's pointer, past 2**0 + 1
+    zero_char, one_char = past + skip, past + skip + 1
+    # A leading ignored input weighs the 0 above the constants: nothing.
+    data = [past, 0, *consts, *[0] * skip, _ASCII_ZERO, _ASCII_ONE]
+    data += [0] * (1 - skip)
+    start = 5 + len(data)
+    weight = past - 1 + skip
+    top, guard, load, loop = (start + i for i in (3, 9, 12, 15))
+    count, advance = loop + 2, start + 24
+    exit_ = advance + 6
+    code = [start + 2, pointer, 0]  # the pointer = its own c - 1, patched last
+    code += [count, count, exit_]  # k passes, counted down in ``count``
+    code += [-1, guard, guard]
+    code += [0, scratch, advance]  # a 0 skips the weight
+    code += [weight, counter, advance]  # 2**j
+    code += [pointer, pointer, skip + k + 1]  # ``count``: c, never taken
+    code += [counter, counter, advance]
+    code += [0, 0, loop]
+    code += [load, load, 0, 0, 0, top]  # the next constant, the next pass
+    assert len(code) == exit_ - start
+    reads = {}
+    for i in range(skip + k, n):
+        reads[i] = len(code)
+        code += [-1, scratch, start + len(code) + 3]
+    code += [pointer, start + len(code) + 3, 0, 0, pointer, 0]  # V + 1
+    for j in range(_ROW_BITS):
+        steps = 1 << (_ROW_BITS - j - 1)
+        code[reads[inputs[k + j]] + 1] = start + len(code)
+        code += [0, scratch, start + len(code) + 3 * (steps + 1)]
+        code += [table_at, table_at, 0] * steps
+    even = start + len(code) + 6
+    odd, zero = even + 12, even + 24
+    code += [table_at, even, 0, table_at, odd, 0]
+    code += [0, counter, 0, pointer, pointer, zero]
+    code += [counter, counter, odd, 0, 0, even + 3]
+    code += [0, counter, 0, pointer, pointer, zero + 6]
+    code += [counter, counter, even, 0, 0, odd + 3]
+    code += [-2, zero_char, zero + 3, 0, 0, 0]
+    code += [-2, one_char, zero + 9, 0, 0, 0]
+    cells = [0, 0, start, 0, 0, *data, *code]
+    halts = len(cells) - 7, len(cells) - 1  # the jumps after the prints
+    words = 1 << k
+    cells[start + 2] = len(cells) + words + 1
+    # The pointer from the end subtracts 2**j for each set input j, so the
+    # word for inputs with value ``x`` (input 0 the most significant) sits
+    # at ``words - 1 - reversed(x)`` from the first word.
+    for at in range(words):
+        x = int(f"{words - 1 - at:0{k}b}"[::-1], 2)
+        cells.append(int(table[x * _WORD_ROWS : (x + 1) * _WORD_ROWS][::-1], 2) + 2)
+    for at in halts:
+        cells[at] = len(cells)
+    assert cells[48] <= 1 < cells[49], "the guards read cells 48 and 49"
     return " ".join(map(str, cells))
 
 

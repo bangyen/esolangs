@@ -1,0 +1,105 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+# Wiki page "Trill Gag", rev. 208658; 1 backlink, on 2026-12-27
+# (notes/wiki-intake-20261227/).  Tagged Unimplemented in all 4 revisions,
+# links no implementation, no Talk page; the parent Core BIX Queue Subset's
+# Perl interpreter takes letter commands and cannot run it.  First
+# implementation.
+backlinks = 1
+admitted = 2026-12-28T00:00:00+00:00
+
+[catalogue]
+folding_constant = "a stored table: every entry has its own cell, reached by the sum of the inputs' weights, so a constant table costs what a random one does (n=4: 1,074 chars for either)"
+folding_ignored = "each input's weight walks the pointer whether or not the table reads it, so an ignored input costs a real one's band and doubles the table's cells"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 1074
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 35034
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 134154
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.weighted_walk]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 35034, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+notes = "The only route: inputs copy weights from their bands, the weights walk the pointer 12 sum(m x) to the row's entry over odd zeros, and the entry, 4 or 5, settles into [4] or [4, 0] on even values fixed mod 12.  Every row right at n = 1 to 6 and 18 sampled rows each of a random and a sparse table at n = 8, 10, 12, 14; ~32 chars an entry from n = 12."
+
+[audits]
+blind_reimplementation = 2026-12-28
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/trill_gag/tests/test_trill_gag.py::test_the_clean_room_model_agrees_step_by_step",
+    "src/esolangs/languages/trill_gag/tests/test_trill_gag.py::test_a_nonzero_front_appends_and_moves_two_a_zero_is_deleted",
+    "src/esolangs/languages/trill_gag/tests/test_trill_gag.py::test_runs_print_the_queue_at_a_repeated_lap",
+]
+
+[proof_status]
+labels = ["parameterized lookup"]
+qualification = "the inputs are queue items 0 or 4; a 4 copies its weight from a band holding one copy for each count of earlier 1s; the weights then move the pointer over odd zeros to the row's entry at C + 12 sum(m_i x_i), m odd and superincreasing; the entry, 4 or 5, read alone 2 past a multiple of 12, repeats as [4] or [4, 0] a lap on even values fixed mod 12 (4 at 8, 0 at 2, 4, 6, 10), never reading an entry or an odd value"
+
+[resource_evidence]
+version = 3
+construction = "esolangs.languages.trill_gag.generator:trill_gag_request"
+
+[resource_evidence.execution]
+# The walk and the read take O(T) steps; Brent's rule ends within four laps
+# of the program's length after the cycle starts.
+growth = "linear"
+unit = "commands"
+
+[resource_evidence.workspace]
+# The weights copy up to sum(w) ~ 8T zeros into the queue.
+growth = "linear"
+unit = "bits"
+
+[resource_evidence.scaling]
+growth = "linear"
+unit = "characters"
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 327, "1" = 327, "2" = 327, "3" = 327, "4" = 327, "5" = 327, "6" = 631, "7" = 632 }, source_units = 614 }
+"00001100" = { commands_by_row = { "0" = 327, "1" = 327, "2" = 327, "3" = 327, "4" = 328, "5" = 328, "6" = 631, "7" = 631 }, source_units = 614 }
+"00110110" = { commands_by_row = { "0" = 327, "1" = 327, "2" = 328, "3" = 328, "4" = 327, "5" = 328, "6" = 632, "7" = 631 }, source_units = 614 }
+"0110" = { commands_by_row = { "0" = 207, "1" = 208, "2" = 208, "3" = 399 }, source_units = 395 }
+"01101001" = { commands_by_row = { "0" = 327, "1" = 328, "2" = 328, "3" = 327, "4" = 328, "5" = 327, "6" = 631, "7" = 632 }, source_units = 614 }
+"0110100110010110" = { commands_by_row = { "0" = 583, "1" = 584, "2" = 584, "3" = 583, "4" = 584, "5" = 583, "6" = 583, "7" = 584, "8" = 584, "9" = 583, "10" = 1127, "11" = 1128, "12" = 1127, "13" = 1128, "14" = 1128, "15" = 1127 }, source_units = 1074 }
+"1101001101101101" = { commands_by_row = { "0" = 584, "1" = 584, "2" = 583, "3" = 584, "4" = 583, "5" = 583, "6" = 584, "7" = 584, "8" = 583, "9" = 584, "10" = 584, "11" = 1127, "12" = 1128, "13" = 1128, "14" = 1127, "15" = 1128 }, source_units = 1074 }
+"11111110" = { commands_by_row = { "0" = 328, "1" = 328, "2" = 328, "3" = 328, "4" = 328, "5" = 328, "6" = 632, "7" = 631 }, source_units = 614 }

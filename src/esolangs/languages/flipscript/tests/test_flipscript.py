@@ -1,5 +1,7 @@
 """Tests for the Flipscript interpreter."""
 
+import random
+
 import pytest
 
 import esolangs
@@ -184,10 +186,13 @@ def test_packed_witness_answers() -> None:
             assert _out(program, "\n".join(f"{row:0{n}b}") + "\n") == table[row]
 
 
-def test_even_bank_jumps_at_binary64_boundary() -> None:
-    from esolangs.languages.flipscript.generator import flipscript
+def test_even_bank_jumps_at_binary64_boundary(monkeypatch: pytest.MonkeyPatch) -> None:
+    from esolangs.languages.flipscript import generator
     from esolangs.languages.flipscript.tests.resource_witnesses import packed_witness
 
+    # A word a line wins this table; the banks are what is tested.
+    monkeypatch.setattr(generator, "_arrayed", lambda *_, **__: None)
+    flipscript = generator.flipscript
     # Exercise the emitted VM expressions at the far bank without allocating its prefix.
     lines = flipscript(packed_witness(10)).splitlines()
     dispatch = lines.index("jump H+1*2")
@@ -236,6 +241,31 @@ def test_a_loop_reads_any_number_of_inputs() -> None:
         for row in range(0, 1 << n, max(1, (1 << n) // 64)):
             bits = [row >> n - 1 - at & 1 for at in range(n)]
             assert artifact.evaluate(bits).answer == table[row], row
+
+
+@pytest.mark.parametrize(
+    ("n", "kept"),
+    [(8, (0, 1, 2, 3, 4, 6, 7)), (9, (1, 2, 3, 4, 5, 6, 7)), (9, (1, 2, 3, 5, 6, 7))],
+)
+def test_one_loop_reads_skip_ignored_inputs(
+    n: int, kept: tuple[int, ...], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ignored inputs before, after or inside the one loop: shorter, every row right."""
+    from esolangs.languages.flipscript import generator
+
+    rng = random.Random(n + len(kept))
+    answers = [rng.choice("01") for _ in range(1 << len(kept))]
+    table = "".join(
+        answers[int("".join(f"{row:0{n}b}"[at] for at in kept), 2)]
+        for row in range(1 << n)
+    )
+    artifact = esolangs.generate("Flipscript", table)
+    monkeypatch.setattr(generator, "_ONE_LOOP", False)
+    assert len(artifact.source) < len(generator.flipscript(table))
+    for row in range(0, 1 << n, 7):
+        evaluation = artifact.evaluate([row >> n - 1 - at & 1 for at in range(n)])
+        assert evaluation.answer == table[row], row
+        assert evaluation.observation.input_reads == n, row
 
 
 def test_rolled_runs_match_their_lines() -> None:

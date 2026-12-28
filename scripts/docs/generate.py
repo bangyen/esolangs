@@ -103,11 +103,10 @@ _README_HEADINGS = [
     ),
 ]
 
-# language-owners: ["Fargo", "Taglate"]
+# language-owners: ["Taglate"]
 #: The bit vector the stdin table is rendered for.  Three bits, because an
 #: odd count is what makes Taglate's padding visible -- at two it encodes
-#: like everything else, and Fargo's decimal and binary readings coincide
-#: below four.
+#: like everything else.
 _SAMPLE_BITS = [1, 0, 1]
 
 

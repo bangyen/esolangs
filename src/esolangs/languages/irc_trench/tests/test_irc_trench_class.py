@@ -276,7 +276,8 @@ def _counting(bits: int) -> Machine:
 
 
 @pytest.mark.parametrize(
-    ("bits", "layers"), [(2, 1), pytest.param(3, 2, marks=pytest.mark.medium)]
+    ("bits", "layers"),
+    [(2, 1), pytest.param(3, 2, marks=[pytest.mark.medium, pytest.mark.slow])],
 )
 def test_a_fixed_number_of_layers_runs_on(bits: int, layers: int) -> None:
     machine = _counting(bits)

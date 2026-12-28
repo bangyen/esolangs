@@ -48,7 +48,6 @@ Languages that move a pointer or beam across a 2D grid.
 - [Clockwise](https://esolangs.org/wiki/Clockwise) ([code](../src/esolangs/languages/clockwise/interpreter.py))
 - [EGL](https://esolangs.org/wiki/EGL) ([code](../src/esolangs/languages/egl/interpreter.py))
 - [LaserFuck](https://esolangs.org/wiki/LaserFuck) ([code](../src/esolangs/languages/laserfuck/interpreter.py))
-- [Super SNUSP](https://esolangs.org/wiki/Super_SNUSP) ([code](../src/esolangs/languages/super_snusp/interpreter.py))
 - [Tubes](https://esolangs.org/wiki/Tubes) ([code](../src/esolangs/languages/tubes/interpreter.py))
 - [Vertical bar](https://esolangs.org/wiki/Vertical_bar) ([code](../src/esolangs/languages/vertical_bar/interpreter.py))
 - [Vines](https://esolangs.org/wiki/Vines) ([code](../src/esolangs/languages/vines/interpreter.py))
@@ -64,13 +63,11 @@ Languages that use a stack for data manipulation.
 - [BFStack](https://esolangs.org/wiki/BFStack) ([code](../src/esolangs/languages/bfstack/interpreter.py))
 - [Caballo](https://esolangs.org/wiki/Caballo) ([code](../src/esolangs/languages/caballo/interpreter.py))
 - [Eval](https://esolangs.org/wiki/Eval) ([code](../src/esolangs/languages/eval/interpreter.py))
-- [Nybbleist](https://esolangs.org/wiki/Nybbleist) ([code](../src/esolangs/languages/nybbleist/interpreter.py))
 - [Pilas](https://esolangs.org/wiki/Pilas) ([code](../src/esolangs/languages/pilas/interpreter.py))
 - [Quassaunt](https://esolangs.org/wiki/Quassaunt) ([code](../src/esolangs/languages/quassaunt/interpreter.py))
 - [Smu](https://esolangs.org/wiki/Smu) ([code](../src/esolangs/languages/smu/interpreter.py))
 - [StackFlow](https://esolangs.org/wiki/StackFlow) ([code](../src/esolangs/languages/stackflow/interpreter.py))
 - [Unsquare](https://esolangs.org/wiki/Unsquare) ([code](../src/esolangs/languages/unsquare/interpreter.py))
-- [kxgxyo](https://esolangs.org/wiki/kxgxyo) ([code](../src/esolangs/languages/kxgxyo/interpreter.py))
 
 ### Queue-based languages
 
@@ -79,9 +76,9 @@ Languages whose primary data structure is a queue or deque.
 - [!dragon!eater!67!loves!eating!children!](https://esolangs.org/wiki/!dragon!eater!67!loves!eating!children!) ([code](../src/esolangs/languages/dragon_eater_67_loves_eating_children/interpreter.py))
 - [67tag](https://esolangs.org/wiki/67tag) ([code](../src/esolangs/languages/six_seven_tag/interpreter.py))
 - [Bitdeque](https://esolangs.org/wiki/Bitdeque) ([code](../src/esolangs/languages/bitdeque/interpreter.py))
-- [Q-BAL](https://esolangs.org/wiki/Q-BAL) ([code](../src/esolangs/languages/q_bal/interpreter.py))
 - [Qrain](https://esolangs.org/wiki/Qrain) ([code](../src/esolangs/languages/qrain/interpreter.py))
 - [Taglate](https://esolangs.org/wiki/Taglate) ([code](../src/esolangs/languages/taglate/interpreter.py))
+- [Trill Gag](https://esolangs.org/wiki/Trill_Gag) ([code](../src/esolangs/languages/trill_gag/interpreter.py))
 - [artppeice](https://esolangs.org/wiki/artppeice) ([code](../src/esolangs/languages/artppeice/interpreter.py))
 - [im a queue](https://esolangs.org/wiki/im_a_queue) ([code](../src/esolangs/languages/im_a_queue/interpreter.py))
 - [moar cheese :3](https://esolangs.org/wiki/moar_cheese_:3) ([code](../src/esolangs/languages/moar_cheese_3/interpreter.py))
@@ -94,13 +91,11 @@ Languages that operate on a tape (similar to Turing machines).
 - [Back](https://esolangs.org/wiki/Back) ([code](../src/esolangs/languages/back/interpreter.py))
 - [BrainIf](https://esolangs.org/wiki/BrainIf) ([code](../src/esolangs/languages/brainif/interpreter.py))
 - [Circlefuck](https://esolangs.org/wiki/Circlefuck) ([code](../src/esolangs/languages/circlefuck/interpreter.py))
-- [Dimensional](https://esolangs.org/wiki/Dimensional) ([code](../src/esolangs/languages/dimensional/interpreter.py))
 - [Line](https://esolangs.org/wiki/Line) ([code](../src/esolangs/languages/line/interpreter/__init__.py))
 - [Lorry](https://esolangs.org/wiki/Lorry) ([code](../src/esolangs/languages/lorry/interpreter.py))
 - [Monotonic Boolfuck](https://esolangs.org/wiki/Monotonic_Boolfuck) ([code](../src/esolangs/languages/monotonic_boolfuck/interpreter.py))
 - [Nandypants](https://esolangs.org/wiki/Nandypants) ([code](../src/esolangs/languages/nandypants/interpreter.py))
 - [OwO](https://esolangs.org/wiki/OwO) ([code](../src/esolangs/languages/owo/interpreter.py))
-- [Painfuck](https://esolangs.org/wiki/Painfuck) ([code](../src/esolangs/languages/painfuck/interpreter.py))
 - [ROTfuck](https://esolangs.org/wiki/ROTfuck) ([code](../src/esolangs/languages/rotfuck/interpreter.py))
 - [Retrograde](https://esolangs.org/wiki/Retrograde) ([code](../src/esolangs/languages/retrograde/interpreter.py))
 - [S*bleq](https://esolangs.org/wiki/S*bleq) ([code](../src/esolangs/languages/s_bleq/interpreter.py))
@@ -137,7 +132,6 @@ Languages whose data is the program itself, rewritten as it runs.
 
 Languages that store data in named variables the program declares.
 
-- [Algebraic Programming Language](https://esolangs.org/wiki/Algebraic_Programming_Language) ([code](../src/esolangs/languages/algebraic_programming_language/interpreter/__init__.py))
 - [Container](https://esolangs.org/wiki/Container) ([code](../src/esolangs/languages/container/interpreter.py))
 - [Forbin](https://esolangs.org/wiki/Forbin) ([code](../src/esolangs/languages/forbin/interpreter/__init__.py))
 
@@ -150,7 +144,6 @@ Languages that don't fit into the above categories.
 - [Bleh](https://esolangs.org/wiki/Bleh) ([code](../src/esolangs/languages/bleh/interpreter.py))
 - [Bruijndejx](https://esolangs.org/wiki/Bruijndejx) ([code](../src/esolangs/languages/bruijndejx/interpreter.py))
 - [Combientièm](https://esolangs.org/wiki/Combienti%C3%A8m) ([code](../src/esolangs/languages/combientiem/interpreter.py))
-- [Fargo](https://esolangs.org/wiki/Fargo) ([code](../src/esolangs/languages/fargo/interpreter.py))
 - [Flipscript](https://esolangs.org/wiki/Flipscript) ([code](../src/esolangs/languages/flipscript/interpreter.py))
 - [Globe](https://esolangs.org/wiki/Globe) ([code](../src/esolangs/languages/globe/interpreter.py))
 - [Hot](https://esolangs.org/wiki/Hot) ([code](../src/esolangs/languages/hot/interpreter.py))
@@ -159,7 +152,5 @@ Languages that don't fit into the above categories.
 - [SendStuff](https://esolangs.org/wiki/SendStuff) ([code](../src/esolangs/languages/sendstuff/interpreter.py))
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
 - [Very logical esolang](https://esolangs.org/wiki/Very_logical_esolang) ([code](../src/esolangs/languages/very_logical_esolang/interpreter.py))
-- [Yayimhere-like esolang II](https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!) ([code](../src/esolangs/languages/yayimhere_like_esolang_ii/interpreter.py))
-- [ZTOALC L](https://esolangs.org/wiki/ZTOALC_L) ([code](../src/esolangs/languages/ztoalc_l/interpreter.py))
 
 <!-- IMPLEMENTED:END -->

@@ -29,7 +29,7 @@ two 6-bit numbers sharing a bit: 6,072 -> 387 chars, 2026-12-26).
 
 Size:
     O(T): one or two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
-    rest O(n) plus walk strides; n=10 random 1847: 1,630 chars, n=10 and:
+    rest O(n) plus walk strides; n=10 random 1847: 1,503 chars, n=10 and:
     291 chars.
     Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
 
@@ -75,6 +75,10 @@ _PAIRS = {
 
 #: Add 48 to the entry left of a zero carrier and print it.
 _PRINT = "++++++[<++++++++>-]<."
+
+#: Trip sizes :func:`_unbias` races, sixteen first so a tie keeps it.  Twenty and
+#: 28 were raced too and win no change from -128 to 127.
+_TRIPS = (16, 4, 12)
 
 #: The most states tried: padding a walk of 95 takes 6 s, and it loses.
 _STATES = 63
@@ -315,14 +319,28 @@ def _paired(
 def _unbias(weight: int, low: int = 0, up: int = 2) -> str:
     """Take ``weight`` ASCII biases and ``low`` off the carrier, mod 256.
 
-    Sixteen a trip, counted on the cell ``up`` above, which is zero.
+    A loop counted on the cell ``up`` above, which is zero, adds a trip size of
+    :data:`_TRIPS` a trip, the rest one at a time; the shortest spelled wins,
+    ties to sixteen.  A body of four or twelve pads to seven modulo eight for free.
     """
     change = (-_ASCII_ZERO * weight - low + 128) % 256 - 128
     step = "+" if change > 0 else "-"
-    trips, rest = divmod(abs(change), 16)
     there, back = ">" * up, "<" * up
-    loop = f"{there}{'+' * trips}[{back}{step * 16}{there}-]{back}" if trips else ""
-    return loop + step * rest
+    texts = []
+    for size in _TRIPS:
+        trips, rest = divmod(abs(change), size)
+        loop = (
+            f"{there}{'+' * trips}[{back}{step * size}{there}-]{back}" if trips else ""
+        )
+        texts.append(loop + step * rest)
+    return min(texts, key=_spelled)
+
+
+def _spelled(text: str) -> int:
+    """Characters ``text`` takes spelled from rotation zero."""
+    out = _Builder()
+    out.emit(_parse(text))
+    return len(out.text())
 
 
 def _steps(n: int, used: list[int], stride: int = 2) -> str:
@@ -334,14 +352,42 @@ def _steps(n: int, used: list[int], stride: int = 2) -> str:
 
 
 def _byte(n: int, used: list[int], stride: int) -> str:
-    """Add ``used`` by Horner's rule on the carrier and walk once.
+    """Add ``used`` by Horner's rule, alternating carrier and cell above; walk once.
 
-    The cell above is the workspace, so the sum costs no stride; an input left
-    out is read three above, which nothing reads after.
+    Each input after the first is read into the empty one of the two, and
+    ``[-`` there ``++`` back ``]`` doubles the sum onto it: one loop an input,
+    where doubling in place and moving back took two.  The first lands so the
+    sum ends on the carrier, and an input left out is read three above, which
+    nothing reads after.
     """
-    out = [">>>,<<<"] * n
-    for place, at in enumerate(used):
-        out[at] = "," if place == 0 else "[->++<],>[-<+>]<"
+    cur = (len(used) - 1) % 2
+    out: list[str] = []
+    ptr = 0
+
+    def go(to: int) -> None:
+        nonlocal ptr
+        out.append((">" if to > ptr else "<") * abs(to - ptr))
+        ptr = to
+
+    place = 0
+    for at in range(n):
+        if at not in used:
+            go(3)
+            out.append(",")
+            continue
+        if place:
+            other = 1 - cur
+            go(other)
+            out.append(",")
+            go(cur)
+            there, back = (">", "<") if other > cur else ("<", ">")
+            out.append(f"[-{there}++{back}]")
+            cur = other
+        else:
+            go(cur)
+            out.append(",")
+        place += 1
+    go(0)
     return "".join(out) + _unbias((1 << len(used)) - 1, up=1) + _walk(stride)
 
 

@@ -37,7 +37,7 @@ TABLE = "0110"
 
 NARROW_WIDTH = 13
 
-# language-owners: ["Line", "Super SNUSP"]
+# language-owners: ["Line"]
 # Languages that must never be *reflowed*, and why: each ``LANGUAGE``'s
 # ``no_wrap=``.  Not a restatement of
 # the implementation: each was verified to break (or to be meaningless) when
@@ -45,14 +45,7 @@ NARROW_WIDTH = 13
 #
 # Some are already covered by a general rule and named anyway, because
 # each has a *specific* reason worth keeping rather than deriving again.
-# Super SNUSP is 2D, where a newline is a row: its pointer walks a grid, so
-# a break relocates code rather than reflowing it.  (The older reason given
-# here -- that with no start marker it enters at the bottom right -- is true
-# of the language but
-# not of these programs, which all begin with an explicit ``"``.)  It now
-# takes a width itself, by folding on its own turns and mirrors; that
-# is the independence the paragraph below is about. Line-structured source
-# instead assigns meaning to line boundaries: splitting an indented
+# Line-structured source assigns meaning to line boundaries: splitting an indented
 # statement or a line classified by whether it contains ``=`` changes its
 # job rather than reflowing it.
 #

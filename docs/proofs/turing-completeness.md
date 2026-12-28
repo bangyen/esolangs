@@ -1,13 +1,13 @@
 # Turing completeness by two-counter machines
 
-The wiki lists Collatz Multiverse, EGL, Fargo, im a queue, IRC trench, Monotonic Boolfuck,
+The wiki lists Collatz Multiverse, EGL, im a queue, IRC trench, Monotonic Boolfuck,
 SendStuff, Shakespeare, SLOW ACV MAMMALIAN, Vertical bar and Very logical esolang under
 "Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
 later name, as unknown. Combientièm is "probably Turing-complete or something",
 and whether 2D-Reverse is, is disputed on its talk page. Qrain is known to
-be Turing complete, and its page asks how few cells that takes. kxgxyo's
-page says its instructions are "not established to be Turing-complete". The page for
+be Turing complete, and its page asks how few cells that takes.
+The page for
 cheeseburger has its class as unknown too (revision 208150).
 
 [The other languages](#the-other-languages) are the rest of the registry, apart from
@@ -108,24 +108,6 @@ A loop on a counter ends only at 0, so a test of `a` works on a copy:
 Step 2's inner loop runs once if `a > 0` and never if `a = 0`. Every `)` is
 reached on the cell its `(` was, so it does not matter which of the two a loop
 tests. No cell goes below 0 and no move leaves the grid.
-
-## Fargo
-
-State `i` is the number `2^i` and counter `v` is `2^v`. The program is one
-recursive function `step s a b`, whose code joins an arm for each state with
-`|`:
-
-| State | Arm |
-| --- | --- |
-| increment `a`, go to `j` | `: & s 2^i step 2^j > a b` |
-| test `a`, go to `j` or `k` | `: & s 2^i \| : < a step 2^j < a b : & a 1 step 2^k a b` |
-
-Literals are written in binary. `: x y` evaluates `y` only if `x` is nonzero,
-which the page's truth machine needs. `> a` doubles and `< a` halves.
-`< a` is nonzero iff the counter is positive, and `& a 1` iff it is 0. So a call
-makes one further call if `s` is a state, and none if the machine has halted.
-When that call returns, the arms after it still test the old `s` and `a`, and do
-nothing.
 
 ## im a queue
 
@@ -436,40 +418,6 @@ number is fixed by the place in the code, so the last level uses up the 0s, and
 the main loop's `]` sees a 1. For the halting state there is one 0 more, and the loop
 ends. The test of `a` or `b` leaves its bracket the same way.
 
-## kxgxyo
-
-The stack holds one number `N = 2^a 3^b` and above it the state's number. An increment
-multiplies by 2 or 3: `g x`, or `g g x x`. A decrement has to divide, though a number
-reaches the one below only by being added to it.
-
-**States.** The program is one loop around a case for each state; state 0 ends it. Case
-`i` copies the state, takes off `i` and ends with 0 on top if the state is another one.
-A test of the top `t` works on a copy: a loop that a 0 skips drops it and pushes
-constants, which tell the two ways apart. So any finite control works over the stack.
-
-**Remainders.** Take 1 off a copy of `v` until it is 0, with the count mod `M` in the
-state. The sign of `v` has to be known. `v` stays.
-
-**Dividing.** This turns `N > 0`, a multiple of `D`, into `-N/D`. For `D >= 2` let
-`M = D`. For `D = 1` let `M = 2` and double `N` first. So `N = M J`, with `J = N/D` for
-the `N` given.
-
-1. Push a copy of `N` plus 1, then copies less `M` each time, down to 1. The stack is
-   `N, MJ + 1, ..., M + 1, 1`.
-2. Add -2 to the top, which makes it `v_0 = -1`.
-3. Replace `v` by `(M + 1) v - 2` and add it to the number below. From `v_j = -(j + 1)`
-   and the item `M(j + 1) + 1` this gives `v_(j+1) = -(j + 2)`.
-4. Before each round compare `v` mod `M` with what `-(j + 1)` gives. The state holds `j`
-   mod `M`. The items are 1 mod `M` and `N` is 0, so the two differ exactly when
-   `N` has been added, after the item `j = J`.
-5. Then `v = N - (M + 1)(J + 1) - 2 = -J - M - 3`. Add `M + 3`.
-
-With every constant negated the same code turns `-n` into `n/D`. So a decrement divides
-by 2 or 3 and then by -1, if the remainder is 0, and changes nothing otherwise.
-
-This uses negative literals, and that `z` leaves the 0 it skips on. Both are the
-interpreter's readings.
-
 ## Vertical bar
 
 The page lists its class as unknown and has no halt: a run ends when a configuration
@@ -517,7 +465,6 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | 1 + i | under the state on the stack, which rolls | `(` `)` hold a value at the bottom while `?` picks one of two functions by it |
 | 3x | under the keys 5 and 6, with the state under 4 | `(` `)` run once on a value that is not 0, and a state runs if a flag is still 1 |
 | 6-5 | cells 0 and 1 | `70` skips a jump if the cell is 0. Markers past `Z` go on through the character codes, without the small letters, as `a` means `A` |
-| Algebraic Programming Language | a function's arguments | `(a & s(a - 1, b)) \| t(a, b)`, as `s` never returns 0 |
 | Blindfolded Arithmetic | `a` and `b`, with the state in `e` | `1 / x` is 1 for `x = 1` and 0 above, so each state's work is multiplied by whether it is the state |
 | Caballo | under the state on a stack of stacks | nested loops take 1 off the state each |
 | Chicken | cells after the program | the conditional jump by an offset |
@@ -530,7 +477,6 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | OwO | cells 0 and 1 of seven | a flag is set by a loop that a 0 skips |
 | Piet | the stack, under the state | `not`; each state's work is multiplied by whether it is the state, in one loop |
 | Pilas | one on each stack, kept in step | loops while 0 |
-| Q-BAL | `a` and `b` | the line number is a variable, so `(a != 0)` is added to it |
 | Quassaunt | strings of 1s | `Ifdisjoint` picks a branch by whether the string is empty |
 | S*bleq, Subleq | cells | taking 0 off a counter jumps if it is 0. The five variants work too. Where `b` takes the result, a counter `c` becomes `1 - c` or `-c`, and two of these change it by 1 |
 | StackFlow | the height of two stacks, [three in all](stackflow-stacks.md) | the symbol that comes off, or the end |
@@ -564,37 +510,6 @@ the new top, or a pop's into a scratch cell. A step is a fixed 12 instructions.
 reads the counters off the heads for DOUBLE and the random machines that halt within
 300 steps. A machine that never halts uses up its budget.
 
-### ZTOALC L
-
-A line runs only where the Collatz walk of line numbers goes, and a taken `jump if`
-goes one line up instead. So a straight run of `k` lines needs about `2^k` of them,
-and one fixed program reads a machine with two stacks from the input instead and runs
-it. A universal one has a fixed number of states.
-
-- *Reading.* A state is six characters: its stack, the bit it pushes, 1 to push or 2
-  to pop, and where it goes when the stack is empty, has a 0 on top or a 1. The
-  states are numbered from 1, and 0 is the halt. A loop reads them into arrays.
-- *Stacks.* A node is an array `[bit, rest, 1]`, and both stacks start at the bottom
-  `z = [0, z, 0]`. So `f = t[2] + t[0]` is 0 for an empty stack and 1 plus the top
-  bit otherwise, and popping the bottom leaves it.
-- *A step* has no branch. It makes the node a push would add and finds the rest a pop
-  would leave, and `T[c] = Y[K[s]]` keeps the top, the node or the rest. Then
-  `s = X[f][s]`. A loop runs this while `jump if s` finds a state, and at 0 the run
-  climbs to 256 and halves to line 1.
-- *Longer runs.* An odd line `p` goes to `3p + 1`, where `jump if 1` steps to
-  `3p + 2`, odd again. After the last such rung jumps climb to a multiple of `2^h`,
-  and its `h` halvings are lines too. The step loop climbs 5 rungs and falls 10
-  halvings back into its corridor of jumps, the read loop 2 and 5, and the start 6
-  and 13.
-
-Every line the program reads is written first, so it does not depend on what a new
-array holds. A step takes 589 lines, so the machine runs with a constant slowdown. ∎
-
-[The test](../../src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l_class.py) builds
-the program, of 2,924,544 lines, and compares both stacks with the simulator for a
-reversal of 24 bits and 60 random machines. A machine that never halts uses up its
-budget.
-
 ### Counters as strings and queues
 
 | Language | Held as | Test |
@@ -602,7 +517,6 @@ budget.
 | Bitdeque | `1^a 0 1^b` | the bit that comes off an end is put back if it is the 0 |
 | Inject | `state:1^a2^b` in one line | two patterns, with and without the digit |
 | moar cheese :3 | the queue `1^a 0 1^b 2` and a flag for each state | a symbol runs an instruction that the state has just defined |
-| Nybbleist | the queue `1^a 2 1^b` | a 1 is odd and the 2 even |
 | Slashes (`///`) | `1^a [state] 2^b` after the program | two rules. A round ends by writing the program again, from a copy of its text in a code that no rule matches |
 | Smu | strings of `+` ending in `\|` | the symbol that comes off ends the name of the next code |
 | Sonata | `state\|1^a\|1^b` | two rules |
@@ -642,16 +556,15 @@ a 1 and the bit two cells on, and a counter is a stack of 1s. A stack ends at it
 either end ([`bit_tape.py`](../../tests/support/bit_tape.py)). The program is one loop around a
 loop on each flag.
 
-- **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants** and **Painfuck**
+- **Brainfuck**, **Boolfuck**, **Bit~** and **Nandypants**
   spell this directly.
-- **Dimensional** has a tape for each stack and one for the flags, which its third pointer picks.
 - **Circlefuck**'s tape is its own source, which is a circle. It can put cells in, so the flags lie between the tops of
   the two stacks, which have a cell for each item.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
   character is always read at the same turn of the eight. Both directions work. In the forward one
   eight moves and changes never add up to a single one, so a bracket that does not jump is one of them.
-- **Back**, **LaserFuck**, **Super SNUSP** and **Tubes** are grids.
-  Loops nest, with a way back below each body. In the first three a mirror joins two ways:
+- **Back**, **LaserFuck** and **Tubes** are grids.
+  Loops nest, with a way back below each body. In the first two a mirror joins two ways:
   the cell tells them apart ([`mirror_loops.py`](../../tests/support/mirror_loops.py)).
 - **Line** draws this as a path. The picture of a compiled machine takes minutes to trace, so
   the test draws Brainfuck programs with one loop after another and two inside a third.
@@ -678,8 +591,6 @@ call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
   [chain of copies](efficiency.md#copies-that-are-not-shared) instead of the table.
 - **Unlambda** evaluates arguments first. So an endless state or a print must wait for
   an argument, and the translation keeps them waiting.
-- **Yayimhere-like esolang II** has no combinator that drops an argument. What is not used goes into a
-  chain that is passed along and ends up behind the end of the output.
 - **Underload** has a stack as a program that takes three others off its own and runs one.
 - **Forbin** has a counter as a chain of functions `cell 1, (cell 1, ... (cell 0, 0))`. Each
   returns its flag for a 0 and the rest for a 1.

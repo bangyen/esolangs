@@ -10,7 +10,7 @@ folding_constant_local = "constant_output"  # one leaf reads the rest and prints
 
 [proof_status]
 labels = ["tree"]
-qualification = "a stored lookup pushes the table as digits on line one, two rows a digit or eight rows three, whose blocks a loop drops while line two, in lockstep, hands it one zero a block, and the last input, or the last three, add to a digit that is a position in 00110 or in 00010111000; a table few states answer reads every byte onto the stack, and a loop folds each into the state until it meets the 0 below them"
+qualification = "a stored lookup pushes the table as digits on line one, two rows a digit or eight rows three, whose blocks a loop drops while line two, in lockstep, hands it one zero a block or, in the Horner form, counts down one number folded from every input but the last, a digit a value, and the last input, or the last three, add to a digit that is a position in 00110 or in 00010111000; a table few states answer reads every byte onto the stack, and a loop folds each into the state until it meets the 0 below them"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 226, "1" = 238, "2" = 238, "3" = 250, "4" = 238, "5" = 250, "6" = 250, "7" = 244 }, source_units = 79 }
@@ -88,6 +88,15 @@ scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"
 
 [[evidence.anchors]]
+arity = 8
+rule = "random"
+seed = 1847
+size = 263
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.pilas.generator:pilas_request"
+
+[[evidence.anchors]]
 arity = 12
 rule = "random"
 seed = 1847
@@ -133,3 +142,15 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.pilas.generator:pilas_request"
 notes = "Every byte is read onto the stack over a 0, one character an input, and a loop adds the top byte to the state's number and moves the sum to the next state's. The 0 ends it: a state's own number is below any byte, so its test prints and stops line two. At most 24 states, as a number of 48 would pass for a byte. Chars at n=8 / 10 / 12: parity 78 / 80 / 82, div3 118 / 120 / 122, run111 126 / 128 / 130, brackets 168 / 190 / 220, majority 156 / 184 / 212. Without it the 12 benchmark tables are 2.2 times as long, 5 of them shorter with it."
+
+[ablations.horner_count_20261227]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 263, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 170, 254, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.pilas.generator:pilas_request"
+notes = "Line one pushes 49 * 2^p - 48 and folds each byte but the last in by :+,+, so -~ sends line two one more than the digits above the row's. Line two sends that number down to 0, one value a 7-turn pass, and line one drops a digit for each nonzero one; the 0 enters the answer, which parks line two first. The pads follow from the turns: the send on a turn that is a multiple of three, six spaces before the loop, none before the kill. A counted input costs 4 chars, where the count of zeros cost 9 plus 2 a unit of its weight. Random n=8 0.733 (48 of 48 shorter, 359 -> 263 on seed 1847), n=10 0.901, none shorter from n=12; on the 12 benchmark tables 0.932, 13 shorter and none longer."

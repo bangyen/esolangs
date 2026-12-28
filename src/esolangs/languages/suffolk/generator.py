@@ -5,15 +5,15 @@ inputs up at the weights of a binary row, or of a signed sum the table is a
 function of (:func:`_counted`), and counts the table's steps up and down below
 that index.  One takes four quarters of the rows at once (:func:`quarter_sweep`).
 Where few states read the inputs one at a time, a pass an input walks them
-(:mod:`.walk`): n=12 two adjacent ones 460 chars (2026-12-26).
+(:mod:`.walk`): n=12 rows 1 and 2 one, 459 chars (2026-12-27).
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
-    O(T).  n=10 and: 427 chars, n=10 majority: 556 chars, n=10 random
-    1847: 4,723 chars. A counted sweep over m essential inputs is at most
-    61m+310 chars, 5 more a step in its outputs past the first and 2 an
-    ignored input. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
-    15+bl(L-1)+bl(n) written bits, b the answer.
+    O(T).  n=10 and: 395 chars, n=10 majority: 524 chars, n=10 random
+    1847: 4,548 chars. A counted sweep over m essential inputs is at most
+    61m+203 chars, 5 more a step in its outputs past the first and 2 an
+    ignored input, 15 the last. Constants: L=2n+121+b chars, L+2 commands
+    (L+7 at n=1), 17+bl(L-1)+bl(n) written bits, b the answer.
 """
 
 import math
@@ -31,7 +31,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.suffolk._quarters import COUNTS, FIRST, TOP, hosted, moves
-from esolangs.languages.suffolk.walk import walk
+from esolangs.languages.suffolk.walk import amplify, walk
 from esolangs.runtime._program import Program
 
 #: The cell plan.  Cost here is a cell's *index* -- every read spends one
@@ -67,7 +67,11 @@ def _set(cell: int, value: int) -> str:
 
 
 def _read_byte(cell: int, *, check_at: int | None = None, used: bool = True) -> str:
-    """Read an input, recording EOF on the last byte."""
+    """Read an input, recording EOF on the last byte.
+
+    A used last byte leaves V = 1 + bit at ``check_at``, 0 at EOF; an unused one
+    leaves F = 1 at EOF, else 0.
+    """
     code = ">" * cell + ",!"
     if check_at is None:
         return code
@@ -77,24 +81,29 @@ def _read_byte(cell: int, *, check_at: int | None = None, used: bool = True) -> 
         clear = _one(check_at) + _read(check_at) * 2 + _write(check_at)
         return clear + ">" * check_at + ",!"
     # The destination started at 48, so it holds 0/1 for an ASCII bit and
-    # 49 on EOF. Clamp 2 minus that value and negate the valid flag.
-    tmp = check_at + 1
-    return code + _one(tmp) + _read(cell) + _write(tmp) + _nor(check_at, tmp)
+    # 49 on EOF: V <- max(0, 2 - that).
+    return code + _one(check_at) + _read(cell) + _write(check_at)
 
 
-def _checked_output(check_at: int, mask_cell: int, *parts: tuple[int, int]) -> str:
-    """Print the parts' sum minus one, suppressing output on an incomplete row."""
-    one = check_at + 1
-    # Each write keeps its old value on a valid row (subtracting one),
-    # or clears it on EOF (subtracting one plus its maximum value).
-    # The flag is read fifty times. Copy it to the spent low scratch cell
-    # so the output tail does not have to cross the whole circuit for each.
-    copy = _nor(one, check_at) + _nor(mask_cell, one) + _one(one)
-    mask = [
-        _read(one) + _read(mask_cell) * maximum + _write(cell)
-        for cell, maximum in parts
-    ]
-    return copy + "".join(mask) + "".join(_read(cell) for cell, _ in parts) + "."
+def _masked_output(flag: int, answer: int, offset: int, *, used: bool) -> str:
+    """Print 48 plus the answer, or nothing on an incomplete row.
+
+    Cell ``answer`` holds the answer plus ``offset``; cells 0, 1 and 3 are
+    free, and ``flag`` holds :func:`_read_byte`'s V or F.  Cell 1 gets the EOF
+    flag amplified to (1 + m) F, so k reads of it clear the '0' offset built in
+    cell 0 at one character a write ([ablations.amplified_mask]).
+    """
+    out = _nor(0, flag) + _nor(3, 0) if used else _nor(3, flag)  # c3 <- 1 - F
+    out += _nor(1, 3)  # c1 <- F
+    before = _ASCII_ZERO - 1 - offset
+    step = _read(3) + _write(1)
+    # One read of c1 must also clear the answer cell, at most 1 + offset.
+    m, k = amplify(before + 1, len(step), len(_read(1)), least=offset + 1)
+    out += step * m  # c1 <- (1 + m) F
+    out += _one(0) + _write(0) * (before - 1)
+    out += _read(1) * k + _write(0)  # c0 <- before + 1, or 0 at EOF
+    out += _read(1) + _write(answer)  # answer cell + 1, or 0 at EOF
+    return out + _read(0) + _read(answer) + "."
 
 
 def suffolk(truth_table: str) -> str:
@@ -122,8 +131,13 @@ def _constant(n: int, bit: int) -> str:
     # an ASCII bit and one on EOF, even after a partial prefix.
     flag = _one(0) + _read(0) * 2 + _write(0)
     reads = "!" + ",!" * (n - 1) + flag + ",!"
-    answer = _ASCII_ZERO + 1 + bit
-    return reads + _set(1, answer - 1) + "<" * answer + _write(1) + _read(1) + "."
+    before = _ASCII_ZERO + bit
+    # c1 <- 1 - F, c2 <- (1 + m) F; k reads of c2 clear the offset at EOF.
+    step = _read(1) + _write(2)
+    m, k = amplify(before + 1, len(step), len(_read(2)))
+    out = _nor(1, 0) + _nor(2, 1) + step * m
+    out += _one(0) + _write(0) * (before - 1) + _read(2) * k + _write(0)
+    return reads + out + _read(0) + "."
 
 
 #: The counted sweep's step counters and first sum, after cells 0 and 1.
@@ -141,8 +155,7 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
     out = [_write(_DOWN), *map(_one, sums.values())]
     out += _add_inputs(weights, sums, flag)
     out.append(_sweep(outputs, sums))
-    out.append(_write(_TWO) * (_ASCII_ZERO - 2))
-    return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
+    return "".join(out) + _masked_output(flag, _FALLS, 1, used=bool(weights[-1]))
 
 
 def _sum_cells(weights: Sequence[int]) -> tuple[dict[int, int], int]:
@@ -287,8 +300,8 @@ def quarter_sweep(projected: WeightedLookup) -> str | None:
         out.append(_nor(down, both) + _read(down) * fold + _write(_DOWN))
     # Each fold added one: the answer is whether four or more is left.
     out.append(_set(both, 3) + _read(_DOWN) + _write(both) + _nor(down, both))
-    out.append(_write(down) + _set(_TWO, _ASCII_ZERO))
-    return "".join(out) + _checked_output(_CHECK, _DOWN, (_TWO, _ASCII_ZERO), (down, 2))
+    last_used = len(weights) - 1 in used
+    return "".join(out) + _masked_output(_CHECK, down, 0, used=last_used)
 
 
 def _weigh(counts: Sequence[int]) -> str:

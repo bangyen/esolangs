@@ -9,15 +9,17 @@ area of it, a lookup by a weighted sum of the inputs (:func:`_laserfuck_lookup`;
 majority at n=12: 302,016 cells to 1,404, 2026-12-26), and from eight inputs one that
 writes the row's chunk of answers as run lengths (:mod:`._runs`; random at n=12:
 17,732 to 4,914).  The tree is built only when its rows times 2n + 1 undercut the
-lookups, which keeps generation O(T) and never skips a winner.  Constants
+lookups, which keeps generation O(T) and never skips a winner.  Last races a
+lookup that sums the raw characters in one accumulator (:mod:`._accumulate`;
+and at n=16: 1,860 cells to 702).  Constants
 without a width read into one cell, zero it with a ring, then add their
 answer bit.
 
 Size:
     1.00T chars at n=14 random 1847;
     n=4 random 1847: 472 chars, n=5 random 1847: 649 chars, n=6 random 1847: 926 chars,
-    n=10 random 1847: 1,741 chars, n=8 and: 854 chars. Few
-    sums decide symmetric tables: n=16 and: 1,764 chars.
+    n=10 random 1847: 1,727 chars, n=8 and: 343 chars. Few
+    sums decide symmetric tables: n=16 and: 528 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
 
@@ -43,6 +45,7 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import read_at, readings, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
+from esolangs.languages.laserfuck._accumulate import accumulated
 from esolangs.languages.laserfuck._layout import (
     MARGIN,
     _laserfuck_flip,
@@ -69,6 +72,8 @@ def _arm(weight: int) -> str:
 
 #: The fewest essential inputs for which :mod:`._runs` races.
 _RUNS_FROM = 8
+#: Race the accumulator lookup (:mod:`._accumulate`) after the others.
+_ACCUMULATE = True
 
 
 def _snake_width(run: int, rows: int, *, square: bool) -> int:
@@ -474,6 +479,17 @@ def laserfuck(truth_table: str, width: int | None = None) -> str:
 
 
 def _laserfuck_default(
+    truth_table: str, n: int, *, tree: _LaserTree | None = None
+) -> str:
+    shipped = _laserfuck_shipped(truth_table, n, tree=tree)
+    if _ACCUMULATE and constant_output(truth_table) is None:
+        route = accumulated(truth_table, n)
+        if route is not None and grid_rank(route) < grid_rank(shipped):
+            return route
+    return shipped
+
+
+def _laserfuck_shipped(
     truth_table: str, n: int, *, tree: _LaserTree | None = None
 ) -> str:
     if (constant := constant_output(truth_table)) is not None:

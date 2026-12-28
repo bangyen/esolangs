@@ -20,7 +20,9 @@ The last two or three inputs can be held back until after the count, so that a
 test names 4 or 8 answers ([ablations.held_inputs]).  Each distinct cell of
 answers has a line that puts ``a`` ahead of ``b`` by its place in a de Bruijn
 sequence, one step and then the line of the place before.  One shared line adds
-the held inputs' row and counts ``b`` up along the sequence.
+the held inputs' row and counts ``b`` up along the sequence.  With three held,
+a raced route reads the cycle's two halves interleaved, entering each cell's
+chain by a line that doubles ``b`` and adds 0 to 3 (:func:`_interleaved_lines`).
 
 The template races a shared route (shared.py), one line a level, taken where
 strictly shorter.  It may test two numbers' bits in step.
@@ -38,6 +40,7 @@ Size:
 import re
 import string
 from bisect import bisect_right
+from collections.abc import Callable
 from itertools import accumulate, pairwise, product
 from typing import NamedTuple
 
@@ -128,13 +131,21 @@ def _lookup(truth_table: str, essential: list[int], n: int) -> _Lookup:
     return _Lookup(units, _NAME["0"], [[_HALT["1"]], [_HALT["0"]]])
 
 
+type _Lines = Callable[[dict[str, str], str, int], list[_Line]]
+
+
 def _held_lookup(
-    truth_table: str, used: list[int], n: int, held: int
+    truth_table: str,
+    used: list[int],
+    n: int,
+    held: int,
+    lines: _Lines | None = None,
 ) -> _Lookup | None:
     """Return the lookup that reads its last ``held`` inputs after the count.
 
     None if no input before those is ``used``.  The commonest cell is the
-    default, which no test names.
+    default, which no test names.  ``lines`` writes the cells' lines,
+    :func:`_held_lines` by default.
     """
     lead = n - held
     size = 1 << held
@@ -152,7 +163,7 @@ def _held_lookup(
     default = max(names.values(), key=order.count)
     units = _tested(_indexed(essential, lead), order, default)
     cells = {names[code]: text for text, code in codes.items()}
-    return _Lookup(units, default, _held_lines(cells, default, held))
+    return _Lookup(units, default, (lines or _held_lines)(cells, default, held))
 
 
 def _joined(lines: list[_Line]) -> TemplateLayout:
@@ -296,6 +307,67 @@ def _held_lines(cells: dict[str, str], default: str, held: int) -> list[_Line]:
     return lines + [[_HALT[bit]] for bit in "10" if bit in answers]
 
 
+def _interleaved_lines(cells: dict[str, str], default: str, held: int) -> list[_Line]:
+    """Return three held inputs' lines over two halves of the cycle, interleaved.
+
+    A word is read at stride 2, so place ``s`` holds the word at ``s // 2`` of
+    the order-8 de Bruijn cycle's half ``s % 2`` (270 places).  Each cell's
+    chain ends in one of four entry lines that double ``b`` and add ``c`` =
+    0..3, so a chain of places ``4P - c`` leaves ``a`` ahead by ``s + 2 row``
+    for any place ``s``, and the shared line counts ``b`` by one a place.
+    """
+    word = 1 << held
+    cycle = de_bruijn(word)[: 1 << word]
+    wrapped = cycle + cycle[: word - 1]
+    half = 1 << (word - 1)
+    places: dict[str, int] = {}
+    for name, cell in cells.items():
+        at = wrapped.index(cell)
+        places[name] = 2 * (at % half) + at // half
+    answers = ["0"] * (max(places.values()) + 2 * word - 1)
+    for name, at in places.items():
+        answers[at : at + 2 * word : 2] = cells[name]
+    lines: list[_Line] = []
+    for add in range(4):
+        chain = sorted(
+            (name for name, at in places.items() if -at % 4 == add),
+            key=places.__getitem__,
+        )
+        if not chain:
+            continue
+        below, floor = f"x{add}", 0
+        for name in chain:
+            level = (places[name] + add) // 4
+            rise = "+" * (level - floor)
+            if name == default:
+                lines.append([name, "*+!*+!" + rise, below])
+            else:
+                lines.append([name, rise, below])
+                below, floor = name, level
+        lines.append([f"x{add}", "!" + _DOUBLE * 2 + "+" * add + "!", "zz"])
+    end = _NAME[answers[-1]]
+    tests = _count([_NAME[bit] for bit in answers], end)
+    shared: _Line = ["zz", _INPUT, _DOUBLE, _INPUT, _DOUBLE, _INPUT, "!"]
+    lines.append([*shared, *tests, end])
+    return lines + [[_HALT[bit]] for bit in "10" if bit in answers]
+
+
+def _interleaved(truth_table: str) -> list[_Lookup]:
+    """Return the three-held lookups entering by doubling lines, one a reading.
+
+    Raced after the rest, they win only where strictly shorter: ~960 chars a
+    program at n=14 and nothing below ([ablations.interleaved_halves_20261227]).
+    """
+    n = _validate_truth_table(truth_table)
+    if _WIDE < 3 or n <= 3:
+        return []
+    found = (
+        _held_lookup(truth_table, used, n, 3, _interleaved_lines)
+        for used in readings(truth_table, n)
+    )
+    return [lookup for lookup in found if lookup is not None]
+
+
 def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
     """Separate adjacent labels; every other token is one character."""
     out: list[str | InputSlot] = []
@@ -337,6 +409,9 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
         shared = shared_emblema(request.table, used, len(lookup.source), halves=halves)
         if shared is not None and len(shared.source) < len(lookup.source):
             lookup = shared
+    for layout in map(_broken, _interleaved(request.table)):
+        if len(layout.source) < len(lookup.source):
+            lookup = layout
     return lookup
 
 

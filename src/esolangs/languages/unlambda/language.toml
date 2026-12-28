@@ -6,14 +6,14 @@
 workspace = 8
 
 [catalogue]
-folding_constant = "a stored list keeps an entry per four rows and each read drops its place in the row, so no branch skips a span; at n=8 a constant table is 34 chars and one with a constant half 515, for 554 at random"
+folding_constant = "a stored list keeps an entry per four rows and each read drops its place in the row, so no branch skips a span; at n=8 a constant table is 34 chars and one with a constant half 411, for 450 at random"
 
 [curation]
 backlinks = 89
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the reads drop all outputs but one: each repeats k its weight over by a numeral, or the index doubles at each read and meets one element of one to five characters per four rows; or a table few states answer repeats one step, a state picking its own entry"
+qualification = "the reads drop all outputs but one: each repeats k its weight over by a numeral, or the index doubles at each read, one level repeated by a numeral or a step per input, and meets one element of one to five characters per four rows; or a table few states answer repeats one step, a state picking its own entry"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 371, "1" = 378, "2" = 378, "3" = 385, "4" = 378, "5" = 385, "6" = 385, "7" = 392 }, source_units = 76 }
@@ -56,7 +56,7 @@ notes = "A read drops one output. A numeral repeats it its input's weight over, 
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4514, after = 3755, unit = "chars" }
+source = { before = 4514, after = 3526, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -64,6 +64,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 notes = "An element answers four rows, read by four tests of 9 to 12 characters that share `P v`; the last two inputs pick the test. The sixteen elements take 35 characters where eight pair elements and their backticks took more: 2.19 an element and a backtick, 0.80 a row for 1. The tests came from a hill climb over every term of at most six leaves, scored at 64 characters an element (n=12). Three random tables: 1.03 at n=8, 0.900 at n=10, 0.831 at n=12; the 12 benchmark tables 0.987, 0.932 and 0.877, none longer at n=10 and 12. It replaces a list of one character a row pair, which saved under 10% beside it at n=8, 10 and 12: random tables grow 27, 18, 10 and 3% at n=5..8."
+
+[ablations.looped_index]
+kind = "replay"
+baseline_revision = "b81f3a5f9590d7e9d5ef64207620705bef898239"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1232, after = 1063, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 682, 1023]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+notes = "The quad list's index reads become one level-builder F = ``s``s`ks``s`kk TWICE `d`k READ_K (46 chars), applied once an index input by a numeral: ``N F i. `d holds the read unevaluated, so each application of F reads one input (page: d with one argument does not evaluate it). Ignored inputs between index inputs split the levels into runs joined by ``s`k@k (12 chars each); a leading one is read past in front. Raced, so no program is longer. Random tables 0.808 at n=8 (48 of 48 shorter), 0.861 at n=10, 0.939 at n=12, 0.978 at n=14; the 12 benchmark tables 0.940 (15 of 36 shorter). The shortest succ/mul/pow numeral instead of the halving one saved under 1% (1.000 at random n=8, 0.998 on the 12) and stayed out."
 
 [audits]
 plain_rewrite = 2026-10-29
@@ -85,7 +98,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1232
+size = 1063
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -94,7 +107,7 @@ construction = "esolangs.languages.unlambda.generator:unlambda_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 3755
+size = 3526
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"

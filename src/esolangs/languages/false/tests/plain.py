@@ -21,5 +21,6 @@ ROUTES = {
     "state walk": ("machine", None),
     "signed weights": ("signed_sums", ()),
     "chunk lookup": ("_chunked", None),
-    "picked chunks": ("_PICKED", 0),
+    "picked chunks": ("_PICKED", (0,)),
+    "folded decode": ("_FOLDED", False),
 }

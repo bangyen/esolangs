@@ -16,7 +16,7 @@ archive_context = {}
 [ablations.flat_list]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1139, unit = "chars" }
+source = { value = 1145, unit = "chars" }
 rows = [0, 341, 682, 1023]
 budget = 30
 band = "fast"
@@ -35,7 +35,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 57
+size = 61
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
@@ -43,7 +43,7 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 69
+size = 81
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
@@ -52,7 +52,7 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 arity = 10
 rule = "random"
 seed = 1847
-size = 1139
+size = 1145
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
@@ -60,14 +60,14 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 [ablations.profile_list]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 69, unit = "chars" }
+source = { value = 81, unit = "chars" }
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
-notes = "One native O per extra input and one R pair per extra cell. Ten-input parity fell from 963 to 111 characters. The state walk now takes parity in 69 and no longer uses this route."
+notes = "One native O per extra input and one R pair per extra cell. Ten-input parity fell from 963 to 111 characters. The state walk now takes parity in 81 and no longer uses this route."
 
 [resource_evidence]
 version = 3
@@ -106,7 +106,7 @@ tests = [
 "00110110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
 "0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 13 }
 "01101001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
-"0110100110010110" = { commands_by_row = { "0" = 36, "1" = 38, "2" = 40, "3" = 38, "4" = 42, "5" = 40, "6" = 38, "7" = 40, "8" = 44, "9" = 42, "10" = 40, "11" = 42, "12" = 38, "13" = 40, "14" = 42, "15" = 40 }, source_units = 57 }
+"0110100110010110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 61 }
 "1101001101101101" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 61 }
 "11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
 

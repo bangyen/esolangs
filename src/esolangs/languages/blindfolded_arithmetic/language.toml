@@ -7,7 +7,7 @@ admitted = 2026-10-16T16:30:03-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its inputs' weights is one integer built from the top by multiplying by a register and adding signed ones, and each weighted bit of the row divides it by 1 + bit squared up to its weight, or by 2 to the used bits read by Horner, so its low bit is the answer; a table few states answer reruns the program once an input, one remainder a step"
+qualification = "the table read at its inputs' weights is one integer built from the top by multiplying by a register and adding signed ones, and each weighted bit of the row divides it by 1 + bit squared up to its weight, or by 2 to the used bits read by Horner, so its low bit is the answer; or the program reruns once an input and once more, each run rebuilding the number and reading one bit of the row into the power of two it divides by, the run after the last bit halting on a zero divisor; a table few states answer reruns the program once an input, one remainder a step"
 
 [catalogue]
 folding_constant = "the table is one number built digit by digit in straight-line code, so no branch skips a span; at n=8 a constant table is 11 chars and one with a constant half 881 to 1,031, against 1,163 for random"
@@ -75,7 +75,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 arity = 10
 rule = "random"
 seed = 1847
-size = 2891
+size = 2735
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -85,8 +85,11 @@ version = 3
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 
 [resource_evidence.execution]
-# Each of the program's assignments runs once; a walk's O(log n) run n + 2 times.
-growth = "linear"
+# Each of the program's assignments runs once, but a rerun program runs all of
+# them each run: the looped lookup's n + 1 runs each rebuild the table's number,
+# Theta(T) assignments for a random table, so Theta(T log T); a walk's run
+# n + 2 times.
+growth = "T log T"
 unit = "commands"
 
 [resource_evidence.workspace]
@@ -122,7 +125,7 @@ notes = "A bit's 1 + bit squares up to its weight, a square a place and a divisi
 kind = "replay"
 baseline_revision = "18e8d80b52aca524dba24c2fcb90ab42002bfa6b"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 12407, after = 10397, unit = "chars" }
+source = { before = 12407, after = 10127, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -135,13 +138,13 @@ notes = "The rows were cut into windows of 1, 4 or 6, each summed from the signe
 kind = "measurement"
 audited = 2026-12-26
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 10397, unit = "chars" }
+source = { value = 10127, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-notes = "The lookup squared each input's divisor up to its weight, n(n-1)/2 squarings, 36% of a random n=8 program. The counter now stays the bits unread plus one, d = 1 - bit in three instructions, and e squares, doubling on a 0, so b divides once by 2 to the used bits complemented and reversed: 6n + 2 instructions. Raced with the weighted lookup and the walk. Characters: 0.850 on 48 random tables at n=8, all shorter; 0.913 on 12 at n=10, 0.956 on three at n=12, 0.984 at n=14; 0.953 over the 12 benchmark tables, four shorter (prime 10,841 -> 8,033 at n=12: its even rows fall in the top half). This table took 10,871 characters. A fifth register free for the digits saves 5.6% of them at n=10 before its decoder."
+notes = "The lookup squared each input's divisor up to its weight, n(n-1)/2 squarings, 36% of a random n=8 program. The counter now stays the bits unread plus one, d = 1 - bit in three instructions, and e squares, doubling on a 0, so b divides once by 2 to the used bits complemented and reversed: 6n + 2 instructions. Raced with the weighted lookup and the walk. Characters: 0.850 on 48 random tables at n=8, all shorter; 0.913 on 12 at n=10, 0.956 on three at n=12, 0.984 at n=14; 0.953 over the 12 benchmark tables, four shorter (prime 10,841 -> 8,033 at n=12: its even rows fall in the top half). This table took 10,871 characters, and 10,397 before the looped lookup. A fifth register free for the digits saves 5.6% of them at n=10 before its decoder."
 
 [ablations.state_machine]
 kind = "replay"
@@ -154,3 +157,15 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 notes = "A table at most 40 states answer walks them, the program rerun once an input: i is an odd code d over the bits unread and a 1, the next code is N % (2d + bit), one N by the Chinese remainder theorem. 0.721 of the size over the 12 benchmark tables, five of them shorter. Chars at n=12: parity 251, multiples of three 335, three 1s in a row 365, balanced brackets 593."
+
+[ablations.looped_lookup]
+kind = "measurement"
+audited = 2026-12-27
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 10127, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
+notes = "The Horner lookup wrote 6n + 2 instructions, one step an input. The page reruns the program until a zero divisor, so one fixed step of 26 runs n + 1 times: i holds E * W plus the bits unread over a 1, b is rebuilt each run, E squares on each bit read and doubles on a 1, the first run is told by E = 0, and a = a / (2 * unread - W) halts the run after the last bit with i the low bit of b / E. Raced with the others. Characters: 0.881 on 48 random tables at n=8, all shorter; 0.930 on 12 at n=10. This table took 10,397 characters. Steps rise about (n + 1) times where it wins: T log T commands."

@@ -32,6 +32,7 @@ def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
     monkeypatch.setattr(generator, "_EXACT_LINES", 100)
     monkeypatch.setattr(generator, "machine", lambda *_: None)
     monkeypatch.setattr(generator, "_counted", lambda *_: None)
+    monkeypatch.setattr(generator, "_arrayed", lambda *_, **__: None)
 
     table = "".join(str((row ^ (row // 9)).bit_count() % 2) for row in range(1 << n))
     code = generator.flipscript(table)

@@ -9,7 +9,8 @@ import pytest
 from esolangs import ExecutionLimits, ExecutionResult, InputExhaustedError, Language
 from esolangs.exceptions import HaltError
 from esolangs.languages.intercal.interpreter import _Machine, prepare_machine, run
-from esolangs.languages.intercal.interpreter._expr import _expression
+from esolangs.languages.intercal.interpreter._expr import _evaluate
+from esolangs.languages.intercal.interpreter._parse import _Parser
 from esolangs.languages.intercal.interpreter._semantics import (
     _advance,
     _NeedDraw,
@@ -25,6 +26,14 @@ from tests.support.paths import ROOT
 from tests.support.vm_support import assert_rejected_output_retry
 
 _run = partial(run_program, run, suppress_eof=False)
+
+
+def _expression(text: str, variables: dict[int, int]) -> tuple[tuple[int, int], int]:
+    """Parse and evaluate one expression over onespot ``variables``."""
+    parser = _Parser(text, 0)
+    node, end = parser.expression(), parser.at
+    scalars = {(".", number): value for number, value in variables.items()}
+    return _evaluate(node, scalars, {}), end
 
 
 def test_calculate_mingle_select_unary_and_output() -> None:

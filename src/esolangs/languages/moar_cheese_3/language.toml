@@ -22,7 +22,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "a tree nests each input's two calls, the last enqueuing the answer; or the queue holds the answers, written as calls that re-enqueue themselves, with names for runs of four to six, and doubling calls count dequeues while each input keeps one half; or a small state machine's states are named calls that redefine the inputs' own"
+qualification = "a tree nests each input's two calls, the last enqueuing the answer; or the queue holds the answers once, written as calls that re-enqueue themselves, with names for runs of two to seven and Re-Pair names for frequent adjacent pairs, and two states alternate keeping and dropping an answer, which needs no count, while a marker queued behind the table ends each pass and either calls the next input or queues itself again and returns, so each input after the first is a bare call that starts its own pass; or a small state machine's states are named calls that redefine the inputs' own, leaving out a set every path already leaves in force, spelling a state named once where it is named, and keeping the answer in o or in the queue"
 
 [evidence]
 version = 1
@@ -30,7 +30,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 51
+size = 36
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -39,7 +39,7 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 898
+size = 725
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -52,51 +52,102 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "053e747804bffba1942b9d890e9e249259d397f7"
 witness = { arity = 12, rule = "and" }
-source = { before = 275, after = 67, unit = "chars" }
+source = { before = 275, after = 37, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "An input is a call of n or y, and a state's name redefines both and o, the answer (generation.machine, up to 83 states). 0.360 of the size over the 12 benchmark tables, seven of them shorter. Chars at n=8 / 12: multiples of three 79 / 87, three 1s in a row 99 / 107, majority 119 / 167, balanced brackets 125 / 166."
+notes = "An input is a call of n or y, and a state's name redefines both and o, the answer (generation.machine, up to 83 states). 0.360 of the size over the 12 benchmark tables, seven of them shorter. Chars at n=8 / 12: multiples of three 79 / 87, three 1s in a row 99 / 107, majority 119 / 167, balanced brackets 125 / 166. walk_drops_20261228 moved it (67 -> 37)."
 
 [ablations.queued_lookup_20261117]
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 446, after = 258, unit = "chars" }
+source = { before = 446, after = 155, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "The answers are queued as calls that enqueue themselves again, and each input keeps one half, counted by names that double. 0.494 of the size over the 12 benchmark tables against the tree and the walk, six of them shorter."
+notes = "The answers are queued as calls that enqueue themselves again, and each input keeps one half, counted by names that double. 0.494 of the size over the 12 benchmark tables against the tree and the walk, six of them shorter. Since 2026-12-27 each input is a bare call just before its pass, not a byte queued a pass early, and the first input's pass runs between the table's halves as they are queued: random 0.883 at n=8 (48 tables), 0.930 at n=10, 0.968 at n=12; 36 benchmark programs 0.960 in size, 0.795 in steps, none longer. Since 2026-12-27 the marker lookup (marker_lookup_20261227) replaces it; stopped_passes_20261228 moved it (176 -> 155)."
+
+[ablations.marker_lookup_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 725, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "The lookup (_lookup) is rebuilt: the table is queued once, the inputs' bits interleaved, and a pass needs no count. State n re-enqueues an answer and turns y, y drops one and turns n, and each ends by calling C, undefined while the table is queued, so the first input's pass runs then; C(()) makes the states drive the queue. A marker queued behind the table ends a pass: it queues the next marker and calls the next input. No K, Z, F or doubling names, and runs of two to seven answers get names. The old lookup, which counted dequeues by names that double, was 835 chars at n=10 random 1847. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.872, n=10 0.928, n=12 0.964, n=14 0.958; the 12 tables 0.938, 6 shorter. Raced with the new one, the old lookup won one table (n=10 greater, 627 against 643 chars) and no random or other guard table at n=5..12, so the plain audit retired it (0.999, 1 table shorter); that program is the only one longer. A size route: 1.49x the steps on the 36 benchmark programs. Passes cost T + T/2 + ... and markers O(n), and the queue holds at most T answers with every redefining call a tail call, so steps and workspace stay linear. Prototype: notes/size-round-17/moar_cheese_3/ (r13-pricing worktree). stopped_passes_20261228 moved it (775 -> 725)."
 
 [ablations.shared_runs]
 kind = "replay"
 baseline_revision = "54db2a24a3e1d5ad7c5680839cbf196c00816d5a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1632, after = 898, unit = "chars" }
+source = { before = 1632, after = 725, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "K runs before the table, so an answer is its bare call, and four in a row that recur get a name. 0.715 of the size over the 12 benchmark tables, six of them shorter."
+notes = "K runs before the table, so an answer is its bare call, and four in a row that recur get a name. 0.715 of the size over the 12 benchmark tables, six of them shorter. stopped_passes_20261228 moved it (775 -> 725)."
 
 [ablations.halved_runs]
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 2510, after = 2178, unit = "chars" }
+source = { before = 2510, after = 1972, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-notes = "A name stood for four answers, spelled one by one. A name queues its answers one at a time, so a run need not fit the inputs: runs of six now have names, defined by the names of their halves in 7 chars. Three random tables are 0.961 at n=10, 0.871 at n=12 and 0.746 at n=14; none is longer."
+notes = "A name stood for four answers, spelled one by one. A name queues its answers one at a time, so a run need not fit the inputs: runs of six now have names, defined by the names of their halves in 7 chars. Three random tables are 0.961 at n=10, 0.871 at n=12 and 0.746 at n=14; none is longer. stopped_passes_20261228 moved it (2032 -> 1972)."
+
+[ablations.stopped_passes_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 349, after = 310, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "A second lookup races the first (_stop): every input after the first is a bare call at the top level, and one marker M((M)) ends each pass by queueing itself again and calling nothing, so the pass returns to the top level and the next input starts the next one; M(o) before the last input makes the marker do nothing (o is never defined), so the last pass drops it, and an ignored input past the second essential one runs with C(o). No marker per input. Off, all else on (notes/size-round-25/moar_cheese_3/piece.py): the 12 tables 0.961, random n=8 0.905, and one random program at n=12 is 1.255x as long. Witness 349 -> 310 includes Re-Pair (re_pair_20261228; 317 without). Prototype: notes/size-round-25/moar_cheese_3/."
+
+[ablations.re_pair_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 8, rule = "dense" }
+source = { before = 349, after = 302, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "Both lookups spell the queued answers, after the named runs, through Re-Pair (_repair; Larsson and Moffat's standard greedy pass, not a search): while an adjacent pair is used four times or more, counted without overlap, the first most frequent gets the next free name X(a b), 7 chars that save 2 a use. The spelling without it stays in the race at every run size. Off, all else on: the 12 tables 0.862, random n=8 0.967. Witness 317 without it. Prototype: notes/size-round-25/moar_cheese_3/."
+
+[ablations.walk_drops_20261228]
+kind = "replay"
+baseline_revision = "870be3b0b3a4a2784cd91716f43d7c7b65047f1b"
+witness = { arity = 12, rule = "majority" }
+source = { before = 167, after = 52, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "The walk writes less: an abstract interpretation over the machine (_analysed) gives the value of n, y and o on entry to each state, joined over every path; a letter that only ever moves a state to itself is never defined (_unset_loops, an undefined call does nothing), then each set every path into its state already leaves in force is dropped in a fixed order, each drop checked by the analysis (_drop_inherited); a state named once, not the start and not by itself, is spelled where it is named, the entering letter's set last (_inlined), and an unnamed start's body stands at the top level; and the answer may be the queue itself, (0) or (1) first and each answer () (v), with no o at the end (_REGISTERS). Off, all else on: the whole walk change 0.818 on the 12 tables; the drops 0.889; unset loops, inlining and the queue each lengthen some guard program by over 5% (1.395x at n=5, 1.50x at n=11, 1.172x at n=5). Fewer steps than the walk before. Prototype: notes/size-round-25/moar_cheese_3/."
 
 [resource_evidence]
 version = 3
@@ -104,13 +155,16 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 
 [resource_evidence.execution]
 # A pass over two halves of L answers costs O(L) commands, and queueing the table
-# O(T).  The tree and the walk take O(n).
+# O(T); the passes cost T/2 + T/4 + ... and the markers O(n).  A Re-Pair name
+# adds one call each time it is spelled, under T in all.  The tree and the walk
+# take O(n).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The queue holds the T answers and an input's byte; the doubling names' pending
-# frames are O(n).
+# The queue holds at most the T answers and the markers, and every call that
+# redefines is a tail call, so no frames pile up; Re-Pair names nest no deeper
+# than the names there are.
 growth = "linear"
 unit = "bits"
 
@@ -119,17 +173,17 @@ growth = "linear"
 unit = "characters"
 
 [catalogue]
-folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other; at n=8 a constant table is 19 chars and one with a constant half 421 or 420, against 453 for random"
+folding_constant = "the lookup queues every answer and keeps one half an input, so a constant half is queued like any other, its runs named; at n=8 a constant table is 19 chars and random 1847 with either half constant 229 or 230, against 310 for random 1847"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
-"00001100" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 79 }
-"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 79 }
-"0110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8 }, source_units = 37 }
-"01101001" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
-"0110100110010110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 51 }
-"1101001101101101" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 111 }
-"11111110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 49 }
+"00000001" = { commands_by_row = { "0" = 12, "1" = 10, "2" = 10, "3" = 8, "4" = 10, "5" = 8, "6" = 8, "7" = 6 }, source_units = 19 }
+"00001100" = { commands_by_row = { "0" = 19, "1" = 18, "2" = 17, "3" = 18, "4" = 17, "5" = 17, "6" = 18, "7" = 17 }, source_units = 50 }
+"00110110" = { commands_by_row = { "0" = 24, "1" = 22, "2" = 22, "3" = 20, "4" = 22, "5" = 22, "6" = 20, "7" = 20 }, source_units = 67 }
+"0110" = { commands_by_row = { "0" = 9, "1" = 11, "2" = 11, "3" = 14 }, source_units = 32 }
+"01101001" = { commands_by_row = { "0" = 10, "1" = 12, "2" = 12, "3" = 15, "4" = 12, "5" = 15, "6" = 15, "7" = 17 }, source_units = 34 }
+"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 13, "2" = 13, "3" = 16, "4" = 13, "5" = 16, "6" = 16, "7" = 18, "8" = 13, "9" = 16, "10" = 16, "11" = 18, "12" = 16, "13" = 18, "14" = 18, "15" = 21 }, source_units = 36 }
+"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 27, "2" = 27, "3" = 27, "4" = 25, "5" = 25, "6" = 27, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 27, "13" = 25, "14" = 25, "15" = 25 }, source_units = 75 }
+"11111110" = { commands_by_row = { "0" = 12, "1" = 10, "2" = 10, "3" = 8, "4" = 10, "5" = 8, "6" = 8, "7" = 6 }, source_units = 19 }
 
 [audits]
 trick_prototype = 2026-11-27

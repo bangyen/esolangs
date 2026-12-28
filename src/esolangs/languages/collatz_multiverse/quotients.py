@@ -13,7 +13,7 @@ clears that one and halves the other, and their sum is ``t // 2``.
 
 from collections import Counter
 from collections.abc import Iterable, Iterator
-from itertools import batched, islice, pairwise
+from itertools import batched, count, islice, pairwise
 from math import gcd, prod
 
 from esolangs.generation.helpers import _ASCII_ZERO
@@ -37,6 +37,9 @@ _MOST = 9
 
 #: Digits tried at a time among the arrays.  One is 2 to 3% longer at n=12 to 14.
 _FITS = 4
+
+#: Line numbers named after the setup when one cell holds the table: 38 to 50 at n=8.
+_POOL = 13
 
 #: What the loop reads.
 _FIRST = ("E[k3]=z x+k1", "i=z x+k1", "j=z x+k3", "E=z x+k1")
@@ -321,6 +324,40 @@ def quotient_cells(table: str, total: int, inputs: list[int]) -> str:
         target = "s" if rank.get(at, high) < high else "i"
         out.add(f"{target}=k2 x+D[input]" if at in rank else "p=z x+input")
     out.add("j=z x+i", "j=k1 x+k2", f"P[i]=z x+{'B[s]' if high else 't'}")
+    out.jumping(["lineNumber=z x+r"])
+    out.add(*[_PAD] * (out.end - len(out.found)))
+    return named(
+        "\n".join(
+            line if line.endswith("PRINT.") else f"{line},NOT PRINT."
+            for line in out.found
+        ),
+        _TAKEN,
+    )
+
+
+def pooled_cell(table: str, total: int, inputs: list[int]) -> str:
+    """Return the program for a table of one cell, its names after the setup.
+
+    The loop follows line 8, so lines 1 to 4 name its step and its exit's 4; the
+    setup and the reads come next, and :data:`_POOL` lines after them name their
+    own numbers.  The same names are then worth some 38 to 50, not 1 to 16, and a
+    digit carries about two bits more (random n=8: 0.868).
+    """
+    rows = 1 << len(inputs)
+    out = _Lines(8, 4, [])
+    out.name("r", 8)
+    out.add(*_DIGITS)
+    for at in range(total):
+        out.add("i=k2 x+D[input]" if at in inputs else "p=z x+input")
+    out.add("j=z x+i", "j=k1 x+k2")
+    free = (v for v in count(len(out.found) + 1) if v not in out.own)
+    for value in islice(free, _POOL):
+        out.capture(value)
+    out.add()
+    out.constant(_ASCII_ZERO)
+    speller = _Speller({v: f"k{v}" for v in out.known}, set(out.known), _FITS)
+    out.add(*speller.lines("t", int(_TOP + table + "1", 2)))
+    out.add(*speller.lines("e", 2 * rows + 5), "E[e]=z x+k1", "P[i]=z x+t")
     out.jumping(["lineNumber=z x+r"])
     out.add(*[_PAD] * (out.end - len(out.found)))
     return named(

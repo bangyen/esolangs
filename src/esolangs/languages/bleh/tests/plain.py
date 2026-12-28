@@ -32,5 +32,7 @@ ROUTES = {
     "ignored inputs": ("_SKIPS", (False,)),
     "shared subtrees": ("decision_layers", _unshared),
     "packed lookup": ("packed", None),
+    "seven answers a character": ("_PER", (6,)),
     "state walk": ("machine", None),
+    "halving loop": ("looped", None),
 }

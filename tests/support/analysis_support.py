@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 import esolangs
 from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.anf import anf_coefficients
 from esolangs.generation.decision import (
     decision_layers,
     reduced_diagram,
@@ -35,7 +34,6 @@ def assert_analysis_complement(
     owner, _, attribute = attribute.rpartition(".")
     module = getattr(module, owner) if owner else module
     query = {
-        "anf_coefficients": anf_coefficients,
         "SubtreeDiagram": SubtreeDiagram,
         "parity_bias": parity_bias,
         "decision_layers": decision_layers,

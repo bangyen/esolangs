@@ -22,7 +22,7 @@ folding_constant_local = "constant_output"  # a constant half still takes a cell
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; from six inputs the last two pick one of four table rows, and from about nine the cell is a letter for four rows, carried to a decoder where they pick one; a table few states answer is walked by a block a state"
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; from six inputs the last two pick one of four table rows, and from about nine the cell is a letter for four rows, carried to a decoder where they pick one (up to about ten inputs that code runs along four rows of an 11-row tile instead of two, raced and kept only where shorter; from thirteen, two stacked bands of four letter rows, the first input picking one by a fixed band step, also raced); a table few states answer is walked by a block a state"
 
 [evidence]
 version = 1
@@ -39,7 +39,7 @@ construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_reque
 arity = 10
 rule = "random"
 seed = 1847
-size = 1216
+size = 1040
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
@@ -62,19 +62,46 @@ audited = 2026-12-25
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
 notes = "A cell held one answer, on 16 of 20 rows at n=12. It now holds a letter for four rows. The pointer swaps the letter ahead of itself down to a row of quotes, where the three headings it may have join, and one loop carries it along that row to its like among sixteen, which turns it up into the wall that ends the loop. The last two inputs pick there. Random tables: 0.489 of the cells at n=12, 0.474 at n=13, 0.462 at n=14, 0.660 at n=10; the 12 benchmark tables 0.537 at n=12, none longer. The table folded in 4, 8 or 16 rows saved nothing at n=12 beside it and went; four rows came back for n=6 to 8 ([ablations.four_rows_20261225]). A row at n=12 takes some 2,400 steps. Script: notes/at-slash-letters/."
 
+[ablations.two_bands_20261227]
+kind = "replay"
+baseline_revision = "82497684fd90fc30e3a76afed7bb86970529fc1e"
+witness = { arity = 14, rule = "random", seed = 1847 }
+rows = [0, 5461, 10922, 16383]
+source = { before = 9495, after = 8235, unit = "cells" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+notes = "The letters stood on rows 1-4 only, so the tile was 9 x (T/16+31). A route races last (TWO_BANDS, _lettered8; ties keep the others; from 8 kept inputs): two stacked copies of the 4-row band, letters on rows 1-4 over digits 5-6 and on rows 7-10 over digits 11-12, the decoder six rows lower on a 15-row tile, 15 x (T/32+37). The first kept input picks the band: read facing a fixed 0, the data pointer heads down-left or left, six ^ put it on either band's digit row in the same column, and one | joins the headings (the digits there are equal down-left on the lower band only). The walk, climb and decoder are unchanged; the descent to the quote row is twice the one-band one, and relies as that does on a quote run through a backslash skipping, which the page re-audit of 2026-12-27 rules settled (notes/reaudit-20261227/README.md). Random tables (scripts.plain_audit, 48/12/3/3): n=13 0.899, n=14 0.867 (3 of 3 shorter each), n<=12 1.000 (it never wins there); the 12 tables n=8,10,12 1.000; guard n=5..12 worst 1.000. Rows through the public API: 128 sampled at each of n=13 and 14 over every changed program, and all 16,384 rows of random n=14 table 0, 0 wrong, every input read; one ^ dropped from the band step fails 83 of the 128 at n=13 and 84 at n=14, and the band digit flipped (the bands swap) 53 and 41, and 8,074 of the 16,384. Growth class finite lookup holds: one fixed band step and a 12-move descent. Prototype: notes/size-round-24/at_slash_quote/ (r13-pricing worktree)."
+
 [ablations.four_rows_20261225]
 kind = "replay"
 baseline_revision = "86ec05771220862246c066e3b11fb6b5ca6aa800"
 witness = { arity = 8, rule = "random", seed = 1847 }
 rows = [0, 85, 170, 255]
-source = { before = 828, after = 720, unit = "cells" }
+source = { before = 828, after = 682, unit = "cells" }
 seed = 0
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
-notes = "The letters' walk without its decoder, a cell an answer. A layout's size depends on its inputs alone: 0.933, 0.830 and 0.870 of the cells at n=6, 7 and 8 on random tables, and 1.048 at n=9, where the letters win. Eight and sixteen rows are never the least beside both."
+notes = "The letters' walk without its decoder, a cell an answer. A layout's size depends on its inputs alone: 0.933, 0.830 and 0.870 of the cells at n=6, 7 and 8 on random tables, and 1.048 at n=9, where the letters win. Eight and sixteen rows are never the least beside both. The witness was 720 cells until the letters' code took four rows (682, [ablations.four_code_rows_20261227])."
+
+[ablations.four_code_rows_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1078, unit = "cells" }
+seed = 0
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+notes = "Up to ten inputs or so the letters' tile was as wide as half its code, which ran right along row 0 and back along row 8. A route races last (FOUR_CODE_ROWS, _lettered4; ties keep the others): the code runs right along row 0, down the right edge and left along a new row 9, up a blank column left of the letters (the quote row's own quote skips it, and the tile's top edge wraps) to a new row 10, right along it, and down to row 8 into the unchanged decoder loop; the data pointer's moves down are taken modulo 11. Off, n=10 random 1847 is 1,216 chars (1,242 cells), on 1,040 (1,078: 11 x 98 instead of 9 x 138). Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.947, n=10 0.868 (12 of 12 shorter), n=12 and 14 1.000; the 12 tables 0.958, 17 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row of the 119 changed programs at n=8..10 (58,624 rows; none changes below n=8), 128 sampled at each of n=12 and 14, 0 wrong, every input read; on all 1,024 rows of random n=10 table 0, one walk step of row 10 blanked fails 827, the U-turn's last corner dropped all 1,024. The walk and decoder are the letters', with two more blank rows a loop pass, so steps stay linear and the lookup finite. Prototype: notes/size-round-18/at_slash_quote/ (friendly-austin worktree)."
 
 [resource_evidence]
 version = 3

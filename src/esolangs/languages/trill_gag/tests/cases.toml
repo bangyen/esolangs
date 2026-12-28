@@ -1,0 +1,20 @@
+language = "Trill Gag"
+oldid = 208658
+
+[[spec_triggers]]
+program = "1 | 2 | 3"
+stdin = ""
+expect = "ProgramError"
+claim = "ProgramError: no | or more than one"
+
+[[spec_triggers]]
+program = "0 | 1 1"
+stdin = ""
+expect = "ProgramError"
+claim = "ProgramError: at run time an empty queue"
+
+[[spec_triggers]]
+program = "0 1 | 1 1"
+stdin = ""
+expect = "ProgramError"
+claim = "ProgramError: a 2-step move from the last value"

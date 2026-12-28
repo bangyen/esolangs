@@ -7,9 +7,12 @@ workspace = 9
 [curation]
 backlinks = 90
 
+[catalogue]
+sharing_exempt = "8 rows are one 'c, and a repeated quarter is pushed again: naming one would cost a variable and its reads; the 32-row numbers before shared nothing past n=5 either (0.999 at n=8, 1.004 at n=11); repeated/distinct is 0.95 to 1.00 at n=4 to 11 (0.841 at n=5 before, 2026-12-27)"
+
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the row's index picks one of the T answers pushed first; a table few states answer is walked by one loop, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1; a table of a weighted sum pushes one answer a sum; or 32 rows are one number, which the inputs above them pick through conditionals and, the last four, side by side on the stack, and five products read at one bit"
+qualification = "the row's index picks one of the T answers pushed first; a table few states answer is walked by one loop, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1; a table of a weighted sum pushes one answer a sum; or 8 rows are one character literal, which the inputs above them pick through conditionals and, the next four to six, side by side on the stack, summed on their raw bytes, and three factors c - 47 divide it to one bit"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 18 }
@@ -18,7 +21,7 @@ qualification = "the row's index picks one of the T answers pushed first; a tabl
 "0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 13 }
 "01101001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 17 }
 "0110100110010110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21, "8" = 21, "9" = 21, "10" = 21, "11" = 21, "12" = 21, "13" = 21, "14" = 21, "15" = 21 }, source_units = 21 }
-"1101001101101101" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33, "8" = 33, "9" = 33, "10" = 33, "11" = 33, "12" = 33, "13" = 33, "14" = 33, "15" = 33 }, source_units = 34 }
+"1101001101101101" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 30 }
 "11111110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 18 }
 
 [ablations]
@@ -39,6 +42,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.folded_decode_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 309, unit = "chars" }
+rows = [0, 1, 341, 682, 1023]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.false.generator:false_request"
+notes = "Each 'c held 8 rows high bit first; every picked input was decoded by ^1& and the last three shifted the byte by products to 128 for 128&0>_. Now the byte holds row j at bit j: the picked inputs are summed by Horner on their raw bytes with one 48*(2^k-1) subtracted before O where that is shorter, and the last three build 2^j as ^47- then $*^47-* (c-47 is 1 or 2), so /1&. prints. Raced against the shifting route (ties keep it). Random tables: 0.886 at n=8 (48, all shorter), 0.954 at n=10, 0.982 at n=12, 0.996 at n=14; the 12 tables at n=8, 10, 12 0.976 (12 of 36 shorter, none longer). n=8 random 1847 122 -> 108; n=10 random 1847 328 -> 309; n=12 1,114 -> 1,104. Offsetting the pick by 1489 fails 123 of 256 rows of a random n=8 table. Script: notes/size-round-19/false/."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -67,7 +82,7 @@ construction = "esolangs.languages.false.generator:false_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 458
+size = 309
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.false.generator:false_request"

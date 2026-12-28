@@ -13,12 +13,14 @@ the tail sends 0 to an array whose head is the digit 1, all else to a 0.
 A signed sum the table is a function of replaces the row: doubled where its
 weights allow, else by the ring (:mod:`._ring`), which keeps the sum modulo 255.
 Where few states read the inputs one at a time, one loop walks them
-(:mod:`._walk`).
+(:mod:`._walk`).  From ten to twelve inputs three jumps place the high inputs'
+blocks instead, each one shared pool's sum on (:mod:`._dispatch`).
 
 Size:
     O(T): six characters a slot on average, and 1.02 slots a row past eight
-    inputs.  n=8 zero: 119 chars, n=8 parity: 466 chars, n=8 and: 482 chars,
-    n=10 random 1847: 12,794 chars, n=12 random 1847: 36,941 chars.
+    inputs, 1.03 at most where the jumps place them.  n=8 zero: 119 chars, n=8 parity:
+    466 chars, n=8 and: 482 chars, n=10 random 1847: 11,497 chars, n=12 random
+    1847: 30,696 chars.
 """
 
 from collections.abc import Sequence
@@ -36,6 +38,7 @@ from esolangs.generation.projection import (
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.slow_acv_mammalian._dispatch import dispatched
 from esolangs.languages.slow_acv_mammalian._pools import add_pooled, open_pools
 from esolangs.languages.slow_acv_mammalian._ring import ringed
 from esolangs.languages.slow_acv_mammalian._sums import DOUBLE, Sum, answers, counted
@@ -51,6 +54,8 @@ __all__ = ["slow_acv_mammalian"]
 
 #: Inputs the doubled sum spells: the seventh doubling appends under 255.
 _LOW = 8
+#: Race the three-jump dispatch (:mod:`._dispatch`) against the others.
+_DISPATCH = True
 
 
 def slow_acv_mammalian(
@@ -60,7 +65,7 @@ def slow_acv_mammalian(
     io_modulus: int = DEFAULT_MODULI.io_modulus,
     leapfrog_resume: str = DEFAULT_MODULI.leapfrog_resume,
 ) -> str:
-    """Return the shortest of the doubled sum, the ring and the walk."""
+    """Return the shortest of the doubled sum, the ring, the walk and the dispatch."""
     moduli = MammalianModuli(cell_modulus, io_modulus, leapfrog_resume)
     n = _validate_truth_table(truth_table)
     if (constant := constant_output(truth_table)) is not None:
@@ -73,6 +78,8 @@ def slow_acv_mammalian(
         programs.append(_walked(truth_table, n, used, moduli))
         if (counted := symmetric_lookup(projected)) is not None:
             programs.append(_doubled(counted, moduli))
+    if _DISPATCH:
+        programs.append(dispatched(truth_table, n, moduli))
     return min(filter(None, programs), key=len)
 
 

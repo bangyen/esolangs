@@ -197,7 +197,6 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | --- | --- | --- | --- |
 | 1 + i | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Algebraic Programming Language | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Blindfolded Arithmetic | `row_number` | `0`/`1` | `'6\n'` |
 | COD | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
@@ -205,23 +204,19 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
 | Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Dimensional | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Fargo | `row_index` | `0`/`1` | `'5\n'` |
 | Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Lorry | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Painfuck | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Q-BAL | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Tubes | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 
-The other 54 that read stdin take one `0`/`1` character per bit -- `'101'`.
-The remaining 30 embed their inputs and read no stdin: `instantiate` fills them.
+The other 49 that read stdin take one `0`/`1` character per bit -- `'101'`.
+The remaining 31 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.
 

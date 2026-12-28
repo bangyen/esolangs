@@ -82,3 +82,89 @@ def word_lookup(table: str, kept: Sequence[int], n: int) -> str:
         code += f"{skips[len(kept) - 2 - bit]},[{'<' * (1 << bit)}[-]]<{_CLEAR}"
     # Later inputs fill the byte's tail, past the eight bits that print.
     return f"{code}<{_CLEAR}+>{skips[-2]}{_READ_LAST}{',' * (n - 1 - kept[-1])}."
+
+
+#: Four rows a cell: every cell starts as the queue ``100`` (``+++``), from which
+#: ``+`` and ``-`` reach many queues in few commands.  A cell's rows are those of
+#: the last two inputs (a, b), and its row is the front after ``3 + 4a + 2b`` turns,
+#: complemented.  Each pattern of four answers (row ``ab`` = 00, 01, 10, 11) to
+#: the commands that turn ``100`` into a queue reading it: a constant, found once
+#: by breadth-first search (notes/size-round-15/qrain/design.py).  ``-`` acts
+#: only on queues that are not empty.
+_QUAD = {
+    "0000": "--",
+    "0001": "+-++",
+    "0010": "+-",
+    "0011": "+-+",
+    "0100": "-++-",
+    "0101": "-",
+    "0110": "-+",
+    "0111": "-+++++--",
+    "1000": "+++-",
+    "1001": "+",
+    "1010": "-+-",
+    "1011": "",
+    "1100": "++",
+    "1101": "-+++--",
+    "1110": "++++",
+    "1111": "---",
+}
+#: Turns before the first row, and the turns input a and b add on a 1.
+_FIRST_TURNS, _A_TURNS, _B_TURNS = 3, 4, 2
+#: Empty any queue a cell can hold (every ``_QUAD`` value and the empty one),
+#: never ``-`` on an empty queue: found once
+#: (notes/size-round-15/qrain/clear_search.py).
+_QUAD_CLEAR = "[-]++++++------[-]"
+
+
+def quad_lookup(table: str, kept: Sequence[int], n: int, k: int) -> str:
+    """Look up ``table`` by a word of four rows a cell over the last ``k`` inputs.
+
+    The prefix forks over the first ``len(kept) - k`` kept inputs as in
+    :func:`word_lookup`; the next ``k - 2`` halve the word as there, clearing
+    dead cells with ``_QUAD_CLEAR``.  Input a's 1 turns its cell 4 times,
+    input b's 1 twice more on a neighbour flag, before 3 turns read the answer.
+    """
+    skips = [",--------" * (b - a - 1) for a, b in pairwise([-1, *kept, n])]
+    bits = k - 2
+    forks, cells = len(kept) - k, 1 << bits
+    words = [
+        {
+            cells - 1 - at: _QUAD[table[w + 4 * at : w + 4 * at + 4]]
+            for at in range(cells)
+        }
+        for w in range(0, len(table), 4 * cells)
+    ]
+    # Every cell is prefilled, so a fork's arms end past the whole word.
+    filled = max((at for word in words for at, ops in word.items() if ops), default=0)
+    end = cells if forks else filled
+
+    def leaf(index: int) -> str:
+        out, pos = "", 0
+        for at in sorted(words[index]):
+            if ops := words[index][at]:
+                out += ">" * (at - pos) + ops
+                pos = at
+        return out + ">" * (end - pos)
+
+    tree = one_way_tree(
+        table,
+        forks,
+        leaf,
+        one=_ONE_ARM,
+        zero=_ZERO_ARM,
+        fold=",>>",
+        leads=skips[:forks],
+    )
+    lead = 2 * forks
+    prefill = ">" * (lead + cells - 1) + "+++<" * (cells - 1) + "+++" + "<" * lead
+    ahead = cells + bits + 2 - end - forks
+    code = prefill + tree + ">" * ahead + "<" * -ahead
+    for bit in reversed(range(bits)):
+        clear = "" if bit == bits - 1 else _QUAD_CLEAR
+        code += f"{clear}{skips[len(kept) - 3 - bit]},[{'<' * (1 << bit)}[-]]<"
+    code += "" if bits == 0 else _QUAD_CLEAR
+    code += f"{skips[-3]},[-<<<{_TURN * _A_TURNS}>>>]<"
+    code += f"{_QUAD_CLEAR}<{_QUAD_CLEAR}+>{skips[-2]},[<->-<<{_TURN * _B_TURNS}>>]"
+    code += f"<[->-<]+<{_TURN * _FIRST_TURNS}[[-]>-++-<]>.>"
+    return f"{code}{',' * (n - 1 - kept[-1])}."

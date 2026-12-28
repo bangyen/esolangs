@@ -88,7 +88,7 @@ notes = "The comb kept a blank row between leaves for its split nodes. The first
 
 [ablations.one_comb]
 kind = "replay"
-baseline_revision = "e63d8b236d71994154a0019463649c003580bfa4"
+baseline_revision = "db8d7e0b9b0a036a0c0125e753024b1438466f5c"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 24024, after = 21600, unit = "cells" }
 budget = 30

@@ -8,6 +8,7 @@ import pytest
 import esolangs
 from esolangs.generation.projection import input_weights
 from esolangs.languages.slow_acv_mammalian import generator as boolean
+from esolangs.languages.slow_acv_mammalian._dispatch import dispatched
 from esolangs.languages.slow_acv_mammalian.dialect import (
     DEFAULT_MODULI,
     MammalianModuli,
@@ -168,3 +169,28 @@ def test_symmetric_inputs_add_undoubled(io_modulus: int, leapfrog_resume: str) -
         assert len(program.source) == size - 5 * (leapfrog_resume == "at")
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
+
+
+@pytest.mark.parametrize("n", [10, 11, 12])
+def test_the_three_jumps_place_every_high_block(n: int) -> None:
+    """Each block's first and last rows, and a sparse table's ones, print their bit."""
+    rng = random.Random(n)
+    sparse = "".join("1" if rng.random() < 1 / 64 else "0" for _ in range(1 << n))
+    for table in (_dense(n), sparse):
+        source = dispatched(table, n, DEFAULT_MODULI)
+        assert source is not None
+        blocks = range(0, 1 << n, 256)
+        ones = [row for row, bit in enumerate(table) if bit == "1"][:8]
+        rows = {*blocks, *(row + 255 for row in blocks), *ones, (1 << n) // 3}
+        _check(source, table, sorted(rows))
+
+
+def test_the_three_jumps_serve_the_default_dialect_alone() -> None:
+    """Elsewhere, and from 13 inputs, the other routes are raced without it."""
+    table = _dense(10)
+    others = [moduli for moduli in DIALECTS if moduli != DEFAULT_MODULI]
+    assert all(dispatched(table, 10, moduli) is None for moduli in others)
+    assert dispatched(_dense(13), 13, DEFAULT_MODULI) is None
+    assert len(boolean.slow_acv_mammalian(table)) == len(
+        dispatched(table, 10, DEFAULT_MODULI) or ""
+    )

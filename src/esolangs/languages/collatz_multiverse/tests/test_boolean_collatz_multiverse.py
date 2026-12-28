@@ -110,3 +110,23 @@ def test_quotient_cells_answer(n: int) -> None:
             io = ReadFirstIO(" ".join(bits[:skip] + "1" + bits[skip:]), expected=n + 1)
             count_steps(_Machine(program, io), 10_000_000)
             assert io.getvalue() == table[row], row
+
+
+@pytest.mark.parametrize("n", [5, 8])
+def test_pooled_cell_answers(n: int) -> None:
+    """The one-cell table whose constants follow the setup, under an ignored input."""
+    from esolangs.languages.collatz_multiverse.interpreter import _Machine
+    from esolangs.languages.collatz_multiverse.quotients import pooled_cell
+
+    rng = random.Random(n)
+    for table in (f"{rng.getrandbits(1 << n):0{1 << n}b}", "0" * (1 << n)):
+        skip = rng.randrange(n + 1)
+        inputs = [i + (i >= skip) for i in range(n)]
+        program = pooled_cell(table, n + 1, inputs)
+        last = (1 << n) - 1
+        picked = range(1 << n) if n <= 5 else (0, last, *rng.sample(range(last), 5))
+        for row in picked:
+            bits = f"{row:0{n}b}"
+            io = ReadFirstIO(" ".join(bits[:skip] + "1" + bits[skip:]), expected=n + 1)
+            count_steps(_Machine(program, io), 10_000_000)
+            assert io.getvalue() == table[row], row

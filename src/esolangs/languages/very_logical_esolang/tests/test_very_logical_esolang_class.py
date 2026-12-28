@@ -132,7 +132,7 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Very logical esolang", compile_machine)
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run, count=4, long=4)
 

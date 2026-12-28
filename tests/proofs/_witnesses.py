@@ -38,20 +38,6 @@ def _caballo_chain(n: int) -> str:
     return "".join("10"[c == "1"] for c in tree) if n > 2 else tree
 
 
-# language-owners: ["Dimensional"]
-def _dimensional_worst(n: int) -> str:
-    """Zero runs of 9 between single ones, one or two of 12 or 15 to fit.
-
-    A counted run of l >= 9 costs 2l + e(l) against 2l, e(l)/(l+1) at most
-    2/5 and only at l = 9; the base runs make T + 1 cells reach the knapsack's
-    floor((2T+1)/5).
-    """
-    base = {0: [15], 1: [12], 2: [12] * 5, 3: [12, 15]}[n % 4]
-    runs = base + [9] * ((2**n + 1 - sum(r + 1 for r in base)) // 10)
-    table = "1".join("0" * r for r in runs)
-    return table + "1" * (2**n - len(table))
-
-
 # language-owners: ["Quassaunt"]
 def _quassaunt_worst(n: int) -> str:
     """Height-k blocks pairing every value, so each level is full or all distinct."""

@@ -18,5 +18,6 @@ ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "signed weights": ("signed_sums", ()),
     "word of answers": ("word_lookup", ...),
+    "four rows a cell": ("_QUADS", False),
     "state walk": ("walked", None),
 }

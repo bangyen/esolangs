@@ -22,12 +22,18 @@ Walk: a table few states answer is walked, the state being the function
 pointer's lane and the memory pointer counting the inputs, three rows a state
 (:mod:`.walk`): n=12 two adjacent ones 132 cells (2026-12-26).
 
+Transposed: an n=8 table can instead be a junction block heading right, the
+plain inputs choosing its column and the climbed ones its row
+(:mod:`.transposed`): 22 by 24 cells whatever the table, against 600 for random
+n=8 by the junctions (2026-12-27; [ablations.transposed_20261227]).
+
 All race on grid area, the lookup winning ties.
 
 Size:
     At most 3max(2T, T + 3n + 4) cells.
-    n=4 parity: 63 chars (lookup); n=10 random 1847: 1,721 chars,
-    n=13 random 1847: 10,073 chars (both junctions).
+    n=4 parity: 63 chars (lookup); n=8 random: 528 cells (transposed);
+    n=10 random 1847: 1,721 chars, n=13 random 1847: 10,073 chars (both
+    junctions).
 """
 
 from esolangs.generation.grid import grid_rank
@@ -41,6 +47,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.tubes.junctions import junctions
+from esolangs.languages.tubes.transposed import transposed
 from esolangs.languages.tubes.walk import walk
 from esolangs.runtime._program import Program
 
@@ -108,6 +115,8 @@ def tubes(truth_table: str) -> str:
     ]
     if found := machine(truth_table):
         programs.append(walk(found, n))
+    # Raced last at n=8 only, so a tie keeps the routes above.
+    programs.append(transposed(truth_table))
     return min(filter(None, programs), key=grid_rank)
 
 

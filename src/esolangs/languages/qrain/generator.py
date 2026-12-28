@@ -16,6 +16,10 @@ A prefix of the inputs can mark one word of answers for the rest to address
 (:mod:`.lookup`), which takes a cell a digit of two rows and no more than 12n
 cells to walk.
 
+Raced after those (:func:`.lookup.quad_lookup`), a word whose cells each
+start as ``100`` holds four rows a cell, the last two inputs', as a short
+path of ``+`` and ``-`` from there (random n=14: 0.806).
+
 A table a few states answer also races one loop over the inputs
 (:mod:`.walk`; two adjacent ones at n=12: 7,234 -> 217 chars, 2026-12-26).
 
@@ -39,9 +43,12 @@ from esolangs.generation.projection import (
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.qrain.lookup import word_lookup
+from esolangs.languages.qrain.lookup import quad_lookup, word_lookup
 from esolangs.languages.qrain.walk import walked
 from esolangs.runtime._program import Program
+
+#: Race words of four rows a cell after the shipped routes (ties keep those).
+_QUADS = True
 
 
 def _counted(lookup: SignedSum) -> str:
@@ -86,14 +93,25 @@ def qrain(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         low = "+" if bit == "1" else "++-"
         return ",>" + "," * (n - 1) + ">" + low + ".<<-."
-    programs = [walked(truth_table)]
+    programs, quads = [walked(truth_table)], []
     for kept in readings(truth_table, n):
         weights, table = projected = input_weights(truth_table, n, essential=kept)
         sums = [SignedSum(weights, 0, table), *signed_sums(projected)]
         programs += map(_counted, sums)
         if len(kept) > 1:
             programs.append(word_lookup(table, kept, n))
-    return min(filter(None, programs), key=len)
+        if _QUADS:
+            quads += _quads(table, kept, n)
+    return min(filter(None, programs + quads), key=len)
+
+
+def _quads(table: str, kept: list[int], n: int) -> list[str]:
+    """Words of four rows a cell over the last k inputs, no more than 12n cells."""
+    return [
+        quad_lookup(table, kept, n, k)
+        for k in range(2, len(kept) + 1)
+        if 1 << (k - 2) <= 12 * n
+    ]
 
 
 def qrain_request(request: GenerationRequest) -> Program:

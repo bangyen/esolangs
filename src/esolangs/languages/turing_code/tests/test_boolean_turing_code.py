@@ -26,5 +26,9 @@ def test_an_ignored_input_waits_behind_a_skip_cell() -> None:
         for r in range(256)
     )
     with patch.object(generator, "_walk", return_value=None):
-        assert _states(table) == 9
+        # The table first: B, S, K, D and C.
+        assert _states(table) == 5
         assert esolangs.generate("Turing Code", table).source.count("3,?") == 3
+        with patch.object(generator, "_table_first", generator._looked_up):
+            assert _states(table) == 9
+            assert esolangs.generate("Turing Code", table).source.count("3,?") == 3

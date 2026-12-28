@@ -16,6 +16,11 @@ row ``16a + b`` ends at ``y = 10^(5a) 2^b``.  The constant has five digits per
 The runs of digits are macros named by the zeros of their level, as the nodes
 are, so one parameter gives a level its node, weight and factor.  A run writes
 the one before with its argument doubled.
+
+From seven used inputs the zeros are spelled by letters instead: ``!c`` writes
+place c's zeros (``@c(0!b)``), ``_c`` is its node and ``Rc`` its run, so a
+level costs a constant.  Below seven the letters' own macros cost more
+(+20 at five, +11 at six, at least 2 shorter from seven on, n=7..14).
 """
 
 from itertools import pairwise
@@ -28,6 +33,17 @@ _LEVELS = (
     "@H(!L % >(Subtract 1%!S>(Multiply 1!% 0 >(ModuloBy !% 9!S>_%))))"
     "@K(!L:%;>(Subtract 1%!S>(Multiply !m% :;>(ModuloBy !n% :;!S>_%))))"
 )
+#: The same levels where ``%`` is a letter: ``!%`` its zeros, ``R%`` its run.
+_LETTER_LEVELS = (
+    "@L(>(Add 9!%!S>(Modulo 11!%!S>(Subtract 1!%!S>(Add 9!%!S>(Modulo 10!%!S>_%))))))"
+    "@H(!L % >(Subtract 1!%!S>(Multiply 1!R% 0 >(ModuloBy !R% 9!S>_%))))"
+    "@K(!L % >(Subtract 1!%!S>(Multiply !m% :;>(ModuloBy !n% :;!S>_%))))"
+)
+#: A letter per place: none a macro of the diagram (``o y z``), the split
+#: constant (``p``) or the levels (``L H K S R m n``), so ``WORDS`` keeps them apart.
+_LETTERS = "abcdefghijklqrstuvwx"
+#: Used inputs from which letters are shorter (measured over every used set).
+_LETTERS_FROM = 7
 
 
 def packed_rows(table: str) -> str:
@@ -74,23 +90,35 @@ def constant_table(table: str, n: int, used: list[int]) -> str:
             root.append(f"(ModuloBy {modulus}>")
         at = list(range(count))
 
-    runs = ["0" * place for place in at[4:]]
-    out = [f"@{runs[0]}(%%%%%)"]
-    out += [f"@{run}(!{half}:%%;)" for half, run in pairwise(runs)]
-    out += [f"@S(!{runs[-1]}:00;%)", _LEVELS]
+    top = at[-1] + 1
+    if len(at) >= _LETTERS_FROM and top < len(_LETTERS):
+        # ``%`` is a letter; a macro chain spells its zeros.
+        names = list(_LETTERS[: top + 1])
+        spell, run, levels = [f"!{name}" for name in names], "R", _LETTER_LEVELS
+        out = [f"@{names[0]}()"]
+        out += [f"@{name}(0!{below})" for below, name in pairwise(names)]
+    else:
+        names = spell = ["0" * place for place in range(top + 1)]
+        run, levels, out = "", _LEVELS, []
+    runs = [run + names[place] for place in at[4:]]
+    out.append(f"@{runs[0]}(%%%%%)")
+    out += [f"@{name}(!{half}:%%;)" for half, name in pairwise(runs)]
+    out += [f"@S(!{runs[-1]}:00;%)", levels]
     for rank, place in enumerate(at[:4]):
-        zeros, factor = "0" * place, _factor(rank)
-        out.append(f"@m{zeros}({factor})@n{zeros}({factor - 1})")
-    out.append(f"|_(Divide {packed_rows(table)}>(ModuloBy 2>(Add 48>(Output))))")
-    for place in range(at[-1] + 1):
-        zeros = "0" * place
+        factor = _factor(rank)
+        out.append(f"@m{names[place]}({factor})@n{names[place]}({factor - 1})")
+    out.append(
+        f"|_{names[0]}(Divide {packed_rows(table)}>(ModuloBy 2>(Add 48>(Output))))"
+    )
+    for place in range(top):
+        name, above = names[place], names[place + 1]
         if place not in at:
-            out.append(f"|_0{zeros}(ModuloBy 1{zeros}!S>_{zeros})")
+            out.append(f"|_{above}(ModuloBy 1{spell[place]}!S>_{name})")
             continue
         # An empty argument is spelled out, or it would take the next sigil.
         level = "H" if place in at[4:] else "K"
-        out.append(f"|_0{zeros}(Add!{level} {zeros or ':;'})")
-    out += [">(InputNumber>", *root, f"(Multiply 1!S>(Add 1>_{'0' * (at[-1] + 1)}"]
+        out.append(f"|_{above}(Add!{level} {name or ':;'})")
+    out += [">(InputNumber>", *root, f"(Multiply 1!S>(Add 1>_{names[top]}"]
     return "".join(out)
 
 

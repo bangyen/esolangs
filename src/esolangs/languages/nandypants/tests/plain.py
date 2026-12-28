@@ -20,4 +20,5 @@ ROUTES = {
     "signed weights": ("signed_sums", ()),
     "banks": ("_banked", None),
     "state walk": ("_walk", None),
+    "marker banks": ("_marker", None),
 }

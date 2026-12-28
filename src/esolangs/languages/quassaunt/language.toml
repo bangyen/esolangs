@@ -13,7 +13,7 @@ admitted = 2026-10-15T12:24:04-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a table of few rows by weight is one string of answers, from which each set input drops its weight in characters; any other is strings of a hex digit for four rows or a symbol for eight, each in the variable its high inputs name, that the low inputs index the same way"
+qualification = "a table of few rows by weight is one string of answers, from which each set input drops its weight in characters; any other is strings of a hex digit for four rows or a symbol for eight, each in the variable its high inputs name, that the low inputs index the same way, or, where every input counts, by a drop code each low input doubles and adds a tail to"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 81, "1" = 82, "2" = 82, "3" = 83, "4" = 82, "5" = 83, "6" = 83, "7" = 84 }, source_units = 343 }
@@ -59,7 +59,7 @@ notes = "Three cuts, one route. The high input chars build a global's name ([011
 kind = "replay"
 baseline_revision = "9e6f300d8b75146519e993f6b9fb01cb39f430d2"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 3182, after = 2803, unit = "chars" }
+source = { before = 3182, after = 2622, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -84,7 +84,7 @@ notes = "The answers by weighted index stand on the stack as one string; a store
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 6233, after = 4689, unit = "chars" }
+source = { before = 6233, after = 4168, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 5461, 16383]
@@ -92,6 +92,19 @@ scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 notes = "A character of a chunk may name eight rows. 256 symbols alternate with the bits of a string that holds every byte once; a stored loop drops two characters until the head is the symbol, and the last three inputs drop eight, four and two more to the bit. Random tables at n=12 / 13 / 14: 0.997, 0.870, 0.752."
+
+[ablations.horner_drop_20261227]
+kind = "replay"
+baseline_revision = "fb18be1a8380c478ae7998832da2574c1ba2740d"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { before = 4689, after = 4168, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 5461, 16383]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
+notes = "Where every input counts, the drop code is built, not written: it stands under the step names, and a step reads c and joins the set [c] with the code as the separator, [0] = {?, ??, ???} giving D D and [1] = {?, ??, ?%%Tail?} D D and a tail, in any join order. Every tail body and t_k definition goes; the within bits take one more join on [0]. Raced with the written tails. Random tables (plain audit) at n=12 / 14: 0.935, 0.889; 12 tables 0.987, 7 shorter; none longer."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -138,7 +151,7 @@ construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 2803
+size = 2622
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"

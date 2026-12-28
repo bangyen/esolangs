@@ -28,4 +28,5 @@ ROUTES = {
     "row pairs": ("stored_lookup", ...),
     "count loop": ("lookup._counted", (0,)),
     "state walk": ("looped_walk", ...),
+    "horner count": ("horner_lookup", None),
 }

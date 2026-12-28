@@ -3,15 +3,17 @@
 Tape a holds the answers and each set input steps the pointer by its weight
 (:func:`_summed`): the row's, or a sum's a few of which decide the table.  From
 five inputs a banked layout keeps the input bits on tape b, and a row of ones
-on tape a dispatches to a shared suffix word by even label
-(:func:`esolangs.languages.nandypants._banks.bank_lookup`).  A table that few
+on tape a, scanned in from its end, dispatches to a shared suffix word by odd
+label (:func:`esolangs.languages.nandypants._banks.bank_lookup`); from eight,
+one marker cell stepped over empty ones races it
+(:func:`esolangs.languages.nandypants._banks.marker_lookup`).  A table that few
 states answer (:mod:`esolangs.generation.machine`) loops a block a state under
-a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 132 chars
+a counter of the inputs (:func:`_walk`); n=12 two adjacent ones: 121 chars
 (2026-12-26).  A constant table may just read its inputs and print.
 
 Size:
     About 5.5T characters as a row, Theta(T) in banks; n=4 parity: 80
-    chars. n=10 random 1847: 1,150 chars, n=12 random: 3,392 chars.
+    chars. n=10 random 1847: 1,033 chars, n=12 random: 3,244 chars.
 
 Decisions:
     A space separates adjacent labels, since any digit run is one number.
@@ -29,7 +31,7 @@ from esolangs.generation.projection import (
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.nandypants._banks import ONE, ZERO, bank_lookup
+from esolangs.languages.nandypants._banks import ONE, ZERO, bank_lookup, marker_lookup
 from esolangs.runtime._program import Program
 
 
@@ -48,12 +50,28 @@ def nandypants(truth_table: str) -> str:
     others = [_walk(truth_table, n), _banked(truth_table, n, used)]
     if (bit := constant_output(truth_table)) is not None:
         others.append("/" * 8 * n + "v" + (f"^{ONE}" if bit == "1" else ZERO[1:]))
+    # Last, so a tie keeps the row-of-ones banks.
+    others.append(_marker(truth_table, n, used))
     programs = [_summed(each) for each in (row, *sums)]
     return min([*programs, *(each for each in others if each)], key=len)
 
 
 def _banked(table: str, n: int, used: list[int]) -> str | None:
     return bank_lookup(read_at(table, used, n), used, n) if len(used) >= 5 else None
+
+
+def _marker(table: str, n: int, used: list[int]) -> str | None:
+    """Race the marker banks over the inputs read and, where some are ignored, all.
+
+    Counting an ignored input can reach a suffix-2 shape the others miss.
+    """
+    every = list(range(n))
+    found = [
+        marker_lookup(read_at(table, inputs, n), inputs, n)
+        for inputs in ([used] if used == every else [used, every])
+        if len(inputs) >= 5
+    ]
+    return min((each for each in found if each), key=len, default=None)
 
 
 def _summed(counted: SignedSum) -> str:
@@ -92,10 +110,12 @@ def _walk(table: str, n: int) -> str | None:
     states = len(found.answers)
     done = [2 * states + 1, 2 * states + 3]
     end = 2 * states + 5
-    text = ">v<" + "}^" * n + "}"
+    # Junk at the head: a block reads the last byte's seven junk bits into
+    # cell 0 first; the setup's odd 1 jumps past state 0's, as no byte is read.
+    text = ">v<" + "}^" * n + "}1 "
     for state, moves in enumerate(zip(*found.moves, strict=True)):
-        heads = f"{2 * state + 1} {2 * state + 2}"
-        text += f"{heads}{{>{done[bool(found.answers[state])]}</>>///////<<"
+        heads = f"{2 * state + 1} {2 * state + 2}///////" if state else "2///////1"
+        text += f"{heads}{{>{done[bool(found.answers[state])]}</"
         flipped = False
         for bit, move in enumerate(moves):
             to = move or 0  # A move no row makes may go anywhere.

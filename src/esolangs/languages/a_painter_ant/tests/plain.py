@@ -8,6 +8,7 @@ row; only the one read on arrival at the parking cell moves the ant off it.
 from esolangs.generation.projection import WeightedLookup
 from esolangs.generation.template import InputSlot, TemplateToken, layout_fragments
 from esolangs.languages.a_painter_ant.descriptor import PAIR
+from esolangs.languages.a_painter_ant.folded import folded
 
 
 def plain(table: str) -> str:
@@ -25,7 +26,8 @@ ROUTES = {
         "input_weights",
         lambda table, n: WeightedLookup(tuple(1 << k for k in range(n))[::-1], table),
     ),
-    "folded scan": ("folded", None),
+    "folded scan": ("_folded_scan", None),
+    "last pass gathers": ("_FOLDED", folded),
     "corridor": ("_corridor", None),
     "signed sums": ("_signed", None),
     "positive sums": ("_positive", None),

@@ -15,13 +15,17 @@ blind_reimplementation = 2026-12-10
 [deep_arities]
 # Parity changes route at n=6; five rungs past it need n=10.
 execution = 12
+# The lookup wins parity at n=6 and 7, the walk from n=8, and dense tables
+# from n=6: three rungs past either change need n=10, and n=11 adds one.
+workspace = 11
 
 [catalogue]
-folding_ignored_read = "the lookup makes a real input cheap before it can fold a middle ignored one: at n=8 dense the eighth real input adds 162 chars to the n=7 tree's 255, while an ignored input 3 adds 48 to it by the tree's shared fold; in the lookup it needs an IGN level (84 chars) and splits the chain"
+sharing_exempt = "the stored lookup, T/2 + 3n + 79 chars, beats the shared tree on repeated tables too from n=6 (n=8: 1,848 against its 2,688 over eight), and its entries, one for every two rows, are never shared: repeated/distinct is 0.99 to 1.00 at n=4 to 11 (0.844 at n=8 before, when the lookup cost T/2 + 3n + 265)"
+folding_ignored_read = "the lookup makes a real input cheap before it can fold an ignored last one: at n=8 dense the eighth real input adds 67 chars to the n=7 lookup's 164, while an ignored input adds 3 first (a ?II read), 29 at input 3 (an IGN level) and 67 last, where the entries go from one every two rows to one a row (2026-12-27)"
 
 [proof_status]
 labels = ["tree"]
-qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries, one every two rows, into a closure a level and reads between them; a lookup's E and every V walk all rows. A walk keeps the state as a selector that puts its next state ahead of the entries it passed over; the answer prints and one read at the end of input erases what is left"
+qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) selects from its entries, one every two rows, with one continuation-passing selector that reads between the halves a level; a lookup's E and every V walk all rows. A walk keeps the state as a selector that puts its next state ahead of the entries it passed over; the answer prints and one read at the end of input erases what is left"
 
 [evidence]
 version = 1
@@ -29,7 +33,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 262
+size = 190
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -37,7 +41,7 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 286
+size = 214
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -49,19 +53,31 @@ archive_context = {}
 [ablations.lookup]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 807, unit = "chars" }
+source = { value = 621, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
-notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax CHAIN STEP B I, then an entry every two rows, one char each, then (?C)C10?C. O m f = f (m f), so CHAIN, O(O(..(CI FINAL))), applies STEP once a level at 3 chars each, where a Church numeral took 119 to 215. STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) starts from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. An entry is I, O, L or ?, which on the terms after it read the last input and then print one of its four functions. A leading ignored input is a ?II read; a middle one is a level of the chain; the last ones are ?II reads after I/C entries, one a row. T/2 + 3n + 265 chars on every table using all inputs; the tree, whose leaves may be the same entries, wins to n=7. Random n=12 was 4,561 chars with an entry a row and the numeral, and is 2,349."
+notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax CHAIN STEP I, then an entry every two rows, one char each, then (?C)C10?C. The selector q_m k x_1..x_m = k (s_m x_1..x_m) hands its continuation the selection unevaluated, from q_1 = I; STEP q k = q (\\u. q (\\v. k (? v u))) selects from each half and reads between them. O m f = f (m f), so CHAIN, O(O(..(CI I))), applies STEP once a level at 3 chars each, where a Church numeral took 119 to 215. An entry is I, O, L or ?, which on the terms after it read the last input and then print one of its four functions. A leading ignored input is a ?II read; a middle one is an IGN q k = q (\\u. k (? I I u)) level; the last ones are ?II reads after I/C entries, one a row. T/2 + 3n + 79 chars on every table using all inputs (169 with an absorber and selector pair, 265 before B was O C G C); the tree, whose leaves may be the same entries, wins to n=5. Random n=12 was 4,561 chars with an entry a row and the numeral, and is 2,163."
+
+[ablations.cps_selector_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 621, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
+notes = "One continuation-passing selector q replaces the lookup's absorber and selector pair: q_1 = I, STEP q k = q (\\u. q (\\v. k (? v u))), IGN q k = q (\\u. k (? I I u)), program CHAIN STEP I E reads, with no DBL and no FINAL. STEP goes from 150 chars to 70, IGN from 50 to 21, and the absorber (OCGC)I to I; the entries and the (?C)C10?C tail are unchanged, so every lookup is 90 chars shorter (T/2 + 3n + 79), and the old construction won no table, so it is replaced, not raced. Before, n=10 random 1847 was 711 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.720 (48 of 48 shorter), n=10 0.873, n=12 0.960, n=14 0.989; the 12 tables 0.899, 22 of 36 shorter, none longer; guard n=5..12 (184 benchmark, constant and ignored-input tables) none longer. Rows through the public API: every row at n<=8 and 128 sampled at each of n=10, 12, 14, 0 wrong, every input read, at most one read past the end; STEP reading ? u v (halves swapped) fails 528 of the 1,024 rows of a random n=10 table. Each level runs q_m twice plus constant work, R(2m) = 2R(m) + c, so a row stays O(T) rewrites; the lookup now also takes parity at n=6 and 7 and dense tables from n=6, so the workspace reading needs rungs to n=11. Prototype: notes/size-round-20/very_logical_esolang/ (r13-pricing worktree)."
 
 [ablations.root_bindings]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 262, unit = "chars" }
+source = { value = 190, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"

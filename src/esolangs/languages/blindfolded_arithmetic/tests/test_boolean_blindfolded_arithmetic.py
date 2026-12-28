@@ -16,7 +16,7 @@ def test_every_row_prints_its_answer() -> None:
         assert_every_row("Blindfolded Arithmetic", table)
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_every_machine_walked_gets_its_codes() -> None:
     """The pass up the odd numbers ends at every count of states tried."""
     for states in range(2, _STATES + 1):

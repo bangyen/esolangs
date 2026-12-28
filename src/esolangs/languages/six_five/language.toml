@@ -6,11 +6,12 @@ backlinks = 2
 admitted = 2026-08-14T00:27:50-04:00
 
 [catalogue]
-folding_constant = "a constant table ignores its inputs and is one answer (19 chars at n=8); inside one the pointer walks every answer alike (a constant half costs 408 for zeros and 472 for ones against 438 for random at n=8), and the tree that folded one missed the 12-table bar beside mark loops"
+folding_constant = "a constant table ignores its inputs and is one answer (18 chars for zeros, 19 for ones at n=8); inside one the pointer walks every answer alike (the dense n=8 table with its first half constant costs 328 for zeros and 392 for ones against 362 for the dense table itself, 2026-12-27), and the tree that folded one missed the 12-table bar beside mark loops"
+sharing_exempt = "every walk stores the table in place, a cell each four rows or a cell a row, so a repeated quarter is stored again where its inputs land; naming it would need a second walk to the copy. The 0.84 at n=5 before was the spaced packed walk costing about 24 chars more on the distinct tables, not sharing: since the adjacent cells (2026-12-27) repeated/distinct is 0.92 to 1.01 at n=4 to 11 (0.836 at n=5 before)"
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a walk over cells of four rows, whose first inputs run to a block's mark and whose last two add to the cell, races a state machine's loop and a walk along the answers by weighted sum; past its labels, the same walk along the table, by conditional steps that need none"
+qualification = "a walk over cells of four rows, adjacent and written leftward to where it starts or spaced past a home mark, whose first inputs run to a block's mark and whose last two add to the cell, races a state machine's loop and a walk along the answers by weighted sum; past its labels, the same walk along the table, by conditional steps that need none"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 37, "2" = 37, "3" = 38, "4" = 37, "5" = 38, "6" = 38, "7" = 39 }, source_units = 42 }
@@ -44,25 +45,37 @@ archive_context = { audited = "2026-10-19" }
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1007 }
+source = { unit = "chars", value = 959 }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.six_five.generator:six_five_request"
-notes = "A walk storing four rows a cell races the plain walk. The last two essential inputs are read into the odd cell left of the landing cell and add 5 and 6 to it, and the decoder merges the twelve keys that answer 1 into three by nine `7k a` steps (k keeps, the rest add a) and tests those, 45 chars against 81 for the twelve tests. Four answers are then a 2 x 2 window of the grid of values 5a + 6b, and a 4 x 4 de Bruijn torus holds each window once: its cells are given by a quadratic in a and b, and its sixteen values take 32 tokens in all. The formula was picked from the 32 tori, of which 16 keep every key in 0..35; none of those has four 0s at a middle window, where they would cost nothing. Two rows a cell cost 1.75 chars a cell and four cost 3, so random tables spend 0.75 a row for 0.875; all else is about 50 chars longer at n=6, and the decoder's labels end this walk at 29 inputs (20 when it tested the twelve keys). Against two rows a cell 0.882 on three random tables at n=12 and 0.983 over the 12 benchmark tables; switched off alone 0.142 and 0.547. Mean chars on random tables before and after: n=6 211 / 211, n=8 429 / 429, n=10 1162 / 1075, n=12 3956 / 3475, n=14 14845 / 12844."
+notes = "A walk storing four rows a cell races the plain walk. The last two essential inputs are read into the odd cell left of the landing cell and add 5 and 6 to it, and the decoder merges the twelve keys that answer 1 into three by nine `7k a` steps (k keeps, the rest add a) and tests those, 45 chars against 81 for the twelve tests. Four answers are then a 2 x 2 window of the grid of values 5a + 6b, and a 4 x 4 de Bruijn torus holds each window once: its cells are given by a quadratic in a and b, and its sixteen values take 32 tokens in all. The formula was picked from the 32 tori, of which 16 keep every key in 0..35; none of those has four 0s at a middle window, where they would cost nothing. Two rows a cell cost 1.75 chars a cell and four cost 3, so random tables spend 0.75 a row for 0.875; all else is about 50 chars longer at n=6, and the decoder's labels end this walk at 29 inputs (20 when it tested the twelve keys). Against two rows a cell 0.882 on three random tables at n=12 and 0.983 over the 12 benchmark tables; switched off alone 0.142 and 0.547. Mean chars on random tables before and after: n=6 211 / 211, n=8 429 / 429, n=10 1162 / 1075, n=12 3956 / 3475, n=14 14845 / 12844. Since 2026-12-27 the adjacent cells win here (1,007 -> 959)."
+
+[ablations.adjacent_cells_20261227]
+kind = "measurement"
+audited = 2026-12-27
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 959 }
+scale = 1
+budget = 30
+band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
+construction = "esolangs.languages.six_five.generator:six_five_request"
+notes = "The packed walk's cells sit next to each other, written right to left one `3` a cell (one char a cell, as the spaced `1`), so the pointer ends at the table's left end: the home mark and the home loop go, and that loop was 56% of a random n=12 program's steps. The table lies left of the start cell, as the tape grows left. A `1` strides two cells, so walked strides cost half and seeks step two cells; reads take the cell left of the current block, which no later landing needs; the last input's 1 sets its scratch back to 31 (`95`) and the output starts from it. Same torus, merges and decoder. Raced over every count of loops from 0 to the inputs before the last two, then the spaced walk; ties keep the adjacent one. Steps to halt (scripts/plain_audit.py, four rows each of the 36 benchmark programs at n=8, 10 and 12): 0.679, 13 programs faster, none longer. Size: 0.979 over the 12 tables, 13 of 36 shorter; random 0.906 at n=8 (48 tables), 0.953 at 10, 0.981 at 12, 0.992 at 14 (this witness 1,007 -> 959); every guard program n=5..12 no longer. Rows: 23,971 through the public API, every row at n=5..8 and about 128 sampled at n=10, 12 and 14, 0 wrong, every input read; the merge (12,5) -> (12,6) fails 9,513 of them."
 
 [ablations.mark_loops]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1599, after = 1007, unit = "chars" }
+source = { before = 1599, after = 959, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.six_five.generator:six_five_request"
-notes = "Half the stored part was strides: one character per cell an input moved. A mark now heads each block, its value the block index's trailing zeros, so a short loop runs right to the next mark of an input's level. Reading in the odd cells drops the stride every input shared. Full random tables save 16.1% at n=7, 20.5% at n=8, 28.5% at n=10 and 34.8% at n=14, and six inputs join the race. With four rows a cell: switched off alone 0.801 on three random tables at n=12 and 0.943 over the 12."
+notes = "Half the stored part was strides: one character per cell an input moved. A mark now heads each block, its value the block index's trailing zeros, so a short loop runs right to the next mark of an input's level. Reading in the odd cells drops the stride every input shared. Full random tables save 16.1% at n=7, 20.5% at n=8, 28.5% at n=10 and 34.8% at n=14, and six inputs join the race. With four rows a cell: switched off alone 0.801 on three random tables at n=12 and 0.943 over the 12. Since 2026-12-27 the adjacent cells race every count of loops from 0 to the inputs before the last two, and win here (1,007 -> 959)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -100,7 +113,7 @@ construction = "esolangs.languages.six_five.generator:six_five_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1007
+size = 959
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_five.generator:six_five_request"

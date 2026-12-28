@@ -95,7 +95,7 @@ DUMPS_ON_THE_POST_HALT_STEP = frozenset(
 # reasons the one above does, and
 # ``_check_protocol`` in ``test_vm_protocol.py`` locks it
 # against the traits in both directions.
-NEVER_SELF_HALTS = frozenset({"67tag", "A Painter Ant", "Suffolk", "kxgxyo"})
+NEVER_SELF_HALTS = frozenset({"67tag", "A Painter Ant", "Suffolk"})
 
 # language-owners: ["LaserFuck"]
 # LaserFuck's ``run`` draws the laser's initial heading at random when it
@@ -114,7 +114,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "3x": ("3!", ""),
     "6-5": ("55A", ""),
     "A Painter Ant": ("Pnn", ""),
-    "Algebraic Programming Language": ("a + 1", "41\n"),
     "BFStack": (">+.", ""),
     "Back": ("-*", ""),
     "Befunge": ("99*.@", ""),
@@ -140,11 +139,9 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Nope.": ("", ""),
     "Unary": ("0" * 108, "Z"),
     "Decleq": ("-2 5 9 9 9 65 0 0", ""),
-    "Dimensional": ("+.+.+.", ""),
     "EGL": ("1,1:+=", ""),
     "Eval": ("0+.", ""),
     "FALSE": ("'A,", ""),
-    "Fargo": ("$", "0\n"),
     "Forbin": ("main { x = 1; }", ""),
     # Conway's two-fraction addition, which halts once no 2 is left.
     "FRACTRAN": ("2^3*3 3/2", ""),
@@ -157,13 +154,11 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "LaserFuck": ("ÿ   x\n    +\n    o", ""),
     "Malbolge": ("Q", ""),
     "Minsky Swap": ("+", ""),
-    "Painfuck": ("pp", ""),
     "ROTfuck": (".", ""),
     "S*bleq": ("-3 11 3", ""),
     "SLOW ACV MAMMALIAN": ("SEED SEED SEED CONSUME PRONOUNCE", ""),
     "Smallfuck": (">>*", ""),
     "Smu": ("(|+|+++|)", ""),
-    "Super SNUSP": ('"65.', ""),
     "Suffolk": ("!" * 66 + "<.", ""),
     "Taglate": ("abc\ni", ""),
     # One rule that prints and deletes its match, so the state empties.
@@ -172,9 +167,6 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Underload": ("(Hi)S", ""),
     "Unlambda": ("`.Ai", ""),
     "Unsquare": ("Io", ""),
-    # language-owners: ["Yayimhere-like esolang II"]
-    # The generated selector exceeds the lifecycle sweep's 1,000-step budget.
-    "Yayimhere-like esolang II": ("i", "A"),
 }
 
 

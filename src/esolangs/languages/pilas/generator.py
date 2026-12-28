@@ -9,14 +9,18 @@ it.  A node whose halves are constants reads the rest, then prints its input's
 byte, 97 minus it, or the constant.
 
 The lookup (lookup.py) stores the table as digits on line one's stack and
-counts on line two; it ships random tables from n=4.  A table few states answer
+counts on line two; it ships random tables from n=4.  Its Horner form
+(horner.py) counts every input but the last as one number that line two sends
+down to 0, a digit dropped per value; it ships most random tables at n=8 and 10.
+A table few states answer
 folds the bytes waiting on the stack into a state in a loop (walk.py; n=12 two
 adjacent ones: 106 chars, 2026-12-26).  The first of equal lengths is kept.
 
 Size:
     The lookup's length at most, 3T/8 + O(sqrt T), the same for every table
     that reads all its inputs;
-    n=4 parity: 74 chars, n=12 random 1847: 2,041 chars.
+    n=4 parity: 74 chars, n=8 random 1847: 263 chars,
+    n=12 random 1847: 2,041 chars.
     Root constants retain every read: n+13+2b chars, 2n+15+4b steps;
     6n+14+bl(3n+10)+bl(n) written bits at most.
 """
@@ -24,6 +28,7 @@ Size:
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.pilas.horner import horner_lookup
 from esolangs.languages.pilas.lookup import stored_lookup
 from esolangs.languages.pilas.walk import looped_walk
 from esolangs.runtime._program import Program
@@ -49,7 +54,12 @@ def pilas(truth_table: str) -> str:
     code, _ = _tree(table, n - first)
     candidates = ["," * first + code + "\n0{0}"]
     candidates += filter(
-        None, (stored_lookup(truth_table, n), looped_walk(truth_table, n))
+        None,
+        (
+            stored_lookup(truth_table, n),
+            looped_walk(truth_table, n),
+            horner_lookup(truth_table, n),
+        ),
     )
     return min(candidates, key=len)
 

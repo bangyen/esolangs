@@ -5,19 +5,22 @@
 backlinks = 5
 admitted = 2026-08-14T11:00:53-04:00
 
+[catalogue]
+sharing_exempt = "a mask is defined once however often the list names it, but the list keeps an item a prefix row, so a repeated quarter saves only definitions; since masks of equal halves and complements cost none (2026-12-27), repeated/distinct is 0.94 to 1.00 at n=4 to 11 (0.886 at n=5 before)"
+
 [proof_status]
 labels = ["finite lookup"]
-qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, and a loop over a list of them counts the other inputs down to the one that answers; a loop reads an input and steps a small machine's state"
+qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, a mask of equal halves its half and a complement negated, and a loop over a list of them counts the other inputs down to the one that answers; a loop reads an input and steps a small machine's state"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
+"00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 125 }
 "00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 106 }
-"00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
+"00110110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 125 }
 "0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 12, "3" = 12 }, source_units = 99 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
-"0110100110010110" = { commands_by_row = { "0" = 41, "1" = 40, "2" = 40, "3" = 37, "4" = 40, "5" = 37, "6" = 37, "7" = 36, "8" = 40, "9" = 37, "10" = 37, "11" = 36, "12" = 37, "13" = 36, "14" = 36, "15" = 33 }, source_units = 150 }
-"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 164 }
-"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 133 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 126 }
+"0110100110010110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 150 }
+"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 22, "3" = 22, "4" = 20, "5" = 20, "6" = 22, "7" = 22, "8" = 20, "9" = 20, "10" = 22, "11" = 22, "12" = 20, "13" = 20, "14" = 22, "15" = 22 }, source_units = 156 }
+"11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 14, "5" = 14, "6" = 16, "7" = 16 }, source_units = 125 }
 
 [schemes]
 folds_without_tree = true
@@ -64,7 +67,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 886
+size = 846
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -73,7 +76,7 @@ construction = "esolangs.languages.forbin.generator:forbin_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 2460
+size = 2420
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -126,18 +129,18 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 886 }
+source = { unit = "chars", value = 846 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.forbin.generator:forbin_request"
-notes = "Two column assignments per suffix level compute each mask once, and an item of a list supplies 4 to 64 answers. One loop goes over the whole list and counts the other inputs down, 18 chars an input: a bit that turns 1 borrows from the next, and the pass that borrows from all prints its item. A tree of the prefix used to return a block of up to 32 masks to a function that halved it, about 22 chars a block and 250 for the function; the loop is 0.754 of that on three random tables at n=12 and 0.851 over the 12 benchmark tables, none longer, for T / 4 passes. Without the masks the 12 are 2.01 times as long, 8 of them shorter with them. Mean chars on random tables before and after: n=8 694 / 540, n=10 1364 / 993, n=12 3445 / 2595, n=14 10267 / 9049."
+notes = "Two column assignments per suffix level compute each mask once, and an item of a list supplies 4 to 64 answers. One loop goes over the whole list and counts the other inputs down, 18 chars an input: a bit that turns 1 borrows from the next, and the pass that borrows from all prints its item. A tree of the prefix used to return a block of up to 32 masks to a function that halved it, about 22 chars a block and 250 for the function; the loop is 0.754 of that on three random tables at n=12 and 0.851 over the 12 benchmark tables, none longer, for T / 4 passes. Without the masks the 12 are 2.01 times as long, 8 of them shorter with them. Mean chars on random tables before and after: n=8 694 / 540, n=10 1364 / 993, n=12 3445 / 2595, n=14 10267 / 9049. Since 2026-12-27 a mask whose halves are equal is its half (at two inputs a literal or a register, the second-last plain or negated), and the less used of two complementary masks is the other negated in the list, under 8 uses: random 0.853 at n=8 (48 tables), 0.955 at n=10, 0.984 at n=12, 0.895 at n=14; 0.974 over the 12 benchmark tables, 22 of 36 shorter, none longer."
 
 [ablations.looped_reads_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 156, unit = "chars" }
+source = { value = 158, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -150,7 +153,7 @@ notes = "An input cost 20 characters of the opening assignment and a call; a loo
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 543, after = 464, unit = "chars" }
+source = { before = 543, after = 398, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]

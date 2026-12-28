@@ -11,7 +11,7 @@ admitted = 2021-05-25T19:49:44-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit, one gadget an input or a ring of one entered an input a round"
+qualification = "from n=10 also raced: quads, a countdown entry for four answers, the last two inputs read by a one-row router a lane that leaves 2x+y or 4+2(x+y) by the band's offset, eight lanes a half each holding a function of them at each offset; the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit, one gadget an input or a ring of one entered an input a round"
 
 [catalogue]
 folding_constant = "the lookup is a grid of equal cells indexed by position, so dropping a span would move the entries after it; at n=8 a constant half takes 2,056 cells and a random table 2,072, a constant table 70"
@@ -47,7 +47,7 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 57540, after = 23595, unit = "cells" }
+source = { before = 57540, after = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -60,7 +60,7 @@ notes = "The four lanes stood on alternate rows because a climb past a join must
 kind = "replay"
 baseline_revision = "eb60c95268c1e61ea8a987ee17cd7d9194d6e3f0"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 73998, after = 23595, unit = "cells" }
+source = { before = 73998, after = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -73,7 +73,7 @@ notes = "The four-lane lookup (two gadget bands, n-1 input countdown, four westb
 kind = "replay"
 baseline_revision = "b1c4da321532138874dd71b4fff3716f9d82bbea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 45232, after = 23595, unit = "cells" }
+source = { before = 45232, after = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -86,7 +86,7 @@ notes = "Six of eleven rows were gadgets. The last gadget, half of them, now sta
 kind = "replay"
 baseline_revision = "29a0d0b617ea533bbdb74fc79e179cf621aadab7"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 39456, after = 23595, unit = "cells" }
+source = { before = 39456, after = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -99,7 +99,7 @@ notes = "Every gadget returns to where it began, so each but the last needed a w
 kind = "replay"
 baseline_revision = "dcb79fca0fcce776844aa9eeda4b96eac930ac5d"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 35072, after = 23595, unit = "cells" }
+source = { before = 35072, after = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -112,7 +112,7 @@ notes = "The table and the ring each had a countdown row, and the last gadget tw
 kind = "replay"
 baseline_revision = "af37320a7c9ff9777556bf8a655cf3c0b85a1cf2"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 30885, after = 23595, unit = "cells" }
+source = { before = 30885, after = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 2048, 4095]
@@ -125,7 +125,7 @@ notes = "Each pair took three columns of five rows, two of them lanes that were 
 kind = "replay"
 baseline_revision = "a1feb5284f0209178e0fcf7a0c9f0d92ae0ecb61"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 25808, after = 23595, unit = "cells" }
+source = { before = 25808, after = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1024, 2048, 3072, 4095]
@@ -133,6 +133,19 @@ scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 notes = "Two halves shared three lane rows; now each side stacks two countdowns over four, the first two inputs picking a quarter: 13 rows of 3T/8 columns or more, not 8 of 3T/4. A's last round comes down through A' where A' has a + over a - (its - one or two east of its !, per pair), B' up through B alike, so both reach the lanes at 0. Lane rows alternate + and - between their !, so a way down may cross one of each and both still part their rows. Placement is first fit over a fixed list of moves, the one that places most in two more columns, taken only if three can follow: 1.115 of 3T/8 at n=10 to 14 (a 48-state beam: 1.075). Added state: four lane rows' last entry, parity, owed separator and three free cells; each half's next pair and wait. Ends 103-105 columns. Random tables (48/12/3/3): n=12 0.910, n=14 0.888; n=12 random 1847 25,808 -> 23,595 cells."
+
+[ablations.quads]
+kind = "replay"
+baseline_revision = "6cb67a2ef5d80453d5a483153b5fa0d8a161f17b"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 23595, after = 23142, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1024, 2048, 3072, 4095]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "One ring round fewer: the ring indexes all but the last two inputs, so a countdown entry stands for four answers, 3T/16 columns or more of 19 rows. A descent crosses its half's band at a . (offset 1, it reads bit 0 of x's character) or a blank, and turns into one of eight lanes; a half's 16 functions of (x, y) sit on 8 lanes x 2 offsets. A lane's router is one row, S and 14 reads with 5 +, no branch (the shortest such row, found once): acc 2x+y at offset 0, 4+2(x+y) at offset 1, so offset 1 holds the symmetric functions; a !/- chain catches the values whose answer differs from the fall-through's, and each exit sets its answer by passing ;+ or +; on its way to its half's ?S bus. Placement as the four quarters' (first fit, lookahead 3, no crossing). Ends 270 columns. Random tables (48/12/3/3): n=10 1.000 (1.36-1.41 alone), n=12 0.973, n=14 0.851; n=12 random 1847 23,595 -> 23,142 cells. Rows read only reads and acc: no lane parity, no merge."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -173,7 +186,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 23383
+size = 22069
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -235,7 +248,7 @@ notes = "Equal subtables merge in twos on the way to a shorter lookup. Chars at 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 23595, unit = "cells" }
+source = { value = 23142, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]

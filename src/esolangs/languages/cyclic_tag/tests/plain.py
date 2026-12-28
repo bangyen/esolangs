@@ -19,7 +19,7 @@ def _every_input(_: str, n: int) -> list[int]:
 ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", _every_input),
-    "blocks": ("_blocks", None),
     "shared weights": ("_shared_sum", None),
     "signed weights": ("signed_sum", None),
+    "modular blocks": ("_MODULAR", False),
 }

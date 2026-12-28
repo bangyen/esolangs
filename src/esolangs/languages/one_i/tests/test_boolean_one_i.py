@@ -18,3 +18,19 @@ def test_steps_reach_every_target() -> None:
         for at, value in enumerate(child, low):
             code = generator._number(at) + generator._step(child, low) + "p"
             assert esolangs.run("1 + i", code).unwrap().output == str(value)
+
+
+def test_numbers_built_on_the_one_before_answer_every_row(monkeypatch) -> None:
+    """A stack whose numbers copy the one before answers, shorter than without."""
+    table = "1001000110110111010110000100101000100010011001011011000111110101"
+    built = generator.one_i(table)
+    checks.assert_every_row("1 + i", table, program=built)
+    monkeypatch.setattr(generator, "_RELATIVE", False)
+    assert len(built) < len(generator.one_i(table))
+
+
+def test_answers_refuse_values_near_a_sign_change() -> None:
+    """On the real line ``w^w`` has no sign, and log's branch cut has a signed zero."""
+    assert generator._answers(1j) == "1010"
+    for value in (1 + 0j, -2 + 0j, complex(-2, -0.0), 1e13j):
+        assert generator._answers(value) is None

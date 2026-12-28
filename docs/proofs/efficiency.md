@@ -13,23 +13,21 @@ are equal.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 70 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 61 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
-`///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5,
-`_@/"`, A Painter Ant, Algebraic Programming Language, B-tapemark, Back, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx,
-cheeseburger, Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE, Fargo, Fish,
-Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
-oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
-Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
-Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II, ZTOALC L.
+`///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5, `_@/"`, A Painter Ant, B-tapemark, Back, Bitdeque, bit~,
+Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx, cheeseburger, Chicken, Circlefuck, Collatz Multiverse, Combientièm, Eval,
+FALSE, Fish, Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, oBrainfuck, Piet, Pilas, Qrain, Quassaunt,
+Retrograde, ROTfuck, S*bleq, Shakespeare, Smu, Sonata, StackFlow, Stisp, Subleq, Taglate, Thue, Trml, Tubes, Turing Code, Unary, Underload, Unlambda,
+Vertical bar, Very logical esolang, Whitespace.
 
-Of these, 59 are tested with two stacks. The other 11 only spell the steps of a program that one of the 59
+Of these, 51 are tested with two stacks. The other 10 only spell the steps of a program that one of the 51
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
 | --- | --- |
-| brainfuck | Back, bit~, Boolfuck, LaserFuck, Painfuck, ROTfuck, Tubes, Unary |
+| brainfuck | Back, bit~, Boolfuck, LaserFuck, ROTfuck, Tubes, Unary |
 | Turing Code | BrainIf, oBrainfuck |
 | A Painter Ant | `_@/"` |
 
@@ -54,7 +52,7 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 46 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 40 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
@@ -66,33 +64,29 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 
 | Why | Languages |
 | --- | --- |
-| A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Algebraic Programming Language, Bleh, Blindfolded Arithmetic, Fargo, Piet, Q-BAL, Quassaunt, Shakespeare, Smu, Super SNUSP, Whitespace |
+| A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Bleh, Blindfolded Arithmetic, Piet, Quassaunt, Shakespeare, Smu, Whitespace |
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
 | A cell holds the place of the top | 3x, cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
-| Each stack has a tape of its own, and its top is under the head | Dimensional, Nandypants |
+| Each stack has a tape of its own, and its top is under the head | Nandypants |
 | `{` and `}` put cells in and take them out, so both tops stay beside a fixed number of cells | Circlefuck |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
 | A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx, Forbin |
 | A state runs the next from [a chain of copies](#copies-that-are-not-shared) | 1-866-025-4037, Hot, Kiss |
 | A copy costs nothing to pass on, as `C`, `G` and `O` hand over the last argument as it is | Very logical esolang |
 | Arguments are evaluated first, so the table a state passes on is a value | Unlambda |
-| One fixed program runs the machine from its input, and a step has no branch | ZTOALC L |
-| `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
-| One stack is the back of the deque, the other that of a block, which gets back its deque at each call | Nybbleist |
 
-Six have a cost that falls due later, but only once for each step:
+Four have a cost that falls due later, but only once for each step:
 
-- Algebraic Programming Language, FALSE, Fargo and Forbin end the open calls after the halt, each in a fixed number of steps.
+- FALSE and Forbin end the open calls after the halt, each in a fixed number of steps.
 - Bleh works out a pushed stack when it is first looked at, and keeps the result.
 - `///` moves the halting state past one stack, a bit at a time.
 
 Bruijndejx's [compiler for counters](../../src/esolangs/languages/bruijndejx/tests/test_bruijndejx_class.py) passes a table of
 states to itself, and its machine wraps a passed variable in a new closure without looking it up. So the table is one more link deep
 at each step. On the machine that moves up to 64 bits, moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the
-compiler by name. The table grows with the machine: on one whose top is 32 bits it takes 34,425. Yayimhere-like
-esolang II's table given to itself grows the same way, as its reduction does not update a shared argument.
-The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
+compiler by name. The table grows with the machine: on one whose top is 32 bits it takes 34,425.
+The old compiler for 3x pushed on one end of a queue and moved along a tape.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
 In 41 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
@@ -171,7 +165,7 @@ less than `n^2`, and the theorem applies as above.
 
 So the values in the cells do not help, as it takes long to fill one. This is argued, not run.
 
-For the other 16 of the 70 it is not known. Of these:
+For the other 13 of the 61 it is not known. Of these:
 
 - A Painter Ant, Back, moar cheese :3, Retrograde, Turing Code, Vertical bar and
   !dragon!eater!67!loves!eating!children! have no input, so the theorem does not apply.
@@ -181,7 +175,6 @@ For the other 16 of the 70 it is not known. Of these:
 - Tubes has a plane of cells and one pointer.
 - LaserFuck has a tape of 32-bit cells and one pointer. With at most a fixed number of lasers a program is a machine as above and has no constant cost. But `*` adds
   lasers without a bound, and both ways that one can go may lead to the same place. They take turns, so they are a second thing that grows.
-- Painfuck has one pointer, but its cells have no bound and can be squared, so that a few steps fill one.
 - Taglate has a queue, and its `t` changes all of it in one step.
 
 ### The other ten
@@ -326,25 +319,6 @@ it is 0 or 1. If `m` steps are left and a number is more than `2m + 1` from 0, t
 `O(log t)` bits. So a run of `t` steps is that of a machine with one stack and `O(n log n + log t)` bits besides, as
 [above](#irc-trench). Output changes nothing. ∎
 
-<a id="kxgxyo"></a>
-### kxgxyo
-
-**Claim.** If kxgxyo is efficient then EXP = PSPACE.
-
-It has one stack of integers. `x` adds the top to the number below, so two numbers with as many bits as the run has steps can be
-compared, and the argument for Unsquare does not do. But they are only compared for being equal: `z` asks if the top is 0, and nothing else looks
-at a number but `y`, which fails if it is not a character.
-
-Let a program of length `n` run for `T` steps. Each number is below `10^n 2^T`. Take a random prime `p` with a fixed multiple of `n + log T` bits, and keep
-all numbers modulo `p`. At a `z` the run goes wrong only if `p` divides a number that is not 0, and at a `y` only if it divides the number's difference to one of
-1,114,112 characters. Each of these has at most `O(n + T)` prime factors, and there are at most `1,114,113 T` of them. So for enough bits nearly all `p` make no mistake.
-
-Modulo `p` this is a machine with one stack and `O(n + log T)` bits besides, two numbers and the place in the program and the input. Its stack has a symbol for each number, which
-is part of the surface. So [as above](#irc-trench) a run takes polynomial memory, and a majority over all `p` gives the answer. ∎
-
-The prime has to be random. Modulo `2^61 - 1` a number that is doubled comes back after 61 times, and [some of the test's](../../src/esolangs/languages/kxgxyo/tests/test_kxgxyo_class.py)
-400 random programs go wrong. Modulo a random prime of 128 bits none do.
-
 ### Caballo
 
 **Claim.** If Caballo is efficient then EXP = PSPACE.
@@ -409,7 +383,6 @@ with the first `n` primes. Then `N` is at most `2^O(n log n)`. A bit is tested b
 - *Two counters* do that in `O(N)` steps, with `O(p_i)` states. [The compilers](turing-completeness.md) for Caballo, Container, EGL, FRACTRAN, Markont, OwO,
   Suffolk and Unsquare give programs of polynomial size, and a step of the two-counter machine takes polynomially many in the counters' size.
 - **Emblema** holds one number, and multiplies and divides it by 2 and 3. It can do so by `n` primes.
-- **kxgxyo** holds one number too, and [divides](turing-completeness.md#kxgxyo) by `D` with a number of states polynomial in `D`.
 - **Backstroke** and **REFRACTRAN** only take steps that can be undone. The compilers keep a history as a number, which grows exponentially
   with each step. But polynomial memory is as strong if each step can be undone (Lange, McKenzie and Tapp 2000). Then one bit tells the two ways into a state apart, so
   no history is needed. Each bit has a track in Backstroke and a prime in REFRACTRAN.

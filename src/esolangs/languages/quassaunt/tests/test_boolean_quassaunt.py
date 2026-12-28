@@ -7,7 +7,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.quassaunt import generator
-from esolangs.languages.quassaunt.generator import _chunked, quassaunt
+from esolangs.languages.quassaunt.generator import _chunked, _horner, quassaunt
 from esolangs.languages.quassaunt.interpreter import _Machine, run
 from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
@@ -36,6 +36,18 @@ def test_a_symbol_answers_its_eight_rows(n: int) -> None:
     assert program is not None
     for row in random.Random(n).sample(range(2 << n), 48):
         output = esolangs.run("Quassaunt", program, stdin=f"{row:0{n + 1}b}")
+        assert output.unwrap().output == table[row]
+
+
+def test_a_built_drop_code_answers_when_every_input_counts() -> None:
+    """None with an ignored input; else every row it is run on answers."""
+    n = 8
+    table = f"{random.Random(1847).getrandbits(1 << n):0{1 << n}b}"
+    assert _horner(table, n, [*range(n - 1)]) is None
+    program = _horner(table, n, [*range(n)])
+    assert program is not None
+    for row in random.Random(n).sample(range(1 << n), 48):
+        output = esolangs.run("Quassaunt", program, stdin=f"{row:0{n}b}")
         assert output.unwrap().output == table[row]
 
 

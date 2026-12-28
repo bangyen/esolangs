@@ -32,3 +32,18 @@ def test_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
         assert run_filled(run, program, [PAIR] * n, row, n, TEMPLATE_CHAR) == (
             "I\n" if table[index] == "1" else "_\n\n"
         )
+
+
+@pytest.mark.medium
+def test_shared_words_execute_every_row() -> None:
+    """Two 32-row words, each four times: their selects are defined once."""
+    rng = random.Random(8)
+    first, second = (format(rng.getrandbits(32), "032b") for _ in range(2))
+    table, n = (first + second + second + first) * 2, 8
+    program = _words(table, n, range(n), shared=True).source
+    assert program.count('<-"#') == 2
+    assert len(program) < len(_words(table, n, range(n)).source)
+    for row in range(1 << n):
+        assert run_filled(run, program, [PAIR] * n, row, n, TEMPLATE_CHAR) == (
+            "I\n" if table[row] == "1" else "_\n\n"
+        )

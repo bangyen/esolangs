@@ -6,12 +6,16 @@ sum's a few of which decide the table, so a symmetric table pushes its answers
 by count.  A longer table is stored two rows an entry, and leading inputs pop whole
 blocks in a loop (:func:`_pair_lookup`).  A table that few states answer
 (:mod:`esolangs.generation.machine`) stores their moves as variables and walks
-them, five characters an input (:func:`_walk`).
+them, five characters an input (:func:`_walk`).  Raced after those, one
+character a row: each run of ones and the zero above it is one entry on a deref
+chain, and a walk of the row's number of rows pops entries off the top
+(:func:`_run_walk`).
 
 Size:
-    About 5T/4 characters, an entry costing one to four;
+    About 5T/4 characters, an entry costing one to four, or T plus the longest
+    run of ones plus about 11n + 180 for the run walk;
     n=10 parity: 127 chars,
-    n=10 and: 123 chars, n=10 random 1847: 1,516 chars.
+    n=10 and: 123 chars, n=10 random 1847: 1,322 chars.
     Constants: n + 3 chars and n + 1 commands.
 """
 
@@ -72,6 +76,7 @@ def three_x(truth_table: str) -> str:
     walk = _walk(truth_table, n)
     base = _stack_lookup(lookup.weights, lookup.table)
     others = [_pair_lookup(lookup.weights, lookup.table), walk]
+    others.append(_run_walk(truth_table, n) if _RUN_WALK else None)
     return min([base, *sums, *filter(None, others)], key=len)
 
 
@@ -183,6 +188,53 @@ def _pair_lookup(weights: Sequence[int], table: str) -> str | None:
             parts.append(f"?({drop}{_ZERO})3v")
     ignored = "?3v" * (len(weights) - 1 - last)
     return "".join(parts) + f"{2 * _ZERO}v3#?x^{ignored}3#3x!"
+
+
+#: Race :func:`_run_walk` (one character a row) after the shipped routes.
+_RUN_WALK = True
+# Constants, the shortest spellings under ``C ::= 3 | C C C x`` found once by
+# notes/size-round-15/three_x/consts.py and consts2.py.
+_NEG1 = "33333xx"  # -1
+_THIRD = "3333x3333x3xx"  # 1/3
+_HALF = "33333333x3xx3333xxx"  # 1/2
+_NEG2 = "333333x3x3333xxx"  # -2
+#: Set ``var[w] = 3w + 3`` along the chain from w = 3 while key 0 holds ``w``,
+#: one pass a marker under it, each popped into key -1.
+_CHAIN = (
+    f"{_ZERO}^{_THIRD}{_NEG1}{_ZERO}^xv"  # var[w] = (w + 1) / (1/3)
+    f"{_ZERO}{_ZERO}^^v"  # key 0 := var[w]
+    f"{_NEG1}#v"  # pop one marker
+)
+#: Step the top entry back, ``(t - 3) / 3``, and pop it where that gives 0.
+_STEP = "3#3#x(333x)3v"
+#: Walk I rows, I under key 3, one step a row.
+_ROWS = "3^^(3v" + _STEP + _ONE + _NEG2 + "3^^x3^#v3^^)3v"
+#: The row's answer is 0 iff the top entry is 3.
+_ANSWER = "3#3#x3333xv(3v33333x3xv333x)3v3^!"
+
+
+def _run_walk(table: str, n: int) -> str | None:
+    """Return the table one character a row, walked by the row number.
+
+    A row 0 is a ``3`` and a row 1 a ``^``, pushed from the last row, so a run of
+    ones and the zero above it is one entry ``3^..^``: a deref chain whose values
+    ``w1 = 3, w(k+1) = 3 w(k) + 3`` a loop over the longest run's markers sets.
+    Horner over every input leaves the row number I (``(J - b) / (1/2)`` from
+    ``J = 0``, so the value is -2 times it, which the walk's ``-2`` step meets);
+    each of the I rows steps the top entry back by ``(t - 3) / 3`` and pops it at
+    0, so the entry left on top is 3 exactly when the row is 0.  Where the longest
+    run's square exceeds T the chain's variables would hold more than O(T) bits,
+    so the route stands down.
+    """
+    text = "".join("3" if bit == "0" else "^" for bit in reversed(table))
+    if table[-1] == "1":
+        text = "3" + text
+    longest = max(len(run) for run in text.split("3"))
+    if longest * longest > len(table):
+        return None
+    chain = _ZERO + "3" * longest + "(" + _CHAIN + ")3v" if longest else ""
+    horner = "3" + _HALF + "v3^" + _ZERO + "v" + "3^?3^^x3^#v" * n
+    return chain + text + horner + _ROWS + _ANSWER
 
 
 def three_x_request(request: GenerationRequest) -> Program:

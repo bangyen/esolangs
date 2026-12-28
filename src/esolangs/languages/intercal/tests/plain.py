@@ -2,6 +2,7 @@
 
 Five inputs at a time, from the last back, build a mask with one bit set.  The
 first takes one bit of two mingled literals, and each next one of 32 such bits.
+A constant subtree is its answer, and two literals mingled are one literal.
 """
 
 
@@ -16,29 +17,56 @@ def plain(table: str) -> str:
             mask = f"""'"{mask}$#0"~"{change}"'"""
         statements.append(f":{number}<-{mask}")
 
-    def mingled(parts: list[tuple[str, int]]) -> tuple[str, int]:
-        """Mingle expressions, the first the highest; quotes alternate by depth."""
-        if len(parts) == 1:
-            (text, depth), quote = parts[0], "'\""[parts[0][1] % 2]
-            return (f"{quote}{text}{quote}" if depth else text), depth
-        (odd, depth), (even, _) = mingled(parts[::2]), mingled(parts[1::2])
-        quote = "\"'"[depth % 2]
-        return f"{quote}{odd}${even}{quote}", depth + 1
+    # A part: its text, quote depth, value if a literal, and its rows' one answer.
+    type Part = tuple[str, int, int | None, int | None]
 
-    def pick(rows: str, number: int) -> tuple[str, int]:
+    def mingled(parts: list[Part]) -> Part:
+        """Mingle parts, the first the highest; quotes alternate by depth.
+
+        Two literals whose mingle fits 16 bits are that literal.
+        """
+        if len(parts) == 1:
+            (text, depth, value, same), quote = parts[0], "'\""[parts[0][1] % 2]
+            return (f"{quote}{text}{quote}" if depth else text), depth, value, same
+        odd, even = mingled(parts[::2]), mingled(parts[1::2])
+        same = odd[3] if odd[3] == even[3] else None
+        if odd[2] is not None and even[2] is not None:
+            value = sum(
+                (odd[2] >> at & 1) << (2 * at + 1) | (even[2] >> at & 1) << (2 * at)
+                for at in range(16)
+            )
+            if value < 1 << 16:
+                return f"#{value}", 0, value, same
+        depth = max(odd[1], even[1])
+        quote = "\"'"[depth % 2]
+        return f"{quote}{odd[0]}${even[0]}{quote}", depth + 1, None, same
+
+    def pick(rows: str, number: int) -> Part:
         size = sizes[number - 1]
         # The fifth input's 1 is the mask's higher place, the others' 0.
         order = [at ^ (size == 5) for at in range(1 << size)]
         if number == 1:
             bits = "".join(rows[at] for at in order)
             words = [bits[::2], bits[1::2]] if size == 5 else [bits]
-            text, depth = mingled([(f"#{int(word, 2)}", 0) for word in words])
+            parts: list[Part] = [
+                (
+                    f"#{int(word, 2)}",
+                    0,
+                    int(word, 2),
+                    int(word[0]) if len(set(word)) == 1 else None,
+                )
+                for word in words
+            ]
         else:
             span = len(rows) >> size
-            text, depth = mingled(
-                [pick(rows[at * span : (at + 1) * span], number - 1) for at in order]
-            )
-        return f"{text}~:{number}", depth + 1
+            parts = [
+                pick(rows[at * span : (at + 1) * span], number - 1) for at in order
+            ]
+        # Rows that all answer the same are that answer.
+        if len({part[3] for part in parts}) == 1 and parts[0][3] is not None:
+            return f"#{parts[0][3]}", 0, parts[0][3], parts[0][3]
+        text, depth, _, _ = mingled(parts)
+        return f"{text}~:{number}", depth + 1, None, None
 
     statements += [f"READ OUT {pick(table, len(sizes))[0]}", "GIVE UP"]
     # A fifth must be polite.
@@ -54,4 +82,5 @@ ROUTES: dict[str, tuple[str, object]] = {
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "counts": ("_counted", None),
     "state walk": ("machine", None),
+    "shared subtrees": ("_SHARED", False),
 }

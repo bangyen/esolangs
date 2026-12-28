@@ -18,6 +18,11 @@ for a 1, empty for a 0, and the end tells them apart.  Three things shorten that
   each window in use, so ``~k 4`` writes window k.  The same cells are the
   string's bits: once the table is written ``+k`` makes a 0, and the end tells
   k from k + 1 ([ablations.one_cell_a_bit_20261225]).
+- *Overlap*: the string may instead be just the blocks in use, greedily
+  overlapped (:func:`overlapped`); that also allows windows of 16 and 32
+  answers, which no de Bruijn string this short holds.  Raced with the rest:
+  0.860 over the 12 benchmark tables (n=12 brackets 2,992 -> 1,462), and
+  random tables, which use nearly every window, keep the de Bruijn string.
 - *Chunks* (``high``): the first inputs index an array of pointers to chunks
   of the table, so the weights add up to about ``2 sqrt(T)`` and not T, and
   equal chunks are stored once.
@@ -49,6 +54,10 @@ _TO_ONE, _TO_S, _TO_X, _TO_D = 5, 6, 7, 8
 _GAP = 48
 #: Inputs that pick a bit of a window, in the small windows and the wide ones.
 _BITS, _WIDE = 2, 3
+#: Windows also come from the blocks in use overlapped, not the de Bruijn string.
+_OVERLAP = True
+#: Inputs that pick a bit of windows only overlapped blocks hold: 16 and 32 answers.
+_OVERLAPPED = (4, 5)
 
 
 def cheeseburger(truth_table: str) -> str:
@@ -72,6 +81,13 @@ def cheeseburger(truth_table: str) -> str:
     ]
     if (signed := signed_sum(entries, k)) is not None:
         programs.append(_lookup(signed.outputs, n, kept, signed.weights, 0, 0))
+    if _OVERLAP:
+        # Brackets at n=12: 2,992 chars, 2,012 overlapped, 1,462 in windows of 32.
+        programs += [
+            _lookup(entries, n, kept, weights, b, _named(k - b), overlap=True)
+            for b in (_BITS, _WIDE, *_OVERLAPPED)
+            if k > b
+        ]
     return min(programs, key=len)
 
 
@@ -104,8 +120,51 @@ def _gap(string: int, runs: list[int]) -> int:
     return at
 
 
+def overlapped(blocks: set[str], width: int) -> str:
+    """Return the blocks, all ``width`` long, greedily overlapped into one string.
+
+    From the longest overlap down, each chain's last block takes the first
+    unclaimed block whose start matches its end, unless that closes a loop;
+    the chains are then joined.  A dictionary a length: O(width^2) a block.
+    """
+    order = sorted(blocks)
+    after: list[tuple[int, int] | None] = [None] * len(order)
+    claimed = [False] * len(order)
+    head = list(range(len(order)))  # a chain's first block, at its last
+    tail = list(range(len(order)))  # a chain's last block, at its first
+    for overlap in range(width - 1, 0, -1):
+        starts: dict[str, list[int]] = {}
+        for at in reversed(range(len(order))):
+            if not claimed[at]:
+                starts.setdefault(order[at][:overlap], []).append(at)
+        for at, block in enumerate(order):
+            if after[at] is not None or not (free := starts.get(block[-overlap:])):
+                continue
+            own = []  # this chain's first block, which would close a loop
+            while free and (claimed[free[-1]] or free[-1] == head[at]):
+                if not claimed[nxt := free.pop()]:
+                    own.append(nxt)
+            if not free:
+                free += own
+                continue
+            nxt = free.pop()
+            free += own
+            after[at], claimed[nxt] = (nxt, overlap), True
+            first, last = head[at], tail[nxt]
+            head[last], tail[first] = first, last
+    string = ""
+    for start in range(len(order)):
+        if claimed[start]:
+            continue
+        at, string = start, string + order[start]
+        while (link := after[at]) is not None:
+            at, overlap = link
+            string += order[at][overlap:]
+    return string
+
+
 def _windows(
-    b: int, blocks: set[str], gap: int
+    b: int, blocks: set[str], gap: int, string: str
 ) -> tuple[list[list[str]], dict[str, int], list[int]]:
     """Return the string's cells, each block's cell and the cells of 0s that start one.
 
@@ -117,7 +176,6 @@ def _windows(
     if not b:
         return [], {}, []
     width = 1 << b
-    string = de_bruijn(width)
     if gap < len(string):
         string = string[:gap] + string[gap - width + 1 :]
     cells: list[list[str]] = []
@@ -134,13 +192,21 @@ def _windows(
 
 
 def _lookup(
-    entries: str, n: int, kept: list[int], weights: tuple[int, ...], b: int, high: int
+    entries: str,
+    n: int,
+    kept: list[int],
+    weights: tuple[int, ...],
+    b: int,
+    high: int,
+    *,
+    overlap: bool = False,
 ) -> str:
     """Store ``entries`` as chunks of windows; index chunk, window and bit.
 
     ``high`` inputs name a chunk, the last ``b`` a bit of a window; 0 is one
-    chunk and no windows.  Without either, ``weights`` index ``entries`` from
-    the sum of the negative ones.
+    chunk and no windows.  The windows are a de Bruijn string, or with
+    ``overlap`` the blocks in use overlapped (:func:`overlapped`).  Without
+    either, ``weights`` index ``entries`` from the sum of the negative ones.
     """
     width = 1 << b
     blocks = [entries[at : at + width] for at in range(0, len(entries), width)]
@@ -149,8 +215,11 @@ def _lookup(
     repeated = _repeated(chunks)
     array = bool(b or high)
     runs = [len(chunks), len(repeated)] if array else []
-    gap = _gap(len(de_bruijn(width)) if b else 0, runs + [size] * len(set(chunks)))
-    walk, source, zeros = _windows(b, set(blocks), gap)
+    string = (
+        "" if not b else overlapped(set(blocks), width) if overlap else de_bruijn(width)
+    )
+    gap = _gap(len(string), runs + [size] * len(set(chunks)))
+    walk, source, zeros = _windows(b, set(blocks), gap, string)
     cells = len(walk) + sum(runs) + size * len(set(chunks)) + 2
     # An empty cell: 9, or past the walk and the cell after it the end writes.
     zero = _ZERO if gap < _GAP - _ZERO else _ZERO + cells + 1

@@ -212,3 +212,88 @@ def summed_table(lookup: SignedSum, used: list[int]) -> TemplateLayout:
         rules = ["`h`: halt", *(f"`{at}`: pop {at}" for at in homes)]
         parts += ["\n\n", *define(returns, ["h"], rules)]
     return layout_fragments(tuple(parts))
+
+
+def six_rows(truth_table: str, n: int) -> TemplateLayout:
+    """Store six rows a symbol: three halves of two rows on three stacks.
+
+    Input 0 waits alone on stack 1 under `n`, which starts stack 2's reads.
+    Inputs 1 to n-1 build their index q, the last weighing most, as the
+    stored route's Horner count plus one.  Then each token pops a gate of
+    three states.  The first pushes `0` on half stacks A, B and C and pops
+    the table, a symbol of 64 kinds whose rule pushes its halves that are
+    not 00; the other two only return.  Each state also pushes a marker on
+    stack 2, so the last one, stack 2's top when the count runs out, pops
+    the half of position q mod 3 in block q div 3.  A half 00 or 11 prints
+    its bit; 01 and 10 push the answer for each value of input 0 on A and
+    B and pop stack 1, whose `0` pops A and `1` pops B.  A and B are also
+    the stacks the high inputs pop, holding `y`.  Every input is read.
+    """
+    first, main, count, gate, store, at_a, at_b, at_c, halt, out = range(1, 11)
+    half = {"00": "0", "11": "1", "01": "!", "10": '"'}
+    # Slot 0 is input n-1, the most significant; input 0 picks within a half.
+    full = read_at(truth_table, list(range(n - 1, -1, -1)), n)
+    halves = [half[full[at : at + 2]] for at in range(0, 1 << n, 2)]
+    halves += ["0"] * (-len(halves) % 3)
+    blocks = [tuple(halves[at : at + 3]) for at in range(0, len(halves), 3)]
+    kinds = Counter(blocks).most_common()
+    symbol = dict(zip((kind for kind, _ in kinds), symbols(), strict=False))
+    parts: list[str | InputSlot] = []
+
+    def add(number: int, contents: list[str | InputSlot], rules: list[str]) -> None:
+        parts.extend(["\n\n"] if parts else [])
+        parts.extend(define(number, contents, rules))
+
+    def push(*pairs: tuple[str, int]) -> str:
+        return "".join(f"push `{name}` on {number}; " for name, number in pairs)
+
+    reads = [f"`0`: pop {at_a}", f"`1`: pop {at_b}"]
+    add(first, ["h", INPUT, "n"], ["`h`: halt", *reads, f"`n`: pop {main}"])
+    contents: list[str | InputSlot] = ["h", "s", "e", INPUT]
+    for _ in range(n - 2):
+        contents += ["s", INPUT]
+    rules = [
+        "`h`: halt",
+        *reads,
+        f"`t`: {push(('u', count))}pop {main}",
+        f"`s`: pop {count}",
+        f"`e`: {push(('e', gate), ('v', count))}pop {main}",
+        f"`a`: pop {at_a}",
+        f"`b`: pop {at_b}",
+        f"`d`: pop {at_c}",
+    ]
+    add(main, contents, rules)
+    rules = [
+        f"`g`: {push(('g', count))}pop {main}",
+        f"`u`: {push(('t', main), ('v', count))}pop {gate}",
+        f"`v`: {push(('t', main))}pop {gate}",
+    ]
+    add(count, ["g"], rules)
+    zeros = (("0", at_a), ("0", at_b), ("0", at_c))
+    rules = [
+        f"`c`: {push(('c', gate))}pop {count}",
+        f"`e`: {push(('f', gate), ('a', main), *zeros)}pop {store}",
+        f"`f`: {push(('x', gate), ('b', main))}pop {count}",
+        f"`x`: {push(('e', gate), ('d', main))}pop {count}",
+    ]
+    add(gate, ["c"], rules)
+    rules = ["`h`: halt"]
+    for kind, name in symbol.items():
+        laid = (
+            (bit, at)
+            for bit, at in zip(kind, (at_a, at_b, at_c), strict=True)
+            if bit != "0"
+        )
+        rules.append(f"`{name}`: {push(*laid)}pop {count}")
+    add(store, ["h", *(symbol[kind] for kind in reversed(blocks))], rules)
+    ends = [f"`{bit}`: {push((bit, out))}pop {halt}" for bit in "01"]
+    ends += [
+        f"`!`: {push(('0', at_a), ('1', at_b))}pop {first}",
+        f'`"`: {push(("1", at_a), ("0", at_b))}pop {first}',
+    ]
+    add(at_a, ["y"], [f"`y`: {push(('y', at_a))}pop {main}", *ends])
+    add(at_b, ["y"], [f"`y`: {push(('y', at_b), ('v', count))}pop {main}", *ends])
+    add(at_c, ["h"], ["`h`: halt", *ends])
+    add(halt, ["h"], ["`h`: halt"])
+    add(out, ["0"], ["`0`: halt", "`1`: halt"])
+    return layout_fragments(tuple(parts))

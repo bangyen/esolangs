@@ -7,21 +7,30 @@ layer 1's pointer, and ``.`` halts it again.  Layer 1 starts on cell 0, so it st
 on the sum's entry; ``!`` pushes that entry and ``~`` prints it.  An ignored input is
 read by a bare ``?`` (:func:`_row`).
 
-Folded into rows, the table has layer 0 wind around it instead, never entering it:
-layer 1 turns down at (0, 1), walks to a row, turns right and walks to a cell of two
-entries (:func:`_fold`, [ablations.two_rows_a_cell_20261225]).
+The table stays on one row: only ``!`` can turn layer 1, and the page leaves open
+which layer runs what ``!`` executes.  Run by layer 0, a turn would deflect layer 0
+and ``_`` halt the run, so a fold read only one way (2026-12-27 audit: 128 errors
+in 2,368 sampled rows at n=7, notes/reaudit-20261227/result6.md).
+
+One cell can answer both rows of the last input (:func:`_pairs`): ``0`` says 0, ``#``
+1, ``1`` the input and a blank its negation.  The cells fill row 0, and layer 0 runs
+them first, as pushes and pops, while layer 1 is still halted (the page starts every
+upper layer halted); it turns down and left at the right edge and runs the reads and
+:data:`_DECODE` right to left on row 1.  ``!`` meets only a blank, ``0``, ``1`` or a
+``#`` that pops a 1, and :data:`_DECODE` prints the row's answer.
 
 A table few states answer is walked: layer 0's row is the state, one round an input,
 and layer 1 counts the rounds (:func:`_walk`; n=12 two adjacent ones: 154 cells).
 
-Only the page's stated readings carry the answer: ``!`` meets only a blank, a turn,
-``0``, ``1`` or ``~``, which do the same whichever layer runs them, or ``_``, which
-halts layer 1, and layer 1 is running when it does.  Every skip is layer 0's.
+Only the page's stated readings carry the answer: ``!`` meets only a blank, ``0``,
+``1``, ``~`` or a ``#`` that pops a 1, which do the same whichever layer runs them.
+Every skip is layer 0's.
 
 Size:
-    On one line ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs; folded,
-    ``2^(k-1) + O(2^(k/2))`` cells.  A constant table is ``n + 2``.  n=4 parity: 31
-    chars, n=10 parity: 73 cells, n=10 random 1847: 792 cells.
+    ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs; the pair cells take
+    ``2(2^u + 4u + n + 12)`` cells, ``u`` inputs before the last indexing them
+    (two more with none).  A constant table is ``n + 2``.  n=4 parity: 31 chars,
+    n=10 parity: 73 cells, n=10 random 1847: 1,140 cells.
 """
 
 from collections.abc import Sequence
@@ -34,6 +43,24 @@ from esolangs.generation.projection import input_weights, signed_sums
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
+#: Race :func:`_pairs`, a cell for both rows of the last input.
+_PAIRS = True
+
+#: Print the answer of the cell layer 1 is on, running, and read the last input
+#: once: a ``0`` cell 0, ``1`` the input, ``#`` 1, a blank its negation.  ``!`` runs
+#: only with layer 1 running and never pops below the suffix's own pushes, so the
+#: junk under them never matters.  A fixed constant, the shortest found once offline
+#: (notes/size-round-24/irc_trench/bfs_hash.py): a breadth-first search over strings
+#: of nine commands, run on the eight cases of cell and input at once, each case's
+#: state a stack of at most 4 bits, whether the input was read, the output, halted,
+#: layer 1 running and a pending skip.  Those states are finitely many, a repeat is
+#: dropped and the length is capped at 18, so it always finishes; it found this at 13.
+_DECODE = "001!#.?#.##1~"
+
+#: A cell for the row pair (answer with the input 0, with it 1).  Each is harmless
+#: when layer 0 runs it first: ``0`` and ``1`` push, ``#`` pops, a blank does nothing.
+_CELL = {"00": "0", "01": "1", "11": "#", "10": " "}
+
 
 def irc_trench(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` for the inputs read."""
@@ -44,8 +71,8 @@ def irc_trench(truth_table: str) -> str:
     programs = [
         _row(*lookup),
         *(_row(found.weights, found.outputs) for found in signed_sums(lookup)),
-        _fold(*lookup),
         _walk(truth_table, n),
+        _pairs(truth_table, n) if _PAIRS else "",
     ]
     return min((each for each in programs if each), key=grid_rank)
 
@@ -68,77 +95,36 @@ def _row(weights: Sequence[int], table: str) -> str:
     return "".join(parts)
 
 
-#: What a cell run by layer 1 leaves of the two answers its row's last input picks
-#: from.  :func:`_fold` has pushed ``01``, and another ``0`` on a 1: a blank leaves
-#: the last, and ``_`` halts layer 1, on which layer 0 pops one.
-_PAIRS = {"00": "0", "11": "1", "10": " ", "01": "_"}
+def _pairs(table: str, n: int) -> str:
+    """Return two rows: the cells on row 0, layer 0's reads on row 1, right to left.
 
-
-def _fold(weights: Sequence[int], table: str) -> str | None:
-    """Wind the code around the table in the narrowest box, or None under 3 inputs.
-
-    A cell holds the two rows of the last read input (:data:`_PAIRS`).
-
-    Layer 1 turns down at (0, 1), which layer 0 skips, walks the first ``high`` read
-    inputs' rows down column 1, turns right there by three ``!`` and walks the rest.
+    Each cell answers a row pair the last input picks between (:data:`_CELL`), and
+    the other inputs it depends on index them with weights in powers of two, as in
+    :func:`_row`.  Layer 0 runs the cells, turns down and left at the right edge,
+    and reads; layer 1 starts halted on the first cell.  A ``#`` last cell may skip
+    the next one, so a pad column keeps the turn.  :data:`_DECODE` prints the answer.
     """
-    used = [i for i, w in enumerate(weights) if w]
-    if len(used) < 3:
-        return None
-    *walked, last = used
-    high = max(1, (len(walked) - 1) // 2)
-    block = 1 << (len(walked) - high)
-    codes = [".`", ",", "^", "!", "^", "."]
-    for i in range(last):
-        if i not in walked:
-            codes.append("?")
+    m = n - 1
+    cells = [_CELL[table[2 * p : 2 * p + 2]] for p in range(1 << m)]
+    bits = [1 << (m - 1 - i) for i in range(m)]
+    used = [
+        i for i in range(m) if any(c != cells[p ^ bits[i]] for p, c in enumerate(cells))
+    ]
+    kept = "".join(
+        cells[sum(bits[i] for k, i in enumerate(used) if q >> (len(used) - 1 - k) & 1)]
+        for q in range(1 << len(used))
+    )
+    weight = {i: 1 << (len(used) - 1 - k) for k, i in enumerate(used)}
+    code = [] if used else [","]
+    for i in range(m):
+        if i not in weight:
+            code.append("?")
             continue
-        weight = weights[i] // 2
-        codes.append("?#,")
-        codes.append("^" * (weight if i > walked[high - 1] else weight // block))
-        codes.append(",0" if i == walked[-1] else ".0")
-        if i == walked[high - 1]:
-            codes += [",", "!", "!", "!", "^", "."]
-    # A blank is there for a popped 0 to skip.
-    ignored = ["?# "] * (len(weights) - last - 1)
-    codes += ["0", "1", "?#0", "!", ",# ", *ignored, "~", "_"]
-    cells = [_PAIRS[table[at : at + 2]] for at in range(0, len(table), 2)]
-    rows = 1 << high
-    width = block + 3
-    while (sides := _wind(codes, width, rows)) is None:
-        width += 1
-    top, right, bottom, left = sides
-    lines = [top + "`"]
-    right, left = right.ljust(rows), left.ljust(rows)[::-1]
-    for r in range(rows):
-        entries = "".join(cells[r * block : (r + 1) * block])
-        lines.append(left[r] + ("`" + entries).ljust(width - 2) + right[r])
-    lines.append("`" + bottom.ljust(width - 2)[::-1] + "`")
-    return "\n".join(line.rstrip() for line in lines)
-
-
-def _wind(codes: list[str], width: int, rows: int) -> tuple[str, ...] | None:
-    """Split the codes clockwise over the box's sides, or None if they do not fit.
-
-    A skip must not pass a corner, so a command and the cell it may skip stay on one
-    side, with blanks before the corner.  Only a run of ``^`` goes round one.
-    """
-    rooms = [width - 1, rows, width - 2, rows]
-    sides: list[list[str]] = [[], [], [], []]
-    side = 0
-    for code in codes:
-        size, run = len(code), code[0] == "^"
-        while size:
-            take = min((size, rooms[side])) if run else size * (size <= rooms[side])
-            sides[side].append(code[:take])
-            rooms[side] -= take
-            size -= take
-            if size:
-                sides[side].append(" " * rooms[side])
-                side += 1
-                if side == 4:
-                    return None
-    return tuple(map("".join, sides))
+        last = ",0" if i == used[-1] else ".0"
+        code.append(f"?#,{'^' * weight[i]}{last}")
+    reads = "".join(code) + _DECODE
+    width = max(len(kept) + (kept[-1] == "#"), len(reads))
+    return kept.ljust(width) + "`\n" + reads[::-1].rjust(width) + "`"
 
 
 def _walk(table: str, n: int) -> str | None:

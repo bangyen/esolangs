@@ -13,17 +13,17 @@ bf_derivative = true
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count"
+qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count, the byte route's one doubling loop an input and the unbias loop of 4, 12 or 16 a trip included"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 2666, "1" = 2706, "2" = 2706, "3" = 2762, "4" = 2706, "5" = 2762, "6" = 2762, "7" = 2834 }, source_units = 162 }
+"00000001" = { commands_by_row = { "0" = 2664, "1" = 2704, "2" = 2704, "3" = 2760, "4" = 2704, "5" = 2760, "6" = 2760, "7" = 2832 }, source_units = 160 }
 "00001100" = { commands_by_row = { "0" = 1680, "1" = 1680, "2" = 1736, "3" = 1736, "4" = 1672, "5" = 1672, "6" = 1712, "7" = 1712 }, source_units = 96 }
 "00110110" = { commands_by_row = { "0" = 2116, "1" = 2188, "2" = 2060, "3" = 2100, "4" = 2188, "5" = 2276, "6" = 2100, "7" = 2156 }, source_units = 116 }
 "0110" = { commands_by_row = { "0" = 1682, "1" = 1738, "2" = 1674, "3" = 1714 }, source_units = 98 }
-"01101001" = { commands_by_row = { "0" = 2667, "1" = 2707, "2" = 2707, "3" = 2763, "4" = 2707, "5" = 2763, "6" = 2763, "7" = 2835 }, source_units = 163 }
+"01101001" = { commands_by_row = { "0" = 2648, "1" = 2704, "2" = 2640, "3" = 2680, "4" = 2704, "5" = 2776, "6" = 2680, "7" = 2736 }, source_units = 152 }
 "0110100110010110" = { commands_by_row = { "0" = 3269, "1" = 3341, "2" = 3245, "3" = 3301, "4" = 3341, "5" = 3429, "6" = 3301, "7" = 3373, "8" = 3245, "9" = 3301, "10" = 3237, "11" = 3277, "12" = 3301, "13" = 3373, "14" = 3277, "15" = 3333 }, source_units = 141 }
-"1101001101101101" = { commands_by_row = { "0" = 2357, "1" = 2461, "2" = 2237, "3" = 2309, "4" = 2557, "5" = 2693, "6" = 2373, "7" = 2477, "8" = 2237, "9" = 2309, "10" = 2181, "11" = 2221, "12" = 2373, "13" = 2477, "14" = 2253, "15" = 2325 }, source_units = 165 }
-"11111110" = { commands_by_row = { "0" = 2666, "1" = 2706, "2" = 2706, "3" = 2762, "4" = 2706, "5" = 2762, "6" = 2762, "7" = 2834 }, source_units = 162 }
+"1101001101101101" = { commands_by_row = { "0" = 2475, "1" = 2579, "2" = 2355, "3" = 2427, "4" = 2675, "5" = 2811, "6" = 2491, "7" = 2595, "8" = 2355, "9" = 2427, "10" = 2299, "11" = 2339, "12" = 2491, "13" = 2595, "14" = 2371, "15" = 2443 }, source_units = 155 }
+"11111110" = { commands_by_row = { "0" = 2664, "1" = 2704, "2" = 2704, "3" = 2760, "4" = 2704, "5" = 2760, "6" = 2760, "7" = 2832 }, source_units = 160 }
 
 [catalogue]
 folding_constant = "the strip keeps a cell a row pair and an input steps past, or clears, a fixed stretch of it, so no branch skips a span; at n=8 a constant table is 34 or 35 chars and one with a constant half 754 or 767, against 827 for random"
@@ -61,7 +61,7 @@ notes = "The count summed the essential bits on the carrier only for a table sym
 [ablations.paired_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 12226, after = 5068, unit = "chars" }
+source = { before = 12226, after = 4927, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -93,7 +93,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1630
+size = 1503
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
@@ -137,7 +137,7 @@ tests = [
 [ablations.byte_index]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 5068, unit = "chars" }
+source = { value = 4927, unit = "chars" }
 rows = [0, 1, 1365, 4095]
 budget = 30
 band = "fast"
@@ -146,10 +146,22 @@ audited = 2026-12-27
 construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
 notes = "Beside two rows a cell, one more input than before picks cells sharing a carrier, and at most seven index it; they add up by Horner's rule on the carrier, the cell above the workspace, and the sum walks once, where digits of five took 773 characters at n=12 and their pads 514. Random tables: 0.862 at n=8 (48 tables), 0.833 at n=10 (12), 0.864 at n=12 (3), 0.918 at n=14. Racing the picks against one fewer saves nothing on random tables; eight index inputs were 0.853 at n=12, but the walk's count**2 / 2 moves made steps grow 2.17x an input at n=11. n=10 random 1847: 1,960 -> 1,630; n=12 5,865 -> 5,068. Digits of five inputs, which walked a digit at a time, went with it: switched off beside it they are 1.000 on the 12 tables and on random ones."
 
+[ablations.ping_pong_horner_20261227]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 4927, unit = "chars" }
+rows = [0, 1, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
+notes = "The byte route's Horner sum alternates between the carrier and the cell above: each input after the first is read into the empty one and one loop doubles the sum onto it, where doubling in place and moving back took two loops, each 8k+1 spelled characters. The unbias races trip sizes 16, 4 and 12 by spelled length, ties to 16; a body of 4 or 12 pads to seven mod eight for free, and 20 or 28 wins no change from -128 to 127. Random tables: 0.857 at n=8 (48 of 48 shorter; the sum alone 0.877), 0.923 at n=10, 0.972 at n=12; the 12 tables at n=8, 10, 12 0.957 (20 of 36 shorter); benchmark, constant and ignored-input tables at n=5..12 none longer. n=10 random 1847: 1,630 -> 1,503; n=12 5,068 -> 4,927. Doubling turned into tripling fails 115 to 126 of 256 rows on four n=8 tables."
+
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1630, unit = "chars" }
+source = { value = 1503, unit = "chars" }
 rows = [0, 49, 151, 488, 846, 1023]
 budget = 30
 band = "fast"

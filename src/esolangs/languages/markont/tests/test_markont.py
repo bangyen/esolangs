@@ -7,25 +7,16 @@ from random import Random
 
 import pytest
 
-import esolangs
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
-from esolangs.generation.wrap import balance_score
 from esolangs.languages.markont import generator
-from esolangs.languages.markont.generator import (
-    _length,
-    _packed,
-    _row_inputs,
-    _shortest,
-    _spell,
-    _wrap,
-)
+from esolangs.languages.markont import interpreter as machine
+from esolangs.languages.markont.generator import _shortest, _wrap
 from esolangs.languages.markont.interpreter import _Machine, run
 from esolangs.languages.markont.tests import markont_model as model
-from esolangs.languages.markont.walk import walk
+from esolangs.runtime import persistent
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.oracle_support import broken_copy, generated, match_model
-from tests.support.generator_support import row_bits
 
 _PAGE = """
 when ( A < 3 ) {
@@ -198,49 +189,83 @@ def test_every_small_table_is_answered(n: int) -> None:
         assert _wrong(_shortest(bits), bits) == []
 
 
-@pytest.mark.parametrize("slots", range(4))
-def test_packed_rows_answer_every_row(
-    slots: int, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Random, repeating and sparse chunks, whether or not the program ships."""
-    monkeypatch.setattr(generator, "_SLOT_INPUTS", slots)
-    for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
-        for q in range(1, max(_row_inputs(6)) + 1):
-            assert _wrong(_packed(table, 0, 0, q), table) == []
-    # An ignored input before and one after.
-    padded = "".join(bit * 2 for bit in _random(5)) * 2
-    assert _wrong(_packed(_random(5), 1, 1, 3), padded) == []
-    if not slots:
-        _check_walks()
+def _endings(code: str) -> set[str]:
+    """O's price at every end some sequence of block choices reaches.
+
+    The page runs "an arbitrary active 'when' block"; the package runs the first.
+    """
+    image = machine._Image(code)
+    o = image.symbols.index("O")
+    start = machine._initial(image)
+    todo, seen, ends = [start], set(), set()
+    while todo:
+        state = todo.pop()
+        key = (*map(persistent.flatten, state[:2]), state[2], state[4])
+        if key in seen:
+            continue
+        seen.add(key)
+        prices, _, active, _, halted = state
+        if halted or not active:
+            ends.add(str(persistent.flatten(prices)[o]))
+            continue
+        for block in active:
+            after = (*state[:3], machine._next(image, block, 0), state[4])
+            while after[3] is not None and not after[4]:
+                after = machine._advance(after, image, bulk=True)
+            todo.append(after)
+    return ends
 
 
-def _check_walks() -> None:
-    """Walks answer every row, ignored inputs among them."""
-    used = [0, 2, 3, 5]
-    for rule in (0b1101, 0b0110, 0b1000):
-        for inputs in (used, [*range(6)]):
-            bits = [[row >> 5 - i & 1 for i in inputs] for row in range(64)]
-            table = "".join(
-                str(rule >> 2 * (sum(b) % 2) + (b[-1] & b[-2]) & 1) for b in bits
-            )
-            parts = walk(table, 6, inputs)
-            assert parts is not None
-            assert _wrong(_spell(parts), table) == []
-    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert _length(_shortest(adjacent)) == 878
+def _fill(parts: list[str | InputSlot], row: int, n: int) -> str:
+    digits = iter(f"{row:0{n}b}")
+    return "".join(p if isinstance(p, str) else next(digits) for p in parts)
 
 
-def test_a_count_off_by_one_misses_a_row() -> None:
-    """Positive control for the sweeps above."""
-    table = _random(4)
-    parts = _packed(table, 0, 0, 3)
-    assert _wrong(parts, table) == []
-    last = parts[-1]
-    assert isinstance(last, str)
-    count = re.search(r"BUY (\d+) O", last)
-    assert count is not None
-    parts[-1] = last.replace(count[0], f"BUY {int(count[1]) + 1} O", 1)
-    assert _wrong(parts, table)
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6])
+def test_every_choice_of_block_gives_the_rows_answer(n: int) -> None:
+    """Random, constant, sparse and alternating tables, every row."""
+    size = 1 << n
+    tables = [_random(n), "0" * size, "1" * size, "01" * (size // 2)]
+    tables.append("0" * (size - 1) + "1")
+    for table in tables:
+        parts = _shortest(table)
+        for row in range(size):
+            assert _endings(_fill(parts, row, n)) == {table[row]}, (table, row)
+
+
+@pytest.mark.parametrize("loop", [generator._EIGHT, generator._FOUR])
+def test_every_run_has_a_number(loop: generator._Loop | None) -> None:
+    """Every pattern from 0, so from any start: the counts repeat with the lcm.
+
+    _number would loop on a pattern no count answers; the moduli share factors.
+    """
+    assert loop
+    base, powers, ones, shift = loop
+    rows = generator._rows(base, powers, shift)
+    rng = Random(1847)
+    for pattern in range(1 << len(rows)):
+        answers = f"{pattern:0{len(rows)}b}"
+        for start in (0, rng.randrange(10**9)):
+            count = generator._number(answers, start, rows, ones)
+            assert count >= start
+            got = [_answer(count + add, m, ones) for m, add in rows]
+            assert got == list(map(int, answers))
+
+
+def _answer(count: int, modulus: int, ones: int) -> int:
+    """O's price after the loop sells ``modulus`` a pass from ``count`` bids."""
+    left = count % modulus
+    return int(bool(left) and modulus - left <= ones)
+
+
+def test_nested_guards_answer_by_the_block_chosen() -> None:
+    """Positive control: the earlier route's blocks ``B > t`` overlap."""
+    code = (
+        "when(B<1){BUY 1 B LIMIT 111 SELL 1 B LIMIT 0}"
+        "when(B>110){BUY 1 O MARKET SELL 1 O MARKET}"
+        "when(B>100){SELL 1 O LIMIT 1 BUY 2 O MARKET}"
+    )
+    assert _endings(code) == {"0", "1"}
 
 
 @pytest.mark.parametrize(
@@ -256,23 +281,6 @@ def test_ignored_inputs_are_dropped_wherever_they_stand(
         for row in range(64)
     )
     assert _wrong(_shortest(table), table) == []
-
-
-@pytest.mark.medium
-def test_sixteen_rows_a_count() -> None:
-    """A count of 16 rows ships from n=9, too slow to run whole; forced at n=5."""
-    table = _random(5)
-    parts = _packed(table, 0, 0, 4)
-    for row in (0, 1, 15, 30):
-        source = "".join(
-            p if isinstance(p, str) else f"{row:05b}"[sum(map(_slot, parts[:i]))]
-            for i, p in enumerate(parts)
-        )
-        assert f"O {table[row]}" in _out(source).splitlines()
-
-
-def _slot(part: str | InputSlot) -> bool:
-    return not isinstance(part, str)
 
 
 def test_line_breaks_keep_the_answer() -> None:
@@ -306,23 +314,6 @@ def test_balanced_lines_show_their_blocks() -> None:
             source.count("when")
         )
         assert all(lines)
-
-
-def test_a_balanced_layout_need_not_be_of_the_shortest_program() -> None:
-    """Eight weighted inputs past half: the shortest one's least side is 47."""
-    weights = 3, 2, 4, 3, 1, 3, 2, 3
-    rows = [f"{row:08b}" for row in range(256)]
-    table = "".join(
-        str(int(2 * sum(w for w, x in zip(weights, row, strict=True) if x == "1") > 21))
-        for row in rows
-    )
-    parts = _shortest(table)
-    layouts = (_wrap(parts, width).source for width in range(16, 80))
-    assert min(balance_score(layout)[0] for layout in layouts) == 47
-    artifact = esolangs.generate("Markont", table, balance=True)
-    assert balance_score(str(artifact.source))[0] == 46
-    for row in range(0, 256, 5):
-        assert artifact.evaluate(row_bits(row, 8)).answer == table[row]
 
 
 @pytest.mark.medium

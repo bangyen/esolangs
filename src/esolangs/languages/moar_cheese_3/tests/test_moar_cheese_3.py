@@ -7,7 +7,13 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import ProgramError
-from esolangs.languages.moar_cheese_3.generator import _lookup, _tree, _walk
+from esolangs.languages.moar_cheese_3.generator import (
+    _REGISTERS,
+    _lookup,
+    _stop,
+    _tree,
+    _walk,
+)
 from esolangs.languages.moar_cheese_3.interpreter import _Machine, run
 from esolangs.languages.moar_cheese_3.tests import moar_cheese_3_model as model
 from esolangs.runtime.io import ScriptedIO
@@ -125,13 +131,15 @@ def test_a_balanced_program_folds_between_instructions() -> None:
 
 @pytest.mark.parametrize("ignored", [(), (0,), (2,), (5,), (0, 3, 5)])
 def test_every_program_answers_every_row(ignored: tuple[int, ...]) -> None:
-    """Tables of six inputs, some of them ignored, in all three programs."""
+    """Tables of six inputs, some of them ignored, in every program."""
     n = 6
     kept = [i for i in range(n) if i not in ignored]
     core = random.Random(n).choices("01", k=1 << len(kept))
     rows = [f"{row:0{n}b}" for row in range(1 << n)]
     table = "".join(core[int("".join(bits[i] for i in kept), 2)] for bits in rows)
-    for code in (_tree(table), _lookup(table, n), _walk(table)):
+    codes = [_tree(table), _lookup(table, n), _stop(table, n)]
+    codes += [_walk(table, register) for register in _REGISTERS]
+    for code in codes:
         assert code is not None
         for bits, answer in zip(rows, table, strict=True):
             calls = iter("ny"[int(bit)] for bit in bits)
@@ -139,12 +147,16 @@ def test_every_program_answers_every_row(ignored: tuple[int, ...]) -> None:
 
 
 def test_a_few_states_are_named_calls() -> None:
-    """Two adjacent ones: a name a state, and two characters more an input."""
+    """Two adjacent ones: two states, the answer the queue, two characters an input.
+
+    The second state is spelled where the first names it, and the first's
+    ``n`` only ever leads to itself.
+    """
     for n in (8, 12):
         table = "".join(str(int(row & (row >> 1) != 0)) for row in range(1 << n))
         artifact = esolangs.generate("moar cheese :3", table)
-        assert artifact.source.endswith("$ o")
-        assert len(artifact.source) == 63 + 2 * n
+        assert artifact.source.startswith("(0) ")
+        assert len(artifact.source) == 36 + 2 * n
 
 
 @pytest.mark.medium

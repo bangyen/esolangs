@@ -6,9 +6,9 @@ from esolangs.generation.grid import grid_area
 from esolangs.generation.projection import essential_inputs
 from esolangs.languages.laserfuck._runs import laserfuck_runs
 from esolangs.languages.laserfuck.generator import (
-    _laserfuck_default,
     _laserfuck_lookup,
     _laserfuck_pool,
+    _laserfuck_shipped,
 )
 from esolangs.languages.laserfuck.interpreter import _Machine
 from esolangs.languages.laserfuck.tests.resource_witnesses import spread_table
@@ -42,7 +42,8 @@ def test_crossing_witnesses(n: int) -> None:
         ]
         if n >= 8:
             grids.append(laserfuck_runs(table, essential_inputs(table, n), n))
-        source = _laserfuck_default(table, len(table).bit_length() - 1)
+        # The race before the accumulator lookup, which these tables do not bound.
+        source = _laserfuck_shipped(table, len(table).bit_length() - 1)
         assert source in grids
         assert grid_area(source) == min(map(grid_area, grids))
         stream = ScriptedIO("1" * n + "Q")

@@ -47,8 +47,10 @@ extra; `just platforms` runs the same steps, since no workflow uses macOS.
 
 A candidate is admitted through the [fame threshold](limitations.md#how-a-language-is-admitted)
 or as the repo's first implementation (no qualifying public implementation
-at admission). Its spec must fix the core semantics, it must not be a token
-substitution of a collected language, and, on the second route, its
+at admission). Its spec must fix the core semantics, and, on the second route,
+it must not be a token substitution, a translation, a [superset or a
+subset](limitations.md#how-a-language-is-admitted) of a collected language or
+of an older page it cites, its
 generated answers may rest on no reading the page leaves open beyond the
 [edge cases](limitations.md#how-a-language-is-admitted), and it needs a
 linear generator and a page whose model constrains how any algorithm in it
@@ -211,8 +213,8 @@ Other size optimizations must meet all these rules:
 - **Kept only while it pays:** each optimization, switched off alone, has to
   clear one of the three, the canonical set apart. Two that cover for each other
   both fail: drop one and price the other again. One that fails all three stays
-  if switching it off alone makes a program over 5% longer at n=5, 6, 8, 10 or
-  12 among the 12 tables, both constants and three ignored-input tables
+  if switching it off alone makes a program over 5% longer at any n from 5 to
+  12 among the 12 tables, both constants and four ignored-input tables
   (`guard` in `scripts/plain_audit.py`). Formatting for readability is not an
   optimization.
 - **No exceptions by name:** no optimization or language is let off by a

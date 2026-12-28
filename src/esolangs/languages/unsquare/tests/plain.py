@@ -21,7 +21,8 @@ ROUTES = {
         lambda table, n: (tuple(1 << k for k in reversed(range(n))), table),
     ),
     "two rows a cell": ("_paired", None),
-    "branching reads": ("_depth", 0),
+    "counted pops": ("_counted", None),
+    "looped Horner": ("_LOOPED", False),
     "state walk": ("_walked", None),
     "signed weights": (
         "signed_sums",

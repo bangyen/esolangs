@@ -10,9 +10,11 @@ import esolangs
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.languages.b_tapemark import generator as tools
+from esolangs.languages.b_tapemark import pipe_loop
 from esolangs.languages.b_tapemark.builder import Builder
 from esolangs.languages.b_tapemark.in_place import _draw, _quads, _shapes, placed
 from esolangs.languages.b_tapemark.interpreter import _Machine, run
+from esolangs.languages.b_tapemark.pipe_loop import pipe_loops
 from esolangs.languages.b_tapemark.walk import walks
 from esolangs.runtime.io import ScriptedIO
 from tests.support.analysis_support import assert_analysis_complement
@@ -131,8 +133,14 @@ def test_in_place_takes_every_input_subset(dialect: str, *, balance: bool) -> No
             assert execute(program, f"{row:0{n}b}", dialect) == (answer, n)
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize(("dialect", "n"), [("new", 7), ("new", 10), ("old", 7)])
+@pytest.mark.parametrize(
+    ("dialect", "n"),
+    [
+        pytest.param("new", 7, marks=pytest.mark.medium),
+        pytest.param("new", 10, marks=pytest.mark.slow),
+        pytest.param("old", 7, marks=pytest.mark.medium),
+    ],
+)
 def test_every_box_walks_its_table(dialect: str, n: int) -> None:
     """Each number of columns, folded or not and cut or not, in its priced box."""
     table = f"{random.Random(7).getrandbits(1 << n):0{1 << n}b}"
@@ -153,8 +161,40 @@ def test_every_box_walks_its_table(dialect: str, n: int) -> None:
         for row in rows:
             assert execute(program, f"{row:0{n}b}", dialect) == (table[row], n)
     areas = [shape.width * shape.height for shape in shapes]
+    # The pipe loop races the lookup in the default dialect.
+    areas += [] if old else map(grid_area, pipe_loops(table, n))
     chosen = tools.b_tapemark(table, swap_marker=dialect)
     assert grid_area(chosen) == min(areas)
+
+
+@pytest.mark.medium
+def test_every_pipe_loop_answers_in_its_least_box() -> None:
+    """Each number of columns and cut runs, no smaller than the box that gates it."""
+    n = 6
+    table = f"{random.Random(6).getrandbits(1 << n):0{1 << n}b}"
+    weights = tuple(1 << (n - 1 - i) for i in range(n))
+    rows = {0, len(table) - 1, *(1 << k for k in range(n))}
+    for columns in (2, 4, 8, 16):
+        for cut in (None, *range(2, n + 2)):
+            west = cut is None
+            wide, high = pipe_loop._box(weights, columns, cut, west=west)
+            program = pipe_loop._layout(table, weights, columns, cut, west=west)
+            assert grid_width(program) >= wide
+            assert program.count("\n") + 1 >= high
+            for row in rows:
+                assert execute(program, f"{row:0{n}b}") == (table[row], n)
+
+
+def test_the_pipe_loop_is_built_only_where_it_can_win() -> None:
+    """Skipping layouts whose least box loses changes no program."""
+    tables = [f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}" for n in (6, 7)]
+    always = pytest.MonkeyPatch()
+    for table in tables:
+        for options in ({}, {"balance": True}, {"width": 24}):
+            gated = tools.b_tapemark(table, **options)
+            with always.context() as patch:
+                patch.setattr(tools, "_beats", lambda *_, **__: lambda *_: True)
+                assert tools.b_tapemark(table, **options) == gated
 
 
 @pytest.mark.medium

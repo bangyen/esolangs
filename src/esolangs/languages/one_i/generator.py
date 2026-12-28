@@ -6,14 +6,15 @@ returns to them.  A leaf reads the last input and leaves it, its complement
 or a constant (:data:`_PAIRS`).
 Most tables are a stack instead: a number for every four rows, spelled by one of
 sixteen named words (:func:`_words`), under a loop that drops as many as the other
-inputs say (:func:`_stacked`).
+inputs say (:func:`_stacked`).  Raced after it, a number may also be built from a
+copy of the one before (:func:`_built_on`).
 A table that a signed sum of the inputs decides is a straight line
 (:func:`_summed`), and one that few states answer runs one step's text once an
 input (:func:`_walked`).
 
 Size:
     O(T); O(T) steps as a stack, O(n) as a tree or a walk;
-    n=10 and: 36 chars, n=10 random 1847: 876 chars.
+    n=10 and: 36 chars, n=10 random 1847: 731 chars.
 
 Decisions:
     The tree shares no other repeat: a deeper function needs a whole-stack
@@ -24,14 +25,16 @@ Decisions:
 """
 
 import cmath
+import math
 from functools import cache
-from itertools import pairwise
+from itertools import pairwise, product
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.one_i.interpreter import _arith, _complex
 from esolangs.runtime._program import Program
 
 _CONSTANT = {"0": "iic+", "1": "ici*"}
@@ -39,6 +42,38 @@ _CONSTANT = {"0": "iic+", "1": "ici*"}
 _NOT = "::+<"
 #: Read one input and leave its answer of two.
 _PAIRS = {"00": "B$iic+", "01": "B", "10": "B" + _NOT, "11": "B$ici*"}
+#: Race a stack whose numbers may build on the one before (:func:`_built_on`).
+_RELATIVE = True
+#: The shortest self-contained word of each four answers, up to five commands, found
+#: once by ``words_from((), 5)`` in
+#: /Users/bangyen/Documents/repos/esolangs/notes/size-round-17/one_i/bound.py.
+_SELF = {
+    "0000": "ill",
+    "0001": "il/",
+    "0010": "ii+",
+    "0011": "ie:+",
+    "0100": "iie^",
+    "0101": "ic",
+    "0110": "iee",
+    "0111": "ice",
+    "1000": "ie",
+    "1001": "icee",
+    "1010": "i",
+    "1011": "ill/",
+    "1100": "illl",
+    "1101": "il",
+    "1110": "icl/",
+    "1111": "ii+/",
+}
+#: A copy of the number before, then up to three commands: 820 words, shortest first.
+_FOLLOWERS = tuple(
+    ":" + "".join(tail)
+    for length in range(4)
+    for tail in product("icle/+*^:", repeat=length)
+)
+_TAKES = {"i": 0, "c": 1, "l": 1, "e": 1, "/": 1, "+": 2, "*": 2, "^": 2}
+#: No value nearer a sign change of ``w^w`` than this is used.
+_MARGIN = 0.04
 
 
 def one_i(truth_table: str) -> str:
@@ -55,6 +90,8 @@ def one_i(truth_table: str) -> str:
         _summed(table, used, n),
         _walked(table, used, n),
     ]
+    if _RELATIVE:
+        programs.append(_stacked(table, used, n, relative=True))
     return min((program for program in programs if program is not None), key=len) + "p"
 
 
@@ -84,13 +121,16 @@ def _agree(zero: str, one: str) -> bool:
     return zero == one
 
 
-def _stacked(table: str, used: list[int], n: int) -> str | None:
+def _stacked(
+    table: str, used: list[int], n: int, *, relative: bool = False
+) -> str | None:
     """Leave the answer from a stack of the table's fours, or None under three inputs.
 
     The loop's function drops the first number and steps the index at the bottom;
     the one below it, at index 0, takes the number x next to it.  The last two
     inputs count t, and the answer is 1 where ``w^w`` lies above the real line,
-    for ``w = (log x + 2 e^-t)^2``.
+    for ``w = (log x + 2 e^-t)^2``.  ``relative`` spells the numbers by
+    :func:`_built_on` instead of the named words.
     """
     skips = ["B$" * (b - a - 1) for a, b in pairwise([-1, *used, n])]
     if len(used) < 3:
@@ -100,6 +140,8 @@ def _stacked(table: str, used: list[int], n: int) -> str | None:
     numbers = [words[fours[0]]]
     for old, new in pairwise(fours):
         numbers.append(":" if new == old else words[new])
+    if relative:
+        numbers = _built_on(fours)
 
     def doubled(reads: list[str]) -> str:
         return ":+".join(skip + "B" + "+" * (i > 0) for i, skip in enumerate(reads))
@@ -135,6 +177,86 @@ def _words() -> dict[str, str]:
         words["".join("01"[a] for a in above)] = word
         words["".join("10"[a] for a in above)] = word + "c"
     return words
+
+
+def _built_on(fours: list[str]) -> list[str]:
+    """Spell each four answers by :data:`_SELF` or a shorter follower.
+
+    A follower of :data:`_FOLLOWERS` runs on a copy of the number before; the
+    first, shortest, that reads the four answers wins.
+    """
+    numbers: list[str] = []
+    before = None
+    for four in fours:
+        word = _SELF[four]
+        value = _run((), word)
+        if before is not None:
+            for follower in _FOLLOWERS:
+                if len(follower) >= len(word):
+                    break
+                after = _run((before,), follower)
+                if after is not None and _answers(after) == four:
+                    word, value = follower, after
+                    break
+        numbers.append(word)
+        before = value
+    return numbers
+
+
+def _run(below: tuple[object, ...], word: str) -> object | None:
+    """The one number ``word`` leaves on ``below`` without touching it, or None.
+
+    Each value must stay finite and at most 1e12 in modulus; any error is None.
+    """
+    stack = list(below)
+    for command in word:
+        try:
+            if command == ":":
+                if not stack:
+                    return None
+                stack.append(stack[-1])
+            else:
+                takes = _TAKES[command]
+                if len(stack) < takes:
+                    return None
+                operands = stack[len(stack) - takes :] if takes else []
+                del stack[len(stack) - takes :]
+                stack.append(_arith(command, operands))  # type: ignore[arg-type]
+        except Exception:  # the interpreter halts there
+            return None
+        z = _complex(stack[-1])  # type: ignore[arg-type]
+        if not (math.isfinite(z.real) and math.isfinite(z.imag)) or abs(z) > 1e12:
+            return None
+    if len(stack) != len(below) + 1 or tuple(stack[: len(below)]) != below:
+        return None
+    return stack[-1]
+
+
+def _answers(value: object) -> str | None:
+    """The four answers the stack's decoder reads from ``value``, or None.
+
+    None where any sign of ``w^w`` lies within :data:`_MARGIN` of a change, and
+    on log's branch cut, where a signed zero would pick the side.
+    """
+    z = _complex(value)  # type: ignore[arg-type]
+    if z == 0 or not (math.isfinite(z.real) and math.isfinite(z.imag)) or abs(z) > 1e12:
+        return None
+    if z.real < 0 and abs(z.imag) <= 1e-6 * abs(z):
+        return None
+    bits = []
+    try:
+        for t in range(4):
+            w = (cmath.log(z) + 2 * cmath.exp(-t)) ** 2
+            p = w**w
+            if not math.isfinite(p.real) or not math.isfinite(p.imag) or p == 0:
+                return None
+            sine = p.imag / abs(p)
+            if abs(sine) < _MARGIN:
+                return None
+            bits.append("1" if sine > 0 else "0")
+    except (OverflowError, ValueError, ZeroDivisionError):
+        return None
+    return "".join(bits)
 
 
 def _summed(table: str, used: list[int], n: int) -> str | None:

@@ -17,13 +17,16 @@ n(n-1)/2 squarings.  ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroe
 adds the same four registers, whichever leaves the shortest digit
 (:func:`_digits`).
 
-A table few states answer may instead rerun the program once an input, each run
-taking the state to a remainder of one integer
+The program reruns until a zero divisor, so the Horner reading may instead be
+one fixed step run once an input and once more, rebuilding ``b`` each run
+(:func:`_looped`): steps rise n + 1 times, to O(T log T).  A table few states
+answer may instead rerun the program once an input, each run taking the state
+to a remainder of one integer
 (:mod:`esolangs.languages.blindfolded_arithmetic.walk`).
 
 Size:
     O(T) text; constants use 11 chars and two commands.
-    n=4 parity: 209 chars, n=10 parity: 251 chars, n=10 random 1847: 2,891 chars.
+    n=4 parity: 209 chars, n=10 parity: 251 chars, n=10 random 1847: 2,735 chars.
 """
 
 from collections.abc import Iterator, Sequence
@@ -35,7 +38,7 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import input_weights, signed_lookups
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.blindfolded_arithmetic.walk import walked
+from esolangs.languages.blindfolded_arithmetic.walk import _power, walked
 from esolangs.runtime._program import Program
 
 
@@ -227,6 +230,38 @@ def _horner(weights: Sequence[int], table: str) -> str:
     return ";".join(code)
 
 
+#: One Horner step: ``i`` holds ``E * W`` plus the bits unread over a 1, for
+#: ``E`` 2 to the bits read, top first, and ``W = 2^(n + 1)`` in ``c``.
+_STEP = (
+    # E in d, the bits unread in i, shifted to bring the next bit to the top.
+    *("d=i/c", "e=d*c", "i=i-e", "i=i+i"),
+    # Only the first run finds E = 0: a 1 over the row, and E = 1.
+    *("e=d+a", "e=a/e", "i=i-e", "d=d+e"),
+    # The bit read in e, then E squared, doubled on a 1.
+    *("e=i/c", "e=e*c", "i=i-e", "e=e/c", "d=d*d", "e=e*d", "d=d+e"),
+    # The table over E in e, the next i in b; 2 * unread - W is 0 after the last
+    # bit, and otherwise a / d is 0 and i is restored.
+    *("e=b/d", "b=d*c", "b=b+i", "d=i+i", "d=d-c", "c=a+a"),
+    *("i=e/c", "i=i*c", "i=e-i", "a=a/d", "i=b+a"),
+)
+
+
+def _looped(table: str, n: int) -> str:
+    """Return the program reading one bit a run, the table rebuilt each run.
+
+    The program reruns until a zero divisor, so one fixed Horner step stands for
+    one an input: ``b`` divides by 2 to the bits read, and the run after the last
+    halts on ``i`` = the table's low bit.
+    """
+    return min(
+        (
+            ";".join(["b=b-b", *build, *_power(n + 1, held), *_STEP])
+            for build, held in _numbers(table)
+        ),
+        key=len,
+    )
+
+
 def blindfolded_arithmetic(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` for input ``row + 1``."""
     n = _validate_truth_table(truth_table)
@@ -235,7 +270,11 @@ def blindfolded_arithmetic(truth_table: str) -> str:
     plain = input_weights(truth_table, n)
     # An entry costs about three characters, and a weight a few in all.
     least = min((plain, *signed_lookups(plain)), key=lambda lookup: len(lookup.table))
-    programs = [_lookup(*least), _horner(plain.weights, truth_table)]
+    programs = [
+        _lookup(*least),
+        _horner(plain.weights, truth_table),
+        _looped(truth_table, n),
+    ]
     if (walk := walked(truth_table, n, _numbers)) is not None:
         programs.append(walk)
     return min(programs, key=len)

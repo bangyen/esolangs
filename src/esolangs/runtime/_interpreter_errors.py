@@ -36,7 +36,7 @@ _VALUE_ERROR_HINTS = (
 def _value_error_hint(message: str, language: str | None) -> str:
     """Pick a hint for a ValueError that escaped a language implementation."""
     if "invalid literal for int()" in message:
-        # Dimensional's ``x`` reads base 16; a decimal hint there is wrong.
+        # The message names its base; a decimal hint for another is wrong.
         base = message.partition("with base ")[2].partition(":")[0]
         radix = {"10": "a decimal"}.get(base, f"a base-{base}" if base else "an")
         return f"use {radix} integer for the numeric operand or input"

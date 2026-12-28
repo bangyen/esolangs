@@ -21,4 +21,5 @@ ROUTES = {
     "groups of codes": ("_group_inputs", 0),
     "signed weights": ("signed_lookups", ()),
     "state walk": ("_walk", None),
+    "shared loop read": ("_shared", None),
 }

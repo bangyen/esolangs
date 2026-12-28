@@ -30,13 +30,13 @@ def negate(bit: int, cell: int) -> str:
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    valid, spare = SUMS + n, SUMS + n + 1
+    valid = SUMS + n
     code = [take(DOWN), *(one(SUMS + k) for k in range(n))]
     for k in range(n):
         code += [one(DOWN), take(DOWN) * 47, ",!"]
         if k == n - 1:
-            # Past the input's end the cell keeps 49, not a bit.
-            code += [one(spare), add(DOWN), take(spare), negate(spare, valid)]
+            # Past the input's end the cell keeps 49, not a bit: valid <- 1 + bit, or 0.
+            code += [one(valid), add(DOWN), take(valid)]
         code += [add(DOWN), take(SUMS + k)]
     code += [one(DOWN), take(DOWN) * (2 * len(table) - 3)]
     code += [add(SUMS + k) * (1 << n - 1 - k) for k in range(n)]
@@ -50,11 +50,13 @@ def plain(table: str) -> str:
         after = answer
     if after == "1":
         code.append(take(FALLS))
-    code += [add(RISES), take(FALLS), take(TWO) * 46]
-    # A record cut short clears both parts of the answer.
-    code += [negate(valid, spare), negate(spare, DOWN), one(spare)]
-    code += [add(spare), add(DOWN) * 48, take(TWO)]
-    code += [add(spare), add(DOWN) * 2, take(FALLS), add(TWO), add(FALLS), "."]
+    code += [add(RISES), take(FALLS)]
+    # A record cut short has valid = 0: DOWN <- 1, RISES <- 0, TWO <- 4, and 12
+    # reads of TWO clear the 47 in DOWN and the answer in FALLS; else they read 0.
+    code += [negate(valid, DOWN), negate(DOWN, RISES), negate(RISES, TWO)]
+    code += [add(RISES) + take(TWO)] * 3
+    code += [one(DOWN), take(DOWN) * 45, add(TWO) * 12, take(DOWN)]
+    code += [add(TWO), take(FALLS), add(DOWN), add(FALLS), "."]
     return "".join(code)
 
 

@@ -226,22 +226,55 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.medium
 @pytest.mark.parametrize("repeat", [1, 2])
 def test_packed_words_answer_every_row(repeat: int) -> None:
-    """Doubling each answer adds an ignored last input."""
+    """Doubling each answer adds an ignored last input; both decoders answer."""
     from esolangs.generation.projection import essential_inputs
     from scripts.docs.evidence import TableWitness
 
     table = TableWitness(8, "random", 1847).table()
     table = "".join(answer * repeat for answer in table)
     n = len(table).bit_length() - 1
-    layout = boolean._addressed(table, essential_inputs(table, n), n)
-    assert layout is not None
-    assert fractran(table) == layout.source
+    used = essential_inputs(table, n)
+    per_bit = boolean._addressed(table, used, n)
+    halved = boolean._halved(table, used, n)
+    assert per_bit is not None
+    assert halved is not None
+    assert fractran(table) == halved.source
+    assert len(halved.source) < len(per_bit.source)
     for row, answer in enumerate(table):
         code = fill_runs(
-            layout.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n)
+            per_bit.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n)
         )
         io = ScriptedIO()
         measure_run(_Machine(code, io), limit=1000)
+        assert io.getvalue() == str(1 + int(answer)), row
+
+
+@pytest.mark.medium
+def test_the_halving_decoder_answers_every_row() -> None:
+    """A sparse n=7 table ships the halving decoder; every row answers.
+
+    Its words hold few set bits, so the whole table runs in 184,304 steps
+    where random 1847 at n=8 takes up to 45,945 a row.
+    """
+    import random
+
+    from esolangs.generation.projection import essential_inputs
+
+    rng = random.Random(7)
+    table = "".join("1" if rng.random() < 0.1 else "0" for _ in range(128))
+    halved = boolean._halved(table, essential_inputs(table, 7), 7)
+    assert halved is not None
+    assert fractran(table) == halved.source
+    for row, answer in enumerate(table):
+        code = fill_runs(
+            halved.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * 7, _bits(row, 7)
+        )
+        io = ScriptedIO()
+        machine = _Machine(code, io)
+        for _ in range(50_000):
+            if machine.halted:
+                break
+            machine.step()
         assert io.getvalue() == str(1 + int(answer)), row
 
 

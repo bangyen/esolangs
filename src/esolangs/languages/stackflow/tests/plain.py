@@ -60,4 +60,5 @@ ROUTES = {
     "blocks of two rows": ("_LOW", (2,)),
     "blocks of four rows": ("_LOW", (1,)),
     "state walk": ("machine", None),
+    "six rows a symbol": ("_SIX", 99),
 }

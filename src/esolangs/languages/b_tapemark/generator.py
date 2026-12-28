@@ -8,11 +8,14 @@ and two inputs, where it is smaller, and the lookup the rest.  The default
 dialect takes the least area of the lookup from two inputs and a walk, else the
 tree: a table few states answer loops over a block of cells a state
 (:mod:`.walk`): n=12 two adjacent ones 368 cells against 3,836 (2026-12-26).
+Raced with them, the pipe loop (:mod:`.pipe_loop`) leaves the climb's pipes to
+one loop: random tables 0.886 by area at n=8 (2026-12-27).
 Constants read every input and print a literal.
 
 Size:
     The default dialect (swap_marker='new'), in cells unless noted:
-    O(T) for the lookup, O(n) for a fixed machine's walk, O(T log T) for the tree.
+    O(T) for the lookup and the pipe loop, O(n) for a fixed machine's walk,
+    O(T log T) for the tree.
     Constants: 2n + 2 cells in one row.
     n=8 and: 242 chars; n=10 parity: 297 chars; n=10 random 1847: 2,093 chars;
     n=14 random 1847: 7,248 chars; n=16 random 1847: 21,784 chars
@@ -25,15 +28,19 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from esolangs.generation.grid import grid_area, grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import input_weights, readings
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.token_balance import rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark.builder import Builder
 from esolangs.languages.b_tapemark.dialect import validate_swap_marker
 from esolangs.languages.b_tapemark.in_place import placed
+from esolangs.languages.b_tapemark.pipe_loop import pipe_loops
 from esolangs.languages.b_tapemark.walk import walks
 from esolangs.runtime._program import Program
 
@@ -81,6 +88,24 @@ def _constant(answer: str, n: int, width: int | None) -> str:
     return "v\n" + "-\n|\n" * (n - 1) + "-\n\\" + answer + "!"
 
 
+def _beats(
+    candidates: list[str], width: int | None, *, balance: bool
+) -> Callable[[int, int], bool]:
+    """Return whether a layout of at least a box could rank above ``candidates``.
+
+    Of those that fit ``width``, if any does; a layout fits it or is skipped,
+    and the lookup is narrower than the pipe loop.
+    """
+    fits = [grid for grid in candidates if width is None or grid_width(grid) <= width]
+    if not fits:
+        return lambda *_: True
+    if balance:
+        side = min(balance_score(grid)[0] for grid in fits)
+        return lambda wide, high: rendered_side(wide, high) <= side
+    area = min(map(grid_area, fits))
+    return lambda wide, high: wide * high <= area
+
+
 def b_tapemark(
     truth_table: str,
     width: int | None = None,
@@ -108,6 +133,8 @@ def b_tapemark(
     if not old:
         best = min(map(grid_area, candidates), default=1 << 30)
         candidates += walks(truth_table, n, best, balance=balance)
+        beats = _beats(candidates, width, balance=balance)
+        candidates += pipe_loops(truth_table, n, width, balance=balance, beats=beats)
     # The lookup at its narrowest is no wider than the tree where both could run.
     if not candidates:
         candidates.append(_tree(truth_table, n, swap_marker))

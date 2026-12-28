@@ -10,7 +10,6 @@ from esolangs.languages.intercal.interpreter._parse import (
     _fail,
     _Key,
     _Node,
-    _parse_expression,
     _unary,
 )
 from esolangs.languages.intercal.interpreter._pmap import _PMap
@@ -168,13 +167,6 @@ def _array(node: _Node, arrays: Mapping[_Key, _Array]) -> _Array:
             hint="dimension the array first and give one subscript per dimension",
         )
     return dimensions, data
-
-
-def _expression(text: str, variables: dict[int, int]) -> tuple[_Value, int]:
-    """Parse and evaluate one expression over onespot ``variables``."""
-    node, end = _parse_expression(text, 0)
-    scalars = {(".", number): value for number, value in variables.items()}
-    return _evaluate(node, scalars, {}), end
 
 
 def _roman(value: int) -> str:

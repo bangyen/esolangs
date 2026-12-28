@@ -18,6 +18,7 @@ ROUTES: dict[str, tuple[str, object]] = {
     "constants": ("constant_output", None),
     "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "two rows a cell, none empty": ("_packed", ...),
+    "first inputs read by a counted loop": ("_ping_pong", None),
     "weighted sums": ("signed_sums", ()),
     "state walk": ("machine", None),
 }

@@ -28,6 +28,11 @@ reached last on the line and picks one of two lanes, each testing its own answer
 of the pair (:func:`_paired`).  Eight or nine rows hold the index line and the
 decoder: a walk of many rows is cut into short ones, its input tested for each.
 
+Quad: four rows a cell, two pairs, the first turned into the vertical by ``C``
+before the second is written, ``=`` XORing a mask from memory 2; the second input
+read turns the cell back on a 0 and the first picks a lane that tells the pair's
+value apart (:func:`_quad`).  Raced after the others from five inputs read.
+
 Diagram: the quasi-reduced diagram (:func:`subtree_ids`) flows east, level d
 testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
 sends 0 north and 1 south; a ``1`` per level steps the pointer on.  The
@@ -43,9 +48,10 @@ each: 1,677 cells, 2026-12-26).
 Size:
     The lookup costs a ``2`` a row of the table read and a ``+s`` a 1, no line of
     it spare, its rows as wide as the longest; paired, a ``1`` and at most two
-    commands for two rows; a diagram a few columns a level and three rows a node.
-    n=4 parity: 47 chars; n=10 random 1847: 1,638 chars, 1,978 cells.
-    n=14 random 1847: 19,812 chars, 22,248 cells.
+    commands for two rows; four rows, a ``1`` and at most five; a diagram a few
+    columns a level and three rows a node.
+    n=4 parity: 47 chars; n=10 random 1847: 1,606 chars, 1,836 cells.
+    n=14 random 1847: 16,741 chars, 19,043 cells.
 
 Decisions:
     All race on cells, then characters.
@@ -110,6 +116,7 @@ def _layout(
         *_pairings(truth_table, n, used),
         _diagram(truth_table, n, area),
         _summed(truth_table, n, used),
+        *_quads(truth_table, n, used),
     )
     layouts = (_render(canvas) for canvas in raced if canvas is not None)
     return min(layouts, key=lambda layout: rank(layout.source))
@@ -276,7 +283,144 @@ def _block(i: int, horiz: list[int], vert: list[int], deep: int) -> _Block:
     return x + 1, cells
 
 
-def _bands(canvas: _Canvas, blocks: list[_Block], line: int, width: int | None) -> int:
+#: Race :func:`_quads` (four rows a cell) after the shipped routes.
+_QUADS = True
+#: What writes one pair of a quad cell heading east, and west for pair A and B.
+#: ``=`` XORs the horizontal with the mask under pointer 2, (2, 0).
+_EAST = {"00": "", "01": "+", "10": "=", "11": "+="}
+_WEST_A = {"00": "", "01": "+", "10": "=", "11": "=+"}
+_WEST_B = {"00": "", "01": "=+", "10": "=", "11": "+"}
+#: The quad decoder, rows as :data:`_DECODER`'s; entry ``2`` at the line's east end.
+#: The first input's ``X`` picks a lane: lane 1 (north) answers "value mod 4 in
+#: {2, 3}", lane 0 (south, row 2) "value odd", each by a chain of ``x`` tests
+#: whose exits swap in a known cell of memory 2: the input itself, or it minus 1.
+_QUAD_DECODER = (
+    "           @s\\     @s\\ @+s\\ @s\\ @+s\\ /\\",
+    "         @+s\\x++++CC\\x  +\\x +\\x  +\\xs/Xs2",
+    " @s\\ @s\\    \\/      \\/   \\/  \\/   \\/",
+    " /\\x +\\x                             s/",
+    "  \\/  \\/",
+    " \\s+@",
+)
+
+
+def _quads(truth_table: str, n: int, used: list[int]) -> Iterator[_Canvas]:
+    """The quad tables, at the heights :func:`_pairings` tries plus one."""
+    if not _QUADS or len(used) < 5:
+        return
+    rest = len(used) - 2
+    square = (rest - 2) // 2
+    for fold in (False, True):
+        top = min(square + 1 + fold, rest - 1)
+        for high in range(max(square - 1, 1), top + 1):
+            for deep in _DEPTHS:
+                yield _quad(truth_table, n, used, high, deep, fold=fold)
+
+
+def _quad(
+    truth_table: str, n: int, used: list[int], high: int, deep: int, *, fold: bool
+) -> _Canvas:
+    """The table in memory 1, four rows a cell, which the first two inputs read pick.
+
+    A cell holds two pairs: pair A (second input read 0) is written, ``C`` turns it
+    into the vertical, and pair B goes in the horizontal.  A pair's four values take
+    0, 1, 1 or 2 commands, ``=`` XORing the horizontal with a mask (2, 0) that the
+    input row parks under pointer 2: one for the climb, one for the descent.  On the
+    index line the second input's block rotates the cell when it is 0, so the chosen
+    pair is in the horizontal, and the first input's ``X`` picks a lane of
+    :data:`_QUAD_DECODER`.  The rest is :func:`_paired`'s.
+    """
+    u0, u1, *rest = used
+    last = used[-1]
+    table = read_at(truth_table, used, n)
+    q = len(table) // 4
+    pairs = [
+        (table[at] + table[at + 2 * q], table[at + q] + table[at + 3 * q])
+        for at in range(q)
+    ]
+    cells = _placed(pairs, rest, high)
+    cells = cells[len(cells) // 2 :] + cells[: len(cells) // 2]
+    vert, horiz = rest[:high], rest[high:]
+    wide = 1 << (len(horiz) - 1)
+    rows = 2 << high
+    canvas: _Canvas = {}
+    # Climb: pointer 2 on mask 1 (cell n+1); row 1's end moves it to mask 2 (cell
+    # last); row rows-1's end steps it east onto the last input (cell last+1).
+    lead, tail = "2" * (n + 1 - last), {rows - 1: "2"}
+    for y in range(len(cells) // wide):
+        half, down = divmod(y, 2)
+        at = half * wide + down * len(cells) // 2
+        west = half % 2 == 0
+        row = [_quad_code(a, b, west=west) for a, b in cells[at : at + wide]]
+        text = "1".join(row)[::-1] if west else "1".join(row[::-1])
+        if down:
+            turn = "1" + ("/" if west else "\\")
+        else:
+            turn = ("\\" if west else "/") + ("1" if y else "/")
+        _put(canvas, 0, y, turn + lead * (y == 1) + text + tail.get(y, ""))
+    _put(canvas, 0, rows, "/s$")
+    x = 3
+    for i in range(n):
+        if i == last:
+            _put(canvas, x, rows, "++s2")
+            x += 4
+        canvas[(x, rows)] = _INPUT
+        _put(canvas, x + 1, rows, "s2")
+        x += 3
+    _put(canvas, x, rows, "++s")
+    _put(canvas, 1, rows + 1, "Xs" + "1" * wide + "s")
+    width = max(px for px, _ in canvas) + 1 if fold else None
+    blocks = []
+    for i in range(u0 + 1, last):
+        moves = 2 if i == last - 1 else 1
+        if i == u1:
+            blocks.append(_rotating_block(moves))
+            continue
+        w, block = _block(i, horiz, vert, deep)
+        if moves == 2:
+            block = {**block, (w, 0): "2"}
+            w += 1
+        blocks.append((w, block))
+    one: _Block = (1, {(0, 0): "1"})
+    end = _bands(canvas, [*blocks, one], rows + 3, width, _QUAD_DECODER)
+    for y, ch in enumerate("Xs/", rows + 1):
+        canvas[(max(end, wide + 4), y)] = ch
+    return canvas
+
+
+def _quad_code(a: str, b: str, *, west: bool) -> str:
+    """The commands writing pairs ``a`` and ``b`` into a cell on a row heading so."""
+    first = (_WEST_A if west else _EAST)[a]
+    second = (_WEST_B if west else _EAST)[b]
+    return first + ("C" if first else "") + second
+
+
+def _rotating_block(moves: int) -> _Block:
+    """The second input's block: a 0 swaps the cell back in and turns it with ``C``."""
+    cells = {
+        (0, 0): "s",
+        (1, 0): "x",
+        (5, 0): "X",
+        (6, 0): "s",
+        (1, -1): "/",
+        (5, -1): "\\",
+        (1, 1): "\\",
+        (2, 1): "s",
+        (3, 1): "C",
+        (4, 1): "s",
+        (5, 1): "/",
+    }
+    cells.update({(7 + k, 0): "2" for k in range(moves)})
+    return 7 + moves, cells
+
+
+def _bands(
+    canvas: _Canvas,
+    blocks: list[_Block],
+    line: int,
+    width: int | None,
+    decoder: tuple[str, ...] | None = None,
+) -> int:
     """Draw the index line from row ``line``; return its east end's column.
 
     The decoder's band takes blocks eastward while they fit in ``width``, then the
@@ -284,8 +428,9 @@ def _bands(canvas: _Canvas, blocks: list[_Block], line: int, width: int | None) 
     west: ``/`` in column 0 turns it south to the next band's line, and ``/`` there
     turns it west, wrapping to the east edge and walking blanks to the first block.
     """
+    decoder = decoder or _DECODER
     bands: list[list[_Block]] = [[]]
-    x = len(_DECODER[1])
+    x = len(decoder[1])
     for block in blocks:
         if width is not None and bands[-1] and x + block[0] > width - 1:
             bands.append([])
@@ -296,11 +441,11 @@ def _bands(canvas: _Canvas, blocks: list[_Block], line: int, width: int | None) 
     for b, band in enumerate(reversed(bands)):
         last = b == len(bands) - 1
         if last:
-            for y, text in enumerate(_DECODER, line - 1):
+            for y, text in enumerate(decoder, line - 1):
                 canvas.update({(x, y): ch for x, ch in enumerate(text) if ch != " "})
         if b or not last:
             canvas[(0, line)] = "/"
-        x, low = (len(_DECODER[1]), 4) if last else (1, 1)
+        x, low = (len(decoder[1]), 4) if last else (1, 1)
         for w, cells in band:
             canvas.update({(x + dx, line + dy): ch for (dx, dy), ch in cells.items()})
             low = max(low, *(dy for _, dy in cells))
@@ -311,7 +456,7 @@ def _bands(canvas: _Canvas, blocks: list[_Block], line: int, width: int | None) 
     return end
 
 
-def _placed(codes: list[str], used: list[int], high: int) -> list[str]:
+def _placed[T](codes: list[T], used: list[int], high: int) -> list[T]:
     """``codes``, one a setting of ``used``, in the order the memory holds them.
 
     The first ``high`` inputs pick the row; the first input of either half steps one

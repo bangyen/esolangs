@@ -61,7 +61,8 @@ def test_rotation_is_checked() -> None:
         ("backward", run_rotfuck),
         ("forward", run_rotfuck_forward),
     ):
-        for weight, low in ((1, 45), (1, 0), (3, 1)):
+        # Trips of 4, 4, 12 and 16.
+        for weight, low in ((1, 45), (1, 0), (3, 1), (8, 0)):
             builder = _Builder(boolean.ROTFUCK_CYCLES[rotation])
             builder.emit(_parse(boolean._unbias(weight, low) + "."))
             assert runner("".join(builder.src), []) == chr((-48 * weight - low) % 256)

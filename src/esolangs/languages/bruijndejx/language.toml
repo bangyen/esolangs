@@ -8,7 +8,7 @@ admitted = 2026-11-17T12:00:00-05:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "a tree of ? reads through a two-way read combinator Q and an ignoring read I; past a few inputs a selector is applied to every answer's leaf in row order, by names for runs of four to six, and each read drops the half of the leaves the input rules out; interchangeable inputs drop answers by weight; a table few states answer declares each state once"
+qualification = "a tree of ? reads through a two-way read combinator Q and an ignoring read I; past a few inputs a selector is applied to every answer's leaf in row order, by names for runs of four to six, and each read drops the half of the leaves the input rules out; interchangeable inputs drop answers by weight; a table few states answer declares each state once; from three inputs, raced, each block of four answers of the last two inputs is one argument of the same selector, with no dots, a constant block a bare primitive and the most used ones bound to digits"
 
 [catalogue]
 folding_constant = "each read drops half of a list of the answers' leaves, so no branch skips a span, though a constant run has a name; at n=8 a constant table is 29 chars, one with a constant half 304, and random 338"
@@ -21,7 +21,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1218, after = 770, unit = "chars" }
+source = { before = 1218, after = 682, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -34,7 +34,7 @@ notes = "The shared tree spends about a character a row. Missing dots are added 
 kind = "replay"
 baseline_revision = "68a3a65964f33ebc6907f82398d3d023fc56550c"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 2439, after = 2110, unit = "chars" }
+source = { before = 2439, after = 1926, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -58,7 +58,7 @@ construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 770
+size = 682
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
@@ -101,6 +101,18 @@ tests = [
 "1101001101101101" = { commands_by_row = { "0" = 62, "1" = 63, "2" = 60, "3" = 61, "4" = 64, "5" = 65, "6" = 62, "7" = 63, "8" = 60, "9" = 61, "10" = 58, "11" = 59, "12" = 62, "13" = 63, "14" = 60, "15" = 61 }, source_units = 82 }
 "11111110" = { commands_by_row = { "0" = 45, "1" = 46, "2" = 46, "3" = 47, "4" = 46, "5" = 47, "6" = 47, "7" = 48 }, source_units = 39 }
 
+[ablations.block_arguments_20261227]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 682, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 682, 1022, 1023]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
+notes = "A block route races the others last (_blocks, ties keep them), from three inputs: each four answers of the last two inputs are ONE argument of the selector, the blocks written last first before it with no dots, which the page adds at the end. The selector is the shipped STEP over the first n-2 inputs from [*I.I.0], which reads the last two inputs and runs the block picked with the later ones still applied, so a constant block is a bare / or \\. A block is [lo hi Q], its halves' functions of the last input; the ten most used are digits bound round the stream (ties by the block's text), the rest one-letter names. Off, n=10 random 1847 is 770 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 1.000 (0 shorter), n=10 0.873 (12/12 shorter), n=12 0.911, n=14 0.977; the 12 tables at n=8, 10, 12 0.950, 15 of 36 shorter, none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14 (sparse included), 0 wrong, every input read; the reader reading one input fails 152 of 1,024 rows of random n=10 #0. Steps stay T log T and the lookup finite: STEP drops T/4 block arguments instead of T leaves. Prototype: notes/size-round-18/bruijndejx/ (r13-pricing worktree)."
+
 [audits]
 trick_prototype = 2026-11-27
 plain_rewrite = 2026-11-27
@@ -109,7 +121,7 @@ blind_reimplementation = 2026-11-27
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 770, unit = "chars" }
+source = { value = 682, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1

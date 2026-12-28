@@ -22,29 +22,41 @@ construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 version = 1
 archive_context = {}
 
-[ablations.wound_table]
+[ablations.one_line]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 350, unit = "cells" }
+source = { value = 352, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-24
+audited = 2026-12-27
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
-notes = "On one line layer 0 runs the table as junk pushes and the `^` runs index every row: 553 cells at n=8 (853 with a turn at (0, 0) and the code down column 0, notes/irc-trench/column_variant.py). Folded into 2^J rows of 2^(n-J), the index is two runs of about sqrt T each, and layer 0's code winds around the table. On the 12 benchmark tables at n=8, 10 and 12 it saves 14.5% of the cells and shortens 5; against one top line of code over the table it is 7.6% smaller, never larger, and takes 0.66 of the steps. Since a cell holds two rows, the rows walk (k - 2) // 2 of the k inputs."
+notes = "Layer 0 runs the table on one line as junk pushes and the `^` runs index every row. Folding it into rows of two entries a cell took 350 cells here, but only `!` turns layer 1 and the page leaves open which layer runs it; under the other reading `_` halts layer 0, 128 of 2,368 sampled rows wrong at n=7 (notes/reaudit-20261227/result6.md). One line meets only blank, 0, 1 and ~. Since 2026-12-27 the pair cells win here (549 -> 540 cells, 352 on two rows)."
 
-[ablations.two_rows_a_cell_20261225]
-kind = "replay"
-baseline_revision = "283c3b93218242a4dbd8e2cd4f4c8f46fc1a45c7"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1206, after = 792, unit = "cells" }
+[ablations.pair_cells_20261227]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 4232, unit = "cells" }
 budget = 30
 band = "fast"
-rows = [0, 341, 682, 1023]
+rows = [0, 1, 2, 1365, 2730, 4094, 4095]
 scale = 1
-audited = 2026-12-25
+audited = 2026-12-27
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
-notes = "The wound table held a row a cell. 01?#0 leaves the last input's opposite on top and the input under it, so a cell that is 0, 1, blank or _ picks one of the four pairs of answers: a blank leaves the top, and _ halts layer 1, which `,` finds and # then pops the top. 0.744 on three random tables at n=7, 0.833 at n=8, 0.657 at n=10, 0.511 at n=12, 0.503 at n=16, 0.821 over the 36 benchmark tables, none larger. Beside it the state walk saved 9.7% there, so its entry moved from the last column to the first: layer 1 counts the inputs beside the turns, not past them, and the walk saves 13.9% (two adjacent ones at n=12 217 -> 154 cells)."
+notes = "One row-0 cell answers both rows of the last input: 0 says 0, # 1, 1 the input and a blank its negation. Layer 0 runs the cells first, as pushes and pops, while layer 1 is still halted (the page starts upper layers halted), turns down and left at the right edge and runs the reads and the suffix 001!#.?#.##1~ right to left on row 1; the other inputs index the cells by weight as on one line. The suffix reads the last input once in every case, runs ! only with layer 1 running and never pops below its own pushes; ! meets only blank, 0, 1 and a # that pops a 1, the same whichever layer runs them. Two rows of 2^(n-1) + O(n): off, n=12 random 1847 is 8,233 cells. Random tables (scripts.plain_audit): n=8 0.647 (48), n=10 0.546 (12), n=12 0.513 (3), n=14 0.504 (3); the 12 benchmark tables 0.828, 13 shorter, none longer (raced). The suffix is the shortest a breadth-first search found over the eight cases of cell and input, stacks of at most 4 bits, length capped at 18 (notes/size-round-24/irc_trench/bfs_hash.py). Three rows, never running the cells, took 6,360 cells here ([ablations.two_rows_20261227])."
+
+[ablations.two_rows_20261227]
+kind = "replay"
+baseline_revision = "e4c93df0a436edb59a27b875a35f3a65ad57a829"
+witness = { arity = 12, rule = "random", seed = 1847 }
+rows = [0, 1, 2, 1365, 2730, 4094, 4095]
+source = { before = 6360, after = 4232, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
+notes = "The pair cells took three rows: layer 0 U-turned under the first two columns so it never ran the cells, a ~ cell for 1, and a fifteen-cell suffix decoded them. Now layer 0 runs the cells first while layer 1 is halted, so every cell must be harmless to it (# for 1 instead of ~, which it would print), and the reads run right to left on row 1: no U-turn row, no two-cell offset, a thirteen-cell suffix. Random tables against the three rows (raced): n=8 0.653 (48), n=10 0.662 (12), n=12 0.665 (3), n=14 0.666 (3); the 12 benchmark tables 0.867, 13 shorter, none longer. Three rows never win beside two and went. A row takes about twice the steps, layer 0 now passing the cells: n=12 some 0.004 s. Script: notes/size-round-24/irc_trench/."
 
 [semantic_evidence]
 version = 1
@@ -62,22 +74,22 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows of two entries a cell, told apart by the last input, that layer 0's code winds around; a table few states answer walks them, layer 0's row being the state and layer 1 counting the inputs"
+qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the entry for `!` to push; the table is one line layer 0 runs as junk pushes; a table few states answer walks them, layer 0's row being the state and layer 1 counting the inputs; or one cell on row 0 answers both rows of the last input (0, 1, the input or its negation, decoded by a fixed thirteen-cell suffix), the other inputs indexing the cells by weight; layer 0 runs the cells first as pushes and pops, then the reads right to left on row 1"
 
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 
 [resource_evidence.execution]
-# Layer 0 runs the perimeter of a box of least area once, O(sqrt T) cells;
-# the one-line row, which runs the whole table, ships only for k <= 6 inputs.
-growth = "sqrt T"
+# Layer 0 runs the whole table as junk pushes, then up to T - 1 `^`; the pair
+# cells' T/2 cells run once, then row 1's code, up to T/2 `^`.
+growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# A wound program pushes no table bit, so only coordinates, the answer and the
-# cursor grow: O(n) bits.
-growth = "poly n"
+# Every table bit layer 0 runs is pushed and never popped: T bits.  The pair
+# cells' pass pushes up to T/2 junk bits, and the reads at most n + 6 more.
+growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]

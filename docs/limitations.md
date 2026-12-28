@@ -33,9 +33,6 @@ Exceptions and per-language notes:
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
 - Forbin expression calls retain their documented host-recursion limit.
-- A repeated snapshot proves a hang. Yayimhere-like esolang II's graph
-  never frees a node, so its snapshot never repeats:
-  `run_until_halt_or_cycle` does not return on `^mm`.
 
 ### Image-based languages
 
@@ -137,15 +134,12 @@ govern these experiments. Circuit Diagram's four reorder candidates saved
 8.48% of area at n=7, and its smaller-area balance layout took 524 s at
 n=14. FRACTRAN's literal guards saved 6.8% at n=14 and fell back to integer
 scans when their factors outgrew the prime index. Forbin and EGL saved a
-declining share because they trimmed fixed setup. Cyclic tag's blocks run in
-about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
-`a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
+declining share because they trimmed fixed setup. Cyclic tag's padded blocks
+(retired 2026-12-27 for Bitwise Cyclic Tag's modular blocks, which need no pads)
+ran in about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
+`a = n/2` ran in `O(sqrt T)` but cost 25,441 characters against 18,577 at
 n = 14 (2026-11-28). The pads cost about `D**2/2` in any one-marker layout
-(each block's read is delayed by its index, so the `D` pads differ), but
-`a = max((m+2)//3, m//2 - c)` keeps `O(sqrt T)` steps for `T/2**(2c+1)`: with
-`c = 3` byte-identical through n = 22, +0.75% at most beyond, worst steps
-halved at n = 24 (2026-12-22, notes/cyclic-tag-sqrt/). Size wins, so the
-third split ships. Clockwise and Back also ship linear steps
+(each block's read is delayed by its index, so the `D` pads differ). Clockwise and Back also ship linear steps
 against their [`sqrt T` floors](proofs/index.md#execution-locality).
 Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
 under a flat lookup of the high k that walks to one: 2,948 worst steps at
@@ -158,7 +152,7 @@ stacked, since their column 0 carries the lane merges
 lookup its weights shorten to `T/8` entries still wins on area and is linear.
 Of the jump and random-access
 generators, Whitespace moved to `poly n` steps; 1 + i, Subleq, S*bleq,
-3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
+3x, 6-5, FALSE, Shakespeare, Pilas, Markont, Monotonic Boolfuck and Decleq
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression.
 
 Malbolge's cheapest closed-form navigation needs 11,364 commands at n = 1
@@ -170,8 +164,6 @@ lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
 1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). Unlambda's last-input echo saved 8.3% and
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
-Cyclic tag's table is 4,096 of its 5,077 characters at n = 12, so 10% needs half
-the rest gone: with no pads at all it is 0.96 (2026-12-25).
 cheeseburger's index waiting in cell 48 for weights under 5, `~0 1` and an
 increment of cell 48 or 49 a unit (5 + 4w characters against 10 + 3w), shortens
 programs to 0.973 over the 12 tables and 0.983 on random tables at n=8 (2026-12-26).
@@ -179,7 +171,6 @@ CreativeScript v2 takes a number only in decimal and has no operator that both
 squares and doubles. One-letter names and `2 - x` for `1 + x`, which needs no 1,
 come to 0.93 of the size on random tables at n = 8, 0.95 at n = 10, 0.98 at
 n = 12 and 0.99 at n = 14; an input takes three operations (2026-12-25).
-Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 _@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
 and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist
 within 8 rows, 8 columns and 14-step paths (notes/leads-20261220c, 2026-12-20).
@@ -366,7 +357,7 @@ distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits. Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-25, `notes/counting/gap_area.py`): Line
 1,018 (n=14, area over 2 colours), SLOW ACV MAMMALIAN 27, Fish 1.03, Taglate 1.04,
-Q-BAL 1.08, Befunge 1.18 (n=12), Super SNUSP 1.33.
+Befunge 1.18 (n=12).
 
 From above, an exhaustive search below the shipped length (89 tables at
 n=1, 2 in 20 languages, every string over the generator's alphabet,
@@ -377,12 +368,11 @@ at n=1, neither rule holding at n=2. Held and shipped: Circuit
 Diagram's constants end the last port's row below three inputs (4n cells
 against 3(n+1); by area, not the 2n+2 characters the search counted);
 1 + i's ignored reads that open a body keep their value (`B$` -> `B`);
-APL's reads line juxtaposes its names (`0&abc|`); BFStack's reads below a
+BFStack's reads below a
 projection or constant stay (`,<` -> `,`; the search's "n<=3" was wrong).
 The same keep-the-read rule then held for Quassaunt's opening reads; not Underload (every drop changed broke).
 The search scored the last printed character, so 12 of its 65 hits print
-a non-bit (`-1`, `10`, `01`); Painfuck's all do, or print before the last
-read (`itt` prints `-1` for NOT 0), leaving it no rule.
+a non-bit (`-1`, `10`, `01`).
 
 ### Scaling
 
@@ -432,7 +422,7 @@ Boolfuck and ROTfuck use lookups without decision-tree nodes.
 one-dependency table and removal of ignored inputs. The canonical catalogue
 test checks the helpers and declared exceptions. Generators with
 `constant_span_test` race a fold of a constant half, and many of a constant
-quarter, shipping it where smaller. StackFlow, Dimensional, Trml, Turing
+quarter, shipping it where smaller. StackFlow, Trml, Turing
 Code and A Painter Ant fold natively (`folding_constant_local`);
 Lorry withdraws a run of rows that answer alike in one visit. Malbolge and
 SLOW ACV MAMMALIAN do not fold; `folding_constant` in each `language.toml`
@@ -465,35 +455,34 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 85 non-`poly n` workspace rows in the
+Of the 77 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
-`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Dimensional`, `Globe`, `Line`, `SendStuff`,
-`Tubes` and `Yayimhere-like esolang II` `T log T`, `A Painter Ant` `sqrt T`,
-74 `linear`), 44 are forced by mutable
+`B-tapemark`, `Bruijndejx`, `cheeseburger`, `Globe`, `Line`, `Markont`, `SendStuff` and
+`Tubes` `T log T`, `A Painter Ant` `sqrt T`,
+67 `linear`), 42 are forced by mutable
 program/tape/grid state or string/term/queue rewriting (`///`,
 `1-866-025-4037`, `2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`,
 `Backstroke`, `Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`,
-`Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`, `Dimensional`,
+`Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,
 `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`,
 `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`,
-`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`,
-`Yayimhere-like esolang II`), and the remaining 41 (`1 + i`, `3x`, `6-5`,
-`Algebraic Programming Language`, `Back`, `BFStack`, `Bifunge`, `Bitdeque`,
+`Underload`, `Unlambda`, `Vertical bar`, `Very logical esolang` and `Vines`), and the remaining 35 (`1 + i`, `3x`, `6-5`,
+`Back`, `BFStack`, `Bifunge`, `Bitdeque`,
 `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`, `Caballo`,
 `cheeseburger`, `Collatz Multiverse`, `Container`, `CreativeScript v2`,
-`Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`,
-`Jumpless Language`, `kxgxyo`, `Line`, `Markont`, `Monotonic Boolfuck`,
-`Nybbleist`, `Pilas`, `Q-BAL`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
-`SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Super SNUSP`, `Unsquare`,
-`Whitespace`, `ZTOALC L`) ship packed lookups or
+`Decleq`, `Eval`, `FALSE`, `Forbin`, `FRACTRAN`,
+`IRC trench`, `Jumpless Language`, `Line`, `Markont`, `Monotonic Boolfuck`,
+`Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
+`SLOW ACV MAMMALIAN`, `StackFlow`, `Stisp`, `Unsquare`,
+`Whitespace`) ship packed lookups or
 shared routes over a larger `poly n` tree.
 
 ## Curation
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 111 languages.
+The collection has 102 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -565,17 +554,55 @@ Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML,
 Thing of Shock and thisthat. Fame admissions are exempt.
 
 Nor does the first-implementation route admit a token substitution of a
-collected language: a fixed bijection between command tokens (whitespace
+parent: a fixed bijection between command tokens (whitespace
 and comment conventions aside) under which every program behaves the same,
 both ways. An implementation of the original plus the renaming already
 implements it. Ook! (brainfuck) is the anchor and excludes Trivial
 brainfuck substitution as a family. A 2026-10-29 screen of 13 nearest
 pairs found none among collected languages, each refuted by a run
 counterexample (S\*bleq reads 0 at EOF where Subleq raises; Piet++ has 32
-commands to Piet's 17). Fame admissions are never excluded.
+commands to Piet's 17). Between two renamings the language with the older
+page is the original, whichever was admitted first. Fame admissions are
+never excluded. A parent, here and below, is a collected language or an
+older page the candidate's page cites; neither depends on the order of
+admission.
 
-First implementations must have a semantic constraint that changes how any
-algorithm in the language is built, read from the page, not from this
+Nor does it admit a translation of a parent: each command of either is a
+fixed expression in the other's commands, both ways, over the same data,
+so every program behaves the same once translated. Token substitution is
+the case of one command to one. The same data rules out re-encoding (brainfuck
+into Boolfuck, a byte as eight bits, is not one); a translation is shown by
+running each command's expression both ways, and without one the language is
+not a translation. It removed Yayimhere-like esolang II on 2026-12-27: its
+I/O "is exactly the same as Crazy J", and its basis and Crazy J's I and J
+each express exactly the terms that keep every argument (bracket
+abstraction over I, B, C and S, every compiled combinator reduced on
+variables). It excludes YASL, Methylmercury, Helo PkmnQ and Psychologist
+(Lazy K's I/O by reference; each basis builds S and K, Lazy K's builds
+any) and My cat predicted a rain of ash and dust (the I/O of a member whose
+page is 74 minutes older, and a complete basis, as that member's). No other member
+is one: each member's cited pages and its family's collected languages were
+read for a counterexample (notes/rejudge-derivative-20261227).
+
+Nor does it admit a superset or subset of a parent: one
+where every program of either behaves the same in the other, unchanged or
+after renaming commands one to one. A subset already runs on its parent's
+interpreter. A superset's only constraints on every algorithm are its
+parent's, and inherited constraints do not count; this half needs a parent
+that can compute every Boolean function (Deadfish cannot; its superset ΙΧΘΥΣ
+gets its only branch by overflowing on purpose). A
+translation of one command into several is not a renaming (Befinde spells
+brainfuck's `+` as `*>&`). Fame admissions are exempt. The rule
+removed Dimensional on 2026-12-27: brainfuck runs in it with `>` as `>0` and
+`<` as `<0` (1,260 random programs, 0 differences). It excludes tag slop
+(Bitwise Cyclic Tag with `0` as `;` and `1x` as `?1 x`), and 2bfuc,
+Brainsmack, no fuck..., Brainfuck?, FastBrain, Brainfive and Brаinfuck
+(brainfuck). No other member is one: 107 languages' XOR and OR programs run
+in every member, and the renamed half read from each model; no member is a
+superset or subset of a page it cites.
+
+First implementations must have a semantic constraint of their own that changes
+how any algorithm in the language is built, read from the page, not from this
 repo's generator. Trace a worked example. Blindfolded Arithmetic qualifies
 because its fixed cycle forces termination to be encoded as a zero divisor;
 so do minimal models (IEBEL's one compare-load-or-jump instruction, Minsky
@@ -583,7 +610,14 @@ Swap's two counters, Kiss's combinators) and models without general control
 or data (CreativeScript v2 has no jump, Forbin only bits). Conventional
 variables, arithmetic and control flow fail however they are spelled:
 Freestajlo's if/while stack, Grapheme's letter commands, BracketOnly's
-bracket-counted calls. Example size is not an admission threshold. This rule
+bracket-counted calls. Control that can travel only through space is a
+constraint of its own: where the pointer moves cell to cell and every branch
+and loop is a path laid in a plane, with no jump by name, number or offset,
+building an algorithm means routing it. Line qualifies so (brainfuck's tape,
+its flowchart drawn as curves and junctions); Alight does not, because its
+arithmetic and lists compute any table in a straight line that routes
+nothing, and a plane inherited from a cited page is not the language's own.
+Example size is not an admission threshold. This rule
 applies retroactively and exempts fame admissions. This reading replaced a
 generator-level one on 2026-12-03, readmitting IEBEL, Minsky Swap, Forbin and
 CreativeScript v2.
@@ -604,9 +638,12 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | Ground | Languages |
 |---|---|
 | route | Dig, 123, BF-PDA, BIO, Jaune, NoComment, Sophie, Funge-98, Emmental, Prelude, LOLCODE, Brainloller, Braincopter, Turing Paint, Befunk, Factor, Polynomial, Piet++, Tiangou, HuePrism |
-| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat; deferred: 大白话, BOOMOP, Semqain |
-| conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
+| spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports, AddSubJump, Aprknia, ArrowQueue, Ascenic, Balik, Bytemap, Codesick, Crement, CV(N)(C), Fackward, Flowchart, GridScript, Home Row, Movesum, NOR machine, NQ, Object disoriented, Pd.NA, Pointless, Rubic, SStack, Streetcode, StrML, Thing of Shock, thisthat, ZTOALC L; deferred: 大白话, BOOMOP, Semqain |
+| conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ, Fargo, Algebraic Programming Language, kxgxyo, Q-BAL, Nybbleist |
+| inherited semantics | Super SNUSP (SNUSP), Painfuck (brainfuck) |
 | token substitution | Trivial brainfuck substitution |
+| superset | Dimensional (brainfuck) |
+| translation | Yayimhere-like esolang II (Crazy J) |
 | scaling | Vandevelo, %^2^-1, WII2D, Interprogck8, What!? |
 | no generator | Nopstacle (its blank and `#` spell no input embed) |
 
@@ -620,12 +657,6 @@ was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
 at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
-ZTOALC L left on 2026-09-17, when its lookup was a table placed by search,
-and returned on 2026-12-21 with an `O(T)` build, two sweeps of `jump if`
-corridors. Its table is on a dense walk again since 2026-12-23, by
-[a rule](proofs/ztoalc-l-walk.md): evenly spaced slots on a log scale, visited
-in steps of p mod q, p/q just over log2(3/2), repeat no line and take `O(L)`
-lines for L commands.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. HuePrism's page has linked its author's implementation since its
 first revision (122623, 2024-01-29; the repository is gone by 2026-12-24),
@@ -660,8 +691,13 @@ cutwidth W and depth d has at most (2dW)^W nodes, and at most W of a walk's
 pieces between events end at distinct lines over any cut, where
 W <= 257 * 256 * 259^256. A counting sketch built on them says most tables of
 more than n0 = O(W log W) inputs have no program at all. Its depth bound
-fails: once a residual stops depending on its next input, read-free passes
-can follow without limit (AND at n = 2: 8 passes). Even if it is repaired,
+failed as first stated, because once a residual stops depending on its next
+input, read-free passes can follow without limit (AND at n = 2: 8 passes).
+It holds in repaired form: a run of read-free passes walks one forward macro
+leg, read points strictly increase, and there are at most n + 1 read-free
+phases for every table, so the event depth is O(n^2) (2026-12-27, sketch; checked
+pass by pass on 1,008 rows, with two mutants, notes/scaling-removed/interprogck8/phases.py).
+Steps for reads inside a call and capture-block variants are not written out. Even so,
 n0 sits so far above anything buildable that the removal rests on the
 construction's 40. What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
@@ -685,7 +721,7 @@ and an input cell read twice repeats position and heading, so the run loops.
 The `(#, |)` and `(#, @)` input pairs keep `O(n)` control states too: a cell
 is crossed in at most four headings, and every 1-exit of a far `@` lands above
 its input cell (2026-12-26).
-A program is therefore a read-once branching program, one node per input, in
+With a one-cell input pair, a program is therefore a read-once branching program, one node per input, in
 a fixed order, with op strings on its edges; the accumulator carries all
 state. A string of L ops with H halvings is nondecreasing on x >= 4L*2^H
 (every string of up to 7 ops, 97,655; a bound of 2^H fails 2,348). Reads

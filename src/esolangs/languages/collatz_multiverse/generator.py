@@ -9,9 +9,10 @@ share a weight, so the lines are the sums and not the rows.
 A table few states answer (:mod:`esolangs.generation.machine`) is walked in a
 loop (loops.py; n=12 two adjacent ones: 760 chars, 2026-12-26).  From five
 essential inputs cells of plain bits, spelled as ``a q + b`` from any constants,
-race too (quotients.py).  A constant table reads every input and prints one constant,
-deriving its ASCII byte by signed halving with odd precursors.  The shortest
-program wins.
+race too (quotients.py); up to eight, one cell whose constants are named after the
+setup, so they are worth more a digit (random n=8: 0.868).  A constant table reads
+every input and prints one constant, deriving its ASCII byte by signed halving with
+odd precursors.  The shortest program wins.
 
 Under a width request the cells have a cursor instead, as an index may not then
 spell ``lineNumber`` (:func:`_cm_narrow_table`).
@@ -42,7 +43,7 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.collatz_multiverse._constants import _PAD, _cm_constants
 from esolangs.languages.collatz_multiverse.loops import looped_walk
-from esolangs.languages.collatz_multiverse.quotients import quotient_cells
+from esolangs.languages.collatz_multiverse.quotients import pooled_cell, quotient_cells
 from esolangs.runtime._program import Program
 
 __all__ = ["balance_collatz_multiverse", "collatz_multiverse"]
@@ -206,7 +207,11 @@ def _numbered(truth_table: str, n: int) -> list[str]:
     inputs = essential_inputs(truth_table, n)
     # At four inputs the table by row wins.
     if len(inputs) >= 5:
-        programs.append(quotient_cells(read_at(truth_table, inputs, n), n, inputs))
+        rows = read_at(truth_table, inputs, n)
+        programs.append(quotient_cells(rows, n, inputs))
+        # Under 512 rows the table is one cell: its constants follow the setup.
+        if len(inputs) <= 8:
+            programs.append(pooled_cell(rows, n, inputs))
     return programs
 
 

@@ -10,15 +10,18 @@ Every input is read once and in order, and a character other than ``0`` or
     ^:std::io=z;s:x,y=u(z::next(),x,y);u:"0",x,_=x:"1",_,x=x;
     main:=z::debug s(s(0,0),s(0,1));
 
-From four essential inputs literals of six answers a byte, nested in the same
-selectors, race the tree (:func:`packed`).  A table that few states answer
-(:mod:`esolangs.generation.machine`) passes a state through one transition an
-input (:func:`_walk`; n=12 two adjacent ones: 144 chars against 356,
-2026-12-26).
+From four essential inputs literals of six answers a character, or seven
+where Latin-1 letters spell a seventh, nested in the same selectors, race the
+tree (:func:`packed`; random n=14 0.887 of the size at seven, 2026-12-27).
+One loop that reads an input a pass and halves the literal races them
+(:func:`looped`; random n=10 0.883, 2026-12-27).
+A table that few states answer (:mod:`esolangs.generation.machine`) passes a
+state through one transition an input (:func:`_walk`; n=12 two adjacent
+ones: 144 chars against 356, 2026-12-26).
 
 Size:
     O(T) text: the packed lookup caps the tree;
-    n=8 constant zero: 97 chars; n=4 parity: 108 chars, n=10 random 1847: 530 chars.
+    n=8 constant zero: 97 chars; n=4 parity: 108 chars, n=10 random 1847: 468 chars.
 """
 
 from collections import Counter
@@ -32,7 +35,13 @@ from esolangs.generation.projection import essential_inputs
 from esolangs.generation.reflow import balance_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.bleh.packed import LETTERS, assemble, block_bits, packed
+from esolangs.languages.bleh.packed import (
+    LETTERS,
+    assemble,
+    block_bits,
+    looped,
+    packed,
+)
 from esolangs.runtime._program import Program
 
 
@@ -92,6 +101,10 @@ def _name(index: int) -> str:
 #: Whether ``o`` spells an ignored input; its definition pays on some tables.
 _SKIPS = (False, True)
 
+#: Answers a literal character holds: seven saves from n=12, its decoder's 28
+#: characters cost below.
+_PER = (6, 7)
+
 
 def _tree(table: str, *, skips: bool) -> str:
     """Return nested selectors over the reduced diagram."""
@@ -126,10 +139,10 @@ def bleh(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _constant(n, bit)
     programs = [_tree(truth_table, skips=skips) for skips in _SKIPS]
-    if (lookup := packed(truth_table, n)) is not None:
-        programs.append(lookup)
+    programs += filter(None, (packed(truth_table, n, per=per) for per in _PER))
     if (found := machine(truth_table)) is not None:
         programs.append(_walk(found, n))
+    programs += filter(None, (looped(truth_table, n, per=per) for per in _PER))
     return min(programs, key=len)
 
 

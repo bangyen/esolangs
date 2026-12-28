@@ -31,10 +31,11 @@ def _backend() -> BackendDefinition:
 
 
 #: A run of digits may come from several macros: no break falls between them, or
-#: at either end of their bodies.
+#: at either end of their bodies.  A place's letter (``a-l``, ``q-x``) spells
+#: digits too.
 WORDS = (
-    r"@(?:S|p[0-9]+|[mn]?0*)\([^()]*\)"
-    r"|(?:[0-9%]*!(?:S|[mn]?(?:0+|%))(?: ?:[^;()]*;| [0-9%])?)+"
+    r"@(?:S|p[0-9]+|[mn]?0*|R?[mn]?[a-lq-x])\([^()]*\)"
+    r"|(?:[0-9%]*!(?:S|R?[mn]?(?:0+|%|[a-lq-x]))(?: ?:[^;()]*;| [0-9%])?)+"
     r"|![A-Za-z0-9]+ ?:[^;()]*;|[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]"
 )
 

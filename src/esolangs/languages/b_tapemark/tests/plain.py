@@ -50,4 +50,5 @@ ROUTES = {
     "four rows a cell": ("in_place._quads", None),
     "stack in two columns": ("in_place._COLUMNS", 1),
     "state walk": ("walks", ()),
+    "pipe loop": ("pipe_loops", ()),
 }

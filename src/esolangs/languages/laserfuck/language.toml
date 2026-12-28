@@ -18,25 +18,25 @@ admitted = 2022-06-10T10:23:41-04:00
 bf_derivative = true
 
 [catalogue]
-folding_ignored_read = "projection drops the input from the table, leaving one skipped read; the grid pads every row, so its column costs a character a row: 55 chars at n=8, 109 at most at n=9 and 46 at n=10, where a real input costs 45, 446 and 965"
+folding_ignored_read = "projection drops the input from the table, leaving one skipped read. Dense tables, as test_boolean_canonical_catalogue measures (dense(n-1) lifted at input 0, 3 or n-1, less dense(n-1)): -446, -449 and -537 chars at n=8, where the chunks replace the n=7 lookup and a real input costs -462; -10, 160 and 20 at n=9 against 285; 21, 14 and 20 at n=10 against 567; a middle input costs up to 341 at n=9 and 296 at n=10 (2026-12-27)"
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the pruned tree races a lookup by a weighted sum of the inputs, few sums or the row number; from eight inputs a chunk of answers written as run lengths, which the index counts off, races both"
+qualification = "the pruned tree races a lookup by a weighted sum of the inputs, few sums or the row number; from eight inputs a chunk of answers written as run lengths, which the index counts off, races both. Last, where a table of m sums has m^2 at most 4T, a lookup reads every input into one cell, rings it into an accumulator with its weight, takes the characters' 48s off by one multiply ring, and walks the accumulator along a table of answers spaced by preset -1s, O(m^2) steps"
 
 [generator_sizes]
-"0000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 2436, "1" = 2436, "32" = 2441, "63" = 2465 }, source_units = 698 }
-"00000000000000000000000000000001" = { commands_by_row = { "0" = 2144, "1" = 2144, "16" = 2149, "31" = 2168 }, source_units = 532 }
-"00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
-"00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
-"00110110" = { commands_by_row = { "0" = 278, "1" = 274, "2" = 282, "3" = 278, "4" = 274, "5" = 270, "6" = 278, "7" = 274 }, source_units = 346 }
+"0000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 5068, "1" = 5130, "32" = 5130, "63" = 5710 }, source_units = 292 }
+"00000000000000000000000000000001" = { commands_by_row = { "0" = 4273, "1" = 4335, "16" = 4335, "31" = 4763 }, source_units = 252 }
+"00000001" = { commands_by_row = { "0" = 2633, "1" = 2695, "2" = 2695, "3" = 2775, "4" = 2695, "5" = 2775, "6" = 2775, "7" = 2873 }, source_units = 204 }
+"00001100" = { commands_by_row = { "0" = 1839, "1" = 1847, "2" = 1919, "3" = 1927, "4" = 1805, "5" = 1813, "6" = 1867, "7" = 1875 }, source_units = 156 }
+"00110110" = { commands_by_row = { "0" = 2306, "1" = 2404, "2" = 2208, "3" = 2270, "4" = 2404, "5" = 2520, "6" = 2270, "7" = 2350 }, source_units = 160 }
 "0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 691, "1" = 687, "32" = 661, "63" = 717 }, source_units = 874 }
-"0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
-"01101001" = { commands_by_row = { "0" = 278, "1" = 274, "2" = 282, "3" = 278, "4" = 274, "5" = 270, "6" = 278, "7" = 274 }, source_units = 346 }
-"0110100110010110" = { commands_by_row = { "0" = 363, "1" = 359, "2" = 367, "3" = 363, "4" = 359, "5" = 355, "6" = 363, "7" = 359, "8" = 367, "9" = 363, "10" = 371, "11" = 367, "12" = 363, "13" = 359, "14" = 367, "15" = 363 }, source_units = 450 }
+"0110" = { commands_by_row = { "0" = 1449, "1" = 1529, "2" = 1415, "3" = 1477 }, source_units = 154 }
+"01101001" = { commands_by_row = { "0" = 2353, "1" = 2433, "2" = 2319, "3" = 2381, "4" = 2433, "5" = 2531, "6" = 2381, "7" = 2461 }, source_units = 198 }
+"0110100110010110" = { commands_by_row = { "0" = 2893, "1" = 2991, "2" = 2841, "3" = 2921, "4" = 2991, "5" = 3107, "6" = 2921, "7" = 3019, "8" = 2841, "9" = 2921, "10" = 2807, "11" = 2869, "12" = 2921, "13" = 3019, "14" = 2869, "15" = 2949 }, source_units = 184 }
 "11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 1064, "1" = 1060, "64" = 1158, "127" = 1090 }, source_units = 1322 }
-"1101001101101101" = { commands_by_row = { "0" = 383, "1" = 379, "2" = 387, "3" = 383, "4" = 379, "5" = 375, "6" = 383, "7" = 379, "8" = 387, "9" = 383, "10" = 391, "11" = 387, "12" = 383, "13" = 379, "14" = 387, "15" = 383 }, source_units = 472 }
-"11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
+"1101001101101101" = { commands_by_row = { "0" = 3604, "1" = 3738, "2" = 3434, "3" = 3532, "4" = 3878, "5" = 4048, "6" = 3636, "7" = 3770, "8" = 3434, "9" = 3532, "10" = 3336, "11" = 3398, "12" = 3636, "13" = 3770, "14" = 3466, "15" = 3564 }, source_units = 248 }
+"11111110" = { commands_by_row = { "0" = 2633, "1" = 2695, "2" = 2695, "3" = 2775, "4" = 2695, "5" = 2775, "6" = 2775, "7" = 2873 }, source_units = 205 }
 
 [ablations]
 archive_refs = [
@@ -63,14 +63,14 @@ archive_context = { audited = "2026-10-18" }
 [ablations.tree_race_20261203]
 kind = "measurement"
 witness = { arity = 6, rule = "and" }
-source = { value = 728, unit = "cells" }
+source = { value = 375, unit = "cells" }
 seed = 2
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "The tree races the lookups by area and is built only when rows*(2n+1) is below theirs, so generation stays O(T). It keeps AND through n=6 (728 cells); from n=7 a sum decides it."
+notes = "The tree races the lookups by area and is built only when rows*(2n+1) is below theirs, so generation stays O(T). Among those it keeps AND through n=6 (728 cells); from n=7 a sum decides it. The accumulator lookup, raced last, now takes AND at n=6 to 375 cells ([ablations.accumulator_lookup_20261227])."
 
 [ablations.run_lengths_20261225]
 kind = "measurement"
@@ -98,6 +98,33 @@ scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 notes = "Two changes to the run lengths. Every odd chunk's text comes back on the row above, so C chunks take C text rows, not C+1, and the last reader enters the strip on its own row; a reader that ends heading right keeps the old layout. Then the fixed code races, at splits shifted by up to two inputs, the codes of 4, 5, 6, 7, 8, 10 and 12 lengths ranked for the table: each splits its runs at the least cost, and three rounds rank the lengths by use, the commonest nearest the bias. Stacking alone is 0.970 over the 36 benchmark tables at n=8, 10 and 12 and 0.900 on the 48 random tables at n=8; the ranked codes on top of it 0.899 on the 36 (19 shorter, none longer) and 0.978 at n=8; both 0.872 (21 shorter) and 0.880, 0.936, 0.975 and 0.955 at n=8, 10, 12 and 14; none longer on constant or ignored-input tables at n=5 to 12 (notes/size-round-4/laserfuck/ship). The inputs ignored past the last kept one are now read and their cell cleared before the decoder: the run lengths had left them unread, and won so on the ignored-last tables at n=10 and 12 (1,452 and 3,024 cells, now 1,353 and 2,898). Generation at n=14 takes about 1 s, from 0.05."
+
+[ablations.accumulator_lookup_20261227]
+kind = "measurement"
+witness = { arity = 16, rule = "and" }
+source = { value = 702, unit = "cells" }
+seed = 2
+budget = 30
+band = "fast"
+rows = [0, 1, 32767, 65534, 65535]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+notes = "Raced after the other routes, ties keeping them: every input is read into one cell R and a ring adds it to the accumulator A with its weight (A += w*c, c 48 or 49); one multiply ring at a fixed list of round sizes takes 48*sum(w)+low off A, and a nested ring walks A along a table of answers in odd cells, the even cells preset to -1 as the count's decrement. Every written cell but the answer ends negative. The weighted lookup spent about 49 '-' an input taking '0' to 0 (418 of parity n=8's 638 cells). Served where m sums have m^2 <= 4T, so the walk's O(m^2) steps stay linear. Off, the witness is 1,860 cells (1,764 chars). The 12 benchmark tables at n=8, 10, 12: 0.747, 15 shorter, none longer (parity and div3 0.32-0.35, majority 0.40-0.46); random tables 1.000 at n=8, 10, 12; constant and ignored-input tables at n=5 to 12 none longer (notes/size-round-14/laserfuck)."
+
+[ablations.ringed_reader_20261227]
+kind = "replay"
+baseline_revision = "343816959da8ce87dae289c3158c5e0cba05f530"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1056, after = 948, unit = "cells" }
+seed = 2
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-27
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+notes = "The run lengths' reader took the 48 of '0' off each input as 48 '-' in a row, 30 on its way out and 18 back, so a reader was about 34 columns wide. Now the doubling ring empties the number cell, a run of eight '+' sets it to 8, and a ring two rows down takes 6 a lap off the input: 23 columns a reader, and the layout moves left (the turn down 32 -> 21 columns past the reader). Random tables 0.840 at n=8 (48 of 48 shorter), 0.998 at n=10, 1.000 at n=12 and 14; the 12 benchmark tables at n=8, 10 and 12 0.977 (9 shorter, none longer); none longer on constant or ignored-input tables at n=5 to 12. Taking 40 or 42 off instead fails every row of two random n=8 tables, and taking 47 off in the chunk inputs' readers alone fails 448 of 512. Steps per input rise by a constant (an 8-lap ring for 48 steps), so steps stay linear (notes/size-round-23/laserfuck)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -147,7 +174,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1741
+size = 1727
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -155,7 +182,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 1764
+size = 528
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -163,7 +190,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 854
+size = 343
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"

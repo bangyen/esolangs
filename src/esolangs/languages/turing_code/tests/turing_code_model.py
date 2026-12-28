@@ -1,4 +1,4 @@
-"""Model Turing Code from https://esolangs.org/wiki/Turing_code (204341).
+"""Model Turing Code from https://esolangs.org/wiki/Turing_Code (204341).
 
 A blind reader's copy (2026-12-10), written from the page alone, DTM only.
 Five of our Decisions are built in, each marked where it acts:

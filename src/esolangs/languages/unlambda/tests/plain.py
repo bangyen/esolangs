@@ -21,5 +21,6 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", _every_input),
     "weighted sums": ("signed_lookups", []),
     "quad list": ("_quad_list", ...),
+    "looped index": ("_looped_index", None),
     "state walk": ("machine", None),
 }
