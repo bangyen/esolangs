@@ -19,7 +19,7 @@ qualification = "a node pushes its two child functions and B? invokes one; a lea
 "0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 10, "3" = 10 }, source_units = 13 }
 "01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 10, "7" = 10 }, source_units = 31 }
 "0110100110010110" = { commands_by_row = { "0" = 144, "1" = 144, "2" = 144, "3" = 144, "4" = 144, "5" = 144, "6" = 144, "7" = 144, "8" = 144, "9" = 144, "10" = 144, "11" = 144, "12" = 144, "13" = 144, "14" = 144, "15" = 144 }, source_units = 52 }
-"1101001101101101" = { commands_by_row = { "0" = 51, "1" = 51, "2" = 51, "3" = 51, "4" = 61, "5" = 61, "6" = 61, "7" = 61, "8" = 71, "9" = 71, "10" = 71, "11" = 71, "12" = 81, "13" = 81, "14" = 81, "15" = 81 }, source_units = 63 }
+"1101001101101101" = { commands_by_row = { "0" = 50, "1" = 50, "2" = 50, "3" = 50, "4" = 60, "5" = 60, "6" = 60, "7" = 60, "8" = 70, "9" = 70, "10" = 70, "11" = 70, "12" = 80, "13" = 80, "14" = 80, "15" = 80 }, source_units = 62 }
 "11111110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 27 }
 
 [ablations]
@@ -45,7 +45,7 @@ archive_context = { audited = "2026-10-20" }
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9757, after = 2726, unit = "chars" }
+source = { before = 9757, after = 2725, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -58,7 +58,7 @@ notes = "128 rows were one number, 2.4 characters a row. A stack holds a number 
 kind = "replay"
 baseline_revision = "a121c84108f7e08e5a5fbc1a0a2e1efd33326aa7"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4174, after = 2726, unit = "chars" }
+source = { before = 4174, after = 2725, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
@@ -70,7 +70,7 @@ notes = "A number held two rows, a copy of the one before with c, / or both. It 
 [ablations.relative_words_20261227]
 kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 2726, unit = "chars" }
+source = { value = 2725, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 budget = 30
 band = "fast"
@@ -78,6 +78,19 @@ scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.one_i.generator:one_i_request"
 notes = "A stacked number may build on the one before: a copy, then up to three of icle/+*^: (820 fixed words, shortest first), the first whose value the unchanged decoder reads as the next four rows, if shorter than that pattern's shortest self-contained word (16 found once to length 5). Every value is held 0.04 clear of a sign change of w^w and off log's branch cut. Raced after the shipped routes, ties keep shipped. About 2.4 characters a four against 3.25. Random tables: 0.869 at n=8, 0.842 at n=10, 0.828 at n=12, 0.829 at n=14; the 12 tables at n=8, 10, 12 0.957 (12 of 36 shorter, none longer); benchmark tables at n=5..12 none longer. n=10 random 1847: 876 -> 731; n=12 3,281 -> 2,726. Every relative word stripped of its copy fails 2,773 of the 4,096 rows of an n=12 random table."
+
+[ablations.sign_by_doubling_20261228]
+kind = "replay"
+baseline_revision = "49de7cc938111be00f2e036961c046cd04f6d518"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2726, after = 2725, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.one_i.generator:one_i_request"
+notes = "The stack's decoder read s = -2 Im w^w against a pushed 0, iic+>; it reads s < 2s, ::+<, the same test a character shorter, as doubling a float is exact and s stays finite (values whose |w^w| passes 1e300 are refused). A base change: on random n=8..14, the 12 tables n=5..14 and the guard set n=5..12 no program is longer, and every stacked program is a character shorter. A 1e-12 perturbation of every float value flips no answer. n=10 random 1847: 731 -> 730."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -107,7 +120,7 @@ construction = "esolangs.languages.one_i.generator:one_i_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 731
+size = 730
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_i.generator:one_i_request"
