@@ -285,8 +285,7 @@ def bruijndejx(truth_table: str) -> str:
         if kept:
             texts += [_list(table, reads, run) for run in _RUNS]
             texts += map(_counted, signed_sums(weighed))
-    if n:
-        texts += filter(None, [_walk(truth_table)])
+    texts += filter(None, [_walk(truth_table)])
     shipped = min(map(_implicit_dots, texts), key=len)
     for route in (_blocks, _halves):
         found = route(truth_table)
