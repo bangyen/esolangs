@@ -81,7 +81,10 @@ def plain(table: str) -> str:
         text, depth, _, _ = mingled(parts)
         return f"{text}~:{number}", depth + 1, None, None
 
-    statements += [f"READ OUT {pick(table, len(sizes))[0]}", "GIVE UP"]
+    # The answer mingled with #2 is IV or VI, one width.
+    text, depth, _, _ = pick(table, len(sizes))
+    quote = "'\""[depth % 2] if depth else ""
+    statements += [f"READ OUT {quote}{text}{quote}$#2", "GIVE UP"]
     # A fifth must be polite.
     polite = -(-len(statements) // 5)
     return "\n".join(

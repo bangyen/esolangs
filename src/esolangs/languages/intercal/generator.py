@@ -15,11 +15,14 @@ holds the moves (:func:`_walked`).
 
 Size:
     O(T) for dense tables;
-    n=8 zero: 129 chars; n=10 parity: 104 chars,
-    n=10 random 1847: 898 chars.
+    n=8 zero: 129 chars; n=10 parity: 107 chars,
+    n=10 random 1847: 903 chars.
 
 Decisions:
     Inputs remain in physical order.
+    READ OUT shows the answer mingled with ``#2``: ``IV`` for 0 and ``VI`` for
+    1, one width, where ``_`` and ``I`` were not; a constant writes ``#4`` or
+    ``#6``, the rest pay 3 to 5 characters.
     Three statements have one polite, the least of the page's 1/3 to 1/5.
     ``balance=True`` packs short statements into shared rows
     ([ablations.balance_packed_rows]).
@@ -48,6 +51,9 @@ from esolangs.languages.intercal import descriptor
 _MESH = "#"
 _WIDE = (_MESH + descriptor.PAIR[0], _MESH + descriptor.PAIR[1])
 _INPUT = InputSlot(2, _WIDE)
+#: The answer ``a`` is shown as ``a$#2``, 4 or 6: ``IV`` and ``VI`` are one width,
+#: so the output's shape does not reveal it.  A constant table writes it whole.
+_SHOWN = {"0": 4, "1": 6}
 type _Statement = str | tuple[TemplateToken, ...]
 
 
@@ -64,7 +70,8 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (answer := constant_output(truth_table)) is not None:
         # [ablations.constant_table_audit_20261101]: all setters overwrite .1.
-        best = _polite([*[(".1 <- ", _INPUT)] * n, f"READ OUT #{answer}", "GIVE UP"])
+        shown = f"READ OUT #{_SHOWN[answer]}"
+        best = _polite([*[(".1 <- ", _INPUT)] * n, shown, "GIVE UP"])
     else:
         kept = essential_inputs(truth_table, n)
         table = read_at(truth_table, kept, n)
@@ -132,8 +139,9 @@ def _words(
     """
     groups = [kept[max(0, end - 5) : end] for end in range(len(kept), 0, -5)]
     statements, _ = _masked(n, groups, inline=False)
-    defined, text = _read(table, n, kept, groups, shared=shared)
-    return _polite([*statements, *defined, f"READ OUT {text}", "GIVE UP"])
+    defined, text, quote = _read(table, n, kept, groups, shared=shared)
+    shown = f"READ OUT {quote}{text}{quote}$#2"
+    return _polite([*statements, *defined, shown, "GIVE UP"])
 
 
 def _inlined(
@@ -151,11 +159,12 @@ def _inlined(
     if len(groups) < 2 or any(slot > last and slot not in kept for slot in range(n)):
         return None
     statements, masks = _masked(n, groups, inline=True)
-    defined, text = _read(table, n, kept, groups, shared=shared)
+    defined, text, quote = _read(table, n, kept, groups, shared=shared)
     tail = f"~:{len(groups)}"
     if not text.endswith(tail):
         return None
-    shown = ("READ OUT ", text.removesuffix(tail), "~", *_operand(masks[-1], None))
+    mask = _operand(masks[-1], quote)
+    shown = ("READ OUT ", quote, text.removesuffix(tail), "~", *mask, quote, "$#2")
     return _polite([*statements, *defined, shown, "GIVE UP"])
 
 
@@ -239,8 +248,8 @@ def _expression(mask: _Binary, quote: str | None) -> list[TemplateToken]:
 
 def _read(
     table: str, n: int, kept: Sequence[int], groups: _Groups, *, shared: bool
-) -> tuple[list[str], str]:
-    """Return the shared definitions and the select tree's text.
+) -> tuple[list[str], str, str]:
+    """Return the shared definitions, the select tree's text and its quote.
 
     ``groups[0]`` selects among the answers, each next group among those
     selects; a group's inputs are a number, the first the highest, and its
@@ -272,10 +281,11 @@ def _read(
             kids.setdefault(key[1:], [node] * (1 << len(group)))[key[0]] = node
         nodes = {key: _selected(below, level, built) for key, below in kids.items()}
     root = nodes[()]
+    quote = "'\""[root.depth % 2] if root.depth else ""
     if not shared:
-        return [], root.text
+        return [], root.text, quote
     names, defined = _shared(root, [*built.values()], n, len(groups))
-    return defined, root.spelled(names)
+    return defined, root.spelled(names), quote
 
 
 class _Node:
@@ -452,7 +462,7 @@ def _walked(found: Machine, n: int, kept: Sequence[int]) -> TemplateLayout:
     ]
     step = ('.1<-,1SUB".1$', _INPUT, '"')
     statements += [step if i in kept else (".2<-", _INPUT) for i in range(n)]
-    return _polite([*statements, 'READ OUT ".1~#1"', "GIVE UP"])
+    return _polite([*statements, 'READ OUT ".1~#1"$#2', "GIVE UP"])
 
 
 def _mingled(
@@ -504,7 +514,7 @@ def _counted(table: str, n: int, kept: Sequence[int]) -> TemplateLayout | None:
     return _polite(
         [
             (".1 <- ", *word),
-            f'READ OUT "#{int(answers[::-1], 2)}~\'?".1~.1"\'"',
+            f'READ OUT "#{int(answers[::-1], 2)}~\'?".1~.1"\'"$#2',
             "GIVE UP",
         ]
     )
