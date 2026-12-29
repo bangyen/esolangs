@@ -9,15 +9,15 @@ Input/output:
     its whole final state at halt: every tape cell in order, the pointer's
     cell in brackets, e.g. ``[0]01``.
 
+Errors:
+    ProgramError: Unbalanced brackets.
+
 Decisions:
     * The dump is the tape and pointer, the state the page leaves for output
       to be "decoded from".  A run that walks off the right end appends an
       empty ``[]`` past the last cell; one that walks off the left end leaves
       the pointer on cell 0.  Generated programs answer in cell 2, so each
       is at least three characters long.
-
-Errors:
-    ProgramError: Unbalanced brackets.
 """
 
 from __future__ import annotations
