@@ -24,17 +24,16 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 notes = "Row blocks decoded by the first inputs cost 1379 chars against 2369 unpacked (n=10 random 1847), 637 against 829 at n=8. One depth an arity: the most d with 2^d + d <= m - 4 for m inputs. The forward decision graph took 9554 chars and the string sweep 4572."
 
 [ablations.table_first_20261227]
-kind = "replay"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 637, after = 556, unit = "chars" }
+source = { value = 556, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
-baseline_revision = "53c77c8cbd21bb8c161cad2151e0e6b25ba21daf"
-notes = "A candidate puts the table first and the inputs after it. The head starts on the table; B walks right over erased inputs and the table and erases the input it meets, K or D sweeps left and turns on the blank left of the tape, and B meeting the blank after the last input enters C, which cleans leftward and halts where no rule matches. Erased cells are empty strings, so the marker, the end cell and the states R, P, Q and W go. 0.873 on the 48 random tables at n=8, all shorter; 0.972 on the 12 benchmark tables; none longer at n=5 to 14, and n=10 to 14 unchanged. One decode rule writing the wrong half breaks 34 of 256 rows; the true row's keep skipping the parity toggle breaks 217."
+notes = "A replay until 2026-12-29, against 637 chars without table first at 53c77c8cbd21bb8c161cad2151e0e6b25ba21daf; that revision prints [] and [1], which the [3] and [4] reading refuses, so the figure stands measured. A candidate puts the table first and the inputs after it. The head starts on the table; B walks right over erased inputs and the table and erases the input it meets, K or D sweeps left and turns on the blank left of the tape, and B meeting the blank after the last input enters C, which cleans leftward and halts where no rule matches. Erased cells are empty strings, so the marker, the end cell and the states R, P, Q and W go. 0.873 on the 48 random tables at n=8, all shorter; 0.972 on the 12 benchmark tables; none longer at n=5 to 14, and n=10 to 14 unchanged. One decode rule writing the wrong half breaks 34 of 256 rows; the true row's keep skipping the parity toggle breaks 217."
 
 [audits]
 blind_reimplementation = 2026-12-02

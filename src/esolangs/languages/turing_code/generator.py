@@ -4,8 +4,10 @@ The tape is the inputs (``1`` or ``2``), the marker ``""``, the table and
 the end ``"e"``.  ``R`` reads and erases the leftmost unread input; ``P``
 or ``Q`` carries its bit right past the marker into ``K`` (bit 0) or
 ``D`` (bit 1), which sweep the table to ``"e"``; ``B`` and ``W`` walk back
-to the next input.  When ``R`` meets the marker, ``C`` erases the marker,
-the end and a surviving false, so the tape prints ``[1]`` or ``[]``.
+to the next input.  When ``R`` meets the marker, ``C`` erases the marker
+and the end and writes 3 over a surviving false or 4 over a true, so the
+tape prints ``[3]`` or ``[4]``: every route's answers, nonzero since the
+printed tape drops its blank ends, and one width so its shape tells nothing.
 
 A cell holds one block of ``2^d`` rows, numbered by hash-consed content:
 the first d inputs decode it, ``K`` keeping the half where that input is
@@ -64,6 +66,9 @@ _MARK, _END = '""', '"e"'
 #: Before an inessential input; only the input-side states see it.
 _SKIP = 3
 _TRUE = 1
+#: The cells the halted tape keeps for a 0 and a 1: nonzero, so the dump
+#: never drops them, and one digit each, so its shape is the same.
+_ANSWER = (3, 4)
 
 
 class _Blocks:
@@ -130,7 +135,10 @@ def _program(blocks: _Blocks, cells: list[int], depth: int, *, skips: bool) -> s
         keep.append(_rule(numbers[row], numbers[row], "R", "D"))
         drop.append(_rule(numbers[row], 0, "R", "K"))
     turn = _rule(_END, _END, "L", "B")
-    clean = [_rule(numbers[0], 0, "R", "C"), _rule(_TRUE, _TRUE, "R", "C")]
+    clean = [
+        _rule(numbers[0], _ANSWER[0], "R", "C"),
+        _rule(_TRUE, _ANSWER[1], "R", "C"),
+    ]
     rules = [
         _state(
             "R",
@@ -184,12 +192,14 @@ def _depth(m: int) -> int:
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (constant := constant_output(truth_table)) is not None:
+        # ``C`` erases the inputs and halts on the answer after them, which no
+        # rule reads.  Dropping the two optional newlines pays for that cell,
+        # so a constant 0 is no longer than when it printed ``[]``.
         erase = [_rule(1, 0, "R", "C"), _rule(2, 0, "R", "C")]
-        if constant == "1":
-            erase.append(_rule(0, _TRUE, "Z", "H"))
-        tail = "]\nset state C\n" + _state("C", erase)
-        inputs = [*(_INPUT, ",") * n][:-1]
-        return layout_fragments([_HEAD, *inputs, tail], char=TEMPLATE_CHAR)
+        tail = f"{_ANSWER[int(constant)]}]set state C\n" + _state("C", erase)
+        inputs = [*(_INPUT, ",") * n]
+        head = _HEAD.replace("\n", "")
+        return layout_fragments([head, *inputs, tail], char=TEMPLATE_CHAR)
     reads = readings(truth_table, n)
     layouts = [_looked_up(truth_table, used, n) for used in reads]
     layouts += [_table_first(truth_table, used, n) for used in reads]
@@ -224,9 +234,10 @@ def _table_first(truth_table: str, used: list[int], n: int) -> TemplateLayout:
     inputs (``""``) and the table and erases the input it meets; ``K`` or
     ``D`` sweeps left and turns on the blank 0 left of the tape.  ``B``
     meeting the blank after the last input enters ``C``, which cleans
-    leftward and halts where no rule matches.  So there is no marker, no
-    end cell and no ``R``, ``P``, ``Q`` or ``W``; numbers start at 3, past
-    the inputs' 1 and 2, or at 4 past the skip cell.
+    leftward, writing 3 or 4 over the surviving row, and halts where no rule
+    matches.  So there is no marker, no end cell and no ``R``, ``P``, ``Q``
+    or ``W``; numbers start at 3, past the inputs' 1 and 2, or at 4 past the
+    skip cell.
     """
     m = len(used)
     blocks = _Blocks()
@@ -275,8 +286,8 @@ def _table_first(truth_table: str, used: list[int], n: int) -> TemplateLayout:
             "C",
             [
                 _rule(_MARK, 0, "L", "C"),
-                _rule(numbers[0], 0, "L", "C"),
-                _rule(numbers[1], _TRUE, "L", "C"),
+                _rule(numbers[0], _ANSWER[0], "L", "C"),
+                _rule(numbers[1], _ANSWER[1], "L", "C"),
             ],
         ),
     ]
@@ -301,8 +312,8 @@ def _names() -> Iterator[str]:
 def _walk(rows: str) -> str | None:
     """Return the tape's end and a machine over the inputs, None past its cap.
 
-    A state erases an input and moves on; the last writes its answer on the
-    marker.
+    A state erases an input and moves on; the last writes its answer, 3 or 4,
+    on the marker.
     """
     if (found := machine(rows)) is None:
         return None
@@ -316,7 +327,7 @@ def _walk(rows: str) -> str | None:
             if to is not None
         ]
         if answer is not None:
-            body.append(_rule(_MARK, int(answer), "Z", "H"))
+            body.append(_rule(_MARK, _ANSWER[int(answer)], "Z", "H"))
         rules.append(_state(name, body))
     return f"{_MARK}]\nset state {names[0]}\n{''.join(rules)}"
 
