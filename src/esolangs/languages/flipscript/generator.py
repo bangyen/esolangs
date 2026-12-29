@@ -410,7 +410,8 @@ def _one_loop(truth_table: str, n: int) -> str | None:
         return None
     programs: list[str | None] = []
     kept = essential_inputs(truth_table, n)
-    for chosen in (list(range(n)), kept):
+    every = list(range(n))
+    for chosen in [every] if kept == every else [every, kept]:
         r = len(chosen)
         table = read_at(truth_table, chosen, n)
         programs += [
@@ -428,8 +429,6 @@ def _one_loop(truth_table: str, n: int) -> str | None:
         if r >= 5 and _splits(chosen, 4):
             moved = _first_inputs_last(table, r, 4)
             programs.append(_packed(moved, n, chosen, one_loop=True))
-        if chosen == kept:
-            break
     return min(filter(None, programs), key=len, default=None)
 
 
