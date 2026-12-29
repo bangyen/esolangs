@@ -271,6 +271,13 @@
     "line: return None #3",
 ]
 
+"very_logical_esolang/generator.py" = [
+    # past the tested arities: [x](x e) with x in e
+    "arm: if fun == \"I\": -> done.append(join(\"O\", arg))",
+    # past the tested arities: [x](x e) with x in e
+    "line: done.append(join(\"O\", arg))",
+]
+
 "vines/generator.py" = [
     "arm: for j in range(slant): -> _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
     "line: _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
