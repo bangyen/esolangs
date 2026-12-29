@@ -89,6 +89,11 @@
     "line: return _layout(truth_table).source",
 ]
 
+"nandypants/generator.py" = [
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if _FILL_LOOP: -> reads = min(builds, key=len)",
+]
+
 "qrain/generator.py" = [
     "arm: if weights[last] < 0: -> weights, table = tuple(-weight for weight in weights), table[::-1]",
     "line: weights, table = tuple(-weight for weight in weights), table[::-1]",

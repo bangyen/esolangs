@@ -134,31 +134,19 @@ def _truncated(counted: SignedSum) -> str | None:
     b cell, as the frozen pointer leaves a unknown.
     """
     weights, low, outs = counted
-    high = low + len(outs) - 1
     nonzero = [w for w in weights if w]
     if not nonzero:
         return None
-    up = nonzero[-1] > 0
+    # The last weight is above 0 (signed_sum weighs the last input first, up),
+    # so the last phase moves up, and past the last change a sum is dropped.
     k = len(nonzero)
-    while k and (nonzero[k - 1] > 0) == up:
+    while k and nonzero[k - 1] > 0:
         k -= 1
     earlier = nonzero[:k]
-    if up:
-        tail = outs[-1]
-        differs = [low + j for j, bit in enumerate(outs) if bit != tail]
-        if not differs:
-            return None
-        lo = low
-        hi = max(differs[-1], sum(w for w in earlier if w > 0), 0)
-    else:
-        tail = outs[0]
-        differs = [low + j for j, bit in enumerate(outs) if bit != tail]
-        if not differs:
-            return None
-        lo = min(differs[0], -sum(-w for w in earlier if w < 0), 0)
-        hi = high
-    if (lo, hi) == (low, high):
-        return None
+    tail = outs[-1]
+    differs = [low + j for j, bit in enumerate(outs) if bit != tail]
+    lo = low
+    hi = max(differs[-1], sum(w for w in earlier if w > 0), 0)
     kept = outs[lo - low : hi - low + 1]
     if tail == "1":
         kept = kept.translate(str.maketrans("01", "10"))
@@ -206,25 +194,19 @@ def _saturated(counted: SignedSum) -> str | None:
     change = [k for k in range(1, len(signs)) if signs[k] != signs[k - 1]]
     if len(change) > 1 or (change and not _TWO_PHASES):
         return None
-    right = signs[-1]  # the last phase moves right
+    # The last weight is above 0 (signed_sum weighs the last input first, up),
+    # so the last phase moves right.
     first = change[0] if change else 0  # phase 2 starts at nonzero[first]
     m1 = sum(abs(counted.weights[i]) for i in nonzero[:first])
     # Phase 1's far end is never tested: the shift comes before the next read.
     reach = m1 - abs(counted.weights[nonzero[first - 1]]) if change else 0
-    if pulse and right:
+    if pulse:
         t += 1  # the cells s <= E are 1
-    if right:  # cells s < t are 1 at positions <= 0: position = s - (t - 1)
-        shift = 1 - t
-        lo, hi = (-max(reach, m1 + t - 1), 0) if change else (shift, 0)
-        start = 0 if change else shift
-        direct = outs[0] == "1"
-    else:  # cells s >= t are 1 at positions >= 0: position = s - t
-        shift = -t
-        lo, hi = (0, max(reach, m1 - t)) if change else (0, shift)
-        start = 0 if change else shift
-        direct = outs[p] == "1"
-    if lo > hi:
-        return None
+    # Cells s < t are 1 at positions <= 0: position = s - (t - 1).
+    shift = 1 - t
+    lo, hi = (-max(reach, m1 + t - 1), 0) if change else (shift, 0)
+    start = 0 if change else shift
+    direct = outs[0] == "1"
     width = hi - lo + 1
 
     def move(a: int, b: int) -> str:
@@ -254,8 +236,7 @@ def _saturated(counted: SignedSum) -> str | None:
     head = "\\^v^" if direct else "v^\\<^v^"
     if pulse:
         # a = NAND(cell, NOT next cell): 0 only on the edge, then print it or not.
-        ahead, back = ("}", "{") if right else ("{", "}")
-        head = ahead + "vv" + back + "^" + ("<v^\\<^v^" if pulse == "1" else "\\<^v^")
+        head = "}vv{^" + ("<v^\\<^v^" if pulse == "1" else "\\<^v^")
     return reads + head + TAIL
 
 
