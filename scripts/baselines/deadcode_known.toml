@@ -50,17 +50,17 @@
 ]
 
 "boolfuck/generator.py" = [
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _CLEAR; scripts/plain_audit.py prices it
     "arm: if _CLEAR: -> cross = \"<[+\" + \">\" * (n + 2) + \"+\" + \"<\" * (n + 2) + \"]\"",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _READER; scripts/plain_audit.py prices it
     "arm: if _READER: -> entries = \"\".join(\"+>\" if entry == \"1\" else \">\" for entry in reversed(bits))",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _READER; scripts/plain_audit.py prices it
     "arm: if _READER: -> reads = \">+>\" + \",>,,,,,,,\" * n + \"<\" * (n + 1)",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _CLEAR; scripts/plain_audit.py prices it
     "line: cross = \"<[+\" + \">\" * (n + 2) + \"+\" + \"<\" * (n + 2) + \"]\"",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _READER; scripts/plain_audit.py prices it
     "line: reads = \">+>\" + \",>,,,,,,,\" * n + \"<\" * (n + 1)",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _CLEAR; scripts/plain_audit.py prices it
     "line: shift = \">\" + \">\".join([\"[+<+>]\"] * (n + 1))",
 ]
 
@@ -183,14 +183,14 @@
 ]
 
 "nandypants/generator.py" = [
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _FILL_LOOP; scripts/plain_audit.py prices it
     "arm: if _FILL_LOOP: -> reads = min(builds, key=len)",
 ]
 
 "obrainfuck/generator.py" = [
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _SHARED_TAIL; scripts/plain_audit.py prices it
     "arm: if _SHARED_TAIL is None: -> return f\"{code}++>{reads.pop()}{read()}[-<->]{tail}{_DECODE}{_print()}\"",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _SHARED_TAIL; scripts/plain_audit.py prices it
     "line: return f\"{code}++>{reads.pop()}{read()}[-<->]{tail}{_DECODE}{_print()}\"",
 ]
 
@@ -206,33 +206,33 @@
 "six_five/generator.py" = [
     # guard: the last two live weights are not 2, 1
     "arm: if [weights[i] for i in live[-2:]] != [2, 1]: -> return \"\"",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _ADJACENT; scripts/plain_audit.py prices it
     "arm: if _ADJACENT: -> raced.append(_six_five_spaced(weights, table, book))",
     # past the tested arities: the walk runs out of labels
     "arm: if label + 3 > _SIX_FIVE_MAX_LABEL: -> return \"\"",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _MARK_LOOPS; scripts/plain_audit.py prices it
     "arm: if not _MARK_LOOPS: -> return 0",
     # guard: the last two live weights are not 2, 1
     "line: return \"\"",
     # past the tested arities: the walk runs out of labels
     "line: return \"\" #2",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _MARK_LOOPS; scripts/plain_audit.py prices it
     "line: return 0",
 ]
 
 "six_seven_tag/generator.py" = [
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _CHAIN; scripts/plain_audit.py prices it
     "arm: if _CHAIN: -> for idx in range(len(run) - 1, -1, -1):",
 ]
 
 "slashes/generator.py" = [
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
     "arm: if not _SHORT_ENTRIES: -> return \"qA\", \"qB\"",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
     "arm: if not _SHORT_ENTRIES: -> return _shared_plan(bits, (\"qA\", \"qB\"))",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
     "line: return \"qA\", \"qB\"",
-    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    # ablation off-path of the plain.py ROUTES switch _SHORT_ENTRIES; scripts/plain_audit.py prices it
     "line: return _shared_plan(bits, (\"qA\", \"qB\"))",
 ]
 
