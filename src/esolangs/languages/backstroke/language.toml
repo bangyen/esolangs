@@ -2,8 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [deep_arities]
-# The dense series steps where shared blocks drop out (2409 chars at n=10
-# with them, 7726 at n=12 and 28347 at n=14 without, a pair past the search
+# The dense series steps where shared blocks drop out (2407 chars at n=10
+# with them, 7724 at n=12 and 28345 at n=14 without, a pair past the search
 # cap), so the bump reads 4.95 at the default re-read (n=14) and settles past
 # it: the worst shape reads 3.90 re-read to n=16, and to n=18.
 linearity = 4
@@ -27,7 +27,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 155
+size = 151
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -36,7 +36,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2409
+size = 2407
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -81,19 +81,19 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 6, "4" = 7, "5" = 6, "6" = 6, "7" = 5 }, source_units = 93 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 5, "5" = 6, "6" = 5, "7" = 6 }, source_units = 93 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 8, "3" = 7, "4" = 7, "5" = 6, "6" = 7, "7" = 6 }, source_units = 117 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 5, "3" = 5 }, source_units = 73 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 8, "3" = 7, "4" = 7, "5" = 6, "6" = 7, "7" = 6 }, source_units = 105 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 8, "11" = 8, "12" = 9, "13" = 9, "14" = 8, "15" = 8 }, source_units = 155 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 8, "11" = 8, "12" = 9, "13" = 9, "14" = 8, "15" = 8 }, source_units = 190 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 6, "4" = 7, "5" = 6, "6" = 6, "7" = 5 }, source_units = 97 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 6, "4" = 7, "5" = 6, "6" = 6, "7" = 5 }, source_units = 91 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 5, "5" = 6, "6" = 5, "7" = 6 }, source_units = 91 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 8, "3" = 7, "4" = 7, "5" = 6, "6" = 7, "7" = 6 }, source_units = 111 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 5, "3" = 5 }, source_units = 69 }
+"01101001" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 8, "3" = 7, "4" = 7, "5" = 6, "6" = 7, "7" = 6 }, source_units = 101 }
+"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 8, "11" = 8, "12" = 9, "13" = 9, "14" = 8, "15" = 8 }, source_units = 151 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 8, "11" = 8, "12" = 9, "13" = 9, "14" = 8, "15" = 8 }, source_units = 182 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 6, "4" = 7, "5" = 6, "6" = 6, "7" = 5 }, source_units = 91 }
 
 [ablations.shared_subtables]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 104 }
-source = { value = 323, unit = "chars" }
+source = { value = 295, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -105,7 +105,7 @@ notes = "Canonical repeated-subtree rule: instructions move but never copy, so e
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2409 }
+source = { unit = "chars", value = 2407 }
 scale = 1
 budget = 30
 band = "fast"
@@ -113,74 +113,69 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 notes = "Blocks of two permutations over Fredkin-bool regions, a row's bits as b XOR a with b a bijection and a at most 2-to-1 (Euler-orientation split, O(L w) a block), make the source and generation O(T). Random 1847: n=10 13571 -> 7427 chars, n=16 583677 (packed, removed 6431921b0) -> 208741; generation 0.13 s at n=16, 2.2 s at n=20. Every row correct at n=1..9 on random, lone-one, parity, constant and ignored-input tables, every block width forced at n=1..8; a stored row with one bit flipped gets 64 of 256 rows wrong (control). Halving still ships through n=7. Scripts: notes/backstroke-linear/."
 
 [ablations.spare_cell_20261225]
-kind = "replay"
-baseline_revision = "8304dfb41987b13d22dc7cc1329fe9a326ebe0b0"
+kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 12344, after = 7726, unit = "chars" }
+source = { value = 7724, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "D1 held 2L bools, as a = f ^ b was only at most 2-to-1. Two bijections XOR to every f that XORs to 0 itself (Hall 1952), so one row's f is changed to fit and that row takes a spare cell, false at every bit, after both are XORed to make its a 0. D1 is L cells, and a block 34 indices for 49 at n=12, which step over the regions behind it. 0.727 on three random tables at n=12 and at n=14, 0.891 over the 12 benchmark tables, five of them shorter and none longer. The split is exact on all 256 f at w=2."
+notes = "A replay until 2026-12-29, against 12344 chars at 8304dfb41987b13d22dc7cc1329fe9a326ebe0b0; that revision writes a 1 as [(0) 1 2], which the [(0) 1] and [0 (1)] reading refuses, so the figure stands measured. D1 held 2L bools, as a = f ^ b was only at most 2-to-1. Two bijections XOR to every f that XORs to 0 itself (Hall 1952), so one row's f is changed to fit and that row takes a spare cell, false at every bit, after both are XORed to make its a 0. D1 is L cells, and a block 34 indices for 49 at n=12, which step over the regions behind it. 0.727 on three random tables at n=12 and at n=14, 0.891 over the 12 benchmark tables, five of them shorter and none longer. The split is exact on all 256 f at w=2."
 
 [ablations.routers_after_20261225]
-kind = "replay"
-baseline_revision = "a121c84108f7e08e5a5fbc1a0a2e1efd33326aa7"
+kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 8973, after = 7726, unit = "chars" }
+source = { value = 7724, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "Each router stands after what it picks from, not before. A block router had both twins list every block left, to bury half; now one swaps the halves, so the wanted one is next to it, and its twin [1 (0)] leaves them. D1 and D2 are pairs, so the J routers pick one in the same way, and a c router no longer lists the blocks. Stepping over the blocks first costs 189 characters at n=12. Of the 11.0% there, the c routers give 5.8, the block routers 4.0, the J routers 3.3 and the step takes 2.1. 0.890 on three random tables at n=12, 0.896 at n=14, 0.942 over the 12 benchmark tables, five of them shorter and none longer."
+notes = "A replay until 2026-12-29, against 8973 chars at a121c84108f7e08e5a5fbc1a0a2e1efd33326aa7; that revision writes a 1 as [(0) 1 2], which the [(0) 1] and [0 (1)] reading refuses, so the figure stands measured. Each router stands after what it picks from, not before. A block router had both twins list every block left, to bury half; now one swaps the halves, so the wanted one is next to it, and its twin [1 (0)] leaves them. D1 and D2 are pairs, so the J routers pick one in the same way, and a c router no longer lists the blocks. Stepping over the blocks first costs 189 characters at n=12. Of the 11.0% there, the c routers give 5.8, the block routers 4.0, the J routers 3.3 and the step takes 2.1. 0.890 on three random tables at n=12, 0.896 at n=14, 0.942 over the 12 benchmark tables, five of them shorter and none longer."
 
 [ablations.skip_slot_pair_20261228]
-kind = "replay"
-baseline_revision = "24bcbd0bfb75784f42e17f5b2388dcda09941e7a"
+kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1435, after = 1282, unit = "chars" }
+source = { value = 1280, unit = "chars" }
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "An input is [(0) 1] for 0 and [1 (0)] for 1, which moves itself over the next instruction, so the pointer skips it (page: the pointer follows a moving instruction, then moves right). One pair for every slot, table and n. A router a 0 runs moves the one a 1 runs behind itself, and a halving or rotating router needs no twin: the slot skips it. Base change: 0.909 on random n=8 and 0.864, 0.878, 0.899 over the 12 tables at n=8, 10, 12, all shorter; switched off, a guard program grows 55%. A fill that never skips gets 116 of 256 rows wrong on random n=8. Scripts: notes/size-round-29/backstroke/."
+notes = "A replay until 2026-12-29, against 1435 chars at 24bcbd0bfb75784f42e17f5b2388dcda09941e7a; that revision writes a 1 as [(0) 1 2], which the [(0) 1] and [0 (1)] reading refuses, so the figure stands measured. An input is [(0) 1] for 0 and [1 (0)] for 1, which moves itself over the next instruction, so the pointer skips it (page: the pointer follows a moving instruction, then moves right). One pair for every slot, table and n. A router a 0 runs moves the one a 1 runs behind itself, and a halving or rotating router needs no twin: the slot skips it. Base change: 0.909 on random n=8 and 0.864, 0.878, 0.899 over the 12 tables at n=8, 10, 12, all shorter; switched off, a guard program grows 55%. A fill that never skips gets 116 of 256 rows wrong on random n=8. Scripts: notes/size-round-29/backstroke/."
 
 [ablations.shared_blocks_20261228]
-kind = "replay"
-baseline_revision = "24bcbd0bfb75784f42e17f5b2388dcda09941e7a"
+kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2799, after = 2409, unit = "chars" }
+source = { value = 2407, unit = "chars" }
 rows = [0, 193, 604, 1023]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "Blocks 2v and 2v+1 keep their own D1 maps and share one D2 bijection b, so a group is two instructions of L+3 indices and one of L+1 for two of 2L+2. The shared b is searched only where the route would win: 16 fixed value orders capped at 3,000 nodes each, then a forward-checked exact backtrack capped at 5,000; a pair left unsolved leaves the route out. Raced: 0.939 on random n=10, 0.907 at n=12; switched off, a guard program grows 12.4% (select, n=11). A b with its low bit flipped gets 24 of 128 rows wrong at n=10. Scripts: notes/size-round-29/backstroke/."
+notes = "A replay until 2026-12-29, against 2799 chars at 24bcbd0bfb75784f42e17f5b2388dcda09941e7a; that revision writes a 1 as [(0) 1 2], which the [(0) 1] and [0 (1)] reading refuses, so the figure stands measured. Blocks 2v and 2v+1 keep their own D1 maps and share one D2 bijection b, so a group is two instructions of L+3 indices and one of L+1 for two of 2L+2. The shared b is searched only where the route would win: 16 fixed value orders capped at 3,000 nodes each, then a forward-checked exact backtrack capped at 5,000; a pair left unsolved leaves the route out. Raced: 0.939 on random n=10, 0.907 at n=12; switched off, a guard program grows 12.4% (select, n=11). A b with its low bit flipped gets 24 of 128 rows wrong at n=10. Scripts: notes/size-round-29/backstroke/."
 
 [ablations.three_answers_20261228]
-kind = "replay"
-baseline_revision = "24bcbd0bfb75784f42e17f5b2388dcda09941e7a"
+kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7986, after = 7726, unit = "chars" }
+source = { value = 7724, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-notes = "The block route ends on the answers 0, 1, 0, and the Fredkin bools are [2 (0) 1] in D1 and [1 (0)] in D2, three indices and two for four and three. Base change: 0.982 on random n=8, 0.992 over the 12 tables; switched off, a guard program grows 1.9%. Cutting the third answer gets 53 of 256 rows wrong on random n=8. Scripts: notes/size-round-29/backstroke/."
+notes = "A replay until 2026-12-29, against 7986 chars at 24bcbd0bfb75784f42e17f5b2388dcda09941e7a; that revision writes a 1 as [(0) 1 2], which the [(0) 1] and [0 (1)] reading refuses, so the figure stands measured. The block route ends on the answers 0, 1, 0, and the Fredkin bools are [2 (0) 1] in D1 and [1 (0)] in D2, three indices and two for four and three. Base change: 0.982 on random n=8, 0.992 over the 12 tables; switched off, a guard program grows 1.9%. Cutting the third answer gets 53 of 256 rows wrong on random n=8. Scripts: notes/size-round-29/backstroke/."
 
 [ablations.one_instruction_blocks_20261218]
 kind = "measurement"
 audited = 2026-12-18
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2409 }
+source = { unit = "chars", value = 2407 }
 scale = 1
 budget = 30
 band = "fast"

@@ -34,7 +34,7 @@ instruction pairs them up after the block has run (:func:`_interleave`).  A
 pair with no shared ``b`` found leaves the route out.
 
 Sums (:func:`_summed`): the answers follow the routers by a weighted sum of
-the inputs, 0 as ``[(0) 1]`` and 1 as ``[(0) 1 2]``; a router drops its
+the inputs, 0 as ``[(0) 1]`` and 1 as ``[0 (1)]``; a router drops its
 input's weight of them, and after n routers the first one left is the
 answer.  Few sums may decide the table, else the sum is the row number.
 Drops run on a 1 for a positive weight and on a 0 for a negative one; when
@@ -51,9 +51,9 @@ entry.
 
 Size:
     Blocks: one length per arity for every table reading all n inputs, O(T).
-    Sums: 2 or 3 instructions per input, entries of 7 or 9 characters.
+    Sums: 2 or 3 instructions per input, entries of 7 characters.
     Shared: two routers of 2k + 2 or 2k + 3 indices per subtable above k.
-    n=4 parity: 155 chars; n=10 random 1847: 2,409 chars.
+    n=4 parity: 151 chars; n=10 random 1847: 2,407 chars.
 """
 
 from __future__ import annotations

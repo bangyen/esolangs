@@ -14,8 +14,9 @@ from esolangs.runtime._definition import RuntimeSpec
 #: ``[1 (0)]`` for 1, which moves itself over the next instruction, so the
 #: pointer, following it, skips that one.
 PAIR = ("(0) 1", "1 (0)")
-#: Table entries: identities, inert when run.
-ZERO, ONE = "[(0) 1]", "[(0) 1 2]"
+#: Table entries: identities, inert when run, of one width; the bit is the
+#: marked element's place.
+ZERO, ONE = "[(0) 1]", "[0 (1)]"
 
 
 def _backend() -> BackendDefinition:
@@ -52,13 +53,13 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(\[\(0\) 1(?: 2)?\])(?: \[\(0\) 1(?: 2)?\])*\n?\Z",
-        answer_values=("[(0) 1]", "[(0) 1 2]"),
+        answer_pattern=r"(\[\(0\) 1\]|\[0 \(1\)\])(?: \[\(0\) 1\]| \[0 \(1\)\])*\n?\Z",
+        answer_values=("[(0) 1]", "[0 (1)]"),
         note="The page has no I/O; the final instructions are printed at exit, "
-        "and the first of their trailing run of [(0) 1] and [(0) 1 2] entries "
+        "and the first of their trailing run of [(0) 1] and [0 (1)] entries "
         "is the answer",
     ),
     example=Example(
-        expected="[(0) 1] [(0) 1 2] [3 (0) 1 2] [1 (0)] [1 (0)] [(0) 1] [(0) 1]\n"
+        expected="[(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] [(0) 1] [(0) 1]\n"
     ),
 )

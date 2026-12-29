@@ -9,7 +9,7 @@ def plain(table: str) -> str:
     The router moves the first ``half`` answers behind itself and leaves the
     later inputs in place, so the answers stand in reverse row order.  The
     first answer left after the last input is the row's: ``[(0) 1]`` is 0,
-    ``[(0) 1 2]`` 1.
+    ``[0 (1)]`` 1.
     """
     n = len(table).bit_length() - 1
     units = []
@@ -19,7 +19,7 @@ def plain(table: str) -> str:
         moved = [*range(1 + deeper, 1 + deeper + half), 0, *range(1, 1 + deeper)]
         drop = " ".join(str(at) if at else "(0)" for at in moved)
         units += [f"[{TEMPLATE_CHAR * 5}]", f"[{drop}]"]
-    units += ["[(0) 1 2]" if bit == "1" else "[(0) 1]" for bit in reversed(table)]
+    units += ["[0 (1)]" if bit == "1" else "[(0) 1]" for bit in reversed(table)]
     return " ".join(units)
 
 
