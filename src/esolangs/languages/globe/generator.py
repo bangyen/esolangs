@@ -150,6 +150,20 @@ def _mixed_index(row: int, n: int) -> int:
     return index
 
 
+def _mixed_order(m: int) -> list[int]:
+    """Return :func:`_mixed_index` of every row, in O(1) each.
+
+    The position is linear over GF(2) in the row, so a row's is its lowest
+    bit's XOR the rest's: :func:`_mixed_index` per row took O(m^2) each.
+    """
+    basis = [_mixed_index(1 << bit, m) for bit in range(m)]
+    order = [0] * (1 << m)
+    for row in range(1, 1 << m):
+        low = row & -row
+        order[row] = order[row ^ low] ^ basis[low.bit_length() - 1]
+    return order
+
+
 def _mixed(truth_table: str, n: int) -> TemplateLayout:
     """Halve the table by the parity of the inputs, each step mixing them.
 
@@ -164,8 +178,8 @@ def _mixed(truth_table: str, n: int) -> TemplateLayout:
     m = len(used)
     table = read_at(truth_table, used, n)
     rows = ["X"] * len(table)
-    for row, bit in enumerate(table):
-        rows[_mixed_index(row, m)] = "XY"[int(bit)]
+    for at, bit in zip(_mixed_order(m), table, strict=True):
+        rows[at] = "XY"[int(bit)]
     string, expanding = _packed("".join(rows))
     each, first = divmod(len(_ZERO), m - 1) if m > 1 else (0, len(_ZERO))
     rules = [*expanding, f"I0:S{'+' * first}", *_PREFIX_PARITY]
