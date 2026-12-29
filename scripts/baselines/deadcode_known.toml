@@ -378,6 +378,10 @@
     "line: return None #2",
     # guard: the bands do not fit the width
     "line: return None #3",
+    # guard: the row pages' detours do not fit their two bands
+    "arm: if not fits: -> return None",
+    # guard: the row pages' detours do not fit their two bands
+    "line: return None #4",
 ]
 
 "very_logical_esolang/generator.py" = [

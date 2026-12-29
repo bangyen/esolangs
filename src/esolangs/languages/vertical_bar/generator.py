@@ -22,7 +22,10 @@ inputs pick the one page of rows that is marked on cells set to the first input,
 three cells to four rows, and the others weigh their places in it (n=12 random
 171,720 -> 7,290 cells, 2026-12-26), or a page writes its rows and the other
 detours are packed into bands the grid's width (:func:`_banded`; n=8 random 1,168
--> 952 cells, 2026-12-26).
+-> 952 cells, 2026-12-26).  From seven inputs a page of 32 rows can be one
+grid row, climbed by one of two stems that step on each other's rows
+(:func:`_rowpages`; n=8 random 952 -> 840 cells, n=9 1,496 -> 1,400,
+2026-12-29).
 
 A decision tree folded square (:func:`_tree`) serves small tables, and balances
 the rows.
@@ -76,6 +79,8 @@ def _layout(truth_table: str) -> TemplateLayout:
             drawn.append(paged)
         if (banded := _banded(table, used, n)) is not None:
             drawn.append(banded)
+        if (rowpages := _rowpages(table, used, n)) is not None:
+            drawn.append(rowpages)
         if (walk := grid_walk(table, used, n, _INPUT)) is not None:
             drawn.append(layout_fragments(walk))
     return min(drawn, key=lambda layout: grid_rank(layout.source))
@@ -418,7 +423,11 @@ def _bands(items: Sequence[_Item], width: int) -> list[list[_Item]] | None:
 
 
 def _band(
-    items: Sequence[_Item], end: tuple[str, str], width: int, start: int, held: int
+    items: Sequence[tuple[object, str, str]],
+    end: tuple[str, str],
+    width: int,
+    start: int,
+    held: int,
 ) -> tuple[str, str]:
     """Lay ``items`` and ``end`` leftward from column ``start``, two rows.
 
@@ -500,6 +509,119 @@ def _band_grid(
         low = height - 1 - 2 * page
         put(low - 1, stem, "?0" + writes[:size] + "1?")
         put(low, stem + size + 3, "?" + writes[size:] + "1?<", -1)
+    lead, *rest = "\n".join(
+        ["".join(grid[0]), *("".join(row).rstrip() for row in grid[1:])]
+    ).split("$")
+    return layout_fragments(
+        (lead, *(token for text in rest for token in (_INPUT, text)))
+    )
+
+
+#: Detour code turned to read cells above the pointer, as :func:`_paged` turns it.
+_TURNED = str.maketrans("<>", "><")
+
+
+def _rowpages(table: str, used: Sequence[int], n: int) -> TemplateLayout | None:
+    """Write the one page of 32 rows the head's inputs pick, one grid row a page.
+
+    As :func:`_banded`, a strip and the next inputs pick a page, but each page
+    is a single row 70 wide, and its rows alternate two kinds, each climbed by a
+    stem of its own: one input picks the stem, and a kind's every other cell, a
+    ``<``, is the other stem's step.  A page writes its cells downward, so the
+    detours after it are turned.  Each kind leaves down one column, through a
+    ``0`` on the other kind's rows; the two columns meet on row 1, run a band
+    left between the strip and the stems, and one on rows 2 and 3.  None below
+    seven inputs, where the pages are not 32 rows, or where the detours do not
+    fit the two bands (from ten inputs).
+    """
+    if n < 7 or len(used) < n:
+        return None
+    front = n - 5
+    half = 1 << front - 1
+    width, height = 70, 4 + 2 * half
+    head = [
+        (("strip", w), *_text(_reads([w])))
+        for w in (half >> i for i in range(1, front))
+    ]
+    items = []
+    for w in (16, 8, 4, 2, 1):
+        top, low = _text(_reads([w]))
+        items.append((("page", w), top.translate(_TURNED), low.translate(_TURNED)))
+    head_top = "".join(top for _, top, _ in head)
+    # The stems: a is the A kind's, b the B kind's, which has the bottom row.
+    a = width - len(head_top) - 2
+    b = a - 2
+    # Band 1 runs from b - 4 to the strip's end, band 2 a whole row less the ending.
+    rooms = (b - 4 - (half + 2) + 1 - len(_BEND[0]), width - 2 - len(_ENDING[0]))
+    if rooms[0] < 0:
+        return None
+    bands: list[list[tuple[tuple[str, int], str, str]]] = [[], []]
+    for item in sorted(items, key=lambda item: -len(item[1])):
+        fits = [
+            band
+            for band, room in zip(bands, rooms, strict=True)
+            if sum(len(top) for _, top, _ in band) + len(item[1]) <= room
+        ]
+        if not fits:
+            return None
+        fits[0].append(item)
+    grid = [[" "] * width for _ in range(height)]
+    slots: list[tuple[int, int, tuple[str, int]]] = []
+
+    def put(
+        row: int,
+        column: int,
+        text: str,
+        step: int = 1,
+        at: Sequence[tuple[str, int]] = (),
+    ) -> None:
+        roles = iter(at)
+        for offset, char in enumerate(text):
+            cell = (column + step * offset) % width
+            if char == "$":
+                slots.append((row, cell, next(roles)))
+            if char != " ":
+                grid[row][cell] = char
+
+    strip = _writes("1" * (half - 1) + "0")
+    put(0, 0, strip[:half] + "1?")
+    put(1, half + 1, "?" + strip[half:], -1)
+    # The stem pick: a 1 climbs at a; a 0 writes the 1 that turns it at b.
+    put(1, -1, head_top + "$?1?", -1, [*(role for role, *_ in head), ("stem", 0)])
+    put(0, -1, "".join(low for *_, low in head), -1)
+    # B's stem steps first on row 0; the exits, a's at b - 1 and b's at b - 3, turn
+    # left on row 1, where a's 0 passes b's turn.
+    put(0, b, "<")
+    put(0, b - 1, "1 1", -1)
+    put(1, b - 1, "?0?", -1)
+    path, under = _band(bands[0], _BEND, width, b - 4, -1)
+    put(1, b - 4, path, -1, [role for role, *_ in bands[0]])
+    put(0, b - 4, under, -1)
+    start = b - 4 - len(path) + 1
+    ending = (_ENDING[0].translate(_TURNED), _ENDING[1].translate(_TURNED))
+    path, under = _band(bands[1], ending, width, start, -1)
+    put(3, start + 1, "?")
+    put(3, start, path, -1, [role for role, *_ in bands[1]])
+    put(2, start, under, -1)
+    # Slot k of the template is input k, in the grid's row-major order.
+    roles = [role for *_, role in sorted(slots)]
+    pages = [["0"] * 32 for _ in range(2 * half)]
+    for at, answer in enumerate(table):
+        steps = {"strip": 0, "stem": 0, "page": 0}
+        for place, (kind, weight) in enumerate(roles):
+            steps[kind] += (at >> n - 1 - place & 1) * (weight or 1)
+        # The strip's fewest steps are the most climbed; the last cell written
+        # comes first.
+        climbed = half - 1 - steps["strip"]
+        pages[2 * climbed + steps["stem"]][31 - steps["page"]] = answer
+    for page, line in enumerate(pages):
+        data = "".join(f"{1 - int(cell)}<" for cell in line)
+        # A rows end on the 0 that b's exit passes, and hold b's step past the
+        # end; B rows hold the 0 that a's exit passes there.
+        if page % 2:
+            put(height - 1 - page, a, "?" + data + "01?<")
+        else:
+            put(height - 1 - page, b, "?" + data + " 1? 0")
     lead, *rest = "\n".join(
         ["".join(grid[0]), *("".join(row).rstrip() for row in grid[1:])]
     ).split("$")
