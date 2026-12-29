@@ -453,11 +453,12 @@ def _freed(drawn: list[_Block], start: int, stop: int) -> list[_Block]:
             laps = 2 - block.code
             clear = max(clear, 2 * x + rise + block.fall + _LAP * laps)
         west = at.split
-        for label, join in zip(labels, (at.south, at.east), strict=False):
-            if join is not None:
-                laps = label + 2 * block.rest(label) - 1
-                clear = max(clear, 2 * (x + join) + rise + join - west + _LAP * laps)
-                west = join
+        # A block lays a join for each label it sends: an east one with east.
+        joins = [join for join in (at.south, at.east) if join is not None]
+        for label, join in zip(labels, joins, strict=True):
+            laps = label + 2 * block.rest(label) - 1
+            clear = max(clear, 2 * (x + join) + rise + join - west + _LAP * laps)
+            west = join
         x += at.width
     return out
 
