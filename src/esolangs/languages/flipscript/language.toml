@@ -25,7 +25,7 @@ tests = [
 [proof_status]
 labels = ["tree"]
 evidence = "docs/proofs/flipscript-size.md"
-qualification = "shorter of the shared decision diagram, a word of 8 to 48 answers a line read as T(Y) by the higher inputs, and a projected lookup with 48-bit words; a Gray-order scan answers above 57 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state; raced against these, one loop reads the word array's or packed lookup's inputs, every input or those the table reads, the D inputs first, its D line ended by a decay"
+qualification = "shorter of the shared decision diagram, a word of 8 to 48 answers a line read as T(Y) by the higher inputs, and a projected lookup with 48-bit words; a Gray-order scan answers above 57 retained inputs; inputs that interchange share a weight w and multiply D by 2^w, which divides the answers by sum, up to 53 of them; a loop reads an input and looks up a small machine's next state; raced against these, one loop reads the word array's or packed lookup's inputs, every input or those the table reads, the D inputs first, its D line ended by a decay; raced last, one loop divides the row by a fixed M, the word T(R%M) and D 2 to the quotient, and to n=10 one loop makes D=2^I, naming the word by D%N and the bit by D%(2^p-1), gcd(p,q)=1, exact as binary64 powers of two up to 2^1023"
 
 [evidence]
 version = 1
@@ -42,7 +42,7 @@ construction = "esolangs.languages.flipscript.generator:flipscript_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 741
+size = 669
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
@@ -54,25 +54,51 @@ archive_context = {}
 [ablations.shared_diagram_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 741, unit = "chars" }
+source = { value = 669, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "The shared diagram measured 6,547 chars before the packed race; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py). Looping the reads later took it from 1,176 to 1,104, flags of a line each to 864, a word a line to 799, and one loop reading every input to 741 (2026-12-27)."
+notes = "The shared diagram measured 6,547 chars before the packed race; the screening probe's unshared flip tree, 7 lines a node, emits 78,932 (32 sampled rows correct each; notes/ablations/flipscript-probe-tree.py). Looping the reads later took it from 1,176 to 1,104, flags of a line each to 864, a word a line to 799, one loop reading every input to 741 (2026-12-27), and the power-of-two clock to 669 (2026-12-28)."
 
 [ablations.one_loop_reads_20261227]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 300, unit = "chars" }
+source = { value = 268, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 170, 254, 255]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "One loop reads every input (_one_loop, raced last; ties keep shipped), where the shipped reads take a bounce loop a name (Y or H, then D). The D inputs are read first, the table permuted to put them last; the D line, decay(low) num D=D*X+D*D, runs only on the first low passes, and the index line num Y=Y*2+X%2^m shifts their bits out. Going up, up jump 4 lands on the top flip, so the body lines are met only going down and neither is guarded. Candidates are the word array's fixed widths (low 3, 4, 5, 4 spread) and the packed lookup, every input in the index, and where the table ignores inputs those it reads if the D inputs and the index each run unbroken: an ignored input between them shifts out, one before or after the loop is read on a line of its own. Off, n=8 random 1847 is 353 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.849, n=10 0.937, n=12 0.971, n=14 0.993; the 12 tables 0.949, 17 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14, 0 wrong, every input read; the D line one pass too long (decay(low+1)) fails about half the rows of an n=8 table. Only the O(n) read prologue changes: still O(T) chars, steps linear. Prototype: notes/size-round-18/flipscript/ (r13-pricing worktree)."
+notes = "One loop reads every input (_one_loop, raced last; ties keep shipped), where the shipped reads take a bounce loop a name (Y or H, then D). The D inputs are read first, the table permuted to put them last; the D line, decay(low) num D=D*X+D*D, runs only on the first low passes, and the index line num Y=Y*2+X%2^m shifts their bits out. Going up, up jump 4 lands on the top flip, so the body lines are met only going down and neither is guarded. Candidates are the word array's fixed widths (low 3, 4, 5, 4 spread) and the packed lookup, every input in the index, and where the table ignores inputs those it reads if the D inputs and the index each run unbroken: an ignored input between them shifts out, one before or after the loop is read on a line of its own. Off, n=8 random 1847 is 353 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.849, n=10 0.937, n=12 0.971, n=14 0.993; the 12 tables 0.949, 17 of 36 shorter, none longer; guard n=5..12 worst 1.000. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14, 0 wrong, every input read; the D line one pass too long (decay(low+1)) fails about half the rows of an n=8 table. Only the O(n) read prologue changes: still O(T) chars, steps linear. Prototype: notes/size-round-18/flipscript/ (r13-pricing worktree). Since 2026-12-28 the power-of-two clock wins this witness, 300 -> 268."
+
+[ablations.power_of_two_clock_20261228]
+kind = "replay"
+baseline_revision = "49de7cc938111be00f2e036961c046cd04f6d518"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 300, after = 268, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 170, 254, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.flipscript.generator:flipscript_request"
+notes = "One loop reads every input into D=D*X+D*D, so D=2^I with I=s*2^r+Y, D starting at 2^s (s=0..3, I<=1023). The word is T(D%N), N from the fixed list (3,7), (5,31), (6,9), (10,11), (20,25), (20,41) with ord_N(2)=q, and the bit is E=D%(2^p-1)=2^(I mod p), p the least at least 2^r/q prime to q, so the pair names each row once. Exact: D and every (D*X+D)*D are powers of two at most 2^1023, and % is fmod, exact in IEEE 754 (the interpreter's Decision that a num is an IEEE double). Offered to n=10, raced last; ties keep the earlier. From s>=1 the top flip is unguarded, flip(D>2^s), false on the first descent: a base change, random 1847 n=8 270 -> 268, nothing longer at n=5..14 on random, the 12 tables and guard. Off, random 48/12/3/3 n=8 0.909 -> 0.892 against shipped; guard n=8 palindrome 1.19 times as long off. Rows: every row of the clock's best program on every random, benchmark and guard table at n=5..10; the bit modulus 2^p+1 fails about a third of an n=8 table's rows. Prototype: notes/size-round-27/flipscript/."
+
+[ablations.long_division_20261228]
+kind = "replay"
+baseline_revision = "49de7cc938111be00f2e036961c046cd04f6d518"
+witness = { arity = 11, rule = "random", seed = 1847 }
+source = { before = 1207, after = 1186, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 682, 1365, 2046, 2047]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.flipscript.generator:flipscript_request"
+notes = "One loop divides the row by M=ceil(2^r/52) (or /53) as it reads: num R=R%M*2+X keeps the partial remainder below 2M, and num D=0-R%M+R/M*D+D*D, left to right ((R-R%M)/M*D+D)*D, makes D 2 to the quotient. Word k=R%M holds the rows q*M+k at bit q, under 2^53, exact; the answer is output(0-T(R%M)%D+T(R%M)/D%2). Raced last; ties keep the earlier. Off, guard n=11 prime 1.37 times as long (1,164 against 847), n=12 prime 1,945 against 1,430. An unguarded top flip, R starting at 2M, is a character longer once 2M has three digits (n=12 to 14 prime), so it is not used. Rows: every row at n<=8 and 128 sampled at n=10, 12 and 14 of every changed program; the divisor M+1 in the D line fails about half the rows. Prototype: notes/size-round-27/flipscript/."
 
 [ablations.one_line_flags]
 kind = "replay"
@@ -90,14 +116,14 @@ notes = "A flag that the word's index is at most j took three lines and a modulu
 [ablations.packed_lookup_20261203]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 741, unit = "chars" }
+source = { value = 669, unit = "chars" }
 budget = 15
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
-notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 57 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024. Looping the reads later took it from 1,176 to 1,104, flags of a line each to 864, a word a line to 799, and one loop reading every input to 741 (2026-12-27)."
+notes = "One even jump selects 512 answers; threshold flags telescope 48-bit word differences, and a power-of-two divisor extracts the answer. Projection drains unused bits. Across 12 seeds, the saving is 86.20% at 21 inputs and 84.36% at 22. The three-input corpus retains 42084 characters and 16104 commands. On all 1024 rows of the ten-input seed, source drops from 6547 to 1176, worst commands rise from 23 to 67 and workspace from 110 to 1956 bits. The diagram retains short constant and shared tables. Above 57 retained inputs, local decay counters carry one bit between passes so all jumps remain exact. Indexed replay of the old 63-input counterexample now prints zero on row 1024. Looping the reads later took it from 1,176 to 1,104, flags of a line each to 864, a word a line to 799, one loop reading every input to 741 (2026-12-27), and the power-of-two clock to 669 (2026-12-28)."
 
 [resource_evidence]
 version = 3

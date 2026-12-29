@@ -33,6 +33,10 @@ def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
     monkeypatch.setattr(generator, "machine", lambda *_: None)
     monkeypatch.setattr(generator, "_counted", lambda *_: None)
     monkeypatch.setattr(generator, "_arrayed", lambda *_, **__: None)
+    # Long division wins the sparse table below.  With every route on the
+    # packed lookup still ships, e.g. on the 12 tables' select at n=11, and the
+    # Gray scan above 57 inputs (notes/size-round-27/flipscript/build/routes_alive.py).
+    monkeypatch.setattr(generator, "_DIVIDED", False)
 
     table = "".join(str((row ^ (row // 9)).bit_count() % 2) for row in range(1 << n))
     code = generator.flipscript(table)

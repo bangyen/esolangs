@@ -37,4 +37,6 @@ ROUTES = {
     "state walk": ("machine", None),
     "loops": ("_rolled", list),
     "one loop reads every input": ("_ONE_LOOP", False),
+    "long division": ("_DIVIDED", False),
+    "power-of-two clock": ("_CLOCKED", False),
 }

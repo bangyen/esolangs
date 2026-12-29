@@ -190,8 +190,12 @@ def test_even_bank_jumps_at_binary64_boundary(monkeypatch: pytest.MonkeyPatch) -
     from esolangs.languages.flipscript import generator
     from esolangs.languages.flipscript.tests.resource_witnesses import packed_witness
 
-    # A word a line wins this table; the banks are what is tested.
+    # A word a line, long division or the clock wins this table; the banks
+    # are what is tested.  With every route on they still ship, e.g. on the
+    # 12 tables' select at n=11 (notes/size-round-27/flipscript/build/routes_alive.py).
     monkeypatch.setattr(generator, "_arrayed", lambda *_, **__: None)
+    monkeypatch.setattr(generator, "_DIVIDED", False)
+    monkeypatch.setattr(generator, "_CLOCKED", False)
     flipscript = generator.flipscript
     # Exercise the emitted VM expressions at the far bank without allocating its prefix.
     lines = flipscript(packed_witness(10)).splitlines()
@@ -253,6 +257,11 @@ def test_one_loop_reads_skip_ignored_inputs(
     """Ignored inputs before, after or inside the one loop: shorter, every row right."""
     from esolangs.languages.flipscript import generator
 
+    # The clock and long division win these tables; the one loop is tested.
+    # With every route on it still ships, e.g. on the 12 tables' greater at
+    # n=10 (notes/size-round-27/flipscript/build/routes_alive.py).
+    monkeypatch.setattr(generator, "_DIVIDED", False)
+    monkeypatch.setattr(generator, "_CLOCKED", False)
     rng = random.Random(n + len(kept))
     answers = [rng.choice("01") for _ in range(1 << len(kept))]
     table = "".join(
@@ -290,3 +299,55 @@ def test_random_programs_match_the_model() -> None:
     kinds = match_model("Flipscript", model.run, corpus, 3000, control=broken)
     assert min(kinds["ok"] // 4, kinds["cap"], kinds["eof"], kinds["err"] // 10) > 30
     assert kinds["caught"] > 100
+
+
+def _rows_of(code: str, n: int) -> str:
+    """Return the answers of every row, each run asserted to read all n inputs."""
+    answers = []
+    for row in range(1 << n):
+        io = ScriptedIO("".join(f"{row >> n - 1 - at & 1}\n" for at in range(n)))
+        run(code, io)
+        assert io.progress() == 2 * n, row
+        answers.append(io.getvalue())
+    return "".join(answers)
+
+
+@pytest.mark.parametrize("clock", range(6))
+def test_each_clock_names_every_row(clock: int, monkeypatch) -> None:
+    """Each frozen (q, N) has ord_N(2) = q, and its best program answers every row."""
+    from esolangs.languages.flipscript import generator
+
+    q, name = generator._CLOCKS[clock]
+    assert [pow(2, k, name) for k in range(1, q + 1)].index(1) == q - 1
+    monkeypatch.setattr(generator, "_CLOCKS", ((q, name),))
+    rng = random.Random(clock)
+    for n in (5, 6):
+        table = "".join(rng.choice("01") for _ in range(1 << n))
+        code = generator._clocked(table, n)
+        if q < 1 << n:
+            assert code is not None
+            assert _rows_of(code, n) == table
+
+
+def test_the_clock_reaches_two_to_the_1023_exactly() -> None:
+    """At n=10 every row sets D up to 2^1023; fmod of it stays exact."""
+    from esolangs.languages.flipscript import generator
+
+    table = format(random.Random(1847).getrandbits(1 << 10), "01024b")
+    code = generator._clocked(table, 10)
+    assert code is not None
+    assert "num D=1\n" in code
+    assert _rows_of(code, 10) == table
+    assert generator._clocked(table + table, 11) is None
+
+
+def test_long_division_answers_every_row() -> None:
+    """The row divided by M: word R%M, D 2 to the quotient, both widths."""
+    from esolangs.languages.flipscript import generator
+
+    rng = random.Random(27)
+    for n in (6, 7, 9):
+        table = "".join(rng.choice("01") for _ in range(1 << n))
+        code = generator._long_division(table, n)
+        assert code is not None
+        assert _rows_of(code, n) == table
