@@ -18,11 +18,12 @@ gets a name (:func:`_named`).
 
 Size:
     Diagram: 8 chars a node or leaf bit used, plus n + 17.
-    Table: T/4 + 19n + 328 at most.
-    n=4 parity: 41 chars; n=10 random 1847: 660 chars.
+    Table: T/4 + 15n + 170 at most.
+    n=4 parity: 41 chars; n=10 random 1847: 576 chars.
 """
 
 import unicodedata
+from collections.abc import Callable, Iterator
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.lookup import constant_output
@@ -44,6 +45,12 @@ _RESERVED = frozenset("NMRDLab01$猫^~")
 _HELD = (1, 2)
 #: Names for what definitions repeat: each adds its text to the one being written.
 _PARTS = {"~": "NRLDMb", "^": "LDMa"}
+#: The stored table's pieces (:func:`_stored`): a symbol one Comp entry that
+#: binds, then ticks; a digit's state in its own Comp entry, one helper a digit;
+#: the last inputs bound to answers written at 0's Comp entry.
+_ONE_ENTRY = True
+_DIGIT_HELPERS = True
+_BINDERS = True
 
 #: Node names found so far, in code-point order, and the next code point.
 _POOL: list[str] = []
@@ -162,57 +169,157 @@ def _walked(truth_table: str, n: int) -> list[Unit] | None:
 def _stored(truth_table: str, n: int, held: int) -> list[Unit] | None:
     """Return a table of one symbol a block of ``2**held`` answers, one input or two.
 
-    None if no input comes before those.
+    None if no input the table reads comes before those.
 
-    In Comp mode a symbol fires its Comp entry, the counter's lowest digit; in
-    Interp mode it binds the last inputs to its halves, as a node does.  The
-    program runs the table in Comp mode, so each symbol only ticks, until the count
-    runs out and leaves the next one to be read in Interp mode.
+    The program runs the table in Comp mode, each symbol ticking a counter the
+    first inputs set, until the count runs out and leaves the next symbol to bind
+    the last inputs.  Three pieces, each a switch (``tests/plain.py``):
 
-    Digit ``j`` of the counter is a character whose entry names its state: ``O``
-    (one) rewrites the entry to ``Z`` and stops, ``Z`` (zero) rewrites it to ``O``
-    and fires digit ``j + 1``.  The digit past the last gives ``R`` the Interp
-    entry ``0``: the ``R`` queued after the tick then does not resume Comp, and the
-    next symbol is interpreted.  It empties that entry again, and the counter,
-    wrapped to all ones, cannot run out a second time.
+    :data:`_ONE_ENTRY`: a symbol has one Comp entry, "bind, then tick".  The
+    digit past the last gives ``R`` the Interp entry ``0``, the overflow flag:
+    the ``R`` queued after each fired entry then leaves Interp mode on, where a
+    symbol, with no Interp entry, does nothing.  ``NR`` empties the flag before
+    the last inputs.  Off: an Interp entry binds and a Comp entry ticks, one tick
+    comes first, and the next symbol is interpreted.
 
-    An input ahead of the table sets its digit by ``<input>cO``: ``b`` has the
-    Interp entry ``N``, which points at ``c`` and appends ``O``; ``a`` does
-    nothing, so ``c`` is still undefined and ``O`` runs, writing ``Z``.
+    :data:`_DIGIT_HELPERS`: digit ``X`` holds its state in its own Comp entry,
+    ``h`` (it carries) or ``MXh``, and one helper ``h`` a digit has the Interp
+    entry ``MXMLXhY``: it points at X's Comp entry, writes ``MX`` (``L`` quotes
+    the second X, which would fire X at once), then ``h`` and the next digit
+    ``Y``, which fires, a carry in Comp mode.  An input sets its digit, highest
+    first, by ``<input>XhD``: ``b``'s Interp entry ``M`` points at X's Comp entry
+    and writes ``h``; ``a`` and X do nothing, so ``h`` runs and carries, an
+    ``a``'s weight twice a ``b``'s.  Off: digit ``j`` is a character whose Interp
+    entry names its state, one (rewrites it to zero) or zero (to one, then fires
+    digit ``j + 1``), set by ``<input>cO``.
+
+    :data:`_BINDERS`: the last inputs' Comp entries are ``M0x``: a fired input
+    points at 0's empty Comp entry and writes its answer there, the definition
+    printed at exit.  One helper c writes them (Interp ``MbM0``, Comp ``MaM0``),
+    and for two inputs a node a half and a second helper (``Mb``, ``Ma``).  Off:
+    leaves bind both inputs to their bit, as the diagram's do.  Writing ``M``
+    and a character into that character's own Comp entry fires it at once, so no
+    entry here points at itself.
+
+    Page rules these lean on, verbatim: "if the dictionary entry for (x, Interp)
+    is a non-empty string, then x's interpretation semantics consist of
+    prepending the string to the continuation"; "If the dictionary entry for (x,
+    Comp) is a non-empty string, then x's compilation semantics consist of
+    setting the mode flag to Interp, prepending R to the continuation, and then
+    prepending the string to the continuation"; N: "remove the first character
+    from the continuation (call it x), set the current definition pointer to (x,
+    Interp), set the current definition to the empty string, and set the mode
+    flag to Comp"; M: "the same as above, except that the current definition
+    pointer is set to (x, Comp)"; R: "set the mode flag to Comp"; D: "set the
+    mode flag to Interp"; L: "remove the first character from the continuation
+    and append it to the current definition"; otherwise "the interpretation
+    semantics of x consist of doing nothing" and "the compilation semantics
+    consist of appending x to the current definition".  The answer is the
+    definition at exit, the interpreter's stated Decision.
     """
     if n <= held:
         return None
     high = [i for i in essential_inputs(truth_table, n) if i < n - held]
+    if not high:
+        return None
+    k = len(high)
     rows = read_at(truth_table, (*high, *range(n - held, n)), n)
     size = 1 << held
     blocks = [rows[at : at + size] for at in range(0, len(rows), size)]
-    zero, one, rise, fall, digit, *spare = _names(5 + 3 * len(high) + 16)
-    halves = {"0": zero, "1": one, "00": zero, "11": one, "01": rise, "10": fall}
-    units = [_node(zero, "0", "0"), _node(one, "1", "1")]
-    if held == 2:
-        units += [_node(rise, zero, one), _node(fall, one, zero)]
-    symbol = dict(zip(dict.fromkeys(blocks), spare[3 * len(high) :], strict=False))
-    units += [
-        _node(
-            name, halves[block[: size // 2]], halves[block[size // 2 :]], first="NRLD"
-        )
-        for block, name in symbol.items()
-    ]
-    units += [[f"M{name}{digit}D"] for name in symbol.values()]
-    # A digit's entry runs last in its tick, so it may leave Comp mode on.
-    # An ignored input points at 0's empty entry, or does nothing.
-    place = dict.fromkeys(range(n - held), "0D")
-    for i in reversed(high):
-        full, empty, above = (spare.pop(0) for _ in range(3))
-        units += [[f"N{full}N{digit}{empty}D"], [f"N{empty}N{digit}{full}LD{above}D"]]
-        place[i] = f"{digit}{full}D"
-        digit = above
-    units += [[f"N{digit}NR0D"], ["NbND"], ["MR0D"]]
-    units += [[_INPUT, setting] for setting in place.values()]
-    # One tick comes first, so a count of r selects block r.
-    units.append(["R" + symbol[blocks[0]]])
-    units += [[symbol[block]] for block in blocks]
+    names = iter(_names(8 + 3 * k + 16 + 4 + 16))
+    units, bind, helpers = _binding(blocks, held, names)
+    pre, digits, place, tick, count = _counter(high, n - held, names)
+    symbol = {block: next(names) for block in dict.fromkeys(blocks)}
+    if _ONE_ENTRY:
+        # Comp mode reads the tick as a digit firing, Interp mode as a character.
+        tail = tick if _DIGIT_HELPERS else f"LD{tick}"
+        units += [[f"M{s}{bind(block)}{tail}D"] for block, s in symbol.items()]
+    else:
+        units += [[f"N{s}NRLD{bind(block)}D"] for block, s in symbol.items()]
+        ticks = f"R{tick}" if _DIGIT_HELPERS else tick
+        units += [[f"M{s}{ticks}D"] for s in symbol.values()]
+    units = [*pre, *units, *helpers, *digits]
+    units += [["MR0D"], ["NbMD"]] if _DIGIT_HELPERS else [["NbND"], ["MR0D"]]
+    units += [[_INPUT, setting] for setting in place]
+    # Tick t (from 1) runs the count out when count + t is 2**k.
+    whole = 1 << k
+    table = [""] * whole
+    for row, block in enumerate(blocks):
+        table[(-count(row) - 1) % whole] = block
+    start = "NR" if _DIGIT_HELPERS else "R"
+    if not _ONE_ENTRY:
+        start += symbol[table[0]]
+    units.append([start])
+    units += [[symbol[block]] for block in table]
+    if _ONE_ENTRY:
+        units.append(["NR"])
     return [*units, [_INPUT] * held]
+
+
+def _binding(
+    blocks: list[str], held: int, names: Iterator[str]
+) -> tuple[list[Unit], Callable[[str], str], list[Unit]]:
+    """Return what a symbol runs to bind the last inputs, and its definitions.
+
+    The first definitions come before the symbols, the last after them.
+    """
+    if not _BINDERS:
+        zero, one, rise, fall = (next(names) for _ in range(4))
+        leaf = {"0": zero, "1": one, "00": zero, "11": one, "01": rise, "10": fall}
+        units = [_node(zero, "0", "0"), _node(one, "1", "1")]
+        if held == 2:
+            units += [_node(rise, zero, one), _node(fall, one, zero)]
+        half = 1 << held - 1
+        return units, lambda b: f"Mb{leaf[b[half:]]}LDMa{leaf[b[:half]]}", []
+    # The symbols name the helpers before they are defined, so they stay text.
+    bound = next(names)
+    helpers: list[Unit] = [[f"N{bound}MbM0D"], [f"M{bound}MaM0D"]]
+    if held == 1:
+        return [], lambda b: f"{bound}{b[1]}{bound}{b[0]}", helpers
+    pair = next(names)
+    halves = {
+        h: next(names) for h in dict.fromkeys(h for b in blocks for h in (b[:2], b[2:]))
+    }
+    units = [[f"N{name}{bound}{h[1]}{bound}{h[0]}D"] for h, name in halves.items()]
+    helpers += [[f"N{pair}MbD"], [f"M{pair}MaD"]]
+    return units, lambda b: f"{pair}{halves[b[2:]]}{pair}{halves[b[:2]]}", helpers
+
+
+def _counter(
+    high: list[int], first: int, names: Iterator[str]
+) -> tuple[list[Unit], list[Unit], list[str], str, Callable[[int], int]]:
+    """Return the counter: its definitions, settings, tick and row counts.
+
+    The definitions come before or after the symbols; a setting for each of
+    the ``first`` inputs; the count a row of the inputs read sets.
+    """
+    k = len(high)
+    place = dict.fromkeys(range(first), "0D")
+    if _DIGIT_HELPERS:
+        digit = [next(names) for _ in range(k + 1)]  # the last one past the count
+        helper = [next(names) for _ in range(k)]
+        pre: list[Unit] = [
+            [f"N{h}M{x}MLL{x}{h}{y}D"]
+            for x, h, y in zip(digit, helper, digit[1:], strict=False)
+        ]
+        pre.append([f"M{digit[k]}NR0D"])
+        # Input high[at] sets digit k-1-at: a b weighs 2**j, an a twice that.
+        for at, i in enumerate(high):
+            place[i] = f"{digit[k - 1 - at]}{helper[k - 1 - at]}D"
+
+        def count(row: int) -> int:
+            return sum(1 << j << (row >> j & 1 ^ 1) for j in range(k))
+
+        return pre, [], list(place.values()), digit[0], count
+    tick = name = next(names)
+    digits: list[Unit] = []
+    for i in reversed(high):
+        full, empty, above = (next(names) for _ in range(3))
+        digits += [[f"N{full}N{name}{empty}D"], [f"N{empty}N{name}{full}LD{above}D"]]
+        place[i] = f"{name}{full}D"
+        name = above
+    digits.append([f"N{name}NR0D"])
+    return [], digits, list(place.values()), tick, lambda row: ~row & (1 << k) - 1
 
 
 def _layout(units: list[Unit], *, table: bool, width: int = 0) -> TemplateLayout:

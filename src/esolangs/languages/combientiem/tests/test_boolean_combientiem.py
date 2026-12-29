@@ -8,6 +8,8 @@ import esolangs
 from esolangs.languages.combientiem import generator
 from esolangs.languages.combientiem.interpreter import run
 from esolangs.runtime.io import ScriptedIO
+from scripts.plain_audit import guard, random_tables
+from tests.support.vm_support import _STEP_BUDGET
 
 
 def _answers(template: str, n: int) -> str:
@@ -46,8 +48,32 @@ def test_stored_table_answers_every_row(width: int, held: int) -> None:
     tables.append("".join(idle[r & 31] for r in range(128)))
     for table in tables:
         units = generator._stored(table, 7, held)
-        assert units is not None
+        # 01 repeated reads no input before the last two.
+        assert (units is None) == (table == "01" * 64)
+        if units is None:
+            continue
         template = generator._layout(units, table=True, width=width).source
         if width:
             assert max(map(len, template.split("\n"))) <= width
         assert _answers(template, 7) == table
+
+
+@pytest.mark.medium
+def test_every_program_halts_within_the_step_budget() -> None:
+    """Writing ``M`` and X into X's own Comp entry fires X at once, and loops.
+
+    No entry points at itself, so every row of the n=5 tables and of random
+    n=8 halts within the shared budget, its answer printed.
+    """
+    tables = [*random_tables(5).values(), *guard(5).values()]
+    tables.append(next(iter(random_tables(8).values())))
+    limits = esolangs.ExecutionLimits(max_steps=_STEP_BUDGET)
+    for table in tables:
+        n = len(table).bit_length() - 1
+        source = esolangs.generate("Combientièm", table).source
+        for row in range(1 << n):
+            program = source
+            for bit in f"{row:0{n}b}":
+                program = program.replace("$", "ab"[int(bit)], 1)
+            outcome = esolangs.run("Combientièm", program, limits=limits)
+            assert outcome.unwrap().output == table[row], (table, row)
