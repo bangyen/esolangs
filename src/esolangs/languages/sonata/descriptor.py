@@ -44,6 +44,10 @@ LANGUAGE = LanguageDeclaration(
         frame_stdin=True,
         input_shape="char_stream",
         answer_mode="dump",
+        # The whole final string is the answer: reading its last character
+        # read an underfed run's untouched input as an answer (CI
+        # 52586622332, test_only_the_declared_languages_answer_an_underfed_program).
+        answer_pattern=r"\A=?([01])\Z",
         note="Sonata's input is its initial string and its output the final "
         "one, the answer alone, behind = at one input",
     ),
