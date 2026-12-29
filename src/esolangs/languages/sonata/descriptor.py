@@ -44,9 +44,8 @@ LANGUAGE = LanguageDeclaration(
         frame_stdin=True,
         input_shape="char_stream",
         answer_mode="dump",
-        answer_pattern="=([01])",
         note="Sonata's input is its initial string and its output the final "
-        "one, = and the answer",
+        "one, the answer alone, behind = at one input",
     ),
-    example=Example(expected="=0"),
+    example=Example(expected="0"),
 )

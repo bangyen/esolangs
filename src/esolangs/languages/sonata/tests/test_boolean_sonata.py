@@ -44,7 +44,7 @@ def test_every_symbol_size_answers_every_row(size: int) -> None:
         program = boolean._packed(table, size, bits, bits)
         for row, answer in enumerate(table):
             output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
-            assert output[-2:] == f"={answer}"
+            assert output == answer
 
 
 def test_the_index_counts_the_row_in_ones() -> None:
@@ -58,7 +58,7 @@ def test_the_index_counts_the_row_in_ones() -> None:
             )
             for row in range(1 << n):
                 output = run("Sonata", program, stdin=f"{row:05b}").unwrap().output
-                assert output == f"={int(row == one)}"
+                assert output == str(int(row == one))
 
 
 def test_a_pair_a_symbol_answers_every_row() -> None:
@@ -69,21 +69,21 @@ def test_a_pair_a_symbol_answers_every_row() -> None:
         program = boolean._paired(table, bits, bits)
         for row, answer in enumerate(table):
             output = run("Sonata", program, stdin=f"{row:03b}").unwrap().output
-            assert output[-2:] == f"={answer}"
+            assert output == answer
 
 
 def _check_constants() -> None:
     from esolangs.languages.sonata.interpreter import _Machine
 
     language = esolangs.Language("Sonata")
-    for witness in construction_boundaries(language.name)["two_input_constant_guard"]:
+    for witness in construction_boundaries(language.name)["one_input_answer_mark"]:
         table = witness.table()
         artifact = language.generate(table)
-        assert ("0^a->=1\n1^a" in artifact.source) == (witness.arity == 2)
+        assert ("->=" in artifact.source) == (witness.arity == 1)
         assert_saved_rows(language, artifact, table, range(len(table)))
 
     for n, bit, _options, program in constant_programs("Sonata", range(1, 13)):
-        assert len(program) == (16 if n == 2 else 2 * n + 5)
+        assert len(program) == 2 * n + 4 + (n == 1)
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
             assert output[-1] == bit
@@ -100,6 +100,6 @@ def _check_constants() -> None:
             while not machine.halted:
                 machine.step()
                 total_steps += 1
-            assert io.getvalue()[-1] == table[row]
+            assert io.getvalue() == table[row]
     # Rows take two steps; a few tables walk.
-    assert (total_chars, total_steps) == (10392, 4096)
+    assert (total_chars, total_steps) == (9198, 4096)

@@ -3,10 +3,11 @@
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    rules = [f"{row:0{n}b}->=1\n" for row, bit in enumerate(table) if bit == "1"]
-    # The answer has two characters, so two s-vars would match it again.
-    rest = ["0^a", "1^a"] if n == 2 else ["".join(f"^{c}" for c in _LETTERS[:n])]
-    return "".join(rules + [f"{bits}->=0\n" for bits in rest])
+    # The answer stands alone, but behind = at n=1, where a row's rule reads it.
+    mark = "=" if n == 1 else ""
+    rules = [f"{row:0{n}b}->{mark}1\n" for row, bit in enumerate(table) if bit == "1"]
+    rest = "".join(f"^{c}" for c in _LETTERS[:n])
+    return "".join(rules) + f"{rest}->{mark}0\n"
 
 
 _LETTERS = "abcdefghijklmnopqrstuvwxyz"
