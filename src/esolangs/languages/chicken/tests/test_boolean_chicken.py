@@ -3,6 +3,7 @@
 import pytest
 
 import esolangs
+from esolangs.languages.chicken.generator import _line
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -74,6 +75,25 @@ def test_every_route_answers_every_row() -> None:
         assert_every_row("Chicken", table, program=program)
     for wide in (table + table, "".join(bit * 2 for bit in table)):
         assert_every_row("Chicken", wide)
+
+
+@pytest.mark.medium
+def test_a_counted_down_loop_starts_from_its_first_line() -> None:
+    """The first line is the counter, whatever its count runs as: a push, an opcode
+    popping the pad and a blank line, a char, or (load, store) a stored counter."""
+    from esolangs.languages.chicken.generator import _loop
+
+    rows = "0111"
+    for stop in range(2, 11):
+        used = [stop - 2, stop - 1]
+        table = "".join(
+            rows[int("".join(f"{row:0{stop}b}"[at] for at in used), 2)]
+            for row in range(1 << stop)
+        )
+        program = _loop(rows, used)
+        assert program is not None
+        assert program.startswith(_line(stop)) == (stop not in (6, 7))
+        assert_every_row("Chicken", table, program=program.removesuffix("\n"))
 
 
 @pytest.mark.medium

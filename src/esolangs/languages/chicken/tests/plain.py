@@ -20,6 +20,7 @@ ROUTES = {
     "constants": ("constant_output", None),
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "input loop": ("_loop", None),
+    "counted-down loop": ("COUNTDOWN", False),
     "rows after the code": ("_added", None),
     "scanned pairs": ("_scan", None),
     "state walk": ("_walk", None),

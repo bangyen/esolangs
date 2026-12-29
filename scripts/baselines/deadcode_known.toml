@@ -81,6 +81,17 @@
     "line: return code + \"<\" + _DECODE + print_bit()",
 ]
 
+"chicken/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "arm: if COUNTDOWN: -> body = [_push(2), _line(_MUL), *_COUNT, *_BIT, _line(_ADD), *_next(stop)]",
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "line: body = [_push(2), _line(_MUL), *_COUNT, *_BIT, _line(_ADD), *_next(stop)]",
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "line: return _placed(setup, [*body, *_back(len(body))], len(rows), rows)",
+    # ablation off-path of the plain.py ROUTES switch COUNTDOWN; scripts/plain_audit.py prices it
+    "line: setup = [_push(used[0]), _push(2), _line(_STORE)]",
+]
+
 "circuit_diagram/generator/canvas.py" = [
     # guard: put() leaves spaces transparent; no caller draws one yet
     "arm: if char != \" \": -> for at, char in enumerate(text, col):",
