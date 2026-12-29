@@ -65,6 +65,47 @@ Unless a language says otherwise:
     output", Turing Code's "After halting, the entire tape is printed", and
     Lorry's depot values.
   - Globe reads its input with `?`, which "reads one byte from input".
+- The output-shape rules (equal answer width, one pair at every n, the
+  pointer on the answer, the dump style) are contract: a generator that
+  breaks one is fixed whatever it costs, with per-n costs in the commit
+  message. The readability bar governs only optional layout choices.
+- A dump's format costs no program size, so readability decides it, in one
+  style: one `<name>: <value>` line per part of the state, named in the
+  page's own terms, in a fixed order: data structures first (tape, memory,
+  stack, queue, deque, dictionary, grid; several in the order the page
+  introduces them); then scalars, registers and counters numbered as the
+  page numbers them (`Register 1: 0`, `Register 2: [1]`); then mode and
+  flags (direction, `Mode:`). Labels are sentence case (`Tape:`, `Register 1:`):
+  only the first word capitalized, values exactly as the page writes them.
+  Each label is the shortest page term that is still unambiguous: a symbol
+  the page uses when it names the part (`Counter a`, `Register r`); else the
+  head noun plus the page's index (`Memory 1`); several words only where
+  the head noun alone would be ambiguous in that dump, with the reason in
+  the interpreter's Decision. Sequences are space-separated in page order, and the
+  cell under any pointer or head is marked in place with `[ ]`; a
+  `Pointer <k>: <position>` line, right after its structure, appears only
+  where brackets cannot show it (off the stored cells, or two pointers in
+  one structure). Values are in the page's notation, and nothing is printed
+  that is not state. The interpreter marks pointers and heads only, never "the
+  answer" (the generator picks that cell). The answer is read by an anchored
+  pattern on its capitalized label, and the width and one-pair rules still hold. A
+  grid stays a grid under a `Grid:` label. Where a dump has a pointer or
+  head, the program ends with it on the answer cell, so the bracketed cell
+  is the answer. Pointer-on-answer binds data pointers and
+  heads over stored state; an instruction pointer is still printed (the
+  dump is the whole state) and still marked, but its end position is not
+  bound. A format is kept when the page
+  defines what the output is and its notation:
+  - Lorry: "the (first few) final values of the depots, excluding depot 0".
+  - Turing Code: "After halting, the entire tape is printed, with leading
+    and trailing zeros (the number 0) removed."
+  - Caballo: "a randomly selected input stack is send to standard output".
+  - LaserFuck: "When the program ends, the value of all used cells are
+    printed in decimal with line breaks".
+  - Sonata: "its output is the final value of the string if the program
+    halts".
+  - FRACTRAN: "the final n becomes the output from the program".
+  - Stisp: "the result of the execution is the current expression".
 
 Exceptions and per-language notes:
 
