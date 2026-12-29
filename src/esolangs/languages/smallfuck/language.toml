@@ -72,7 +72,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1716
+size = 1671
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -121,11 +121,24 @@ tests = [
     "src/esolangs/languages/smallfuck/tests/test_smallfuck.py::test_oracle_controls",
 ]
 
+[ablations.no_arm_tail_20261228]
+kind = "replay"
+baseline_revision = "19369b216abfb793d8de6ba2c3d0959402ad3b15"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 477, after = 456, unit = "chars" }
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+notes = "A branching walk ended every arm with `<<<`. Only the last arm needs it: any other arm leaves the pointer on cell 2 or below, and every piece after an arm starts with `<`, which walks off the left end and halts. Against HEAD 19369b216: random n=8 0.956 (48 of 48 shorter), n=10 0.974, n=12 0.986, n=14 0.993; 12 tables 0.990, 13 shorter; off, the guard's prime at n=5 grows 10.8%. None longer on random n=5..14, the 12 tables or the guard n=5..14. Every row of the 203 changed programs at n<=8 and 128 sampled a size at n=10, 12, 14 (27,360 rows) right, every slot at bracket depth 0. Control: every arm losing its last two rows fails 13,167 of the 23,040 rows of the 192 random tables at n=5..8 (57.1%; n=5 67.6%, n=6 65.0%, n=7 60.8%, n=8 52.1%). Prototype: notes/size-round-27/smallfuck/ (NOTAIL)."
+
 [ablations.branches]
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1716 }
+source = { unit = "chars", value = 1671 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -137,7 +150,7 @@ notes = "The pointer walk spent T of its 2.5T chars stepping to the row. The las
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1716 }
+source = { unit = "chars", value = 1671 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -149,7 +162,7 @@ notes = "Each one-character slot flags the cell under the pointer and `[>]`, wit
 kind = "measurement"
 audited = 2026-12-22
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1716 }
+source = { unit = "chars", value = 1671 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
