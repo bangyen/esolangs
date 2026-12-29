@@ -7,6 +7,10 @@ from typing import NamedTuple
 from .isa import _known_write
 
 
+class _UnplacedError(Exception):
+    """A walk leaves the cells the planner knows: that layout has no program."""
+
+
 class _Planner:
     """Emit known D transitions and track words written through D."""
 
@@ -21,6 +25,8 @@ class _Planner:
         self.code[self.c] = op
         self.c += 1
         cell, self.d = self.d, self.d + 1
+        if op in "p*" and cell >= len(self.mem):
+            raise _UnplacedError
         if op == "/":
             self.a = None
         elif op in "p*":
@@ -28,20 +34,24 @@ class _Planner:
 
     def route(self, target: int) -> str:
         """Return the shortest walk to target, jumping where a word is known."""
-        routes = {self.d: ""}
+        mem, size = self.mem, len(self.mem)
+        came: dict[int, tuple[int, str] | None] = {self.d: None}
         # The cells grow as they are read: a breadth-first pass.
         for cell in (cells := [self.d]):
             if cell == target:
                 break
-            word = self.mem[cell] if cell < len(self.mem) else None
-            steps = {cell + 1: "o"}
-            if word is not None:
-                steps.setdefault(word + 1, "j")
-            for after, op in steps.items():
-                if after not in routes and after <= len(self.mem):
-                    routes[after] = routes[cell] + op
+            word = mem[cell] if cell < size else None
+            jump = None if word is None else word + 1
+            for after, op in ((cell + 1, "o"), (jump, "j")):
+                if after is not None and after not in came and after <= size:
+                    came[after] = cell, op
                     cells.append(after)
-        return routes[target]
+        walk = []
+        at = came[target]
+        while at is not None:
+            walk.append(at[1])
+            at = came[at[0]]
+        return "".join(reversed(walk))
 
     def goto(self, target: int) -> None:
         """Move D to target."""

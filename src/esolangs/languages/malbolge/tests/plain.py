@@ -20,4 +20,12 @@ def plain(table: str) -> str:
     return _render(code | answers, words)
 
 
-ROUTES = {"constants": ("constant_output", None)}
+ROUTES = {
+    "constants": ("constant_output", None),
+    # The short last groups of digits.py, each a piece of its own.
+    "rotations_only": ("digits._ROTATIONS_ONLY", False),
+    "one_chain": ("digits._ONE_CHAIN", False),
+    "two_chains": ("digits._TWO_CHAINS", False),
+    "early_short": ("digits._EARLY_SHORT", False),
+    "short_finishes": ("digits._SHORT_FINISHES", ()),
+}

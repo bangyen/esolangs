@@ -921,6 +921,10 @@ generator and the route still clears its bar.
   constants, three ways to finish a readout, the held reads and no swap or one of two, in
   order of the table's last cell until that alone is longer than the best (2026-12-25; one
   list an arity, none a table). No swap is best to n=9, `u` at n=10 and `v` from 13 to 15.
+  Its short last groups (2026-12-28): the 40 lowest-celled folds of the group before by
+  one chain cell of the free words with trit 0 below 2 (two reads: the first of 8, the
+  second of all 94) by five finishes, each kept only if every prefix decodes to its own
+  cell. A rule would name the chain cells from the fold's word.
 - **Columns, first fit:** Clockwise's shared lanes, west to east over the two
   halves' pairs, each column the first of four placements (both, upper, lower,
   neither) whose rows clear the last `!` of each and its parity, with no
