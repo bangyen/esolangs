@@ -441,6 +441,19 @@ def test_the_byte_offset_skips_every_line_break() -> None:
     assert evaluate_generated("Befunge", table) == table
 
 
+def test_a_byte_row_with_no_free_offset_has_no_lookup() -> None:
+    # Each offset 0..255 is a break or puts one in a cell of row 0's bytes.
+    words = [0, 4, 8, 12, 33, 37, 44, 65, 69, 73, 77, 98, 102, 106, 110, 150, 175]
+    words += [183, 139, 171, 179, 204, 208, 212, 216, 114, 252, 135, 142, 146]
+    words += [219, 223, 227, 248, 29, 62, 187, 21, 25, 58, 118]
+    taken = {(word - code) % 256 for word in words for code in _BREAKS}
+    assert taken | _BREAKS == set(range(256))
+    words += [0] * (128 - len(words))
+    shifts = [(low >> 2) + 2 * (low >> 1 & 1) + 4 * (low & 1) for low in range(8)]
+    table = "".join(str(word >> shift & 1) for word in words for shift in shifts)
+    assert _row_keyed((1,) * 10, table) == []
+
+
 @pytest.mark.medium
 def test_a_byte_row_keeps_its_own_offset_at_column_64() -> None:
     table = _drawn(12, 1847)

@@ -264,19 +264,19 @@ def _byte8(weights: Sequence[int], table: str) -> list[str]:
     add, cells = best
     lead = "" if columns else "0"
     code = _byte_reads(weights, columns, "", lead + ("1+g" if rows else "1g") + add)
-    out = []
-    if len(code) <= 80:
-        out.append(
-            "\n".join(
-                [
-                    code,
-                    *(
-                        "".join(chr(cells[x << rows | y]) for x in range(1 << columns))
-                        for y in range(1 << rows)
-                    ),
-                ]
-            )
+    # At most 13 inputs keep the code to 80 columns; 81 needs 22.
+    assert len(code) <= 80, "the byte lookup's code passes 80 columns"
+    out = [
+        "\n".join(
+            [
+                code,
+                *(
+                    "".join(chr(cells[x << rows | y]) for x in range(1 << columns))
+                    for y in range(1 << rows)
+                ),
+            ]
         )
+    ]
     if not rows and (
         row := _inlined(
             lambda column: _byte_reads(weights, columns, "", f"{lead}{column}+0g{add}"),
