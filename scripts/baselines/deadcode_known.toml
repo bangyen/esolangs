@@ -127,6 +127,17 @@
     "line: return _layout(truth_table).source",
 ]
 
+"intercal/generator.py" = [
+    # past the tested arities: a shared node over 16 bits takes a :name
+    "arm: if name[0] == \":\": -> wide += 1",
+    # guard: a constant root leaves READ OUT no mask tail
+    "arm: if not text.endswith(tail): -> return None",
+    # guard: a constant root leaves READ OUT no mask tail
+    "line: return None",
+    # past the tested arities: a shared node over 16 bits takes a :name
+    "line: wide += 1",
+]
+
 "line/generator/tape.py" = [
     "arm: for half in count(): -> <exit>",
 ]
