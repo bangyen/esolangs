@@ -242,6 +242,28 @@ def test_a_paired_lookup_keeps_the_queues_names() -> None:
         assert _evaluate("artppeice", program, inputs=bits) == table
 
 
+def test_an_inputs_word_queue_is_fed_after_the_hit() -> None:
+    """Its read empties it, so the hit's ``M`` comes first with no ``<a> Z a``."""
+    import random
+
+    from esolangs.generation.projection import input_weights
+    from esolangs.languages.artppeice import generator
+    from tests.support.evaluation import _evaluate
+
+    rng = random.Random(41)
+    table = "".join(rng.choice("01") for _ in range(1 << 7))
+    for emit, sink, hit in (
+        (generator._paired, "Z", "<1> M"),
+        (generator._packed, "0", "<T> M"),
+    ):
+        program = emit(*input_weights(table, 7))
+        assert program is not None
+        lines = [line[9:] for line in program.split("\n")]
+        assert f"<a> {sink} a" not in lines
+        assert lines.index(hit) < lines.index(f"<E> {sink} a")
+        assert _evaluate("artppeice", program, inputs=7) == table
+
+
 @pytest.mark.medium
 def test_negative_weights_count_the_zeros() -> None:
     """a < b takes b's bits off a's, an ignored input before and between."""
