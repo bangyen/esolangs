@@ -160,6 +160,8 @@
 ]
 
 "markont/generator.py" = [
+    # guard: a run's number past _MOST
+    "arm: if numbers[-1] > _MOST: -> return None",
     "arm: if answers.setdefault(count, signed.table[at]) != signed.table[at]: -> return None",
     "arm: if not text: -> continue",
     "line: continue",
