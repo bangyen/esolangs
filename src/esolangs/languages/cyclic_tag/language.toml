@@ -1,12 +1,19 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[deep_arities]
+# The sparse series' trimmed payloads save most at mid n and the saving fades
+# (722 chars at n=10, 1,273 at 11, 3,324 at 12, 6,487 at 13), so the odd rungs
+# read 5.38 at the default re-read (to n=14), 4.41 re-read to n=16 and 4.13
+# to n=18, where the even ones read 4.05.
+linearity = 6
+
 [curation]
 backlinks = 91
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase; the blocks are read modulo their length with no pads, so a 1 every B phases meets only the payload bit at (c - Y - Z) mod B; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it, and weights of either sign that take fewer sums than rows do the same"
+qualification = "the high essential inputs pick a block of the table and the low ones shift its read phase; the blocks are read modulo their length with no pads, so a 1 every B phases meets only the payload bit at (c - Y - Z) mod B, a payload ending one 0 after its last 1 and an all-zero block empty; for short tables weighted zero padding advances the cyclic rule pointer to the indexed answer; the next empty rule deletes it, and weights of either sign that take fewer sums than rows do the same"
 
 [catalogue]
 folding_constant = "the pointer passes one production a row, so there is no branch to skip a span; a constant table deletes its inputs unread (10 chars at n=8), and a constant half costs 375 to 393 chars against 386 for random"
@@ -63,14 +70,14 @@ notes = "A negative weight is the cycle's period less its size in zeros: 0.896 o
 [ablations.modular_blocks_20261227]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 386, unit = "chars" }
+source = { value = 377, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 170, 254, 255]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
-notes = "Bitwise Cyclic Tag's modular blocks, raced last (_modular_blocks, ties keep shipped), replace the padded blocks (generation.tag_blocks, added 2026-12-24 at 0.770 over the 12 tables), which then never won on the random and 12 tables at n=3 to 14 or on 540 biased ones, so the plain audit dropped them: no pads; the marker rule is 1 and D - 1 - lag zeros, block Y's payload holds row Z at (c - Y - Z) mod B with a trailing 0 only where its last bit is 1, and a 1 every B phases meets one payload bit. Split a in {(m-1)/2, m/2, (m+1)/2}, lag 0..2 and every residue c are a fixed list scored by an analytic geometry (the three rows with Y + Z under the lag, whose early 1s append other blocks, are traced in closed form). Off (with the padded blocks), n=8 random 1847 is 433 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.893, n=10 0.896, n=12 0.904, n=14 0.934; the 12 tables 0.949 / 0.954 / 0.950 at n=8 / 10 / 12, none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14, 0 wrong; emptying the first fire fails 1 to 92 of 256 rows on each of the 54 n=8 tables it wins. Steps stay linear: at most n + 2D + 3B + 14 a row. Prototype: notes/size-round-18/cyclic_tag/ (r13-pricing worktree)."
+notes = "Modular blocks, raced last (_modular_blocks, ties keep shipped), replace the padded blocks (generation.tag_blocks, added 2026-12-24 at 0.770 over the 12 tables), which then never won on the random and 12 tables at n=3 to 14 or on 540 biased ones, so the plain audit dropped them: no pads; the marker rule is 1 and D - 1 - lag zeros, block Y's payload holds row Z at (c - Y - Z) mod B cut one 0 after its last 1, an all-zero block empty where the marker's D - 1 - lag zeros pass it (round 27 base changes, 386 -> 377 chars on the witness), and a 1 every B phases meets one payload bit. Split a in {(m-1)/2, m/2, (m+1)/2}, lag 0..2 and every residue c are a fixed list scored by an analytic geometry (the three rows with Y + Z under the lag, whose early 1s append other blocks, are stepped exactly). Off (with the padded blocks), n=8 random 1847 is 433 chars. Random tables (scripts.plain_audit, 48/12/3/3): n=8 0.893, n=10 0.896, n=12 0.904, n=14 0.934; the 12 tables 0.949 / 0.954 / 0.950 at n=8 / 10 / 12, none longer. Rows through the public API: every row at n<=8 and 128 sampled at n=10, 12 and 14, 0 wrong; emptying the first fire fails 1 to 92 of 256 rows on each of the 54 n=8 tables it wins. Round 27's cut and empty blocks against round 18's: random n=8 0.963, n=10 0.978, n=12 0.989, n=14 0.995, the 12 tables 0.913 (20 shorter), none longer at n=5 to 14 (random, 12 tables, guard); 30,164 rows 0 wrong; keeping the cut 0 fails 116 of 256 rows (random n=8 #0), a 1 for an empty block 16 of 256 (product_bit n=8). Steps stay linear: at most n + 2D + 3B + 14 a row. Prototype: notes/size-round-18/cyclic_tag/ (r13-pricing worktree)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -115,7 +122,7 @@ construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1277
+size = 1252
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
