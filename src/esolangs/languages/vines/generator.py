@@ -14,6 +14,13 @@ A feeder beside a pair branches into each ``^`` it feeds: the seed is duplicated
 through a ``^`` unbranched.  So a pair's ``\`` down, which stands in the next
 pair's feeder column, keeps a row clear of that feeder's last ``^``.
 
+Or the writers stand in pairs on the ground beside the reader (:mod:`.ground`),
+each addressed by a feeder digit sown at once, which an ``o`` may flip between
+nudges; four spellings are raced, flips and ``b``/``d`` units each on or off.
+Against the shipped layouts with the clearance, area 0.692 on 48 random tables
+at n=8 (all shorter), 0.965 on 12 at n=10, none shorter from n=11; 0.788 over the
+12 tables at n=8, 10 and 12, 25 of 36 shorter; none longer anywhere at n=5..14.
+
 A cell holds a row, ``F`` or nothing, or three cells hold four rows
 (:func:`_thirds`): a cell can hold a value, its flip by ``o`` or nothing, and a
 read of two of them looks the answer up in 32 cells more.
@@ -27,7 +34,7 @@ last cell (``q d @``).  The third generation changes nothing, so the run halts.
 
 Size:
     lookup: O(k) pairs of columns, O(T/k) rows, over an O(k)-square reader:
-    1.28T + O(T/k) cells for a random table; n=4 parity: 162 chars.
+    1.28T + O(T/k) cells for a random table; n=4 parity: 170 chars.
 """
 
 from __future__ import annotations
@@ -36,12 +43,13 @@ import itertools
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 
-from esolangs.generation.grid import grid_rank
+from esolangs.generation.grid import grid_area, grid_rank
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.vines.descriptor import PAIR
+from esolangs.languages.vines.ground import _climb, _Grid, ground
 
 _INPUT = InputSlot(1, PAIR)
 #: Weights of a hex digit's inputs, in input order: neighbours then never need
@@ -57,22 +65,18 @@ _DOWN = 1
 #: The first column past the ground's pair, and one clear: a vine from there
 #: would enter an ``@`` beside it.
 _CLEAR = 4
-
-type _Grid = dict[tuple[int, int], str]
+#: Whether the writers may stand in pairs on the ground instead, each addressed
+#: by a sown feeder digit (:mod:`.ground`).
+_GROUND = True
+#: Whether a ground pair's feeder may flip by ``o``, and whether its climb may
+#: take ``b`` and ``d`` units: each raced on and off.
+_FLIPS = (True, False)
+_UNITS = (True, False)
 
 
 def _put(grid: _Grid, row: int, col: int, ch: str) -> None:
     assert (row, col) not in grid
     grid[row, col] = ch
-
-
-def _climb(cells: Sequence[int], step: str) -> str:
-    """Return the climb writing ``cells``: a vine's value at 1, its flip at -1."""
-    code, sign = [], 1
-    for cell in cells:
-        code.append(step + ("o" * (cell != sign) + "@" if cell else ""))
-        sign = cell or sign
-    return "".join(code).rstrip(step)
 
 
 def _spelled(cell: int, feed: int, size: int) -> str:
@@ -83,13 +87,12 @@ def _spelled(cell: int, feed: int, size: int) -> str:
     """
     if cell < max(feed, 1):
         return "b" * cell
-    # The units past the digit, eight at most either way.
+    # The units past the digit, eight at most either way; the climb's highest
+    # cell, ``cell - units``, stays below ``cell``'s 16-step or ``size``.
     units = (cell - feed + 8) % 16 - 8
-    if 16 * ((cell - feed - units) // 16) + feed >= size:
-        units += 16
     high = (cell - feed - units) // 16
-    if high < 0:
-        return "b" * cell
+    assert high >= 0
+    assert cell - units < size
     climb = f"{_spelled(high, feed, size)}^{'b' * units or 'd' * -units}"
     return min("b" * cell, climb, key=len) if cell < 16 else climb
 
@@ -205,8 +208,9 @@ def _writers(
             _put(grid, row + 1, col - 2, "\\")
         climb = climbs[cell]
         _stamp(grid, row + 2, col - 1, "|", *climb.ljust(branch + 1, "|"))
-        if nudges := climb.rfind("^") + 1:
-            _stamp(grid, row + 2, col, "o", *"|" * (nudges - 1))
+        nudges = climb.rfind("^") + 1
+        assert nudges, "a pair's climb sows its feeder digit"
+        _stamp(grid, row + 2, col, "o", *"|" * (nudges - 1))
         up, down = _climb(cells[cell:high], "b"), _climb(cells[low:cell][::-1], "d")
         _stamp(grid, row + 2 + begin, col - 1, *up.removeprefix("b"))
         if down:
@@ -437,12 +441,19 @@ def _thirds(table: str) -> list[int]:
 
 
 def _grid(
-    truth_table: str, *, thirds: bool, over: bool
+    truth_table: str,
+    *,
+    thirds: bool,
+    over: bool,
+    spelling: tuple[bool, bool] | None = None,
+    cap: int | None = None,
 ) -> tuple[_Grid, list[int]] | None:
     """Return the characters by (row above the ground, column) and input columns.
 
     ``thirds`` keeps four rows in three cells, None below two essential inputs;
-    ``over`` stands a part of the writers over the reader.
+    ``over`` stands a part of the writers over the reader; ``spelling``, flips
+    and units, stands them in ground pairs instead, None if they cannot take
+    less area than ``cap``.
     """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
@@ -483,6 +494,10 @@ def _grid(
     for left, xs in enumerate(reversed(columns)):
         x, row = _fold(grid, xs, _shifted(k) + 1)
         _stamp(grid, row, x, *_kept(left), "@")
+    if spelling is not None:
+        assert not thirds
+        assert not over
+        return ground(grid, inputs, cells, spelling, cap)
     _writers(grid, cells, "7" if thirds else "F", _over(grid) if over else [])
     return grid, inputs
 
@@ -497,14 +512,24 @@ def _stamp(grid: _Grid, row: int, col: int, *lines: str) -> None:
 
 def _layout(truth_table: str) -> TemplateLayout:
     """Return the table's layout of the least area."""
-    lookups = [
-        _grid(truth_table, thirds=thirds, over=over)
+    drawn = [
+        _drawn(*each)
         for thirds, over in itertools.product(_THIRDS, _OVER)
+        if (each := _grid(truth_table, thirds=thirds, over=over))
     ]
-    return min(
-        (_drawn(*each) for each in lookups if each),
-        key=lambda drawn: grid_rank(drawn.source),
-    )
+    if _GROUND:
+        # Ground pairs are drawn only where they can take less area.
+        cap = min(grid_area(each.source) for each in drawn)
+        drawn += [
+            _drawn(*each)
+            for spelling in itertools.product(_FLIPS, _UNITS)
+            if (
+                each := _grid(
+                    truth_table, thirds=False, over=False, spelling=spelling, cap=cap
+                )
+            )
+        ]
+    return min(drawn, key=lambda each: grid_rank(each.source))
 
 
 def _drawn(grid: _Grid, inputs: list[int]) -> TemplateLayout:

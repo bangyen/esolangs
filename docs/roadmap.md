@@ -887,6 +887,7 @@ Balanced area (`balance=True`) may grow as at most `T**1.25` from n=12 to 14
 | Language | n=12 to 14 | Mean area n=12 / n=14 |
 | --- | --- | --- |
 | Container | 1.39 | 228,484 / 1,572,516 |
+| Vines | 1.49 | 127,458 / 1,010,026 |
 
 ## Searches to replace with rules
 

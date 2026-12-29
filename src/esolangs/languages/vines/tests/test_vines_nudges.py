@@ -16,9 +16,17 @@ from operator import itemgetter
 
 import pytest
 
-from esolangs.languages.vines import interpreter
+from esolangs.generation.grid import grid_area
+from esolangs.languages.vines import ground, interpreter
 from esolangs.languages.vines.descriptor import PAIR
-from esolangs.languages.vines.generator import _OVER, _THIRDS, _drawn, _grid
+from esolangs.languages.vines.generator import (
+    _FLIPS,
+    _OVER,
+    _THIRDS,
+    _UNITS,
+    _drawn,
+    _grid,
+)
 from scripts.plain_audit import benchmark
 from tests.support.execution import run_observed as run
 
@@ -75,9 +83,15 @@ def _tables(n: int, count: int) -> list[str]:
 
 
 def _layouts(table: str) -> list[str]:
-    """Return the template of every layout the race takes, won or not."""
-    grids = (_grid(table, thirds=t, over=o) for t, o in product(_THIRDS, _OVER))
-    return [_drawn(*grid).source for grid in grids if grid]
+    """Return the template of every layout the race draws, won or not."""
+    grids = [_grid(table, thirds=t, over=o) for t, o in product(_THIRDS, _OVER)]
+    sources = [_drawn(*grid).source for grid in grids if grid]
+    cap = min(map(grid_area, sources))
+    grids = [
+        _grid(table, thirds=False, over=False, spelling=spelling, cap=cap)
+        for spelling in product(_FLIPS, _UNITS)
+    ]
+    return sources + [_drawn(*grid).source for grid in grids if grid]
 
 
 def _answer(source: str, n: int, row: int) -> str:
@@ -137,6 +151,19 @@ def test_answers_do_not_rest_on_the_right_vine_ending(n: int, count: int) -> Non
     """Where the right vine went on, no answer of the same programs changes."""
     _, _, changed = _sweep(n, count)
     assert changed == 0
+
+
+def test_a_ground_pair_parting_on_the_last_feeders_row_goes_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no row clear of the last ``^``, the right vine meets the ``\\``."""
+    monkeypatch.setattr(ground, "_CLEARANCE", 0)
+    _sweep.cache_clear()
+    try:
+        _, going, _ = _sweep(8, 4)
+    finally:
+        _sweep.cache_clear()
+    assert going > 0
 
 
 def test_the_reading_has_teeth() -> None:

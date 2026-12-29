@@ -122,4 +122,7 @@ ROUTES = {
     "down columns": ("_DOWN", 0),
     "pairs over the reader": ("_OVER", (False,)),
     "climbs down past a digit": ("_spelled", _unary),
+    "ground writer pairs": ("_GROUND", False),
+    "feeder flips in a ground pair": ("_FLIPS", (False,)),
+    "units in a ground pair's climb": ("_UNITS", (False,)),
 }
