@@ -255,8 +255,6 @@ def _looped(
     if leaves:
         while rest and not rest[-1]:
             rest.pop()
-        if not rest:
-            return None
         looped = len(rest)
     leaf = len(table) >> first
     tree: list[int] = []
