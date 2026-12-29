@@ -241,6 +241,17 @@
     "arm: if whole.count(text) > len(text) + 2: -> for name, text in _DELIMITERS:",
 ]
 
+"trml/generator.py" = [
+    # guard: the reordered inner program is neither a tree nor one character
+    "arm: elif len(text) <= 1: -> return None",
+    # guard: the reordered inner program is neither a tree nor one character
+    "arm: if \"P(a)(b);\" not in rules: -> return None",
+    # guard: the reordered inner program is neither a tree nor one character
+    "line: return None",
+    # guard: the reordered inner program is neither a tree nor one character
+    "line: return None #2",
+]
+
 "turing_code/generator.py" = [
     "arm: for size in itertools.count(1): -> <exit>",
 ]
