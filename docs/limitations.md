@@ -57,6 +57,7 @@ Unless a language says otherwise:
     output: Caballo's "randomly selected input stack is send to standard
     output", Turing Code's "After halting, the entire tape is printed", and
     Lorry's depot values.
+  - Globe reads its input with `?`, which "reads one byte from input".
 
 Exceptions and per-language notes:
 

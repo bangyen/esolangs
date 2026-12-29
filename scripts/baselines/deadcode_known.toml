@@ -230,7 +230,7 @@
 ]
 
 "globe/generator.py" = [
-    "line: return _layout(truth_table).source",
+    "line: return _layout(truth_table)",
 ]
 
 "intercal/generator.py" = [

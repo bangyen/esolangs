@@ -779,7 +779,7 @@ def test_text_generator_scale_hint_uses_cli_flag(capsys) -> None:
 _REFUSALS = {
     "removed_suggest_is_refused": ("suggest", "unknown command: suggest"),
     "encode_refuses_a_language_that_reads_nothing": (
-        "encode-inputs Globe 01",
+        "encode-inputs Emblema 01",
         "reads no stdin",
     ),
     "a_repeated_option_is_refused": (
