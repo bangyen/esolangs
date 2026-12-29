@@ -225,6 +225,17 @@
     "arm: if _CHAIN: -> for idx in range(len(run) - 1, -1, -1):",
 ]
 
+"slashes/generator.py" = [
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if not _SHORT_ENTRIES: -> return \"qA\", \"qB\"",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if not _SHORT_ENTRIES: -> return _shared_plan(bits, (\"qA\", \"qB\"))",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "line: return \"qA\", \"qB\"",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "line: return _shared_plan(bits, (\"qA\", \"qB\"))",
+]
+
 "turing_code/generator.py" = [
     "arm: for size in itertools.count(1): -> <exit>",
 ]
