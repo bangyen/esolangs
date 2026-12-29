@@ -296,8 +296,7 @@ def _two_rows(table: str, n: int) -> TemplateLayout | None:
         decode += "x->m[x]=1;"
     if "11" in used:
         decode += f"{names['11']}->m[y]=1;"
-    if used & {"00", "01", "10"}:
-        decode += "x->m[y]=0;"
+    decode += "x->m[y]=0;"
     top, deep = divmod(n - 1, _LEVEL)[::-1]
     levels = [top] * (top > 0) + [_LEVEL] * deep
     heads = [names[pair] for pair in pairs]
