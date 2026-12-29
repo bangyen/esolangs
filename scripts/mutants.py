@@ -156,7 +156,10 @@ def registry_keyword(package: str) -> str:
     if not names:
         raise SystemExit(f"{package}: no registered language has this package")
     name = names[0]
-    words = " and ".join(re.findall(r"[A-Za-z0-9_]+", name))
+    # A one-character word is a substring of nearly every test id: "1 + i"
+    # gave ``(1 and i)``, which selected the whole suite for 30 min
+    # (deadcode.py "1 + i", 2026-12-28).
+    words = " and ".join(w for w in re.findall(r"[A-Za-z0-9_]+", name) if len(w) > 1)
     return f"{package} or ({words})" if words else package
 
 
