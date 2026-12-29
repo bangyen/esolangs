@@ -220,6 +220,11 @@
     "line: return 0",
 ]
 
+"six_seven_tag/generator.py" = [
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if _CHAIN: -> for idx in range(len(run) - 1, -1, -1):",
+]
+
 "turing_code/generator.py" = [
     "arm: for size in itertools.count(1): -> <exit>",
 ]
