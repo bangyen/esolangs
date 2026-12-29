@@ -7,7 +7,7 @@ admitted = 2026-10-27T11:07:52+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "every input is read first, then a diagram of shared subtables jumps on the held bits, in any of four orders, or on the first of them to a bank of register loads, eight rows in a load's value and four in its jump, or eight in all where the inputs are few; a small state machine is walked a block of lines a state"
+qualification = "every input is read first, then a diagram of shared subtables jumps on the held bits, in any of four orders, or on the first of them to a bank of register loads, eight rows in a load's value and four in its jump, or eight in all where the inputs are few, each word after a bank's first loaded as its difference from it; a small state machine is walked a block of lines a state"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 9, "5" = 9, "6" = 10, "7" = 10 }, source_units = 83 }
@@ -61,7 +61,7 @@ construction = "esolangs.languages.iebel.generator:iebel_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1754
+size = 1671
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.iebel.generator:iebel_request"
@@ -99,7 +99,7 @@ tests = [
 [ablations.two_numbers_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1754, unit = "chars" }
+source = { value = 1671, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -110,7 +110,7 @@ notes = "Every input is read into its own register, then a reduced diagram in on
 [ablations.jump_words_20261225]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1754, unit = "chars" }
+source = { value = 1671, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -122,18 +122,31 @@ notes = "A load `a v c` never used `c`: it jumps there only where registers a an
 kind = "replay"
 baseline_revision = "29a0d0b617ea533bbdb74fc79e179cf621aadab7"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 818, after = 702, unit = "chars" }
+source = { before = 818, after = 623, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.iebel.generator:iebel_request"
-notes = "The register lookup of eight rows a load that the clean-up removed (229be464e, _registers.py) was alone 0.830 / 0.950 / 1.044 / 1.150 of the twelve-row one over random tables at n=8 / 10 / 12 / 14. Nearly all of that is one thing: a bank ends in no jump, but runs on through the tests into a later bank, whose first load finds its register full and jumps to line 0. That line jumps on to the word once anything has been read; a bank whose first word is 0 jumps there itself. The twelve-row decoder draws it with no marks and no half words: 0.851 at n=8 switched off alone, 0.98 at n=10, 1.000 from n=11, 0.995 on the 12 tables, none longer. Its order of loads, one-digit registers and late reads would save 0.02 more and stay out. The other old parts over today's at n=8 / 10 / 12 / 14: the diagram that reads as it goes 1.65 / 2.45 / 2.82 / 2.71, a prefix tree of banks 1.39 / 1.74 / 2.12 / 1.56, the diagram's choice of side and registers by use 0.96 / 1.40 / 1.60 / 1.62; the counted sum and the split draw no random table."
+notes = "The register lookup of eight rows a load that the clean-up removed (229be464e, _registers.py) was alone 0.830 / 0.950 / 1.044 / 1.150 of the twelve-row one over random tables at n=8 / 10 / 12 / 14. Nearly all of that is one thing: a bank ends in no jump, but runs on through the tests into a later bank, whose first load finds its register full and jumps to line 0. That line jumps on to the word once anything has been read; a bank whose first word is 0 jumps there itself. The twelve-row decoder draws it with no marks and no half words: 0.851 at n=8 switched off alone, 0.98 at n=10, 1.000 from n=11, 0.995 on the 12 tables, none longer. Its order of loads, one-digit registers and late reads would save 0.02 more and stay out. The other old parts over today's at n=8 / 10 / 12 / 14: the diagram that reads as it goes 1.65 / 2.45 / 2.82 / 2.71, a prefix tree of banks 1.39 / 1.74 / 2.12 / 1.56, the diagram's choice of side and registers by use 0.96 / 1.40 / 1.60 / 1.62; the counted sum and the split draw no random table. The after figure is the pieces of run_on_pieces_20261228 (702 before them)."
+
+[ablations.run_on_pieces_20261228]
+kind = "replay"
+baseline_revision = "24bcbd0bfb75784f42e17f5b2388dcda09941e7a"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 702, after = 623, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.iebel.generator:iebel_request"
+notes = "Six base changes to the eight-rows-a-load decoder, each replacing old construction outright and lengthening no program at n=5..14 on random tables, the 12 tables or the guard set. Full against full-without at random n=8 / 10, then the 12 tables: a bank's first word loads into the word register and the rest as their difference mod 256, so word 0 needs no move (0.949 / 0.970, 0.998); the weight-4 shift is one load `6 4 0` (0.966 / 0.987, 0.999); registers go to the roles by the lines that name them, reads past 9 as `1 R -3` (0.977 / 0.994, 0.999); line 0 `1 49 P` both loads register 1 and later jumps to the pick (0.989 / 0.996, 1.000); a halving where the word counts down and register 0 up until they meet (0.989 / 0.995, 1.000); a taken value loads from the nearest free one below where nearer, 49 left free (0.997 / 0.996, 1.000). Together random n=8 / 10 / 11 0.881 / 0.941 / 0.998 (48, 12, 2 shorter), 1.000 from n=12; 12 tables 0.995. The differences and the halving's first 256-step wrap rest on the interpreter's stated wrap mod 256 and 256 registers. Rows and controls: notes/size-round-29/iebel/build/."
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1754, unit = "chars" }
+source = { value = 1671, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
