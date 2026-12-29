@@ -26,6 +26,37 @@ Unless a language says otherwise:
 - Character input consumes Unicode characters, including newlines. Integer
   input consumes whitespace-delimited signed decimal tokens.
 - Explicit frame stacks are uncapped.
+- A language with no output prints its whole final state at the halt (a
+  tape as every cell in order with the pointer marked), never one chosen
+  cell, register or pointer cell. Its `answer_pattern` locates the answer in
+  that dump. A page-defined output is not a dump: Lorry prints "the (first
+  few) final values of the depots, excluding depot 0". A result that is the
+  whole state is one: in Stisp, "When the call stack is empty, execution is
+  complete, and the result of the execution is the current expression."
+- A printed answer's two values (the whole token `answer_pattern` captures,
+  in output and dump modes) are the same width, with no exceptions, so the
+  output's shape never reveals the answer, as with the setters. The whole
+  dump need not be. Termination mode prints nothing, so it has no shape.
+- A generated program reads its input and prints its answer through the
+  page's own I/O wherever that I/O can carry the characters `0` and `1`
+  within the caps; a template embed and a halt dump are only the fallback
+  when it cannot. "Can carry" means the instruction is defined on the page
+  (an extension the page only names does not count, even if the
+  interpreter implements it) and the characters `0`/`1` drive it. The I/O
+  route is never a size choice. Verdicts:
+  - INTERCAL stays a template and prints IV/VI: its page's input is
+    "WRITE IN (input, using digits spelled out as words)", its output is
+    "READ OUT (output, in butchered Roman numerals)", and "binary I/O" is
+    only named among "modern extensions".
+  - Unary reads with `,` but halts: printing `0`/`1` with `.` fits only the
+    copy tables within the caps (`,.` is 108 zeros against 56,471 today).
+    An exhaustive search of every balanced Brainfuck program with `,` and
+    `.` (n=1 up to 9 commands, n=2 up to 8; 20-cell tape, 600-step cap; the
+    positive controls `,.` and `,,.` found) printed nothing else.
+  - Caballo, Turing Code and Lorry already print through their pages'
+    output: Caballo's "randomly selected input stack is send to standard
+    output", Turing Code's "After halting, the entire tape is printed", and
+    Lorry's depot values.
 
 Exceptions and per-language notes:
 
