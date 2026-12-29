@@ -3,7 +3,7 @@ oldid = 138325
 
 [[examples]]
 id = "page"
-note = "The page's example: a BUY and a SELL each cross a book of five price levels; the last trade price is 4."
+note = "The page's example: a BUY and a SELL each cross a book of five price levels; the last trade price is 4, and the book the page lists is left."
 source = '''
 when ( A < 3 ) {
   BUY 3 A LIMIT 3
@@ -24,7 +24,7 @@ when ( A > 6 ) {
 }
 '''
 stdin = ""
-expected = "A 4\n"
+expected = "A 4\nBUY 1 A LIMIT 3\nSELL 3 A LIMIT 4\nSELL 4 A LIMIT 6\n"
 
 [[spec_triggers]]
 program = "when(A<1){BUY1A}"

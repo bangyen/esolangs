@@ -18,15 +18,25 @@ Execution:
     crosses nothing rests in the book.
 
 Input/output:
-    No input.  At exit each symbol's last trade price is printed as a
-    ``SYMBOL PRICE`` line, symbols in order of first appearance.
+    No input.  At exit the whole state prints: each symbol's last trade
+    price as a ``SYMBOL PRICE`` line, symbols in order of first appearance,
+    then the order book, one ``BUY|SELL count SYMBOL LIMIT price`` or
+    ``... MARKET`` line per resting price level.
 
 Errors:
     ProgramError: a program outside the page's grammar.
 
 Decisions:
-    * The page has no I/O, so the final last trade prices are this
-      package's output.
+    * The page has no I/O, so the whole final state is this package's
+      output: the page's state is "the order book" and "the last trade
+      price" of each symbol.  The prices come first, a ``SYMBOL PRICE``
+      line each; then the book in the page's own order syntax, as its
+      example lists it ("BUY 1 A LIMIT 3, SELL 3 A LIMIT 4, ..."): symbols
+      in order of first appearance, BUYs before SELLs, LIMIT levels by
+      ascending price with their count, then that side's resting MARKET
+      orders.  A price line has two tokens and a book line four or five,
+      so the two never read alike.  Which block runs and where in it is
+      control, not the page's state, and is not printed.
     * The page leaves the active block to choose arbitrary; this package
       takes the first in program order.
     * The grammar is over tokens and never mentions whitespace; the page's
@@ -288,8 +298,18 @@ def _advance_block(state: _State, image: _Image) -> _State:
 
 
 def _dump(state: _State, image: _Image) -> str:
+    """Return the whole state: each last trade price, then the order book."""
     prices = persistent.flatten(state[0])
-    return "".join(f"{s} {p}\n" for s, p in zip(image.symbols, prices, strict=True))
+    lines = [f"{s} {p}\n" for s, p in zip(image.symbols, prices, strict=True)]
+    for s, book in zip(image.symbols, persistent.flatten(state[1]), strict=True):
+        bids, asks, market_bids, market_asks = book
+        for side, levels, market in (
+            ("BUY", bids, market_bids),
+            ("SELL", asks, market_asks),
+        ):
+            lines += [f"{side} {c} {s} LIMIT {p}\n" for p, c in levels]
+            lines += [f"{side} {market} {s} MARKET\n"] * bool(market)
+    return "".join(lines)
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -310,7 +330,7 @@ class _Machine:
 
     @property
     def halted(self) -> bool:
-        """Whether the run has ended and the prices are printed."""
+        """Whether the run has ended and the state is printed."""
         return self.printed
 
     def _view(self) -> tuple[object, ...]:
@@ -355,7 +375,7 @@ class _Machine:
         return True
 
     def step(self) -> None:
-        """Choose a block or place one order; at exit print the prices."""
+        """Choose a block or place one order; at exit print the state."""
         if self.halted:
             return
         if self.state[4]:
@@ -372,7 +392,7 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run the program, a block at a time, and print the prices."""
+    """Run the program, a block at a time, and print the whole state."""
     machine = _Machine(code, io)
     while not machine.halted:
         if not machine.bulk():
@@ -381,7 +401,7 @@ def _execute(code: str | _Image, io: IO) -> CompletionReport:
 
 
 def run(code: str, io: IO) -> None:
-    """Run the program and print its last trade prices."""
+    """Run the program and print its last trade prices and order book."""
     _execute(code, io)
 
 

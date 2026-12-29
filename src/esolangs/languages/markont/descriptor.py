@@ -49,8 +49,9 @@ LANGUAGE = LanguageDeclaration(
         answer_mode="dump",
         answer_pattern=r"(?m)^O ([01])$",
         answer_values=("0", "1"),
-        note="The page has no I/O; every last trade price is printed at exit, "
-        "and the generated programs leave O's at 0 or 1",
+        note="The page has no I/O; the whole state is printed at exit, every "
+        "last trade price and then the order book, and the generated programs "
+        "leave O's price at 0 or 1",
     ),
     example=Example(expected="A 1\nO 0\n"),
 )

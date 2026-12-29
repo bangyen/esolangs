@@ -4,9 +4,12 @@ A blind reader's copy (2026-12-10), written from the page alone.  Two of our
 Decisions are built in, both given to the copy by its brief: the final last
 trade prices are the output, a ``SYMBOL PRICE`` line each (the brief asked
 for no final newline; one is added here, framing only), and the active
-block chosen is the first in program order.  Its tokens, runs of letters,
-digits and ``_``, already need whitespace between two words or numbers and
-none around punctuation, as our third Decision reads.
+block chosen is the first in program order.  The order book was added to
+the output on 2026-12-29, when no-output dumps became the whole state: a
+``BUY|SELL count SYMBOL LIMIT price`` or ``... MARKET`` line a level after
+the prices.  Its tokens, runs of letters, digits and ``_``, already need
+whitespace between two words or numbers and none around punctuation, as
+our third Decision reads.
 """
 
 # ruff: noqa: C901 -- the blind copy keeps its parser and loop.
@@ -109,7 +112,7 @@ def _parse(src):
 
 
 def run(source, stdin, max_steps):
-    """Return ``ok``, ``err`` or ``cap`` and the prices printed at a halt."""
+    """Return ``ok``, ``err`` or ``cap`` and the state printed at a halt."""
     del stdin  # the page has no input
     try:
         blocks, order = _parse(source)
@@ -121,7 +124,14 @@ def run(source, stdin, max_steps):
     steps = 0
 
     def fmt():
-        return "".join(f"{s} {last[s]}\n" for s in order)  # framing: a line each
+        out = "".join(f"{s} {last[s]}\n" for s in order)  # framing: a line each
+        for s in order:  # the order book, as the page's example lists it
+            for side, orders in zip(("BUY", "SELL"), book[s], strict=True):
+                for price in sorted(p for p in orders if p is not None):
+                    out += f"{side} {orders[price]} {s} LIMIT {price}\n"
+                if orders.get(None):
+                    out += f"{side} {orders[None]} {s} MARKET\n"
+        return out
 
     def active(b):
         s, op, k, _ = b
