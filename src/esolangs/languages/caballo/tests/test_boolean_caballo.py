@@ -29,7 +29,7 @@ def _check_constants() -> None:
     from esolangs.languages.caballo.interpreter import run
 
     for n, bit, _options, program in constant_programs("Caballo", range(1, 13)):
-        assert program.replace("\n", "") == "p" * n + ("i" if bit == "1" else "")
+        assert program.replace("\n", "") == "p" * n + ("ii" if bit == "1" else "i")
         for bits in ([0] * n, [1] * n):
             stdin = esolangs.encode_inputs("Caballo", bits)
             io = ReadFirstIO(stdin, expected=1)
@@ -41,7 +41,7 @@ def _check_constants() -> None:
 
     assert (
         sum(len(esolangs.generate("Caballo", f"{v:08b}").source) for v in range(256))
-        == 13099
+        == 11622
     )
 
 

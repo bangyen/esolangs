@@ -944,6 +944,12 @@ generator and the route still clears its bar.
   m = 4, 5, 6, 7, 8, 10, 12 lengths by split shifts -2..2, and the shipped code.  A rule would pick
   the turn from the pairs' counts and the width from the detours' sum, and m from the
   runs' lengths.
+- **Two trees a table:** Caballo's tree, the shorter of the selector tree with a
+  last `i` (`caballo`) and the tree whose leaves write the answer plus one, a
+  last-level `01` node a lone `i` (`shifted_tree`), `caballo` on a tie
+  (2026-12-29). Two candidates every table. A rule would count the second's
+  extra `i` a written leaf against the first's one `i` and the nodes a lone `i`
+  saves, and build only the shorter.
 - **A constant found offline:** 6-5's free codebook `_FREE_BOOK`: sixteen cell values found by annealing in `notes/size-round-26/six_five/codesearch3.py 4 48 8 12000` (8 seeds x 12,000 flips of landing values in [-24, 40]); the objective is the mean fewest value tokens over the 16 free variants on 48 uniform tables from its own RNG, plus the decoder's chars. The two codebooks' decoders to V=30..33 are Prim spanning trees from every root (`tree2.py`); all 64 landings are checked at each V. A rule would derive the book from the landing costs.
 - **A constant found offline:** Hot's rotated readers `_ROW_READERS`, the three
   readers of bit 0, 1 or 2 of an atom over all eight atoms, from a bounded search
