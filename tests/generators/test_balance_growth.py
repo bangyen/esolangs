@@ -18,8 +18,11 @@ from esolangs.exceptions import GeneratorCapError
 from esolangs.generation.wrap import balance_score
 from esolangs.registry import LANGUAGES
 
-#: Area may grow as ``T**1.25`` from n=10 to 12.  The fixed generators sit at
-#: 0.68-1.05.
+#: Area may grow as ``T**1.25`` from n=12 to 14.  Fitted lower, a route that
+#: wins only at small n lowers the smaller mean and fools the fit (Vines' ground
+#: pairs, 2026-12-28: 1.79 at 10->12 against its base's 1.086, the routes gone
+#: by n=11).  The fixed generators sit at 0.43-1.17 (Line, the slowest case:
+#: 733 s, 590 CPU-s of it at n=14, 2026-12-29).
 EXPONENT = 1.25
 
 
@@ -81,9 +84,9 @@ def test_balanced_area_grows_about_linearly(name: str) -> None:
     if wall := _recorded(name, "wall"):
         pytest.skip(wall)
     try:
-        high = _mean_area(name, 12)
+        low, high = _mean_area(name, 12), _mean_area(name, 14)
     except GeneratorCapError as error:
         pytest.skip(str(error))
-        raise  # unreachable: skip raises; keeps ``high`` bound for checkers
-    exponent = math.log(high / _mean_area(name, 10)) / math.log(4)
-    assert exponent <= EXPONENT, f"{name}: balanced area ~ T**{exponent:.2f}"
+        raise  # unreachable: skip raises; keeps ``low`` bound for checkers
+    exponent = math.log(high / low) / math.log(4)
+    assert exponent <= EXPONENT, f"{name}: balanced area ~ T**{exponent:.2f} (n=12->14)"

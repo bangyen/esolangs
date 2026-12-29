@@ -879,6 +879,15 @@ constants cost 19 characters and not 28, took 12% off at n=14 (2026-12-25).
 Against grammar floors at n=8 (`notes/counting/grammar/small.py`): Chicken 4.2, Bitdeque
 6.2, artppeice 9.2.
 
+## Balanced area growth
+
+Balanced area (`balance=True`) may grow as at most `T**1.25` from n=12 to 14
+(`tests/generators/test_balance_growth.py`, weekly); these fail it and record `open`:
+
+| Language | n=12 to 14 | Mean area n=12 / n=14 |
+| --- | --- | --- |
+| Container | 1.39 | 228,484 / 1,572,516 |
+
 ## Searches to replace with rules
 
 These generators try a bounded list of candidates, which the
