@@ -157,7 +157,9 @@ row since its strands are cut to stand close (2026-12-25, notes/line-strands/); 
 best code on `+`, `-`, `<` and `>` in strands up to 112 rows high needs about 510
 a bit, on `+` and `<` 650. Under the same cuts a step a row, `+` for a 1 and `<`
 for a 0, saves 6% of the table at this height and 11% in strands half as high, and
-its reader has to count the ones before a row; signed entries cost 2% to 19% more
+its reader has to count the ones before a row; the table's zero runs, a unit a row
+and read by one count of the row, ship where their walk stays under 4M steps
+(2026-12-29, random n=8 0.804 and n=10 0.787, `[ablations.gap_table]`); signed entries cost 2% to 19% more
 (with all 12 axis op pairs joined; 9% to 27% was with four). A look for more rows a cell found
 nothing to build (2026-12-25): a strand run several times stores no more, since the
 drawing still holds one bit a row, and no reader that counts ones is known. Four
@@ -849,11 +851,12 @@ its digits alone carry 3.3 bits a character.
 
 The same ratio at n=8, with A the alphabet of the n=8 programs alone (2026-12-25,
 `notes/counting/r1225e/`): median 8.3 over 106 generators. Fifteen are at 25 or more, all
-of them in the n=12 table above. Setup is the largest n=2 program over the n=8 one:
+of them in the n=12 table above. Setup is the largest n=2 program over the n=8 one (Line's row
+measured again 2026-12-29):
 
 | Language | n=8 | n=12 | Setup |
 | --- | --- | --- | --- |
-| Line | 2,499 | 1,081 | 7% |
+| Line | 1,712 | 1,081 | 10% |
 | COD | 248 | 149 | 3% |
 | BrainIf | 86.3 | 21.1 | 21% |
 | Collatz Multiverse | 57.1 | 13.5 | 18% |

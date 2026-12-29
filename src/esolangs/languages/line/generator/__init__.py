@@ -6,9 +6,11 @@ strand writes the table, a cell a row or two, and a loop scans back to the marke
 cell.  Weights whose sum decides the table, of either sign, leave a cell a sum.
 Each lookup is raced again with a run of its address inputs counted by doubling,
 which spares the moves of their weights (:func:`.tape.doubling`,
-[ablations.doubled_address]).  A state machine drawn once and looped over the
-inputs, held on the tape (:mod:`.walk`), wins where few states answer: n=12 "two
-adjacent ones" 200,070 pixels (2026-12-26).
+[ablations.doubled_address]).  A lookup by place value is raced too as its zero
+runs, walked by one count of the row, where its steps stay few (:func:`.tape.gaps`).
+A state machine drawn once and looped over the inputs, held on the tape
+(:mod:`.walk`), wins where few states answer: n=12 "two adjacent ones" 200,070
+pixels (2026-12-26).
 
 ``balance=True`` races the same drawings by side, the lookups folded at growing
 heights and the walk at a few.
@@ -19,7 +21,7 @@ kept, none saved 10% on two of the 12 benchmark tables or on random ones.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    534,276 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
+    437,526 pixels, n=10 parity: 132,334 pixels, n=10 and: 132,334 pixels.
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ from .tape import (
     Tape,
     TooWideError,
     doubling,
+    gaps,
     one_row,
     paired,
     squarer,
@@ -64,7 +67,8 @@ _TALLS = (0, 5, 6)
 def tape_lookups(projection: InputProjection) -> Iterator[Tape]:
     """Yield the lookups by place value, then those by a sum that decides the table.
 
-    Each is yielded again with a run of its address counted by doubling, after them all.
+    Each is yielded again with a run of its address counted by doubling, after them all,
+    and last the zero runs of the lookup by place value.
     """
     if len(projection.kept) > 1:
         weights = tuple(1 << i for i in reversed(range(len(projection.kept))))
@@ -75,6 +79,8 @@ def tape_lookups(projection: InputProjection) -> Iterator[Tape]:
         found += map(one_row, signed_lookups(placed))
         yield from found
         yield from filter(None, map(doubling, found))
+        if gap := gaps(placed):
+            yield gap
 
 
 def _area(drawing: _Drawing) -> int:

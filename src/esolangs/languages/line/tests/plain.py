@@ -24,6 +24,7 @@ ROUTES = {
     "lookup": ("tape_lookups", ()),
     "two rows a cell": ("paired", None),
     "doubled address": ("tape._doubled", lambda _weights: None),
+    "gap table": ("gaps", lambda _lookup: None),
     "signed sums": ("signed_lookups", ()),
     "state walk": ("state_walk", None),
 }
