@@ -43,6 +43,10 @@
 
 "backstroke/generator.py" = [
     "line: return _layout(truth_table).source",
+    # guard past arity: the shared-block search is priced to 16 rows a block (w <= 4), so it declines from 16 essential inputs; high < 1 needs fewer inputs than ever reach it
+    "arm: if shared and (high < 1 or rows > _SEARCH_ROWS): -> return None",
+    # guard past arity: the shared-block search is priced to 16 rows a block (w <= 4), so it declines from 16 essential inputs; high < 1 needs fewer inputs than ever reach it
+    "line: return None",
 ]
 
 "befunge/generator.py" = [

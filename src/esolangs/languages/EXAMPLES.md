@@ -29,7 +29,7 @@ don't edit by hand.
 | `at_slash_quote/at-slash-quote.txt` | _@/" | `0001` | `01` | 01 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
 | `back/back.txt` | Back | `0001` | `01` | embedded 01 | '0 0 0' |
-| `backstroke/backstroke.txt` | Backstroke | `0001` | `01` | embedded 01 | '[(0) 1 2] [1 5 (0) 2 3 4] [1 (0)] [(0) 2 1] [1 (0)] [(0) 1] [1 2 (0)] [(0) 1] [(0) 1 2]\n' |
+| `backstroke/backstroke.txt` | Backstroke | `0001` | `01` | embedded 01 | '[(0) 1] [(0) 1 2] [3 (0) 1 2] [1 (0)] [1 (0)] [(0) 1] [(0) 1]\n' |
 | `befunge/befunge.txt` | Befunge | `0001` | `01` | 0 1 | '0' |
 | `bfstack/bfstack.txt` | BFStack | `0001` | `01` | 01 | '0' |
 | `bifunge/bifunge.txt` | Bifunge | `0001` | `01` | 01 | '0' |

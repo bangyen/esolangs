@@ -187,9 +187,9 @@ over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
 0 fit (exhaustive at w = 2: 64 of 256); one spare cell frees the parity
 and ships; trading a false of D2 for D1's odd cell instead saves 2.6% at
 n=12 (2026-12-25). Its first-input table cannot drain
-once: an input swaps only the two instructions after it, so x1's router
+once: an input runs or skips only the instruction after it, so x1's router
 pair sits beside it, and the one that runs carries the answer past every
-later input and its two nops, one index a cell (`[1 23 (0) 2 .. 22]` at
+later input and its nop, one index a cell (`[1 23 (0) 2 .. 22]` at
 n = 8, 255 chars against 199 for the last input). A relay costs more
 than an index (2026-12-22). A COD leaf whose answer is the
 bit it reads (`01`) still needs its split: an eastbound wire cod sends a

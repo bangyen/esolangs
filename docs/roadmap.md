@@ -937,6 +937,11 @@ generator and the route still clears its bar.
 - **A constant found offline:** 1-866-025-4037's `_TWICE` (``` ``qq`o`ok ```, TWICE in 9
   characters), the first hit at 5 atoms of an exhaustive enumeration over k, o, q and r terms of at
   most 6 atoms (`notes/size-round-27/one_866_025_4037/twice.py`). The same for every table.
+- **A bounded exact search a table:** Backstroke's shared D2 blocks (`_shared_b`): for each pair of
+  blocks, a bijection b with f0^b and f1^b both D1 maps, from 16 fixed value orders (each a
+  row-by-row backtrack capped at 3,000 nodes) and then a forward-checked backtrack capped at
+  5,000; a pair it misses leaves the route out (2026-12-28). A rule would build the shared b
+  constructively, as `_split`'s chain does for one block.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 
