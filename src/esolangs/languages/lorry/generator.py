@@ -13,13 +13,13 @@ count (:func:`_counted`).
 
 Small machines run as one loop over the input depots (:func:`_walk`), and
 from eight essential inputs the table may be stored by chunks
-(:func:`_chunked`).
+(:func:`_chunked`), over every input too where some are ignored.
 
 Size:
     2^(n+1) characters of weights and at most 12 a row, or from e = 8 chunks of 16
     to 64 rows: a chunk is digits of two rows, and each trip writes the next one
     on its way across, on fuel the digits held; n=4 parity: 132 chars;
-    n=10 random 1847: 2,907 chars; n=12 random 1847: 7,612 chars.
+    n=10 random 1847: 2,537 chars; n=12 random 1847: 7,361 chars.
     Steps: O(T).
 
 Decisions:
@@ -53,6 +53,8 @@ _DRAIN = "-[-->-<]"
 _TANK = 12
 #: Fewest essential inputs whose table is also stored by chunks.
 _CHUNKED = 8
+#: The chunks are also built on every input where some are ignored.
+_EVERY_INPUT = True
 
 
 def _test(k: int) -> str:
@@ -163,11 +165,16 @@ def _looked_up(values: Sequence[int], n: int) -> str:
 def lorry(truth_table: str) -> str:
     """Build a Lorry program leaving ``truth_table[row]`` in depot 1."""
     n = _validate_truth_table(truth_table)
-    essential = [k + 1 for k in essential_inputs(truth_table, n)]
-    table = read_at(truth_table, [k - 1 for k in essential], n)
+    kept = essential_inputs(truth_table, n)
+    essential = [k + 1 for k in kept]
+    table = read_at(truth_table, kept, n)
     programs = [_chain(table, n, _rows(n, essential))]
-    if len(essential) >= _CHUNKED:
-        programs.append(_chunked(table, n, essential))
+    # Chunks over every input may beat any program over fewer (n=8, one ignored).
+    readings = [kept, list(range(n))] if _EVERY_INPUT and len(kept) < n else [kept]
+    for inputs in readings:
+        if len(inputs) >= _CHUNKED:
+            read = read_at(truth_table, inputs, n)
+            programs.append(_chunked(read, n, [k + 1 for k in inputs]))
     programs += _counted(table, n, essential)
     if (walked := _walk(truth_table, n)) is not None:
         programs.append(walked)
@@ -286,42 +293,36 @@ def _moved(source: int, units: Sequence[int], first: int) -> str:
     return f"{test}[{_trip_deltas(units, first)}{test}]"
 
 
-def _chunked(table: str, n: int, essential: list[int]) -> str:
-    """Keep the row's chunk as two-row digits in depots, then pick the bit.
+#: Pieces of :func:`_chunked`, each a base change switched for the audit.  The second
+#: low input rides the stock loop (:data:`_SECOND_RIDES`); the answer is a threshold of
+#: the level, written in place (:data:`_THRESHOLD`, needs the first); the low index
+#: stays in depot 1, which the pick then walks from (:data:`_WHICH_HOME`).
+_SECOND_RIDES = True
+_THRESHOLD = True
+_WHICH_HOME = True
+#: Two rows' level, 0 to 3, by the pair of answers it stands for.  Shipped before the
+#: second input rode the stock loop: the first row answers 1 at 1 and 2, the second at 2
+#: and 3 (a level less the second row's 1 reads the first).
+_LEVELS = ("00", "10", "11", "01")
+#: With the second input on the stock loop, a 1 moves every level read by ``units``,
+#: so the labels go by ``units`` mod 4 (odd): a level's first row is read at it, its
+#: second at it moved.
+_RIDING = {1: ("01", "11", "10", "00"), 3: ("00", "10", "11", "01")}
+#: The same, read as a threshold: a level of 2 or more answers 1.
+_THRESHOLDS = {1: ("00", "01", "11", "10"), 3: ("01", "00", "10", "11")}
+#: The stock passes' units tried in each class: the cheapest fuel lies in these.
+_UNITS: dict[int, tuple[int, ...]] = {1: (1, 5), 3: (3, 7)}
 
-    Each trip turns the digits into the next chunk's and ends at the other end.  An
-    index of ``i`` is ``i`` trips, and either end holds the units that start its half
-    of them and one more: a trip's test takes its units and puts one back, so the end
-    left without a trip still has fuel to go home.  Digits count mod 4 over a reserve,
-    whose units fuel the rest of a trip.
+
+def _trips(
+    levels: Sequence[int], digits: int, first: int, starts: tuple[int, int], end: int
+) -> tuple[list[list[int]], list[str], int]:
+    """Return the chunks, the trips turning each into the next, and the lowest held.
+
+    ``end`` is the depot the even trips start from, depot 1 or 2: from depot 2 its
+    test takes two units and gives two back.
     """
-    # The cap keeps the depots, and so the workspace, polynomial in n.
-    b = min(6, (len(essential) + 5) // 3)
-    digits = 1 << (b - 1)
-    *high, odd = essential[:-b]
-    *low, second = essential[-b:]
-    # No depot past the digits may still hold an input.
-    far = max(n, digits + 1) + 1
-    first = far - digits
-    which, offset = far + 1, far + 2
-    # A trip from depot 1 crosses the depots without a digit on its own fuel.
-    starts = first, 2
-
-    code = [_test(k) + "[]" for k in range(1, n + 1) if k not in essential]
-    # Half the index in depot 1, then as units at the far end and through depot 2.
-    code += [_add(k, 1 << len(high) - at) for at, k in enumerate(high, 1)]
-    code.append(_moved(1, [1, *[0] * (far - 3), starts[1]], 2))
-    code += [_add(k, 1 << len(low) - at) for at, k in enumerate(low, 1)]
-    code.append(_moved(1, [1], which) + _moved(2, [starts[0]], 1))
-    code.append(_add(odd, starts[0]))
-    code.append(f"{_test(second)}[{_trip_deltas([1], offset)}]")
-
-    # Two rows' level, 0 to 3: the first answers 1 at 1 and 2, the second at 2 and 3.
-    levels = [
-        ("00", "10", "11", "01").index(table[at : at + 2])
-        for at in range(0, len(table), 2)
-    ]
-    chunks = [levels[at : at + digits] for at in range(0, len(levels), digits)]
+    chunks = [list(levels[at : at + digits]) for at in range(0, len(levels), digits)]
     trips = []
     held = [0] * digits
     lowest = 0
@@ -329,45 +330,117 @@ def _chunked(table: str, n: int, essential: list[int]) -> str:
         changes = [(b - a) % 4 for a, b in zip(old, new, strict=True)]
         if at % 2 == 0:
             trip, moves = _one_way(changes, 1)
-            trip = ">" * (first - 2) + trip
+            trip = ">" * (first - 1 - end) + trip
         else:
-            trip, moves = _one_way(changes[::-1], first - 1)
+            trip, moves = _one_way(changes[::-1], first - end)
             trip, moves = trip.translate(_MIRROR), moves[::-1]
-        trips.append("-" * (starts[at % 2] + 1) + "+[" + trip)
+        if end == 2 and at % 2 == 0:
+            trips.append("-" * (starts[0] + 2) + "++[" + trip)
+        else:
+            trips.append("-" * (starts[at % 2] + 1) + "+[" + trip)
         held = [old + move for old, move in zip(held, moves, strict=True)]
         lowest = min(lowest, *held)
+    return chunks, trips, lowest
+
+
+def _chunked(table: str, n: int, essential: list[int]) -> str:
+    """Keep the row's chunk as two-row digits in depots, then pick the bit.
+
+    Each trip turns the digits into the next chunk's and ends at the other end.  An
+    index of ``i`` is ``i`` trips, and either end holds the units that start its half
+    of them and one more: a trip's test takes its units and puts one back, so the end
+    left without a trip still has fuel to go home.  Digits count mod 4 over a reserve,
+    whose units fuel the rest of a trip.  The second low input's test opens the stock
+    loop, so a 1 runs one pass more and shifts every level read by ``units``.
+    """
+    rides = _SECOND_RIDES
+    threshold = rides and _THRESHOLD
+    home_which = _WHICH_HOME
+    end = 2 if home_which else 1
+    # The cap keeps the depots, and so the workspace, polynomial in n.
+    b = min(6, (len(essential) + 5) // 3)
+    digits = 1 << (b - 1)
+    *high, odd = essential[:-b]
+    *low, second = essential[-b:]
+    # No depot past the digits may still hold an input.
+    far = max(n, digits + end) + 1
+    first = far - digits
+    which, offset = (1, far + 1) if home_which else (far + 1, far + 2)
+    # A trip from the near end crosses the depots without a digit on its own fuel.
+    starts = first - end + 1, 2
+
+    code = [_test(k) + "[]" for k in range(1, n + 1) if k not in essential]
+    # Half the index in depot 1, then as units at the far end and through depot 2.
+    code += [_add(k, 1 << len(high) - at) for at, k in enumerate(high, 1)]
+    if home_which:
+        code.append(_moved(1, [starts[0], *[0] * (far - 3), starts[1]], 2))
+        code += [_add(k, 1 << len(low) - at) for at, k in enumerate(low, 1)]
+        w = starts[0]
+        code.append(_test(odd) + "[" + "-" * (w + 4) + ">>" + "+" * w + "<<" + "]")
+    else:
+        code.append(_moved(1, [1, *[0] * (far - 3), starts[1]], 2))
+        code += [_add(k, 1 << len(low) - at) for at, k in enumerate(low, 1)]
+        code.append(_moved(1, [1], which) + _moved(2, [starts[0]], 1))
+        code.append(_add(odd, starts[0]))
+    if not rides:
+        code.append(f"{_test(second)}[{_trip_deltas([1], offset)}]")
 
     # A digit read holds enough for the way home from the last one, and before that
     # the last may give the fuel for that way, in fours.
     limit = far + 4
     home = (far + 2) // 4 * 4
+    if rides:
+        classes = _THRESHOLDS if threshold else _RIDING
+        tried = _UNITS
+    else:
+        classes, tried = {0: _LEVELS}, {0: tuple(range(1, 9))}
     # The passes that stock the digits: the tank, empty here, counts them, as a
     # pass's trip spends exactly the fuel it takes from depot 0.
     stocks = []
-    for units in range(1, 9):
-        times = -((lowest - limit - home + 4) // units)
-        # A digit answers for the level it holds past its own depot, less one.
-        base = 1 - units * times
-        begin = [(lv + base + at) % 4 for at, lv in enumerate(chunks[0], first)]
-        stocks.append(
-            f"{'-' * times}[{_trip_deltas([units] * digits, first)}]"
-            + _trip_deltas([1, *[0] * (first - 2), *begin, 1], 1)
-        )
-    code.append(min(stocks, key=len) + "->")
-    code += [*trips, "]" * len(trips)]
-    # Home from either end, on the last digit's units or depot 0's.
-    code.append("-<" + "-" * home + "<" * (far - 1) + "[]" + _test(1) + "[]")
+    for kind, labels in classes.items():
+        levels = [labels.index(table[at : at + 2]) for at in range(0, len(table), 2)]
+        chunks, trips, lowest = _trips(levels, digits, first, starts, end)
+        for units in tried[kind]:
+            times = -((lowest - limit - home + 4) // units)
+            # A digit answers for the level it holds past its own depot, less one.
+            base = 1 - units * times
+            begin = [(lv + base + at) % 4 for at, lv in enumerate(chunks[0], first)]
+            if rides:
+                k = second
+                head = "-" * (2 * k + times) + ">" * k + "-" + "<" * k
+            else:
+                head = "-" * times
+            stock = f"{head}[{_trip_deltas([units] * digits, first)}]"
+            if home_which:
+                stock += _trip_deltas([2, *[0] * (first - 3), *begin, 1], 2) + "-->>"
+            else:
+                stock += _trip_deltas([1, *[0] * (first - 2), *begin, 1], 1) + "->"
+            stocks.append(stock + "".join(trips) + "]" * len(trips))
+    code.append(min(stocks, key=len))
 
-    # The tank takes the wanted digit's index and gives out at its depot.
-    code.append("-" * (2 * which + first) + ">" * which)
-    code.append("-" * (digits - 1) + "<" * which + ">" * (far - 1))
+    # Home from either end, on the last digit's units or depot 0's; the tank takes
+    # the wanted digit's index and gives out at its depot.
+    if home_which:
+        code.append("--<<" + "-" * home + "<" * (far - 1) + "[]")
+        code.append(
+            "-" * (2 + first) + ">" + "-" * (digits - 1) + "<" + ">" * (far - 1)
+        )
+    else:
+        code.append("-<" + "-" * home + "<" * (far - 1) + "[]" + _test(1) + "[]")
+        code.append("-" * (2 * which + first) + ">" * which)
+        code.append("-" * (digits - 1) + "<" * which + ">" * (far - 1))
     # Its units come home less a unit a depot, and leave the level in depot 1.
     code.append(_reduced(limit) + "-" * (limit - 1) + "<" * (far - 1))
     code.append("->" + "+" * (limit - 3) + _reduced(5) + "-<")
+    if threshold:
+        # Two units or more in depot 1 answer 1, left there.
+        code.append("-->--<+[--->-+<[]]")
+        return "".join(code)
     # Depot 2 may have held a digit.
     code.append(f"{_test(2)}[{_test(2)}]")
-    # A level less the second row's 1 answers 1 at 1 and 2.
-    code.append(f"{_test(offset)}[-->-<[]]")
+    if not rides:
+        # A level less the second row's 1 answers 1 at 1 and 2.
+        code.append(f"{_test(offset)}[-->-<[]]")
     unit = _test(1)
     code.append(f"{unit}[{_INC2}{unit}[{unit}[{_DEC2}]]]{_test(2)}{_LAST}")
     return "".join(code)
