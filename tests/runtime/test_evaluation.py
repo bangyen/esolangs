@@ -173,14 +173,14 @@ def test_invalid_answer_contracts_stop_before_execution(
     [
         (("Ö", "é"), "", ("Ö", "é"), ",.", "é", 1),
         (
-            ("false", "true"),
-            r"(?:false|true)",
+            ("fals", "true"),
+            r"(?:fals|true)",
             ("false", "true"),
             ",.,.,.,.",
             "true",
             4,
         ),
-        (("0", ""), re.compile(""), ("0", "1"), ",", "", 1),
+        (("0", "1"), re.compile(r"\d\Z"), ("0", "1"), ",.", "1", 1),
     ],
 )
 def test_answer_contract_decodes_single_characters_or_explicit_matches(

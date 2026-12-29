@@ -383,7 +383,7 @@ def test_read_answer_uses_the_first_group_of_the_last_match() -> None:
             ("0", "1"),
             "0",
         ),
-        (re.compile(""), "no suffix answer", ("0", ""), "1"),
+        (re.compile(r"\w\Z"), "no suffix answer", ("q", "r"), "1"),
     ],
 )
 def test_compiled_answer_pattern_keeps_its_semantics_in_json(
@@ -659,6 +659,32 @@ class TestCapabilityListing:
         """Scripts parse it, so the default output stays bare names."""
         names = call_main(["list"], capsys).split()
         assert REFERENCE in names
+
+
+def test_answer_values_are_equal_width() -> None:
+    """Both answer tokens are one width, so the output's shape hides the bit."""
+    from esolangs.operations.boolean_io import _answer_codec
+
+    unequal = []
+    for name, lang in LANGUAGES.items():
+        try:
+            _answer_codec(name, lang.contract)
+        except esolangs.ProgramError as error:
+            unequal.append(str(error))
+    assert not unequal, unequal
+    # Positive control: an unequal pair is rejected before any run, with a
+    # text or a compiled pattern.
+    original = LANGUAGES[REFERENCE]
+    unequal_pairs = ((("0", "10"), r"(\S+)"), (("[]", "[1]"), re.compile("(.*)")))
+    for values, pattern in unequal_pairs:
+        contract = replace(
+            original.contract, answer_values=values, answer_pattern=pattern
+        )
+        bound = esolangs.registry.Catalog([replace(original, contract=contract)]).bind(
+            REFERENCE
+        )
+        with pytest.raises(esolangs.ProgramError, match="differ in width"):
+            bound.read_answer(values[1])
 
 
 class TestEveryDumpSaysWhereTheAnswerIs:

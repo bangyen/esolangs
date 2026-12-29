@@ -18,6 +18,20 @@ from esolangs.results import ExecutionResult
 from esolangs.runtime._validate import _has_backing_type, check_bits
 
 
+def _check_widths(name: str, values: tuple[str, str]) -> None:
+    """Refuse answer tokens of unequal width, as ``check_setters`` does setters.
+
+    Unequal tokens would let the output's shape carry the bit
+    (docs/limitations.md).  Without a pattern each is one character already.
+    """
+    zero, one = values
+    if len(zero) != len(one):
+        raise ProgramError(
+            f"{name}'s answer values differ in width ({len(zero)} against "
+            f"{len(one)}), so the output's shape would carry the bit"
+        )
+
+
 def _answer_codec(
     name: str, contract: BooleanContract
 ) -> tuple[tuple[str, str], re.Pattern[str] | None]:
@@ -34,6 +48,7 @@ def _answer_codec(
         return values, None
     source: object = contract.answer_pattern
     if _has_backing_type(source, re.Pattern) and _has_backing_type(source.pattern, str):
+        _check_widths(name, values)
         return values, source
     if not _has_backing_type(source, str):
         raise ProgramError(f"{name} has an invalid answer pattern; expected text")
@@ -45,6 +60,7 @@ def _answer_codec(
                 "Use one non-whitespace character per answer or set answer_pattern."
             )
         return values, None
+    _check_widths(name, values)
     try:
         return values, re.compile(source)
     except (re.error, OverflowError, RecursionError) as error:
