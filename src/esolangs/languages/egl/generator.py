@@ -246,10 +246,8 @@ def _mirrored(lookup: WeightedLookup) -> str | None:
             )
         )
     end = first + len(paint) - 1
-    if end - start <= 1 + abs(start - height + end):
-        home = _vertical(start - end)
-    else:
-        home = "_" + _vertical(start - height + end)
+    # At every level to _MIRRORED, _mirrors picks a home up the table, never via ``_``.
+    home = _vertical(start - end)
     left, right = "<" * columns, ">" * columns
     reads = []
     for at in range(len(weights)):
