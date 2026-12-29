@@ -112,6 +112,13 @@
     "line: return _layout(truth_table).source",
 ]
 
+"fish/generator.py" = [
+    # past the tested arities: bare + 8 just under a power of two, bare >= 218
+    "arm: if bare + 2 * len(literal) > start: -> start, literal = _column(bare + 2 * len(literal))",
+    # past the tested arities: bare + 8 just under a power of two, bare >= 218
+    "line: start, literal = _column(bare + 2 * len(literal))",
+]
+
 "forbin/generator.py" = [
     "arm: for candidate in count(): -> <exit>",
 ]
