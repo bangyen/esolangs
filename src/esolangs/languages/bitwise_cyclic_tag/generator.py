@@ -146,8 +146,6 @@ def _blocks(n: int, used: list[int], table: str) -> TemplateLayout | None:
     plans: list[tuple[int, int, int, int]] = []
     for a in sorted({(m - 1) // 2, m // 2} - {0}):
         d, w = 1 << a, 1 << m - a
-        if d > w + 1:
-            continue
         blocks = [table[y * w : (y + 1) * w] for y in range(d)]
         ones = [_ones(block[::-1]) for block in blocks]
         tops = [block.rfind("1") for block in blocks]
