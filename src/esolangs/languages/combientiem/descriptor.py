@@ -10,6 +10,16 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
+#: The committed example's state at exit; ``!``'s Comp entry is the answer.
+EXAMPLE = (
+    "mode Comp\n"
+    '"!" Comp = "0" <- current definition\n'
+    '"\\"" Interp = "Mb\\"DMa#DM!1"\n'
+    '"#" Interp = "Mb#DMa#DM!0"\n'
+    '"R" Comp = "0"\n'
+    '"a" Comp = "#"\n'
+    '"b" Comp = "#"\n'
+)
 #: An input is the character the previous node rebound: ``a`` for 0, ``b`` for 1.
 PAIR = ("a", "b")
 
@@ -48,10 +58,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\A([01])\Z",
+        answer_pattern=r' = "([01])" <- current definition\n',
         answer_values=("0", "1"),
-        note="The page has no I/O; the current definition is printed at exit, "
-        "and the generated programs leave it 0 or 1",
+        note="The page has no I/O; the whole state is printed at exit, the "
+        "mode and every dictionary entry with the current definition marked, "
+        "and the generated programs leave that definition 0 or 1",
     ),
-    example=Example(expected="0"),
+    example=Example(expected=EXAMPLE),
 )

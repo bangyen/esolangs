@@ -1,5 +1,6 @@
 """Tests for the Combientièm interpreter: one test per stated rule."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,18 @@ from tests.interpreters.oracle_support import broken_copy, generated, match_mode
 
 
 def _out(code: str) -> str:
+    """The current definition, read from the state printed at exit."""
+    io = ScriptedIO()
+    run(code, io)
+    marked = [line for line in io.getvalue().splitlines() if line.endswith(_MARK)]
+    assert len(marked) == 1
+    return json.loads(marked[0].removesuffix(_MARK).split(" = ", 1)[1])
+
+
+_MARK = " <- current definition"
+
+
+def _dump(code: str) -> str:
     io = ScriptedIO()
     run(code, io)
     return io.getvalue()
@@ -51,6 +64,15 @@ def test_whitespace_is_appended_like_any_character() -> None:
 
 def test_the_initial_pointer_is_an_empty_entry() -> None:
     assert _out("abc") == ""
+    assert _dump("abc") == 'mode Interp\n"猫" Interp = "" <- current definition\n'
+
+
+def test_the_whole_state_is_printed_at_exit() -> None:
+    """The mode and every non-empty entry, by code point, Interp before Comp."""
+    # x's entry is "\"\n": the quote and the newline are escaped on its line.
+    assert _dump('MyZDNxL"\nDR') == (
+        'mode Comp\n"x" Interp = "\\"\\n" <- current definition\n"y" Comp = "Z"\n'
+    )
 
 
 @pytest.mark.parametrize("code", ["N", "NxL", "M"])

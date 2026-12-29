@@ -21,7 +21,7 @@ def _answers(template: str, n: int) -> str:
             source = source.replace("$", "ab"[int(bit)], 1)
         io = ScriptedIO("")
         run(source, io)
-        found += io.getvalue()
+        found += esolangs.read_answer("Combientièm", io.getvalue())
     return found
 
 
@@ -76,4 +76,5 @@ def test_every_program_halts_within_the_step_budget() -> None:
             for bit in f"{row:0{n}b}":
                 program = program.replace("$", "ab"[int(bit)], 1)
             outcome = esolangs.run("Combientièm", program, limits=limits)
-            assert outcome.unwrap().output == table[row], (table, row)
+            output = outcome.unwrap().output
+            assert esolangs.read_answer("Combientièm", output) == table[row], row
