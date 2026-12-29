@@ -136,6 +136,12 @@
     "line: start, literal = _column(bare + 2 * len(literal))",
 ]
 
+"flipscript/generator.py" = [
+    # past-arity: more than 57 read inputs (2^58 rows) leave the bank's words past 2^53; no table that large is built
+    "arm: if r > _BANK_BITS + _MAX_HIGH_BITS: -> continue",
+    "line: continue",
+]
+
 "forbin/generator.py" = [
     "arm: for candidate in count(): -> <exit>",
 ]
