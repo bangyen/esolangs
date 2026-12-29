@@ -952,6 +952,10 @@ generator and the route still clears its bar.
   row-by-row backtrack capped at 3,000 nodes) and then a forward-checked backtrack capped at
   5,000; a pair it misses leaves the route out (2026-12-28). A rule would build the shared b
   constructively, as `_split`'s chain does for one block.
+- **A fixed scan an arity:** Circlefuck's pass-count start (`_start`): the shortest of
+  the 256 start bytes V, each spelled plus the `+`/`-` run that brings
+  `2**k * V + 48 * (2**k - 1)` to one pass, for k = n - 8 high inputs (2026-12-28).
+  The same for every table. A rule would solve the congruence for V directly.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 

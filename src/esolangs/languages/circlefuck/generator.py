@@ -9,12 +9,14 @@ step needs and ``}`` deletes them.  One loop reads every input and sums their
 weights, an entry a sum (:func:`_summed`).  A long table holds six rows a character:
 the high digits delete whole blocks, and each unit of the low digit halves the front
 character, which is deleted when it is spent (:func:`_packed`); at eight inputs their
-bytes add up whole, with no parity taken.  A table few states
+bytes add up whole, with no parity taken.  Past eight inputs, where every one
+matters, the high ones are read into a byte that counts passes of that eight-input
+walk, so one stream runs over the whole table (:func:`_nested`).  A table few states
 answer is walked, one loop reading every input and looking the next state up
 (:func:`_walk`; n=12 two adjacent ones: 106 chars, 2026-12-26).
 
 Size:
-    T/6 chars plus a few per digit: n=10 random 1847: 356 chars, n=10 parity:
+    T/6 chars plus a few per digit: n=10 random 1847: 288 chars, n=10 parity:
     87 chars, n=16 and: 105 chars.
 """
 
@@ -60,6 +62,11 @@ _DIGIT = 7
 _LOW = 8
 #: Inputs whose bytes are taken whole.
 _WHOLE_BITS = 8
+#: Read the high inputs' bytes whole into a byte three left of their counter.
+_HIGH = "[-<<<{,>[-<++>]}>>]"
+#: Delete the two cells between the answer and cell zero's ``0``, which the
+#: tape wraps to, then pour the ``0`` into the answer and print it.
+_OUT = "}<}[-<+>]<.@"
 
 
 def _byte(value: int) -> str:
@@ -76,8 +83,11 @@ def circlefuck(truth_table: str) -> str:
         # Reads rewrite cell zero; the final < wraps to the literal after @.
         return "," * n + "<.@" + bit
     programs = [_rows(truth_table, n), _walk(truth_table, n)]
-    for used in readings(truth_table, n):
+    ways = readings(truth_table, n)
+    for used in ways:
         programs += _summed(truth_table, n, used), _packed(truth_table, n, used)
+    if len(ways[0]) == n:
+        programs.append(_nested(truth_table, n))
     return min(filter(None, programs), key=len)
 
 
@@ -176,7 +186,55 @@ def _packed(table: str, n: int, used: list[int]) -> str:
     )
     entries = entries[::-1].replace("\\", "\\\\")
     tail = ("" if count else "x\\0") + ("x" if whole else "\\0") + counters
-    return f"0{code}{'#' if full else '+'}[{_UNIT}]<<[->>>+<<<]>>>.@{entries}{tail}"
+    return f"0{code}{'#' if full else '+'}[{_UNIT}]{_OUT}{entries}{tail}"
+
+
+def _start(high: int) -> tuple[str, str]:
+    """Return the high byte's start and the change that makes it its passes.
+
+    Its bytes double ``high`` times into it, so a start V ends as
+    ``2**high * V + 48 * (2**high - 1) + hi`` modulo 256, and ``hi + 1`` passes
+    are wanted.  The scan is a fixed list of the 256 bytes, so it always
+    finishes.  The sum is even, so no byte lands exactly: from one to four high
+    inputs one lands a pass short and a ``+`` makes it up; at five and six the
+    nearest is 15 off, as ``48 * (2**high - 1) - 1`` is 15 modulo ``2**high``,
+    and at seven 49.
+    """
+    found: list[tuple[int, str, str]] = []
+    for value in range(256):
+        off = ((1 << high) * value + 48 * ((1 << high) - 1) - 1) % 256
+        off -= 256 * (off > 128)
+        spelled = "\\\\" if value == 92 else _byte(value)
+        found.append((len(spelled) + abs(off), spelled, "-+"[off < 0] * abs(off)))
+    _, start, change = min(found, key=lambda each: each[0])
+    return start, change
+
+
+def _nested(table: str, n: int) -> str | None:
+    """Walk one stream of six rows a character over the whole table.
+
+    The high ``n - 8`` inputs are read into one byte that counts passes, and
+    each pass runs the eight-input walk's units: the low byte's on the first,
+    256 on each after.  So the entries run on across the 256-row blocks, with
+    no block deleted or padded.  The pass count sits between the new answer
+    and the digit, so a unit's test for a spent entry reads it, never zero.
+    """
+    high = n - _WHOLE_BITS
+    if not 0 < high < _WHOLE_BITS:
+        return None
+    start, change = _start(high)
+    # A row's place: its block, then the eight-input walk's turn of the 256.
+    stream = [""] * len(table)
+    for row, bit in enumerate(table):
+        stream[row - row % 256 + (row - 49) % 256] = bit
+    entries = "".join(
+        chr(_SPENT + int("".join(stream[at : at + _ROWS])[::-1], 2))
+        for at in range(0, len(stream), _ROWS)
+    )
+    entries = entries[::-1].replace("\\", "\\\\")
+    passes = f"[>#[<{_UNIT[:-1]}>-]<-]"
+    code = f"0<{_HIGH}}}<{_WHOLE}}}<<{change}{passes}}}{_OUT}"
+    return f"{code}{entries}x\\0{start}x\\8{_byte(high)}"
 
 
 def circlefuck_request(request: GenerationRequest) -> Program:
