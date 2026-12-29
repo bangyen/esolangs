@@ -170,6 +170,17 @@
 
 "container/generator.py" = [
     "arm: for index in count(): -> <exit>",
+    # guard: the clock's `1 T>=` adds one to T every tick
+    "arm: if values[\"T\"] != tick: -> raise RuntimeError(f\"period decode: T is {values['T']} at tick {tick}\")",
+    "line: raise RuntimeError(f\"period decode: T is {values['T']} at tick {tick}\")",
+    # guard: every row's wrap and OUT settle into period 2(a + 1), wrapping in it (n=3..16, s=2, 3, all inputs kept)
+    "arm: if any(state[2] != a for state in body) or any( -> return None",
+    "line: return None",
+    "arm: if not any(state[0] for state in body[:period]): -> return None",
+    "line: return None #2",
+    # guard: only all-kept layouts get here (a shorter projected table returns None first), and their window holds every word (n=3..16, s=2, 3)
+    "arm: if patterns is None or any(w not in patterns for w in words): -> return None",
+    "line: return None #3",
 ]
 
 "creativescript_v2/generator.py" = [
