@@ -44,8 +44,8 @@ def test_a_nonzero_front_appends_and_moves_two_a_zero_is_deleted() -> None:
         ("1 | 1 1 1", "1"),
         ("1 1 | 1 1 1", "1 1"),
         # The generator's two answer cycles, read at a lap boundary.
-        ("0 0 4 | 0 0 0 0 0 0 0 0 4 0 0 0", "0 0 4"),
-        ("0 0 0 0 4 0 | 0 0 0 0 0 0 0 0 4 0 0 0", "0 0 0 0 4 0"),
+        ("0 0 0 0 4 | 0 0 0 0 0 0 0 0 0 0 4 0", "0 0 0 0 4"),
+        ("1 0 0 0 4 | 0 0 0 0 0 0 0 0 0 0 4 0", "1 0 0 0 4"),
     ],
 )
 def test_runs_print_the_queue_at_a_repeated_lap(code: str, out: str) -> None:
@@ -98,7 +98,7 @@ def _random(n: int) -> str:
 )
 def test_every_row_answers(table: str) -> None:
     for row, answer in enumerate(table):
-        assert _out(_fill(table, row)) == ("0 0 4" if answer == "1" else "0 0 0 0 4 0")
+        assert _out(_fill(table, row)) == f"{answer} 0 0 0 4"
 
 
 @pytest.mark.parametrize("n", range(1, 13))

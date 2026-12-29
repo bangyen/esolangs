@@ -18,18 +18,19 @@ moves it 1.  Inputs are queue items, 0 or 4, at odd positions.
 - A table whose answer depends only on K (``_by_count``) zeroes every band
   copy and every ``s_K``, so ``j = K`` and the table holds n + 1 entries.
 - The zeros the weights copied shift the pointer by a multiple of 12, so the
-  entry e is read alone 2 past a multiple of 12.  Every even value is 4 at 8
-  mod 12, 0 at 2, 4, 6 and 10, and an entry at 0: there e = 4 repeats as
-  ``[4]`` a lap and e = 5 as ``[4, 0]``, reading only those classes, never an
-  entry or an odd value.  The program's length is a multiple of 12.
+  entry e, at 2 mod 12, is read alone at 4.  Every other even value is 4 at
+  10 mod 12 and 0 at 0, 4, 6 and 8: there e = 4 repeats as ``0 0 0 0 4`` at
+  each lap boundary and e = 5 as ``1 0 0 0 4``, one width for both answers,
+  reading only those classes, never an entry or an odd value.  The program's
+  length is a multiple of 12.
 
 A nonzero front never stands on the last value, and the queue never
 empties: neither of the page's open cases runs.
 
 Size:
     ``12 T`` table values and ``4 n^2`` band values and zeros: ``T``.
-    n=4 parity: 684 chars (counted; ranked 954), n=10 random 1847:
-    26,863 chars, n=12 random 1847: 101,422 chars.
+    n=4 parity: 640 chars (counted; ranked 910), n=10 random 1847:
+    26,819 chars, n=12 random 1847: 101,426 chars.
 """
 
 from math import comb
@@ -41,7 +42,7 @@ from esolangs.languages.trill_gag.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
 #: The entry for a 0 and a 1, and the constant group's weight: 11 mod 12.
-_ENTRY = (5, 4)
+_ENTRY = (4, 5)
 _CONSTANT = 11
 
 
@@ -113,9 +114,9 @@ def _built(truth_table: str, *, counted: bool) -> TemplateLayout:
     for k in range(n + 1):
         cells[offset + 8 * k] = _CONSTANT + 12 * lanes[k]
         cells[offset + 8 * k + 6] = 1
-    # Odd, past the constant band, and putting the first read at 0 mod 12.
+    # Odd, past the constant band, and putting the first read at 2 mod 12.
     tail = 8 * n - 1
-    while (offset + 9 + tail + 2 * _CONSTANT + 3) % 12:
+    while (offset + 9 + tail + 2 * _CONSTANT + 3) % 12 != 2:
         tail += 2
     base = offset + 9 + tail + 2 * _CONSTANT + 3
     queue.append("4 " + "0 " * tail)
@@ -123,7 +124,7 @@ def _built(truth_table: str, *, counted: bool) -> TemplateLayout:
         cells[base + 12 * index] = _ENTRY[answer == "1"]
     length = -(-(max(cells) + 2) // 12) * 12
     program = [
-        cells.get(x, 4 if x % 12 == 8 else 0) if x % 2 == 0 else cells.get(x, 0)
+        cells.get(x, 4 if x % 12 == 10 else 0) if x % 2 == 0 else cells.get(x, 0)
         for x in range(length)
     ]
     return layout_fragments([*queue, "| ", " ".join(map(str, program))])
