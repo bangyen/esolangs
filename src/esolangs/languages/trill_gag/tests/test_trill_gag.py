@@ -69,6 +69,7 @@ def test_the_pages_open_cases_raise(code: str, message: str) -> None:
 
 def _fill(table: str, row: int) -> str:
     layout = generator._layout(table)
+    assert generator.trill_gag(table) == layout.source
     n = len(table).bit_length() - 1
     out, pos = [], 0
     for i, (start, end) in enumerate(layout.spans):
