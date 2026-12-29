@@ -256,6 +256,21 @@
     "arm: for size in itertools.count(1): -> <exit>",
 ]
 
+"vertical_bar/generator.py" = [
+    # guard: the bands do not fit the width
+    "arm: for many in range(2, len(items) + 2): -> return None",
+    # guard: the bands do not fit the width
+    "arm: if any(grid[row][up] != \" \" for row in range(4, 2 * len(bands) + 2)): -> return None",
+    # guard: the bands do not fit the width
+    "arm: if min(rooms) < 0: -> return None",
+    # guard: the bands do not fit the width
+    "line: return None",
+    # guard: the bands do not fit the width
+    "line: return None #2",
+    # guard: the bands do not fit the width
+    "line: return None #3",
+]
+
 "vines/generator.py" = [
     "arm: for j in range(slant): -> _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
     "line: _grow(grid, row + j, max(x - j, end), max(x - j - 1, end))",
