@@ -13,7 +13,7 @@ walks them (:mod:`.walk`): n=12 two adjacent ones 916 -> 217 chars
 
 Size:
     O(T) dense, near 1.5 chars a row; n=10 random 1847: 1,671 chars, n=10
-    parity: 58 chars, n=10 and: 55 chars. Constants: zero n; one n + 3.
+    parity: 58 chars, n=10 and: 55 chars. Constants: zero max(n, 3); one n + 3.
 """
 
 from collections.abc import Sequence
@@ -94,7 +94,10 @@ def _walked_back(lookup: SignedSum, branched: int) -> TemplateLayout:
     live = [i for i, weight in enumerate(weights) if weight]
     if not live:
         # A constant leaves no flag, so its one answer is painted in place.
-        return layout_fragments([*(SLOT,) * len(weights), ">>*" * int(table)])
+        # A zero below n=3 pads with ``>`` to three characters: the tape is
+        # one cell a character, and the answer is cell 2.
+        paint = ">>*" if int(table) else ">" * (3 - len(weights))
+        return layout_fragments([*(SLOT,) * len(weights), paint])
     cut = live[-branched] if branched else len(weights)
     stepped, tail = weights[live[0] : cut], weights[cut:]
     parts: list[TemplateToken] = [*(SLOT,) * live[0], ">>>"]

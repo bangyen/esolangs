@@ -164,7 +164,12 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
             assert wrapped.split() == plain.split()
         else:
             assert wrapped.replace("\n", "") == plain.replace("\n", "")
-        assert _run(name, wrapped) == _run(name, plain)
+        outputs = _run(name, wrapped), _run(name, plain)
+        if esolangs.describe(name).answer_mode == "dump":
+            # A dump is the whole state, which a layout may resize (Smallfuck
+            # has a tape cell a source character); the answer must survive.
+            outputs = tuple(esolangs.read_answer(name, out) for out in outputs)
+        assert outputs[0] == outputs[1]
         return
     plain = example.build(width=None).source
     wrapped = example.build(width).source
@@ -338,6 +343,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
     language = next(lang for lang in LANGUAGES.values() if lang.id == name)
     example = replace(EXAMPLE_BY_ID[language.id], scale=1)
     relaid = 0
+    dump = esolangs.describe(language.name).answer_mode == "dump"
     tables = _HONOUR_TABLES
     if name == "circuit_diagram":
         # Parity now fits every tested width; keep a non-affine banding probe.
@@ -371,6 +377,10 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 assert set(expected.split()) <= {"0", "1"}
                 expected = esolangs.read_answer(language.name, expected)
                 assert expected == table[combo]
+            elif dump:
+                # The whole state, which a layout may resize: compare answers.
+                expected = esolangs.read_answer(language.name, expected)
+                assert expected == table[combo]
             if name == "befunge":
                 # ``.`` prints a space after the digit and ``,`` a bare cell.
                 assert expected in (table[combo], table[combo] + " ")
@@ -381,6 +391,8 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 actual = _behaviour(language.name, folded, stdin)
                 if name == "back":
                     assert set(actual.split()) <= {"0", "1"}
+                    actual = esolangs.read_answer(language.name, actual)
+                elif dump:
                     actual = esolangs.read_answer(language.name, actual)
                 if name == "befunge":
                     actual = actual.removesuffix(" ")

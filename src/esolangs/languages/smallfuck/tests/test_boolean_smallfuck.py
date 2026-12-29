@@ -28,7 +28,8 @@ def test_first_eight_tables_through_three_inputs(n: int) -> None:
 
 
 def _filled(template: str, row: int, n: int) -> str:
-    return run_filled(run, template, [("x", "*")] * n, row, n)
+    output = run_filled(run, template, [("x", "*")] * n, row, n)
+    return esolangs.read_answer("Smallfuck", output)
 
 
 def test_setters_are_equal_width_and_embedded_once() -> None:
@@ -52,15 +53,15 @@ def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
         for row in (0, 1, 2, 3, 2**n - 1):
             bits = [int(bit) for bit in format(row, f"0{n}b")]
             template = esolangs.generate("Smallfuck", table, width=1)
-            assert (
+            output = (
                 execute(
                     "Smallfuck",
                     esolangs.Language("Smallfuck").instantiate(template, bits),
                 )
                 .unwrap()
                 .output
-                == table[row]
             )
+            assert esolangs.read_answer("Smallfuck", output) == table[row]
 
 
 @pytest.mark.parametrize(
@@ -147,7 +148,7 @@ def _check_constants() -> None:
                     assert "]" not in program.source
                     io = ScriptedIO("7")
                     run(program.source, io)
-                    assert io.getvalue() == bit
+                    assert esolangs.read_answer("Smallfuck", io.getvalue()) == bit
                     assert io.reads == 0
                     assert io.input_char() == ord("7")
 

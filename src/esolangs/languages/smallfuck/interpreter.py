@@ -6,7 +6,15 @@ Syntax and execution:
 
 Input/output:
     No input.  Smallfuck does not define I/O, so this implementation prints
-    cell 2 at halt (zero when the source is too short to allocate it).
+    its whole final state at halt: every tape cell in order, the pointer's
+    cell in brackets, e.g. ``[0]01``.
+
+Decisions:
+    * The dump is the tape and pointer, the state the page leaves for output
+      to be "decoded from".  A run that walks off the right end appends an
+      empty ``[]`` past the last cell; one that walks off the left end leaves
+      the pointer on cell 0.  Generated programs answer in cell 2, so each
+      is at least three characters long.
 
 Errors:
     ProgramError: Unbalanced brackets.
@@ -49,6 +57,12 @@ def _pack(tape: tuple[int, ...]) -> int:
     )
 
 
+def _dump(tape: int, width: int, ptr: int) -> str:
+    """Return every cell in order with the pointer's cell bracketed."""
+    cells = format(tape, f"0{width}b")[::-1] if width else ""
+    return f"{cells[:ptr]}[{cells[ptr : ptr + 1]}]{cells[ptr + 1 :]}"
+
+
 def _advance(
     state: _State, code: str, brackets: Mapping[int, int]
 ) -> tuple[_State, str | None]:
@@ -66,7 +80,7 @@ def _advance_bits(
     ind, ptr, tape, dumped = state
     if ind >= len(code):
         if not dumped:
-            return (ind, ptr, tape, True), str((tape >> 2) & 1)
+            return (ind, ptr, tape, True), _dump(tape, len(code), ptr)
         return state, None
     command = code[ind]
     if command == "*":
@@ -185,13 +199,13 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _SourceImage, io: IO) -> CompletionReport:
-    """Execute ``code`` and print final cell 2."""
+    """Execute ``code`` and print the final tape and pointer."""
     machine = _Machine(code, io)
     return drive(machine, policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Execute ``code`` and print final cell 2."""
+    """Execute ``code`` and print the final tape and pointer."""
     _execute(code, io)
 
 

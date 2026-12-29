@@ -5,6 +5,7 @@ from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
+    Example,
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import RuntimeSpec
@@ -52,7 +53,11 @@ LANGUAGE = LanguageDeclaration(
         capabilities=CAPABILITIES,
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
+    example=Example(expected="[0]10100000000000"),
     contract=BooleanContract(
-        note="Smallfuck defines no I/O; this implementation prints final cell 2",
+        answer_mode="dump",
+        answer_pattern=r"\A(?:[01]|\[[01]\]){2}\[?([01])",
+        note="Smallfuck defines no I/O; this implementation prints the final "
+        "tape with the pointer's cell in brackets, and the answer is cell 2",
     ),
 )
