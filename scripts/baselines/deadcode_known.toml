@@ -203,6 +203,23 @@
     "arm: if isqrt(CELL_ASPECT * len(default)) < max(map(len, words)): -> return wrap_space_delimited(\" \".join(words), balanced_token_width(words, \" \"))",
 ]
 
+"six_five/generator.py" = [
+    # guard: the last two live weights are not 2, 1
+    "arm: if [weights[i] for i in live[-2:]] != [2, 1]: -> return \"\"",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if _ADJACENT: -> raced.append(_six_five_spaced(weights, table, book))",
+    # past the tested arities: the walk runs out of labels
+    "arm: if label + 3 > _SIX_FIVE_MAX_LABEL: -> return \"\"",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if not _MARK_LOOPS: -> return 0",
+    # guard: the last two live weights are not 2, 1
+    "line: return \"\"",
+    # past the tested arities: the walk runs out of labels
+    "line: return \"\" #2",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "line: return 0",
+]
+
 "turing_code/generator.py" = [
     "arm: for size in itertools.count(1): -> <exit>",
 ]
