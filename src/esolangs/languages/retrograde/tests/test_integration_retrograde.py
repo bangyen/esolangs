@@ -33,4 +33,4 @@ def test_language_contract(monkeypatch: pytest.MonkeyPatch) -> None:
         assert vm.halted
         assert steps == 11 * n
         assert vm.ptr == n
-        assert vm.output == "1"
+        assert esolangs.read_answer("Retrograde", vm.output) == "1"

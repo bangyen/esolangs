@@ -98,16 +98,16 @@ def check_boolean_tables() -> None:
                 bit ^ (i in _tested(table, bits)) for i, bit in enumerate(bits)
             )
             expected = str(int(pointer in tape))
-            assert (
-                execute("Retrograde", source).unwrap().output == expected == table[row]
-            )
+            output = execute("Retrograde", source).unwrap().output
+            assert esolangs.read_answer("Retrograde", output) == expected == table[row]
     # Positive control: without the answer's toggle a one reads zero.
     source = esolangs.Language("Retrograde").instantiate(
         esolangs.generate("Retrograde", "01"), (1,)
     )
     assert source.source.count(">*<") == 1
     broken = source.source.replace(">*<", "><")
-    assert execute("Retrograde", broken).unwrap().output == "0"
+    output = execute("Retrograde", broken).unwrap().output
+    assert esolangs.read_answer("Retrograde", output) == "0"
 
 
 def _check_constants() -> None:
@@ -124,6 +124,6 @@ def _check_constants() -> None:
             assert [int(i in tape) for i in range(n)] == bits
             io = ScriptedIO("7")
             run(source.source, io)
-            assert io.getvalue() == bit
+            assert esolangs.read_answer("Retrograde", io.getvalue()) == bit
             assert io.reads == 0
             assert io.input_char() == ord("7")

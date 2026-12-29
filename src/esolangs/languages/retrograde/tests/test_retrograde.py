@@ -57,20 +57,25 @@ def check_instruction_semantics(monkeypatch: pytest.MonkeyPatch) -> None:
     assert vm.halted
     assert vm.memory == [1, 1]
     assert vm.ptr == 0
-    assert vm.io.getvalue() == "1"
+    assert vm.io.getvalue() == "1[1]"
 
     assert_rejected_output_retry(
         "Retrograde",
         "*",
-        "1",
-        "1",
+        "[1]",
+        "[1]",
         prefix=1,
         monkeypatch=monkeypatch,
         unchanged_if_unwritten=True,
         following_writes=(),
     )
     check_image_reuse(
-        "Retrograde", "< * > /", native, "_parse", monkeypatch, cases=(("", "1"),) * 3
+        "Retrograde",
+        "< * > /",
+        native,
+        "_parse",
+        monkeypatch,
+        cases=(("", "1[1]"),) * 3,
     )
 
 

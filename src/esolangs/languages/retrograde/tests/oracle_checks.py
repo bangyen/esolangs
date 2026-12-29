@@ -38,7 +38,10 @@ def _model(source):
         if printed:
             break
         if not 0 <= pc < len(program):
-            printed, output = True, str(int(pointer in ones))
+            low, high = min(ones | {0, pointer}), max(ones | {0, pointer})
+            cells = ["01"[i in ones] for i in range(low, high + 1)]
+            cells[pointer - low] = f"[{cells[pointer - low]}]"
+            printed, output = True, "".join(cells)
         else:
             command = program[pc]
             if (
@@ -120,7 +123,8 @@ def check_raw_retrograde():
     results = [_agrees(_Machine, source) for source in corpus]
     assert {error for error, _ in results} == {None, "syntax"}
     assert any(not trace[-1][1] for error, trace in results if error is None)
-    assert _model("*")[1][-1][2] == "1"
+    assert _model("*")[1][-1][2] == "[1]"
+    assert _model("<*>>*<")[1][-1][2] == "1[0]1"
     assert _model("<**")[1][-1][0][3] == (0, 0)
     controls = {
         "toggle": "*",

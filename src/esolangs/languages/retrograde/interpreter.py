@@ -12,7 +12,9 @@ Syntax:
     ``\`` toggle only backward
 
 Input/output:
-    No stdin is read. On halt the current tape bit is dumped as 0 or 1.
+    No stdin is read. On halt the whole tape is dumped: every cell from the
+    leftmost to the rightmost of the origin, the pointer and each set cell,
+    in order, with the current cell in brackets, e.g. ``01[1]0``.
 
 Errors:
     ProgramError: an unknown non-whitespace character or unmatched brace.
@@ -24,7 +26,9 @@ Decisions:
       entry at the first instruction.
     * Whitespace is ignored, matching the spaced code examples. Other
       characters are rejected; braces must pair even when never visited.
-    * Final-current-bit output is an adapter dump, not a new instruction.
+    * The final dump is an adapter, not a new instruction.  It is the tape
+      and pointer, the whole data state; the cells past the span are zero.
+      Generated programs answer in the current cell.
 """
 
 from __future__ import annotations
@@ -131,7 +135,7 @@ class _Machine:
 
     @property
     def halted(self) -> bool:
-        """Whether execution has left the source and dumped its final bit."""
+        """Whether execution has left the source and dumped its final tape."""
         return self.printed
 
     @property
@@ -154,6 +158,12 @@ class _Machine:
             (self.state.right >> p if p >= 0 else self.state.left >> (-p - 1)) & 1
             for p in range(low, high + 1)
         ]
+
+    def _dump(self) -> str:
+        """Return the memory span with the current cell bracketed."""
+        cells = "".join(map(str, self.memory))
+        i = self.ptr - min(0, self.ptr, -self.state.left.bit_length())
+        return f"{cells[:i]}[{cells[i]}]{cells[i + 1 :]}"
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -179,11 +189,11 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        """Execute a command, or dump the final bit after source exit."""
+        """Execute a command, or dump the final tape after source exit."""
         if self.halted:
             return
         if not 0 <= self.state.cursor < len(self.code):
-            self._writer.write(self.io, str(_bit(self.state)))
+            self._writer.write(self.io, self._dump())
             self.printed = True
         else:
             self.state = _advance(self.state, self.code, self.pairs)
@@ -198,12 +208,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run Retrograde and dump its final current bit."""
+    """Run Retrograde and dump its final tape and pointer."""
     return drive(_Machine(code, io), policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Run Retrograde and dump its final current bit."""
+    """Run Retrograde and dump its final tape and pointer."""
     _execute(code, io)
 
 
