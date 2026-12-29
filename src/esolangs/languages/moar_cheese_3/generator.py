@@ -162,11 +162,16 @@ def _repair(
                     touched.add(side)
         for side in touched:
             rank(side)
-    out, at = [], 0 if size else -1
+    return defined, _linked(tok, nxt, 0 if size else -1)
+
+
+def _linked(tok: list[str], nxt: list[int], at: int) -> list[str]:
+    """Return the linked list's tokens from ``at`` to its end (-1)."""
+    out = []
     while at >= 0:
         out.append(tok[at])
         at = nxt[at]
-    return defined, out
+    return out
 
 
 def _spell(answers: str, names: str) -> list[str]:

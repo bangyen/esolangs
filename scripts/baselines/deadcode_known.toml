@@ -169,6 +169,19 @@
     "line: return _layout(truth_table).source",
 ]
 
+"moar_cheese_3/generator.py" = [
+    # guard: dropping a loop's set breaks a needed move
+    "arm: if _analysed(found, trial, init): -> for letter, moves in zip(\"ny\", found.moves, strict=True):",
+    # guard: a state no path enters
+    "arm: if before is None: -> continue",
+    # guard: Re-Pair on under two tokens
+    "arm: if not uses: -> break",
+    # guard: Re-Pair on under two tokens
+    "line: break",
+    # guard: a state no path enters
+    "line: continue",
+]
+
 "nandypants/generator.py" = [
     # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
     "arm: if _FILL_LOOP: -> reads = min(builds, key=len)",
