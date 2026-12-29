@@ -103,6 +103,11 @@
     "line: return",
 ]
 
+"emblema/generator.py" = [
+    # guard: no halt line folds, the layout ships unfolded
+    "arm: for bit, body in ((\"zr\", \"*!*\"), (\"on\", \"*+!*+\")): -> source = \"\\n\".join(lines)",
+]
+
 "eval/generator.py" = [
     "line: return _layout(truth_table).source",
 ]
