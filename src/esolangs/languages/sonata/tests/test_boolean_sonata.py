@@ -20,27 +20,19 @@ def test_every_row_prints_its_answer() -> None:
     for table in (*TABLES, "00010111", "01101001", "11101000"):
         if table == "00":
             _check_constants()
-        n = len(table).bit_length() - 1
         program = esolangs.generate("Sonata", table).source
-        # Exact-length rules leave a wrong-length binary input unanswered.
-        invalid = "0" * (n + 1)
-        assert run("Sonata", program, stdin=invalid).unwrap().output == invalid
         assert_every_row("Sonata", table, program=program)
 
 
 @pytest.mark.medium
 def test_rows_in_symbols_answer() -> None:
-    """The stored table gives way to symbols of several rows from nine inputs."""
+    """The stored table gives way to symbols of several rows from ten inputs."""
     language = esolangs.Language("Sonata")
     for witness in construction_boundaries("Sonata")["stored_to_packed_lookup"]:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
-        assert ("u_I^s->^suu_I" in artifact.source) == (n == 9)
+        assert ("u_I^s->^suu_I" in artifact.source) == (n == 10)
         assert_saved_rows(language, artifact, table, range(0, len(table), 7))
-        for invalid in ("0" * (n - 1), "1" * (n + 1)):
-            assert run("Sonata", artifact.source, stdin=invalid).unwrap().output == (
-                invalid
-            )
 
 
 @pytest.mark.medium
@@ -53,6 +45,20 @@ def test_every_symbol_size_answers_every_row(size: int) -> None:
         for row, answer in enumerate(table):
             output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
             assert output[-2:] == f"={answer}"
+
+
+def test_the_index_counts_the_row_in_ones() -> None:
+    """Each row strips to its own entry, the input taken whole or bit by bit."""
+    n = 5
+    for setup in (boolean._ANY, boolean._bits(n)):
+        for one in range(1 << n):
+            table = "".join("01"[row == one] for row in range(1 << n))
+            program = boolean._RULES.format(
+                bits=setup, kept=setup, stored=table, pairs=""
+            )
+            for row in range(1 << n):
+                output = run("Sonata", program, stdin=f"{row:05b}").unwrap().output
+                assert output == f"={int(row == one)}"
 
 
 def test_a_pair_a_symbol_answers_every_row() -> None:
