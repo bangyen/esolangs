@@ -72,5 +72,6 @@ ROUTES = {
     "shared subtrees": ("decision_layers", _unshared),
     "word bank": ("bank", None),
     "ten-row words": ("divided", None),
+    "landing strip": ("strip", None),
     "state walk": ("machine", None),
 }

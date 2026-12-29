@@ -13,6 +13,7 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.bitdeque.bank import bank
 from esolangs.languages.bitdeque.divided import divided
 from esolangs.languages.bitdeque.generator import _SETTER, BITDEQUE_PAIR
+from esolangs.languages.bitdeque.strip import debruijn, strip
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -243,6 +244,48 @@ def test_ten_rows_a_word_divide_the_count() -> None:
     assert divided("01" * 256, list(range(9)), _SETTER) is None
 
 
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("n", "kept"),
+    [
+        (5, [0, 1, 2, 3, 4]),
+        (6, [0, 1, 2, 3, 4, 5]),
+        # Ignored among the rows, the count and the tree, first and last.
+        (8, [1, 3, 4, 5, 6]),
+        (8, [0, 2, 3, 4, 6, 7]),
+        (8, [1, 2, 3, 4, 5, 6, 7]),
+    ],
+)
+def test_a_jump_lands_on_the_window_of_its_word(n: int, kept: list[int]) -> None:
+    """The strip alone, at sizes where it loses and at an ignored input."""
+    answers = random.Random(n + len(kept)).getrandbits(1 << len(kept))
+    table = "".join(
+        str(
+            answers >> sum((row >> n - 1 - i & 1) << at for at, i in enumerate(kept))
+            & 1
+        )
+        for row in range(1 << n)
+    )
+    tokens = strip(table, kept, _SETTER)
+    assert tokens is not None
+    parts = layout_tokens(tokens).source.split("$" * 11)
+    assert len(parts) == n + 1
+    for row, expected in enumerate(table):
+        bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
+        source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
+        assert execute("Bitdeque", source).unwrap().output.strip() == expected
+    assert strip("01" * 8, [0, 1, 2, 3], _SETTER) is None
+
+
+def test_the_strip_holds_every_word_once() -> None:
+    """Each word of 2 or 4 rows is one window of the strip, of 5 or 19 places."""
+    for rows, size in ((2, 5), (4, 19)):
+        sequence = debruijn(rows)
+        assert len(sequence) == size
+        windows = [sequence[at : at + rows] for at in range(size - rows + 1)]
+        assert sorted(windows) == [f"{word:0{rows}b}" for word in range(1 << rows)]
+
+
 def _routes_of_every_kind() -> list[tuple[str, str, tuple[str, str]]]:
     """Return a template of each route and the plain tree, with its setter pair."""
     from esolangs.generation.machine import machine
@@ -263,6 +306,7 @@ def _routes_of_every_kind() -> list[tuple[str, str, tuple[str, str]]]:
             (f"bank {word}", bank(six, list(range(6)), word, _SETTER))
             for word in (2, 3)
         ),
+        ("strip", strip(six, list(range(6)), _SETTER)),
     ]
     pairs = [
         (name, layout_tokens(tokens).source, BITDEQUE_PAIR)
