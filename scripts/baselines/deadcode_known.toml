@@ -164,6 +164,16 @@
     "line: continue",
 ]
 
+"malbolge/generator/digits.py" = [
+    # guard: the layouts never run out, as the first that fits the code room breaks the loop; the assert after it states that some layout fits
+    "arm: for layout in sorted(layouts, key=_Layout.last): -> assert best is not None, \"no table leaves the code room\"",
+]
+
+"malbolge/generator/emitter.py" = [
+    # guard: every target the emitter walks to is reachable (o steps forward, j through a known word), so the breadth-first pass breaks at it; an unreachable one would raise KeyError at the return
+    "arm: for cell in (cells := [self.d]): -> return routes[target]",
+]
+
 "malbolge/generator/lookup_diagram.py" = [
     "arm: if root > variable: -> return entry",
     "line: return entry",
