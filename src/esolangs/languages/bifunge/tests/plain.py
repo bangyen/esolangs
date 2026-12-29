@@ -118,5 +118,6 @@ ROUTES = {
         lambda table, n: WeightedLookup(tuple(1 << k for k in range(n))[::-1], table),
     ),
     "state walk": ("machine", None),
-    "one comb": ("_comb_lookup", None),
+    "staircase": ("_stair_lookup", None),
+    "printing read": ("_prefixed", None),
 }
