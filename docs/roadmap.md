@@ -934,6 +934,9 @@ generator and the route still clears its bar.
   one atom or a pair, at most 46 characters each), and `_ROT` (`λu a b c. u b c (K a)`),
   the 47-character bracket abstraction after `rot.c` found no `S`/`K`/`0` term of at
   most 10 leaves. Both are the same for every table.
+- **A constant found offline:** 1-866-025-4037's `_TWICE` (``` ``qq`o`ok ```, TWICE in 9
+  characters), the first hit at 5 atoms of an exhaustive enumeration over k, o, q and r terms of at
+  most 6 atoms (`notes/size-round-27/one_866_025_4037/twice.py`). The same for every table.
 
 Looked at and staying (2026-12-25, notes/search-rules/):
 

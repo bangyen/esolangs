@@ -15,9 +15,9 @@ step's text applied once an input (:func:`_walked`; two adjacent ones at n=12:
 141 chars against 2,491).
 
 Size:
-    Worst 4T-3 chars through n=5, then at most T+2n+101, the list
-    of every input (a list without a middle input is 211 at n=6). n=4 parity: 61 chars,
-    n=10 parity: 81 chars, n=10 random 1847: 1,145 chars.
+    Worst 4T-3 chars through n=5, then at most T+2n+83, the list
+    of every input (a list without a middle input is 175 at n=6). n=4 parity: 61 chars,
+    n=10 parity: 81 chars, n=10 random 1847: 1,127 chars.
     A list over the number of ones costs 8n+37 chars; a walk of k states
     O(k^2), plus 2 an input.
 
@@ -56,12 +56,15 @@ def _read(one: str, zero: str) -> str:
     return f"``r{zero}``r`?{one}r"
 
 
-# With T f p = p f and X f P = P (P f): _TWICE P f = P (P f), and
-# _TWICE_MORE P f = P (P (K f)), K dropping one argument.
-_TWICE = f"``r``q``r{_I}ror"
-_TWICE_MORE = f"``q{_TWICE}`q{_K}"
-#: Read an input and go on with the drop done twice, and once more on a 1.
-_INDEX = _read(f"`q{_TWICE_MORE}", f"`q{_TWICE}")
+# q q (o (o k)) P f = P (P f).  A frozen searched constant: every term over
+# k, o, q, r of up to 6 atoms (11 chars) was normalised on opaque P, f, and the
+# first hit is at 5 atoms (notes/size-round-27/one_866_025_4037/twice.py 6).
+_TWICE = "``qq`o`ok"
+#: Read an input and go on with the drop done twice, and once more on a 1:
+#: q R (q TWICE) a = R (q TWICE a), and R x = ? (q (q K)) I x reads, then
+#: q (q K) x P f = x P (K f) on a 1 and I x = x on a 0.  The one TWICE is
+#: shared across the read rather than written in both of its branches.
+_INDEX = f"``q{_read(f'`q`q{_K}', _I)}`q{_TWICE}"
 
 #: What a leaf is applied to: a read, then the terms that print.  With 1 and 0
 #: for the last two, a leaf ``s`` before them goes on as
