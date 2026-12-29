@@ -122,7 +122,7 @@ don't edit by hand.
 
 - **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; the start queue is dumped at halt, and its front queue is empty ([[]...) for one, non-empty ([[[...) for zero
 - **2d-reverse** -- The page has no I/O; at halt the cells under memory pointers 1 and 2 are printed, and the first one's horizontal value is the answer
-- **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, 0 (false) or 3 (true)
+- **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, 0 (false) or 1 (true)
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, shown by 'o' (on black, a zero) or '@' (on white, a one)
 - **back** -- Back has no output instruction and dumps its tape at halt; the answer is the last cell; the others are input storage or scratch
 - **backstroke** -- The page has no I/O; the final instructions are printed at exit, and the first of their trailing run of [(0) 1] and [(0) 1 2] entries is the answer

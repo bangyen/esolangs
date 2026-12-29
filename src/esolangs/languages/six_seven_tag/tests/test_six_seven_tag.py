@@ -70,7 +70,7 @@ def test_every_table_through_three_inputs() -> None:
             for row in range(1 << n):
                 inputs = [int(c) for c in f"{row:0{n}b}"]
                 code = fill_runs(template, TEMPLATE_CHAR, (("0", "1"),) * n, inputs)
-                assert _answer(code) == "03"[int(table[row])], (table, row)
+                assert _answer(code) == table[row], (table, row)
 
 
 def test_the_clean_room_model_agrees_pass_by_pass() -> None:
