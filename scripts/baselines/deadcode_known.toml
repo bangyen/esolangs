@@ -49,6 +49,21 @@
     "arm: if \"\\n\" in best: -> return best",
 ]
 
+"boolfuck/generator.py" = [
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if _CLEAR: -> cross = \"<[+\" + \">\" * (n + 2) + \"+\" + \"<\" * (n + 2) + \"]\"",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if _READER: -> entries = \"\".join(\"+>\" if entry == \"1\" else \">\" for entry in reversed(bits))",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if _READER: -> reads = \">+>\" + \",>,,,,,,,\" * n + \"<\" * (n + 1)",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "line: cross = \"<[+\" + \">\" * (n + 2) + \"+\" + \"<\" * (n + 2) + \"]\"",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "line: reads = \">+>\" + \",>,,,,,,,\" * n + \"<\" * (n + 1)",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "line: shift = \">\" + \">\".join([\"[+<+>]\"] * (n + 1))",
+]
+
 "circuit_diagram/generator/counted.py" = [
     "arm: for index, (leaf, call) in enumerate(zip(at, gates, strict=True)): -> return _define(name, *canvas.lines())",
 ]
