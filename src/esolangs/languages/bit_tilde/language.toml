@@ -7,7 +7,7 @@ admitted = 2026-08-13T17:57:16-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a weighted sum of the inputs, few sums or the row number, moves the tested bit of one read window 3 cells a unit onto its output; blocks of two to sixteen rows beside a zero cell race it, the first inputs running to marks, the next stepping and the last folding the block onto one cell, which a block of eight or sixteen prints in place; a table few states answer is walked by one loop"
+qualification = "a weighted sum of the inputs, few sums or the row number, moves the tested bit of one read window 3 cells a unit onto its output; blocks of two to sixteen rows beside a zero cell race it, the first inputs running to marks, the next stepping and the last folding the block onto one cell or, a block in row order, shifting the pointer onto its upper half, a block of eight or sixteen then printing in place; a table few states answer is walked by one loop"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 127, "1" = 127, "2" = 127, "3" = 127, "4" = 127, "5" = 127, "6" = 127, "7" = 144 }, source_units = 136 }
@@ -61,7 +61,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2216
+size = 2122
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
@@ -105,11 +105,37 @@ tests = [
 kind = "replay"
 baseline_revision = "f22b23c1a3e8b6ee5d2a3fb2b28d3fb9f574f996"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9064, after = 7474, unit = "chars" }
+source = { before = 9064, after = 7251, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
-notes = "Eight rows share one zero sentinel, 1.125 cells a row against 1.5 for the pairs before; each of the last three inputs adds the block's upper half, kept as a difference, to its lower. Three random tables at n=12: 9,089, 9,146, 9,155 -> 7,808, 7,780, 7,767; n=14: 0.83; 12 benchmark tables 0.968, none longer. A planted 1 on the sentinel lane heads each group of blocks, so one run crosses it. Sixteen rows a block: 7,973, first ahead at n=13. Since 2026-12-26 blocks of eight or sixteen rows also race printing in place: the folded block, cleared but for its answer, is the print window, and a group's mark is its first sentinel, so windows, terminators, flags and group slots go; random tables 0.884 at n=8, 0.921 at n=10, 0.965 at n=12, 0.964 at n=14, none longer."
+notes = "Eight rows share one zero sentinel, 1.125 cells a row against 1.5 for the pairs before; each of the last three inputs adds the block's upper half, kept as a difference, to its lower. Three random tables at n=12: 9,089, 9,146, 9,155 -> 7,808, 7,780, 7,767; n=14: 0.83; 12 benchmark tables 0.968, none longer. A planted 1 on the sentinel lane heads each group of blocks, so one run crosses it. Sixteen rows a block: 7,973, first ahead at n=13. Since 2026-12-26 blocks of eight or sixteen rows also race printing in place: the folded block, cleared but for its answer, is the print window, and a group's mark is its first sentinel, so windows, terminators, flags and group slots go; random tables 0.884 at n=8, 0.921 at n=10, 0.965 at n=12, 0.964 at n=14, none longer. Since 2026-12-28 a block printed in place may lie in row order and shift the pointer (pointer_shift_fold_20261228), and its reads undo their ones only in cells still in use (live_cell_reads_20261228): 7,474 -> 7,251."
+
+[ablations.pointer_shift_fold_20261228]
+kind = "replay"
+baseline_revision = "24bcbd0bfb75784f42e17f5b2388dcda09941e7a"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 801, after = 723, unit = "chars" }
+rows = [0, 85, 170, 255]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
+notes = "A block of eight or sixteen rows printed in place may lie in row order, row r the cell r + 1 left of its sentinel, with six cells before the first block so no window reaches left of the start (_shifted). An input with h rows left picks the upper half by a loop that steps h cells left and clears the cell there, the last row of the lower half, which becomes the sentinel: `{<<<<{~}}` and the like in place of the fold that adds the upper half, kept as a difference, to the lower. It races beside the shipped in-place blocks at eight and sixteen rows. Switched off alone, the live-cell reads on: random n=8 0.903 (48 of 48 shorter), n=10 0.961, n=12 0.971, n=14 0.991; 12 tables 0.974, 11 shorter, none longer; it stays by the guard: off, prime at n=5 grows 35.8%, and 46 guard programs at n=5..12 over 5%, sparse n=12 12.4%. Witness off: 798. Control: the h=2 shift one cell short fails 64 of random n=8's 256 rows (24.1% over 60 programs). Prototype: notes/size-round-29/bit_tilde/proto.py."
+
+[ablations.live_cell_reads_20261228]
+kind = "replay"
+baseline_revision = "24bcbd0bfb75784f42e17f5b2388dcda09941e7a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 2216, after = 2122, unit = "chars" }
+rows = [0, 341, 682, 1023]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-28
+construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
+notes = "In a block printed in place a read undoes the digit's two ones only in cells still in use (_LIVE_READS): the last input's read none, its ones in cells 4 and 5 left of the sentinel being among those the print clears, and the read before it cell 4 alone, cell 5 lying outside the four cells the fold of two rows uses. A base change of the shipped in-place blocks and of the pointer shift alike: alone against shipped it lengthens nothing on random n=5..14, the 12 tables or the guard and shortens 347 of 507 (random n=8 0.996, n=10 0.999). Switched off alone, the pointer shift on: random n=8 0.996, 12 tables 0.999; off, the worst guard program grows 1.5% (sparse n=5). Witness: 2,216 -> 2,213 alone; off, the pointer shift on: 2,125. Control: the read before the last fixing nothing fails 64 of random n=8's 256 rows (25.0% over 62 programs)."
