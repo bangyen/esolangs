@@ -132,7 +132,8 @@ def _row_reads(program: str, n: int, row: int) -> tuple[str, int]:
 
 
 @pytest.mark.parametrize("book", _BOOKS)
-@pytest.mark.parametrize("n", [3, 5, 8, 10, 12])
+# n = 12 took 3.02-4.13 s in weekly costs (run 52408973100), past fast.
+@pytest.mark.parametrize("n", [3, 5, 8, 10, pytest.param(12, marks=pytest.mark.medium)])
 def test_every_codebook_program_answers_its_rows(book, n: int) -> None:
     """Every variant, the fewest and most loops, and the spaced walk answer right.
 
