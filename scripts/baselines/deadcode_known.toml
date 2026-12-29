@@ -187,6 +187,13 @@
     "arm: if _FILL_LOOP: -> reads = min(builds, key=len)",
 ]
 
+"obrainfuck/generator.py" = [
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "arm: if _SHARED_TAIL is None: -> return f\"{code}++>{reads.pop()}{read()}[-<->]{tail}{_DECODE}{_print()}\"",
+    # plain.py ROUTES switch, off arm; scripts/plain_audit.py prices it
+    "line: return f\"{code}++>{reads.pop()}{read()}[-<->]{tail}{_DECODE}{_print()}\"",
+]
+
 "qrain/generator.py" = [
     "arm: if weights[last] < 0: -> weights, table = tuple(-weight for weight in weights), table[::-1]",
     "line: weights, table = tuple(-weight for weight in weights), table[::-1]",
