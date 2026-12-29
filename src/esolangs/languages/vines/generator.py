@@ -1,4 +1,4 @@
-"""Vines Boolean program generator: a memory table and a hex-addressed read.
+r"""Vines Boolean program generator: a memory table and a hex-addressed read.
 
 Writer vines climb the table: ``b`` or ``d`` steps to the next cell and ``@``
 writes the vine's value.  A pair of columns goes up from the first cell and down
@@ -8,6 +8,11 @@ pair's vine spells its cell on the way up, ``b`` a unit and ``^`` a hex digit, a
 vine of the flipped value beside it feeding every ``^``, and parts into one column
 up and one down; the pairs share the table so that all end about level.  Memory
 stems size the plane.
+
+A feeder beside a pair branches into each ``^`` it feeds: the seed is duplicated
+(page line 134) and the copy at the ``^`` vanishes (line 283); no vine goes on
+through a ``^`` unbranched.  So a pair's ``\`` down, which stands in the next
+pair's feeder column, keeps a row clear of that feeder's last ``^``.
 
 A cell holds a row, ``F`` or nothing, or three cells hold four rows
 (:func:`_thirds`): a cell can hold a value, its flip by ``o`` or nothing, and a
@@ -169,6 +174,17 @@ def _writers(
     begin = branch + 2
     starts = [1, *(row + 2 + begin for row, _ in over)]
     (high, _, _, low), *spans = _pack(cells, starts, feed)
+    # A pair's ``\`` stands in the next pair's feeder column, on the row of a
+    # longest climb's last ``^``: the feeder would grow into both, going on past
+    # the ``^`` unbranched.  Then all branch a row higher, clear of every ``^``.
+    if any(
+        _climb(cells[low:cell][::-1], "d") and climbs[nxt].rfind("^") + 3 == branch
+        for (low, _, cell, _), (_, nxt, _, _) in itertools.pairwise(spans)
+    ):
+        branch += 1
+        begin += 1
+        starts = [1, *(row + 2 + begin for row, _ in over)]
+        (high, _, _, low), *spans = _pack(cells, starts, feed)
     # The ground's pair starts at cell 0; the right one goes down from the last.
     up, down = _climb(cells[:low], "b"), _climb(cells[high:][::-1], "d")
     _stamp(grid, 0, 0, value, *up.removeprefix("b"))
