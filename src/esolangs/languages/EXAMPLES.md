@@ -98,7 +98,7 @@ don't edit by hand.
 | `slow_acv_mammalian/slow-acv-mammalian.txt` | SLOW ACV MAMMALIAN | `0001` | `01` | 01 | '0' |
 | `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | embedded 01 | '[0]10100000000000' |
 | `smu/smu.txt` | Smu | `0001` | `01` | 01 | '0' |
-| `sonata/sonata.txt` | Sonata | `0001` | `01` | 01 | '0' |
+| `sonata/sonata.txt` | Sonata | `0001` | `01` | 01 | '=0' |
 | `stackflow/stackflow.txt` | StackFlow | `0001` | `01` | embedded 01 | '0\n' |
 | `stisp/stisp.txt` | Stisp | `0001` | `01` | embedded 01 | '0' |
 | `subleq/subleq.txt` | Subleq | `0001` | `01` | 01 | '0' |
@@ -156,7 +156,7 @@ don't edit by hand.
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
 - **smallfuck** -- Smallfuck defines no I/O; this implementation prints the final tape with the pointer's cell in brackets, and the answer is cell 2
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
-- **sonata** -- Sonata's input is its initial string and its output the final one, the answer alone, behind = at one input
+- **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
 - **stackflow** -- The page has no input; the inputs are symbols on input stacks and the answer is pushed onto the output stack, which prints it
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rewrites never overlap and read one line at a time, so every order gives the same answer

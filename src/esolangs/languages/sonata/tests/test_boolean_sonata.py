@@ -7,6 +7,7 @@ from esolangs import run
 from esolangs.languages.sonata import generator as boolean
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
+from tests.support.answer_pairs import answer_tokens, pair_problems
 from tests.support.generator_support import (
     assert_every_row,
     assert_saved_rows,
@@ -44,7 +45,7 @@ def test_every_symbol_size_answers_every_row(size: int) -> None:
         program = boolean._packed(table, size, bits, bits)
         for row, answer in enumerate(table):
             output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
-            assert output == answer
+            assert output == f"={answer}"
 
 
 def test_the_index_counts_the_row_in_ones() -> None:
@@ -58,7 +59,7 @@ def test_the_index_counts_the_row_in_ones() -> None:
             )
             for row in range(1 << n):
                 output = run("Sonata", program, stdin=f"{row:05b}").unwrap().output
-                assert output == str(int(row == one))
+                assert output == f"={int(row == one)}"
 
 
 def test_a_pair_a_symbol_answers_every_row() -> None:
@@ -69,24 +70,24 @@ def test_a_pair_a_symbol_answers_every_row() -> None:
         program = boolean._paired(table, bits, bits)
         for row, answer in enumerate(table):
             output = run("Sonata", program, stdin=f"{row:03b}").unwrap().output
-            assert output == answer
+            assert output == f"={answer}"
 
 
 def _check_constants() -> None:
     from esolangs.languages.sonata.interpreter import _Machine
 
     language = esolangs.Language("Sonata")
-    for witness in construction_boundaries(language.name)["one_input_answer_mark"]:
+    for witness in construction_boundaries(language.name)["two_input_constant_guard"]:
         table = witness.table()
         artifact = language.generate(table)
-        assert ("->=" in artifact.source) == (witness.arity == 1)
+        assert ("0^a->=1\n1^a" in artifact.source) == (witness.arity == 2)
         assert_saved_rows(language, artifact, table, range(len(table)))
 
     for n, bit, _options, program in constant_programs("Sonata", range(1, 13)):
-        assert len(program) == 2 * n + 4 + (n == 1)
+        assert len(program) == (16 if n == 2 else 2 * n + 5)
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             output = run("Sonata", program, stdin=f"{row:0{n}b}").unwrap().output
-            assert output[-1] == bit
+            assert output == f"={bit}"
         invalid = "0" * (n + 1)
         assert run("Sonata", program, stdin=invalid).unwrap().output == invalid
     total_chars = total_steps = 0
@@ -100,6 +101,22 @@ def _check_constants() -> None:
             while not machine.halted:
                 machine.step()
                 total_steps += 1
-            assert io.getvalue() == table[row]
+            assert io.getvalue() == f"={table[row]}"
     # Rows take two steps; a few tables walk.
-    assert (total_chars, total_steps) == (9198, 4096)
+    assert (total_chars, total_steps) == (10392, 4096)
+
+
+def test_the_bare_answers_broke_the_one_pair_rule(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Positive control for the one-pair census: 9d3df0a55 wrote = before the
+    answer at n=1 only and printed it bare from n=2, which the exact pattern
+    cannot read.
+    """
+    before: list[tuple[int, esolangs.ProgramSource]] = [
+        (1, "0->=1\n^a->=0\n"),
+        (1, "1->=1\n^a->=0\n"),
+        (2, "01->1\n10->1\n^a^b->0\n"),
+        (3, "^a^b^c->0\n"),
+    ]
+    assert pair_problems("Sonata", answer_tokens(monkeypatch, "Sonata", before))

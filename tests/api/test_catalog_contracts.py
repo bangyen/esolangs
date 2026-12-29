@@ -2,6 +2,7 @@
 
 import copy
 import json
+import random
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -22,6 +23,7 @@ from esolangs.registry import (
 from esolangs.runtime._execution import interpreter_module
 from esolangs.runtime.memory import parse_integer
 from esolangs.vm import machine_traits
+from tests.support.answer_pairs import answer_tokens, pair_problems
 from tests.support.cli_support import call_main
 from tests.support.pick import first
 from tests.support.reference import REFERENCE
@@ -685,6 +687,46 @@ def test_answer_values_are_equal_width() -> None:
         )
         with pytest.raises(esolangs.ProgramError, match="differ in width"):
             bound.read_answer(values[1])
+
+
+def _tables(n: int) -> list[str]:
+    """Every table at n <= 2; above, both constants, one fixed random table and
+    the twelve benchmark shapes, so a route chosen by a table's shape (a
+    constant, a lookup, a symmetric table) prints its token here too.
+    """
+    from scripts.plain_audit import benchmark
+
+    if n <= 2:
+        return [format(k, f"0{1 << n}b") for k in range(1 << (1 << n))]
+    size = 1 << n
+    rand = format(random.Random(n).getrandbits(size) | 1, f"0{size}b")
+    return list(dict.fromkeys(["0" * size, "1" * size, rand, *benchmark(n).values()]))
+
+
+@pytest.mark.slow
+def test_every_answer_is_one_fixed_pair(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The captured token is one of one fixed pair at every input and every n.
+
+    Real runs of generated programs at n=1..5: every table at n <= 2; above,
+    both constants, a fixed random table and the twelve benchmark shapes
+    (docs/limitations.md).
+    """
+    problems = []
+    for name in esolangs.list_languages():
+        facts = esolangs.describe(name)
+        if not facts.boolean_generator or facts.answer_mode == "termination":
+            continue
+        programs = [
+            (n, esolangs.generate(name, table))
+            for n in range(1, 6)
+            for table in _tables(n)
+        ]
+        problems += pair_problems(name, answer_tokens(monkeypatch, name, programs))
+    assert not problems, problems
+    # A third token beside the pair is refused, as a two-value check alone
+    # would not (the language's own tests hold its format-specific control).
+    pair = list(LANGUAGES[REFERENCE].contract.answer_values)
+    assert pair_problems(REFERENCE, [*pair, "=" + pair[0]])
 
 
 class TestEveryDumpSaysWhereTheAnswerIs:

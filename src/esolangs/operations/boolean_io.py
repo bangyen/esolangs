@@ -173,6 +173,20 @@ def read_answer(language: str, output: str, *, catalog: "Catalog | None" = None)
     return _read_output_answer(name, output, values, pattern, contract.note)
 
 
+def _answer_token(output: str, pattern: re.Pattern[str] | None) -> str | None:
+    """Return the token ``pattern`` captures in ``output``, or the last character.
+
+    It is one of the language's two ``answer_values`` for every input and every
+    arity (docs/limitations.md): one fixed pair, whatever else the dump holds.
+    """
+    if pattern is None:
+        return output.strip()[-1:] or None
+    raw = None
+    for match in pattern.finditer(output):
+        raw = match[1 if match.re.groups else 0]
+    return raw
+
+
 def _read_output_answer(
     name: str,
     output: str,
@@ -181,12 +195,7 @@ def _read_output_answer(
     note: str,
 ) -> str:
     """Read output using validated encodings and the compiled pattern, if any."""
-    if pattern is not None:
-        raw = None
-        for match in pattern.finditer(output):
-            raw = match[1 if match.re.groups else 0]
-    else:
-        raw = output.strip()[-1:] or None
+    raw = _answer_token(output, pattern)
     zero, one = values
     if raw == one:
         return "1"

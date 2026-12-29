@@ -37,6 +37,13 @@ Unless a language says otherwise:
   in output and dump modes) are the same width, with no exceptions, so the
   output's shape never reveals the answer, as with the setters. The whole
   dump need not be. Termination mode prints nothing, so it has no shape.
+- A printed answer is one fixed pair for the language: the token
+  `answer_pattern` captures is one of the same two values for every input and
+  every input count, and the pattern has no optional part around it, so
+  neither the row nor n changes how the answer is written. The whole dump
+  may vary, since it is state. Sonata writes `=` before the answer at every
+  n: at n=1 no bare answer can negate, since the input `1` would have to be
+  rewritten and yet be the answer `1` for the input `0`.
 - A generated program reads its input and prints its answer through the
   page's own I/O wherever that I/O can carry the characters `0` and `1`
   within the caps; a template embed and a halt dump are only the fallback
@@ -293,6 +300,9 @@ guarded by 0..47, so any table answering 0 there pays it.
 Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
 the last input's seven padding bits: skipping them saves about 7 characters
 a program but leaves an input byte half-consumed (ruled 2026-12-22).
+Sonata's bare answers (f5794fe4c: 232 against 238 chars at n = 8, random
+seed 1847) printed `=` at n=1 alone, two pairs; they went for the one-pair
+rule (2026-12-29).
 
 See the archived measurements for the other trials.
 
