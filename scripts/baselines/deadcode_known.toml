@@ -107,6 +107,67 @@
     "line: return None",
 ]
 
+"combientiem/generator.py" = [
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "arm: for i in reversed(high): -> digits.append([f\"N{name}NR0D\"])",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "arm: for i in reversed(high): -> full, empty, above = (next(names) for _ in range(3))",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "arm: if _DIGIT_HELPERS: -> tick = name = next(names)",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "arm: if _ONE_ENTRY: -> return [*units, [_INPUT] * held]",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "arm: if _ONE_ENTRY: -> units += [[f\"N{s}NRLD{bind(block)}D\"] for block, s in symbol.items()]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "arm: if held == 2: -> half = 1 << held - 1",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "arm: if held == 2: -> units += [_node(rise, zero, one), _node(fall, one, zero)]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "arm: if not _BINDERS: -> zero, one, rise, fall = (next(names) for _ in range(4))",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "arm: if not _ONE_ENTRY: -> start += symbol[table[0]]",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: digits += [[f\"N{full}N{name}{empty}D\"], [f\"N{empty}N{name}{full}LD{above}D\"]]",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: digits.append([f\"N{name}NR0D\"])",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: digits: list[Unit] = []",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: for i in reversed(high):",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: full, empty, above = (next(names) for _ in range(3))",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: half = 1 << held - 1",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: if held == 2:",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: leaf = {\"0\": zero, \"1\": one, \"00\": zero, \"11\": one, \"01\": rise, \"10\": fall}",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: name = above",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: place[i] = f\"{name}{full}D\"",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: return [], digits, list(place.values()), tick, lambda row: ~row & (1 << k) - 1",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: return units, lambda b: f\"Mb{leaf[b[half:]]}LDMa{leaf[b[:half]]}\", []",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: start += symbol[table[0]]",
+    # ablation off-path of the plain.py ROUTES switch _DIGIT_HELPERS; scripts/plain_audit.py prices it
+    "line: tick = name = next(names)",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: ticks = f\"R{tick}\" if _DIGIT_HELPERS else tick",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: units += [[f\"M{s}{ticks}D\"] for s in symbol.values()]",
+    # ablation off-path of the plain.py ROUTES switch _ONE_ENTRY; scripts/plain_audit.py prices it
+    "line: units += [[f\"N{s}NRLD{bind(block)}D\"] for block, s in symbol.items()]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: units += [_node(rise, zero, one), _node(fall, one, zero)]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: units = [_node(zero, \"0\", \"0\"), _node(one, \"1\", \"1\")]",
+    # ablation off-path of the plain.py ROUTES switch _BINDERS; scripts/plain_audit.py prices it
+    "line: zero, one, rise, fall = (next(names) for _ in range(4))",
+]
+
 "container/generator.py" = [
     "arm: for index in count(): -> <exit>",
 ]
