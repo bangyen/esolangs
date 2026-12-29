@@ -58,10 +58,14 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\A([01]) 0\n",
+        answer_pattern=r"= \(([01]), 0\) <- pointer 1\n",
         answer_values=("0", "1"),
-        note="The page has no I/O; at halt the cells under memory pointers 1 "
-        "and 2 are printed, and the first one's horizontal value is the answer",
+        note="The page has no I/O; at halt both memory spaces are printed, "
+        "every non-zero cell with each pointer marked, and the horizontal "
+        "value of the cell under memory pointer 1 is the answer",
     ),
-    example=Example(expected="0 0\n0 1\n"),
+    example=Example(
+        expected="memory 1\n(0, 0) = (0, 0) <- pointer 1\n"
+        "memory 2\n(0, 0) = (1, 0)\n(1, 0) = (0, 1) <- pointer 2\n"
+    ),
 )

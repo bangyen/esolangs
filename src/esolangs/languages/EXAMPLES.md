@@ -20,7 +20,7 @@ don't edit by hand.
 | --- | --- | --- | --- | --- | --- |
 | `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | '[[[][]][]]' |
 | `one_866_025_4037/1-866-025-4037.txt` | 1-866-025-4037 | `0001` | `01` | 01 | '0' |
-| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | '0 0\n0 1\n' |
+| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | 'memory 1\n(0, 0) = (0, 0) <- pointer 1\nmemory 2\n(0, 0) = (1, 0)\n(1, 0) = (0, 1) <- pointer 2\n' |
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `six_seven_tag/67tag.txt` | 67tag | `0001` | `01` | embedded 01 | '0' |
@@ -121,7 +121,7 @@ don't edit by hand.
 ## Notes
 
 - **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; the start queue is dumped at halt, and its front queue is empty ([[]...) for one, non-empty ([[[...) for zero
-- **2d-reverse** -- The page has no I/O; at halt the cells under memory pointers 1 and 2 are printed, and the first one's horizontal value is the answer
+- **2d-reverse** -- The page has no I/O; at halt both memory spaces are printed, every non-zero cell with each pointer marked, and the horizontal value of the cell under memory pointer 1 is the answer
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, 0 (false) or 1 (true)
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, shown by 'o' (on black, a zero) or '@' (on white, a one)
 - **back** -- Back has no output instruction and dumps its tape at halt; the answer is the last cell; the others are input storage or scratch

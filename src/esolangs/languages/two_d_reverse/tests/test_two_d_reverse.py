@@ -36,13 +36,20 @@ def _halted(code: str) -> _Machine:
     return machine
 
 
+def _dumped(m1: str, m2: str) -> str:
+    """Both memories as printed, each a pointer cell at the origin."""
+    return (
+        f"memory 1\n(0, 0) = {m1} <- pointer 1\nmemory 2\n(0, 0) = {m2} <- pointer 2\n"
+    )
+
+
 def test_page_switch_turns_zero_into_one() -> None:
-    assert _out(_SWITCH) == "1 0\n0 0\n"
+    assert _out(_SWITCH) == _dumped("(1, 0)", "(0, 0)")
 
 
 def test_page_switch_turns_one_into_zero() -> None:
     # Start one cell west, through a `+` heading east: (1, 0) on arrival.
-    assert _out(_SWITCH.replace(" $X", "$+X")) == "0 0\n0 0\n"
+    assert _out(_SWITCH.replace(" $X", "$+X")) == _dumped("(0, 0)", "(0, 0)")
 
 
 def test_page_move_right_and_left() -> None:
@@ -58,14 +65,30 @@ def test_page_loop_halts() -> None:
 @pytest.mark.parametrize(
     ("code", "out"),
     [
-        ("$+C@", "0 -1\n0 0\n"),  # east: (1, 0) times -i
-        ("$\\\n +\n @", "0 -1\n0 0\n"),  # heading south lowers vertical
-        ("$+s1+=@", "0 0\n1 0\n"),  # (1, 0) ^= 1 after the swap moved it
-        ("$;+;+@", "1 0\n0 0\n"),  # the first + is jumped over
+        ("$+C@", _dumped("(0, -1)", "(0, 0)")),  # east: (1, 0) times -i
+        ("$\\\n +\n @", _dumped("(0, -1)", "(0, 0)")),  # heading south lowers it
+        # (1, 0) ^= 1 after the swap moved it; (0, 0) in memory 1 is zero again.
+        (
+            "$+s1+=@",
+            "memory 1\n(1, 0) = (0, 0) <- pointer 1\n"
+            "memory 2\n(0, 0) = (1, 0) <- pointer 2\n",
+        ),
+        ("$;+;+@", _dumped("(1, 0)", "(0, 0)")),  # the first + is jumped over
     ],
 )
 def test_commands(code: str, out: str) -> None:
     assert _out(code) == out
+
+
+def test_the_dump_lists_every_cell_north_to_south_and_west_to_east() -> None:
+    """Every non-zero cell is printed, not only the ones under the pointers."""
+    # Memory 1 gets (1, 0) at the origin and (0, -1) one cell east; pointer 1
+    # then walks three cells south, onto a zero cell.
+    code = "$+1\\\n   +\n   1\n   1\n   1\n   @"
+    assert _out(code) == (
+        "memory 1\n(0, 0) = (1, 0)\n(1, 0) = (0, -1)\n(1, -3) = (0, 0) <- pointer 1\n"
+        "memory 2\n(0, 0) = (0, 0) <- pointer 2\n"
+    )
 
 
 @pytest.mark.parametrize("code", ["$*@", "@", "$$@", ""])
@@ -93,7 +116,7 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
         while not machine.halted:
             machine.step()
             written.sample(machine.workspace_snapshot())
-        assert machine.io.getvalue().splitlines()[0] == f"{answer} 0"
+        assert esolangs.read_answer("2D-Reverse", machine.io.getvalue()) == answer
         peak = max(peak, written.bits)
 
 
@@ -104,7 +127,7 @@ def _answers(rows: list[str], table: str) -> None:
             "+" * (next(bits) == "1") or "." if ch == TEMPLATE_CHAR else ch
             for ch in "\n".join(rows)
         )
-        assert _out(code).startswith(f"{bit} 0\n")
+        assert esolangs.read_answer("2D-Reverse", _out(code)) == bit
 
 
 @pytest.mark.medium

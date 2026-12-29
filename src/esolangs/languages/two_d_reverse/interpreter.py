@@ -20,16 +20,22 @@ Syntax and execution:
         ``$`` ``.`` space  nothing
 
 Input/output:
-    No input.  At halt the cells under memory pointers 1 and 2 are printed,
-    one per line, as ``horizontal vertical``.
+    No input.  At halt both memory spaces are printed, each as the line
+    ``memory 1`` or ``memory 2`` and then one line per cell,
+    ``(x, y) = (horizontal, vertical)``, with `` <- pointer 1`` (or 2) after
+    the cell under that space's pointer.  Listed are every non-zero cell and
+    the pointer's cell, north to south, then west to east (y grows north);
+    every cell not listed is (0, 0).
 
 Errors:
     ProgramError: a character that is not a command, or no ``$`` or more
         than one.
 
 Decisions:
-    * The page has no I/O, so the cells under the two memory pointers at
-      halt are this package's output.
+    * The page has no I/O, so the whole memory state at halt is this
+      package's output: both memory spaces, every non-zero cell with its
+      position, and each pointer marked on its cell (listed even when zero).
+      The program pointer is on the ``@`` it halted at.
     * ``@`` halts when the pointer reaches it: the page's examples end
       there ("Move memory pointer right" is ``$1@``).
     * Rows are padded with spaces to the longest; the pointer wraps at the
@@ -137,8 +143,15 @@ def _advance(
 
 
 def _dump(memories: tuple[dict[_Cell, _Cell], ...], state: _State) -> str:
-    cells = (memories[0].get(state[3], _ZERO), memories[1].get(state[4], _ZERO))
-    return "".join(f"{h} {v}\n" for h, v in cells)
+    """Both memory spaces, every non-zero cell, each pointer marked on its cell."""
+    lines = []
+    for k, (memory, pointer) in enumerate(zip(memories, state[3:5], strict=True)):
+        lines.append(f"memory {k + 1}")
+        for x, y in sorted({*memory, pointer}, key=lambda cell: (-cell[1], cell[0])):
+            h, v = memory.get((x, y), _ZERO)
+            mark = f" <- pointer {k + 1}" if (x, y) == pointer else ""
+            lines.append(f"({x}, {y}) = ({h}, {v}){mark}")
+    return "".join(line + "\n" for line in lines)
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -203,7 +216,7 @@ class _Machine:
         return (*boundary, accepted) if accepted else boundary
 
     def step(self) -> None:
-        """Run one command; at ``@`` print the cells under the memory pointers."""
+        """Run one command; at ``@`` print both memory spaces."""
         if self.halted:
             return
         if self.state[5]:
@@ -225,12 +238,12 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run the program and print the cells under the memory pointers."""
+    """Run the program and print both memory spaces at halt."""
     return drive(_Machine(code, io), policy=CAPABILITIES.completion)
 
 
 def run(code: str, io: IO) -> None:
-    """Run the program and print the cells under the memory pointers."""
+    """Run the program and print both memory spaces at halt."""
     _execute(code, io)
 
 
