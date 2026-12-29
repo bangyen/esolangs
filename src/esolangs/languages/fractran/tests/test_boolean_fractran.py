@@ -161,6 +161,7 @@ def test_balanced_width_bounds_stop_below_the_widest_token(
 ) -> None:
     """The balance regimes cap at the widest token minus one, not above it."""
     monkeypatch.setattr(boolean, "_summed", lambda *_: None)
+    monkeypatch.setattr(boolean, "_DIRECT", False)
     table = "0100110000110100000110010110110100111010011101100010000011011111"
     program = esolangs.generate("FRACTRAN", table, balance=True)
     rows = program.source.split("\n")
@@ -193,7 +194,14 @@ def _check_native_constants() -> None:
         assert len(sizes) == 1
 
 
-@pytest.mark.parametrize("n", range(5, 16))
+@pytest.mark.parametrize(
+    # The direct route ships n=5..10: rows of about 2^16 steps.
+    "n",
+    [
+        *(pytest.param(n, marks=pytest.mark.medium) for n in range(5, 11)),
+        *range(11, 16),
+    ],
+)
 def test_tagged_table_answers_saved_rows(n: int) -> None:
     from esolangs.languages.fractran.tests.resource_witnesses import tagged_table
     from tests.support.generator_support import assert_saved_rows
@@ -209,6 +217,7 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
     from scripts.docs.evidence import TableWitness
 
     monkeypatch.setattr(boolean, "_summed", lambda *_: None)
+    monkeypatch.setattr(boolean, "_DIRECT", False)
     seed = TableWitness(6, "random", 1847).table()
     kept = "0" * 9 + "1" + "0" * 8 + seed[18:63] + "1"
     table = "".join(kept[((i >> 2) & 0b111000) | ((i >> 1) & 7)] for i in range(512))
@@ -226,7 +235,10 @@ def test_projected_zero_unit_and_short_banks(monkeypatch: pytest.MonkeyPatch) ->
 @pytest.mark.medium
 @pytest.mark.parametrize("repeat", [1, 2])
 def test_packed_words_answer_every_row(repeat: int) -> None:
-    """Doubling each answer adds an ignored last input; both decoders answer."""
+    """Doubling each answer adds an ignored last input; both decoders answer.
+
+    The halving decoder beats the per-bit one; the direct route beats both.
+    """
     from esolangs.generation.projection import essential_inputs
     from scripts.docs.evidence import TableWitness
 
@@ -238,8 +250,7 @@ def test_packed_words_answer_every_row(repeat: int) -> None:
     halved = boolean._halved(table, used, n)
     assert per_bit is not None
     assert halved is not None
-    assert fractran(table) == halved.source
-    assert len(halved.source) < len(per_bit.source)
+    assert len(fractran(table)) < len(halved.source) < len(per_bit.source)
     for row, answer in enumerate(table):
         code = fill_runs(
             per_bit.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n)
@@ -250,8 +261,8 @@ def test_packed_words_answer_every_row(repeat: int) -> None:
 
 
 @pytest.mark.medium
-def test_the_halving_decoder_answers_every_row() -> None:
-    """A sparse n=7 table ships the halving decoder; every row answers.
+def test_the_halving_decoder_answers_every_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Direct route off, a sparse n=7 table ships the halving decoder; rows answer.
 
     Its words hold few set bits, so the whole table runs in 184,304 steps
     where random 1847 at n=8 takes up to 45,945 a row.
@@ -260,6 +271,7 @@ def test_the_halving_decoder_answers_every_row() -> None:
 
     from esolangs.generation.projection import essential_inputs
 
+    monkeypatch.setattr(boolean, "_DIRECT", False)
     rng = random.Random(7)
     table = "".join("1" if rng.random() < 0.1 else "0" for _ in range(128))
     halved = boolean._halved(table, essential_inputs(table, 7), 7)
@@ -286,3 +298,52 @@ def test_a_symmetric_table_counts_its_inputs_on_one_prime() -> None:
         answers = format(profile, "04b")
         table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
         assert evaluate_generated("FRACTRAN", table) == table
+
+
+def _direct_rows(table: str, rows: list[int]) -> str:
+    """Return the direct route's program and run its rows (shipped from 7 inputs)."""
+    from esolangs.generation.projection import essential_inputs
+
+    n = len(table).bit_length() - 1
+    direct = boolean._direct(table, essential_inputs(table, n), n)
+    assert direct is not None
+    template = direct.source
+    for row in rows:
+        code = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n))
+        io = ScriptedIO()
+        run_fractran(code, io)
+        # Exactly 1 or 2: an input factor left unread would stay in the integer.
+        assert io.getvalue() == str(1 + int(table[row])), row
+    return template
+
+
+@pytest.mark.medium
+def test_one_word_goes_straight_onto_three() -> None:
+    """Random 1847 at n=8 ships the direct route: 35 holds 5 and the group's 7.
+
+    The four low inputs put twice the offset on 5 (25 a power slot), the high
+    four count the group on 7 (7 and 49 power slots), and each of 16 fractions
+    ``3^word/7^(g + 1)`` fires on its group alone.
+    """
+    from scripts.docs.evidence import TableWitness
+
+    table = TableWitness(8, "random", 1847).table()
+    template = _direct_rows(table, [0, 85, 170, 255])
+    root, *fractions = template.split()
+    assert root.startswith("35*")
+    assert "*7^$" in root
+    assert "*49^$" in root
+    assert "*25^$" in root
+    assert sum(f.split("/")[1].startswith("7^") for f in fractions) == 15
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("off", ["", "_GROUP", "_POWERS"])
+def test_the_direct_route_answers_every_row(
+    off: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every row of an n=5 table the direct route ships, each piece on and off."""
+    if off:
+        monkeypatch.setattr(boolean, off, False)
+    table = "11011111100100101001101110111000"  # random.Random(0), 32 choices
+    _direct_rows(table, list(range(32)))

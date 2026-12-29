@@ -12,8 +12,10 @@ from esolangs.languages.fractran.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.witness_tables import row_bits
 
-BAND = "ci"
-COST = 11.0
+# Every row of a random table to n=9: the direct route's rows run ~2.5e5 steps
+# from n=7, 636 s at load ~24 (2026-12-28), so the proof left ``ci``.
+BAND = "by-hand"
+COST = 636.0
 
 
 def row_addressed(truth_table: str) -> str:
