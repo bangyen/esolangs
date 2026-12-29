@@ -236,6 +236,11 @@
     "line: return _shared_plan(bits, (\"qA\", \"qB\"))",
 ]
 
+"smu/generator.py" = [
+    # guard: a delimiter definition that would not pay for itself
+    "arm: if whole.count(text) > len(text) + 2: -> for name, text in _DELIMITERS:",
+]
+
 "turing_code/generator.py" = [
     "arm: for size in itertools.count(1): -> <exit>",
 ]
