@@ -802,10 +802,10 @@ its digits alone carry 3.3 bits a character.
   Setup, not the table, is 45% of a random n=10 program and 31% at n=12; the pools for
   inputs past eight are 34% and 27% (2026-12-25). Priced: the bit read at acc 48 and
   hopped by cells 6 and 7 of array 0, so no 48-cell pad and a short way to the middle,
-  0.93 at n=10 at most, since the code it saves becomes fill under the same sum; and
+  0.93 at n=10 at most, since the code it saves becomes fill under the same sum.
   `SEED`s between the last `DIGEST` and `LEAPFROG`, which take the jump a token back
-  each, halve the fill, 0.955 / 0.973 / 0.993 at n=8 / 10 / 12, built and every row right.
-  Together about 0.91 at n=10. One pool of a power-of-two sum for every input
+  each, halve the fill: shipped 2026-12-29 as a base change, random n=8 0.955 and
+  1.000 at n=10 and 12 (none longer at n=5..14). One pool of a power-of-two sum for every input
   cannot hold that sum: its head moves (P+1) a SEED, so uses would have to be 16 to
   128 SEEDs apart, while each read needs array 0's head first on the pool and then
   on the idle array, a whole number of laps of 23 a read. The 48 source is near its fewest hops: no SEED count and array

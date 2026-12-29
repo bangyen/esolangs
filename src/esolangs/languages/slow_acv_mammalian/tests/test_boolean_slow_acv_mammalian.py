@@ -163,10 +163,11 @@ def test_balancing_an_empty_program_returns_it() -> None:
 def test_symmetric_inputs_add_undoubled(io_modulus: int, leapfrog_resume: str) -> None:
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
-    for table, size in ((parity(8), 466), ("0" * 255 + "1", 482)):
+    sizes = {"after": (426, 442), "at": (428, 440)}[leapfrog_resume]
+    for table, size in zip((parity(8), "0" * 255 + "1"), sizes, strict=True):
         # The Horner arm's inputs are one undoubled run.
         program = language.generate(table, settings=settings)
-        assert len(program.source) == size - 5 * (leapfrog_resume == "at")
+        assert len(program.source) == size
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
 
