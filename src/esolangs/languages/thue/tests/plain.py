@@ -26,4 +26,5 @@ ROUTES = {
     "ignored inputs": ("essential_inputs", _every_input),
     "rows a symbol": ("_SIZES", (1,)),
     "state walk": ("walked", None),
+    "symmetric tables": ("symmetric", None),
 }

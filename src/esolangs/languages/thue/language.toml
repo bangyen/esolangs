@@ -13,17 +13,17 @@ backlinks = 158
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table is the starting state, a symbol for up to eight rows, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the first letter left is the answer; an ignored input's digit is deleted; several rewrites may be possible at once but none overlap and one line at most waits to be read, so the language's random choice cannot change the answer; a table few states answer is walked instead, two rules a state"
+qualification = "the table is the starting state, a symbol for up to eight rows, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the first letter left is the answer; an ignored input's digit is deleted; several rewrites may be possible at once but none overlap and one line at most waits to be read, so the language's random choice cannot change the answer; a table few states answer is walked instead, two rules a state; a table that depends only on how many inputs are 1 reads them into any of n markers and counts one digit by context-free rules, its classes or a stock of tokens, and prints once the end markers meet, after the last read, the same answer and number of rewrites in every order"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
+"00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 7 }, source_units = 46 }
 "00001100" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 86 }
 "00110110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 86 }
-"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 68 }
-"01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
-"0110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 70 }
+"0110" = { commands_by_row = { "0" = 5, "1" = 4, "2" = 4, "3" = 4 }, source_units = 44 }
+"01101001" = { commands_by_row = { "0" = 7, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 5 }, source_units = 45 }
+"0110100110010110" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 7, "8" = 8, "9" = 8, "10" = 8, "11" = 7, "12" = 8, "13" = 7, "14" = 7, "15" = 7 }, source_units = 46 }
 "1101001101101101" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39, "8" = 39, "9" = 39, "10" = 39, "11" = 39, "12" = 39, "13" = 39, "14" = 39, "15" = 39 }, source_units = 95 }
-"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
+"11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 7 }, source_units = 46 }
 
 [ablations]
 archive_refs = [
@@ -90,7 +90,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 76
+size = 53
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -98,7 +98,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 74
+size = 50
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -106,7 +106,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 74
+size = 51
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -147,20 +147,20 @@ tests = [
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 2, rule = "parity" }
-source = { value = 68, unit = "chars" }
+source = { value = 44, unit = "chars" }
 seed = 0
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.thue.generator:thue_request"
-notes = "Three routes removed. A constant half stored once: 0 of 44 tables with one at n=4..14 shorter by default or at width 40 since pairs pack again; balanced side 5.9% and 1.8% less on random halves at n=12 and 13, 0% at n=8..11, 14 and 15, and up to 16.5% on mostly empty ones at n=13 and 14. [ablations.constant_half_fold]'s 20.4% and 40.3% at n=10 and 12 predate the deeper packing: on 60 such tables more, n=7..15, none changes by default. A repeated block expanded before the lookup: 0 of 123 tables of repeated blocks at n=4..14, default, balanced or at width 40. A rule a count of ones: nothing at n=7 and 8; xor of two 61 -> 68, all n=3 tables 25,632 -> 25,760, at most 4.3% at n=4; symmetric tables at width 20 grow up to 30.1% at n=9 and 10."
+notes = "Three routes removed. A constant half stored once: 0 of 44 tables with one at n=4..14 shorter by default or at width 40 since pairs pack again; balanced side 5.9% and 1.8% less on random halves at n=12 and 13, 0% at n=8..11, 14 and 15, and up to 16.5% on mostly empty ones at n=13 and 14. [ablations.constant_half_fold]'s 20.4% and 40.3% at n=10 and 12 predate the deeper packing: on 60 such tables more, n=7..15, none changes by default. A repeated block expanded before the lookup: 0 of 123 tables of repeated blocks at n=4..14, default, balanced or at width 40. A rule a count of ones: nothing at n=7 and 8; xor of two 61 -> 68, all n=3 tables 25,632 -> 25,760, at most 4.3% at n=4; symmetric tables at width 20 grow up to 30.1% at n=9 and 10. That route read in order; [ablations.symmetric_20261229] reads in any order, and xor of two is 44 since."
 
 [ablations.state_machine]
 kind = "replay"
 baseline_revision = "272d2eabcb5a3bfb79cdacc9f9fbc3c825331769"
 witness = { arity = 10, rule = "parity" }
-source = { before = 104, after = 76, unit = "chars" }
+source = { before = 104, after = 52, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -168,4 +168,18 @@ seed = 1
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.thue.generator:thue_request"
-notes = "A table at most 85 states answer walks them: the state is a character before the marker, a rule a state and digit moves both. Chars at n=6 / 8 / 10 / 12: two adjacent ones 251 -> 97, 309 -> 99, 363 -> 101, 417 -> 103; contains 101 251 -> 122, 323 -> 124, 395 -> 126, 467 -> 128; parity and AND 96 -> 72 .. 108 -> 78. 579 of 886 corpus tables changed and none grew. Every row of the forced walks of 1,592 tables ran right, ignored inputs among them, and each flipped answer was caught (notes/machine-walk3)."
+notes = "A table at most 85 states answer walks them: the state is a character before the marker, a rule a state and digit moves both. Chars at n=6 / 8 / 10 / 12: two adjacent ones 251 -> 97, 309 -> 99, 363 -> 101, 417 -> 103; contains 101 251 -> 122, 323 -> 124, 395 -> 126, 467 -> 128; parity and AND 96 -> 72 .. 108 -> 78. 579 of 886 corpus tables changed and none grew. Every row of the forced walks of 1,592 tables ran right, ignored inputs among them, and each flipped answer was caught (notes/machine-walk3). Since [ablations.symmetric_20261229] the witness is counted instead, 52 chars; the walk alone, that route off, still writes 76."
+
+[ablations.symmetric_20261229]
+kind = "replay"
+baseline_revision = "372f4725d301e14434207042dd6c660114629726"
+witness = { arity = 8, rule = "majority" }
+source = { before = 149, after = 60, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 15, 31, 255]
+seed = 0
+scale = 1
+audited = 2026-12-29
+construction = "esolangs.languages.thue.generator:thue_request"
+notes = "A table that depends only on how many inputs are 1 reads into a run of S in whatever order Thue draws and counts one digit: d repeated s+p times becomes s of them and L d^c E prints each class's answer, or, for one step at t, t tokens z before F, each d deleting one and a d beside F deleted, L meeting z below t and F from t on. The 12 benchmark tables at n=8, 10, 12: 0.890, 2 shorter (parity 74, 76, 78 -> 50, 52, 54; majority 149, 176, 203 -> 60, 63, 66); random 1.000 at n=8 to 14; no guard table at n=5 to 12 longer. Every order of every symmetric table to n=5 prints once, after the last read; one token fewer breaks 21.9% of majority's rows at n=8, an early print on the sweeper 37.5% at n=5 in some order."

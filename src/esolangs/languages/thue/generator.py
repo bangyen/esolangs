@@ -13,12 +13,14 @@ No two left sides can share a character and one line at most waits to be read, s
 every order gives the same answer (docs/proofs/thue-order.md).
 
 A table few states answer is walked instead, two rules a state
-(:mod:`esolangs.languages.thue.walk`, [ablations.state_machine]).
+(:mod:`esolangs.languages.thue.walk`, [ablations.state_machine]), and one that
+depends only on how many inputs are 1 is counted, read in any order
+(:mod:`esolangs.languages.thue.symmetric`, [ablations.symmetric_20261229]).
 
 Size:
     O(T/k) symbols and a rule a distinct one, O(n) more; n=4 random 1847: 95 chars,
-    n=10 random 1847: 481 chars, n=10 and: 76 chars, n=8 parity: 74 chars, n=8 and:
-    74 chars.  Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
+    n=10 random 1847: 481 chars, n=10 and: 53 chars, n=8 parity: 50 chars, n=8 and:
+    51 chars.  Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.thue.symmetric import symmetric
 from esolangs.languages.thue.walk import walked
 from esolangs.runtime._program import Program
 
@@ -172,7 +175,7 @@ def _render(
         layouts = _layouts(truth_table)
     programs = [_written(layout, limit) for layout in layouts]
     walk = walked(truth_table, n, essential_inputs(truth_table, n))
-    programs += filter(None, (walk, constant))
+    programs += filter(None, (walk, constant, symmetric(truth_table, n)))
 
     def overshoot(program: str) -> int:
         return 0 if limit is None else max(0, grid_width(program) - limit)

@@ -904,12 +904,17 @@ is silent or contradictory.
 - **Thue.** The language is nondeterministic by specification. Both the rule
   and the position are drawn at random through the shared `randomness` hook.
   A fixed tie-break would change overlapping-rule programs. Use `--seed` for
-  repeatable draws. A generated program may
-  offer several rewrites at once, but no two ever overlap and one line at most
-  waits to be read, so [every order gives the same
-  answer](proofs/thue-order.md). `test_boolean_thue.py` asserts that on every
-  state of a run for every table to three inputs and sampled larger ones, tries
-  every order on every table to two, and rejects rules that do overlap.
+  repeatable draws. A generated program may offer several rewrites at once.
+  Its rewrites overlap only where [the order proof](proofs/thue-order.md)
+  shows every order of that construction confluent, as for a table that
+  depends only on how many inputs are 1; elsewhere no two overlap and one
+  line at most waits to be read, so every order gives the same answer. No
+  rewrite ever waits on more than one line. `test_boolean_thue.py` runs every
+  table to three inputs and sampled larger ones, and checks the answer in
+  every order directly for any program whose rewrites overlap, whatever built
+  it: every order of every row to four inputs (every four-input table weekly),
+  and past four every rewrite possible at every state of a seeded run, each
+  finished; two rules racing on one digit fail it.
 - **Unlambda.** The `@` command reads a Unicode character, including
   newlines. At EOF, it hands its argument `v` and clears the current
   character; `?x` and `|` then take their no-character branch.

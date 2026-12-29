@@ -65,6 +65,40 @@ bit-reversed. The last symbol may have brought up to seven letters more; they st
 the table's, and so do what is left of them. `L` and its letter print the answer, and with
 no `L`, `M` or `S` every digit only walks to the end.
 
+## A count read in any order
+
+A table whose answer depends only on how many inputs are 1 is not a table program: its
+reads land in any order, and its rewrites overlap. The theorem's claim still holds.
+
+The state starts `L`, `n` markers `S`, then `E`, or `t` tokens `z` and `F`. One digit,
+`e`, is deleted wherever it is (`e::=`); the other, `d`, is counted. `S::=:::` is the only
+reading rule, so the `k`-th read, whichever `S` it rewrites, takes the `k`-th line: every
+line is read once, in order, and since the answer does not depend on which input is
+which, it does not matter where it lands. No rule writes `S`, `L`, `E` or `F`, and none
+but the printing rule removes `L`.
+
+*Classes.* Let the answer by count repeat with period `p` from `s` on, `s + p` the
+fewest classes. Where `s + p <= n` the rule `d^(s+p)::=d^s` takes `p` away from a count
+of at least `s + p`, which keeps the count's class; the printing rules `L d^c E::=~f(c)`
+are for `c < s + p` only, where the class is `c`. `L` and `E` stand together only with
+nothing but `d` between them: every `S` read, every `e` gone. The run of `d` left has
+the class of the count read, and while it is `s + p` or longer the collapse can fire and
+no printing rule can, so it ends with exactly one print of the right answer.
+
+*A step at `t`.* The `z` and `F` never move, and every digit stands left of them. `d z`
+deletes a token and a digit, and `d F::=F` deletes a digit only once no `z` is left.
+`L z` meets only with every `S` read and every digit gone, so with fewer than `t`
+tokens deleted: the count is under `t`. `L F` meets only with no token left: the count
+is `t` or more. One of the two meets at the end, and both remove `L`.
+
+In both, every rewrite but the reads and the print deletes a character, the number of
+each kind is fixed by the count (reads `n`, deletions of `e` `n - c`, collapses or token
+and sweeper deletions by `c`), so every order halts after the same number of rewrites,
+with the same output, printed after the last read.
+
 `src/esolangs/languages/thue/tests/test_boolean_thue.py` checks the first section on the
 rules of programs of every kind, and on every state of a run for every table to three
 inputs and sampled larger ones; it also tries every order on every table to two inputs.
+Any program whose rewrites overlap, whatever built it, is checked in every order instead:
+every order of every row to four inputs, where a print must follow the last read, and past
+four every rewrite possible at every state of a seeded run, each finished.
