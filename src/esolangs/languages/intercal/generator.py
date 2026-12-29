@@ -43,7 +43,11 @@ from esolangs.generation.template import (
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.intercal import descriptor
 
-_INPUT = InputSlot(2, descriptor.PAIR)
+#: The routes build each input as the constant ``#0`` or ``#1``; :func:`_narrow`
+#: leaves its ``#`` in the template, so the slot is the digit alone.
+_MESH = "#"
+_WIDE = (_MESH + descriptor.PAIR[0], _MESH + descriptor.PAIR[1])
+_INPUT = InputSlot(2, _WIDE)
 type _Statement = str | tuple[TemplateToken, ...]
 
 
@@ -78,7 +82,31 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
                 if (inlined := _inlined(table, n, kept, shared=shared)) is not None
             )
         best = min(forms, key=lambda form: len(form.source))
-    return best if width is None else _wrap_layout(best, width)
+    return _narrow(best if width is None else _wrap_layout(best, width))
+
+
+def _narrow(layout: TemplateLayout) -> TemplateLayout:
+    """Move each slot's ``#`` into the template: the slot is ``0`` or ``1``."""
+    source = list(layout.source)
+    for start, _ in layout.spans:
+        source[start] = _MESH
+    return TemplateLayout(
+        "".join(source),
+        tuple((start + 1, end) for start, end in layout.spans),
+        (descriptor.PAIR,) * len(layout.spans),
+    )
+
+
+def _widen(layout: TemplateLayout) -> TemplateLayout:
+    """Undo :func:`_narrow`: wrapping keeps ``#`` and its digit one token."""
+    source = list(layout.source)
+    for start, _ in layout.spans:
+        source[start - 1] = descriptor.TEMPLATE_CHAR
+    return TemplateLayout(
+        "".join(source),
+        tuple((start - 1, end) for start, end in layout.spans),
+        (_WIDE,) * len(layout.spans),
+    )
 
 
 #: Repeated subtrees go into variables, raced against the words without them.
@@ -577,4 +605,4 @@ def intercal_request(request: GenerationRequest) -> TemplateLayout:
 
 def intercal_balance_request(request: BalanceRequest) -> TemplateLayout:
     """Pack rows and preserve the ordered input slots."""
-    return balance_intercal(request.template_source())
+    return _narrow(balance_intercal(_widen(request.template_source())))

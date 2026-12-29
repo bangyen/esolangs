@@ -10,7 +10,7 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-PAIR = ("#0", "#1")
+PAIR = ("0", "1")
 
 
 TEMPLATE_CHAR = "@"

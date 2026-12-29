@@ -12,13 +12,13 @@ _SWAP = str.maketrans("'\"", "\"'")
 def masked(size: int) -> str:
     """Return the mask of ``size`` inputs as a statement's select, ungrouped."""
     if size == 1:
-        return "'#1$#0'~'?#1$@@'"
-    mask, level = "#8~'?#3$\"@@$@@\"'", 2
+        return "'#1$#0'~'?#1$#@'"
+    mask, level = "#8~'?#3$\"#@$#@\"'", 2
     while level + 1 < size:
-        mask = f"""'"'{mask.translate(_SWAP)}'$#0"$#0'~'?#255$"@@$@@"'"""
+        mask = f"""'"'{mask.translate(_SWAP)}'$#0"$#0'~'?#255$"#@$#@"'"""
         level += 2
     if level < size:
-        change = f"?#{2**2**level - 1}$@@" if level < 4 else 'V#65534$"#1$@@"'
+        change = f"?#{2**2**level - 1}$#@" if level < 4 else 'V#65534$"#1$#@"'
         mask = f"""'"{mask}"$#0'~'{change}'"""
     return mask
 

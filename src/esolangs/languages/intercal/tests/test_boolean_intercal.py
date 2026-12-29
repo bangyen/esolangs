@@ -24,10 +24,11 @@ def _run(table: str, row: int) -> str:
 
 def test_setters_are_equal_width_and_embedded_once() -> None:
     assert not hasattr(generator, "TEMPLATE_CHAR")
-    assert len(PAIR[0]) == len(PAIR[1]) == 2
+    # The slot is the digit alone; its constant's ``#`` is template text.
+    assert PAIR == ("0", "1")
     for n in range(1, 8):
         template = intercal("01" * (1 << (n - 1)))
-        assert template.count(TEMPLATE_CHAR) == 2 * n
+        assert template.count(TEMPLATE_CHAR) == template.count("#" + TEMPLATE_CHAR) == n
 
 
 @pytest.mark.parametrize("n", range(4, 7))
