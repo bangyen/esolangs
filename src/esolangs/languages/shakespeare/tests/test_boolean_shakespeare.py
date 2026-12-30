@@ -22,7 +22,7 @@ def _wrong_rows(table: str, program: str) -> int:
     for row in range(len(table)):
         bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
         stdin = esolangs.encode_inputs("Shakespeare", bits)
-        io = ReadFirstIO(stdin + "Q", expected=n)
+        io = ReadFirstIO(stdin + "\nQ", expected=n)
         run(program, io)
         got = io.getvalue()
         assert io.past_end == 0

@@ -1,6 +1,7 @@
 """Runtime and compiler capabilities for Tubes."""
 
 from esolangs.languages.tubes.lifecycle import CAPABILITIES
+from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
@@ -39,4 +40,6 @@ LANGUAGE = LanguageDeclaration(
         empty_program="no ▶ start",
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
+    # ◇ skips input characters until a digit: no separator is needed.
+    contract=BooleanContract(input_shape="char_stream"),
 )

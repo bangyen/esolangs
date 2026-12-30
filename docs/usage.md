@@ -195,29 +195,28 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 
 | Language | `input_shape` | Alphabet | stdin for inputs 1, 0, 1 |
 | --- | --- | --- | --- |
-| 1 + i | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Blindfolded Arithmetic | `row_digits` | `0`/`1` | `'1101\n'` |
-| COD | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| 1 + i | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| Blindfolded Arithmetic | `row_digits` | `0`/`1` | `'1101'` |
+| COD | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 | Caballo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |
-| Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Collatz Multiverse | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| CreativeScript v2 | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| Flipscript | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 | Globe | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| INTERCAL | `line_per_bit` | `ZERO`/`ONE` | `'ONE\nZERO\nONE\n'` |
-| Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Line | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| INTERCAL | `line_per_bit` | `ZERO`/`ONE` | `'ONE\nZERO\nONE'` |
+| Inject | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| Line | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 | Lorry | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Tubes | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
+| Piet | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| Shakespeare | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| Thue | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| Whitespace | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
+| artppeice | `line_per_bit` | `0`/`1` | `'1\n0\n1'` |
 
-The other 49 that read stdin take one `0`/`1` character per bit -- `'101'`.
+The other 50 that read stdin take one `0`/`1` character per bit -- `'101'`.
 The remaining 29 embed their inputs and read no stdin: `instantiate` fills them.
 The 3 interpreter-only classics have no generator, so there is no generated stdin to feed.
 Use `encode_inputs` to build stdin; it and this table use `describe`.

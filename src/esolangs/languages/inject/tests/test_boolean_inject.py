@@ -88,7 +88,7 @@ def test_constant_scratch_reuse_reads_first_and_preserves_the_next_line() -> Non
             stdin = esolangs.encode_inputs(
                 "Inject", list(map(int, format(row, f"0{n}b")))
             )
-            stream = ReadFirstIO(stdin + "Q\n", expected=n)
+            stream = ReadFirstIO(stdin + "\nQ\n", expected=n)
             machine = _Machine(program, stream)
             steps, _written = measure_run(machine, limit=n + 7)
             assert machine.halted

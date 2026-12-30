@@ -107,7 +107,7 @@ don't edit by hand.
 | `thue/thue.txt` | Thue | `0001` | `01` | 0 1 | '0' |
 | `trill_gag/trill-gag.txt` | Trill Gag | `0001` | `01` | embedded 01 | 'Queue: 0 0 0 0 4\nPointer: 0' |
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
-| `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
+| `tubes/tubes.txt` | Tubes | `0001` | `01` | 01 | '0' |
 | `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[1]' |
 | `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | not the answer -- see note |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |

@@ -106,9 +106,7 @@ class TestRoundSixQol:
         """`run --help` used to answer this with a `python -c` incantation."""
         for name in _SPELLED:
             zero, one = esolangs.describe(name).input_encoding
-            assert (
-                call_main(["encode-inputs", name, "10"], capsys) == f"{one}\n{zero}\n"
-            )
+            assert call_main(["encode-inputs", name, "10"], capsys) == f"{one}\n{zero}"
 
     @pytest.mark.parametrize("stream", _STREAM)
     def test_encode_then_run_computes_the_table(

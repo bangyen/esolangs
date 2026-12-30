@@ -269,6 +269,7 @@ def test_line_alphabet_accepts_empty_lines_and_distinct_crlf(alphabet, lines) ->
     scoped = _scoped_contract(input_shape="line_per_bit", alphabet=alphabet)
     for first_bit, second_bit in ((0, 1), (1, 0)):
         encoded = scoped.encode_inputs([first_bit, second_bit])
+        # Either alphabet needs the last newline: an empty last line or a CR.
         assert encoded == f"{alphabet[first_bit]}\n{alphabet[second_bit]}\n"
         io = ScriptedIO(encoded)
         assert (io.input_str(), io.input_str()) == (lines[first_bit], lines[second_bit])
@@ -277,7 +278,7 @@ def test_line_alphabet_accepts_empty_lines_and_distinct_crlf(alphabet, lines) ->
 
 @pytest.mark.parametrize(
     ("shape", "encoded"),
-    [("row_index", ("1\n", "2\n")), ("row_digits", ("101\n", "110\n"))],
+    [("row_index", ("1", "2")), ("row_digits", ("101", "110"))],
 )
 def test_indexed_rows_ignore_the_alphabet(shape: str, encoded: tuple[str, str]) -> None:
     scoped = _scoped_contract(input_shape=shape, alphabet=("x", "xx"))

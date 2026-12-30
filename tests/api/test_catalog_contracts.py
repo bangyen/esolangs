@@ -417,7 +417,7 @@ def test_row_digits_encode_a_long_input() -> None:
     contract = replace(original.contract, input_shape="row_digits")
     scope = esolangs.registry.Catalog([replace(original, contract=contract)])
     stdin = scope.bind(REFERENCE).encode_inputs([1, 0] * 7500)
-    assert stdin == "1" + "10" * 7500 + "\n"
+    assert stdin == "1" + "10" * 7500
     for declaration in LANGUAGES.values():
         contract = declaration.contract
         if (

@@ -86,7 +86,22 @@ Unless a language says otherwise:
   `1101`), where the language does arithmetic on digits; prime exponents
   where it reads exponents. A template with 0/1 setters is only for where
   no page input can carry the bits, and a halt dump only where no page output
-  can. The I/O route is never a size choice. Verdicts:
+  can. The I/O route is never a size choice. Inputs are separated, not
+  terminated: no blank after the last input unless the page's reader needs it
+  (`encode_inputs` writes `1\n0\n1` a line a bit, `101` for a character
+  stream). A line reader needs it to end a framed record before the next
+  one (`frame_stdin`), and an empty last line or one ending in CR. An answer prints with no whitespace around it unless the page's
+  output instruction adds it. Verdicts:
+  - Globe's reader needs a byte after the last input: `?` skips the next
+    "n uses of the ? command" and swaps the 0 and 1 replacements only "if
+    the read did not fail due to end-of-file", so a bit shows only through
+    the read after it; the last one's is the trailing newline. The newline
+    between inputs is the separator, and the reader finds the end by it; a
+    character stream with only the last newline is 11.4% longer on the 12
+    tables (8.3% on the random tables), as a count of the inputs left, n + 2
+    rules, must find the last.
+  - Tubes reads a character stream: its read skips input characters until a
+    digit, so no separator is needed.
   - INTERCAL reads a line `ZERO` or `ONE` a bit with one `WRITE IN`: its
     page's input is "WRITE IN (input, using digits spelled out as words)".
     It prints I/V: its output is "READ OUT (output, in butchered Roman
