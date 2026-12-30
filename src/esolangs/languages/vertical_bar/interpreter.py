@@ -38,7 +38,7 @@ Decisions:
       changes, so they are not printed.  The first repeat is the cycle's
       entry, so the print does not depend on a detector; a generated
       program ends on a cycle that neither moves the pointer nor changes
-      the tape.
+      the tape, with every cell but the answer's 0.
 """
 
 from collections.abc import Mapping

@@ -5,7 +5,9 @@ Its lower row runs left: ``>`` to the input, and ``?`` turns up on a 1 in the ne
 state's column; a 0 goes on, is made 1, and turns up in its own next state's.  A 0
 is written over the 1 so that the climb, round the grid's top if need be, passes
 every other ``?``; at its state it finds ``1`` and ``?``, and turns right.
-The mark after the last input is 0, which runs on to the answer's loop.
+The mark after the last input is 0, which runs on to the answer's loop.  The
+upper row clears the input before it moves to the next mark, and the lower row
+the mark after it turns, so the answer's cell is the only 1 left.
 """
 
 from __future__ import annotations
@@ -84,15 +86,15 @@ def _drawn(
         for at in own[:-1]:
             upper[at + 1] = "0"
         accepts = found.answers[state]
-        rows.append("".join(upper) + ">?" + ("? 1?" if accepts else "1?"))
+        rows.append("".join(upper) + "0>?" + ("? 1?" if accepts else "1?"))
         if apart:
             rows.append("".join(" 1"[at in own] for at in range(wide)))
-        rows.append("".join(lower) + ">?" + ("?  ?" if accepts else " 0"))
+        rows.append("".join(lower) + ">0?" + ("?  ?" if accepts else " 0"))
     # Two rows load the tape: a mark, then its input's bit.
     cells = {at: 2 * place + 1 for place, at in enumerate(order)}
     end = 2 * len(order)
     entry = columns.index(found.start)
-    load: list[TemplateToken] = [" " * entry + "0" + " " * (wide + 3 - entry)]
+    load: list[TemplateToken] = [" " * entry + "0" + " " * (wide + 4 - entry)]
     at = cells[min(cells)]
     for place in range(n):
         to = next((cells[later] for later in range(place, n) if later in cells), end)
@@ -102,8 +104,8 @@ def _drawn(
             load.append("0")
     load.append(">" * (end - at))
     # The marks from the last one's, 0, back to a 1 left of the first's, to climb
-    # on.  The rejecting column, wide + 3, stays empty.
-    under = " " * entry + "?" + " " * (wide - entry) + "1< " + "1<<" * len(order) + "0"
+    # on.  The rejecting column, wide + 4, stays empty.
+    under = " " * entry + "?" + " " * (wide - entry) + "1<  " + "1<<" * len(order) + "0"
     width = sum(map(len, load))
     # The start, top right, must do nothing.
     load.append(" " * (len(under) - 1 - width) + "1? ")

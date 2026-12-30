@@ -61,5 +61,5 @@ LANGUAGE = LanguageDeclaration(
         "tape prints on its Tape: line, and the answer is the bracketed cell "
         "under the pointer",
     ),
-    example=Example(expected="Tape: 1 [0]"),
+    example=Example(expected="Tape: [0]"),
 )
