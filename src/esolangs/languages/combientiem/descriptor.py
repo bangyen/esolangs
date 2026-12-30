@@ -13,7 +13,7 @@ from esolangs.runtime._definition import RuntimeSpec
 #: The committed example's state at exit; a's Comp entry, the pointer's, is the
 #: answer.
 EXAMPLE = (
-    'Dictionary: ("!", Interp) = "Mb0DMa0" ("\\"", Interp) = "Mb1DMa1" '
+    'Dictionary: ("!", Interp) = "Mb0DMa0" ("\\"", Interp) = "Mb0DMa1" '
     '("#", Interp) = "Mb%DMa!" ("%", Interp) = "Mb\\"DMa!" ("R", Comp) = "0" '
     '[("a", Comp) = "0"] ("b", Comp) = "0"\n'
     'Continuation: ""\n'
