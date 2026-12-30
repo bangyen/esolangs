@@ -56,9 +56,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"([01])$",
-        note="Inputs are ordered prime exponents in the initial integer; "
-        "the final binary state ends in the answer bit.",
+        answer_pattern=r"(?m)^Registers: 2\^([01])(?= |$)",
+        answer_values=("1", "0"),
+        note="Inputs are ordered prime exponents in the initial integer; the "
+        "final integer prints as registers p^k, and register 2 holds 0 for "
+        "true and 1 for false",
     ),
     example=Example(expected_compared=False),
 )

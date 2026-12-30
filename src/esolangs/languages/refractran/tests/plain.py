@@ -36,7 +36,9 @@ def plain(table: str) -> str:
                 nodes.append((path, next(free)))
                 below += [path + "1", path + "0"]
         paths = below
-    program = ["*".join([str(counters[""]), *(f"{p}^$" for p in inputs)])]
+    # A lone 3 names no 2, so ``2^0`` names register 2 for the dump to read.
+    root = "2^0*3" if counters[""] == 3 and not nodes else str(counters[""])
+    program = ["*".join([root, *(f"{p}^$" for p in inputs)])]
     for path, marker in nodes:
         program.append(f"1/{counters[path + '0'] * marker}")
         program.append(f"{inputs[len(path)]}/{counters[path + '1'] * marker}")

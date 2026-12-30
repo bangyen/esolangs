@@ -40,13 +40,14 @@ def _parse(source):
     words = _tokens(source)
     if not words:
         raise ValueError
-    initial = 1
+    initial, literals = 1, []
     for factor in words[0][0].split("*"):
         base, caret, exponent = factor.partition("^")
         number = _decimal(base)
         if not number:
             raise ValueError
         initial *= number ** (_decimal(exponent) if caret else 1)
+        literals.append(number)
     fractions, offsets = [], []
     for token, offset in words[1:]:
         numerator, slash, denominator = token.partition("/")
@@ -56,13 +57,48 @@ def _parse(source):
         if not a or not b:
             raise ValueError
         fractions.append(Fraction(a, b))
+        literals += [a, b]
         offsets.append(offset)
-    return initial, fractions, offsets
+    return initial, fractions, offsets, literals
+
+
+def dump_integer(dump):
+    """The integer a dump's ``Registers:`` line spells, its powers multiplied."""
+    line = dump.split("\n")[0].removeprefix("Registers: ")
+    value = 1
+    for term in line.split():
+        base, _, power = term.partition("^")
+        value *= int(base) ** int(power or "1")
+    return value
+
+
+def _named(literal):
+    found, d = set(), 2
+    while d < 1 << 16 and d * d <= literal:
+        while literal % d == 0:
+            found.add(d)
+            literal //= d
+        d += 1
+    if 1 < literal < 1 << 16:
+        found.add(literal)
+    return found
+
+
+def _registers(value, primes):
+    terms = []
+    for prime in sorted(primes):
+        k = 0
+        while value % prime == 0:
+            value, k = value // prime, k + 1
+        terms.append(f"{prime}^{k}")
+    if value > 1 or not terms:
+        terms.append(str(value))
+    return " ".join(terms)
 
 
 def _model(source):
     try:
-        value, fractions, offsets = _parse(source)
+        value, fractions, offsets, literals = _parse(source)
     except ValueError:
         return "syntax", [(None, False, "", 0, 0)]
     index, direction, printed, output = 0, 1, False, ""
@@ -82,7 +118,10 @@ def _model(source):
         if printed:
             break
         if index < 0 or index >= len(fractions):
-            output, printed = bin(value)[2:], True
+            search = "forward" if direction > 0 else "reverse"
+            primes = set().union(*map(_named, literals))
+            output = f"Registers: {_registers(value, primes)}\nSearch: {search}\n"
+            printed = True
         else:
             candidate = value * fractions[index] ** direction
             if candidate.denominator == 1:
@@ -137,7 +176,9 @@ def check_raw_refractran():
     results = [_agrees(_Machine, code) for code in corpus]
     assert {error for error, _ in results} == {None, "syntax"}
     assert any(not trace[-1][1] for error, trace in results if error is None)
-    assert _model("2 3/5 3/2")[1][-1][2] == "101"
+    assert _model("2 3/5 3/2")[1][-1][2] == (
+        "Registers: 2^0 3^0 5^1\nSearch: forward\n"
+    )
     workspace.check_erasures(_WORKSPACE, _agrees, _Machine, "2 3/2")
     controls = {
         "turn": "2 3/2",

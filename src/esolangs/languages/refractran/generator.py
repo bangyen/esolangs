@@ -11,7 +11,7 @@ fewest nodes (n=12 a < b: 5,034 -> 438 chars, 2026-12-26).
 
 :func:`_bank` holds a chunk of rows a fraction, two or four rows a prime, and
 :func:`_counted` spends a fraction a sum of the inputs.
-A constant table is one product, with no fraction.
+A constant table is one product, with no fraction, 2 or ``2^0`` first.
 
 Size:
     O(T) characters: the diagram has O(T/n) nodes of O(n) digits, about 5 an entry
@@ -77,9 +77,9 @@ def _diagram(table: str, n: int) -> TemplateLayout:
             f"{marker}/{counters[node]}",
         ]
     slots = dict(zip(order, inputs, strict=True))
-    return fraction_template(
-        [slots[i] for i in range(n)], fractions, root=str(counters[root])
-    )
+    # A lone 3 names no 2, so ``2^0`` names register 2 for the dump to read.
+    first = str(counters[root]) if fractions or root == 0 else "2^0*3"
+    return fraction_template([slots[i] for i in range(n)], fractions, root=first)
 
 
 def _product(primes: list[int], chosen: int) -> int:
@@ -201,8 +201,9 @@ def _layouts(table: str) -> list[TemplateLayout]:
     """The diagram, the bank and the sum, or a constant table's one product."""
     n = _validate_truth_table(table)
     if (bit := constant_output(table)) is not None:
-        # No fraction: every input is on 3, so a 2 or none says the answer.
-        return [fraction_template([3] * n, [], root="2" * (bit == "0"))]
+        # No fraction: every input is on 3, so register 2 says the answer:
+        # 2 for zero, ``2^0`` for one, which names the register as 0.
+        return [fraction_template([3] * n, [], root="2" if bit == "0" else "2^0")]
     layouts = [_diagram(table, n)]
     kept = len(essential_inputs(table, n))
     layouts += [_bank(table, n, inside) for inside in _INSIDE if inside <= kept]
@@ -216,7 +217,7 @@ def _layout(table: str) -> TemplateLayout:
 
 
 def refractran(truth_table: str, width: int | None = None) -> str:
-    """Return a template whose final integer is odd exactly for answer one."""
+    """Return a template ending with register 2 at 0 for one and 1 for zero."""
     return wrap_fractions(_layout(truth_table), width).source
 
 

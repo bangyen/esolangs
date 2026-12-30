@@ -150,7 +150,7 @@ don't edit by hand.
 - **minsky-swap** -- Minsky Swap has no output instruction and dumps its registers at halt, the one under the register pointer bracketed; the answer is the second one, where every program ends the pointer
 - **moar-cheese-3** -- Inputs are embedded as n or y; the final queue is the answer.
 - **piet** -- the committed example is drawn at 80 pixels per codel; generate draws 1 unless --scale says otherwise
-- **refractran** -- Inputs are ordered prime exponents in the initial integer; the final binary state ends in the answer bit.
+- **refractran** -- Inputs are ordered prime exponents in the initial integer; the final integer prints as registers p^k, and register 2 holds 0 for true and 1 for false
 - **retrograde** -- Inputs are ordered one-instruction setters; the final tape is dumped with the current cell in brackets, and that cell is the answer.
 - **sendstuff** -- InputNumber reads the whole record as one decimal number
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.

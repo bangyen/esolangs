@@ -12,6 +12,7 @@ from esolangs import run
 from esolangs.generation.decision import reduced_diagram
 from esolangs.languages.refractran import generator
 from esolangs.languages.refractran.interpreter import _Machine
+from esolangs.languages.refractran.tests.oracle_checks import dump_integer
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import (
     evaluate_generated,
@@ -84,7 +85,7 @@ def test_tables_and_reference() -> None:
                 value *= int(base) ** int(exponent or "1")
             answer = _rational_run(value, fractions)
             output = run("REFRACTRAN", program).unwrap().output
-            assert int(output, 2) == answer
+            assert dump_integer(output) == answer
             assert esolangs.read_answer("REFRACTRAN", output) == table[row]
 
 
@@ -129,7 +130,7 @@ def _check_marked_paths() -> None:
                 assert machine.state.value == _rational_run(
                     initial, program.source.split()[1:]
                 )
-                assert io.getvalue()[-1] == table[row]
+                assert io.getvalue().startswith(f"Registers: 2^{1 - int(table[row])}")
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")
                 assert (
