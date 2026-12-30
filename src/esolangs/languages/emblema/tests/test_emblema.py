@@ -102,13 +102,14 @@ def test_the_page_minsky_example_never_halts() -> None:
 
 
 def _final(code: str, *, swap_values: bool) -> tuple[int, int]:
+    """Return the registers at the halt, the current one first."""
     lines = _parse(code)
     state = (0, 0, (0, 0), 0, None)
     for _ in range(100_000):
-        line, pos, regs, _, _ = state
+        line, pos, regs, cur, _ = state
         ops, _, tail = lines[line]
         if pos == len(ops) and tail == line:
-            return regs
+            return regs[cur], regs[cur ^ 1]
         state = _advance(state, lines, swap_values=swap_values)
     raise AssertionError("no halt")
 
@@ -123,8 +124,8 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
                 bits = [(row >> (n - 1 - k)) & 1 for k in range(n)]
                 source = str(api.instantiate(template, bits).source)
                 bit = int(table[row])
-                assert _final(source, swap_values=False) == (bit, bit)
-                assert _final(source, swap_values=True) == (bit, bit)
+                assert _final(source, swap_values=False) == (bit, 0)
+                assert _final(source, swap_values=True) == (bit, 0)
     # Two and three inputs held until after the count, where no such lookup ships.
     for held, (kind, table) in itertools.product(
         (2, 3),
@@ -143,10 +144,10 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
                 source = source.replace("$", PAIR[row >> k & 1], 1)
             for swap_values in (False, True):
                 bit = int(table[row])
-                assert _final(source, swap_values=swap_values) == (bit, bit)
-    # The readings differ on a program that leaves a and b apart.
+                assert _final(source, swap_values=swap_values) == (bit, 0)
+    # Each reading's current register is the other's: a and b apart answer alike.
     assert _final("st + ! hh\nhh hh", swap_values=True) == (0, 1)
-    assert _final("st + ! hh\nhh hh", swap_values=False) == (1, 0)
+    assert _final("st + ! hh\nhh hh", swap_values=False) == (0, 1)
 
 
 @pytest.mark.parametrize(
@@ -183,7 +184,7 @@ def test_a_layout_broken_at_any_width_answers_alike() -> None:
                     source = layout.source
                     for k in reversed(range(n)):
                         source = source.replace("$", PAIR[row >> k & 1], 1)
-                    assert _final(source, swap_values=False) == (int(table[row]),) * 2
+                    assert _final(source, swap_values=False) == (int(table[row]), 0)
 
 
 @pytest.mark.parametrize("held", [2, 3])
@@ -199,7 +200,7 @@ def test_every_cell_of_held_answers_is_reached(held: int) -> None:
         source = layout.source
         for k in reversed(range(n)):
             source = source.replace("$", PAIR[row >> k & 1], 1)
-        assert _final(source, swap_values=False) == (int(table[row]),) * 2
+        assert _final(source, swap_values=False) == (int(table[row]), 0)
 
 
 @pytest.mark.medium

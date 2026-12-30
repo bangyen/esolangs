@@ -29,7 +29,7 @@ def plain(table: str) -> str:
         tests = "+".join({"0": "", "1": "on"}[bit] for bit in table.rstrip("0"))
         line += "*" + offset + tests
     # The line halts itself at 0: both registers zeroed, its own label.
-    return f"{line}*!*{label}\non*+!*+on"
+    return f"{line}*!*{label}\non*!*+on"
 
 
 ROUTES = {

@@ -19,8 +19,9 @@ the index, and the register it left is set back by ``!*!{!+!}``, or by
 current register is then zeroed, raised to the offset, and each row tests: a
 row that answers 1 names that halt line, taken when the registers are equal,
 and ``+`` moves the count to the next row.  An index that no jump catches ends
-on the halt line of 0.  A halt line leaves both registers at its bit,
-``on*+!*+on`` or ``zr*!*zr``.
+on the halt line of 0.  A halt line zeroes both registers and sets the current
+one to its bit, ``on*!*+on`` or ``zr*!*zr``, so only the answer differs between
+rows.
 
 The last one to three inputs can be held back until after the count, so that
 a test names 2, 4 or 8 answers ([ablations.held_inputs]).  Each distinct cell
@@ -33,8 +34,8 @@ The template races a shared route (shared.py), one line a level, taken where
 strictly shorter.  It may test two numbers' bits in step.
 
 Whatever ships folds a halt line into the one line ending at it, which
-zeroes or sets both registers and names its own label, so it halts
-(:func:`_self_halted`).
+zeroes both registers, sets the current one to the bit and names its own
+label, so it halts (:func:`_self_halted`).
 
 A table symmetric in its essential inputs needs no index: the inputs
 themselves leave their count in both registers, and the count climbs by
@@ -42,7 +43,7 @@ themselves leave their count in both registers, and the count climbs by
 
 Size:
     Theta(T): 3 chars a test, of 4 rows with two inputs held or 8 with three;
-    n=4 parity: 65 chars, n=10 parity: 137 chars by the count.  The shared
+    n=4 parity: 64 chars, n=10 parity: 136 chars by the count.  The shared
     route is poly n on narrow tables.
 """
 
@@ -74,7 +75,7 @@ _ZERO = "!*!"
 #: Keep the index above 0, in both registers.
 _RAISE = "+!+"
 _NAME = {"0": "zr", "1": "on"}
-_HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
+_HALT = {"0": "zr*!*zr", "1": "on*!*+on"}
 #: The inputs a held lookup reads after its count.
 _HELD = 1
 #: The most held back: four would need labels for 65,536 cells.
@@ -414,11 +415,12 @@ def _counted(truth_table: str, essential: list[int], n: int) -> list[TemplateLay
 def _self_halted(layout: TemplateLayout) -> TemplateLayout:
     """Return ``layout`` with its halt line folded into the one line naming it.
 
-    A line ending at a halt label nothing else names ends instead by setting
-    both registers to the bit and naming its own label, which halts it.
+    A line ending at a halt label nothing else names ends instead by zeroing
+    both registers, setting the current one to the bit and naming its own
+    label, which halts it.
     """
     lines = layout.source.split("\n")
-    for bit, body in (("zr", "*!*"), ("on", "*+!*+")):
+    for bit, body in (("zr", "*!*"), ("on", "*!*+")):
         own = [i for i, line in enumerate(lines) if _TOKEN.findall(line)[:1] == [bit]]
         if not own:
             continue

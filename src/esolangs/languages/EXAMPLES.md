@@ -136,7 +136,7 @@ don't edit by hand.
 - **combientièm** -- The page has no I/O; the whole state is printed at exit, every dictionary entry with the current definition pointer's bracketed, the continuation and the mode, and the generated programs leave that definition 0 or 1
 - **container** -- Container prints the answer; module.run returns the EXIT code.
 - **cyclic-tag** -- Inputs fill the initial queue; the final deleted bit is the answer.
-- **emblema** -- The page has no I/O; both counters print at the halt, the current one bracketed, then the repetition number r; the generated programs leave both counters at the answer
+- **emblema** -- The page has no I/O; both counters print at the halt, the current one bracketed, then the repetition number r; the generated programs leave the current counter at the answer and the other at 0
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- The program reads each input line with ?, which "reads one byte from input", and prints the answer as '0' or '1'.
 - **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone

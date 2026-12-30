@@ -33,8 +33,8 @@ Decisions:
     * ``!`` switches the current register; the values stay.  The page's
       "Swaps the registers" may instead mean the values swap with ``a``
       always current.  The two readings are the same machine with the names
-      exchanged, so generated programs, which leave ``a = b`` at the halt,
-      answer alike under both (tests run them under each).
+      exchanged, so generated programs, which end with the answer current and
+      the other at 0, answer alike under both (tests run them under each).
     * Alphanumeric runs are labels and every other non-space character is a
       command, so ``!!`` is two swaps and ``rr`` is a label; the page always
       spaces its tokens and never writes either.

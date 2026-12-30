@@ -49,7 +49,7 @@ def test_the_shared_routes_bounds_are_exact(
 
 @pytest.mark.medium
 def test_each_test_of_the_shared_route_counts() -> None:
-    assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 802
+    assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 801
     # Positive control: the last level's first test removed, parity misanswers.
     layout = shared_emblema(parity(6), [*range(6)])
     assert layout is not None
