@@ -2,8 +2,9 @@
 
 ``b`` steps the writer a cell a row and ``@`` writes ``F`` at each 1.  The
 inputs of a hex digit stand side by side: leaves shift each seed to its bit, and
-merges fold them into one vine that stores it.  The next generation reads the
-digits in turn, each into the pointer of the vine that takes the cell.
+merges fold them into one vine that stores it.  The reader waits until every
+digit is stored and reads them in turn, each into the pointer of the vine that
+takes the cell; a ``0`` vine left of it then writes 0 over the digits.
 """
 
 from itertools import accumulate
@@ -73,19 +74,20 @@ def plain(table: str) -> str:
     draw(0, 4, " ".join(size))
     draw(1, 3, " ".join("\\" * len(size)))
     starts = accumulate(digits, lambda at, inputs: at + 2 * inputs + 1, initial=0)
-    first = 0
+    first = written = 0
     for left, start, m in zip(
         reversed(range(len(digits))), starts, digits, strict=False
     ):
         # One input alone has no row for the leaves of a digit's middle bits.
         leaves, rows = DIGITS[m][0], DIGITS[m][1][: 4 if n == 1 else None]
         for row, text in enumerate(rows):
-            draw(row, reader + 2 + start, text)
+            draw(row, reader + 3 + start, text)
         # A cell of its own for each digit, below the answer's but the last's.
         to = left + (left > 0)
         first = first or to
         for row, char in enumerate("d" * to + "@", len(rows)):
-            draw(row, reader + 2 + start + leaves, char)
+            draw(row, reader + 3 + start + leaves, char)
+        written = max(written, len(rows) + to)
     # The feeder reads the digits, and the pointer beside it takes each.
     feeder = "d" * first + "*"
     pointer = "|" * len(feeder)
@@ -95,9 +97,16 @@ def plain(table: str) -> str:
         pointer += "^" + "|" * (len(step) - 1)
     for row, char in enumerate("F" + writer):
         draw(row, 0, char)
-    for col, spine in ((reader, "0" + pointer + "^b*qd@"), (reader + 1, "0" + feeder)):
+    # The reader climbs past the last digit stored before its first read.
+    wait = "|" * max(0, written - first)
+    pointer, feeder = "0" + wait + pointer + "^b*qd@", "0" + wait + feeder
+    for col, spine in ((reader + 1, pointer), (reader + 2, feeder)):
         for row, char in enumerate(spine):
             draw(row, col, char)
+    # Past the feeder's last read, 0 over the digits: cell 0, then below the answer.
+    clear = "@" + "dd@" * (len(digits) > 1) + "d@" * (len(digits) - 2)
+    for row, char in enumerate("0" + "|" * (len(feeder) - 1) + clear):
+        draw(row, reader, char)
     height, width = (max(at[axis] for at in grid) + 1 for axis in (0, 1))
     return "\n".join(
         "".join(grid.get((row, col), " ") for col in range(width)).rstrip()

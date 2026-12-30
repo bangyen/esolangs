@@ -27,14 +27,30 @@ read of two of them looks the answer up in 32 cells more.
 
 Each input is a seed, ``0`` or ``F``; four rows of ``<`` and ``>`` leaves turn
 it into its bit of the address, and the bits of one hex digit fold into one
-vine by merges (NOR) and ``o``.  Each digit is written to a cell, and in the next
-generation one vine of the reader reads them in turn and feeds them to the ``^``
-of another, which blooms the table's cell with ``*`` and writes the answer to the
-last cell (``q d @``).  The third generation changes nothing, so the run halts.
+vine by merges (NOR) and ``o``.  Each digit is written to a cell, and the reader
+climbs until they all are; then one vine of it reads them in turn and feeds them
+to the ``^`` of another, which blooms the table's cell with ``*`` and writes the
+answer to the last cell (``q d @``).  A ``0`` vine left of the reader writes 0
+over every digit once the last is read, so only the answer differs between rows.
+The first generation may read the table before it is all written; the third
+changes nothing, so the run halts.
 
 Size:
     lookup: O(k) pairs of columns, O(T/k) rows, over an O(k)-square reader:
-    1.28T + O(T/k) cells for a random table; n=4 parity: 170 chars.
+    1.28T + O(T/k) cells for a random table; n=4 parity: 217 chars.
+
+Decisions:
+    Only the answer differs between rows (2026-12-29): the digit cells once
+    kept a row's address, which the next generation read.  Now the reader
+    waits until the digits are stored and a ``0`` vine left of it writes 0
+    over them after the last read (:func:`_cleared`).  Tried: clearing after
+    the reader's top, area 1.170 / 1.015 / 1.022 / 1.002 of main on random
+    tables at n=8 / 10 / 12 / 14 and 1.288 / 1.095 / 1.022 over the 12 tables
+    at n=8 / 10 / 12; after a cell-a-row reader's last digit read (shipped),
+    1.116 / 1.009 / 1.022 / 1.002 and 1.222 / 1.037 / 1.022; after the last
+    column's last read for the thirds reader too, wrong at n=11, whose other
+    vines read digits later.  The reader's own vines hold row values, so
+    none can write the 0.
 """
 
 from __future__ import annotations
@@ -286,18 +302,21 @@ def _appended(digits: int, base: str = "") -> tuple[str, str]:
     return f"{pointer}^{base}", feeder
 
 
-def _read(grid: _Grid, digits: int, reader: int) -> int:
-    """Grow a reader of a cell a row; return its last column.
+def _read(grid: _Grid, digits: int, reader: int, wait: int = 0) -> int:
+    """Grow a reader of a cell a row, ``wait`` rows up; return its last column.
 
-    The right vine reads the digits the last generation stored, and the left one
+    The right vine reads the digits this generation stored, and the left one
     appends each to its pointer.
     """
     pointer, feeder = _appended(digits)
     start = _kept(digits - 1) + "*"
-    return _climbs(grid, reader, "|" * len(start) + pointer + "b*qd@", start + feeder)
+    climbs = "|" * len(start) + pointer + "b*qd@", start + feeder
+    return _climbs(grid, reader, *("|" * wait + climb for climb in climbs))
 
 
-def _read_thirds(grid: _Grid, digits: int, first: int, reader: int) -> int:
+def _read_thirds(
+    grid: _Grid, digits: int, first: int, reader: int, wait: int = 0
+) -> int:
     """Grow a reader of three cells for four rows; return its last column.
 
     The second vine reads the half's cell and the fourth the shared one, whose
@@ -312,17 +331,24 @@ def _read_thirds(grid: _Grid, digits: int, first: int, reader: int) -> int:
     pointer, feeder = _appended(digits - 1)
     shared = "|" * (digits + 1) + pointer + "b*|"
     top = max(len(half), len(shared))
-    _put(grid, digits + 1, reader + 5, ">")
-    _put(grid, len(shared), reader + 4, ">")
-    return _climbs(
-        grid,
-        reader,
+    _put(grid, wait + digits + 1, reader + 5, ">")
+    _put(grid, wait + len(shared), reader + 4, ">")
+    climbs = (
         ("|" * (digits + 1) + "^ddd").ljust(top + 2, "|") + "^*qd@",
         half.ljust(top, "|") + "/\\",
         fed.ljust(top) + "\\",
         shared.ljust(top, "|"),
         f"{start}{feeder}",
     )
+    return _climbs(grid, reader, *("|" * wait + climb for climb in climbs))
+
+
+def _cleared(digits: int, wait: int) -> str:
+    """Return the climb writing 0 over the ``digits`` cells from row ``wait`` on.
+
+    A ``0`` seed's vine holds 0; the digits are in cell 0 and below the answer's.
+    """
+    return "|" * wait + "@" + "dd@" * (digits > 1) + "d@" * (digits - 2)
 
 
 def _climbs(grid: _Grid, col: int, *climbs: str) -> int:
@@ -477,23 +503,41 @@ def _grid(
         _put(grid, 0, col, digit)
         _put(grid, 1, col - 1, "\\")
         col += 2
-    if thirds:
-        first = 1 << (k - 2) % 4
-        reader = _read_thirds(grid, len(digits), first, col - 1)
-    elif digits:
-        reader = _read(grid, len(digits), col - 1)
-    else:
-        # A constant's writer writes the answer.
-        reader = col - 2
+    # A vine left of the reader clears the digits once it has read them all.
+    clear = col - 1
+
+    def read(target: _Grid, wait: int) -> int:
+        if thirds:
+            first = 1 << (k - 2) % 4
+            return _read_thirds(target, len(digits), first, clear + 1, wait)
+        return _read(target, len(digits), clear + 1, wait)
+
+    probe: _Grid = {}
+    # A constant's writer writes the answer.
+    reader = read(probe, 0) if digits else col - 2
     bits = [
         (d, 0 if thirds and not d else w % 4) for d, ws in enumerate(digits) for w in ws
     ]
     place = dict(zip(essential, bits, strict=True))
     inputs, columns = _sow(grid, [place.get(i) for i in range(n)], k, reader)
-    # The next generation reads the digits.
+    # The reader waits until every digit is stored, so a generation reads its
+    # own digits and the clear leaves them 0 at its end.
+    written = 0
     for left, xs in enumerate(reversed(columns)):
         x, row = _fold(grid, xs, _shifted(k) + 1)
         _stamp(grid, row, x, *_kept(left), "@")
+        written = max(written, row + len(_kept(left)))
+    if digits:
+        first_read = min(row for (row, _), ch in probe.items() if ch == "*")
+        read(grid, max(0, written + 1 - first_read))
+        # A cell a row's last column reads the digits, the last at its last ``*``;
+        # the thirds' other vines read some too, so theirs waits for the top.
+        last = max(
+            row
+            for (row, col), ch in grid.items()
+            if clear < col <= reader and (thirds or (col == reader and ch == "*"))
+        )
+        _stamp(grid, 0, clear, "0", *_cleared(len(digits), last))
     if spelling is not None:
         assert not thirds
         assert not over

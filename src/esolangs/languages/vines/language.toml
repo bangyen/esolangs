@@ -20,7 +20,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "444f8d1f8696d1f7669a6fc5996e7a191f8e26c6"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9266, after = 8010, unit = "chars" }
+source = { before = 9266, after = 8172, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
@@ -33,7 +33,7 @@ notes = "A cell held a row, F or nothing. Three cells now hold four rows: each i
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8010, unit = "chars" }
+source = { value = 8172, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
@@ -45,7 +45,7 @@ notes = "Pairs of writer columns stood beside the reader, 34 of 99 columns at n=
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 8010, unit = "chars" }
+source = { value = 8172, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 scale = 1
 budget = 30
@@ -57,7 +57,7 @@ notes = "A pair's vine spelled its cell with up to 15 b a hex digit, and every p
 kind = "replay"
 baseline_revision = "24bcbd0bfb75784f42e17f5b2388dcda09941e7a"
 witness = { arity = 9, rule = "random", seed = 1847 }
-source = { before = 2145, after = 1606, unit = "chars" }
+source = { before = 2145, after = 1628, unit = "chars" }
 rows = [0, 170, 341, 511]
 budget = 30
 band = "fast"
@@ -70,7 +70,7 @@ notes = "Pairs over the reader start where a slant reaches them and wait for the
 kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 865, unit = "chars" }
+source = { value = 978, unit = "chars" }
 rows = [0, 85, 170, 255]
 scale = 1
 budget = 30
@@ -82,7 +82,7 @@ notes = "A ground pair's feeder may flip by o between nudges, so one sown digit 
 kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 9, rule = "random", seed = 1847 }
-source = { value = 1606, unit = "chars" }
+source = { value = 1628, unit = "chars" }
 rows = [0, 170, 341, 511]
 scale = 1
 budget = 30
@@ -96,7 +96,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 170
+size = 217
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vines.generator:vines_request"
@@ -142,14 +142,14 @@ tests = [
 folding_constant = "the writers climb every row's cell in turn, so no branch skips a span; a constant table has no writers (18 chars at n=8), and a constant half costs 1630 against 1600 for random"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 30 }, source_units = 138 }
-"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 24, "5" = 24, "6" = 16, "7" = 16 }, source_units = 96 }
-"00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 30, "3" = 30, "4" = 20, "5" = 30, "6" = 30, "7" = 20 }, source_units = 138 }
-"0110" = { commands_by_row = { "0" = 16, "1" = 24, "2" = 24, "3" = 16 }, source_units = 95 }
-"01101001" = { commands_by_row = { "0" = 20, "1" = 30, "2" = 30, "3" = 20, "4" = 30, "5" = 20, "6" = 20, "7" = 30 }, source_units = 138 }
-"0110100110010110" = { commands_by_row = { "0" = 20, "1" = 30, "2" = 30, "3" = 20, "4" = 30, "5" = 20, "6" = 20, "7" = 30, "8" = 30, "9" = 20, "10" = 20, "11" = 30, "12" = 20, "13" = 30, "14" = 30, "15" = 20 }, source_units = 170 }
-"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 30, "3" = 20, "4" = 30, "5" = 30, "6" = 20, "7" = 20, "8" = 30, "9" = 20, "10" = 20, "11" = 30, "12" = 20, "13" = 20, "14" = 30, "15" = 20 }, source_units = 170 }
-"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 30 }, source_units = 138 }
+"00000001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 205 }
+"00001100" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 161 }
+"00110110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 205 }
+"0110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30 }, source_units = 160 }
+"01101001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 205 }
+"0110100110010110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34, "8" = 34, "9" = 34, "10" = 34, "11" = 34, "12" = 34, "13" = 34, "14" = 34, "15" = 34 }, source_units = 217 }
+"1101001101101101" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34, "8" = 34, "9" = 34, "10" = 34, "11" = 34, "12" = 34, "13" = 34, "14" = 34, "15" = 34 }, source_units = 217 }
+"11111110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 205 }
 
 [schemes]
 folds_without_tree = true
@@ -159,4 +159,3 @@ open = "balanced area T**1.49 from n=12 to 14 (mean of two random tables 127,458
 
 [answer_shape]
 owed_answer_pair = "group 2: 0/F to 0/1, or why each smaller pair fails"
-owed_final_dumps = "group 2"
