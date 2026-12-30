@@ -15,7 +15,7 @@ archive_context = {}
 [ablations.blocks_20261129]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1379, unit = "chars" }
+source = { value = 1385, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -26,7 +26,7 @@ notes = "Row blocks decoded by the first inputs cost 1379 chars against 2369 unp
 [ablations.table_first_20261227]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 556, unit = "chars" }
+source = { value = 558, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -63,7 +63,7 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 556
+size = 558
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -72,7 +72,7 @@ construction = "esolangs.languages.turing_code.generator:turing_code_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1379
+size = 1385
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
@@ -89,13 +89,13 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "every input is a 1 or 2 cell on the tape; R erases the leftmost unread one and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print; or the table comes first, B walking right to the next input and erasing it, and K or D sweeping the table leftward to the blank before it"
+qualification = "every input is a 0 or 1 cell on the tape after a marker; W erases the marker and R reads the input after it, writing the marker over it, and K or D sweeps the table with its bit, decoding each cell's block or keeping the rows at even or odd live places, so one row is left for C to print; or the table comes first, B walking right to the next input and erasing it, a 2 ending the inputs, and K or D sweeping the table leftward to the blank before it"
 
 [[evidence.anchors]]
 arity = 16
 rule = "random"
 seed = 1847
-size = 36319
+size = 36325
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"

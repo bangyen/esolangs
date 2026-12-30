@@ -126,7 +126,7 @@ def _check_large_projected_layout() -> None:
         template = language.generate(table, balance=balance)
         assert isinstance(template.source, str)
         if not balance:
-            assert len(template.source) == 720
+            assert len(template.source) == 726
         for row in (0, 1, 42, 127, 128, 255, 65535):
             native = language.instantiate(template, list(map(int, f"{row:016b}")))
             assert (
