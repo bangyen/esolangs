@@ -81,7 +81,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 
 def _run(code: str) -> str:
-    """The current definition, read off its marked line in the state at exit."""
+    """The current definition, read off its bracketed entry in the state at exit."""
     (definition,) = _CURRENT.findall(native_runner(run)(code))
     output = json.loads(definition)
     assert output.endswith("0")
@@ -89,7 +89,7 @@ def _run(code: str) -> str:
 
 
 _CURRENT = re.compile(
-    r'^"(?:[^"\\]|\\.)*" \w+ = (".*") <- current definition$', re.MULTILINE
+    r'^Dictionary:.* \[\("(?:[^"\\]|\\.)*", \w+\) = ("(?:[^"\\]|\\.)*")\]', re.MULTILINE
 )
 
 

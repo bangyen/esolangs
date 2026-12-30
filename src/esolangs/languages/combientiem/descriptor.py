@@ -12,13 +12,11 @@ from esolangs.runtime._definition import RuntimeSpec
 
 #: The committed example's state at exit; ``!``'s Comp entry is the answer.
 EXAMPLE = (
-    "mode Comp\n"
-    '"!" Comp = "0" <- current definition\n'
-    '"\\"" Interp = "Mb\\"DMa#DM!1"\n'
-    '"#" Interp = "Mb#DMa#DM!0"\n'
-    '"R" Comp = "0"\n'
-    '"a" Comp = "#"\n'
-    '"b" Comp = "#"\n'
+    'Dictionary: [("!", Comp) = "0"] ("\\"", Interp) = "Mb\\"DMa#DM!1" '
+    '("#", Interp) = "Mb#DMa#DM!0" ("R", Comp) = "0" ("a", Comp) = "#" '
+    '("b", Comp) = "#"\n'
+    'Continuation: ""\n'
+    "Mode: Comp\n"
 )
 #: An input is the character the previous node rebound: ``a`` for 0, ``b`` for 1.
 PAIR = ("a", "b")
@@ -58,11 +56,12 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r' = "([01])" <- current definition\n',
+        answer_pattern=r'(?m)^Dictionary:.* = "([01])"\]',
         answer_values=("0", "1"),
-        note="The page has no I/O; the whole state is printed at exit, the "
-        "mode and every dictionary entry with the current definition marked, "
-        "and the generated programs leave that definition 0 or 1",
+        note="The page has no I/O; the whole state is printed at exit, every "
+        "dictionary entry with the current definition pointer's bracketed, "
+        "the continuation and the mode, and the generated programs leave "
+        "that definition 0 or 1",
     ),
     example=Example(expected=EXAMPLE),
 )

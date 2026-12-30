@@ -19,23 +19,27 @@ Syntax:
     character does nothing in Interp mode and is appended in Comp mode.
 
 Input/output:
-    No input.  At exit the whole state is printed: the line ``mode Interp``
-    or ``mode Comp``, then one line per dictionary entry,
-    ``"x" Interp = "definition"`` (or ``Comp``), with
-    `` <- current definition`` after the entry the pointer is at.  Listed are
-    every non-empty entry and the pointer's entry, by character code point,
-    Interp before Comp; every entry not listed is empty, and so is the
-    continuation.  Characters and definitions are JSON strings (``"`` and
-    ``\`` escaped, control characters as ``\n`` or ``\uXXXX``, the rest as
-    they are), so every entry is one line.
+    No input.  At exit the whole state prints, a line each: ``Dictionary:``,
+    its entries space-separated as ``("x", Interp) = "definition"`` (or
+    ``Comp``), the current definition pointer's entry in brackets
+    (``[("!", Comp) = "0"]``); then ``Continuation: ""``; then ``Mode:
+    Interp`` or ``Mode: Comp``.  Listed are every non-empty entry and the
+    pointer's entry, by character code point, Interp before Comp; every
+    entry not listed is empty.  Characters, definitions and the
+    continuation are JSON strings (``"`` and ``\`` escaped, control
+    characters as ``\n`` or ``\uXXXX``, the rest as they are), so each
+    part is one line.
 
 Errors:
     HaltError: ``N``, ``M`` or ``L`` with no character left to remove.
 
 Decisions:
     * The page has no I/O, so the whole state at exit is this package's
-      output: the mode, the dictionary and the current definition pointer,
-      marked on its entry (listed even when empty).
+      output, its four "pieces of state": "the dictionary", the "current
+      definition pointer", marked in place on its entry (listed even when
+      empty), so it needs no line or label of its own, "the continuation"
+      (empty at exit) and the "mode flag", last, as ``Mode``.  An entry is
+      written as the page writes a pair, ``(x, Comp)``, x quoted.
     * Whitespace is a character like any other: the page's program "consists
       of a sequence of Unicode characters".
     * ``N``, ``M`` or ``L`` on an empty continuation raises ``HaltError``:
@@ -73,8 +77,7 @@ type _Index = Mapping[str, int]
 
 _INTERP, _COMP = 0, 1
 _MODES = ("Interp", "Comp")
-_KEYS = (" Interp = ", " Comp = ")
-_MARK = " <- current definition\n"
+_KEYS = (", Interp) = ", ", Comp) = ")
 #: A JSON string with only ``"``, ``\\`` and control characters escaped.
 _quote = encode_basestring
 _START = "猫"
@@ -140,17 +143,20 @@ def _advance(state: _State, index: _Index) -> _State:
 
 
 def _dump(state: _State, index: _Index) -> str:
-    """The mode, then every non-empty entry and the pointer's, one a line."""
-    mode, ptr, dictionary, _ = state
+    """The dictionary, the pointer's entry bracketed, the continuation, the mode."""
+    mode, ptr, dictionary, cont = state
     entries = persistent.flatten(dictionary)
     chars = tuple(index)
     shown = sorted(
         (chars[at >> 1], at) for at, e in enumerate(entries) if e or at == ptr
     )
-    out = ["mode ", _MODES[mode], "\n"]
+    out = ["Dictionary:"]
     for c, at in shown:
         definition = _quote("".join(persistent.flatten(entries[at])))
-        out += (_quote(c), _KEYS[at & 1], definition, _MARK if at == ptr else "\n")
+        entry = f"({_quote(c)}{_KEYS[at & 1]}{definition}"
+        out.append(f" [{entry}]" if at == ptr else f" {entry}")
+    rest = _quote("".join(_frames(cont)))
+    out += ["\nContinuation: ", rest, "\nMode: ", _MODES[mode], "\n"]
     return "".join(out)
 
 
