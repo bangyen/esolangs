@@ -13,9 +13,10 @@ Syntax:
     ``]`` jump back to the matching ``[``
 
 Input/output:
-    No input.  At halt the outermost queue reached (the start queue unless
-    ``^`` left it) is dumped in brackets: ``[[]]`` is a queue holding one
-    empty queue.
+    No input.  At halt the whole state prints: the outermost queue reached
+    (the start queue unless ``^`` left it) in brackets, ``Queue: [[]]`` for
+    a queue holding one empty queue, then ``Pointer: 1``, how many levels
+    below it the current queue sits.
 
 Errors:
     ProgramError: an unmatched bracket.
@@ -34,7 +35,16 @@ Decisions:
     * As printed, two of the page's examples miss their stated results: A+B
       leaves two ones, Fibonacci halts after one pass.  A+B adds with ``^``
       before its loop and its body's last two ``,`` as ``.``.
-    * The page has no I/O, so the final dump is this package's output.
+    * The page has no I/O, so the final state is this package's output: the
+      queues, as ``Queue:``, the page's one "data type", and the "current
+      queue".  Brackets are the queue's own notation, so they cannot mark
+      it; a ``Pointer:`` line follows instead.  Entering one with ``v``
+      takes the front queue and ``^`` puts it back at the front, so the
+      current queue is always the front of the front ..., and its depth
+      below the printed queue says where it is.  The instruction pointer is not
+      printed: the run halts when it leaves the program, so a halted run
+      has no position left to resume from (67tag's, at a repeated pass
+      boundary, is where the loop resumes, and prints).
     * An unmatched bracket rejects the program; the page is silent.
 """
 
@@ -205,6 +215,14 @@ def _root(focus: _Queue, context: _Context) -> _Queue:
     return focus
 
 
+def _dump(focus: _Queue, context: _Context) -> str:
+    """Return the outermost queue reached, then the current queue's depth."""
+    depth, up = 0, context
+    while up is not None:
+        depth, up = depth + 1, up[1]
+    return f"Queue: {_render(_root(focus, context))}\nPointer: {depth}\n"
+
+
 _WORKSPACE_MODEL = WorkspaceModel(
     "dragon-eater-v1", ("instruction", "queue", "parents", "printed", "input_cursor")
 )
@@ -265,7 +283,7 @@ class _Machine:
             return
         ind, focus, context = self.state
         if ind >= len(self.code):
-            self._writer.write(self.io, _render(_root(focus, context)))
+            self._writer.write(self.io, _dump(focus, context))
             self.printed = True
         else:
             self.state = _advance(self.state, self.code, self.pairs)

@@ -6,7 +6,8 @@ made from filled items; each loop of a nest drops one from X and, in one turn of
 Q, makes the last chunk's items the next one's (:func:`_turn`); X back in front
 and empty skips the rest.  The chunk inputs count X in place, each doubling it
 and adding its bit (:func:`_count`); the item inputs count Y the same way beside
-Q, and one loop rotates Q by Y, so the answer is Q's front item.
+Q, and one loop rotates Q by Y, so the answer is Q's front item; the cursor
+ends in S's front, an empty queue for a filled item (:func:`_answer`).
 Past the caps the first inputs fork into chains, so the steps stay polynomial:
 there each input still marks its unit in X or rotates Q by half the items left.
 """
@@ -198,8 +199,14 @@ def _forks(table: str, forks: int, items: int) -> str:
     return f".v{chains}^,"
 
 
-#: A filled front item pushes an empty queue ahead of Q, which ``[`` then sees.
-_ANSWER = "v[^!.]"
+def _answer(items: int) -> str:
+    """Leave the cursor in S's front: an empty queue for a filled item.
+
+    A filled front item pushes an empty queue ahead of Q and enters it,
+    filled for ``]``; the last ``,`` empties it, or drops Q's front item, one
+    more kept ahead of a single item so that Q stays filled.
+    """
+    return "v" + "!" * (items == 1) + "[^!.v!],"
 
 
 def _rotations(keep: set[int], inputs: range, items: int) -> list[str | InputSlot]:
@@ -214,7 +221,7 @@ def _rotations(keep: set[int], inputs: range, items: int) -> list[str | InputSlo
         half //= 2
         # A one rotates the second half of the items in front of the first.
         out.append(f"[,v{'.' * half}^!.],")
-    return [*out, _ANSWER]
+    return [*out, _answer(items)]
 
 
 def _forked(truth_table: str, n: int) -> TemplateLayout:
@@ -264,7 +271,9 @@ def _counted(truth_table: str, n: int, offset: int) -> TemplateLayout:
     if not (COUNTED_ITEMS and item):
         return layout_fragments((*out, *_rotations(keep, range(stop, n), items)))
     # S = [Y, Q]: each loop drops one from Y and rotates Q by one item.
-    out += ["!.v!v!^", *_count(range(stop, n), keep), "^", "[v,^.v.^.].v[^.]"]
+    # A filled item drops Q and enters Y, filled for ``]``; the last ``,``
+    # empties Y, or drops Q's front item.
+    out += ["!.v!v!^", *_count(range(stop, n), keep), "^", "[v,^.v.^.].v[^,v!],"]
     return layout_fragments(tuple(out))
 
 

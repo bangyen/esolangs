@@ -1,7 +1,8 @@
 """The simplest !dragon!eater!67!loves!eating!children! generator: a full tree.
 
 ``W_i = [M, F, W_i+1]`` holds input i in M; a node runs one half in ``W_i+1`` and
-leaves ``W_i = [W_i+1]``, a 1 marks the last queue, and the tail reads the mark.
+leaves ``W_i = [W_i+1]``, a 1 marks the last queue, and the tail reads the mark
+into W_1, S's front.
 """
 
 from esolangs.languages.dragon_eater_67_loves_eating_children.chunks import _steps
@@ -24,10 +25,16 @@ def plain(table: str) -> str:
         + "!"
         + "^." * (n - 1)
         + tree(table)
+        # W_1 gets a spare E; a marked L loses it, and the cursor ends in W_1.
+        + "!"
         + "v" * (n - 1)
-        + "["
-        + "^" * n
-        + "!,]"
+        + "[,!"
+        + "^" * (n - 1)
+        + ".,"
+        + "v" * (n - 1)
+        + "]"
+        + "^" * (n - 1)
+        + ","
     )
 
 

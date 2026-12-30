@@ -7,7 +7,7 @@ the hot position's body builds the next state's queue behind before the old
 ``X`` goes.
 
 ``X`` is left in front, never empty; where the answer is a 1 its hot position
-puts an empty queue before it.
+puts an empty queue before it.  The cursor ends in the front queue, the answer.
 """
 
 from esolangs.generation.machine import machine
@@ -37,7 +37,7 @@ def walk_dragon(truth_table: str, n: int) -> TemplateLayout | None:
         (
             "!" + _state(found.start) + "!.v" + "!" * n,
             *("v!", _SLOT, "^.") * n,
-            (loop + ",v" + _scan(answers) + "^.").replace("v^", ""),
+            (loop + ",v" + _scan(answers) + "^.v").replace("v^", ""),
         )
     )
 

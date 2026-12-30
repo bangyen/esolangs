@@ -75,7 +75,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 def _run(code: str) -> str:
     """Return both stacks from the top, as a machine that reports them prints them."""
-    shown = native_runner(run)(code)
+    shown = native_runner(run)(code).partition("\n")[0].removeprefix("Queue: ")
     items = eval(shown.replace("][", "],["))
     return "".join(str(len(bit) - 1) for stack in items[:2] for bit in stack[1:])
 
