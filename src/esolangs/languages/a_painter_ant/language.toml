@@ -163,3 +163,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/a_painter_ant/tests/oracle_checks.py::check_raw_a_painter_ant",
 ]
+
+[answer_shape]
+owed_final_dumps = "group 3"

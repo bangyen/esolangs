@@ -44,6 +44,18 @@ Unless a language says otherwise:
   may vary, since it is state. Sonata writes `=` before the answer at every
   n: at n=1 no bare answer can negate, since the input `1` would have to be
   rewritten and yet be the answer `1` for the input `0`.
+- Two final outputs: for any one program the final output (dump or printed
+  text) takes exactly two values over its rows, one per answer. Everything
+  but the answer ends the same on every row, so a program cleans up before
+  it halts. A language that cannot records the proof in its `language.toml`
+  (`[answer_shape] final_dumps`): a reversible run is injective on states,
+  so it cannot map the 2^n inputs to two final states.
+- Minimal answers: the answer pair is the shortest equal-width pair the
+  page's output can print. A value wider than one character records why no
+  shorter pair works (`[answer_shape] answer_width`).
+  `tests/api/test_answer_shape.py` runs every row of every program at
+  n <= 3 and of the twelve benchmark tables at n = 5, and requires each
+  record exactly where its rule fails.
 - A generated program reads its input and prints its answer through the
   page's own I/O wherever that I/O can carry the characters `0` and `1`
   within the caps; a template embed and a halt dump are only the fallback
@@ -65,8 +77,9 @@ Unless a language says otherwise:
     output", Turing Code's "After halting, the entire tape is printed", and
     Lorry's depot values.
   - Globe reads its input with `?`, which "reads one byte from input".
-- The output-shape rules (equal answer width, one pair at every n, the
-  pointer on the answer, the dump style) are contract: a generator that
+- The output-shape rules (equal answer width, one pair at every n, two
+  final outputs, minimal answers, the pointer on the answer, the dump
+  style) are contract: a generator that
   breaks one is fixed whatever it costs, with per-n costs in the commit
   message. The readability bar governs only optional layout choices.
 - A dump's format costs no program size, so readability decides it, in one

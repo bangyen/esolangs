@@ -7,6 +7,7 @@ from pathlib import Path
 #: (an ``[audit]`` date would be ignored by the audit reader).
 KNOWN = {
     "ablations",  # scripts/docs/ablations.py
+    "answer_shape",  # tests/api/test_answer_shape.py
     "audits",  # scripts/docs/audits.py
     "balance_growth",  # tests/generators/test_balance_growth.py
     "catalogue",  # scripts/docs/catalogue.py

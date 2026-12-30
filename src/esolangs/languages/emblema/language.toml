@@ -189,3 +189,6 @@ tests = [
 [audits]
 blind_reimplementation = 2026-12-03
 trick_prototype = 2026-12-03
+
+[answer_shape]
+owed_final_dumps = "job C"

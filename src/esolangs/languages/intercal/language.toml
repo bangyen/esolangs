@@ -152,3 +152,6 @@ tests = [
     "src/esolangs/languages/intercal/tests/test_intercal.py::test_turing_tape_input_stores_differences_and_eof_as_256",
     "src/esolangs/languages/intercal/tests/test_intercal.py::test_manual_unary_examples",
 ]
+
+[answer_shape]
+owed_answer_width = "group 4"

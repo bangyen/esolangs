@@ -137,3 +137,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/retrograde/tests/oracle_checks.py::check_raw_retrograde",
 ]
+
+[answer_shape]
+owed_final_dumps = "unassigned: a cleanup; setters are program text, and Bennett's trick runs them in reverse"

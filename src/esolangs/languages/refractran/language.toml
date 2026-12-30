@@ -152,3 +152,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/refractran/tests/oracle_checks.py::check_raw_refractran",
 ]
+
+[answer_shape]
+owed_final_dumps = "group 1: a reversibility record"

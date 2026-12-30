@@ -150,3 +150,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/back/tests/oracle_checks.py::check_raw_back",
 ]
+
+[answer_shape]
+owed_final_dumps = "group 2"
