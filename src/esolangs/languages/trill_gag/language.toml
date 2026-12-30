@@ -126,3 +126,8 @@ unit = "characters"
 "0110100110010110" = { commands_by_row = { "0" = 308, "1" = 308, "2" = 308, "3" = 308, "4" = 308, "5" = 308, "6" = 308, "7" = 308, "8" = 308, "9" = 308, "10" = 308, "11" = 308, "12" = 308, "13" = 308, "14" = 308, "15" = 308 }, source_units = 640 }
 "1101001101101101" = { commands_by_row = { "0" = 484, "1" = 484, "2" = 484, "3" = 932, "4" = 484, "5" = 484, "6" = 484, "7" = 932, "8" = 484, "9" = 484, "10" = 484, "11" = 932, "12" = 484, "13" = 932, "14" = 484, "15" = 932 }, source_units = 910 }
 "11111110" = { commands_by_row = { "0" = 232, "1" = 232, "2" = 232, "3" = 232, "4" = 232, "5" = 232, "6" = 232, "7" = 232 }, source_units = 471 }
+
+[setters]
+# tests/proofs/test_conventions.py: a numeric pair other than 0/1 says why it
+# is the closest.
+closest = "0 / 4: 4 is the least nonzero item this construction can read. An item v at an odd queue position copies v program values, its band, and moves the pointer 2v + 1 where a 0 moves 1; the band's values, summing to S, then move it 2S + v and copy S zeros, which move it S in the third pass. The entry is read on a 12-grid (the lap readout has period 12), so with K ones K(3v + 2S) plus the constant group's 2c_K, and KS plus its c_K, must both be fixed mod 12 for every K: eliminating c_K leaves 3vK = 0 mod 12, so v = 0 mod 4, whatever the bands and constant groups hold. Filled with 1, 2 or 3, the template of 01 steps from an empty queue on its 1 row (test_an_input_below_four_breaks_the_lap_readout)."

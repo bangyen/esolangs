@@ -2,7 +2,8 @@
 
 Writing ``v`` for the queue's front: a nonzero ``v`` copies the ``v``
 program values 2 apart from the pointer and moves it ``2v + 1``; a zero
-moves it 1.  Inputs are queue items, 0 or 4, at odd positions.
+moves it 1.  Inputs are queue items, 0 or 4, at odd positions: 4 is the least
+nonzero item the period-12 readout allows (``[setters]`` in language.toml).
 
 - Pass 1: input i at 4 copies its band, ``w 0 0 0``, from where the pointer
   stands: ``off_i + 8k``, k the 1s before it, so a band holds one copy for

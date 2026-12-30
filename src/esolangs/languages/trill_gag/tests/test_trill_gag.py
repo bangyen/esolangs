@@ -135,3 +135,12 @@ def test_the_clean_room_model_agrees_step_by_step() -> None:
         expected_kind, expected = trace(queue, program, len(states) - (kind == "cap"))
         assert states == expected, (queue, program)
         assert kind == expected_kind, (queue, program)
+
+
+@pytest.mark.parametrize("item", ["1", "2", "3"])
+def test_an_input_below_four_breaks_the_lap_readout(item: str) -> None:
+    """[setters] closest: an item v needs 3v = 0 mod 12; 1 to 3 step off the queue."""
+    template = generator.trill_gag("01")
+    assert _out(template.replace("$", "4")) == "Queue: 1 0 0 0 4\nPointer: 0"
+    with pytest.raises(ProgramError, match="empty queue"):
+        _out(template.replace("$", item))
