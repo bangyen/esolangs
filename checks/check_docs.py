@@ -44,6 +44,7 @@ GENERATED = (
     "docs/proofs/index.md",
     "docs/roadmap.md",
     "docs/usage.md",
+    "docs/io.md",
     "docs/limitations.md",
     "docs/CONTRIBUTING.md",
     "src/esolangs/registry/scaling.json",

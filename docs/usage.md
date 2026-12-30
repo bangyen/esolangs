@@ -222,6 +222,8 @@ Use `encode_inputs` to build stdin; it and this table use `describe`.
 
 <!-- INPUT-SHAPES:END -->
 
+[`io.md`](io.md) tabulates every generator's input framing and answer, with the reasons.
+
 [`EXAMPLES.md`](../src/esolangs/languages/EXAMPLES.md) lists each example’s
 input row and encoding.
 

@@ -15,6 +15,7 @@ import esolangs
 from esolangs.generation.examples import BooleanExample
 from esolangs.registry import BY_BOOLEAN
 from tests.proofs.conventions import _embedding, _tables
+from tests.support.samples import SETTER_PAIR_PENDING
 
 # language-owners: ["Bitdeque"]
 #: The arities every convention is read at.  Five is in the list because it
@@ -248,3 +249,29 @@ def test_a_wide_or_blank_setter_records_why(name: str) -> None:
         assert record.get("minimal"), name
         if " " in record["zero"] + record["one"]:
             assert record.get("blank"), name
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(
+            name,
+            marks=pytest.mark.xfail(strict=True, reason="3.0.0 fix sessions"),
+        )
+        if name in SETTER_PAIR_PENDING
+        else name
+        for name in sorted(_embedding())
+    ],
+)
+def test_a_setter_pair_other_than_0_1_records_why(name: str) -> None:
+    """A default setter pair other than ``0``/``1`` has a ``[setters] pair``.
+
+    docs/io.md prints it; a stale record, on a ``0``/``1`` pair, fails too.
+    """
+    pairs = {
+        pair
+        for table in ("0110", "0001")
+        for pair in esolangs.generate(name, table).bindings.setters
+    }
+    reason = _setters_record(name).get("pair")
+    assert (pairs != {("0", "1")}) == bool(reason), (name, pairs, reason)

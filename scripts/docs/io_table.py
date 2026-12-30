@@ -1,0 +1,108 @@
+"""Render docs/io.md: how each generated program takes its inputs and answers."""
+
+from __future__ import annotations
+
+import pathlib
+import re
+import tomllib
+
+import esolangs
+from docs.proof_status import splice
+from docs.writing import write_if_changed
+from esolangs.registry import LANGUAGES
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+PACKAGES = ROOT / "src/esolangs/languages"
+
+#: The stdin cells show these inputs, as docs/usage.md's table does.
+_SAMPLE_BITS = [1, 0, 1]
+#: A dump whose pattern starts at a labelled line (``Tape:``) reads this
+#: package's whole-state print; any other reads the page's own halt output
+#: (Caballo's stack, FRACTRAN's n).
+_LABELLED = re.compile(r"(?:\(\?m\))?(?:\^|\\A)([A-Z][^:]*):")
+_MODES = {"output": "printed", "termination": "halt/diverge"}
+_ANSWER_KEYS = ("answer_pair", "answer_width", "final_dumps")
+
+
+def _code(text: str) -> str:
+    """Return ``text`` as a Markdown code span."""
+    fence = "``" if "`" in text else "`"
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _cell(text: str) -> str:
+    """Return ``text`` safe inside a table cell."""
+    return " ".join(text.split()).replace("|", "\\|")
+
+
+def _toml(name: str) -> dict[str, dict[str, str]]:
+    path = PACKAGES / LANGUAGES[name].id / "language.toml"
+    return tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _page_input(spec: str) -> str:
+    """Return "page input", with the spec's first Input/output sentence if any."""
+    match = re.search(r"^Input/output:\n((?:    .*\n?|\n)+)", spec, re.MULTILINE)
+    if match is None:
+        return "page input"
+    body = " ".join(match.group(1).split())
+    sentence = re.match(r".+?\.(?=\s|$)", body)
+    text = (sentence.group(0) if sentence else body).replace("``", "`")
+    return f"page input: {text}"
+
+
+def _answer_mode(record: esolangs.LanguageInfo) -> str:
+    if record.answer_mode != "dump":
+        return _MODES[record.answer_mode]
+    label = _LABELLED.match(record.answer_pattern or "")
+    if label is None:
+        return "page output at halt"
+    return f"dump ({_code(label.group(1).replace(chr(92), '') + ':')} line)"
+
+
+def _row(name: str) -> str:
+    record = esolangs.describe(name)
+    data = _toml(name)
+    if record.parameterized:
+        template = esolangs.generate(name, "0110")
+        assert isinstance(template, esolangs.TemplateArtifact), name
+        ((zero, one),) = set(template.bindings.setters)
+        given = f"setters {_code(zero)} / {_code(one)}"
+        reason = data.get("setters", {}).get("pair", "—")
+    else:
+        stdin = repr(esolangs.encode_inputs(name, _SAMPLE_BITS))
+        given = f"{_code(stdin)} ({_code(str(record.input_shape))})"
+        reason = _page_input(record.spec)
+    zero, one = record.answer_encoding
+    answer = f"{_code(zero)} / {_code(one)}"
+    shape = data.get("answer_shape", {})
+    why = "<br>".join(
+        f"**{key}:** {shape[key]}" for key in _ANSWER_KEYS if key in shape
+    )
+    mode = _answer_mode(record)
+    cap = record.generator_max_inputs
+    cells = (name, given, reason, answer, mode, why or "—", str(cap or "—"))
+    return "| " + " | ".join(map(_cell, cells)) + " |"
+
+
+def render() -> str:
+    """Return docs/io.md's table, a row per language with a boolean generator."""
+    names = sorted(
+        (name for name in LANGUAGES if esolangs.describe(name).boolean_generator),
+        key=str.casefold,
+    )
+    return "\n".join(
+        [
+            "| Language | Input | Input reason | Output | Answer mode"
+            " | Output reason | Max n |",
+            "| --- | --- | --- | --- | --- | --- | --- |",
+            *(_row(name) for name in names),
+        ]
+    )
+
+
+def update_io(root: pathlib.Path = ROOT) -> bool:
+    """Rewrite docs/io.md's table between its markers."""
+    path = root / "docs" / "io.md"
+    return write_if_changed(path, splice(path.read_text(), "IO-TABLE", render()))

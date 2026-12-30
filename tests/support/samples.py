@@ -193,3 +193,10 @@ for _name, _lang in LANGUAGES.items():
             SAMPLES[_name] = _generated(_name)
         except NotImplementedError:  # a scaffolded stub, not yet written
             continue
+
+
+#: Templates whose setter pair is not 0/1 and has no ``[setters] pair`` yet
+#: (tests/proofs/test_conventions.py); records land with the 3.0.0 fix sessions.
+SETTER_PAIR_PENDING = frozenset(
+    {"Bitdeque", "Minsky Swap", "Trill Gag", "Turing Code", "Vines"}
+)
