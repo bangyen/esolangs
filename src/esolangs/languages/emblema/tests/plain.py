@@ -1,35 +1,48 @@
-"""The simplest Emblema generator: an index doubled in place, then a test a row."""
+"""The simplest Emblema generator: an index doubled in both registers, a test a row."""
+
+import string
+from functools import cache
 
 from esolangs._bindings import TEMPLATE_CHAR
 
 
+@cache
+def _number(value: int) -> str:
+    """``+`` runs and doubling blocks, the shortest."""
+    if value < 2:
+        return "+" * value
+    doubled = f"{_number(value // 2)}{{+}}{'+' * (value % 2)}"
+    return min("+" * value, doubled, key=len)
+
+
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    # From two inputs on the first is read before the +, halving the index.
-    early = n >= 2
-    line = "st" + (TEMPLATE_CHAR * 2 + "+" if early else "+")
-    line += ("{+}" + TEMPLATE_CHAR * 2) * (n - early)
+    line, label = "st", "st"
+    for i in range(n):
+        # From the second input on, kept above 0 and doubled in both registers.
+        line += "+!+{+!+!}" if i == 1 else "{+!+!}" if i else ""
+        # Read while a = b: a 0 swaps and jumps, a 1 raises both.
+        label = "a" + (string.ascii_letters + string.digits)[i]
+        line += f"{TEMPLATE_CHAR}{label}!+{label}\n{label}"
     if "1" in table:
-        # Doubled where that is shorter than a run.
-        k = n - 1 - early
-        offset = min("+" * (1 << k), "+" + "{+}" * k, key=len)
+        offset = _number(1 << (n - 1)) if n >= 2 else ""
         tests = "+".join({"0": "", "1": "on"}[bit] for bit in table.rstrip("0"))
-        line += "{!+!r}*" + offset + tests
+        line += "*" + offset + tests
     # The line halts itself at 0: both registers zeroed, its own label.
-    return f"{line}*!*st\non*+!*+on"
+    return f"{line}*!*{label}\non*+!*+on"
 
 
 ROUTES = {
     "ignored inputs": ("readings", lambda _, n: [list(range(n))]),
     "held inputs": ("_held_lookup", lambda *_: None),
     "three held inputs": ("_WIDE", 2),
-    "interleaved halves": ("_interleaved", lambda _: []),
+    "weighed leads": ("_WEIGHED", 1),
     "symmetric count": ("_counted", lambda *_: []),
     "shared walk": ("shared_emblema", lambda *_, **__: None),
     "halves in step": ("shared.named_orders", lambda order: (order, list(order))),
     "agreeing points": (
         "shared._sent",
-        lambda points, code: (-1 if {code, code + 2} & points.keys() else None,) * 2,
+        lambda points, code: (-1 if {code, code + 1} & points.keys() else None,) * 2,
     ),
     "kept codes": ("shared._single", lambda _: {}),
 }

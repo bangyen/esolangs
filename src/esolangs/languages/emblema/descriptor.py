@@ -10,8 +10,9 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-#: An input is added to the index register: ``!!`` (two swaps) or ``++``.
-PAIR = ("!!", "++")
+#: An input is one command, read while ``a = b``: ``!`` swaps the equal
+#: registers and ``+`` puts the current one ahead (generator.py).
+PAIR = ("!", "+")
 
 
 def _backend() -> BackendDefinition:
