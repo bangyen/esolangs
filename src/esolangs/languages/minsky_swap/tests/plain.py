@@ -6,6 +6,7 @@ from esolangs._bindings import TEMPLATE_CHAR
 def plain(table: str) -> str:
     """Line 1 jumps the leaves: lines 2 to 4 set a 1 and halt, line 3 halts on a 0.
 
+    Every halt lands on a last ``*``, leaving the pointer on the second register.
     A run is ``++`` or ``**``, so its ``~~`` falls into the ``+``s on a 1 and
     jumps them on a 0.  The last cascade has a jump to a leaf for every row.
     """
@@ -17,7 +18,10 @@ def plain(table: str) -> str:
         jumps += [len(code) + 1] * 2
     code += "*" + "~" * len(table)
     jumps += [3 - int(bit) for bit in table]
-    return f"{code}\n{' '.join(str(jump or len(code) + 1) for jump in jumps)}"
+    # A halt jumps one past the end, to a last ``*``: the pointer ends on the answer.
+    end = len(code) + 1
+    code += "*"
+    return f"{code}\n{' '.join(str(jump or end) for jump in jumps)}"
 
 
 ROUTES = {

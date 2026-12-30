@@ -22,20 +22,21 @@ register and jumps a cascade over the doubled count (:func:`_doubled`; the 12
 tables: 0.895).
 
 Size:
-    O(T): at most a ``~`` every four rows; n=8 random 1847: 397 chars, n=10
-    random 1847: 1,165 chars, n=12 random 1847: 3,692 chars. Constants:
-    n=8: 20/23 chars, two/five commands including the dump.
+    O(T): at most a ``~`` every four rows; n=8 random 1847: 398 chars, n=10
+    random 1847: 1,166 chars, n=12 random 1847: 3,693 chars. Constants:
+    n=8: 21/24 chars, three/six commands including the dump.
 
 Decisions:
     The one leaf is 2 and the zero leaf 3, independent of T; both halt by a
-    ``~`` on the first register, which every route leaves at 0. The answer is
-    the second register.
+    ``~`` on the first register, which every route leaves at 0, jumping to a
+    last ``*``. The answer is the second register, and that swap leaves the
+    register pointer on it. RMSN, n <= 2 included, is the same program one
+    command a line.
 """
 
 from collections.abc import Sequence
 from functools import cache
 
-from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, de_bruijn
 from esolangs.generation.projection import (
@@ -68,8 +69,6 @@ _LEAF = {"1": 2, "0": 3}
 # Setters eight wide sharing an increment.
 _MINSKY_SHORT_RMSN_PAIR = ("decnz();", "inc();  ")
 
-_MINSKY_SMALL_RMSN_PAIR = ("decnz(2);", "inc();   ")
-
 _RMSN = {"+": "inc();", "*": "swap();"}
 
 
@@ -97,10 +96,11 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         routes += [_stacked(truth_table, n, used, low) for low in lows]
         routes += [doubled for doubled in [_doubled(truth_table, n)] if doubled]
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
+    # Every route halts by a jump one past the end; a last swap there leaves
+    # the pointer on the second register, the answer.
+    tokens = [*tokens, "*"]
     if width is None:
         return _render(tokens, resolved)
-    if n <= 2 and width < 10:
-        return _rmsn_small(truth_table, n)
     return _rmsn_expand(tokens, resolved)
 
 
@@ -450,24 +450,6 @@ def _diagram(table: str) -> tuple[list[TemplateToken], list[int]]:
     return tokens, [end if t is None else t for t in targets]
 
 
-def _rmsn_small(truth_table: str, n: int) -> TemplateLayout:
-    """Decision-chain RMSN for ``n <= 2``, whose lines stay under 10 columns.
-
-    Nine commands at ``n = 2``; the first register is scratch, the answer
-    stays in the second.
-    """
-    # One bit contributes 1, the other 2: common inc plus decnz/inc
-    # adds 0/2 without branching. All leaves fit single-digit targets.
-    slot = InputSlot(len(_MINSKY_SMALL_RMSN_PAIR[0]))
-    lines: list[TemplateToken] = [slot] if n == 1 else [slot, "inc();", slot]
-    one = len(lines) + len(truth_table) + 1
-    for value in range(len(truth_table)):
-        # the chain adds the low bit as 2 and the high bit as 1: swap them
-        row = value if n == 1 else (value & 1) * 2 + (value >> 1)
-        lines.append(f"decnz({one if truth_table[row] == '1' else one + 1});")
-    return layout_tokens([*lines, "swap();", "inc();"], 1)
-
-
 def _rmsn_expand(tokens: list[TemplateToken], jumps: list[int]) -> TemplateLayout:
     """One RMSN command per line: short setters, ``~`` taking ``jumps`` in order."""
     lines: list[TemplateToken] = []
@@ -488,9 +470,7 @@ def _rmsn_expand(tokens: list[TemplateToken], jumps: list[int]) -> TemplateLayou
 def minsky_swap_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
     """Return the uniform pair for compact or line-oriented RMSN notation."""
     pair = MINSKY_SWAP_PAIR
-    if template.startswith(TEMPLATE_CHAR * len(_MINSKY_SMALL_RMSN_PAIR[0])):
-        pair = _MINSKY_SMALL_RMSN_PAIR
-    elif template.startswith(("decnz(", "swap();")):
+    if template.startswith(("decnz(", "swap();")):
         pair = _MINSKY_SHORT_RMSN_PAIR
     return (pair,) * n
 

@@ -1,9 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-compact_width_one_arity_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_minsky_swap.py::TestParameterizedMinskySwap::test_short_rmsn_public_floor" }
-
 [curation]
 backlinks = 9
 admitted = 2020-07-25T21:13:52-04:00
@@ -13,14 +10,14 @@ labels = ["parameterized lookup"]
 qualification = "uniform ++/** runs; stages add a weighted sum of the inputs, few sums or the row number, and a cascade jumps to a leaf for each, or for every four or eight rows into a ladder that leaves the place of their answers in one shared sequence, to which the first two or three inputs, whose stages run last, add their row (the first's run straight onto it; a constant text of those rows jumps to its leaf instead), and the last two pick one of four such cascades; a symmetric table with every input used adds each bit twice and takes one cascade over the doubled count; the shared decision diagram, its node in the second register, races it"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 11, "1" = 13, "2" = 13, "3" = 15, "4" = 13, "5" = 15, "6" = 15, "7" = 18 }, source_units = 37 }
-"00001100" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 13, "5" = 13, "6" = 14, "7" = 14 }, source_units = 35 }
-"00110110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 13, "3" = 13, "4" = 17, "5" = 20, "6" = 22, "7" = 23 }, source_units = 55 }
-"0110" = { commands_by_row = { "0" = 9, "1" = 12, "2" = 12, "3" = 13 }, source_units = 29 }
-"01101001" = { commands_by_row = { "0" = 11, "1" = 14, "2" = 14, "3" = 15, "4" = 14, "5" = 15, "6" = 15, "7" = 18 }, source_units = 37 }
-"0110100110010110" = { commands_by_row = { "0" = 13, "1" = 16, "2" = 16, "3" = 17, "4" = 16, "5" = 17, "6" = 17, "7" = 20, "8" = 16, "9" = 17, "10" = 17, "11" = 20, "12" = 17, "13" = 20, "14" = 20, "15" = 21 }, source_units = 45 }
-"1101001101101101" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 18, "3" = 21, "4" = 17, "5" = 17, "6" = 20, "7" = 20, "8" = 28, "9" = 31, "10" = 33, "11" = 34, "12" = 20, "13" = 20, "14" = 24, "15" = 27 }, source_units = 87 }
-"11111110" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 16, "4" = 14, "5" = 16, "6" = 16, "7" = 17 }, source_units = 37 }
+"00000001" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 16, "4" = 14, "5" = 16, "6" = 16, "7" = 19 }, source_units = 38 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 14, "5" = 14, "6" = 15, "7" = 15 }, source_units = 36 }
+"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 14, "3" = 14, "4" = 18, "5" = 21, "6" = 23, "7" = 24 }, source_units = 56 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 13, "2" = 13, "3" = 14 }, source_units = 30 }
+"01101001" = { commands_by_row = { "0" = 12, "1" = 15, "2" = 15, "3" = 16, "4" = 15, "5" = 16, "6" = 16, "7" = 19 }, source_units = 38 }
+"0110100110010110" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 18, "4" = 17, "5" = 18, "6" = 18, "7" = 21, "8" = 17, "9" = 18, "10" = 18, "11" = 21, "12" = 18, "13" = 21, "14" = 21, "15" = 22 }, source_units = 46 }
+"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 19, "3" = 22, "4" = 18, "5" = 18, "6" = 21, "7" = 21, "8" = 29, "9" = 32, "10" = 34, "11" = 35, "12" = 21, "13" = 21, "14" = 25, "15" = 28 }, source_units = 88 }
+"11111110" = { commands_by_row = { "0" = 13, "1" = 15, "2" = 15, "3" = 17, "4" = 15, "5" = 17, "6" = 17, "7" = 18 }, source_units = 38 }
 
 [audits]
 trick_prototype = 2026-11-02
@@ -63,7 +60,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 397
+size = 398
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -72,7 +69,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1165
+size = 1166
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -81,67 +78,63 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 3692
+size = 3693
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 
 [ablations.held_inputs]
-kind = "replay"
-baseline_revision = "dddeaac10fc7e7762ff046e39a8ba864bb82fe09"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 5294, after = 3692, unit = "chars" }
+source = { value = 3693, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
-notes = "A jump holds eight rows, not four: three inputs run after it, the last ones then, and add their row to the place the ladder left, a + a place, in a de Bruijn sequence of 263 answers. Three random tables at n=12: 5,282, 5,301, 5,274 -> 4,316, 4,312, 4,316; n=14: 0.77; 12 benchmark tables 0.999. The ladder stands behind the stages, so its jump numbers are longer: random n=8 to 10 grows 9 to 18%; first_inputs_held_20261225 and stacked_held_20261228 moved it."
+notes = "A replay until 2026-12-29, against 5,294 chars at dddeaac10fc7e7762ff046e39a8ba864bb82fe09; that revision leaves the register pointer on register 1, which the pointer-on-answer rule (docs/limitations.md) refuses, so the figure stands measured. A jump holds eight rows, not four: three inputs run after it, the last ones then, and add their row to the place the ladder left, a + a place, in a de Bruijn sequence of 263 answers. Three random tables at n=12: 5,282, 5,301, 5,274 -> 4,316, 4,312, 4,316; n=14: 0.77; 12 benchmark tables 0.999. The ladder stands behind the stages, so its jump numbers are longer: random n=8 to 10 grows 9 to 18%; first_inputs_held_20261225 and stacked_held_20261228 moved it."
 
 [ablations.first_inputs_held_20261225]
-kind = "replay"
-baseline_revision = "4cc2ad7eaae3359638a82f3619d1b72dc80de900"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 4316, after = 3692, unit = "chars" }
+source = { value = 3693, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
-notes = "The first two or three inputs are held, not the last, so the ladder and its cascade stand in front and jump numbers lose a digit; the next two run after the others and pick one of four cascades, so half to three quarters of the weights' + go: 511 -> 127 at n=12. Three random tables: 0.788 at n=8, 0.716 at n=10, 0.864 at n=12, 0.721 at n=14; 36 benchmark tables 0.952, none longer. Mean commands at n=8 / 10 / 12 / 14: 125 -> 75, 320 -> 133, 823 -> 473, 2,437 -> 777. The place in front alone is 0.954 at n=12. Beside it, one shared run of + that the large weights pass several times, in place of the four cascades, is 0.918. stacked_held_20261228 moved it (3,758 -> 3,692)."
+notes = "A replay until 2026-12-29, against 4,316 chars at 4cc2ad7eaae3359638a82f3619d1b72dc80de900; that revision leaves the register pointer on register 1, which the pointer-on-answer rule (docs/limitations.md) refuses, so the figure stands measured. The first two or three inputs are held, not the last, so the ladder and its cascade stand in front and jump numbers lose a digit; the next two run after the others and pick one of four cascades, so half to three quarters of the weights' + go: 511 -> 127 at n=12. Three random tables: 0.788 at n=8, 0.716 at n=10, 0.864 at n=12, 0.721 at n=14; 36 benchmark tables 0.952, none longer. Mean commands at n=8 / 10 / 12 / 14: 125 -> 75, 320 -> 133, 823 -> 473, 2,437 -> 777. The place in front alone is 0.954 at n=12. Beside it, one shared run of + that the large weights pass several times, in place of the four cascades, is 0.918. stacked_held_20261228 moved it (3,758 -> 3,692)."
 
 [ablations.stacked_held_20261228]
-kind = "replay"
-baseline_revision = "b81f3a5f9590d7e9d5ef64207620705bef898239"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 458, after = 397, unit = "chars" }
+source = { value = 398, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
-notes = "The held route is stacked tighter (_stacked, in place of _held): the first held input's run adds 2 straight onto the place the ladder left, with no stage; the pick pair is the last two inputs, so the rest falls into it with no jump back; a rest of binary weights reads its first weighted input as * run ~ (1 on the empty index) and the next, if adjacent, as a bare run (2); and a constant text of held rows jumps to its leaf, so the answers cover only the others: the shortest of the de Bruijn sequence, an Euler walk of every non-constant word (17 not 19 at four rows), and a greedy superstring of 64 texts or fewer, fixed rules. With it a base change: the header is ~+*~, the one leaf at 2 (+*~) and the zero leaf at 3 (*~), one command and one jump number fewer everywhere. Route alone (all else on): random n=8 0.884, 48 of 48 shorter; the old _held, raced beside it, won no table of 386 (random, 12 tables and guards, n=5..14) and went; with the header against main: random n=8 0.866, n=10 0.918, n=12 0.982, n=14 0.989, none longer at n=5..14. Each piece switched off alone lengthens some guard or random program n=5..12 by over 5% (header 1.075 parity n=5, onto the place 1.104 product_bit n=5, the bare ~ 1.128 greater n=6, the last two picking 1.093 at n=7 with two inputs ignored). Rows through the public API: every row of every changed program at n=5..8 and sampled rows at n=10 and 12, 0 wrong. Prototype: notes/size-round-25/minsky_swap/."
+notes = "A replay until 2026-12-29, against 458 chars at b81f3a5f9590d7e9d5ef64207620705bef898239; that revision leaves the register pointer on register 1, which the pointer-on-answer rule (docs/limitations.md) refuses, so the figure stands measured. The held route is stacked tighter (_stacked, in place of _held): the first held input's run adds 2 straight onto the place the ladder left, with no stage; the pick pair is the last two inputs, so the rest falls into it with no jump back; a rest of binary weights reads its first weighted input as * run ~ (1 on the empty index) and the next, if adjacent, as a bare run (2); and a constant text of held rows jumps to its leaf, so the answers cover only the others: the shortest of the de Bruijn sequence, an Euler walk of every non-constant word (17 not 19 at four rows), and a greedy superstring of 64 texts or fewer, fixed rules. With it a base change: the header is ~+*~, the one leaf at 2 (+*~) and the zero leaf at 3 (*~), one command and one jump number fewer everywhere. Route alone (all else on): random n=8 0.884, 48 of 48 shorter; the old _held, raced beside it, won no table of 386 (random, 12 tables and guards, n=5..14) and went; with the header against main: random n=8 0.866, n=10 0.918, n=12 0.982, n=14 0.989, none longer at n=5..14. Each piece switched off alone lengthens some guard or random program n=5..12 by over 5% (header 1.075 parity n=5, onto the place 1.104 product_bit n=5, the bare ~ 1.128 greater n=6, the last two picking 1.093 at n=7 with two inputs ignored). Rows through the public API: every row of every changed program at n=5..8 and sampled rows at n=10 and 12, 0 wrong. Prototype: notes/size-round-25/minsky_swap/."
 
 [ablations.doubled_sum_20261228]
-kind = "replay"
-baseline_revision = "b81f3a5f9590d7e9d5ef64207620705bef898239"
+kind = "measurement"
 witness = { arity = 12, rule = "majority" }
-source = { before = 211, after = 109, unit = "chars" }
+source = { value = 110, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
-notes = "A symmetric table with every input used races a route of its own (_doubled): n bare runs on the second register, each adding its bit twice, then one ~ cascade over twice the count, its odd sums (never reached) on the one leaf. Route alone (all else on): the 12 tables n=8,10,12 0.895, 6 shorter (parity and majority at each n, about half each), none longer; the random tables 1.000. Witness 211 -> 109 includes the ~+*~ header of stacked_held_20261228."
+notes = "A replay until 2026-12-29, against 211 chars at b81f3a5f9590d7e9d5ef64207620705bef898239; that revision leaves the register pointer on register 1, which the pointer-on-answer rule (docs/limitations.md) refuses, so the figure stands measured. A symmetric table with every input used races a route of its own (_doubled): n bare runs on the second register, each adding its bit twice, then one ~ cascade over twice the count, its odd sums (never reached) on the one leaf. Route alone (all else on): the 12 tables n=8,10,12 0.895, 6 shorter (parity and majority at each n, about half each), none longer; the random tables 1.000. Witness 211 -> 109 includes the ~+*~ header of stacked_held_20261228."
 
 [ablations.shared_subtables]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 138, unit = "chars" }
+source = { value = 139, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1

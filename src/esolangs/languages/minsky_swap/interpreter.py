@@ -8,7 +8,9 @@ Syntax and execution:
     ``decnz(N);`` a ``~`` jumping to line N.
 
 Input/output:
-    Both registers print once at the end, space-separated, no trailing newline.
+    At the end the whole state prints once, a line a register:
+    ``Register 1: 0`` and ``Register 2: [1]``, the register under the
+    register pointer in brackets.
 
 Errors:
     ProgramError: ``~`` with no jump number; an RMSN line that is not one
@@ -23,8 +25,10 @@ Decisions:
     * ``decnz();`` jumps to line 1; the page always gives ``decnz(N);``.
     * A jump past the last command ends the run.  The jump line's numbers
       are its runs of ASCII digits; anything else separates them.
-    * The wiki defines no I/O; the end print is the repo's convention for
-      interpreter-only languages, not the spec's; another spec pins newlines.
+    * The wiki defines no I/O, so the final state is this package's output:
+      the "two unbounded registers", named as the page's "first and second
+      register", and the "register pointer", marked on the register under
+      it.  The cursor has run off the end, so no command is marked.
 """
 
 from __future__ import annotations
@@ -88,6 +92,14 @@ def _advance(state: _State, prog: str, targets: Mapping[int, int]) -> _State:
     else:
         ptr ^= 1
     return (ind + 1, ptr, reg, dumped)
+
+
+def _dump(ptr: int, reg: tuple[int, int]) -> str:
+    """Return both registers, the one under the register pointer bracketed."""
+    return "".join(
+        f"Register {k + 1}: {f'[{value}]' if k == ptr else value}\n"
+        for k, value in enumerate(reg)
+    )
 
 
 def _parse(code: str) -> tuple[str, list[int]]:
@@ -234,7 +246,7 @@ class _Machine:
         ind, ptr, reg, dumped = self.state
         if ind >= self.size:
             if not dumped:
-                text = " ".join(map(str, reg))
+                text = _dump(ptr, reg)
                 if isinstance(self.io, ScriptedIO):
                     self._writer.write(self.io, text)
                 else:

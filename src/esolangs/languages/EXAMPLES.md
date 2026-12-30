@@ -77,7 +77,7 @@ don't edit by hand.
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
 | `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'Book:\nPrice A: 1\nPrice O: 0\n' |
-| `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '0 0' |
+| `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | 'Register 1: 0\nRegister 2: [0]\n' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
 | `nandypants/nandypants.txt` | Nandypants | `0001` | `01` | 01 | '0' |
@@ -147,7 +147,7 @@ don't edit by hand.
 - **lorry** -- Lorry's inputs are its initial depots 1..n and its output the final depots; the generator leaves the answer in depot 1
 - **malbolge** -- the answer is one character and is printed with no newline
 - **markont** -- The page has no I/O; the whole state is printed at exit, the order book and then every last trade price, and the generated programs leave O's price at 0 or 1
-- **minsky-swap** -- Minsky Swap has no output instruction and dumps its registers at halt; the answer is the second one
+- **minsky-swap** -- Minsky Swap has no output instruction and dumps its registers at halt, the one under the register pointer bracketed; the answer is the second one, where every program ends the pointer
 - **moar-cheese-3** -- Inputs are embedded as n or y; the final queue is the answer.
 - **piet** -- the committed example is drawn at 80 pixels per codel; generate draws 1 unless --scale says otherwise
 - **refractran** -- Inputs are ordered prime exponents in the initial integer; the final binary state ends in the answer bit.
