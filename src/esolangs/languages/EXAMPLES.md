@@ -76,7 +76,7 @@ don't edit by hand.
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
-| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'Book:\nPrice A: 1\nPrice O: 0\n' |
+| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'Book: SELL 1 A MARKET\nPrice O: 0\nPrice A: 0\n' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | 'Register 1: 0\nRegister 2: [0]\n' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |

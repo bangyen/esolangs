@@ -1,28 +1,35 @@
 """Markont template: a bid on O where the answer changes, and a sale at the row.
 
-``when(A<1)`` bids on O once at each row where the answer changes, at that
+``when(O<2)`` bids on O once at each row where the answer changes, at that
 row's digits and a 0, then sells as many at the inputs' digits and a 1, which
 takes every bid above the row.  The bids left are the changes up to the row,
 and the answers alternate between them.  ``when(O>1)`` sells two a pass down to
 bids at 1 and 0, so O ends at the parity of the bids left (:func:`_changes`).
 The sale's copies that took no bid rest as asks, one a bid left; asks above
 every row's price make them as many, and the loop buys two at market as it
-sells two, so every row with one answer ends on one book.
+sells two, so the book ends empty at 0, or at 1 on a bid at 0 and an ask.
+
+Then ``when(O<2)`` runs again.  Its head, a buy at the top, sales at 1 and 0
+and a market buy, empties either book and leaves O at its answer; on the
+empty book at the start it is a no-op at 0.  Then ``BUY 1 A LIMIT 0`` halts
+on the market ask the first run's tail rests on A, so every row ends on one
+book and one A, and only O's price differs (two final dumps, 2026-12-30).
 
 The page runs "an arbitrary active 'when' block": the two blocks are never
-active together.  ``when(A<1)`` trades O at 2 first and A at 1 last, so it turns
-the other on and itself off; then O ends at 0 or 1, with no block active.  The
-earlier routes chose among nested guards, ``when(B>t)``, and 18 of 140 rows at
-n<=3 ended at both answers by the block chosen (2026-12-27).
+active together, since one tests O below 2 and the other above 1.  The first
+run trades O at 2 and ends above 1.  A constant table, the same on every row,
+keeps ``when(A<1)``, which trades A at 1 last and ends with no block active.
+The earlier routes chose among nested guards, ``when(B>t)``, and 18 of 140
+rows at n<=3 ended at both answers by the block chosen (2026-12-27).
 
 A bid a run of four or eight rows, read by a loop selling a modulus the last
 inputs pick, was 0.54 of this at n=12 random; it left the bids past the
 modulus, a count no fixed sale or block clears without moving O, so two rows
-with one answer ended on two books, and it went (2026-12-29, two final dumps).
+with one answer ended on two books, and it went (2026-12-29).
 
 Size:
     Worst ``T`` bids of ``n + 15`` chars or so: ``T log T``.  n=4 parity:
-    385 chars; n=10 random 1847: 13,331 chars, n=12 random 1847: 54,789 chars.
+    453 chars; n=10 random 1847: 13,405 chars, n=12 random 1847: 54,865 chars.
 """
 
 import re
@@ -140,24 +147,34 @@ def _candidates(truth_table: str) -> list[list[str | InputSlot]]:
 
 
 def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
-    """Bid at each change of answer, sell at the row, and pop the rest by twos.
+    """Bid at each change of answer, sell at the row, pop the rest by twos, clean up.
 
     A change at row s bids at s's digits and a 0, under the sale at the row's
     digits and a 1 exactly when s is at most the row.  The bids at 2, 1 and 0
     come after the sale, which every row's price is over then.
 
     The sale's copies that take no bid rest, one for each bid left, at the row's
-    price: asks at ``2 * 10**digits``, above every row's, make the asks as many as
-    the bids, and each pass buys two at market, the lowest asks, as it sells two,
-    so the book empties with the bids: O ends at 0 with no order, or at 1 with
-    the bid at 0 and one ask, whatever the row.
+    price: asks at ``top = 2 * 10**digits``, above every row's, make the asks as
+    many as the bids, and each pass buys two at market, the lowest asks, as it
+    sells two, so O ends at 0 with no order, or at 1 with the bid at 0 and one
+    ask at ``top``, whatever the row.  The block's head then takes the ask at
+    ``top``, rests an ask at 1, takes the bid at 0 and buys the ask at 1: both
+    books empty, O at 1; from the empty book its sale at 0 rests and the buy
+    takes it, O at 0.  No head of three or fewer orders does both (all from
+    BUY or SELL, 1 or 2, at 0, 1, ``top`` or MARKET, 2026-12-30).
     """
     digits = len(table).bit_length() - 1
     starts = [at for at in range(1, len(table)) if table[at] != table[at - 1]]
     top = 2 * 10**digits
     # O at 2 turns when(O>1) on; the sale may move it, but never to 1 or 0.
-    parts: list[str | InputSlot] = ["when(A<1){", order("BUY", "O", 2)]
-    parts.append(order("SELL", "O", 0))
+    parts: list[str | InputSlot] = ["when(O<2){" if starts else "when(A<1){"]
+    if starts:
+        # The head (see above), then A's bid: it rests on the first run, and
+        # SELL 2 A MARKET at the block's end takes it and rests a market ask,
+        # on which the second run's bid halts.
+        parts += [order("BUY", "O", top), order("SELL", "O", 1)]
+        parts += [order("SELL", "O", 0), "BUY1O MARKET ", order("BUY", "A", 0)]
+    parts += [order("BUY", "O", 2), order("SELL", "O", 0)]
     parts += [order("BUY", "O", int(f"{at:0{digits}b}0")) for at in starts]
     parts += unread(before)
     if starts:
@@ -170,8 +187,9 @@ def _changes(table: str, before: int, after: int) -> list[str | InputSlot]:
     parts += [order("BUY", "O", 2)] * first
     parts += [order("BUY", "O", 1), order("BUY", "O", 0)]
     if starts:
-        parts.append(order("SELL", "O", top, 2 + first))
-    parts += [order("BUY", "A", 1), order("SELL", "A", 0), "}"]
+        parts += [order("SELL", "O", top, 2 + first), "SELL2A MARKET}"]
+    else:
+        parts += [order("BUY", "A", 1), order("SELL", "A", 0), "}"]
     buy = "BUY2O MARKET " if starts else ""
     parts.append(f"when(O>1){{{buy}{order('SELL', 'O', 0, 2)}}}")
     return _spell(parts)
