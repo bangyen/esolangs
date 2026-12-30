@@ -156,7 +156,7 @@ options:
               text or raster
   --input-shape SHAPE
               Boolean input shape: line_per_bit, char_stream,
-              char_stream_cyclic, row_index, row_number, or template
+              char_stream_cyclic, row_index, row_digits, or template
               (generated programs embed their input bits in source)
   --answer-mode MODE
               output, dump, or termination

@@ -19,7 +19,7 @@ type InputShape = Literal[
     "char_stream",
     "char_stream_cyclic",
     "row_index",
-    "row_number",
+    "row_digits",
 ]
 type WidthEffect = Literal["layout", "wrap", "none"]
 type SourceForm = Literal["text", "raster"]
@@ -52,14 +52,19 @@ class BooleanContract:
     def row_encoder(self, name: str) -> Callable[[tuple[int, ...] | list[int]], str]:
         """Validate the framing once and bind it for subsequent checked rows."""
         shape = self.input_shape
-        if shape in ("row_index", "row_number"):
-            offset = int(shape == "row_number")
+        if shape == "row_index":
 
             def number(bits: tuple[int, ...] | list[int]) -> str:
                 row = int("".join("01"[bit] for bit in bits), 2)
-                return format_integer(row + offset) + "\n"
+                return format_integer(row) + "\n"
 
             return number
+        if shape == "row_digits":
+            # One read: the bits as the value's digits, behind a leading 1.
+            def digits(bits: tuple[int, ...] | list[int]) -> str:
+                return "1" + "".join("01"[bit] for bit in bits) + "\n"
+
+            return digits
         if shape not in ("line_per_bit", "char_stream", "char_stream_cyclic"):
             raise ProgramError(f"{name} has an invalid input shape")
         zero, one = symbol_pair(name, self.alphabet, "input encoding")
@@ -101,7 +106,7 @@ class BooleanContract:
         """Return the read boundary for one arity-tagged record."""
         if arity is None or not self.frame_stdin:
             return None
-        if self.input_shape in ("row_index", "row_number"):
+        if self.input_shape in ("row_index", "row_digits"):
             return InputFrame(1, lines=True)
         if self.input_shape == "line_per_bit":
             return InputFrame(arity, lines=True)

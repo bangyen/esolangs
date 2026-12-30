@@ -1,15 +1,16 @@
 """Walk a state machine over the inputs, one step a run of the program.
 
 The program reruns until it divides by zero, so it is one step.  ``i`` holds
-``d * W`` plus the bits unread, a 1 under them, for the state's odd code ``d``
-and ``W = 2^(n + 2)``.  ``2i / W`` is then ``2d`` plus the next bit, the modulus
-that takes ``N`` to the next code (:mod:`esolangs.generation.remainder`).
+``d * V`` plus the digits unread ``u``, for the state's odd code ``d`` and
+``V = 10^(n + 1)``; the input is a 1 and then the bits as digits.  Ten times
+``u`` brings the next digit over ``V``: ``2d`` plus it is the modulus that takes
+``N`` to the next code (:mod:`esolangs.generation.remainder`).
 
-The first run finds ``i = row + 1`` and the quotient 0.  Only then is
-``1 / (quotient + 1)`` a 1, which leaves ``2 * row + 1`` unread and makes the
-modulus a power of two; ``N`` leaves by it a state that a 0, the top unread
-bit, takes to the start.  Once the 1 is alone, ``2 * unread - W`` is the zero
-divisor, and ``i`` holds the code over a power of two: the answer.
+The first run finds ``d = 0`` and reads the leading 1, so its modulus is 1;
+``1 / modulus`` is then a 1, which puts a 1 under the digits and makes the
+modulus ``2^D + 1``, by which ``N`` leaves the start.  The 1 reaches ``V / 10``
+once every digit is read: ``10u - V`` is the zero divisor, and ``i`` holds the
+code over a power of two: the answer.
 """
 
 from __future__ import annotations
@@ -47,41 +48,60 @@ def walked(
         for state, to in enumerate(row)
         if to is not None
     ]
-    start = code[found.start]
-    before = [code[s] for s, to in enumerate(found.moves[0]) if to == found.start]
-    if before:
-        first = min(before)
+    # The first run reads the leading 1 at code 0, by the modulus 2^D + 1.
+    low = max(ranked).bit_length()
+    for doublings in range(max(low, 2), low + 16):
+        pairs = [*moves, ((1 << doublings) + 1, code[found.start])]
+        if _consistent(pairs):
+            break
     else:
-        # A prime over every modulus fits, and one lies under twice the largest.
-        first = next(
-            code
-            for code in range(start // 2 + 1 | 1, 4 * ranked[-1] + 2, 2)
-            if all(gcd(2 * code, modulus) <= 2 for modulus, _ in moves)
-        )
-        moves.append((2 * first, start))
-    doublings = first.bit_length()
-    number = residues([*moves, (1 << doublings, first)])
+        return None
+    number = residues(pairs)
     return min(
         (
             ";".join(
                 [
                     "b=b-b",
                     *build,
-                    *_power(n + 2, held),
-                    # The modulus in d, the bits unread in i.
-                    *("i=i+i", "d=i/c", "e=d*c", "i=i-e"),
-                    *("e=d+a", "e=a/e", "i=i-e", *["e=e+e"] * doublings, "d=d+e"),
+                    # Ten in d, V = 10^(n + 1) in c.
+                    *("d=a+a", "d=d+d", "d=d+a", "d=d+d", *_tenth(n + 1)),
+                    # The code in d, the digits unread in i, times ten.
+                    *("d=i/c", "e=d*c", "i=i-e", "e=i+i", "e=e+e", "e=e+i", "i=e+e"),
+                    # The digit over V in e: the modulus 2 code + digit in d.
+                    *("e=i/c", "d=d+d", "d=d+e", "e=e*c", "i=i-e"),
+                    # Only the first run finds code 0: the modulus 2^D + 1.
+                    *("e=a/d", "i=i+e", *["e=e+e"] * doublings, "d=d+e"),
                     # The next code in e, the next i in b.
                     *("e=b/d", "e=e*d", "e=b-e", "b=e*c", "b=b+i"),
-                    *("d=i+i", "d=d-c"),
+                    # Ten times the digits unread less V is 0 once all are read.
+                    *("d=i+i", "d=d+d", "d=d+i", "d=d+d", "d=d-c"),
                     *_power(ranked[-1].bit_length() - 1, {0: "a"}),
                     *("i=e/c", "d=a/d", "i=b*a"),
                 ]
             )
-            for build, held in numbers(f"{number:b}"[::-1])
+            for build, _ in numbers(f"{number:b}"[::-1])
         ),
         key=len,
     )
+
+
+def _consistent(pairs: list[tuple[int, int]]) -> bool:
+    """Say whether one integer leaves each remainder by its modulus."""
+    return all(
+        (first - second) % gcd(left, right) == 0
+        for i, (left, first) in enumerate(pairs)
+        for right, second in pairs[i + 1 :]
+    )
+
+
+def _tenth(power: int) -> list[str]:
+    """Return the code leaving ``10^power`` in ``c``, from ``d`` = 10, ``a`` = 1."""
+    code = ["c=d*a"]
+    for bit in f"{power:b}"[1:]:
+        code.append("c=c*c")
+        if bit == "1":
+            code.append("c=c*d")
+    return code
 
 
 def _power(log: int, held: Mapping[int, str]) -> list[str]:

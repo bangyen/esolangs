@@ -43,8 +43,8 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        input_shape="row_number",
-        note="the input must be a positive integer, so the committed input is "
-        "the row index plus one",
+        input_shape="row_digits",
+        note="the input is one positive integer, so the bits are its digits "
+        "behind a leading 1: 1, 0, 1 is 1101",
     ),
 )

@@ -37,7 +37,7 @@ don't edit by hand.
 | `bitwise_cyclic_tag/bitwise-cyclic-tag.txt` | Bitwise Cyclic Tag | `0001` | `01` | embedded 01 | '0' |
 | `bit_tilde/bit~.txt` | bit~ | `0001` | `01` | 01 | '0' |
 | `bleh/bleh.txt` | Bleh | `0001` | `01` | 01 | '0' |
-| `blindfolded_arithmetic/blindfolded-arithmetic.txt` | Blindfolded Arithmetic | `0001` | `01` | 2 | '0' |
+| `blindfolded_arithmetic/blindfolded-arithmetic.txt` | Blindfolded Arithmetic | `0001` | `01` | 101 | '0' |
 | `boolfuck/boolfuck.txt` | Boolfuck | `0001` | `01` | 01 | '0' |
 | `brainfuck/brainfuck.txt` | brainfuck | `0001` | `01` | 01 | '0' |
 | `brainif/brainif.txt` | BrainIf | `0001` | `01` | 01 | '0' |
@@ -128,7 +128,7 @@ don't edit by hand.
 - **backstroke** -- The page has no I/O; at exit the instructions print on the Instructions: line, the pointer's one bracketed; a last [1 (0)] takes the pointer past the end, and the first of the run of [(0) 1] and [0 (1)] entries before it is the answer
 - **bitdeque** -- Bitdeque has no output instruction and dumps its deque and register at halt; the generator leaves exactly one bit on the deque, and that bit is the answer
 - **bitwise-cyclic-tag** -- Bitwise Cyclic Tag has no I/O vocabulary at all: the inputs are bits of the initial data-string, and the answer is the bit the last 0 deletes, which the interpreter prints alone -- so the output is the answer and there is no position to name
-- **blindfolded-arithmetic** -- the input must be a positive integer, so the committed input is the row index plus one
+- **blindfolded-arithmetic** -- the input is one positive integer, so the bits are its digits behind a leading 1: 1, 0, 1 is 1101
 - **caballo** -- Caballo reads its inputs as the initial stack, the first on top, and prints the surviving stack: [2] for one, [1] for zero, both nonzero as the bottom zeros vanish
 - **cheeseburger** -- Characters 0/1 encode inputs; a copy from a negative address reads one.
 - **chicken** -- Chicken's input is one string; input[i] is bit i

@@ -235,8 +235,8 @@ def _input_sentence(facts: LanguageInfo, *, catalog: Catalog) -> str:
         literal = f'"{quoted}"'
     if shape == "row_index":
         return f"one decimal row index, e.g. {literal} for the bits 10"
-    if shape == "row_number":
-        return f"one decimal row index plus one, e.g. {literal} for the bits 10"
+    if shape == "row_digits":
+        return f"one number, a 1 and then the bits, e.g. {literal} for the bits 10"
     if shape in CHAR_STREAMS:
         return f"adjacent bit characters, e.g. {literal}"
     return f"one line per bit, e.g. {literal}"

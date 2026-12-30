@@ -86,6 +86,9 @@ Unless a language says otherwise:
     page's input is "WRITE IN (input, using digits spelled out as words)".
     It prints I/V: its output is "READ OUT (output, in butchered Roman
     numerals)", and "binary I/O" is only named among "modern extensions".
+  - Blindfolded Arithmetic reads its bits as the digits of its one input
+    behind a leading 1 (1, 0, 1 is `1101`): "Execution takes one input
+    argument, which must be a positive integer".
   - REFRACTRAN, Bitwise Cyclic Tag and Cyclic tag stay templates: their pages
     never call the starting value the input. REFRACTRAN's program "consists
     of a list of fractions, along with an initial integer value"; BCT runs

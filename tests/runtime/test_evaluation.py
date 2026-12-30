@@ -275,11 +275,13 @@ def test_line_alphabet_accepts_empty_lines_and_distinct_crlf(alphabet, lines) ->
         assert io.position() == len(encoded)
 
 
-@pytest.mark.parametrize(("shape", "first"), [("row_index", 1), ("row_number", 2)])
-def test_indexed_rows_ignore_the_alphabet(shape: str, first: int) -> None:
+@pytest.mark.parametrize(
+    ("shape", "encoded"),
+    [("row_index", ("1\n", "2\n")), ("row_digits", ("101\n", "110\n"))],
+)
+def test_indexed_rows_ignore_the_alphabet(shape: str, encoded: tuple[str, str]) -> None:
     scoped = _scoped_contract(input_shape=shape, alphabet=("x", "xx"))
-    assert scoped.encode_inputs([0, 1]) == f"{first}\n"
-    assert scoped.encode_inputs([1, 0]) == f"{first + 1}\n"
+    assert (scoped.encode_inputs([0, 1]), scoped.encode_inputs([1, 0])) == encoded
 
 
 def test_reversed_termination_contract_uses_its_declared_bit_order() -> None:

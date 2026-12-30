@@ -198,7 +198,7 @@ esolangs.encode_inputs("Taglate", [1, 0, 1])  # -> '101'
 | 1 + i | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | 3x | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Befunge | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
-| Blindfolded Arithmetic | `row_number` | `0`/`1` | `'6\n'` |
+| Blindfolded Arithmetic | `row_digits` | `0`/`1` | `'1101\n'` |
 | COD | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Caballo | `line_per_bit` | `0`/`1` | `'1\n0\n1\n'` |
 | Clockwise | `char_stream_cyclic` | `0`/`1` | `'101'` |

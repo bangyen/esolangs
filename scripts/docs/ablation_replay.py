@@ -328,7 +328,7 @@ def _observe(
     # Character-stream LFs are payload; empty line encodings also need their LF.
     if (
         stdin.endswith("\n")
-        and lang.contract.input_shape in {"line_per_bit", "row_index", "row_number"}
+        and lang.contract.input_shape in {"line_per_bit", "row_index", "row_digits"}
         and all(lang.contract.alphabet)
         and result.input_reads is not None
         and result.input_reads > 0
