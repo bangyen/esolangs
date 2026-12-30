@@ -42,6 +42,6 @@ def first_print(source: str, cap: int) -> str | None:
             low, high = min((ptr, *ones)), max((ptr, *ones))
             cells = ["1" if p in ones else "0" for p in range(low, high + 1)]
             cells[ptr - low] = f"[{cells[ptr - low]}]"
-            return "".join(cells)
+            return "Tape: " + " ".join(cells)
         seen.add(state)
     return None

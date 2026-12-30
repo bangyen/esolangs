@@ -16,9 +16,9 @@ Commands:
 
 Input/output:
     No input and no output, and no halt: the run stops on the first
-    configuration that repeats an earlier one, and prints the tape from its
-    leftmost to its rightmost 1, the pointer's cell included and bracketed,
-    e.g. ``01[1]0``.
+    configuration that repeats an earlier one, and prints the tape on one
+    line, ``Tape: 1 0 [1]``: its cells from the leftmost to the rightmost
+    1, the pointer's cell included and bracketed, space-separated.
 
 Errors:
     ProgramError: an empty grid, or a character other than ``><10?``, space
@@ -33,9 +33,12 @@ Decisions:
     * A turn takes effect on the move of the same step: the page runs the
       instruction, "then moves 1 step in its direction".
     * The answer is read at a repeat because the page gives neither a halt
-      nor output.  The first repeat is the cycle's entry, so the print does
-      not depend on a detector; a generated program ends on a cycle that
-      neither moves the pointer nor changes the tape.
+      nor output.  The dump is the page's "tape of bits" and its pointer;
+      the program counter and its heading walk the grid, which never
+      changes, so they are not printed.  The first repeat is the cycle's
+      entry, so the print does not depend on a detector; a generated
+      program ends on a cycle that neither moves the pointer nor changes
+      the tape.
 """
 
 from collections.abc import Mapping
@@ -206,13 +209,14 @@ class _Machine:
             self._seen.add(key)
 
     def render(self) -> str:
-        """The tape as 0s and 1s, the pointer's cell bracketed."""
+        """``Tape:`` and the cells as 0s and 1s, the pointer's bracketed."""
         _, _, _, _, left, cell, right = self._state
-        return "{}[{}]{}".format(
-            "".join(map(str, reversed(_cells(left)))),
-            cell,
-            "".join(map(str, _cells(right))),
-        )
+        cells = [
+            *map(str, reversed(_cells(left))),
+            f"[{cell}]",
+            *map(str, _cells(right)),
+        ]
+        return "Tape: " + " ".join(cells)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
