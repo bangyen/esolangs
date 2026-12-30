@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from esolangs.languages.bitdeque.interpreter import run
+from esolangs.languages.bitdeque.tests import deque_of
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     REPORTING,
@@ -48,7 +49,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 
 def _run(code: str) -> str:
-    return native_runner(run)(code).replace(" ", "").strip()
+    return deque_of(native_runner(run)(code)).replace(" ", "")
 
 
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:

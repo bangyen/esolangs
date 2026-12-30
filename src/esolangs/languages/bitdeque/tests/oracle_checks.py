@@ -73,7 +73,8 @@ def _model(code, _stdin="λ\nunused", cap=_CAP):
     if not error and pc >= len(commands):
         for _ in range(3):
             if not rendered:
-                output = " ".join(str(bit) for bit in queue)
+                cells = "".join(f" {bit}" for bit in queue)
+                output = f"Deque:{cells}\nRegister: {int(register)}"
                 rendered = True
             trace.append(view())
     return error, trace
@@ -158,7 +159,7 @@ def check_raw_bitdeque():
         (0, 1),
         True,
         True,
-        "0 1",
+        "Deque: 0 1\nRegister: 0",
     )
     assert _model("INVERT PUSH INVERT PUSH POP")[1][-1][1:3] == (0, (1,))
     for code, bits in (("", 1), ("PUSH", 3), ("INVERT PUSH", 5), ("PUSH " * 81, 89)):
@@ -169,9 +170,15 @@ def check_raw_bitdeque():
     cycle_key = probe.snapshot()
     assert probe.io.getvalue() == ""
     probe.step()
-    assert (probe.snapshot(), probe.io.getvalue()) == (cycle_key, "0")
+    assert (probe.snapshot(), probe.io.getvalue()) == (
+        cycle_key,
+        "Deque: 0\nRegister: 0",
+    )
     probe.step()
-    assert (probe.snapshot(), probe.io.getvalue()) == (cycle_key, "0")
+    assert (probe.snapshot(), probe.io.getvalue()) == (
+        cycle_key,
+        "Deque: 0\nRegister: 0",
+    )
 
     controls = {
         "end": "INVERT PUSH INVERT PUSH",

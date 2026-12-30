@@ -33,7 +33,7 @@ don't edit by hand.
 | `befunge/befunge.txt` | Befunge | `0001` | `01` | 0 1 | '0' |
 | `bfstack/bfstack.txt` | BFStack | `0001` | `01` | 01 | '0' |
 | `bifunge/bifunge.txt` | Bifunge | `0001` | `01` | 01 | '0' |
-| `bitdeque/bitdeque.txt` | Bitdeque | `0001` | `01` | embedded 01 | '0' |
+| `bitdeque/bitdeque.txt` | Bitdeque | `0001` | `01` | embedded 01 | 'Deque: 0\nRegister: 0' |
 | `bitwise_cyclic_tag/bitwise-cyclic-tag.txt` | Bitwise Cyclic Tag | `0001` | `01` | embedded 01 | '0' |
 | `bit_tilde/bit~.txt` | bit~ | `0001` | `01` | 01 | '0' |
 | `bleh/bleh.txt` | Bleh | `0001` | `01` | 01 | '0' |
@@ -126,7 +126,7 @@ don't edit by hand.
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[.]' (black, a zero) or '[#]' (white, a one)
 - **back** -- Back has no output instruction and dumps its tape at halt, the cell under the tape head bracketed; the program ends with the head on the answer, the last cell; the others are input storage or scratch
 - **backstroke** -- The page has no I/O; at exit the instructions print on the Instructions: line, the pointer's one bracketed, and the first of their trailing run of [(0) 1] and [0 (1)] entries is the answer
-- **bitdeque** -- Bitdeque has no output instruction and dumps its deque at halt; the generator leaves exactly one bit on it, so the whole dump is the answer and there is no position to name
+- **bitdeque** -- Bitdeque has no output instruction and dumps its deque and register at halt; the generator leaves exactly one bit on the deque, and that bit is the answer
 - **bitwise-cyclic-tag** -- Bitwise Cyclic Tag has no I/O vocabulary at all: the inputs are bits of the initial data-string, and the answer is the bit the last 0 deletes, which the interpreter prints alone -- so the output is the answer and there is no position to name
 - **blindfolded-arithmetic** -- the input must be a positive integer, so the committed input is the row index plus one
 - **caballo** -- Caballo reads its inputs as the initial stack, the first on top, and prints the surviving stack: [2] for one, [1] for zero, both nonzero as the bottom zeros vanish

@@ -8,6 +8,7 @@ import pytest
 import esolangs
 import esolangs.debugger as debugger_api
 from esolangs import run, serialization
+from esolangs.languages.bitdeque.tests import deque_of
 from tests.support.evaluation import _evaluate
 
 
@@ -30,7 +31,7 @@ class TestEveryDumpSaysWhereTheAnswerIs:
     def test_bitdeques_note_is_true(self) -> None:
         """It claims the whole dump is the answer bit.  Check that, do not trust it."""
         note = str(esolangs.describe("Bitdeque").answer_convention)
-        assert "the whole dump is the answer" in note
+        assert "that bit is the answer" in note
         template = esolangs.generate("Bitdeque", "0110")
         for combo in range(4):
             bits = [(combo >> (1 - i)) & 1 for i in range(2)]
@@ -45,6 +46,8 @@ class TestEveryDumpSaysWhereTheAnswerIs:
                 .unwrap()
                 .output
             )
+            assert dump.endswith(f"\nRegister: {dump[-1]}"), dump
+            dump = deque_of(dump)
             assert dump == "0110"[combo], bits
             assert len(dump) == 1, dump
 
@@ -60,7 +63,7 @@ def test_text_pickle_retains_settings(template) -> None:
     assert type(restored) is type(source)
     if template:
         restored = esolangs.Language("Bitdeque").instantiate(restored, [1, 0])
-    assert run("Bitdeque", restored).unwrap().output == "1"
+    assert deque_of(run("Bitdeque", restored).unwrap().output) == "1"
 
 
 def test_settings_through_explicit_template_and_override() -> None:
@@ -74,7 +77,7 @@ def test_settings_through_explicit_template_and_override() -> None:
         explicit, [1, 0], settings=settings
     )
     assert filled.settings is settings
-    assert run("Bitdeque", filled).unwrap().output == "1"
+    assert deque_of(run("Bitdeque", filled).unwrap().output) == "1"
 
     source = esolangs.generate("Brainfuck", "01")
     assert source.settings is None
@@ -93,7 +96,7 @@ def test_settings_through_explicit_template_and_override() -> None:
         template, [1, 0], settings=esolangs.Language("Bitdeque").settings()
     )
     assert filled.settings == settings
-    assert run("Bitdeque", filled).unwrap().output == "1"
+    assert deque_of(run("Bitdeque", filled).unwrap().output) == "1"
 
 
 @pytest.mark.parametrize("restored", [False, True])
@@ -113,7 +116,10 @@ def test_balanced_bitdeque_setters(restored) -> None:
         filled = esolangs.Language("Bitdeque").instantiate(
             source, bits, truth_table=table, settings=settings
         )
-        assert run("Bitdeque", filled, settings=settings).unwrap().output == expected
+        assert (
+            deque_of(run("Bitdeque", filled, settings=settings).unwrap().output)
+            == expected
+        )
 
 
 @pytest.mark.medium
@@ -125,7 +131,11 @@ def test_filled_template_becomes_portable_text() -> None:
     document = serialization.to_json("Bitdeque", filled)
     assert json.loads(document)["kind"] == "text"
     assert (
-        run("Bitdeque", serialization.from_json("Bitdeque", document)).unwrap().output
+        deque_of(
+            run("Bitdeque", serialization.from_json("Bitdeque", document))
+            .unwrap()
+            .output
+        )
         == "1"
     )
 
@@ -171,7 +181,7 @@ def test_bound_language_round_trip() -> None:
     document = language.to_json(
         filled, settings=esolangs.Language("Bitdeque").settings()
     )
-    assert language.run(language.from_json(document)).unwrap().output == "1"
+    assert deque_of(language.run(language.from_json(document)).unwrap().output) == "1"
 
 
 class TestBitdeque:
@@ -185,6 +195,6 @@ class TestBitdeque:
         assert vm.halted
         assert vm.output == ""  # the deque is not rendered until the next step
         vm.step()  # the post-halt step renders it, as run's own last step does
-        assert vm.output == "0"
+        assert deque_of(vm.output) == "0"
         vm.step()  # and rendering happens once, not once per step past the halt
-        assert vm.output == "0"
+        assert deque_of(vm.output) == "0"

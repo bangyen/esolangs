@@ -14,6 +14,7 @@ from esolangs.languages.bitdeque.bank import bank
 from esolangs.languages.bitdeque.divided import divided
 from esolangs.languages.bitdeque.generator import _SETTER, BITDEQUE_PAIR
 from esolangs.languages.bitdeque.strip import debruijn, strip
+from esolangs.languages.bitdeque.tests import deque_of
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -29,7 +30,7 @@ class TestParameterizedBitdeque:
 
         io = ScriptedIO()
         run(prog, io)
-        return io.getvalue().strip()
+        return deque_of(io.getvalue())
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
         # Deliberately the shipped fill rather than a copy of its rule: an
@@ -69,7 +70,7 @@ class TestParameterizedBitdeque:
         load = " ".join(self.instantiate(template, [0, 1]).split()[:4])
         io = ScriptedIO()
         run(load, io)
-        assert io.getvalue() == "0 0"  # input 1's one pushed as a zero
+        assert deque_of(io.getvalue()) == "0 0"  # input 1's one pushed as a zero
         for bits in ([0, 0], [0, 1], [1, 0], [1, 1]):
             assert self.run_bitdeque(self.instantiate(template, bits)) == str(bits[1])
 
@@ -133,7 +134,7 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                     assert not io.getvalue()
                     machine.step()
                     written.sample(machine.workspace_snapshot())
-                    assert io.getvalue() == bit
+                    assert deque_of(io.getvalue()) == bit
                     if not options:
                         assert steps + 1 == 3 * n + 3 + int(bit)
                         cursor = 3 * n + 2 + int(bit)
@@ -169,7 +170,9 @@ def test_balanced_rows_hold_equal_commands() -> None:
                 program = language.instantiate(grid, bits).source
                 *rows, last = [len(_prepare_source(x)) for x in program.split("\n")]
                 assert len({*rows, max([last, *rows])}) == 1, (table, rows, last)
-                assert execute("Bitdeque", program).unwrap().output == table[row]
+                assert (
+                    deque_of(execute("Bitdeque", program).unwrap().output) == table[row]
+                )
     assert split  # a pair met a row end
     assert squarer
 
@@ -212,7 +215,7 @@ def test_a_jump_lands_on_the_number_of_its_word(
     for row, expected in enumerate(table):
         bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
         source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
-        assert execute("Bitdeque", source).unwrap().output.strip() == expected
+        assert deque_of(execute("Bitdeque", source).unwrap().output) == expected
     # The register is unknown where no tree pops it.
     assert bank("01" * 8, [0, 1, 2, 3], 2, _SETTER) is None
 
@@ -240,7 +243,7 @@ def test_ten_rows_a_word_divide_the_count() -> None:
             row = row & ~(1 << n - 1 - i) | (count >> 6 - at & 1) << n - 1 - i
         bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
         source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
-        assert execute("Bitdeque", source).unwrap().output.strip() == table[row]
+        assert deque_of(execute("Bitdeque", source).unwrap().output) == table[row]
     assert divided("01" * 256, list(range(9)), _SETTER) is None
 
 
@@ -273,7 +276,7 @@ def test_a_jump_lands_on_the_window_of_its_word(n: int, kept: list[int]) -> None
     for row, expected in enumerate(table):
         bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
         source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
-        assert execute("Bitdeque", source).unwrap().output.strip() == expected
+        assert deque_of(execute("Bitdeque", source).unwrap().output) == expected
     assert strip("01" * 8, [0, 1, 2, 3], _SETTER) is None
 
 

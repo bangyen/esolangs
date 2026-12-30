@@ -5,6 +5,7 @@ from esolangs.registry._contracts import BooleanContract
 from esolangs.registry._language import (
     BackendDefinition,
     DeferredBackend,
+    Example,
     LanguageDeclaration,
 )
 from esolangs.runtime._definition import RuntimeSpec
@@ -64,8 +65,11 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        note="Bitdeque has no output instruction and dumps its deque at "
-        "halt; the generator leaves exactly one bit on it, so the "
-        "whole dump is the answer and there is no position to name",
+        answer_pattern=r"(?m)^Deque: ([01])$",
+        answer_values=("0", "1"),
+        note="Bitdeque has no output instruction and dumps its deque and "
+        "register at halt; the generator leaves exactly one bit on the "
+        "deque, and that bit is the answer",
     ),
+    example=Example(expected="Deque: 0\nRegister: 0"),
 )
