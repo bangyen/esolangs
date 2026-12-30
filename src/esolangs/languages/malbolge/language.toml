@@ -186,3 +186,9 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Reject negative or wrapped popcount readout addresses before placement or rendering. The shipped 20480 readouts remain in 6565..59040; seventeen-input parity emits identical bytes before/after and four boundary rows execute correctly. Existing proof bounds, pins and Size anchors are unchanged."
+
+[test_bands]
+# tests/tooling/test_plain_audit.py: 13.3 s locally against the medium band's
+# 15 s CI limit, 18.0 s and 18.7 s on the weekly's runner (run 52658203931);
+# the n = 5 and n = 6 random tables are 27 of its 32 s under load.
+every_optimization_is_listed = "slow"

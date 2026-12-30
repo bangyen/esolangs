@@ -22,6 +22,7 @@ KNOWN = {
     "schemes",  # tests/proofs/_schemes.py
     "semantic_evidence",  # scripts/docs/semantic.py
     "setters",  # tests/proofs/test_conventions.py
+    "test_bands",  # tests/tooling/test_plain_audit.py
 }
 
 PACKAGES = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
