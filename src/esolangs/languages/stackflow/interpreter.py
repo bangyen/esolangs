@@ -22,8 +22,8 @@ Execution:
 
 Input/output:
     No input.  A stack other than the first that no rule pops is an output
-    stack: each symbol pushed onto one is printed, followed by a newline,
-    instead of stored.
+    stack: each symbol pushed onto one is printed instead of stored, a
+    newline between two.
 
 Errors:
     ProgramError: a program outside the page's syntax, a stack whose tail
@@ -32,7 +32,8 @@ Errors:
 
 Decisions:
     * The page leaves the output notation to the implementation; each
-      symbol prints as its name and a newline.
+      symbol prints as its name, and a newline separates two, so a
+      one-symbol answer prints bare.
     * Lines end at LF; a CR is not stripped.
     * A program needs at least one stack, and a stack one rule line per
       symbol.
@@ -247,6 +248,7 @@ class _Machine:
         self.state: _State = (persistent.chunked(self.image.initial), 0)
         self.io = io
         self._writer = _BufferedOutput()
+        self._printed = False
 
     @property
     def halted(self) -> bool:
@@ -280,7 +282,9 @@ class _Machine:
             return
         self.state, out = _advance(self.state, self.image)
         for name in out:
-            self._writer.write(self.io, name + "\n")
+            # Newlines separate the symbols: a lone answer prints bare.
+            self._writer.write(self.io, "\n" + name if self._printed else name)
+            self._printed = True
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

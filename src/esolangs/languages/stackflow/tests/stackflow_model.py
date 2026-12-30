@@ -201,19 +201,19 @@ def run(source, stdin, max_steps):
     cur = 0
     while True:
         if steps >= max_steps:
-            return "cap", "".join(out)
+            return "cap", "\n".join(out)
         stk = st[cur]
         if not stk:
-            return "err", "".join(out)
+            return "err", "\n".join(out)
         sym = stk.pop()
         steps += 1
         kind, pushes, nxt = rules[cur][sym]
         if kind == "halt":
-            return "ok", "".join(out)
+            return "ok", "\n".join(out)
         for ps, number in pushes:
             t = number - 1
             if isout[t]:
-                out.append(ps + "\n")
+                out.append(ps)
             elif ps in sticky[t]:
                 st[t][:] = [ps]
             else:

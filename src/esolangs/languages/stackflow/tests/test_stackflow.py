@@ -67,7 +67,7 @@ def test_pushes_onto_an_unpopped_stack_print() -> None:
             _stack(1, "`B` `C` `C`", "`B`: halt", "`C`: push `B` on 2; pop 1"),
             _stack(2, "`B`", "`B`: halt"),
         )
-        == "B\nB\n"
+        == "B\nB"
     )
 
 
@@ -79,7 +79,7 @@ def test_symbols_may_hold_spaces_and_punctuation() -> None:
             ),
             _stack(2, "`out: 1!`", "`out: 1!`: halt"),
         )
-        == "out: 1!\n"
+        == "out: 1!"
     )
 
 
@@ -93,7 +93,7 @@ def test_comments_and_loose_whitespace_are_skipped() -> None:
             "Stack 2\n--\nnot a definition",
             _stack(2, "`o`", "`o`: halt"),
         )
-        == "o\n"
+        == "o"
     )
 
 
@@ -181,7 +181,7 @@ def _check_column_grid(table: str) -> None:
         source = layout.source
         for bit in f"{row:0{n}b}":
             source = source.replace(TEMPLATE_CHAR, bit, 1)
-        assert _out(source) == f"{answer}\n"
+        assert _out(source) == answer
 
 
 @pytest.mark.medium
@@ -218,7 +218,7 @@ def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
     for row in (0, 1, 1365, 2730, 4095):
         bits = [int(b) for b in f"{row:012b}"]
         source = language.instantiate(balanced, bits).source
-        assert _out(source) == f"{large[row]}\n"
+        assert _out(source) == large[row]
 
 
 @pytest.mark.medium

@@ -25,7 +25,7 @@ def test_emitted_witness_answers(n: int) -> None:
         bits = [int(bit) for bit in f"{row:0{n}b}"]
         io = ScriptedIO()
         run(language.instantiate(template, bits).source, io)
-        assert io.getvalue() == table[row] + "\n"
+        assert io.getvalue() == table[row]
 
 
 @pytest.mark.medium
@@ -47,7 +47,7 @@ def test_stored_table_answers_every_row(low: int) -> None:
         for row, bits in enumerate(rows):
             io = ScriptedIO()
             run(fill_spans(layout.source, layout.setters, bits, layout.spans), io)
-            assert io.getvalue() == table[row] + "\n"
+            assert io.getvalue() == table[row]
 
 
 def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -65,4 +65,4 @@ def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
             src = src.replace(TEMPLATE_CHAR, b, 1)
         io = ScriptedIO()
         run(src, io)
-        assert io.getvalue() == bit + "\n"
+        assert io.getvalue() == bit

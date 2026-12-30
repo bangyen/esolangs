@@ -52,5 +52,5 @@ LANGUAGE = LanguageDeclaration(
         note="The page has no input; the inputs are symbols on input stacks "
         "and the answer is pushed onto the output stack, which prints it",
     ),
-    example=Example(expected="0\n"),
+    example=Example(expected="0"),
 )
