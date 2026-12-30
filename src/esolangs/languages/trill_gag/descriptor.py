@@ -48,13 +48,13 @@ LANGUAGE = LanguageDeclaration(
         capabilities=CAPABILITIES,
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
-    example=Example(expected="0 0 0 0 4"),
+    example=Example(expected="Queue: 0 0 0 0 4"),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\A(0 0 0 0 4|1 0 0 0 4)\Z",
+        answer_pattern=r"\AQueue: (0 0 0 0 4|1 0 0 0 4)\Z",
         answer_values=("0 0 0 0 4", "1 0 0 0 4"),
         note="Trill Gag has no I/O: inputs are queue items and the answer "
-        "is the queue at a repeated lap boundary, 0 0 0 0 4 (false) or 1 0 0 0 4 "
-        "(true)",
+        "is the queue at a repeated lap boundary, on its Queue: line, "
+        "0 0 0 0 4 (false) or 1 0 0 0 4 (true)",
     ),
 )

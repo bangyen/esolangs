@@ -105,7 +105,7 @@ don't edit by hand.
 | `suffolk/suffolk.txt` | Suffolk | `0001` | `01` | 01 | '0' |
 | `taglate/taglate.txt` | Taglate | `0001` | `01` | 01 | '0' |
 | `thue/thue.txt` | Thue | `0001` | `01` | 0 1 | '0' |
-| `trill_gag/trill-gag.txt` | Trill Gag | `0001` | `01` | embedded 01 | '0 0 0 0 4' |
+| `trill_gag/trill-gag.txt` | Trill Gag | `0001` | `01` | embedded 01 | 'Queue: 0 0 0 0 4' |
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
 | `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[3]' |
@@ -160,7 +160,7 @@ don't edit by hand.
 - **stackflow** -- The page has no input; the inputs are symbols on input stacks and the answer is pushed onto the output stack, which prints it
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rewrites never overlap and read one line at a time, so every order gives the same answer
-- **trill-gag** -- Trill Gag has no I/O: inputs are queue items and the answer is the queue at a repeated lap boundary, 0 0 0 0 4 (false) or 1 0 0 0 4 (true)
+- **trill-gag** -- Trill Gag has no I/O: inputs are queue items and the answer is the queue at a repeated lap boundary, on its Queue: line, 0 0 0 0 4 (false) or 1 0 0 0 4 (true)
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [4] for one, [3] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
 - **unary** -- Halt means 0, a fixed cycle means 1.
 - **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints, and the answer is the bracketed cell under the pointer
