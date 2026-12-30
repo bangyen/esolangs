@@ -53,11 +53,12 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\AQueue: \[(\[\]|\[\[)",
-        answer_values=("[[", "[]"),
+        answer_pattern=r"\AQueue: \[\[([\[\]])",
+        answer_values=("[", "]"),
         note="The page has no I/O; at halt the outermost queue prints on the "
-        "Queue: line, and its front queue is empty ([[]...) for one, "
-        "non-empty ([[[...) for zero; programs end on it, Pointer: 1",
+        "Queue: line, holding one queue, empty ([[]]) for one and holding "
+        "an empty queue ([[[]]]) for zero; the answer is the character "
+        "after [[, and programs end in that queue, Pointer: 1",
     ),
-    example=Example(expected="Queue: [[[]][]]\nPointer: 1\n"),
+    example=Example(expected="Queue: [[[]]]\nPointer: 1\n"),
 )

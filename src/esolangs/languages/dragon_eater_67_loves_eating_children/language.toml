@@ -19,32 +19,32 @@ archive_context = {}
 [ablations.state_machine]
 kind = "measurement"
 witness = { arity = 12, rule = "majority" }
-source = { value = 537, unit = "chars" }
+source = { value = 550, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "One loop feeds the inputs, held as a queue, to a state machine beside it (walk.py): 0.465 of the size over the 12 benchmark tables, five of them shorter. Chars at n=8 / 12: parity 182 / 206, multiples of three 222 / 246, three 1s in a row 290 / 314, balanced brackets 378 / 526, majority 367 / 537 (one more each since 2026-12-29, the cursor ending in the answer)."
+notes = "One loop feeds the inputs, held as a queue, to a state machine beside it (walk.py): 0.465 of the size over the 12 benchmark tables, five of them shorter. Chars at n=8 / 12: parity 182 / 206, multiples of three 222 / 246, three 1s in a row 290 / 314, balanced brackets 378 / 526, majority 367 / 537 (one more each since 2026-12-29, the cursor ending in the answer; 13 more each since, the cleanup EMPTY_FIRST that drops X, two final dumps: majority 550 at n=12)."
 
 [ablations.rewritten_chunks]
 kind = "replay"
 baseline_revision = "718276fb163830995973fb6aedd859903672976e"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 2343, after = 1052, unit = "chars" }
+source = { before = 2343, after = 1063, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "An item was a queue as long as its level, which answered two rows and cost three commands to enter, leave and pass. Now an item is empty or filled, one answer, and one command keeps, drops, swaps or doubles it: the least code from one chunk to the next is an alignment of the two. On the 12 benchmark tables 0.899, on three random tables at n=12 0.532, random 1847 at n=14 31,895 -> 15,749. Switched off alone on the random tables: the chunks 0.084, swaps 0.764, doubling 0.887. Running up to 8 items ahead, not 4, saves 2%. No program enters an item that : doubled, so copying or sharing answers alike. Since 2026-12-27 an input picking an item only rotates Q and the answer is its front item, the first chunk is made from filled items, and one item input more than half picks: random 0.861 at n=8 (48 tables), 0.892 at n=10, 0.926 at n=12, 0.977 at n=14; 0.970 over the 12 benchmark tables, 16 of 36 shorter, 3 up to 1.5% longer; n=10 seed 1847 1,432 -> 1,268. Since 2026-12-28 the inputs count the chunk and the item ([ablations.counted_inputs_20261228]): 1,049; 1,052 since 2026-12-29, the cursor ending in the answer."
+notes = "An item was a queue as long as its level, which answered two rows and cost three commands to enter, leave and pass. Now an item is empty or filled, one answer, and one command keeps, drops, swaps or doubles it: the least code from one chunk to the next is an alignment of the two. On the 12 benchmark tables 0.899, on three random tables at n=12 0.532, random 1847 at n=14 31,895 -> 15,749. Switched off alone on the random tables: the chunks 0.084, swaps 0.764, doubling 0.887. Running up to 8 items ahead, not 4, saves 2%. No program enters an item that : doubled, so copying or sharing answers alike. Since 2026-12-27 an input picking an item only rotates Q and the answer is its front item, the first chunk is made from filled items, and one item input more than half picks: random 0.861 at n=8 (48 tables), 0.892 at n=10, 0.926 at n=12, 0.977 at n=14; 0.970 over the 12 benchmark tables, 16 of 36 shorter, 3 up to 1.5% longer; n=10 seed 1847 1,432 -> 1,268. Since 2026-12-28 the inputs count the chunk and the item ([ablations.counted_inputs_20261228]): 1,049; 1,052 since 2026-12-29, the cursor ending in the answer; 1,063 with the cleanup after the reader, two final dumps (FILLED_FIRST)."
 
 [ablations.counted_inputs_20261228]
 kind = "replay"
 baseline_revision = "f954a56e9f721b6b569a161fec47851397b08e8e"
 audited = 2026-12-28
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 491, after = 354, unit = "chars" }
+source = { before = 491, after = 365, unit = "chars" }
 scale = 1
 rows = [0, 85, 170, 255]
 budget = 10
@@ -63,7 +63,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 81
+size = 92
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -72,7 +72,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 10
 rule = "random"
 seed = 1847
-size = 1052
+size = 1063
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -81,7 +81,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 12
 rule = "random"
 seed = 1847
-size = 3827
+size = 3838
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -122,16 +122,14 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 47, "1" = 57, "2" = 70, "3" = 80, "4" = 59, "5" = 69, "6" = 82, "7" = 98 }, source_units = 70 }
-"00001100" = { commands_by_row = { "0" = 43, "1" = 43, "2" = 56, "3" = 56, "4" = 60, "5" = 60, "6" = 67, "7" = 67 }, source_units = 68 }
-"00110110" = { commands_by_row = { "0" = 45, "1" = 55, "2" = 74, "3" = 84, "4" = 55, "5" = 71, "6" = 84, "7" = 88 }, source_units = 66 }
-"0110" = { commands_by_row = { "0" = 35, "1" = 51, "2" = 48, "3" = 52 }, source_units = 54 }
-"01101001" = { commands_by_row = { "0" = 45, "1" = 61, "2" = 74, "3" = 78, "4" = 59, "5" = 63, "6" = 76, "7" = 92 }, source_units = 64 }
-"0110100110010110" = { commands_by_row = { "0" = 61, "1" = 77, "2" = 90, "3" = 94, "4" = 116, "5" = 120, "6" = 133, "7" = 149, "8" = 77, "9" = 81, "10" = 94, "11" = 110, "12" = 120, "13" = 136, "14" = 149, "15" = 153 }, source_units = 81 }
-"1101001101101101" = { commands_by_row = { "0" = 66, "1" = 76, "2" = 83, "3" = 99, "4" = 109, "5" = 119, "6" = 138, "7" = 148, "8" = 72, "9" = 88, "10" = 101, "11" = 105, "12" = 127, "13" = 137, "14" = 144, "15" = 160 }, source_units = 82 }
-"11111110" = { commands_by_row = { "0" = 52, "1" = 62, "2" = 75, "3" = 85, "4" = 62, "5" = 72, "6" = 85, "7" = 89 }, source_units = 67 }
+"00000001" = { commands_by_row = { "0" = 59, "1" = 69, "2" = 82, "3" = 92, "4" = 71, "5" = 81, "6" = 94, "7" = 103 }, source_units = 81 }
+"00001100" = { commands_by_row = { "0" = 55, "1" = 55, "2" = 68, "3" = 68, "4" = 65, "5" = 65, "6" = 79, "7" = 79 }, source_units = 79 }
+"00110110" = { commands_by_row = { "0" = 57, "1" = 67, "2" = 79, "3" = 89, "4" = 67, "5" = 76, "6" = 89, "7" = 100 }, source_units = 77 }
+"0110" = { commands_by_row = { "0" = 47, "1" = 56, "2" = 53, "3" = 64 }, source_units = 65 }
+"01101001" = { commands_by_row = { "0" = 57, "1" = 66, "2" = 79, "3" = 90, "4" = 64, "5" = 75, "6" = 88, "7" = 97 }, source_units = 75 }
+"0110100110010110" = { commands_by_row = { "0" = 73, "1" = 82, "2" = 95, "3" = 106, "4" = 121, "5" = 132, "6" = 145, "7" = 154, "8" = 82, "9" = 93, "10" = 106, "11" = 115, "12" = 132, "13" = 141, "14" = 154, "15" = 165 }, source_units = 92 }
+"1101001101101101" = { commands_by_row = { "0" = 71, "1" = 81, "2" = 95, "3" = 104, "4" = 121, "5" = 131, "6" = 143, "7" = 153, "8" = 84, "9" = 93, "10" = 106, "11" = 117, "12" = 132, "13" = 142, "14" = 156, "15" = 165 }, source_units = 93 }
+"11111110" = { commands_by_row = { "0" = 57, "1" = 67, "2" = 80, "3" = 90, "4" = 67, "5" = 77, "6" = 90, "7" = 101 }, source_units = 78 }
 
 [answer_shape]
-answer_pair = "Page symbols, not numbers: the dump is the page's queue notation, read at the start queue's front. True is an empty front queue, [], and false a front queue that holds a queue, [[; the two differ in one bracket of the same width."
-owed_final_dumps = "group 3"
-owed_answer_width = "group 3"
+answer_pair = "Page symbols, not numbers: the dump is the page's queue notation, and the answer is the bracket after the start queue's front opens. True is ], the front queue empty ([]), and false is [, the front queue holding a queue ([[); one character each, the page's two brackets."

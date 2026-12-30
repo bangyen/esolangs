@@ -220,7 +220,7 @@ def test_walks_answer_every_row() -> None:
             caught += esolangs.read_answer(NAME, _dump(broken)) != table[row]
     assert caught > 500
     adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
-    assert len(esolangs.generate(NAME, adjacent).source) == 260
+    assert len(esolangs.generate(NAME, adjacent).source) == 273
 
 
 @pytest.mark.medium

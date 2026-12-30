@@ -18,7 +18,7 @@ don't edit by hand.
 
 | Program | Language | Table | Row | Input | Expected output |
 | --- | --- | --- | --- | --- | --- |
-| `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | 'Queue: [[[]][]]\nPointer: 1\n' |
+| `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | 'Queue: [[[]]]\nPointer: 1\n' |
 | `one_866_025_4037/1-866-025-4037.txt` | 1-866-025-4037 | `0001` | `01` | 01 | '0' |
 | `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | 'Memory 1: [(0,0)=(0,0)]\nMemory 2: (0,0)=(1,0) [(1,0)=(0,1)]\nDirection: E\n' |
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
@@ -120,7 +120,7 @@ don't edit by hand.
 
 ## Notes
 
-- **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; at halt the outermost queue prints on the Queue: line, and its front queue is empty ([[]...) for one, non-empty ([[[...) for zero; programs end on it, Pointer: 1
+- **!dragon!eater!67!loves!eating!children!** -- The page has no I/O; at halt the outermost queue prints on the Queue: line, holding one queue, empty ([[]]) for one and holding an empty queue ([[[]]]) for zero; the answer is the character after [[, and programs end in that queue, Pointer: 1
 - **2d-reverse** -- The page has no I/O; at halt both memory spaces are printed, every non-zero cell with each pointer's cell bracketed, and the horizontal value of the bracketed cell of memory 1 is the answer; the program pointer's direction comes last
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, on the Queue: line, 0 (false) or 1 (true)
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[.]' (black, a zero) or '[#]' (white, a one)

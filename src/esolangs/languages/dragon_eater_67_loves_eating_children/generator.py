@@ -7,23 +7,30 @@ tests M with ``[``, F with a second ``[``, enters ``W_i+1`` for the chosen
 child and leaves ``W_i = [W_i+1]``; equal halves drop M and F untested.  A leaf
 of 1 marks L.  The tail walks to ``W_n`` and back up to ``W_1``, S's front,
 where every layout ends the cursor (``Pointer: 1``): W_1 is left empty for 1
-(the dump ``[[]...``) and holding a queue for 0 (``[[[...``).
+and holding one empty queue for 0, and nothing else, so every row ends on
+``Queue: [[]]`` or ``Queue: [[[]]]``; the answer is the character after
+``[[``, ``]`` for 1 and ``[`` for 0.
 
 Two more layouts race the tree.  The first inputs pick a chunk, a queue of items,
 an answer each, made from the last chunk's by keeping, dropping, swapping and
 doubling them; the inputs count the chunk's index and the item's in two queues,
 each doubling the count and adding its bit, one loop rotates the chunk by the
-item's, and the answer is its front item (:mod:`.chunks`).  A table
+item's, and the answer is its front item (:mod:`.chunks`); a fixed cleanup
+after each reader drops what the row left (:data:`.chunks.EMPTY_FIRST`).  A table
 few states answer takes one loop over the inputs (:mod:`.walk`): n=12 two adjacent
-ones 260 chars, and six more an input.
+ones 273 chars, and six more an input.
 
 Size:
-    O(T) text and generation.  n=4 parity: 81 chars;
-    n=10 random 1847: 1,052 chars; n=12 random 1847: 3,827 chars.
+    O(T) text and generation.  n=4 parity: 92 chars;
+    n=10 random 1847: 1,063 chars; n=12 random 1847: 3,838 chars.
 
 Decisions:
     The page leaves ``:`` copy-or-share open; no program here enters a queue
     ``:`` doubled, moves above S or dequeues an empty queue.
+
+    The answer is one character, the shortest pair the dump prints: after
+    ``Queue: [[``, W_1 closes (``]``) when empty and opens (``[``) when it holds
+    a queue.  It was ``[]`` and ``[[``, both characters, until 2026-12-29.
 """
 
 from esolangs.generation.requests import GenerationRequest
@@ -50,10 +57,10 @@ def _layout(truth_table: str) -> TemplateLayout:
 
 
 def _constant(truth_table: str, n: int) -> TemplateLayout | None:
-    """Empty W_1, S's front, for one answer 1, or keep it for 0."""
+    """Empty W_1, S's front, and give it one empty queue for an answer 0."""
     if len(set(truth_table)) > 1:
         return None
-    return layout_fragments((*load_chain(n), ",,," * (truth_table[0] == "1")))
+    return layout_fragments((*load_chain(n), ",,," + "!" * (truth_table[0] == "0")))
 
 
 def _tree(truth_table: str) -> TemplateLayout:
