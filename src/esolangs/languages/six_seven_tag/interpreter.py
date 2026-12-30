@@ -14,8 +14,9 @@ Execution:
 
 Input/output:
     No I/O.  :func:`run` steps whole passes until the state at a pass start
-    repeats (Brent's rule), then prints the queue, front first, space
-    separated.
+    repeats (Brent's rule), then prints the whole state, one line a part:
+    the queue, front first, space separated, then the instruction pointer
+    and the pending skip, as ``Queue: 0 2``, ``Pointer: 0``, ``Skip: 0``.
 
 Errors:
     ProgramError: more than one ``|``; a queue item that is not a decimal
@@ -29,16 +30,23 @@ Decisions:
     * An empty program is a pass that changes nothing, so its first boundary
       repeats and the starting queue prints (as A Painter Ant's empty loop).
     * The page has no I/O and no halt: the result is the queue at a repeated
-      pass boundary, as for A Painter Ant.  Generated programs settle on
-      ``0`` (false) or ``3`` (true).
+      pass boundary, as for A Painter Ant.  The state there is the one
+      Brent's rule compares: the queue, the page's "a queue", labelled
+      ``Queue:``; the instruction pointer, ``Pointer:``, the program's
+      position, 0 the first instruction; and the instructions still to
+      skip, ``Skip:`` (the page's "skip n instructions").  The program is
+      not printed: it never changes, so brackets cannot mark the pointer in
+      it, and a ``Pointer:`` line does.  At a repeated boundary both are 0;
+      the pointer's end position is not bound (an instruction pointer).
+      Generated programs settle on the queue ``0`` (false) or ``1`` (true).
     * A skip that lands exactly on the end of the program ends the pass; it
       does not run past it.
     * A dequeue from an empty queue and a skip past the end are unstated
       (wrap, clamp or halt?) and raise; generated programs reach neither.
     * The page has no example program.
     * Which queue of a longer cycle prints depends on where Brent's rule
-      meets it: ``0 1 | / 0 2`` prints ``0 2``, while ``0 2 | / 0 2``, the
-      same cycle entered at its other member, prints ``2 0 2``.
+      meets it: ``0 1 | / 0 2`` ends on ``Queue: 0 2``, while ``0 2 | / 0 2``,
+      the same cycle entered at its other member, ends on ``Queue: 2 0 2``.
 """
 
 from __future__ import annotations
@@ -70,6 +78,12 @@ type _State = tuple[int, int]
 #: The next state, plus a literal to enqueue (``None``: none) and whether the
 #: step dequeued.
 type _Move = tuple[_State, int | None, bool]
+
+
+def _dump(queue: deque[int], ip: int, skip: int) -> str:
+    """Return the queue, front first, then the pointer and the pending skip."""
+    items = "".join(f" {item}" for item in queue)
+    return f"Queue:{items}\nPointer: {ip}\nSkip: {skip}\n"
 
 
 class _Image(NamedTuple):
@@ -125,7 +139,7 @@ class _Machine:
     """Per-run 67tag state: the queue, the position and the pending skip.
 
     ``halted`` is always ``False``; :func:`run` stops it at a repeated pass
-    boundary and the next ``step`` prints the queue.
+    boundary and the next ``step`` prints the state.
     """
 
     self_halts = False
@@ -173,14 +187,14 @@ class _Machine:
         return self._writer.snapshot((tuple(self.queue), self.ip, self.skip))
 
     def interrupt(self) -> None:
-        """Mark the run finished, so the next :meth:`step` prints the queue."""
+        """Mark the run finished, so the next :meth:`step` prints the state."""
         self._interrupted = True
 
     def step(self) -> None:
-        """Execute one position, or print the queue once interrupted."""
+        """Execute one position, or print the state once interrupted."""
         if self._interrupted:
             if not self._dumped:
-                self._writer.write(self.io, " ".join(map(str, self.queue)))
+                self._writer.write(self.io, _dump(self.queue, self.ip, self.skip))
                 self._dumped = True
             return
         # ``run`` never steps an empty program: its pass has no position.
@@ -204,7 +218,7 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Return completion after printing the queue at a repeated pass boundary."""
+    """Return completion after printing the state at a repeated pass boundary."""
     machine = _Machine(code, io)
     cycle = drive_periodic(
         machine, machine.commands_per_pass, policy=CAPABILITIES.completion
@@ -213,7 +227,7 @@ def _execute(code: str | _Image, io: IO) -> CompletionReport:
 
 
 def run(code: str, io: IO) -> None:
-    """Print the queue once a pass boundary repeats."""
+    """Print the state once a pass boundary repeats."""
     _execute(code, io)
 
 

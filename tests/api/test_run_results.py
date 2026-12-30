@@ -128,7 +128,7 @@ def _replay_periodic(name, source, stdin, native):
         native, output="", completion=None, steps=end
     )
     # Every productive pass here dumps something; an empty program's dump is
-    # its starting state, which for 67tag's empty queue is "".
+    # its starting state, which 67tag prints even for an empty queue.
     assert native.output or not cycle.commands_per_pass
     bounded = esolangs.run(
         name, source, stdin=stdin, limits=esolangs.ExecutionLimits(max_steps=end)
