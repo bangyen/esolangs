@@ -70,17 +70,27 @@ Unless a language says otherwise:
   `tests/api/test_answer_shape.py` runs every row of every program at
   n <= 3 and of the twelve benchmark tables at n = 5, and requires each
   record exactly where its rule fails.
-- A generated program reads its input and prints its answer through the
-  page's own I/O wherever that I/O can carry the characters `0` and `1`
-  within the caps; a template embed and a halt dump are only the fallback
-  when it cannot. "Can carry" means the instruction is defined on the page
-  (an extension the page only names does not count, even if the
-  interpreter implements it) and the characters `0`/`1` drive it. The I/O
-  route is never a size choice. Verdicts:
-  - INTERCAL stays a template and prints IV/VI: its page's input is
-    "WRITE IN (input, using digits spelled out as words)", its output is
-    "READ OUT (output, in butchered Roman numerals)", and "binary I/O" is
-    only named among "modern extensions".
+- A generated program reads its bits through the page's input wherever the
+  page defines an input that can carry them, and prints its answer through
+  the page's output where that can carry `0` and `1` within the caps. "Defines"
+  means the page gives the instruction or value as the program's input; an
+  extension the page only names does not count, even if the interpreter
+  implements it. Each bit is written in the page's notation for 0 and 1: the
+  characters `0`/`1` for character or numeral input, INTERCAL's `ZERO`/`ONE`
+  for its spelt digits. A page allowing only one read gets the bits as that
+  value's digits in order, behind a fixed leading `1` where the page's range
+  needs it (1,0,1 is `1101`). A template with 0/1 setters is only for where
+  no page input can carry the bits, and a halt dump only where no page output
+  can. The I/O route is never a size choice. Verdicts:
+  - INTERCAL reads a line `ZERO` or `ONE` a bit with one `WRITE IN`: its
+    page's input is "WRITE IN (input, using digits spelled out as words)".
+    It prints I/V: its output is "READ OUT (output, in butchered Roman
+    numerals)", and "binary I/O" is only named among "modern extensions".
+  - REFRACTRAN, Bitwise Cyclic Tag and Cyclic tag stay templates: their pages
+    never call the starting value the input. REFRACTRAN's program "consists
+    of a list of fractions, along with an initial integer value"; BCT runs
+    on an "Initial data-string"; a cyclic tag system's data-string "evolves
+    from a specified initial string".
   - Unary reads with `,` but halts: printing `0`/`1` with `.` fits only the
     copy tables within the caps (`,.` is 108 zeros against 56,471 today).
     An exhaustive search of every balanced Brainfuck program with `,` and

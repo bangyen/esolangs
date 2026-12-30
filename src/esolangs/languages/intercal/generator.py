@@ -15,11 +15,15 @@ holds the moves (:func:`_walked`).
 
 Size:
     O(T) for dense tables;
-    n=8 zero: 129 chars; n=10 parity: 110 chars,
-    n=10 random 1847: 906 chars.
+    n=8 zero: 65 chars; n=10 parity: 156 chars,
+    n=10 random 1847: 950 chars.
 
 Decisions:
     Inputs remain in physical order.
+    One ``WRITE IN`` first reads every input, a line ``ZERO`` or ``ONE`` each:
+    the page's input is "WRITE IN (input, using digits spelled out as words)".
+    A statement that only set a variable from an input is dropped and the
+    input read into that variable (:func:`_read_in`).
     READ OUT shows the answer ``a`` as ``#0$'a'$#1``, 1 or 5: ``I`` for 0 and
     ``V`` for 1, one character each, the shortest READ OUT prints; a constant
     writes ``#1`` or ``#5``, the rest pay 6 (already grouped) to 8 characters.
@@ -51,8 +55,8 @@ from esolangs.generation.template import (
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.intercal import descriptor
 
-#: The routes build each input as the constant ``#0`` or ``#1``; :func:`_narrow`
-#: leaves its ``#`` in the template, so the slot is the digit alone.
+#: The routes build each input as a slot, the constant ``#0`` or ``#1``;
+#: :func:`_read_in` makes each one a variable ``WRITE IN`` reads.
 _MESH = "#"
 _WIDE = (_MESH + descriptor.PAIR[0], _MESH + descriptor.PAIR[1])
 _INPUT = InputSlot(2, _WIDE)
@@ -78,7 +82,7 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     if (answer := constant_output(truth_table)) is not None:
         # [ablations.constant_table_audit_20261101]: all setters overwrite .1.
         shown = f"READ OUT #{_SHOWN[answer]}"
-        best = _polite([*[(".1 <- ", _INPUT)] * n, shown, "GIVE UP"])
+        best = _read_in(_polite([*[(".1 <- ", _INPUT)] * n, shown, "GIVE UP"]))
     else:
         kept = essential_inputs(truth_table, n)
         table = read_at(truth_table, kept, n)
@@ -95,31 +99,50 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
                 for shared in (False, True)[: 1 + _SHARED]
                 if (inlined := _inlined(table, n, kept, shared=shared)) is not None
             )
-        best = min(forms, key=lambda form: len(form.source))
-    return _narrow(best if width is None else _wrap_layout(best, width))
+        best = min(map(_read_in, forms), key=lambda form: len(form.source))
+    return best if width is None else _wrap_layout(best, width)
 
 
-def _narrow(layout: TemplateLayout) -> TemplateLayout:
-    """Move each slot's ``#`` into the template: the slot is ``0`` or ``1``."""
-    source = list(layout.source)
-    for start, _ in layout.spans:
-        source[start] = _MESH
-    return TemplateLayout(
-        "".join(source),
-        tuple((start + 1, end) for start, end in layout.spans),
-        (descriptor.PAIR,) * len(layout.spans),
-    )
+#: A setter statement: the variable a slot only sets, which ``WRITE IN`` reads.
+_SETTER = re.compile(r"(?:PLEASE|DO) (\.\d+) ?<- ?\0(\d+)\0")
 
 
-def _widen(layout: TemplateLayout) -> TemplateLayout:
-    """Undo :func:`_narrow`: wrapping keeps ``#`` and its digit one token."""
-    source = list(layout.source)
-    for start, _ in layout.spans:
-        source[start - 1] = descriptor.TEMPLATE_CHAR
-    return TemplateLayout(
-        "".join(source),
-        tuple((start - 1, end) for start, end in layout.spans),
-        (_WIDE,) * len(layout.spans),
+def _read_in(layout: TemplateLayout) -> TemplateLayout:
+    """Read every slot's input with one ``WRITE IN`` first, in slot order.
+
+    The page's input is "WRITE IN (input, using digits spelled out as words)",
+    so each input is a line ``ZERO`` or ``ONE``.  A statement that only sets a
+    variable from a slot is dropped and the input read into that variable;
+    every other slot becomes a onespot variable of its own, the least numbers
+    the program leaves free.  Politeness is marked anew.
+    """
+    if not layout.spans:
+        return layout
+    marked, last = [], 0
+    for i, (start, end) in enumerate(layout.spans):
+        marked.append(f"{layout.source[last:start]}\0{i}\0")
+        last = end
+    text = "".join(marked) + layout.source[last:]
+    used = {int(number) for number in re.findall(r"\.(\d+)", text)}
+    free = (k for k in range(1, 65536) if k not in used)
+    names: dict[int, str] = {}
+    statements: list[str] = []
+    for line in text.split("\n"):
+        if setter := _SETTER.fullmatch(line):
+            names[int(setter[2])] = setter[1]
+        else:
+            statements.append(re.sub(r"^(?:PLEASE|DO) ", "", line))
+    for i in range(len(layout.spans)):
+        names.setdefault(i, f".{next(free)}")
+    reads = "WRITE IN " + "+".join(names[i] for i in range(len(layout.spans)))
+    return _polite(
+        [
+            reads,
+            *(
+                re.sub("\0(\\d+)\0", lambda slot: names[int(slot[1])], statement)
+                for statement in statements
+            ),
+        ]
     )
 
 
@@ -622,11 +645,11 @@ def _same_layout(template: str, plain: str, _layout: object) -> bool:
     return _intercal_tokens(template) == _intercal_tokens(plain)
 
 
-def intercal_request(request: GenerationRequest) -> TemplateLayout:
+def intercal_request(request: GenerationRequest) -> str:
     """Emit source through the declared generation request interface."""
-    return _layout(request.table, request.width)
+    return _layout(request.table, request.width).source
 
 
-def intercal_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Pack rows and preserve the ordered input slots."""
-    return _narrow(balance_intercal(_widen(request.template_source())))
+def intercal_balance_request(request: BalanceRequest) -> str:
+    """Pack statements into shared rows."""
+    return balance_intercal(TemplateLayout(request.text_source(), ())).source

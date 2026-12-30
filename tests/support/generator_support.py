@@ -318,6 +318,13 @@ def run_filled(run, template: str, setters, row: int, n: int, char: str = "") ->
     return io.getvalue()
 
 
+def run_read(run, program: str, words: tuple[str, str], row: int, n: int) -> str:
+    """Run ``program`` on row ``row``'s ``n`` bits, a line ``words[bit]`` each."""
+    io = ScriptedIO("".join(words[bit] + "\n" for bit in row_bits(row, n)))
+    run(program, io)
+    return io.getvalue()
+
+
 def run_lines(run, program: str, bits: str) -> tuple[str, int]:
     """Run a grid ``program`` on ``bits``; return its output and reads."""
     io = ScriptedIO(bits)

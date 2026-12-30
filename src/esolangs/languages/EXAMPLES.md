@@ -68,7 +68,7 @@ don't edit by hand.
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
 | `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | '0' |
 | `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0\n' |
-| `intercal/intercal.txt` | INTERCAL | `0001` | `01` | embedded 01 | 'I\n' |
+| `intercal/intercal.txt` | INTERCAL | `0001` | `01` | ZERO ONE | 'I\n' |
 | `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
 | `jumpless_language/jumpless-language.txt` | Jumpless Language | `0001` | `01` | 01 | '0' |
 | `kiss/kiss.txt` | Kiss | `0001` | `01` | 01 | '0' |

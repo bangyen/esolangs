@@ -200,8 +200,9 @@ def test_actual_branch_workers_retain_the_complete_graph():
         if worker.decision.halts:
             assert model.branching_halted(worker.decision.branches.terminal)
         reached += 1
-    assert reached == 2
-    assert refused == 5
+    # Caballo; INTERCAL reads its input with WRITE IN before its first branch.
+    assert reached == 1
+    assert refused == 6
 
 
 def test_wire_steps_match_a_deterministic_proof() -> None:

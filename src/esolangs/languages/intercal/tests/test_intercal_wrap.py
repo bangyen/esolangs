@@ -22,34 +22,25 @@ from tests.support.evaluation import _evaluate
 
 def test_intercal_token_floor_and_wrapped_corpus_size() -> None:
     assert max(map(len, intercal("0110", 1).splitlines())) == 6
-    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 29527
+    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 35447
 
 
 @pytest.mark.parametrize("width", [1, 6, 40])
 @pytest.mark.parametrize("restored", [False, True])
-def test_intercal_wrapped_template_keeps_public_provenance(
+def test_intercal_wrapped_program_reads_every_row(
     width: int, *, restored: bool
 ) -> None:
     table = "0110"
-    template = esolangs.generate("INTERCAL", table, width=width)
+    program = esolangs.generate("INTERCAL", table, width=width)
     if restored:
-        template = serialization.from_json(
-            "INTERCAL", serialization.to_json("INTERCAL", template)
+        program = serialization.from_json(
+            "INTERCAL", serialization.to_json("INTERCAL", program)
         )
-    shapes = set()
     for row, expected in enumerate(table):
         bits = list(map(int, format(row, "02b")))
-        program = esolangs.Language("INTERCAL").instantiate(
-            template, bits, truth_table=table
-        )
-        shapes.add(tuple(map(len, program.source.splitlines())))
-        assert (
-            esolangs.read_answer("INTERCAL", run("INTERCAL", program).unwrap().output)
-            == expected
-        )
-    assert len(shapes) == 1
-    with pytest.raises(esolangs.TemplateError, match="is not the template"):
-        esolangs.Language("INTERCAL").instantiate(template, [0, 1], truth_table="1001")
+        stdin = esolangs.encode_inputs("INTERCAL", bits)
+        output = run("INTERCAL", program.source, stdin=stdin).unwrap().output
+        assert esolangs.read_answer("INTERCAL", output) == expected
 
 
 def _fit_width_oracle(default: str) -> int:
@@ -88,15 +79,11 @@ def test_balance_stays_within_five_percent_of_every_fit_width(seed: int) -> None
         )
         for row, expected in enumerate(table):
             bits = list(map(int, format(row, f"0{inputs}b")))
-            program = esolangs.Language("INTERCAL").instantiate(
-                balanced, bits, truth_table=table
-            )
-            answer = run("INTERCAL", program).unwrap().output
-            assert esolangs.read_answer("INTERCAL", answer) == expected
+            assert balanced.evaluate(bits).answer == expected
 
 
 @pytest.mark.parametrize(
-    ("n", "side"), [(7, 27), pytest.param(8, 33, marks=pytest.mark.medium)]
+    ("n", "side"), [(7, 30), pytest.param(8, 36, marks=pytest.mark.medium)]
 )
 def test_balance_packs_short_statements_into_shared_rows(n: int, side: int) -> None:
     """Seed n: statements start at DO/PLEASE, so a row holds several."""

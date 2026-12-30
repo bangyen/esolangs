@@ -4,10 +4,12 @@ import random
 
 import pytest
 
-from esolangs.languages.intercal.descriptor import PAIR, TEMPLATE_CHAR
-from esolangs.languages.intercal.generator import _inlined, _narrow, _words
+from esolangs.languages.intercal.descriptor import LANGUAGE
+from esolangs.languages.intercal.generator import _inlined, _read_in, _words
 from esolangs.languages.intercal.interpreter import run
-from tests.support.generator_support import run_filled
+from tests.support.generator_support import run_read
+
+WORDS = LANGUAGE.contract.alphabet
 
 
 @pytest.mark.medium
@@ -32,9 +34,9 @@ def test_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
     program = _words(table, n, kept)
     for row in range(1 << n):
         index = int("".join(f"{row:0{n}b}"[slot] for slot in kept), 2)
-        assert run_filled(
-            run, _narrow(program).source, [PAIR] * n, row, n, TEMPLATE_CHAR
-        ) == ("V\n" if table[index] == "1" else "I\n")
+        assert run_read(run, _read_in(program).source, WORDS, row, n) == (
+            "V\n" if table[index] == "1" else "I\n"
+        )
 
 
 @pytest.mark.medium
@@ -47,9 +49,9 @@ def test_shared_words_execute_every_row() -> None:
     assert program.source.count('<-"#') == 2
     assert len(program.source) < len(_words(table, n, range(n)).source)
     for row in range(1 << n):
-        assert run_filled(
-            run, _narrow(program).source, [PAIR] * n, row, n, TEMPLATE_CHAR
-        ) == ("V\n" if table[row] == "1" else "I\n")
+        assert run_read(run, _read_in(program).source, WORDS, row, n) == (
+            "V\n" if table[row] == "1" else "I\n"
+        )
 
 
 @pytest.mark.medium
@@ -73,9 +75,9 @@ def test_inlined_words_execute_every_row(n: int, kept: tuple[int, ...]) -> None:
     rows = range(1 << n) if n < 12 else random.Random(n).sample(range(1 << n), 64)
     for row in rows:
         index = int("".join(f"{row:0{n}b}"[slot] for slot in kept), 2)
-        assert run_filled(
-            run, _narrow(program).source, [PAIR] * n, row, n, TEMPLATE_CHAR
-        ) == ("V\n" if table[index] == "1" else "I\n")
+        assert run_read(run, _read_in(program).source, WORDS, row, n) == (
+            "V\n" if table[index] == "1" else "I\n"
+        )
 
 
 def test_inlined_words_need_two_masks_and_no_input_ignored_late() -> None:

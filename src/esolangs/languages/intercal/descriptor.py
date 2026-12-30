@@ -18,18 +18,17 @@ TEMPLATE_CHAR = "@"
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import BalanceRequest, GenerationRequest
-    from esolangs.generation.template import TemplateLayout
     from esolangs.registry._backend import (
         BooleanBackend,
         ConstructedLayout,
         Shape,
-        TemplateSpec,
     )
     from esolangs.registry._functions import FunctionRef
     from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
 
     return BooleanBackend(
-        entrypoint=OperationRef[GenerationRequest, TemplateLayout](
+        entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.intercal.generator", "intercal_request"
         ),
         layout=ConstructedLayout(
@@ -38,11 +37,10 @@ def _backend() -> BackendDefinition:
                 "_same_layout",
                 ("template", "plain", "_layout"),
             ),
-            balance=OperationRef[BalanceRequest, TemplateLayout](
+            balance=OperationRef[BalanceRequest, Program](
                 "esolangs.languages.intercal.generator", "intercal_balance_request"
             ),
         ),
-        template=TemplateSpec(pair=PAIR, char=TEMPLATE_CHAR),
         # Every sixteen answers are a literal, whatever they say.
         shape=Shape.LOOKUP,
     )
@@ -61,6 +59,8 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
+        # "WRITE IN (input, using digits spelled out as words)": a line a bit.
+        alphabet=("ZERO", "ONE"),
         answer_pattern=r"^(I|V)\n$",
         answer_values=("I", "V"),
         note="INTERCAL READ OUT prints #0$'a'$#1, 1 or 5: I for 0, V for 1",
