@@ -57,5 +57,5 @@ LANGUAGE = LanguageDeclaration(
         "is the colour of the cell the ant rests on, bracketed in the "
         "grid: '[.]' (black, a zero) or '[#]' (white, a one)",
     ),
-    example=Example(expected="Grid:\n . . .\n # # #\n .[.]#"),
+    example=Example(expected="Grid:\n . . . #\n # # # .\n . . #[.]\n . . . #"),
 )

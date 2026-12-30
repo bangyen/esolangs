@@ -129,12 +129,11 @@ def first_divergence(program: str) -> Divergence | None:
             min_x <= step.position[0] <= max_x and min_y <= step.position[1] <= max_y
         ):
             return Divergence(i, step.command, step.position, first.steps[i], step)
-        if step.action in ("paint_black", "paint_white"):
-            colour = 1 if step.action == "paint_white" else 0
-            if first.grid.get(step.position) != colour:
-                return Divergence(i, step.command, step.position, first.steps[i], step)
 
-    if second.landing_colour() != first.landing_colour():
+    # A pass may erase a cell and paint it again (Q, the answer, is erased at
+    # every pass start), so the grids are compared once the pass is done.
+    white = [{cell for cell, c in r.grid.items() if c} for r in (first, second)]
+    if second.landing_colour() != first.landing_colour() or white[0] != white[1]:
         return Divergence(
             length - 1,
             second.steps[-1].command,

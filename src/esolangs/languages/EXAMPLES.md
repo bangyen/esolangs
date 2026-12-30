@@ -24,7 +24,7 @@ don't edit by hand.
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `six_seven_tag/67tag.txt` | 67tag | `0001` | `01` | embedded 01 | 'Queue: 0\nPointer: 0\nSkip: 0\n' |
-| `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | 'Grid:\n . . .\n # # #\n .[.]#' |
+| `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | 'Grid:\n . . . #\n # # # .\n . . #[.]\n . . . #' |
 | `artppeice/artppeice.txt` | artppeice | `0001` | `01` | 0 1 | '0' |
 | `at_slash_quote/at-slash-quote.txt` | _@/" | `0001` | `01` | 01 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |

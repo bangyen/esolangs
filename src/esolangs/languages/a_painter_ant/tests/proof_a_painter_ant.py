@@ -41,14 +41,15 @@ def corridor_source(table: str) -> str:
 
 
 def expected_grid(table: str) -> dict[tuple[int, int], int]:
-    """The white cells the head is meant to paint: corridor and one-answers."""
+    """The white cells the head is meant to paint: walls, corridor, one-answers."""
     table = input_weights(table, len(table).bit_length() - 1)[1]
     if len(table) == 1:
         return {(0, 0): 1}
-    # Built westward from the start: cell i sits at i - end.
+    # From Q: walls at (0,1) and (0,-2), the corridor westward from (-1,-1).
     end = len(table) - 1
-    grid = {(x - end, 0): 1 for x in range(end + 1)}
-    grid.update({(x - end, 1): 1 for x in range(end + 1) if table[x] == "1"})
+    grid = {(0, 1): 1, (0, -2): 1}
+    grid.update({(x - end - 1, -1): 1 for x in range(end + 1)})
+    grid.update({(x - end - 1, 0): 1 for x in range(end + 1) if table[x] == "1"})
     return grid
 
 
@@ -81,7 +82,7 @@ def check_l1(max_n: int = 64) -> list[str]:
 
 
 def check_l2(max_n: int = 10) -> list[str]:
-    """The head paints exactly the corridor and the answers, then rests at 0."""
+    """The head paints exactly the walls, corridor and answers, then rests west."""
     rng = random.Random(7)
     lines = []
     for n in range(1, max_n + 1):
@@ -96,7 +97,8 @@ def check_l2(max_n: int = 10) -> list[str]:
             outcome = run(head, 1)
             white = {cell for cell, colour in outcome.grid.items() if colour == 1}
             assert white == set(expected_grid(table)), (n, table)
-            origin = (1 - len(input_weights(table, n)[1]), 0)
+            kept = len(input_weights(table, n)[1])
+            origin = (0, 0) if kept == 1 else (-kept, -1)
             assert outcome.position == origin, (n, table)
         lines.append(f"  n={n}: {len(tables)} tables, head exact")
     return lines
@@ -108,23 +110,23 @@ def check_l3(max_w: int = 10) -> list[str]:
     template = corridor_source("1" * (size - 1) + "0")
     head = template[: template.index(TEMPLATE_CHAR)]
     # The build ends at the corridor's west end, the origin of every walk.
-    base = run(head, 1).position[0]
+    base, row = run(head, 1).position
     for w in (1 << k for k in range(max_w)):
         for bit, spelled in ((0, "n"), (1, "N")):
             outcome = run(head + spelled + "E" * w + "SN", 1)
-            assert outcome.position == (base + (w if bit else 0), 0), (w, bit)
+            assert outcome.position == (base + (w if bit else 0), row), (w, bit)
     return [f"  w=1..{size // 2}: zero walks collapse, one walks measure exactly"]
 
 
 def phases(template: str) -> list[str]:
     """Name each template position: ``head``, ``run``, ``walk``, ``ret``, ``read``."""
-    if template.startswith("P"):
+    if template.startswith("PnS"):
         n = template.count(TEMPLATE_CHAR)
-        suffix = template[1 + 2 * n :]
+        suffix = template[3 + 2 * n :]
         assert suffix in ("", "p")
-        assert template[1 : 1 + 2 * n] == (TEMPLATE_CHAR + "S") * n
+        assert template[3 : 3 + 2 * n] == (TEMPLATE_CHAR + "S") * n
         return [
-            "head",
+            *["head"] * 3,
             *(name for _ in range(n) for name in ("run", "ret")),
             *(["read"] if suffix else []),
         ]
@@ -144,8 +146,12 @@ def phases(template: str) -> list[str]:
             out.extend(["ret", "ret"])
             i += 2
         else:
-            assert rest[i:] == "s", rest[i:]
-            out.extend(["read"] * len(rest[i:]))
+            # Drop a one onto its answer, part the two, walk to the walls, gather.
+            tail = rest[i:]
+            assert tail.startswith("Sns"), tail
+            assert tail.endswith("SEnEPss"), tail
+            assert set(tail[3:-7]) <= {"e"}, tail
+            out.extend(["read"] * len(tail))
             i = len(rest)
     assert len(out) == len(template)
     return out
