@@ -24,7 +24,7 @@ de Bruijn sequence holding each four-row word once, which the pops left count in
 
 Every route halts by running off its last command, the halt the page states
 ("thus causing the program to end"); no ``GOTO`` taken names a place past it,
-whose meaning the page leaves open (a constant's untaken setters name 5 or 6,
+whose meaning the page leaves open (a constant's untaken setters name 0 or 1,
 past the end below five inputs).  A jump to the end comes with a 1 in the register,
 so it lands on a last ``INVERT``, and the ``GOTO`` after it is not taken.
 Every route then clears the register, which holds the answer, so only the deque
@@ -32,8 +32,8 @@ differs between rows: ``GOTO k INVERT INVERT``, 21 to 24 chars.
 
 Size:
     O(n) for parity and and, O(T) for dense tables;
-    n=8 zero: 82 chars; n=10 parity: 648 chars,
-    n=10 and: 642 chars, n=10 random 1847: 3,450 chars.
+    n=8 zero: 82 chars; n=10 parity: 672 chars,
+    n=10 and: 665 chars, n=10 random 1847: 3,470 chars.
 """
 
 from collections.abc import Iterable, Sequence

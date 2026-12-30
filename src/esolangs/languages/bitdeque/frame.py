@@ -1,15 +1,17 @@
-"""An input's setter, the last digit of a ``GOTO`` operand: ``5`` for 0, ``6`` for 1.
+"""An input's setter, the last digit of a ``GOTO`` operand: ``0`` for 0, ``1`` for 1.
 
 The register is 1 before every setter that counts, so its jump is taken, and the
-digit picks the place: ``GOTO 25`` lands on command 25, ``GOTO 26`` on 26.  The
+digit picks the place: ``GOTO 20`` lands on command 20, ``GOTO 21`` on 21.  The
 zero's place holds an ``INVERT`` and the one's, next to it, the code both share,
-so a 0 runs one command more.  Places ending in 5 come ten commands apart: the
+so a 0 runs one command more.  Places ending in 0 come ten commands apart: the
 commands between a jump and its zero's place are never run, a ``POP`` each.  A
 loaded input lands at the head as itself, the last loaded first, and the register
 is 1 again.  An input nothing reads sits in a jump the register leaves untaken.
 
-The pair is a digit and the next, one of nine: 5 and 6 are the shortest over the
-122 tables of the record, 285,205 characters to 288,255 for 3 and 4.
+The pair is 0 and 1, the closest to the bits (docs/limitations.md).  It costs
+one gap: commands count from 1, so the first zero's place is 10, not 5, five
+``POP`` and a digit more, 21 characters a program (5 and 6 measured 285,205 over
+the 122 tables of fbe2131d0, 0 and 1 287,654).
 """
 
 from dataclasses import dataclass
@@ -17,7 +19,7 @@ from dataclasses import dataclass
 from esolangs.generation.template import InputSlot, TemplateToken
 
 #: The digits a setter fills, for 0 and for 1.
-PAIR = ("5", "6")
+PAIR = ("0", "1")
 
 #: The never-run command that fills the places before a zero's: the shortest.
 _GAP = "POP"
@@ -42,7 +44,7 @@ def jump(stem: str = "") -> Jump:
 def aimed(at: int) -> tuple[list[TemplateToken], int]:
     """Return the setter at command ``at`` and its gap, and the zero's place.
 
-    The zero's place is the next that ends in 5; the one's is after it.
+    The zero's place is the next that ends in 0; the one's is after it.
     """
     zero = at + 1 + (int(PAIR[0]) - at - 1) % 10
     return [jump(str(zero // 10 or "")), *[_GAP] * (zero - at - 1)], zero

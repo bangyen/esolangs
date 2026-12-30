@@ -138,7 +138,7 @@ def test_constant_tables_keep_all_slots() -> None:
                         # The deque never holds more than one bit: O(1) beside
                         # the cursor, whatever n.
                         assert written.bits <= 3 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 73_908
+    assert three_input_corpus_size("Bitdeque") == 79_242
 
 
 def test_balanced_rows_hold_equal_commands() -> None:
@@ -152,8 +152,8 @@ def test_balanced_rows_hold_equal_commands() -> None:
     language = esolangs.Language("Bitdeque")
     squarer = 0
     for n in range(1, 9):
-        # 0010: a route squarer than the shortest's grid (23 against 24).
-        extra = ["0010"] * (n == 2)
+        # 1110: a route squarer than the shortest's grid (26 against 28).
+        extra = ["1110"] * (n == 2)
         for table in [
             *(witnesses(n) if n < 7 else [benchmark(n)["select"]] * (n == 8)),
             *extra,

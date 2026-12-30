@@ -43,7 +43,7 @@ def _backend() -> BackendDefinition:
         ),
         # Space-delimited, but ``GOTO`` and its target must stay on one line; a
         # setter is the target's last digit (frame.PAIR).
-        template=TemplateSpec(pair=("5", "6")),
+        template=TemplateSpec(pair=("0", "1")),
     )
 
 
