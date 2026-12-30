@@ -14,9 +14,10 @@ table that few states answer walks their cells, four commands an input
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 22
-    chars, n=10 random 1847: 181 chars, n=13 random 1847: 1,124 chars.
-    Constants use 2n+3 cells/commands in one row, with
-    2+bl(2n+2)+bl(2n-1) written bits. Narrow requests fold within 80x25.
+    chars, n=10 random 1847: 185 chars, n=13 random 1847: 1,128 chars.
+    Constants use 2n+5 cells/commands in one row.  Narrow requests fold
+    within 80x25.  An answer prints as its character (``68*+,``), not by
+    ``.``, which adds a space.
 
 Raises:
     GeneratorCapError: more than thirteen inputs, past the 80x25 grid.
@@ -46,7 +47,8 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.befunge.descriptor import check_arity as _check_cap
 from esolangs.runtime._program import Program
 
-_END = ".@"
+#: A computed bit prints as its character, 48 more: ``.`` would add a space.
+_END = "68*+,@"
 #: A table cell is its answer's character.
 _END_CELL = ",@"
 
@@ -352,7 +354,8 @@ def _short(value: int) -> str:
 
 def _constant(inputs: int, bit: str, width: int | None) -> str:
     """Read/discard every input, print the literal, and halt within 80x25."""
-    header = "&$" * inputs + bit + _END
+    # Its character as a product, which folds where string mode would not.
+    header = "&$" * inputs + _short(ord(bit)) + _END_CELL
     if width is None or len(header) <= width:
         return header
     if width < 4 and len(header) < 25:
@@ -542,7 +545,7 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
     if "\n" in best:
         # Folded headers fit under the bound's floor (00011011: 12 to 10), and
         # the packed table's crossing is narrower (random n=9: 34 to 22); one
-        # row stays, though ``&$&$&$&$&$&.@`` has the longer side.
+        # row stays, though ``&$&$&$&$&$&68*+,@`` has the longer side.
         for width in range(8, min(80, balance_score(best)[0]) + 1):
             folds = (_lookup(*lookup, width) for lookup in lookups)
             best = min(best, *folds, key=balance_score)

@@ -33,6 +33,9 @@ Unless a language says otherwise:
   few) final values of the depots, excluding depot 0". A result that is the
   whole state is one: in Stisp, "When the call stack is empty, execution is
   complete, and the result of the execution is the current expression."
+- An answer prints with no whitespace around it unless the page's output
+  instruction adds it: Befunge prints a computed bit with `,` of 48 plus the
+  bit, not with `.`, "print a number and a space".
 - A printed answer's two values (the whole token `answer_pattern` captures,
   in output and dump modes) are the same width, with no exceptions, so the
   output's shape never reveals the answer, as with the setters. The whole
