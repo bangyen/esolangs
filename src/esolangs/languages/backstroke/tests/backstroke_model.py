@@ -2,7 +2,9 @@
 
 A blind reader's copy (2026-12-19), written from the page alone.  Two of our
 Decisions are built in: the final instruction list, first to last that is not
-``[(0)]``, is the output (the page has no I/O); and a nop is any identity
+``[(0)]`` widened to the pointer's instruction, is the output (the page has no
+I/O), on an ``Instructions:`` line with the pointer's instruction bracketed;
+and a nop is any identity
 permutation, so ``[0 (1)]`` counts as a nop for the halt, where the copy
 counted only ``[(0)]`` (the page: nops "do nothing and can be written as
 ``[(0)]``").  Framing only: instructions print with their spacing
@@ -102,10 +104,11 @@ class _M:
         self.steps += 1
 
     def span(self):
-        if not self.d:
-            return []
-        lo, hi = min(self.d), max(self.d)
-        return [self.d.get(i) for i in range(lo, hi + 1)]
+        """The texts from the first stored to the last, and the pointer's, marked."""
+        lo, hi = min([*self.d, self.pos]), max([*self.d, self.pos])
+        texts = [self.d[i][3] if i in self.d else NOP for i in range(lo, hi + 1)]
+        texts[self.pos - lo] = f"[{texts[self.pos - lo]}]"
+        return texts
 
 
 def run(source, stdin, max_steps):  # noqa: ARG001 -- Backstroke reads nothing
@@ -121,7 +124,7 @@ def run(source, stdin, max_steps):  # noqa: ARG001 -- Backstroke reads nothing
             if m.steps >= max_steps:
                 return ("cap", "")
             m.step()
-        return ("ok", " ".join(t[3] if t else NOP for t in m.span()) + "\n")
+        return ("ok", "Instructions: " + " ".join(m.span()) + "\n")
     except Exception:
         return ("err", "")
 

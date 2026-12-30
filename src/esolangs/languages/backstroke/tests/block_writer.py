@@ -8,12 +8,25 @@ has one way to get there.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 #: It swaps the second and third instruction after it.
 TRUE = "[(0) 1 3 2]"
 BLANK = "[(0)]"
+
+
+def printed_cells(dump: str) -> list[str]:
+    """The instructions an ``Instructions:`` dump lists, the pointer's mark
+    dropped and the nops at the ends trimmed."""
+    cells = [f"[{body}]" for body in re.findall(r"\[([^\[\]]*)\]", dump)]
+    while cells and cells[-1] == BLANK:
+        cells.pop()
+    while cells and cells[0] == BLANK:
+        cells.pop(0)
+    return cells
+
 
 #: What an instruction puts in each place of the block, by the place it was in.  The
 #: group of cells beside the block has negative places.

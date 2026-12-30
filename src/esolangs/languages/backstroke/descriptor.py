@@ -53,13 +53,15 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"(\[\(0\) 1\]|\[0 \(1\)\])(?: \[\(0\) 1\]| \[0 \(1\)\])*\n?\Z",
+        answer_pattern=r"(?m)^Instructions: (?:.*? )??\[?(\[\(0\) 1\]|\[0 \(1\)\])\]?"
+        r"(?: \[?(?:\[\(0\) 1\]|\[0 \(1\)\])\]?)*$",
         answer_values=("[(0) 1]", "[0 (1)]"),
-        note="The page has no I/O; the final instructions are printed at exit, "
-        "and the first of their trailing run of [(0) 1] and [0 (1)] entries "
-        "is the answer",
+        note="The page has no I/O; at exit the instructions print on the "
+        "Instructions: line, the pointer's one bracketed, and the first of "
+        "their trailing run of [(0) 1] and [0 (1)] entries is the answer",
     ),
     example=Example(
-        expected="[(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] [(0) 1] [(0) 1]\n"
+        expected="Instructions: [(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] "
+        "[[(0) 1]] [(0) 1]\n"
     ),
 )
