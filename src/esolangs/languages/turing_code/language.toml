@@ -138,4 +138,5 @@ unit = "characters"
 "11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 94 }
 
 [answer_shape]
+owed_answer_pair = "Turing Code: [1]/[2] restored on top (zeros vanish, so 0 cannot print)"
 answer_width = "\"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", as a bracketed list, so an all-zero tape prints [] and is the only print narrower than three characters, one value; every other one-cell tape prints three, so three is the least equal width. The answers are [3] and [4], not [1] and [2], because inputs are the cells 1 and 2 and the constant route's C erases them by reading 1 and 2, so an answer of 1 or 2 would be erased; [3] and [4] are the least nonzero pair clear of the inputs, the same width (2026-12-29: [1]/[2] built and dropped, +6 chars on the constant tables for no narrower answer)."

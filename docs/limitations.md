@@ -53,6 +53,13 @@ Unless a language says otherwise:
 - Minimal answers: the answer pair is the shortest equal-width pair the
   page's output can print. A value wider than one character records why no
   shorter pair works (`[answer_shape] answer_width`).
+- Answer tiebreak: among the pairs of that least width, the one closest to
+  0/1 -- 0/1 itself where the page's output can print it, else the smallest
+  values, the false answer the smaller (`[1]`/`[2]`, `I`/`V`), so the answer
+  reads as the bit; negate in code, never in the reading. Values that are page
+  symbols (`.`/`#`) stay as the page writes them. Any pair but 0/1 records why
+  each smaller pair fails, or for symbols which one is true and why
+  (`[answer_shape] answer_pair`).
   `tests/api/test_answer_shape.py` runs every row of every program at
   n <= 3 and of the twelve benchmark tables at n = 5, and requires each
   record exactly where its rule fails.

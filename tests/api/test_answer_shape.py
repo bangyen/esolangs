@@ -5,9 +5,11 @@ but the answer ends the same on every row. A language that cannot (a
 reversible run is injective on states) records why in ``language.toml``
 ``[answer_shape] final_dumps``. An answer value wider than one character
 records in ``[answer_shape] answer_width`` why no shorter equal-width pair
-works. A record is required exactly where the rule fails, so a stale one
-fails too; ``owed_final_dumps`` or ``owed_answer_width`` names the job that
-owes a fix, a strict xfail.
+works. Among the pairs of that width the answer is 0/1 where the page can print
+it, else the smallest values, false the smaller: any other pair records why in
+``[answer_shape] answer_pair`` (for page symbols, which one is true). A record
+is required exactly where its rule fails, so a stale one fails too; an
+``owed_<key>`` line names the job that owes a fix, a strict xfail.
 """
 
 import contextlib
@@ -138,3 +140,44 @@ def test_the_census_refuses_a_second_output_for_one_answer(
     )
     assert mixed_programs(monkeypatch, proved, two)
     assert mixed_programs(monkeypatch, REFERENCE, two) == []
+
+
+#: One-character Roman numerals, read as numbers (INTERCAL's READ OUT).
+_ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+
+
+def _number(value: str) -> int | None:
+    """A numeric answer's value, brackets dropped; None for page symbols."""
+    text = value.strip("[]")
+    if text.isdigit():
+        return int(text)
+    return _ROMAN.get(text)
+
+
+def _pair_problem(pair: tuple[str, str], reason: str | None) -> str | None:
+    """Why ``(false, true)`` breaks the tiebreak, or None."""
+    false, true = map(_number, pair)
+    if false is not None and true is not None and not false < true:
+        return f"{pair}: false must be the smaller value"
+    if (pair != ("0", "1")) != (reason is not None):
+        return f"{pair}: a record exactly where the pair is not 0/1, got {reason!r}"
+    return None
+
+
+@pytest.mark.parametrize("name", _params("answer_pair"))
+def test_the_answer_pair_reads_as_the_bit(name: str) -> None:
+    """0/1, else the smallest values with false the smaller, else page symbols."""
+    pair = tuple(LANGUAGES[name].contract.answer_values)
+    assert _pair_problem(pair, _record(name, "answer_pair")) is None, name
+
+
+def test_the_tiebreak_refuses_an_inverted_or_unexplained_pair() -> None:
+    """Positive control: an inverted pair fails with or without a record, and a
+    pair other than 0/1 fails without one."""
+    assert _pair_problem(("1", "0"), None)
+    assert _pair_problem(("[2]", "[1]"), "why")
+    assert _pair_problem(("V", "I"), "why")
+    assert _pair_problem(("[1]", "[2]"), None)
+    assert _pair_problem(("0", "1"), "why")
+    assert _pair_problem(("0", "1"), None) is None
+    assert _pair_problem((".", "#"), "white is painted") is None

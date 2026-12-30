@@ -158,4 +158,5 @@ folds_without_tree = true
 open = "balanced area T**1.49 from n=12 to 14 (mean of two random tables 127,458 to 1,010,026, the shipped thirds route at both; the same before the ground route), 2026-12-29: not yet traced"
 
 [answer_shape]
+owed_answer_pair = "group 2: 0/F to 0/1, or why each smaller pair fails"
 owed_final_dumps = "group 2"

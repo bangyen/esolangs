@@ -132,5 +132,6 @@ unit = "characters"
 "11111110" = { commands_by_row = { "0" = 52, "1" = 62, "2" = 75, "3" = 85, "4" = 62, "5" = 72, "6" = 85, "7" = 89 }, source_units = 67 }
 
 [answer_shape]
+answer_pair = "Page symbols, not numbers: the dump is the page's queue notation, read at the start queue's front. True is an empty front queue, [], and false a front queue that holds a queue, [[; the two differ in one bracket of the same width."
 owed_final_dumps = "group 3"
 owed_answer_width = "group 3"
