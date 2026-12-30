@@ -20,8 +20,9 @@ moves it 1.  Inputs are queue items, 0 or 4, at odd positions.
 - The zeros the weights copied shift the pointer by a multiple of 12, so the
   entry e, at 2 mod 12, is read alone at 4.  Every other even value is 4 at
   10 mod 12 and 0 at 0, 4, 6 and 8: there e = 4 repeats as ``0 0 0 0 4`` at
-  each lap boundary and e = 5 as ``1 0 0 0 4``, one width for both answers,
-  reading only those classes, never an entry or an odd value.  The program's
+  each lap boundary and e = 5 as ``1 0 0 0 4``, so the answer is the front,
+  0 or 1, and nothing else in the queue varies; the program reads only
+  those classes, never an entry or an odd value.  The program's
   length is a multiple of 12.
 
 A nonzero front never stands on the last value, and the queue never

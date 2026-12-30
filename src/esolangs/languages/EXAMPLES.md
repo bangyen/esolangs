@@ -160,7 +160,7 @@ don't edit by hand.
 - **stackflow** -- The page has no input; the inputs are symbols on input stacks and the answer is pushed onto the output stack, which prints it
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rewrites never overlap and read one line at a time, so every order gives the same answer
-- **trill-gag** -- Trill Gag has no I/O: inputs are queue items and the answer is the queue at a repeated lap boundary, on its Queue: line, 0 0 0 0 4 (false) or 1 0 0 0 4 (true)
+- **trill-gag** -- Trill Gag has no I/O: inputs are queue items and the queue at a repeated lap boundary is 0 0 0 0 4 or 1 0 0 0 4 on its Queue: line; the answer is its front, 0 (false) or 1 (true)
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [4] for one, [3] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
 - **unary** -- Halt means 0, a fixed cycle means 1.
 - **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints on its Tape: line, and the answer is the bracketed cell under the pointer
