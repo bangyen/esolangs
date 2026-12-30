@@ -108,7 +108,7 @@ don't edit by hand.
 | `trill_gag/trill-gag.txt` | Trill Gag | `0001` | `01` | embedded 01 | 'Queue: 0 0 0 0 4' |
 | `trml/trml.txt` | Trml | `0001` | `01` | embedded 01 | '0' |
 | `tubes/tubes.txt` | Tubes | `0001` | `01` | 0 1 | '0' |
-| `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[3]' |
+| `turing_code/turing-code.txt` | Turing Code | `0001` | `01` | embedded 01 | '[1]' |
 | `unary/unary.txt.gz` | Unary | `0101` | `10` | 10 | not the answer -- see note |
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
@@ -161,7 +161,7 @@ don't edit by hand.
 - **stisp** -- Stisp has no input or output: each input is the atom 0 or 1 in the template, and the result printed at halt is the answer atom
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rewrites never overlap and read one line at a time, so every order gives the same answer
 - **trill-gag** -- Trill Gag has no I/O: inputs are queue items and the queue at a repeated lap boundary is 0 0 0 0 4 or 1 0 0 0 4 on its Queue: line; the answer is its front, 0 (false) or 1 (true)
-- **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [4] for one, [3] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
+- **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [2] for one, [1] for zero: both nonzero, as the printed tape drops blank ends, and one width, as the inputs are
 - **unary** -- Halt means 0, a fixed cycle means 1.
 - **vertical-bar** -- | has no output and no halt: at a repeated configuration the tape prints on its Tape: line, and the answer is the bracketed cell under the pointer
 - **vines** -- Vines reports only through its memory plane, printed at the halt on the Memory: line one hex digit a cell; the answer is the last cell

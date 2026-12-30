@@ -5,9 +5,10 @@ the end ``"e"``.  ``R`` reads and erases the leftmost unread input; ``P``
 or ``Q`` carries its bit right past the marker into ``K`` (bit 0) or
 ``D`` (bit 1), which sweep the table to ``"e"``; ``B`` and ``W`` walk back
 to the next input.  When ``R`` meets the marker, ``C`` erases the marker
-and the end and writes 3 over a surviving false or 4 over a true, so the
-tape prints ``[3]`` or ``[4]``: every route's answers, nonzero since the
-printed tape drops its blank ends, and one width so its shape tells nothing.
+and the end and writes 1 over a surviving false or 2 over a true, so the
+tape prints ``[1]`` or ``[2]``: every route's answers, the least nonzero
+pair, since the printed tape drops its blank ends, and one width so its
+shape tells nothing.
 
 A cell holds one block of ``2^d`` rows, numbered by hash-consed content:
 the first d inputs decode it, ``K`` keeping the half where that input is
@@ -34,6 +35,10 @@ Size:
     n=10 random 1847: 1,379 chars, n=16 random 1847: 36,319 chars.
 
 Decisions:
+    The answers are the least nonzero cells, 1 and 2 (minimal answers,
+    docs/limitations.md).  A constant table pays 6 characters for it: its
+    ``C`` erases the inputs by reading 1 and 2, so it writes the answer on
+    the blank after them by a rule rather than finding it on the tape.
     The screen's forward decision graph (n+1 steps) measured 9,554 chars
     at n=10 and its string table swept per input 4,572; size comes first.
     Blocks decode in their own levels ([ablations.blocks_20261129]).
@@ -66,9 +71,9 @@ _MARK, _END = '""', '"e"'
 #: Before an inessential input; only the input-side states see it.
 _SKIP = 3
 _TRUE = 1
-#: The cells the halted tape keeps for a 0 and a 1: nonzero, so the dump
-#: never drops them, and one digit each, so its shape is the same.
-_ANSWER = (3, 4)
+#: The cells the halted tape keeps for a 0 and a 1: the least nonzero
+#: pair, so the dump never drops them, one digit each.
+_ANSWER = (1, 2)
 
 
 class _Blocks:
@@ -192,12 +197,13 @@ def _depth(m: int) -> int:
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (constant := constant_output(truth_table)) is not None:
-        # ``C`` erases the inputs and halts on the answer after them, which no
-        # rule reads.  Dropping the two optional newlines pays for that cell,
-        # so a constant 0 is no longer than when it printed ``[]``.
-        erase = [_rule(1, 0, "R", "C"), _rule(2, 0, "R", "C")]
-        tail = f"{_ANSWER[int(constant)]}]set state C\n" + _state("C", erase)
-        inputs = [*(_INPUT, ",") * n]
+        # ``C`` erases the inputs and writes the answer on the blank after
+        # them: an answer cell on the tape would be a 1 or a 2 that ``C``
+        # erases as an input.  The two optional newlines are dropped.
+        answer = _rule(0, _ANSWER[int(constant)], "Z", "H")
+        erase = [_rule(1, 0, "R", "C"), _rule(2, 0, "R", "C"), answer]
+        tail = "]set state C\n" + _state("C", erase)
+        inputs = [*(_INPUT, ",") * n][:-1]
         head = _HEAD.replace("\n", "")
         return layout_fragments([head, *inputs, tail], char=TEMPLATE_CHAR)
     reads = readings(truth_table, n)
@@ -234,7 +240,7 @@ def _table_first(truth_table: str, used: list[int], n: int) -> TemplateLayout:
     inputs (``""``) and the table and erases the input it meets; ``K`` or
     ``D`` sweeps left and turns on the blank 0 left of the tape.  ``B``
     meeting the blank after the last input enters ``C``, which cleans
-    leftward, writing 3 or 4 over the surviving row, and halts where no rule
+    leftward, writing 1 or 2 over the surviving row, and halts where no rule
     matches.  So there is no marker, no end cell and no ``R``, ``P``, ``Q``
     or ``W``; numbers start at 3, past the inputs' 1 and 2, or at 4 past the
     skip cell.
@@ -312,7 +318,7 @@ def _names() -> Iterator[str]:
 def _walk(rows: str) -> str | None:
     """Return the tape's end and a machine over the inputs, None past its cap.
 
-    A state erases an input and moves on; the last writes its answer, 3 or 4,
+    A state erases an input and moves on; the last writes its answer, 1 or 2,
     on the marker.
     """
     if (found := machine(rows)) is None:

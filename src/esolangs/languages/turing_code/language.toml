@@ -6,7 +6,7 @@ backlinks = 0
 admitted = 2026-11-29T23:00:00+00:00
 
 [catalogue]
-folding_constant_local = "_layout"  # a constant table erases its inputs and halts
+folding_constant_local = "_layout"  # a constant table erases its inputs and writes its answer
 
 [ablations]
 version = 1
@@ -33,7 +33,7 @@ rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-27
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
-notes = "A replay until 2026-12-29, against 637 chars without table first at 53c77c8cbd21bb8c161cad2151e0e6b25ba21daf; that revision prints [] and [1], which the [3] and [4] reading refuses, so the figure stands measured. A candidate puts the table first and the inputs after it. The head starts on the table; B walks right over erased inputs and the table and erases the input it meets, K or D sweeps left and turns on the blank left of the tape, and B meeting the blank after the last input enters C, which cleans leftward and halts where no rule matches. Erased cells are empty strings, so the marker, the end cell and the states R, P, Q and W go. 0.873 on the 48 random tables at n=8, all shorter; 0.972 on the 12 benchmark tables; none longer at n=5 to 14, and n=10 to 14 unchanged. One decode rule writing the wrong half breaks 34 of 256 rows; the true row's keep skipping the parity toggle breaks 217."
+notes = "A replay until 2026-12-29, against 637 chars without table first at 53c77c8cbd21bb8c161cad2151e0e6b25ba21daf; that revision prints [] and [1], which the [3] and [4] reading of that day refused, so the figure stands measured. A candidate puts the table first and the inputs after it. The head starts on the table; B walks right over erased inputs and the table and erases the input it meets, K or D sweeps left and turns on the blank left of the tape, and B meeting the blank after the last input enters C, which cleans leftward and halts where no rule matches. Erased cells are empty strings, so the marker, the end cell and the states R, P, Q and W go. 0.873 on the 48 random tables at n=8, all shorter; 0.972 on the 12 benchmark tables; none longer at n=5 to 14, and n=10 to 14 unchanged. One decode rule writing the wrong half breaks 34 of 256 rows; the true row's keep skipping the parity toggle breaks 217."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -138,5 +138,5 @@ unit = "characters"
 "11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 94 }
 
 [answer_shape]
-owed_answer_pair = "Turing Code: [1]/[2] restored on top (zeros vanish, so 0 cannot print)"
-answer_width = "\"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", as a bracketed list, so an all-zero tape prints [] and is the only print narrower than three characters, one value; every other one-cell tape prints three, so three is the least equal width. The answers are [3] and [4], not [1] and [2], because inputs are the cells 1 and 2 and the constant route's C erases them by reading 1 and 2, so an answer of 1 or 2 would be erased; [3] and [4] are the least nonzero pair clear of the inputs, the same width (2026-12-29: [1]/[2] built and dropped, +6 chars on the constant tables for no narrower answer)."
+answer_pair = "Not 0/1: \"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", so a 0 answer cell vanishes and the tape prints [], narrower than any one-cell tape; the least equal-width pair is the two smallest nonzero one-cell tapes, [1] for false and [2] for true."
+answer_width = "\"After halting, the entire tape is printed, with leading and trailing zeros (the number 0) removed\", as a bracketed list, so an all-zero tape prints [] and is the only print narrower than three characters, one value; the least equal-width pair is two one-cell tapes of the least nonzero numbers, [1] and [2]."

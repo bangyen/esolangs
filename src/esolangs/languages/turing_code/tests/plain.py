@@ -2,8 +2,8 @@
 
 ``R`` erases the leftmost input, ``P`` or ``Q`` carries its bit to the table,
 and ``K`` keeps the live cells at even places or ``D`` those at odd ones, so the
-cells run in bit-reversed row order.  A true is 1 and a false 2; ``C`` writes 3
-over a false that is left and 4 over a true.
+cells run in bit-reversed row order.  A true is 1 and a false 2; ``C`` writes 1
+over a false that is left and 2 over a true.
 """
 
 from esolangs.languages.turing_code.descriptor import TEMPLATE_CHAR
@@ -16,7 +16,7 @@ K{2,2,R,D|1,1,R,D|0,0,R,K|"e","e",L,B}
 D{2,0,R,K|1,0,R,K|0,0,R,D|"e","e",L,B}
 B{0,0,L,B|2,2,L,B|1,1,L,B|"","",L,W}
 W{1,1,L,W|2,2,L,W|0,0,R,R}
-C{0,0,R,C|2,3,R,C|1,4,R,C|"e",0,Z,H}
+C{0,0,R,C|2,1,R,C|1,2,R,C|"e",0,Z,H}
 """
 
 
