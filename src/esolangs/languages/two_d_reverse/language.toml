@@ -156,4 +156,4 @@ unit = "cells"
 "11111110" = { commands_by_row = { "0" = 36, "1" = 48, "2" = 48, "3" = 60, "4" = 48, "5" = 60, "6" = 60, "7" = 72 }, source_units = 37 }
 
 [answer_shape]
-owed_final_dumps = "unassigned: a cleanup or a proof; setters are program text"
+owed_final_dumps = "job G5b: a carrier track or per-halt cleanups, or the G5 commits (scratch/g5-hold) as they stand"
