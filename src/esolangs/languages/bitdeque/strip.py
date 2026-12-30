@@ -12,14 +12,14 @@ sequence, whatever the table.
 """
 
 from esolangs.generation.projection import read_at
-from esolangs.generation.template import InputSlot, TemplateToken
+from esolangs.generation.template import TemplateToken
 from esolangs.languages.bitdeque.bank import _Code, _end_at_last_invert, _rows
 
 #: Inputs that count the row in a word; words of two rows are never shorter.
 _WORD = 2
 
 
-def strip(table: str, kept: list[int], setter: InputSlot) -> list[TemplateToken] | None:
+def strip(table: str, kept: list[int]) -> list[TemplateToken] | None:
     """Return the strip of four rows a jump, or None where inputs are too few.
 
     ``kept`` are the inputs the table is read at.  The first two of them count the
@@ -35,7 +35,7 @@ def strip(table: str, kept: list[int], setter: InputSlot) -> list[TemplateToken]
     jumps = 1 << picks
     rows_a_word = 1 << word
     sequence = debruijn(rows_a_word)
-    code = _Code(setter)
+    code = _Code()
     code.add("INVERT >load")
     # The answer 1, which the strip's ones jump to.
     code.mark(">one")
@@ -49,8 +49,14 @@ def strip(table: str, kept: list[int], setter: InputSlot) -> list[TemplateToken]
     entry = 1 + len(code.out)
     code.out += [""] * (2 * jumps)
     code.mark(">load")
-    _load(code, kept, n, word, low)
-    _tree(code, high, 0, low, entry)
+    if (root := _load(code, kept, n, word, low, rooted=high > 1)) is None:
+        _tree(code, high, 0, low, entry)
+    else:
+        code.root(
+            root,
+            lambda: _tree(code, high - 1, 1 << high - 1, low, entry),
+            lambda: _tree(code, high - 1, 0, low, entry),
+        )
     _end_at_last_invert(code)
 
     index = _rows(code.reads, len(kept))
@@ -88,12 +94,20 @@ def debruijn(order: int) -> str:
     return cyclic + cyclic[: order - 1]
 
 
-def _load(code: _Code, kept: list[int], n: int, word: int, low: int) -> None:
-    """Put the bottom 1, the row's zeros, a 1, the count's zeros, then the rest."""
+def _load(
+    code: _Code, kept: list[int], n: int, word: int, low: int, *, rooted: bool
+) -> int | None:
+    """Put the bottom 1, the row's zeros, a 1, the count's zeros, then the rest.
+
+    Where ``rooted`` and the last input is the tree's, its setter is the tree's
+    root: return its choice, unread.
+    """
     # The register is 1 after the first jump.
     code.add("PUSH")
     done = 0
     for position in range(n):
+        if rooted and position == n - 1 and position in kept:
+            return 2 << done
         if position not in kept:
             code.drop()
             continue
@@ -112,6 +126,7 @@ def _load(code: _Code, kept: list[int], n: int, word: int, low: int) -> None:
         if done == word:
             # The 1 that makes a jump in the run land in the strip.
             code.add("PUSH")
+    return None
 
 
 def _tree(code: _Code, height: int, at: int, low: int, entry: int) -> None:

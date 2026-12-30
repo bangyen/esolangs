@@ -1,38 +1,75 @@
-"""An input's setter, ``INVERT`` for 0 and ``INJECT`` for 1, and the jump after it.
+"""An input's setter, the last digit of a ``GOTO`` operand: ``5`` for 0, ``6`` for 1.
 
-The register is 1 before every setter.  ``INJECT`` puts that 1 at the head, so
-the ``GOTO`` after it is taken; ``INVERT`` clears the register, so the ``GOTO``
-falls through to what a 0 runs.  A loaded input lands at the head as itself, the
-last loaded first, and the register is 1 again.
+The register is 1 before every setter that counts, so its jump is taken, and the
+digit picks the place: ``GOTO 25`` lands on command 25, ``GOTO 26`` on 26.  The
+zero's place holds an ``INVERT`` and the one's, next to it, the code both share,
+so a 0 runs one command more.  Places ending in 5 come ten commands apart: the
+commands between a jump and its zero's place are never run, a ``POP`` each.  A
+loaded input lands at the head as itself, the last loaded first, and the register
+is 1 again.  An input nothing reads sits in a jump the register leaves untaken.
+
+The pair is a digit and the next, one of nine: 5 and 6 are the shortest over the
+122 tables of the record, 285,205 characters to 288,255 for 3 and 4.
 """
+
+from dataclasses import dataclass
 
 from esolangs.generation.template import InputSlot, TemplateToken
 
+#: The digits a setter fills, for 0 and for 1.
+PAIR = ("5", "6")
 
-def loaded(setter: InputSlot, at: int, *, restore: bool = True) -> list[TemplateToken]:
+#: The never-run command that fills the places before a zero's: the shortest.
+_GAP = "POP"
+
+
+@dataclass(frozen=True, slots=True)
+class Jump(InputSlot):
+    """``GOTO`` whose operand ends in an input's digit: ``stem`` is the rest."""
+
+    stem: str = ""
+
+    def __len__(self) -> int:
+        """Return the command's width, ``GOTO``, a blank and the operand."""
+        return len("GOTO ") + len(self.stem) + self.width
+
+
+def jump(stem: str = "") -> Jump:
+    """Return the setter of an operand that starts with ``stem``."""
+    return Jump(len(PAIR[0]), PAIR, stem)
+
+
+def aimed(at: int) -> tuple[list[TemplateToken], int]:
+    """Return the setter at command ``at`` and its gap, and the zero's place.
+
+    The zero's place is the next that ends in 5; the one's is after it.
+    """
+    zero = at + 1 + (int(PAIR[0]) - at - 1) % 10
+    return [jump(str(zero // 10 or "")), *[_GAP] * (zero - at - 1)], zero
+
+
+def loaded(at: int, *, restore: bool = True, kept: bool = False) -> list[TemplateToken]:
     """Return the load of the input whose setter is command ``at``, counted from 1.
 
-    A 0 falls through to an ``INJECT`` of the 0 and an ``INVERT`` back to 1.
-    Without ``restore`` the register holds the input after it, for a pop next.
+    A 0 inverts the register first, so the ``INJECT`` both share stores the input.
+    ``restore`` sets the register back to 1: a 1 jumps past the ``INVERT`` a 0
+    runs, or, where ``kept``, a ``POP`` takes the 1 kept at the tail and a
+    ``PUSH`` puts it back.  Without either the register holds the input.
     """
-    zero = ["INJECT", "INVERT"] if restore else ["INJECT"]
-    return [setter, f"GOTO {at + 2 + len(zero)}", *zero]
+    setter, zero = aimed(at)
+    back = (["POP", "PUSH"] if kept else [f"GOTO {zero + 4}", "INVERT"]) * restore
+    return [*setter, "INVERT", "INJECT", *back]
 
 
-def dropped(setter: InputSlot, at: int) -> list[TemplateToken]:
-    """Return an ignored input's setter: the deque as it was and the register 1.
+def dropped() -> list[TemplateToken]:
+    """Return an ignored input's setter, a jump the register leaves untaken."""
+    return ["INVERT", jump(), "INVERT"]
 
-    A 1 jumps to an ``EJECT`` of the 1 it put; a 0 is inverted back and jumps
-    past it.
+
+def taken(at: int, zero: list[str]) -> list[TemplateToken]:
+    """Return the setter at command ``at`` and ``zero``, which runs where it is 0.
+
+    ``zero`` starts with the register 0 and ends with it 1; a 1 jumps past it.
     """
-    return [setter, f"GOTO {at + 4}", "INVERT", f"GOTO {at + 5}", "EJECT"]
-
-
-def taken(setter: InputSlot, at: int, zero: list[str]) -> list[TemplateToken]:
-    """Return the setter and ``zero``, which runs where the input is 0.
-
-    ``zero`` starts with the register 0, pops nothing and ends with a 1, which
-    it injects; a 1's setter jumps to the ``EJECT`` that takes either 1 back.
-    The deque is as ``zero`` left it and the register 1.
-    """
-    return [setter, f"GOTO {at + 3 + len(zero)}", *zero, "INJECT", "EJECT"]
+    setter, place = aimed(at)
+    return [*setter, "INVERT", f"GOTO {place + 2 + len(zero)}", *zero]

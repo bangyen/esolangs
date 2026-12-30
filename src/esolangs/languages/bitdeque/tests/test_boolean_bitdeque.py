@@ -1,18 +1,16 @@
 """bitdeque generator tests."""
 
 import random
-from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs import run as execute
 from esolangs._bindings import TEMPLATE_CHAR, runs
-from esolangs.generation.template import layout_tokens
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.bitdeque.bank import bank
 from esolangs.languages.bitdeque.divided import divided
-from esolangs.languages.bitdeque.generator import _SETTER, BITDEQUE_PAIR
+from esolangs.languages.bitdeque.generator import BITDEQUE_PAIR, _line
 from esolangs.languages.bitdeque.strip import debruijn, strip
 from esolangs.languages.bitdeque.tests import deque_of
 from esolangs.runtime.io import ScriptedIO
@@ -58,16 +56,17 @@ class TestParameterizedBitdeque:
             assert "{X" not in template
             setters = (BITDEQUE_PAIR,) * n
             spans = runs(template, "$", setters)
-            assert [end - start for start, end in spans] == [6] * n
+            assert [end - start for start, end in spans] == [1] * n
 
     def test_inputs_land_at_the_head_as_themselves(self) -> None:
         """The register is 1 before each setter, so the load stores no complement."""
         from esolangs.languages.bitdeque import generator as generators
         from esolangs.languages.bitdeque.interpreter import _prepare_source, run
 
-        template = layout_tokens(generators._tree("0101")).source
+        template = _line(generators._tree("0101")).source
+        size = len(generators._load(2))
         for bits in ([0, 1], [1, 0], [1, 1]):
-            load = " ".join(_prepare_source(self.instantiate(template, bits))[:8])
+            load = " ".join(_prepare_source(self.instantiate(template, bits))[:size])
             io = ScriptedIO()
             run(load, io)
             assert deque_of(io.getvalue()) == f"{bits[1]} {bits[0]}"
@@ -79,12 +78,16 @@ class TestParameterizedBitdeque:
         from esolangs.languages.bitdeque import generator as generators
 
         assert_analysis_complement("Bitdeque", "decision_layers")
-        slot = TEMPLATE_CHAR * 6
-        assert generators.bitdeque("0000").split() == [slot, "EJECT"] * 2 + ["PUSH"]
-        assert generators.bitdeque("0001").endswith(" INVERT PUSH INVERT")
-        with patch.object(generators, "machine", return_value=None):
-            for table in ("0011", "01101001"):
-                assert generators.bitdeque(table).split().count("PUSH") == 2
+        assert generators.bitdeque("0000").split() == ["GOTO", TEMPLATE_CHAR] * 2 + [
+            "PUSH"
+        ]
+        tree = generators._line(generators._tree("0001")).source
+        assert tree.endswith(" INVERT PUSH INVERT")
+        for table in ("0011", "01101001"):
+            n = len(table).bit_length() - 1
+            # The load pushes the kept 1 and puts it back after each input.
+            leaves = generators._tree(table)[len(generators._load(n)) :]
+            assert leaves.count("PUSH") == 2
 
 
 @pytest.mark.medium
@@ -97,10 +100,10 @@ def test_constant_tables_keep_all_slots() -> None:
                 table = bit * (1 << n)
                 template = esolangs.generate("Bitdeque", table, **options)
                 sizes = [len(zero) for zero, _one in template.bindings.setters]
-                assert sizes == [6] * n
+                assert sizes == [1] * n
                 assert template.source.count(TEMPLATE_CHAR) == sum(sizes)
                 if not options:
-                    assert len(template.source) == 13 * n + 4 + 7 * int(bit)
+                    assert len(template.source) == 7 * n + 4 + 7 * int(bit)
                 rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
                 for row in rows:
                     inputs = list(map(int, format(row, f"0{n}b")))
@@ -123,12 +126,12 @@ def test_constant_tables_keep_all_slots() -> None:
                     written.sample(machine.workspace_snapshot())
                     assert deque_of(io.getvalue()) == bit
                     if not options:
-                        assert steps + 1 == 2 * n + 2 + int(bit)
-                        cursor = 2 * n + 1 + int(bit)
+                        assert steps + 1 == n + 2 + int(bit)
+                        cursor = n + 1 + int(bit)
                         # The deque never holds more than one bit: O(1) beside
                         # the cursor, whatever n.
                         assert written.bits <= 3 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 54_726
+    assert three_input_corpus_size("Bitdeque") == 68_278
 
 
 def test_balanced_rows_hold_equal_commands() -> None:
@@ -167,9 +170,14 @@ def test_width_lays_whole_commands_in_columns() -> None:
     source = esolangs.generate("Bitdeque", "0001", width=23).source
     rows = source.split("\n")
     assert max(map(len, rows)) <= 23
-    filled = source.replace(TEMPLATE_CHAR * 6, "INVERT")
+    filled = source.replace(TEMPLATE_CHAR, BITDEQUE_PAIR[0])
     assert {len(_prepare_source(row)) for row in filled.split("\n")[:-1]} == {3}
-    assert all(word == TEMPLATE_CHAR * 6 for word in source.split() if "$" in word)
+    words = source.split()
+    for at, word in enumerate(words):
+        if TEMPLATE_CHAR in word:
+            assert word.rstrip(TEMPLATE_CHAR).isdigit() or word == TEMPLATE_CHAR
+            assert word.endswith(TEMPLATE_CHAR)
+            assert words[at - 1] == "GOTO"
 
 
 @pytest.mark.medium
@@ -196,16 +204,16 @@ def test_a_jump_lands_on_the_number_of_its_word(
         )
         for row in range(1 << n)
     )
-    tokens = bank(table, kept, word, _SETTER)
+    tokens = bank(table, kept, word)
     assert tokens is not None
-    parts = layout_tokens(tokens).source.split("$" * 6)
+    parts = _line(tokens).source.split(TEMPLATE_CHAR)
     assert len(parts) == n + 1
     for row, expected in enumerate(table):
         bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
         source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
         assert deque_of(execute("Bitdeque", source).unwrap().output) == expected
     # The register is unknown where no tree pops it.
-    assert bank("01" * 8, [0, 1, 2, 3], 2, _SETTER) is None
+    assert bank("01" * 8, [0, 1, 2, 3], 2) is None
 
 
 @pytest.mark.medium
@@ -220,9 +228,9 @@ def test_ten_rows_a_word_divide_the_count() -> None:
         )
         for row in range(1 << n)
     )
-    tokens = divided(table, kept, _SETTER)
+    tokens = divided(table, kept)
     assert tokens is not None
-    parts = layout_tokens(tokens).source.split("$" * 6)
+    parts = _line(tokens).source.split(TEMPLATE_CHAR)
     # The divided inputs take each of their 128 values once, the others drawn apart.
     others = random.Random(n + 1)
     for count in range(128):
@@ -232,7 +240,7 @@ def test_ten_rows_a_word_divide_the_count() -> None:
         bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
         source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
         assert deque_of(execute("Bitdeque", source).unwrap().output) == table[row]
-    assert divided("01" * 256, list(range(9)), _SETTER) is None
+    assert divided("01" * 256, list(range(9))) is None
 
 
 @pytest.mark.medium
@@ -257,15 +265,15 @@ def test_a_jump_lands_on_the_window_of_its_word(n: int, kept: list[int]) -> None
         )
         for row in range(1 << n)
     )
-    tokens = strip(table, kept, _SETTER)
+    tokens = strip(table, kept)
     assert tokens is not None
-    parts = layout_tokens(tokens).source.split("$" * 6)
+    parts = _line(tokens).source.split(TEMPLATE_CHAR)
     assert len(parts) == n + 1
     for row, expected in enumerate(table):
         bits = [BITDEQUE_PAIR[int(bit)] for bit in f"{row:0{n}b}"]
         source = parts[0] + "".join(map(str.__add__, bits, parts[1:]))
         assert deque_of(execute("Bitdeque", source).unwrap().output) == expected
-    assert strip("01" * 8, [0, 1, 2, 3], _SETTER) is None
+    assert strip("01" * 8, [0, 1, 2, 3]) is None
 
 
 def test_the_strip_holds_every_word_once() -> None:
@@ -291,18 +299,13 @@ def _routes_of_every_kind() -> list[tuple[str, str, tuple[str, str]]]:
     built = [
         ("tree", generators._tree(six)),
         ("both ends", generators._tree(six, reading=generators._ends(6))),
-        ("walk", walk(found, 5, _SETTER)),
-        ("ten-row words", divided(ten, list(range(10)), _SETTER)),
-        *(
-            (f"bank {word}", bank(six, list(range(6)), word, _SETTER))
-            for word in (2, 3)
-        ),
-        ("strip", strip(six, list(range(6)), _SETTER)),
+        ("walk", walk(found, 5)),
+        ("ten-row words", divided(ten, list(range(10)))),
+        *((f"bank {word}", bank(six, list(range(6)), word)) for word in (2, 3)),
+        ("strip", strip(six, list(range(6)))),
     ]
     pairs = [
-        (name, layout_tokens(tokens).source, BITDEQUE_PAIR)
-        for name, tokens in built
-        if tokens
+        (name, _line(tokens).source, BITDEQUE_PAIR) for name, tokens in built if tokens
     ]
     assert len(pairs) == len(built)
     return [*pairs, ("plain", plain(six), BITDEQUE_PAIR)]

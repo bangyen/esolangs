@@ -41,8 +41,9 @@ def _backend() -> BackendDefinition:
                 "esolangs.languages.bitdeque.generator", "bitdeque_balance_request"
             ),
         ),
-        # Space-delimited, but ``GOTO`` and its target must stay on one line.
-        template=TemplateSpec(pair=("INVERT", "INJECT")),
+        # Space-delimited, but ``GOTO`` and its target must stay on one line; a
+        # setter is the target's last digit (frame.PAIR).
+        template=TemplateSpec(pair=("5", "6")),
     )
 
 

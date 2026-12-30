@@ -1,8 +1,9 @@
 """The simplest Bitdeque generator: a full decision tree of jumps.
 
-The register is set to 1, and each input's setter, ``INVERT`` for 0 and
-``INJECT`` for 1, jumps past an ``INJECT`` of the 0 and an ``INVERT`` back to 1:
-the inputs go on the deque's head in order and come off its tail, one a level.
+The register is set to 1 and a 1 kept at the tail; each input's setter, the last
+digit of a ``GOTO``, lands on an ``INVERT`` (0) or the ``INJECT`` after it (1),
+and a ``POP`` and ``PUSH`` of the kept 1 set the register back: the inputs go on
+the deque's head in order and come off its tail, one a level.
 The first leaf of each answer empties the deque, pushes it and jumps to a last
 INVERT, which runs off the end; the others jump to it.
 """
@@ -10,14 +11,17 @@ INVERT, which runs off the end; the others jump to it.
 from collections.abc import Mapping
 
 from esolangs.generation.decision import DecisionLayers
+from esolangs.generation.template import TemplateToken
+from esolangs.languages.bitdeque.frame import Jump, loaded
 
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    load = ["INVERT"]
+    tokens: list[TemplateToken] = ["INVERT", "PUSH"]
     for i in range(n):
-        zero = ["INJECT", "INVERT"] if i < n - 1 else ["INJECT"]
-        load += ["$" * 6, f"GOTO {len(load) + 3 + len(zero)}", *zero]
+        tokens += loaded(1 + len(tokens), restore=i < n - 1, kept=True)
+    tokens.append("POP")
+    load = [f"GOTO {t.stem}$" if isinstance(t, Jump) else str(t) for t in tokens]
     base = len(load)
     commands: list[str] = []
     leaves: dict[str, int] = {}

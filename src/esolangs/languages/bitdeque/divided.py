@@ -8,7 +8,7 @@ loop, the pops past the last ten are the row in the word, two ones each.
 """
 
 from esolangs.generation.projection import read_at
-from esolangs.generation.template import InputSlot, TemplateToken
+from esolangs.generation.template import TemplateToken
 from esolangs.languages.bitdeque.bank import (
     _ENTRY,
     _Code,
@@ -23,9 +23,7 @@ _ROWS, _COUNTED = 10, 7
 _TENS = ((1 << _COUNTED) - 1) // _ROWS + 1
 
 
-def divided(
-    table: str, kept: list[int], setter: InputSlot
-) -> list[TemplateToken] | None:
+def divided(table: str, kept: list[int]) -> list[TemplateToken] | None:
     """Return the bank of ten rows a jump, or None where inputs are too few.
 
     ``kept`` are the inputs the table is read at: seven are divided, some more count
@@ -42,7 +40,7 @@ def divided(
     jumps = block << high
     spare = max((1 << _ROWS) - jumps, 0)
     doublings = max(_ROWS, (jumps + spare).bit_length())
-    code = _Code(setter)
+    code = _Code()
     code.add("INVERT >load")
     code.out += [""] * (2 * jumps) + ["POP"] * spare
     _halve(code)
@@ -50,8 +48,14 @@ def divided(
     _zeros(code, doublings)
     # A 1 at each end: the head's stops the loop, the tail's ends the count.
     code.add("INVERT INJECT PUSH")
-    _load(code, roles)
-    _tree(code, high, 0, block)
+    if _load(code, roles, rooted=high > 1):
+        code.root(
+            0,
+            lambda: _tree(code, high - 1, 1 << high - 1, block),
+            lambda: _tree(code, high - 1, 0, block),
+        )
+    else:
+        _tree(code, high, 0, block)
     _end_at_last_invert(code)
 
     rows = read_at(table, kept, n)
@@ -78,15 +82,18 @@ def _roles(kept: list[int], n: int, low: int) -> list[str]:
     return roles
 
 
-def _load(code: _Code, roles: list[str]) -> None:
+def _load(code: _Code, roles: list[str], *, rooted: bool) -> bool:
     """Read each input, then divide after the last counted one.
 
     A counted input read as 0 puts zeros at the head, a low one at the tail; a
-    tree input stays at the head for the tree.
+    tree input stays at the head for the tree.  Where ``rooted`` and the last
+    input is the tree's, it is left unread for its setter to be the tree's root.
     """
     counted = roles.count("counted")
     bit = 0
     for position, role in enumerate(roles):
+        if rooted and position == len(roles) - 1 and role == "tree":
+            return True
         if role == "ignored":
             code.drop()
         elif role == "counted":
@@ -100,6 +107,7 @@ def _load(code: _Code, roles: list[str]) -> None:
         else:
             # The tree pops the last one first, so it needs no 1 after it.
             code.load(0, restore=position < len(roles) - 1)
+    return False
 
 
 def _divide(code: _Code, low: int) -> None:
