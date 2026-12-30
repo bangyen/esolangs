@@ -70,14 +70,14 @@ def test_narrow_smallfuck_preserves_fitting_and_large_execution() -> None:
         (
             "0000000111111",
             (),
-            ">>>$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]<<<<<<<<*<*<*<*<*<*",
+            ">$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]<<<<<<<<*<*<*<*<*<*",
         ),
         (
             "0101010101",
             (0, 5, 11),
-            "$>>>$[>]$[>]$[>]$[>]$>$[>]$[>]$[>]$[>]$[>]$><<<<*<<*<<*<<*<<*",
+            ">$>$[>]$[>]$[>]$[>]$>$[>]$[>]$[>]$[>]$[>]$><<<<<*<<*<<*<<*<<*",
         ),
-        ("1", tuple(range(12)), "$$$$$$$$$$$$>>*"),
+        ("1", tuple(range(12)), "$$$$$$$$$$$$>*"),
     ],
     ids=["majority", "parity-ignoring-three", "one"],
 )
@@ -111,7 +111,7 @@ def test_interchangeable_inputs_share_one_weight() -> None:
     )
     template = smallfuck(table)
     assert template.count("[>]") == template.count("[>>>>>>]") == 5
-    assert len(template) == 125
+    assert len(template) == 123
     for row in range(1 << n):
         assert _filled(template, row, n) == table[row]
     broken = template.replace("[>>>>>>]", "[>>>>>]", 1)
@@ -162,7 +162,7 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     maximum = max(
         len(smallfuck(f"{word:016b}")) for word in range(start, start + 32768)
     )
-    assert maximum == 50
+    assert maximum == 48
 
 
 @pytest.mark.parametrize("dropped", [(), (0, 6), (3, 7), (6, 7)])

@@ -53,11 +53,12 @@ LANGUAGE = LanguageDeclaration(
         capabilities=CAPABILITIES,
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
-    example=Example(expected="[0]10100000000000"),
+    example=Example(expected="Tape: [0] 1 0 0 0 0 0 0 0 0 0 0 0 0 0"),
     contract=BooleanContract(
         answer_mode="dump",
-        answer_pattern=r"\A(?:[01]|\[[01]\]){2}\[?([01])",
+        answer_pattern=r"\ATape:[ 01]*\[([01])\]",
         note="Smallfuck defines no I/O; this implementation prints the final "
-        "tape with the pointer's cell in brackets, and the answer is cell 2",
+        "tape, the cell under the pointer in brackets, and the program halts "
+        "with the pointer on the answer",
     ),
 )

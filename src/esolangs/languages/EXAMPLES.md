@@ -96,7 +96,7 @@ don't edit by hand.
 | `shakespeare/shakespeare.txt` | Shakespeare | `0001` | `01` | 0 1 | '0' |
 | `slashes/slashes.txt` | /// | `0001` | `01` | embedded 01 | '0' |
 | `slow_acv_mammalian/slow-acv-mammalian.txt` | SLOW ACV MAMMALIAN | `0001` | `01` | 01 | '0' |
-| `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | embedded 01 | '[0]10100000000000' |
+| `smallfuck/smallfuck.txt` | Smallfuck | `0001` | `01` | embedded 01 | 'Tape: [0] 1 0 0 0 0 0 0 0 0 0 0 0 0 0' |
 | `smu/smu.txt` | Smu | `0001` | `01` | 01 | '0' |
 | `sonata/sonata.txt` | Sonata | `0001` | `01` | 01 | '=0' |
 | `stackflow/stackflow.txt` | StackFlow | `0001` | `01` | embedded 01 | '0\n' |
@@ -154,7 +154,7 @@ don't edit by hand.
 - **retrograde** -- Inputs are ordered one-instruction setters; the final tape is dumped with the current cell in brackets, and that cell is the answer; the direction of execution follows it.
 - **sendstuff** -- InputNumber reads the whole record as one decimal number
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
-- **smallfuck** -- Smallfuck defines no I/O; this implementation prints the final tape with the pointer's cell in brackets, and the answer is cell 2
+- **smallfuck** -- Smallfuck defines no I/O; this implementation prints the final tape, the cell under the pointer in brackets, and the program halts with the pointer on the answer
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way
 - **sonata** -- Sonata's input is its initial string and its output the final one, = and the answer
 - **stackflow** -- The page has no input; the inputs are symbols on input stacks and the answer is pushed onto the output stack, which prints it

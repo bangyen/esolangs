@@ -3,8 +3,9 @@
 A frame is a mark, one cell a state and the input's slot.  Frames are written
 rightward and walked leftward, so the slots' order reads the last input
 first; one loop flips the next frame's cell for the new state, and the frame
-past the first input is marked 0 on the answer's cell.  The step's text is
-stored once: n=12 two adjacent ones, 916 -> 217 chars (2026-12-26).
+past the first input is marked 0 on the answer's cell, where the pointer
+returns.  The step's text is stored once: n=12 two adjacent ones, 916 -> 217
+chars (2026-12-26), 220 with the return.
 """
 
 from __future__ import annotations
@@ -77,4 +78,5 @@ def walk(table: str, n: int, used: list[int]) -> TemplateLayout | None:
             here = 1 + state
             parts.append(_go(at, here) + "[*" + _go(here, 0) + "*" + _go(0, here) + "]")
             at = here
+    parts.append(_go(at, 0))
     return layout_fragments(parts)
