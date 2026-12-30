@@ -166,3 +166,26 @@ def _answers(source: str, n: int) -> tuple[str, int, int]:
         answers += str(machine.state.value & 1)
         longest, widest = max(longest, steps), max(widest, measured.bits)
     return answers, longest, widest
+
+
+def test_every_input_is_an_exponent_of_the_initial_integer() -> None:
+    """The final_dumps record's condition: no setter lies in a fraction.
+
+    Distinct rows are then distinct initial integers, which the reversible
+    search keeps apart; a setter inside a fraction would void the record.
+    """
+    import itertools
+    import random
+    import re
+
+    rng = random.Random(1847)
+    tables = [
+        "".join(bits) for n in (1, 2) for bits in itertools.product("01", repeat=1 << n)
+    ]
+    tables += [f"{rng.getrandbits(1 << n):0{1 << n}b}" for n in (3, 4, 5, 6, 8)]
+    for table in tables:
+        for options in ({}, {"width": 1}, {"width": 12}, {"balance": True}):
+            template = esolangs.generate("REFRACTRAN", table, **options)
+            first = re.search(r"\s", template.source)
+            end = first.start() if first else len(template.source)
+            assert all(stop <= end for _, stop in template.spans), (table, options)
