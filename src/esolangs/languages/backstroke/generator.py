@@ -49,11 +49,16 @@ An input the table ignores is followed by one nop, so it reads nothing, and
 the table is projected onto the inputs it reads; a constant table is one
 entry.
 
+Every route ends ``[1 (0)]``, which swaps itself with the nop past the end,
+so the pointer ends past it on every row and the answer is never the
+bracketed instruction: else it ended on the answer after a router and on an
+input or nop before it after an ignored input or a nop bool (2026-12-30).
+
 Size:
     Blocks: one length per arity for every table reading all n inputs, O(T).
     Sums: 2 or 3 instructions per input, entries of 7 characters.
     Shared: two routers of 2k + 2 or 2k + 3 indices per subtable above k.
-    n=4 parity: 151 chars; n=10 random 1847: 2,407 chars.
+    n=4 parity: 159 chars; n=10 random 1847: 2,415 chars.
 """
 
 from __future__ import annotations
@@ -134,11 +139,21 @@ def _perm(mapping: Sequence[int]) -> _Perm:
 
 
 def backstroke(truth_table: str) -> str:
-    """Return a template whose first trailing answer entry is the row's."""
+    """Return a template whose first answer entry before ``[1 (0)]`` is the row's."""
     return _layout(truth_table).source
 
 
 def _units(truth_table: str) -> list[_Unit]:
+    """Return the shortest route's instructions, the earlier on ties, then ``[1 (0)]``.
+
+    The last instruction is the one the pointer must run: it swaps itself with
+    the nop past the end, so the pointer ends past it on every row and never on
+    the answer, which prints one way.
+    """
+    return [*_route(truth_table), (_TRUE2,)]
+
+
+def _route(truth_table: str) -> list[_Unit]:
     """Return the shortest route's instructions, the earlier on ties."""
     n = len(truth_table).bit_length() - 1
     weights, table = input_weights(truth_table, n)

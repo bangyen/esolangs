@@ -29,7 +29,7 @@ don't edit by hand.
 | `at_slash_quote/at-slash-quote.txt` | _@/" | `0001` | `01` | 01 | '0' |
 | `b_tapemark/b-tapemark.txt` | B-tapemark | `0001` | `01` | 01 | '0' |
 | `back/back.txt` | Back | `0001` | `01` | embedded 01 | 'Tape: 0 0 [0]\nDirection: left' |
-| `backstroke/backstroke.txt` | Backstroke | `0001` | `01` | embedded 01 | 'Instructions: [(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] [[(0) 1]] [(0) 1]\n' |
+| `backstroke/backstroke.txt` | Backstroke | `0001` | `01` | embedded 01 | 'Instructions: [(0) 1] [0 (1)] [3 (0) 1 2] [1 (0)] [1 (0)] [(0) 1] [(0) 1] [(0)] [1 (0)] [[(0)]]\n' |
 | `befunge/befunge.txt` | Befunge | `0001` | `01` | 0 1 | '0' |
 | `bfstack/bfstack.txt` | BFStack | `0001` | `01` | 01 | '0' |
 | `bifunge/bifunge.txt` | Bifunge | `0001` | `01` | 01 | '0' |
@@ -125,7 +125,7 @@ don't edit by hand.
 - **67tag** -- 67tag has no I/O: inputs fill the starting queue and the answer is the queue at a repeated pass boundary, on the Queue: line, 0 (false) or 1 (true)
 - **a-painter-ant** -- A Painter Ant has no output: it paints a grid and the answer is the colour of the cell the ant rests on, bracketed in the grid: '[.]' (black, a zero) or '[#]' (white, a one)
 - **back** -- Back has no output instruction and dumps its tape at halt, the cell under the tape head bracketed; the program ends with the head on the answer and clears every other cell, so its dump takes two values
-- **backstroke** -- The page has no I/O; at exit the instructions print on the Instructions: line, the pointer's one bracketed, and the first of their trailing run of [(0) 1] and [0 (1)] entries is the answer
+- **backstroke** -- The page has no I/O; at exit the instructions print on the Instructions: line, the pointer's one bracketed; a last [1 (0)] takes the pointer past the end, and the first of the run of [(0) 1] and [0 (1)] entries before it is the answer
 - **bitdeque** -- Bitdeque has no output instruction and dumps its deque and register at halt; the generator leaves exactly one bit on the deque, and that bit is the answer
 - **bitwise-cyclic-tag** -- Bitwise Cyclic Tag has no I/O vocabulary at all: the inputs are bits of the initial data-string, and the answer is the bit the last 0 deletes, which the interpreter prints alone -- so the output is the answer and there is no position to name
 - **blindfolded-arithmetic** -- the input must be a positive integer, so the committed input is the row index plus one

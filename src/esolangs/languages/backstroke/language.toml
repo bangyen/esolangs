@@ -2,8 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [deep_arities]
-# The dense series steps where shared blocks drop out (2407 chars at n=10
-# with them, 7724 at n=12 and 28345 at n=14 without, a pair past the search
+# The dense series steps where shared blocks drop out (2415 chars at n=10
+# with them, 7732 at n=12 and 28353 at n=14 without, a pair past the search
 # cap), so the bump reads 4.95 at the default re-read (n=14) and settles past
 # it: the worst shape reads 3.90 re-read to n=16, and to n=18.
 linearity = 4
@@ -27,7 +27,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 151
+size = 159
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -36,7 +36,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2407
+size = 2415
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -81,19 +81,19 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 6, "4" = 7, "5" = 6, "6" = 6, "7" = 5 }, source_units = 91 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 5, "5" = 6, "6" = 5, "7" = 6 }, source_units = 91 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 8, "3" = 7, "4" = 7, "5" = 6, "6" = 7, "7" = 6 }, source_units = 111 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 5, "3" = 5 }, source_units = 69 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 8, "3" = 7, "4" = 7, "5" = 6, "6" = 7, "7" = 6 }, source_units = 101 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 8, "11" = 8, "12" = 9, "13" = 9, "14" = 8, "15" = 8 }, source_units = 151 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 9, "3" = 9, "4" = 10, "5" = 10, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 8, "11" = 8, "12" = 9, "13" = 9, "14" = 8, "15" = 8 }, source_units = 182 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 6, "4" = 7, "5" = 6, "6" = 6, "7" = 5 }, source_units = 91 }
+"00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 99 }
+"00001100" = { commands_by_row = { "0" = 11, "1" = 10, "2" = 10, "3" = 9, "4" = 11, "5" = 10, "6" = 10, "7" = 9 }, source_units = 99 }
+"00110110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 10, "7" = 10 }, source_units = 119 }
+"0110" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 9, "3" = 8 }, source_units = 77 }
+"01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 10, "3" = 10, "4" = 11, "5" = 11, "6" = 10, "7" = 10 }, source_units = 109 }
+"0110100110010110" = { commands_by_row = { "0" = 14, "1" = 13, "2" = 14, "3" = 13, "4" = 13, "5" = 12, "6" = 13, "7" = 12, "8" = 14, "9" = 13, "10" = 14, "11" = 13, "12" = 13, "13" = 12, "14" = 13, "15" = 12 }, source_units = 159 }
+"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 14, "2" = 16, "3" = 15, "4" = 13, "5" = 12, "6" = 14, "7" = 13, "8" = 16, "9" = 15, "10" = 17, "11" = 16, "12" = 14, "13" = 13, "14" = 15, "15" = 14 }, source_units = 190 }
+"11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 99 }
 
 [ablations.shared_subtables]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 104 }
-source = { value = 295, unit = "chars" }
+source = { value = 303, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -105,7 +105,7 @@ notes = "Canonical repeated-subtree rule: instructions move but never copy, so e
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2407 }
+source = { unit = "chars", value = 2415 }
 scale = 1
 budget = 30
 band = "fast"
@@ -116,7 +116,7 @@ notes = "Blocks of two permutations over Fredkin-bool regions, a row's bits as b
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 7724, unit = "chars" }
+source = { value = 7732, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
@@ -128,7 +128,7 @@ notes = "A replay until 2026-12-29, against 12344 chars at 8304dfb41987b13d22dc7
 kind = "measurement"
 audited = 2026-12-25
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 7724, unit = "chars" }
+source = { value = 7732, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
@@ -140,7 +140,7 @@ notes = "A replay until 2026-12-29, against 8973 chars at a121c84108f7e08e5a5fbc
 kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1280, unit = "chars" }
+source = { value = 1288, unit = "chars" }
 scale = 1
 budget = 30
 band = "fast"
@@ -151,7 +151,7 @@ notes = "A replay until 2026-12-29, against 1435 chars at 24bcbd0bfb75784f42e17f
 kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2407, unit = "chars" }
+source = { value = 2415, unit = "chars" }
 rows = [0, 193, 604, 1023]
 scale = 1
 budget = 30
@@ -163,7 +163,7 @@ notes = "A replay until 2026-12-29, against 2799 chars at 24bcbd0bfb75784f42e17f
 kind = "measurement"
 audited = 2026-12-28
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 7724, unit = "chars" }
+source = { value = 7732, unit = "chars" }
 rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 budget = 30
@@ -175,7 +175,7 @@ notes = "A replay until 2026-12-29, against 7986 chars at 24bcbd0bfb75784f42e17f
 kind = "measurement"
 audited = 2026-12-18
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2407 }
+source = { unit = "chars", value = 2415 }
 scale = 1
 budget = 30
 band = "fast"
@@ -185,7 +185,7 @@ notes = "A block permutes D1 by a and D2 by b in one instruction instead of two:
 
 [answer_shape]
 answer_pair = "Page symbols, not numbers: an answer is a whole instruction, \"a permutation array with a single element of the array surrounded by parentheses\". False is [(0) 1], the identity on two instructions with the parentheses on the first element, and true is [0 (1)], the same permutation with them on the second; the parentheses' place reads as the bit."
-final_dumps = "The dump is the whole program: the Instructions: line prints every instruction, the pointer's bracketed, and the page's 'only operation available to a program is to rearrange its own existing instructions'. An input is the instruction [(0) 1] for 0 and [1 (0)] for 1, and these are distinct instructions, so no run erases an input: instructions only move, and the multiset of instructions in the final dump is the one the run starts with, fixed by the input's count of 1s. At n >= 2 the rows have at least three counts of 1s (0, 1 and 2), so at least three distinct final dumps, and two is impossible; by pigeonhole some answer ends in two dumps. At n = 1 there are two rows, so the rule already holds there."
+final_dumps = "The dump is the whole program: the Instructions: line prints every instruction, the pointer's bracketed, and the page's 'only operation available to a program is to rearrange its own existing instructions'. An input is the instruction [(0) 1] for 0 and [1 (0)] for 1, and these are distinct instructions, so no run erases an input: instructions only move, and the multiset of instructions in the final dump is the one the run starts with, fixed by the input's count of 1s. At n >= 2 the rows have at least three counts of 1s (0, 1 and 2), so at least three distinct final dumps, and two is impossible; by pigeonhole some answer ends in two dumps. At n = 1 the two rows hold different instructions too, so a constant table ends in two dumps for its one answer; only the identity and its negation hold the rule there."
 answer_width = "An answer is a whole instruction in the page's notation, 'a permutation array with a single element of the array surrounded by parentheses'. The only one-element instruction is the nop [(0)], one value; every two-element instruction, [(0) 1], [0 (1)], [(1) 0] and [1 (0)], prints seven characters, so [(0) 1] and [0 (1)] are the least equal-width pair."
 
 [setters]
