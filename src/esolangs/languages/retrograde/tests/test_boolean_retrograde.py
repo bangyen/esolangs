@@ -75,7 +75,7 @@ def check_boolean_tables() -> None:
             assert evaluate_generated("Retrograde", table) == table
             if n == 3:
                 n3_source += len(esolangs.generate("Retrograde", table).source)
-    assert n3_source == 18171
+    assert n3_source == 18147
     from esolangs.languages.retrograde.descriptor import PAIR
     from esolangs.languages.retrograde.generator import _tree
 
@@ -197,7 +197,7 @@ def _check_routes() -> None:
                 for m in range(n + 1)
             ]
             routes += [
-                gen._cleaned(gen._summed_parts(n, summed), n + 1)
+                gen._cleaned(gen._counted_parts(n, summed), n + 1)
                 for summed in signed_sums(input_weights(table, n))
             ]
             for route in routes:
