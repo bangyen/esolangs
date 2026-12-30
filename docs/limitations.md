@@ -51,7 +51,12 @@ Unless a language says otherwise:
   (`[answer_shape] final_dumps`): a reversible run is injective on states,
   so it cannot map the 2^n inputs to two final states.
 - Minimal answers: the answer pair is the shortest equal-width pair the
-  page's output can print. A value wider than one character records why no
+  page's output can print, counting only state the program needs for its
+  computation: a cell planted only so the page prints a shorter answer does
+  not count. Turing Code's tape "with leading and trailing zeros removed"
+  and Caballo's stack, where "any zeros at the bottom of the stack
+  disappear", keep `[1]`/`[2]` rather than a 0 held up by a sentinel
+  (`[3,0,0,1,3]`, `[0,1]`). A value wider than one character records why no
   shorter pair works (`[answer_shape] answer_width`).
 - Answer tiebreak: among the pairs of that least width, the one closest to
   0/1 -- 0/1 itself where the page's output can print it, else the smallest
