@@ -199,13 +199,12 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (constant := constant_output(truth_table)) is not None:
         # ``C`` erases the inputs and writes the answer on the blank after
         # them: an answer cell on the tape would be a 1 or a 2 that ``C``
-        # erases as an input.  The two optional newlines are dropped.
+        # erases as an input.  The page's newlines stay.
         answer = _rule(0, _ANSWER[int(constant)], "Z", "H")
         erase = [_rule(1, 0, "R", "C"), _rule(2, 0, "R", "C"), answer]
-        tail = "]set state C\n" + _state("C", erase)
+        tail = "]\nset state C\n" + _state("C", erase)
         inputs = [*(_INPUT, ",") * n][:-1]
-        head = _HEAD.replace("\n", "")
-        return layout_fragments([head, *inputs, tail], char=TEMPLATE_CHAR)
+        return layout_fragments([_HEAD, *inputs, tail], char=TEMPLATE_CHAR)
     reads = readings(truth_table, n)
     layouts = [_looked_up(truth_table, used, n) for used in reads]
     layouts += [_table_first(truth_table, used, n) for used in reads]
