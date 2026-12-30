@@ -124,6 +124,22 @@ def test_a_route_whose_removal_lengthens_a_guard_program_stays() -> None:
     assert plain_audit.failing(by_route) == ["rows"]
 
 
+def test_a_route_that_hurts_the_guard_set_more_than_it_helps_goes() -> None:
+    """The guard is net: one program over 5% shorter does not excuse a worse set."""
+    on = {("parity", 8): 100, ("select", 8): 100}
+    guarded = {("random", 6): 100, ("ignored 0", 8): 100, ("prime", 8): 100}
+    by_route = {"": on, "rows": dict(on), plain_audit.GUARDED: guarded}
+    # Off: one 6% longer, two 4% shorter; the geomean on/off is above 1.
+    off = {("random", 6): 106, ("ignored 0", 8): 96, ("prime", 8): 96}
+    by_route[plain_audit.GUARDED + "rows"] = off
+    assert plain_audit.failing(by_route) == ["rows"]
+    # moar cheese's "named runs" (2026-12-30): off lengthens many guard
+    # programs past 5%, on a few by 6-7%; on balance it helps, so it stays.
+    off = {("random", 6): 94, ("ignored 0", 8): 112, ("prime", 8): 109}
+    by_route[plain_audit.GUARDED + "rows"] = off
+    assert plain_audit.failing(by_route) == []
+
+
 def test_every_grid_language_is_measured_by_area() -> None:
     by_area = {name for name in GENERATORS if plain_audit.by_area(name)}
     category = {name: LANGUAGES[name].runtime.category for name in GENERATORS}
