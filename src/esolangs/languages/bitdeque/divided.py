@@ -79,30 +79,27 @@ def _roles(kept: list[int], n: int, low: int) -> list[str]:
 
 
 def _load(code: _Code, roles: list[str]) -> None:
-    """Push and pop each input, then divide after the last counted one.
+    """Read each input, then divide after the last counted one.
 
-    A counted input popped as 0 puts zeros at the head, a low one at the tail; a
-    tree input stays for the tree.
+    A counted input read as 0 puts zeros at the head, a low one at the tail; a
+    tree input stays at the head for the tree.
     """
     counted = roles.count("counted")
     bit = 0
     for position, role in enumerate(roles):
-        code.out.append(code.setter)
-        code.slots += 1
-        here = f">at{position}"
         if role == "ignored":
-            # The register is 1 after either bit.
-            code.add(f"POP {here} INVERT")
+            code.drop()
         elif role == "counted":
             counted -= 1
-            code.add(f"POP {here}" + " INJECT" * (1 << counted))
+            code.take(0, "INJECT " * (1 << counted) + "INVERT")
+            if not counted:
+                _divide(code, roles.count("low"))
         elif role == "low":
-            code.add(f"POP {here}" + " PUSH" * (1 << bit))
+            code.take(0, "PUSH " * (1 << bit) + "INVERT")
             bit += 1
-        if role != "tree":
-            code.mark(here)
-        if role == "counted" and not counted:
-            _divide(code, roles.count("low"))
+        else:
+            # The tree pops the last one first, so it needs no 1 after it.
+            code.load(0, restore=position < len(roles) - 1)
 
 
 def _divide(code: _Code, low: int) -> None:
@@ -124,7 +121,8 @@ def _tree(code: _Code, height: int, at: int, block: int) -> None:
     if not height:
         code.out += ["INVERT", f"GOTO {_ENTRY + 2 * block * at}"]
         return
-    code.out.append("POP")
+    # The tree inputs are the last at the head.
+    code.out.append("EJECT")
     if height == 1:
         code.out.append(f"GOTO {_ENTRY + 2 * block * (at + 1)}")
         _tree(code, 0, at, block)
@@ -139,36 +137,28 @@ def _tree(code: _Code, height: int, at: int, block: int) -> None:
 def _places(roles: list[str], low: int) -> list[tuple[int, int]]:
     """Return the jump and the row in its word for every row of the kept inputs.
 
-    A row is its kept inputs, the first most significant.  An input's setter pushes
-    it inverted where the register is 1, and flips the register; a pop then sets
-    the register to the bit.
+    A row is its kept inputs, the first most significant.  A load stores an input
+    as itself.
     """
     width = len(roles) - roles.count("ignored")
     out: list[tuple[int, int]] = []
     for row in range(1 << width):
-        register, seen, count, zeros, tree = 1, 0, 0, 0, 0
+        seen, count, zeros, tree = 0, 0, 0, 0
         counted, low_bit, tree_bit = roles.count("counted"), 0, 0
         for role in roles:
             if role == "ignored":
-                register = 1
                 continue
             seen += 1
-            before = register
-            pushed = (row >> width - seen & 1) ^ before
-            register = pushed
+            stored = row >> width - seen & 1
             if role == "counted":
                 counted -= 1
-                count += (not pushed) << counted
-                if not counted:
-                    # The chain of ones ends the division with the register 1.
-                    register = 1
+                count += (not stored) << counted
             elif role == "low":
-                zeros += (not pushed) << low_bit
+                zeros += (not stored) << low_bit
                 low_bit += 1
             else:
-                # The last pushed is the first popped, the higher half.
-                tree |= pushed << tree_bit
+                # The last stored is the first popped, the higher half.
+                tree |= stored << tree_bit
                 tree_bit += 1
-                register = before ^ 1
         out.append((((tree * _TENS + count // _ROWS) << low) + zeros, count % _ROWS))
     return out

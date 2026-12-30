@@ -42,13 +42,7 @@ def _backend() -> BackendDefinition:
             ),
         ),
         # Space-delimited, but ``GOTO`` and its target must stay on one line.
-        template=TemplateSpec(
-            setters=FunctionRef(
-                "esolangs.languages.bitdeque.generator",
-                "bitdeque_setters",
-                ("template", "n"),
-            )
-        ),
+        template=TemplateSpec(pair=("INVERT", "INJECT")),
     )
 
 

@@ -7,17 +7,17 @@ admitted = 2020-07-13T15:19:36-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the load stores each input on the deque; each node pops its bit from either end and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them; from five inputs a tree over some of them may lead into a run of jumps, four or eight rows each, that land in the run itself: the pops left from there count out the rows as a number, halved down to the row, or land in a strip of 19 pops, a de Bruijn sequence holding each four-row word once, which the row's zeros count into; from ten inputs a word may hold ten rows, seven inputs counted at the head and popped in tens, a ten moving the run a block of words on and the pops past the last ten the row"
+qualification = "each input's setter, INVERT for 0 or INJECT for 1, stores it at the head as itself and sets the register back to 1, and a constant table reads each into nothing; each node pops its bit from either end and jumps to the selected child, a repeated subtree standing once; a table few states answer is walked, a lane of commands a state and a 1 before each input to count them; from five inputs a tree over some of them may lead into a run of jumps, four or eight rows each, that land in the run itself: the pops left from there count out the rows as a number, halved down to the row, or land in a strip of 19 pops, a de Bruijn sequence holding each four-row word once, which the row's zeros count into; from ten inputs a word may hold ten rows, seven inputs counted at the head and popped in tens, a ten moving the run a block of words on and the pops past the last ten the row"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 19, "5" = 19, "6" = 19, "7" = 18 }, source_units = 151 }
-"00001100" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 16, "5" = 16, "6" = 19, "7" = 19 }, source_units = 140 }
-"00110110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 21, "5" = 19, "6" = 21, "7" = 21 }, source_units = 194 }
-"0110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 16 }, source_units = 138 }
-"01101001" = { commands_by_row = { "0" = 32, "1" = 31, "2" = 31, "3" = 34, "4" = 31, "5" = 34, "6" = 34, "7" = 33 }, source_units = 168 }
-"0110100110010110" = { commands_by_row = { "0" = 41, "1" = 40, "2" = 40, "3" = 43, "4" = 40, "5" = 43, "6" = 43, "7" = 42, "8" = 40, "9" = 43, "10" = 43, "11" = 42, "12" = 43, "13" = 42, "14" = 42, "15" = 45 }, source_units = 192 }
-"1101001101101101" = { commands_by_row = { "0" = 26, "1" = 22, "2" = 24, "3" = 22, "4" = 26, "5" = 24, "6" = 26, "7" = 24, "8" = 24, "9" = 26, "10" = 24, "11" = 24, "12" = 28, "13" = 24, "14" = 26, "15" = 24 }, source_units = 304 }
-"11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 19, "5" = 19, "6" = 19, "7" = 17 }, source_units = 144 }
+"00000001" = { commands_by_row = { "0" = 39, "1" = 36, "2" = 35, "3" = 32, "4" = 35, "5" = 32, "6" = 31, "7" = 29 }, source_units = 197 }
+"00001100" = { commands_by_row = { "0" = 21, "1" = 20, "2" = 19, "3" = 18, "4" = 20, "5" = 19, "6" = 19, "7" = 18 }, source_units = 172 }
+"00110110" = { commands_by_row = { "0" = 24, "1" = 23, "2" = 22, "3" = 21, "4" = 25, "5" = 24, "6" = 23, "7" = 20 }, source_units = 242 }
+"0110" = { commands_by_row = { "0" = 27, "1" = 25, "2" = 25, "3" = 23 }, source_units = 168 }
+"01101001" = { commands_by_row = { "0" = 38, "1" = 36, "2" = 36, "3" = 34, "4" = 37, "5" = 35, "6" = 33, "7" = 31 }, source_units = 204 }
+"0110100110010110" = { commands_by_row = { "0" = 49, "1" = 47, "2" = 47, "3" = 45, "4" = 48, "5" = 46, "6" = 44, "7" = 42, "8" = 49, "9" = 47, "10" = 45, "11" = 43, "12" = 44, "13" = 42, "14" = 42, "15" = 40 }, source_units = 240 }
+"1101001101101101" = { commands_by_row = { "0" = 30, "1" = 29, "2" = 30, "3" = 29, "4" = 30, "5" = 29, "6" = 26, "7" = 25, "8" = 32, "9" = 31, "10" = 30, "11" = 27, "12" = 26, "13" = 25, "14" = 26, "15" = 25 }, source_units = 334 }
+"11111110" = { commands_by_row = { "0" = 38, "1" = 35, "2" = 34, "3" = 31, "4" = 34, "5" = 31, "6" = 30, "7" = 30 }, source_units = 197 }
 
 [ablations]
 archive_refs = [
@@ -34,44 +34,41 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
 [ablations.word_bank]
-kind = "replay"
-baseline_revision = "2387f7b418374b4cdddf12c77147b066f889e0fb"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 15257, after = 7878, unit = "chars" }
+source = { value = 8065, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "A de Bruijn run of 263 pushes holds each of the 256 eight-row words; a jump into it leaves the word first on the deque, the last three inputs drop the bits before the answer, and ten zeros in a row end the drain. It replaces a dictionary of four-row words: a jump a word, half as many words. Three random tables at n=12: 15,257 each -> 10,992, 10,967, 10,976; n=14: 0.61; n=10 1% longer. Words of two inputs beside it save 14% at n=10 and nothing from n=11; 16 flags 11,333.  The run and the flags went the same day ([ablations.halved_count])."
+notes = "A replay until 2026-12-29, against 15257 chars at 2387f7b418374b4cdddf12c77147b066f889e0fb; that revision loads an input as PUSH INVERT or INVERT PUSH, which the INVERT and INJECT reading refuses, so the figure stands measured. A de Bruijn run of 263 pushes holds each of the 256 eight-row words; a jump into it leaves the word first on the deque, the last three inputs drop the bits before the answer, and ten zeros in a row end the drain. It replaces a dictionary of four-row words: a jump a word, half as many words. Three random tables at n=12: 15,257 each -> 10,992, 10,967, 10,976; n=14: 0.61; n=10 1% longer. Words of two inputs beside it save 14% at n=10 and nothing from n=11; 16 flags 11,333.  The run and the flags went the same day ([ablations.halved_count])."
 
 [ablations.halved_count]
-kind = "replay"
-baseline_revision = "610a61bbc991e20d93426d6556c8528e90aa89a1"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10998, after = 7878, unit = "chars" }
+source = { value = 8065, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "Two parts, each at the bar. Flags and the row in a word were a leaf for each value; now an input skips a part of a run of pushed zeros, 15 chars and 5 a zero, so 32 words share a leaf, not 8: random n=12 0.898. The de Bruijn run gave a bit a push, half of them after an INVERT, and two drains; now 256 plain pushes give a count, whose binary digits are the eight rows, and a loop halves it once a row passed: 0.888 more. Three random tables at n=12: 10,992, 10,967, 10,976 -> 8,772, 8,740, 8,746; n=10 5,301 -> 3,689; n=14 33,692 -> 28,865. No benchmark table is longer; the 12 are 0.980."
+notes = "A replay until 2026-12-29, against 10998 chars at 610a61bbc991e20d93426d6556c8528e90aa89a1; that revision loads an input as PUSH INVERT or INVERT PUSH, which the INVERT and INJECT reading refuses, so the figure stands measured. Two parts, each at the bar. Flags and the row in a word were a leaf for each value; now an input skips a part of a run of pushed zeros, 15 chars and 5 a zero, so 32 words share a leaf, not 8: random n=12 0.898. The de Bruijn run gave a bit a push, half of them after an INVERT, and two drains; now 256 plain pushes give a count, whose binary digits are the eight rows, and a loop halves it once a row passed: 0.888 more. Three random tables at n=12: 10,992, 10,967, 10,976 -> 8,772, 8,740, 8,746; n=10 5,301 -> 3,689; n=14 33,692 -> 28,865. No benchmark table is longer; the 12 are 0.980."
 
 
 [ablations.landing_in_the_run]
-kind = "replay"
-baseline_revision = "e17dc9f8644b9d47120f06149134f600cc6699c2"
+kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3700, after = 3155, unit = "chars" }
+source = { value = 3281, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-25
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "The jumps led into 256 pushes, which counted out a word. Now they land in their own run: on from there each POP takes one of the zeros made before, so the place is the number, and only its last digits count, so a word lands on the least address of 256. The zeros are made by a loop that doubles them. Fewer than 256 jumps are filled up with POPs, so words of four rows, 16 numbers, race those of eight and win to nine inputs. Random tables, 48 at n=8, 12 at 10 and three at the others: 0.839 at n=8, 0.853 at 10, 0.814 at 11, 0.902 at 12, 0.973 at 14; the 12 tables 0.98, none longer, nor any of 254 ignored-input sets at n=8. A run now takes O(T) commands and cells, where it took O(n)."
+notes = "A replay until 2026-12-29, against 3700 chars at e17dc9f8644b9d47120f06149134f600cc6699c2; that revision loads an input as PUSH INVERT or INVERT PUSH, which the INVERT and INJECT reading refuses, so the figure stands measured. The jumps led into 256 pushes, which counted out a word. Now they land in their own run: on from there each POP takes one of the zeros made before, so the place is the number, and only its last digits count, so a word lands on the least address of 256. The zeros are made by a loop that doubles them. Fewer than 256 jumps are filled up with POPs, so words of four rows, 16 numbers, race those of eight and win to nine inputs. Random tables, 48 at n=8, 12 at 10 and three at the others: 0.839 at n=8, 0.853 at 10, 0.814 at 11, 0.902 at 12, 0.973 at 14; the 12 tables 0.98, none longer, nor any of 254 ignored-input sets at n=8. A run now takes O(T) commands and cells, where it took O(n)."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -93,7 +90,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 336
+size = 456
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -101,7 +98,7 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 343
+size = 449
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -110,7 +107,7 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3155
+size = 3281
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -118,42 +115,40 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 [[evidence.anchors]]
 arity = 8
 rule = "zero"
-size = 136
+size = 108
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 
 [ablations.ten_row_words]
-kind = "replay"
-baseline_revision = "cd196ae22bf6cb1d8b0f9adb6f5482303743f042"
+kind = "measurement"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { before = 28121, after = 24742, unit = "chars" }
+source = { value = 25006, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 5461, 10922, 16383]
 scale = 1
 audited = 2026-12-26
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "A word of ten rows needs 1,024 places to land on, which the run has from n=14, and a jump holds ten rows, not eight.  Seven inputs leave up to 127 zeros at the head; a loop of ten EJECTs takes them, putting 2 ** low zeros at the tail for each ten, so the run starts 13 blocks further on at most; where the head's 1 ends the loop, a chain puts back two ones a pop past the last ten, the row the halving reads.  Random tables, three at n=14: 28,120, 28,110, 28,117 -> 24,800, 24,784, 24,806 (0.882); seed 1847 at n=13 0.968, n=15 0.864; no table shorter below n=13, none longer anywhere (raced).  Nine rows (0.95) and eleven (0.91) price worse."
+notes = "A replay until 2026-12-29, against 28121 chars at cd196ae22bf6cb1d8b0f9adb6f5482303743f042; that revision loads an input as PUSH INVERT or INVERT PUSH, which the INVERT and INJECT reading refuses, so the figure stands measured. A word of ten rows needs 1,024 places to land on, which the run has from n=14, and a jump holds ten rows, not eight.  Seven inputs leave up to 127 zeros at the head; a loop of ten EJECTs takes them, putting 2 ** low zeros at the tail for each ten, so the run starts 13 blocks further on at most; where the head's 1 ends the loop, a chain puts back two ones a pop past the last ten, the row the halving reads.  Random tables, three at n=14: 28,120, 28,110, 28,117 -> 24,800, 24,784, 24,806 (0.882); seed 1847 at n=13 0.968, n=15 0.864; no table shorter below n=13, none longer anywhere (raced).  Nine rows (0.95) and eleven (0.91) price worse."
 
 [ablations.landing_strip]
-kind = "replay"
-baseline_revision = "f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1566, after = 1278, unit = "chars" }
+source = { value = 1370, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-28
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "The bank halves its count of zeros once a row, so it needs a loop that doubles them, a halving and a drain, and a word lands on the least of 16 or 256 addresses.  Now a 1 under the row's zeros and a 1 over them let a jump of the run go on into a strip of 19 pops, the linear de Bruijn sequence 0000100110101111000, at the window that spells its word of four rows: the row's zeros take the pops before the 1, a POP GOTO there answers 1, and a bare POP empties the deque, so the pops after it fall through to the 0.  Random tables, 48 at n=8: 0.817, all shorter, worst 0.821; 24 at n=9 0.878; none shorter from n=10.  The 12 tables 1 of 12 shorter at n=6 to 9; guard tables up to 5 of 18 shorter at n=7 to 10, switching it off up to 1.327 times as long; none longer at n=5 to 14 on random, the 12 tables or guard.  Words of two rows, a strip of five, are never shorter (2026-12-28).  Every row at n=5 to 8 of the 58 programs it changes, 14,016 rows, and 384 rows of forced strip programs at n=10, 12 and 14 right."
+notes = "A replay until 2026-12-29, against 1566 chars at f4a3ae9ac331780f0c7fa80062c9a8c1bf4b5894; that revision loads an input as PUSH INVERT or INVERT PUSH, which the INVERT and INJECT reading refuses, so the figure stands measured. The bank halves its count of zeros once a row, so it needs a loop that doubles them, a halving and a drain, and a word lands on the least of 16 or 256 addresses.  Now a 1 under the row's zeros and a 1 over them let a jump of the run go on into a strip of 19 pops, the linear de Bruijn sequence 0000100110101111000, at the window that spells its word of four rows: the row's zeros take the pops before the 1, a POP GOTO there answers 1, and a bare POP empties the deque, so the pops after it fall through to the 0.  Random tables, 48 at n=8: 0.817, all shorter, worst 0.821; 24 at n=9 0.878; none shorter from n=10.  The 12 tables 1 of 12 shorter at n=6 to 9; guard tables up to 5 of 18 shorter at n=7 to 10, switching it off up to 1.327 times as long; none longer at n=5 to 14 on random, the 12 tables or guard.  Words of two rows, a strip of five, are never shorter (2026-12-28).  Every row at n=5 to 8 of the 58 programs it changes, 14,016 rows, and 384 rows of forced strip programs at n=10, 12 and 14 right."
 
 [ablations.both_ends]
 kind = "measurement"
 audited = 2026-12-26
 witness = { arity = 12, rule = "majority" }
-source = { value = 601, unit = "chars" }
+source = { value = 676, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 scale = 1
 budget = 30
@@ -162,17 +157,16 @@ construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 notes = "The tree ejected the inputs in order, where a comparison or a palindrome is wide. Taking them from both ends, EJECT and POP in turn, reads first, last, second and so on: palindrome 4,975 -> 677 and product_bit 7,935 -> 4,164 characters at n=12, select and prime a little shorter. 0.831 over the 12 benchmark tables at n=8, 10 and 12, 17 of the 36 programs shorter, none longer (raced: random and parity trees are up to twice the bank). A second reading, the last half moved to the head as it loads and the halves popped in step (greater 3,878 -> 965 at n=12), is 0.924 beside it, one table shorter: not shipped. Every row run of the trees of both readings at n=1 to 9 on random, constant, ignored-input and benchmark tables (378 programs, 56,932 rows) and of the 36 benchmark programs to n=10. The witness pins today's size; majority keeps the tree in order."
 
 [ablations.state_machine]
-kind = "replay"
-baseline_revision = "9fa8dab7bb108dcf2c62a0bd33cfeff91daf3197"
+kind = "measurement"
 witness = { arity = 12, rule = "parity" }
-source = { before = 705, after = 384, unit = "chars" }
+source = { value = 528, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-notes = "A table few states answer is walked: a 1 is loaded before each input, the 0 of an empty deque ends the inputs, and each state is a lane of at most eight commands that ejects both and jumps to the next state's, falling into the lane under it where it can. Chars at n=6 / 8 / 10 / 12: two adjacent ones 422 / 548 / 677 / 811 -> 288 / 336 / 384 / 432; contains 101 456 / 625 / 801 / 980 -> 330 / 378 / 426 / 474; row divisible by 5 470 / 595 / 706 / 817 -> 365 / 413 / 461 / 509; runs of 1s by threes 497 / 801 / 1,118 / 1,437 -> 407 / 455 / 503 / 551; longest run odd (20 states) 2,487 -> 1,136 at n=12. Before it, 161 of 545 corpus tables changed and none grew, 247,158 chars to 224,223. The forced walks of 4,429 tables ran 90,338 rows right, and each of 120 machines with its answers flipped missed every row tried. Two numbers read in step and the best of eight state orders were removed 2026-12-24 (one benchmark table shorter; 2.3%)."
+notes = "A replay until 2026-12-29, against 705 chars at 9fa8dab7bb108dcf2c62a0bd33cfeff91daf3197; that revision loads an input as PUSH INVERT or INVERT PUSH, which the INVERT and INJECT reading refuses, so the figure stands measured. A table few states answer is walked: a 1 is loaded before each input, the 0 of an empty deque ends the inputs, and each state is a lane of at most eight commands that ejects both and jumps to the next state's, falling into the lane under it where it can. Chars at n=6 / 8 / 10 / 12: two adjacent ones 422 / 548 / 677 / 811 -> 288 / 336 / 384 / 432; contains 101 456 / 625 / 801 / 980 -> 330 / 378 / 426 / 474; row divisible by 5 470 / 595 / 706 / 817 -> 365 / 413 / 461 / 509; runs of 1s by threes 497 / 801 / 1,118 / 1,437 -> 407 / 455 / 503 / 551; longest run odd (20 states) 2,487 -> 1,136 at n=12. Before it, 161 of 545 corpus tables changed and none grew, 247,158 chars to 224,223. The forced walks of 4,429 tables ran 90,338 rows right, and each of 120 machines with its answers flipped missed every row tried. Two numbers read in step and the best of eight state orders were removed 2026-12-24 (one benchmark table shorter; 2.3%)."
 
 [resource_evidence]
 version = 3
