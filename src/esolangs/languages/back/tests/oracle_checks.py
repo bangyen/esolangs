@@ -58,7 +58,12 @@ def _model(lines):
     if done:
         for _ in range(3):
             if not dumped:
-                output = " ".join(str(int(i in ones)) for i in range(low, high + 1))
+                shown = [
+                    f"[{int(i in ones)}]" if i == pointer else str(int(i in ones))
+                    for i in range(low, high + 1)
+                ]
+                way = {1: "right", 1j: "down", -1: "left", -1j: "up"}[direction]
+                output = f"Tape: {' '.join(shown)}\nDirection: {way}"
                 dumped = True
             trace.append(view())
     return None, trace
@@ -101,7 +106,7 @@ def check_raw_back():
     results = [_agrees(_Machine, lines) for lines in corpus]
     assert {error for error, _ in results} == {None, "syntax"}
     assert any(not trace[-1][1] for error, trace in results if error is None)
-    assert _model(["<-*"])[1][-1][2] == "1 0"
+    assert _model(["<-*"])[1][-1][2] == "Tape: [1] 0\nDirection: right"
     controls = {
         "mirror": ["\\", "*"],
         "skip": ["+*x"],

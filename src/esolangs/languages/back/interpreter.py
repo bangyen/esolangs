@@ -22,7 +22,10 @@ Syntax and execution:
     lap. Use a run deadline to stop a loop that keeps growing the tape.
 
 Input/output:
-    No input.  Output is the tape dump at ``*`` (see Decisions).
+    No input.  At ``*`` the whole state is dumped, a line each: the tape,
+    space-separated, the cell under the tape head bracketed, then the
+    program counter's direction: ``Tape: 0 1 [1]`` and ``Direction: right``
+    (``right``, ``down``, ``left`` or ``up``).  See Decisions.
 
 Errors:
     ProgramError: an empty program (no lines, or only blank ones), rejected
@@ -32,9 +35,14 @@ Decisions:
     * The tape is unbounded both ways: ``<`` at the leftmost cell adds a zero
       cell on the left (the dump prints it).  The spec is silent on the left
       edge, and cells left of the start are allowed.
-    * ``*`` prints the tape: the wiki says only "Halt the program" and
-      defines no output.  The cells print as ``0``/``1`` space-separated on
-      one line, no trailing newline, like the other interpreter-only dumps.
+    * ``*`` prints the state: the wiki says only "Halt the program" and
+      defines no output.  The labels are the page's head nouns: the
+      "bitwise tape", its head's cell bracketed, and "the direction", named
+      as the page names it ("with the direction as right", "down", "left";
+      ``up`` is its "vice versa").  The cells print as ``0``/``1``, no
+      trailing newline.  The program counter's position is not printed: it
+      is on the ``*`` it halted at.  Generated programs end with the head
+      on the answer, the last cell.
     * Short rows are padded with spaces to a rectangle before the beam wraps,
       so ``>\`` above ``*`` never reaches the ``*`` and never halts.
     * Characters other than ``\/<>-+*`` do nothing.
@@ -275,7 +283,7 @@ class _Machine:
         """
         if self.halted:
             if not self.dumped:
-                text = " ".join(map(str, self.tape))
+                text = _dump(self.tape, self.cell, self._core[2], self._core[3])
                 if isinstance(self.io, ScriptedIO):
                     self._writer.write(self.io, text)
                 else:
@@ -283,6 +291,16 @@ class _Machine:
                 self._dumped = True
             return
         self._core = _advance_core(self._core, self.code, self.size)
+
+
+#: The page's names for the program counter's direction, by (row, column) step.
+_DIRECTIONS = {(0, 1): "right", (1, 0): "down", (0, -1): "left", (-1, 0): "up"}
+
+
+def _dump(tape: Sequence[int], cell: int, a: int, b: int) -> str:
+    """The tape, the head's cell bracketed, then the direction."""
+    shown = [f"[{bit}]" if at == cell else str(bit) for at, bit in enumerate(tape)]
+    return f"Tape: {' '.join(shown)}\nDirection: {_DIRECTIONS[a, b]}"
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

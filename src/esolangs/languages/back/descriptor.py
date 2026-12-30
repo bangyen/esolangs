@@ -51,8 +51,12 @@ LANGUAGE = LanguageDeclaration(
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
         answer_mode="dump",
-        note="Back has no output instruction and dumps its tape at halt; "
-        "the answer is the last cell; the others are input storage or scratch",
+        answer_pattern=r"(?m)^Tape: .*\[([01])\]",
+        answer_values=("0", "1"),
+        note="Back has no output instruction and dumps its tape at halt, the "
+        "cell under the tape head bracketed; the program ends with the head "
+        "on the answer, the last cell; the others are input storage or "
+        "scratch",
     ),
-    example=Example(expected="0 0 0"),
+    example=Example(expected="Tape: 0 0 [0]\nDirection: left"),
 )

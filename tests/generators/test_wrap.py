@@ -306,6 +306,14 @@ def _laid_out(
     return example._layout(program, width).source
 
 
+def _back_cells(dump: str) -> set[str]:
+    """Back's tape cells, from its ``Tape:`` line and ``Direction:`` line."""
+    tape, direction = dump.splitlines()
+    assert tape.startswith("Tape: ")
+    assert direction.startswith("Direction: ")
+    return {cell.removeprefix("[").removesuffix("]") for cell in tape[6:].split()}
+
+
 @pytest.mark.parametrize("name", WIDTH_HONOURING)
 def test_width_honouring_layout_meets_any_width_it_can(name: str) -> None:
     """The layout fits the width whenever the generator can build it that narrow."""
@@ -373,8 +381,8 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
             compact = _laid_out(example, emitted[None], bits, None)
             expected = _behaviour(language.name, compact, stdin)
             if name == "back":
-                # Its contract is the last cell; the others are scratch.
-                assert set(expected.split()) <= {"0", "1"}
+                # Its contract is the head's cell; the others are scratch.
+                assert _back_cells(expected) <= {"0", "1"}
                 expected = esolangs.read_answer(language.name, expected)
                 assert expected == table[combo]
             elif dump:
@@ -390,7 +398,7 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 relaid += folded != compact
                 actual = _behaviour(language.name, folded, stdin)
                 if name == "back":
-                    assert set(actual.split()) <= {"0", "1"}
+                    assert _back_cells(actual) <= {"0", "1"}
                     actual = esolangs.read_answer(language.name, actual)
                 elif dump:
                     actual = esolangs.read_answer(language.name, actual)

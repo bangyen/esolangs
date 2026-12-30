@@ -29,12 +29,12 @@ class TestParameterizedBack:
 
     def run_back(self, prog: str) -> str:
         # Back has no output instruction: it dumps the whole tape at halt.
-        # The answer is the dump's last cell.
+        # The answer is the dump's last cell, under the head.
         from esolangs.languages.back.interpreter import run
 
         io = ScriptedIO()
         run(prog.splitlines(), io)
-        return io.getvalue().split()[-1]
+        return esolangs.read_answer("Back", io.getvalue())
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
         """Bind native source with explicitly declared setters."""
@@ -154,7 +154,7 @@ class TestParameterizedBack:
                 assert not io.getvalue()
                 machine.step()
                 written.sample(machine.workspace_snapshot())
-                assert io.getvalue().split()[n] == bit
+                assert io.getvalue().split()[1 + n] == f"[{bit}]"
                 if not options:
                     assert steps + 1 == 3 * n + 2 + int(bit) - row.bit_count()
                     assert (
@@ -428,13 +428,14 @@ def _check_held_input_and_dump() -> None:
                 machine.step()
                 # The answer is last: the chunk route's 2^m+1 fresh cells sit
                 # left of it, and a walk leaves out the ignored inputs.
-                assert io.getvalue().split()[-1] == table[row]
+                assert esolangs.read_answer("Back", io.getvalue()) == table[row]
                 assert io.position() == 0
                 assert io.input_char() == ord("Q")
-    # Non-answer cells are storage/scratch; only the last is the answer contract.
+    # Non-answer cells are storage/scratch; only the last, under the head, is
+    # the answer.
     template = esolangs.generate("Back", "0001")
     source = esolangs.Language("Back").instantiate(template, [1, 0])
-    assert execute("Back", source).unwrap().output == "1 0 0"
+    assert execute("Back", source).unwrap().output == "Tape: 1 0 [0]\nDirection: left"
 
 
 def _check_preload_witnesses() -> None:

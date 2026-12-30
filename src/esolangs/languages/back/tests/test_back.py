@@ -36,11 +36,11 @@ class TestBack:
         row = b"+*>>-<+"
         column = b"\\*\n+\n*\n>\n>\n-\n<\n+"
         for source, output in (
-            (row, b"0 0 1"),
-            (row + b"\n", b"0 0 1"),
-            (gzip.compress(row + b"\r\n", mtime=0), b"0 0 1"),
-            (column + b"\n\n", b"0 0 1 1"),
-            (column + b"\n  \n", b"0 0 1"),
+            (row, b"Tape: 0 [0] 1\nDirection: right"),
+            (row + b"\n", b"Tape: 0 [0] 1\nDirection: right"),
+            (gzip.compress(row + b"\r\n", mtime=0), b"Tape: 0 [0] 1\nDirection: right"),
+            (column + b"\n\n", b"Tape: 0 0 [1] 1\nDirection: right"),
+            (column + b"\n  \n", b"Tape: 0 [0] 1\nDirection: right"),
             (b"", None),
             (b"  \n", None),
         ):
@@ -82,19 +82,19 @@ class TestStepMachine:
         assert machine.halted
         assert machine.io.getvalue() == ""  # the dump is the next step's
         machine.step()  # the post-halt step prints the tape
-        assert machine.io.getvalue() == "1"
+        assert machine.io.getvalue() == "Tape: [1]\nDirection: right"
         dumped = machine.workspace_snapshot()
         assert dumped.parts[:7] == stopped.parts[:7]
         assert dumped.parts[7] is True
         machine.step()  # stepping again is a no-op; the dump fires once
-        assert machine.io.getvalue() == "1"
+        assert machine.io.getvalue() == "Tape: [1]\nDirection: right"
         assert machine.row == 0
 
         assert_rejected_output_retry(
             "Back",
             "->*",
-            "1 0",
-            "1 0",
+            "Tape: 1 [0]\nDirection: right",
+            "Tape: 1 [0]\nDirection: right",
             prefix=3,
             monkeypatch=monkeypatch,
             unchanged_if_unwritten=True,
@@ -112,8 +112,8 @@ class TestStepMachine:
 
     def test_left_of_zero_and_back_keeps_both_cells(self) -> None:
         """The grown cell is distinct from the start cell, and both dump."""
-        assert run_and_capture(["-<<>>-*"]) == "0 0 0"
-        assert run_and_capture(["-<>*"]) == "0 1"
+        assert run_and_capture(["-<<>>-*"]) == "Tape: 0 0 [0]\nDirection: right"
+        assert run_and_capture(["-<>*"]) == "Tape: 0 [1]\nDirection: right"
 
     def test_moving_right_grows_the_tape_only_at_its_end(self) -> None:
         """``>`` appends a cell when it steps past the last one, once."""
@@ -160,5 +160,10 @@ def test_the_heading_is_part_of_the_code_position(
 
     check_raw_back()
     check_image_reuse(
-        "Back", "-*\n ", native, "_prepare_grid", monkeypatch, cases=(("", "1"),) * 3
+        "Back",
+        "-*\n ",
+        native,
+        "_prepare_grid",
+        monkeypatch,
+        cases=(("", "Tape: [1]\nDirection: right"),) * 3,
     )
